@@ -60,8 +60,13 @@ func get_rule_stacks(rule_id: String) -> int:
 
 
 func on_turn_started() -> void:
-	for r in _rules:
-		r["triggers_this_turn"] = 0
+	var i: int = _rules.size() - 1
+	while i >= 0:
+		if str(_rules[i]["duration"]) == "until_next_turn":
+			_rules.remove_at(i)
+		else:
+			_rules[i]["triggers_this_turn"] = 0
+		i -= 1
 
 
 func on_turn_ended() -> void:

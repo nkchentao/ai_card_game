@@ -64,8 +64,8 @@ func decrement_end_of_turn_statuses() -> Dictionary:
 		set_status("enemy_temp_strength_down", 0)
 		changed["strength"] = add_status("strength", tmp_down)
 
-	# 单回合状态清空
-	for one_turn in ["no_draw", "colossus", "next_attack_free"]:
+	# 玩家行动阶段结束即清空的状态（colossus 需覆盖敌人回合，改为下回合开始清空）
+	for one_turn in ["no_draw", "next_attack_free"]:
 		if get_status(one_turn) > 0:
 			set_status(one_turn, 0)
 			changed[one_turn] = 0

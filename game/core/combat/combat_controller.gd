@@ -489,9 +489,11 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 	state.reset_turn_counters()
 	rule_engine.on_turn_started()
 
-	# 壁垒（Barricade）生效时护甲不消失
+	# 壁垒（Barricade）生效时护甲不消失；覆盖敌人回合的巨像状态在下回合开始清理
 	if state.player.get_status("barricade") <= 0:
 		state.player.block = 0
+	if state.player.get_status("colossus") > 0:
+		state.player.set_status("colossus", 0)
 
 	# 覆甲（Plating）在回合开始时减少 1 层
 	if state.player.get_status("plating") > 0:

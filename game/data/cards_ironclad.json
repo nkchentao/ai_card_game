@@ -1020,7 +1020,7 @@
           "trigger": "on_attacked",
           "conditions": [],
           "actions": [{"type": "damage", "target": "attacker", "amount": 4}],
-          "duration": "turn"
+          "duration": "until_next_turn"
         }
       ]
     },

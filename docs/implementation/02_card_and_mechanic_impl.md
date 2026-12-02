@@ -27,7 +27,7 @@
 | `CardDatabase` | `game/core/cards/card_database.gd` | 统一加载多份 JSON 卡表并提供按 ID / 标签 / 类型 / 稀有度检索与 CI 全量结构校验 `validate_all()` |
 | `ValueResolver` | `game/core/rules/value_resolver.gd` | **数值层**：求值常量及动态数值表达式（`self_block`、`x_cost`、`exhaust_pile_count`、`target_status`、`self_status`、`deck_name_contains`、`hp_loss_count_combat`、`card_bonus_damage`、`last_exhausted_count` 等） |
 | `ConditionEvaluator` | `game/core/rules/condition_evaluator.gd` | **条件层**：求值事件字段匹配、目标状态、本回合失血/消耗、消耗堆下限、本回合打出某类牌次数等通用条件 |
-| `RuleInstance` & `RuleEngine` | `game/core/rules/rule_engine.gd` | **触发层**：维护战斗级/回合级/单次级通用触发规则，响应 10+ 类标准事件并带防无限递归保护（`MAX_DEPTH = 12`） |
+| `RuleInstance` & `RuleEngine` | `game/core/rules/rule_engine.gd` | **触发层**：维护整场(`combat`)/单回合(`turn`)/跨敌方回合(`until_next_turn`)/单次(`next_play`)通用触发规则，响应 10+ 类标准事件并带防无限递归保护（`MAX_DEPTH = 12`） |
 | `ActionExecutor` | `game/core/rules/action_executor.gd` | **动作层**：执行全部通用原子动作（伤害/多段/群攻/随机、护甲、状态增减/翻倍、自残/回血/上限、抽牌/条件抽牌、手牌选择/随机/全消耗、顶牌打出、洗入复制、衍生生成、手牌变形、弃牌回收、手牌升级、条件分支与动态注册规则） |
 
 ---
