@@ -167,22 +167,22 @@ func _build_ui() -> void:
 	back_btn.pressed.connect(func() -> void: return_to_draft_requested.emit())
 	top_hbox.add_child(back_btn)
 
-	# 4. 中央战场双雄对峙舞台（接入 UnitStageCard）
+	# 4. 中央战场双雄对峙舞台（无相框全身角色直接站立尖塔地板）
 	var arena_stage := HBoxContainer.new()
 	arena_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
-	arena_stage.offset_left = 56
-	arena_stage.offset_right = -56
-	arena_stage.offset_top = 56
-	arena_stage.offset_bottom = -224
+	arena_stage.offset_left = 48
+	arena_stage.offset_right = -48
+	arena_stage.offset_top = 46
+	arena_stage.offset_bottom = -196
 	arena_stage.alignment = BoxContainer.ALIGNMENT_CENTER
-	arena_stage.add_theme_constant_override("separation", 36)
+	arena_stage.add_theme_constant_override("separation", 28)
 	arena_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shake_root.add_child(arena_stage)
 
-	# 左侧英雄舞台
+	# 左侧英雄舞台（全身去背景形象）
 	_hero_stage = UnitStageCard.new()
 	_hero_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hero_stage.setup(true, "res://assets/art/hero_wanderer.jpg", Color("#d97706"))
+	_hero_stage.setup(true, "res://assets/art/hero_wanderer_body.jpg", Color("#d97706"))
 	_hero_stage.status_tapped.connect(_show_status_toast)
 	arena_stage.add_child(_hero_stage)
 
@@ -221,10 +221,10 @@ func _build_ui() -> void:
 	_status_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_toast_panel.add_child(_status_toast_label)
 
-	# 右侧铁颚守卫舞台
+	# 右侧铁颚守卫舞台（全身去背景形象）
 	_enemy_stage = UnitStageCard.new()
 	_enemy_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_enemy_stage.setup(false, "res://assets/art/enemy_maw_guardian.jpg", Color("#dc2626"))
+	_enemy_stage.setup(false, "res://assets/art/enemy_maw_guardian_body.jpg", Color("#dc2626"))
 	_enemy_stage.unit_clicked.connect(_on_enemy_stage_clicked)
 	_enemy_stage.status_tapped.connect(_show_status_toast)
 	arena_stage.add_child(_enemy_stage)
@@ -673,7 +673,7 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 	if hp_dmg == 0 and blocked > 0:
 		# 完美格挡
 		_vfx_layer.play_block_deflect(def_center)
-		defender_stage.play_hit_shake(false, Color(0.72, 1.25, 1.55, 1.0))
+		defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0))
 		_shake_screen(5.0, 0.14)
 		_floating_text.spawn_text(def_center + Vector2(0, -72), "格挡 %d!" % blocked, Color("#38bdf8"), 27)
 	else:
@@ -682,7 +682,7 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 			_vfx_layer.play_shield_shatter(def_center)
 			_floating_text.spawn_text(def_center + Vector2(0, -104), "破盾!", Color("#7dd3fc"), 25)
 		_vfx_layer.play_slash_impact(def_center, heavy, not target_is_player)
-		defender_stage.play_hit_shake(heavy, Color(1.7, 1.25, 1.25, 1.0))
+		defender_stage.play_hit_shake(heavy, Color(1.0, 0.92, 0.88, 1.0))
 		_shake_screen(13.0 if heavy else 8.0, 0.24 if heavy else 0.17)
 		var dmg_col: Color = Color("#f87171") if target_is_player else Color("#fb923c")
 		_floating_text.spawn_text(def_center + Vector2(0, -68), "-%d!" % hp_dmg, dmg_col, 34 if heavy else 29)

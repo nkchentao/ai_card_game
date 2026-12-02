@@ -1,21 +1,23 @@
 class_name UnitStageCard
 extends VBoxContainer
 
-## 战场单位完整舞台组件（英雄与怪物共用）：
-## 地面投影 + 待机呼吸 + 攻击前冲 + 受击后仰震动闪白 + 双层缓冲血条 + 嵌入蓝盾护甲徽章 + 下方矢量状态小图标栏 + 怪物头顶意图徽章。
+## 无相框战场活体全身角色舞台组件（英雄与怪物共用）：
+## 透明抠图全身形象 + 脚稳胸动活体呼吸 Shader + 地面投影 + 锐利四角瞄准准星 + 攻击前冲 + 剪影受击白闪 + 双层缓冲血条 + 矢量状态/意图图标。
 signal unit_clicked()
 signal status_tapped(title: String, detail: String)
+
+const STANDEE_SHADER_PATH: String = "res://presentation/vfx/character_standee.gdshader"
 
 var is_player_unit: bool = false
 
 var _intent_badge: IntentBadge = null
 var _reticle_hint_label: Label = null
-var _reticle_panel: PanelContainer = null
-var _reticle_style: StyleBoxFlat = null
 var _stage_box: Control = null
+var _ground_shadow: _GroundShadow = null
+var _target_brackets: _TargetBrackets = null
 var _visual_pivot: Control = null
-var _portrait_frame: PanelContainer = null
-var _portrait_tex: TextureRect = null
+var _character_tex: TextureRect = null
+var _standee_mat: ShaderMaterial = null
 var _name_label: Label = null
 
 # 双层缓冲血条与嵌入蓝盾护甲徽章
@@ -28,26 +30,25 @@ var _block_badge: _ShieldBlockBadge = null
 
 var _status_bar: StatusBadgeBar = null
 
-var _breath_time: float = 0.0
 var _last_hp: int = -1
 var _last_block: int = 0
 var _trail_tween: Tween = null
 var _motion_tween: Tween = null
+var _flash_tween: Tween = null
 
 
-func setup(p_is_player: bool, portrait_path: String, accent_color: Color) -> void:
+func setup(p_is_player: bool, body_tex_path: String, _accent_color: Color = Color.WHITE) -> void:
 	is_player_unit = p_is_player
-	_breath_time = 0.0 if p_is_player else 1.7
 	alignment = BoxContainer.ALIGNMENT_CENTER
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("separation", 3)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_build_ui(portrait_path, accent_color)
+	_build_ui(body_tex_path)
 
 
-func _build_ui(portrait_path: String, accent_color: Color) -> void:
-	# 1. 怪物头顶明牌意图徽章（玩家占位保持左右齐平）
+func _build_ui(body_tex_path: String) -> void:
+	# 1. 怪物头顶明牌意图徽章（玩家留等高空白保持双雄立足同一地平线）
 	var top_center := CenterContainer.new()
-	top_center.custom_minimum_size = Vector2(0, 56)
+	top_center.custom_minimum_size = Vector2(0, 52)
 	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top_center)
 
@@ -57,7 +58,7 @@ func _build_ui(portrait_path: String, accent_color: Color) -> void:
 
 	_reticle_hint_label = Label.new()
 	_reticle_hint_label.text = ""
-	_reticle_hint_label.custom_minimum_size = Vector2(0, 20)
+	_reticle_hint_label.custom_minimum_size = Vector2(0, 18)
 	_reticle_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_reticle_hint_label.add_theme_font_size_override("font_size", 14)
 	_reticle_hint_label.add_theme_color_override("font_color", Color("#fde68a"))
@@ -66,75 +67,64 @@ func _build_ui(portrait_path: String, accent_color: Color) -> void:
 	_reticle_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_reticle_hint_label)
 
-	# 2. 角色立绘舞台 + 地面投影 + 可点击瞄准框
+	# 2. 无相框透明全身角色站立舞台
 	var stage_center := CenterContainer.new()
 	stage_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(stage_center)
 
-	_reticle_panel = PanelContainer.new()
-	_reticle_style = StyleBoxFlat.new()
-	_reticle_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-	_reticle_style.border_color = Color(1.0, 0.25, 0.25, 0.0)
-	_reticle_style.set_border_width_all(4)
-	_reticle_style.set_corner_radius_all(16)
-	_reticle_style.content_margin_left = 8
-	_reticle_style.content_margin_right = 8
-	_reticle_style.content_margin_top = 8
-	_reticle_style.content_margin_bottom = 8
-	_reticle_panel.add_theme_stylebox_override("panel", _reticle_style)
-	_reticle_panel.mouse_filter = Control.MOUSE_FILTER_STOP if not is_player_unit else Control.MOUSE_FILTER_IGNORE
-	if not is_player_unit:
-		_reticle_panel.gui_input.connect(_on_reticle_gui_input)
-	stage_center.add_child(_reticle_panel)
-
 	_stage_box = Control.new()
-	_stage_box.custom_minimum_size = Vector2(196, 198)
-	_stage_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_reticle_panel.add_child(_stage_box)
+	_stage_box.custom_minimum_size = Vector2(268, 252)
+	_stage_box.mouse_filter = Control.MOUSE_FILTER_STOP if not is_player_unit else Control.MOUSE_FILTER_IGNORE
+	if not is_player_unit:
+		_stage_box.gui_input.connect(_on_stage_gui_input)
+	stage_center.add_child(_stage_box)
 
-	# 底部立体地面投影
-	var shadow := _GroundShadow.new()
-	shadow.position = Vector2(18, 174)
-	shadow.custom_minimum_size = Vector2(160, 26)
-	_stage_box.add_child(shadow)
+	# 脚底柔和地面投影 + 敌人瞄准地面光阵
+	_ground_shadow = _GroundShadow.new()
+	_ground_shadow.position = Vector2(34, 214)
+	_ground_shadow.custom_minimum_size = Vector2(200, 36)
+	_ground_shadow.size = Vector2(200, 36)
+	_stage_box.add_child(_ground_shadow)
 
-	# 可动枢纽节点（承载呼吸缩放、前冲攻击、受击震动）
+	# 可动枢纽节点（承载攻击前冲、受击击退震动）
 	_visual_pivot = Control.new()
-	_visual_pivot.size = Vector2(190, 190)
-	_visual_pivot.position = Vector2(3, 0)
-	_visual_pivot.pivot_offset = Vector2(95, 178)
+	_visual_pivot.size = Vector2(256, 246)
+	_visual_pivot.position = Vector2(6, 0)
+	_visual_pivot.pivot_offset = Vector2(128, 232)
 	_visual_pivot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage_box.add_child(_visual_pivot)
 
-	_portrait_frame = PanelContainer.new()
-	_portrait_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var frame_style := StyleBoxFlat.new()
-	frame_style.bg_color = Color("#0c1018")
-	frame_style.border_color = accent_color
-	frame_style.set_border_width_all(3)
-	frame_style.set_corner_radius_all(14)
-	frame_style.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
-	frame_style.shadow_size = 12
-	frame_style.content_margin_left = 6
-	frame_style.content_margin_right = 6
-	frame_style.content_margin_top = 6
-	frame_style.content_margin_bottom = 6
-	_portrait_frame.add_theme_stylebox_override("panel", frame_style)
-	_portrait_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_visual_pivot.add_child(_portrait_frame)
+	# 全身角色贴图（彻底去除方形边框，通过 Shader 实现透明抠图与活体呼吸）
+	_character_tex = TextureRect.new()
+	_character_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_character_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_character_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_character_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(body_tex_path):
+		_character_tex.texture = load(body_tex_path)
 
-	_portrait_tex = TextureRect.new()
-	_portrait_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_portrait_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists(portrait_path):
-		_portrait_tex.texture = load(portrait_path)
-	_portrait_frame.add_child(_portrait_tex)
+	if ResourceLoader.exists(STANDEE_SHADER_PATH):
+		var sh: Shader = load(STANDEE_SHADER_PATH)
+		if sh != null:
+			_standee_mat = ShaderMaterial.new()
+			_standee_mat.shader = sh
+			_standee_mat.set_shader_parameter("breathe_speed", 2.35 if is_player_unit else 1.95)
+			_standee_mat.set_shader_parameter("breathe_phase", 0.0 if is_player_unit else 2.2)
+			_standee_mat.set_shader_parameter("breathe_strength", 0.017 if is_player_unit else 0.020)
+			_standee_mat.set_shader_parameter("hit_flash", 0.0)
+			_standee_mat.set_shader_parameter("target_tint", 0.0)
+			_character_tex.material = _standee_mat
+	_visual_pivot.add_child(_character_tex)
+
+	# 锐利红色四角瞄准准星（无方形背景底，平时隐藏）
+	_target_brackets = _TargetBrackets.new()
+	_target_brackets.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage_box.add_child(_target_brackets)
 
 	# 3. 单位名称
 	_name_label = Label.new()
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name_label.add_theme_font_size_override("font_size", 17)
+	_name_label.add_theme_font_size_override("font_size", 16)
 	_name_label.add_theme_color_override("font_color", Color("#f8fafc") if is_player_unit else Color("#fecaca"))
 	_name_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
 	_name_label.add_theme_constant_override("outline_size", 4)
@@ -153,7 +143,7 @@ func _build_ui(portrait_path: String, accent_color: Color) -> void:
 	hp_row.add_child(_block_badge)
 
 	_hp_bar_frame = PanelContainer.new()
-	_hp_bar_frame.custom_minimum_size = Vector2(224, 26)
+	_hp_bar_frame.custom_minimum_size = Vector2(226, 25)
 	_hp_bar_frame_style = StyleBoxFlat.new()
 	_hp_bar_frame_style.bg_color = Color("#111827")
 	_hp_bar_frame_style.border_color = Color("#475569")
@@ -171,12 +161,10 @@ func _build_ui(portrait_path: String, accent_color: Color) -> void:
 	bar_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hp_bar_frame.add_child(bar_stack)
 
-	# 中层：延迟追平的亮黄/白残影缓冲条
 	_trail_hp_bar = _make_bar(Color("#facc15"), Color("#1e293b"))
 	_trail_hp_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bar_stack.add_child(_trail_hp_bar)
 
-	# 顶层：即时主血条
 	_main_hp_bar = _make_bar(Color("#16a34a") if is_player_unit else Color("#dc2626"), Color(0, 0, 0, 0))
 	_main_hp_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bar_stack.add_child(_main_hp_bar)
@@ -192,19 +180,10 @@ func _build_ui(portrait_path: String, accent_color: Color) -> void:
 	_hp_text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_stack.add_child(_hp_text_label)
 
-	# 5. 血条下方高清矢量状态图标栏（易伤 / 力量 / 撕裂 + 层数数字）
+	# 5. 血条下方高清矢量状态小图标栏（易伤 / 力量 / 撕裂 + 层数数字）
 	_status_bar = StatusBadgeBar.new()
 	_status_bar.status_tapped.connect(func(t: String, d: String) -> void: status_tapped.emit(t, d))
 	add_child(_status_bar)
-
-
-func _process(delta: float) -> void:
-	if _visual_pivot == null:
-		return
-	# 柔和生命呼吸起伏（不受动画冲突影响）
-	_breath_time += delta * 2.2
-	var breath: float = sin(_breath_time) * 0.016
-	_visual_pivot.scale = Vector2(1.0 - breath * 0.5, 1.0 + breath)
 
 
 func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
@@ -230,7 +209,6 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
 
 	_hp_text_label.text = "%d / %d" % [unit.hp, unit.max_hp]
 
-	# 更新蓝盾护甲徽章与血条冰蓝护盾描边
 	var has_block: bool = unit.block > 0
 	_block_badge.visible = has_block
 	_block_badge.set_block_value(unit.block)
@@ -239,78 +217,86 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
 		_block_badge.pulse()
 	_last_block = unit.block
 
-	# 更新血条下方状态图标栏
 	_status_bar.update_statuses(unit.statuses)
 
-	# 更新怪物头顶明牌意图徽章
 	if _intent_badge != null:
 		_intent_badge.update_intent(unit, opponent_for_intent)
 
 
 func set_target_reticle(can_target: bool, locked_on: bool, enemy_name: String = "") -> void:
-	if _reticle_style == null:
-		return
+	_target_brackets.set_state(can_target, locked_on)
+	_ground_shadow.set_lock_ring(can_target, locked_on)
+	if _standee_mat != null:
+		_standee_mat.set_shader_parameter("target_tint", 1.0 if locked_on else 0.0)
+
 	if not can_target:
-		_reticle_style.border_color = Color(1.0, 0.25, 0.25, 0.0)
-		_reticle_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
 		_reticle_hint_label.text = ""
 	elif locked_on:
-		_reticle_style.border_color = Color("#ef4444")
-		_reticle_style.bg_color = Color(0.88, 0.10, 0.10, 0.24)
 		_reticle_hint_label.text = "▼ 松手攻击：%s ▼" % enemy_name
 		_reticle_hint_label.add_theme_color_override("font_color", Color("#fecaca"))
 	else:
-		_reticle_style.border_color = Color(0.96, 0.62, 0.04, 0.85)
-		_reticle_style.bg_color = Color(0.96, 0.62, 0.04, 0.08)
 		_reticle_hint_label.text = "拖向此处 或 点击攻击"
 		_reticle_hint_label.add_theme_color_override("font_color", Color("#fde68a"))
 
 
 func get_hit_rect_global(grow_margin: float = 38.0) -> Rect2:
-	if _reticle_panel == null:
+	if _stage_box == null:
 		return Rect2()
-	return _reticle_panel.get_global_rect().grow(grow_margin)
+	return _stage_box.get_global_rect().grow(grow_margin)
 
 
 func get_vfx_center_global() -> Vector2:
-	if _portrait_frame == null:
+	if _stage_box == null:
 		return global_position
-	var r: Rect2 = _portrait_frame.get_global_rect()
-	return r.position + r.size * 0.5
+	var r: Rect2 = _stage_box.get_global_rect()
+	return r.position + Vector2(r.size.x * 0.5, r.size.y * 0.48)
 
 
 func play_attack_lunge(dir_x: float) -> void:
 	if _visual_pivot == null or not is_inside_tree():
 		return
 	_kill_motion_tween()
-	var base_pos := Vector2(3.0, 0.0)
+	var base_pos := Vector2(6.0, 0.0)
 	_motion_tween = create_tween()
-	# 微退蓄力 -> 高速前冲挥击 -> 弹性回位
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-18.0 * dir_x, 0.0), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -4.5 * dir_x, 0.06)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(68.0 * dir_x, -6.0), 0.09).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 7.0 * dir_x, 0.09)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.22)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-20.0 * dir_x, 0.0), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -5.0 * dir_x, 0.06)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(82.0 * dir_x, -10.0), 0.09).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 8.0 * dir_x, 0.09)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.24)
 
 
-func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.6, 1.3, 1.3, 1.0)) -> void:
+func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.0, 0.96, 0.92, 1.0)) -> void:
 	if _visual_pivot == null or not is_inside_tree():
 		return
 	_kill_motion_tween()
-	var base_pos := Vector2(3.0, 0.0)
-	var amp: float = 20.0 if heavy else 12.0
+	var base_pos := Vector2(6.0, 0.0)
+	var amp: float = 22.0 if heavy else 13.0
 	var knock_dir: float = -1.0 if is_player_unit else 1.0
-	_portrait_frame.modulate = flash_color
 
 	_motion_tween = create_tween()
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * knock_dir, -4.0), 0.045)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * knock_dir, -5.0), 0.045)
 	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-amp * 0.7 * knock_dir, 3.0), 0.045)
 	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * 0.45 * knock_dir, -2.0), 0.045)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.08)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.09)
 
-	var col_tw: Tween = create_tween()
-	col_tw.tween_property(_portrait_frame, "modulate", Color.WHITE, 0.26 if heavy else 0.19)
+	# 精准作用于角色透明轮廓的受击白闪/猩红闪
+	if _standee_mat != null:
+		if _flash_tween != null and _flash_tween.is_valid():
+			_flash_tween.kill()
+		_standee_mat.set_shader_parameter("flash_color", flash_color)
+		_standee_mat.set_shader_parameter("hit_flash", 0.92 if heavy else 0.78)
+		_flash_tween = create_tween()
+		_flash_tween.tween_method(
+			func(v: float) -> void: _standee_mat.set_shader_parameter("hit_flash", v),
+			0.92 if heavy else 0.78,
+			0.0,
+			0.25 if heavy else 0.18
+		)
+
+
+func has_standee_shader() -> bool:
+	return _standee_mat != null
 
 
 func _kill_motion_tween() -> void:
@@ -318,7 +304,7 @@ func _kill_motion_tween() -> void:
 		_motion_tween.kill()
 
 
-func _on_reticle_gui_input(event: InputEvent) -> void:
+func _on_stage_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
@@ -342,16 +328,83 @@ func _make_bar(fill_color: Color, bg_color: Color) -> ProgressBar:
 
 
 class _GroundShadow extends Control:
+	var _show_ring: bool = false
+	var _locked: bool = false
+	var _pulse_t: float = 0.0
+
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	func set_lock_ring(show_ring: bool, locked: bool) -> void:
+		_show_ring = show_ring
+		_locked = locked
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if _show_ring:
+			_pulse_t += delta * 6.0
+			queue_redraw()
+
 	func _draw() -> void:
-		var c := Vector2(80, 13)
+		var c := Vector2(size.x * 0.5, size.y * 0.5)
+		# 双层柔和椭圆地面阴影，让角色稳稳立足尖塔石板
+		_draw_ellipse(c, 92.0, 15.0, Color(0.0, 0.0, 0.0, 0.34))
+		_draw_ellipse(c, 68.0, 10.5, Color(0.0, 0.0, 0.0, 0.56))
+		if _show_ring:
+			var pulse: float = 1.0 + 0.05 * sin(_pulse_t)
+			var col: Color = Color(0.96, 0.22, 0.22, 0.90) if _locked else Color(0.96, 0.68, 0.14, 0.72)
+			_draw_ellipse_outline(c, 96.0 * pulse, 16.0 * pulse, col, 3.0 if _locked else 2.2)
+
+	func _draw_ellipse(c: Vector2, rx: float, ry: float, col: Color) -> void:
 		var pts := PackedVector2Array()
-		for i in range(24):
-			var a: float = (TAU / 24.0) * float(i)
-			pts.append(c + Vector2(cos(a) * 76.0, sin(a) * 11.0))
-		draw_colored_polygon(pts, Color(0.0, 0.0, 0.0, 0.52))
+		for i in range(28):
+			var a: float = (TAU / 28.0) * float(i)
+			pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+		draw_colored_polygon(pts, col)
+
+	func _draw_ellipse_outline(c: Vector2, rx: float, ry: float, col: Color, width: float) -> void:
+		var pts := PackedVector2Array()
+		for i in range(29):
+			var a: float = (TAU / 28.0) * float(i)
+			pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+		draw_polyline(pts, col, width, true)
+
+
+class _TargetBrackets extends Control:
+	var _active: bool = false
+	var _locked: bool = false
+	var _pulse_t: float = 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_state(active: bool, locked: bool) -> void:
+		_active = active
+		_locked = locked
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if _active:
+			_pulse_t += delta * 6.5
+			queue_redraw()
+
+	func _draw() -> void:
+		if not _active:
+			return
+		var inset: float = (16.0 + 4.5 * sin(_pulse_t)) if _locked else 10.0
+		var col: Color = Color("#ef4444") if _locked else Color(0.98, 0.72, 0.18, 0.85)
+		var arm: float = 28.0 if _locked else 22.0
+		var w: float = 4.5 if _locked else 3.0
+		var x0: float = inset
+		var y0: float = inset
+		var x1: float = size.x - inset
+		var y1: float = size.y - inset - 10.0
+
+		# 四个锐利瞄准角括号
+		draw_polyline(PackedVector2Array([Vector2(x0, y0 + arm), Vector2(x0, y0), Vector2(x0 + arm, y0)]), col, w, true)
+		draw_polyline(PackedVector2Array([Vector2(x1 - arm, y0), Vector2(x1, y0), Vector2(x1, y0 + arm)]), col, w, true)
+		draw_polyline(PackedVector2Array([Vector2(x0, y1 - arm), Vector2(x0, y1), Vector2(x0 + arm, y1)]), col, w, true)
+		draw_polyline(PackedVector2Array([Vector2(x1 - arm, y1), Vector2(x1, y1), Vector2(x1, y1 - arm)]), col, w, true)
 
 
 class _ShieldBlockBadge extends Control:

@@ -352,14 +352,17 @@ func _test_vfx_and_stage_components() -> void:
 	}
 
 	var hero_stage := UnitStageCard.new()
-	hero_stage.setup(true, "res://assets/art/hero_wanderer.jpg", Color("#d97706"))
+	hero_stage.setup(true, "res://assets/art/hero_wanderer_body.jpg", Color("#d97706"))
 	hero_stage.sync_unit(hero, null)
 
 	var enemy_stage := UnitStageCard.new()
-	enemy_stage.setup(false, "res://assets/art/enemy_maw_guardian.jpg", Color("#dc2626"))
+	enemy_stage.setup(false, "res://assets/art/enemy_maw_guardian_body.jpg", Color("#dc2626"))
 	enemy_stage.sync_unit(enemy, hero)
 	enemy_stage.set_target_reticle(true, true, enemy.name)
 
+	_assert_true(ResourceLoader.exists("res://assets/art/hero_wanderer_body.jpg"), "英雄全身立绘资源必须存在")
+	_assert_true(ResourceLoader.exists("res://assets/art/enemy_maw_guardian_body.jpg"), "怪物全身立绘资源必须存在")
+	_assert_true(hero_stage.has_standee_shader() and enemy_stage.has_standee_shader(), "英雄与怪物舞台必须成功挂载透明抠图与呼吸着色器")
 	_assert_true(not FullscreenHelper.is_fullscreen() or FullscreenHelper.is_fullscreen(), "全屏状态查询在无头环境下不得报错")
 
 	hero_stage.free()
