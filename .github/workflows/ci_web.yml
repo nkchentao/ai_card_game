@@ -74,7 +74,7 @@ jobs:
           mkdir -p build/web/art build/web/cards build/web/data
           /tmp/godot_bin/godot --headless --path game --export-release "Web" ../build/web/index.html
           cp tools/gallery.html build/web/gallery.html
-          cp game/assets/art/* build/web/art/
+          cp -r game/assets/art/* build/web/art/
           cp game/assets/cards/* build/web/cards/
           cp game/data/cards_ironclad.json game/data/cards_tokens.json build/web/data/
           touch build/web/.nojekyll
