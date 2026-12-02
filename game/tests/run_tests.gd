@@ -23,6 +23,7 @@ func _init() -> void:
 	_run_test("12_ECA解耦灵活性_易伤触发抽牌与自定义加力量", _test_eca_trigger_decoupling)
 	_run_test("13_STS2铁甲战士高阶机制精确数值校验", _test_sts2_advanced_mechanics)
 	_run_test("14_全部91张铁甲战士JSON卡牌逐张实机打出冒烟校验", _test_all_ironclad_cards_playable)
+	_run_test("15_可配置VFX预设库与全蓝金卡解耦绑定校验", _test_configurable_vfx_presets)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -544,3 +545,60 @@ func _test_all_ironclad_cards_playable() -> void:
 		else:
 			_assert_true(false, "卡牌 %s (%s) 在 15 能量满条件下无法打出" % [def.id, def.name])
 	_assert_eq(played_ok, all_cards.size(), "全部 %d 张铁甲战士卡牌均应 100%% 无报错打出" % all_cards.size())
+
+
+func _test_configurable_vfx_presets() -> void:
+	## 校验纯数据 VFX 预设表完整合法、所有卡牌 vfx_preset 引用零悬空、全部蓝/金/远古卡均配置特效且渲染层播放无报错
+	var vfx_db := VfxDatabase.new()
+	_assert_true(vfx_db.load_default_data(), "VfxDatabase 必须成功加载 res://data/vfx_presets.json")
+	var vfx_errors: Array[String] = vfx_db.validate_all()
+	_assert_eq(vfx_errors.size(), 0, "VFX 预设表静态校验必须 0 报错: %s" % str(vfx_errors))
+
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var card_errors: Array[String] = card_db.validate_all(vfx_db)
+	_assert_eq(card_errors.size(), 0, "全卡表联检 VFX 引用必须 0 报错: %s" % str(card_errors))
+
+	# 校验核心招牌蓝/金牌已通过纯配置绑定预设，且全部蓝/金/远古卡均已配置
+	_assert_eq(card_db.get_card("stomp").vfx_preset, "earthquake_stomp", "踩踏应配置 earthquake_stomp 预设")
+	_assert_eq(card_db.get_card("fiend_fire").vfx_preset, "hellfire_eruption", "恶魔之焰应配置 hellfire_eruption 预设")
+	_assert_eq(card_db.get_card("demon_form").vfx_preset, "demon_ascension", "恶魔形态应配置 demon_ascension 预设")
+	for def in card_db.get_all_cards(false):
+		if def.rarity == "uncommon" or def.rarity == "rare" or def.rarity == "ancient":
+			_assert_true(not def.vfx_preset.is_empty(), "蓝/金/远古卡牌 %s (%s) 必须配置可复用 vfx_preset" % [def.id, def.name])
+
+	# 校验 CombatController 透传 vfx_preset 事件，且 CombatVFXLayer 能遍历播放全部预设并触发震屏信号
+	var ctrl := CombatController.new(card_db, dbs["enemy_db"])
+	ctrl.start_combat(["stomp", "fiend_fire", "demon_form", "strike", "defend"], ["ironmaw_sentinel"], 777)
+	ctrl.state.hand.clear()
+	ctrl.state.energy = 10
+	ctrl.state.hand.append(CardInstance.new(7001, card_db.get_card("stomp")))
+	var evs: Array[Dictionary] = ctrl.play_card(7001, 0)
+	var saw_preset: String = ""
+	for ev in evs:
+		if str(ev.get("type", "")) == "card_played":
+			saw_preset = str(ev.get("vfx_preset", ""))
+	_assert_eq(saw_preset, "earthquake_stomp", "card_played 事件应透传卡牌配置的 vfx_preset")
+
+	var vfx_layer := CombatVFXLayer.new()
+	vfx_layer.size = Vector2(1280, 720)
+	var shake_count: Array[int] = [0]
+	vfx_layer.screen_shake_requested.connect(func(_intensity: float, _dur: float) -> void: shake_count[0] += 1)
+	var anchors: Dictionary = {
+		"self": Vector2(300, 380),
+		"self_feet": Vector2(300, 476),
+		"target": Vector2(960, 380),
+		"target_feet": Vector2(960, 476),
+		"arena": Vector2(640, 340)
+	}
+	var all_pids: Array[String] = vfx_db.get_all_preset_ids()
+	_assert_true(all_pids.size() >= 15, "通用可复用 VFX 预设数应不少于 15 套")
+	for pid in all_pids:
+		vfx_layer.play_preset(vfx_db.get_preset(pid), anchors)
+	_assert_true(vfx_layer.get_active_effect_count() >= all_pids.size(), "播放全部预设后活跃特效数必须大于预设数量")
+	_assert_true(shake_count[0] >= all_pids.size(), "每个带 screen_shake 的预设都应发出震屏信号")
+	# 模拟推进多帧，验证全部特效平稳推进并自动销毁归零
+	for _f in range(30):
+		vfx_layer._process(0.1)
+	_assert_eq(vfx_layer.get_active_effect_count(), 0, "推进 3.0 秒后所有配置化特效与闪屏应自动清理完毕")
+	vfx_layer.free()

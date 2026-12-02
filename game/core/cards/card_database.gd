@@ -141,7 +141,7 @@ func get_compatible_tags(tag_id: String) -> Array[String]:
 	return result
 
 
-func validate_all() -> Array[String]:
+func validate_all(vfx_db: VfxDatabase = null) -> Array[String]:
 	var errors: Array[String] = []
 	if _tags_by_id.is_empty():
 		errors.append("机制标签注册表为空")
@@ -158,6 +158,8 @@ func validate_all() -> Array[String]:
 			errors.append("卡牌 %s 存在非法目标: %s" % [cid, def.target])
 		if not def.is_x_cost and def.cost < 0:
 			errors.append("卡牌 %s 非 X 费牌费用不能为负" % cid)
+		if vfx_db != null and not def.vfx_preset.is_empty() and not vfx_db.has_preset(def.vfx_preset):
+			errors.append("卡牌 %s 引用了未注册特效预设: %s" % [cid, def.vfx_preset])
 		if def.mechanic_tags.is_empty():
 			errors.append("卡牌 %s 未配置任何机制标签" % cid)
 		for tag_id in def.mechanic_tags:

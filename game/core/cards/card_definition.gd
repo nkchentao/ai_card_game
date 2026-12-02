@@ -14,6 +14,7 @@ var ethereal: bool = false
 var innate: bool = false
 var multiplayer_only: bool = false
 var art_path: String = ""
+var vfx_preset: String = ""
 var mechanic_tags: Array[String] = []
 var keywords: Array[String] = []
 var description_template: String = ""
@@ -37,6 +38,7 @@ static func from_dict(raw: Dictionary) -> CardDefinition:
 	def.innate = bool(raw.get("innate", false))
 	def.multiplayer_only = bool(raw.get("multiplayer_only", false))
 	def.art_path = str(raw.get("art_path", ""))
+	def.vfx_preset = str(raw.get("vfx_preset", ""))
 	def.description_template = str(raw.get("description_template", ""))
 
 	_append_strings(raw.get("mechanic_tags", []), def.mechanic_tags)

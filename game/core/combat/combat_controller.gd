@@ -453,6 +453,9 @@ func _execute_card_play_pipeline(
 		"card_id": card.definition.id,
 		"card_name": card.get_display_name(),
 		"card_uid": card.uid,
+		"card_type": card.definition.type,
+		"card_target": card.definition.target,
+		"vfx_preset": card.definition.vfx_preset,
 		"cost": cost,
 		"energy_left": state.energy
 	})

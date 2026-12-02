@@ -19,7 +19,7 @@
 | 子模块 / 类名 | 文件路径 | 核心职责 |
 | :--- | :--- | :--- |
 | 机制标签配置表 | `game/data/mechanic_tags.json` | 机制标签中文名、配色、兼容关系表 |
-| 全量铁甲战士卡表 | `game/data/cards_ironclad.json` | 全部 90+ 张《杀戮尖塔 2》铁甲战士纯 JSON 配置（支持 `effects`、`passive_rules`、`cost_modifiers`、`upgrade`、`art_path`） |
+| 全量铁甲战士卡表 | `game/data/cards_ironclad.json` | 全部 90+ 张《杀戮尖塔 2》铁甲战士纯 JSON 配置（支持 `effects`、`passive_rules`、`cost_modifiers`、`art_path`、`vfx_preset`） |
 | 衍生/状态牌配置表 | `game/data/cards_tokens.json` | 战斗内动态生成的衍生牌（如 `giant_rock` 巨石等） |
 | 策划总表镜像 | `docs/data_tables/cards_master.csv` | 供 Google Sheets 导入维护的全量卡牌总表（默认冻结，仅按用户指令同步） |
 | `CardDefinition` | `game/core/cards/card_definition.gd` | 卡牌只读静态定义与 JSON 解析（含稀有度、`is_x_cost`、`cost_modifiers`、`effects`、`passive_rules`、`upgrade`） |

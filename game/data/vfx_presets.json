@@ -1,0 +1,626 @@
+{
+  "version": "2.1.0",
+  "description": "纯数据通用 2D 特效预设表：特效由 12 种通用原语组合而成，完全独立于卡牌，可被任意卡牌通过 vfx_preset 字段配置复用。",
+  "presets": [
+    {
+      "id": "earthquake_stomp",
+      "name": "震地践踏",
+      "screen_shake": {"intensity": 17.0, "duration": 0.36},
+      "screen_flash": {"color": "#ff8c38", "alpha": 0.18, "duration": 0.24},
+      "layers": [
+        {
+          "primitive": "ground_quake",
+          "anchor": "target_feet",
+          "delay": 0.0,
+          "duration": 0.68,
+          "radius": 170.0,
+          "count": 10,
+          "color": "#ff9e2c",
+          "accent_color": "#fff2c2"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "target_feet",
+          "delay": 0.02,
+          "duration": 0.56,
+          "radius": 230.0,
+          "flatten_y": 0.42,
+          "rings": 2,
+          "color": "#fb923c",
+          "accent_color": "#fef08a"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target_feet",
+          "delay": 0.03,
+          "duration": 0.62,
+          "radius": 150.0,
+          "count": 26,
+          "mode": "fountain",
+          "color": "#f97316",
+          "accent_color": "#fde047"
+        }
+      ]
+    },
+    {
+      "id": "hellfire_eruption",
+      "name": "恶魔烈焰喷发",
+      "screen_shake": {"intensity": 19.0, "duration": 0.42},
+      "screen_flash": {"color": "#f43f5e", "alpha": 0.24, "duration": 0.30},
+      "layers": [
+        {
+          "primitive": "demonic_sigil",
+          "anchor": "target_feet",
+          "delay": 0.0,
+          "duration": 0.78,
+          "radius": 145.0,
+          "flatten_y": 0.45,
+          "color": "#e11d48",
+          "accent_color": "#fda4af"
+        },
+        {
+          "primitive": "fire_pillar",
+          "anchor": "target_feet",
+          "delay": 0.06,
+          "duration": 0.74,
+          "radius": 118.0,
+          "height": 340.0,
+          "count": 7,
+          "color": "#ea580c",
+          "accent_color": "#fef08a"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "target",
+          "delay": 0.10,
+          "duration": 0.52,
+          "radius": 195.0,
+          "flatten_y": 0.85,
+          "rings": 2,
+          "color": "#fb7185",
+          "accent_color": "#fde047"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.08,
+          "duration": 0.72,
+          "radius": 180.0,
+          "count": 36,
+          "mode": "rise",
+          "color": "#f97316",
+          "accent_color": "#fef9c3"
+        }
+      ]
+    },
+    {
+      "id": "demon_ascension",
+      "name": "恶魔降临升华",
+      "screen_shake": {"intensity": 15.0, "duration": 0.40},
+      "screen_flash": {"color": "#be123c", "alpha": 0.22, "duration": 0.34},
+      "layers": [
+        {
+          "primitive": "demonic_sigil",
+          "anchor": "self",
+          "delay": 0.0,
+          "duration": 0.92,
+          "radius": 155.0,
+          "flatten_y": 1.0,
+          "color": "#dc2626",
+          "accent_color": "#fde047"
+        },
+        {
+          "primitive": "fire_pillar",
+          "anchor": "self_feet",
+          "delay": 0.05,
+          "duration": 0.84,
+          "radius": 106.0,
+          "height": 320.0,
+          "count": 6,
+          "color": "#b91c1c",
+          "accent_color": "#fb923c"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "self",
+          "delay": 0.12,
+          "duration": 0.62,
+          "radius": 220.0,
+          "flatten_y": 1.0,
+          "rings": 2,
+          "color": "#ef4444",
+          "accent_color": "#fef08a"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "self_feet",
+          "delay": 0.06,
+          "duration": 0.85,
+          "radius": 135.0,
+          "count": 34,
+          "mode": "rise",
+          "color": "#f43f5e",
+          "accent_color": "#fde047"
+        }
+      ]
+    },
+    {
+      "id": "meteor_bludgeon",
+      "name": "陨星重锤砸击",
+      "screen_shake": {"intensity": 20.0, "duration": 0.38},
+      "screen_flash": {"color": "#ffedd5", "alpha": 0.22, "duration": 0.20},
+      "layers": [
+        {
+          "primitive": "meteor_slam",
+          "anchor": "target",
+          "delay": 0.0,
+          "duration": 0.56,
+          "radius": 115.0,
+          "height": 300.0,
+          "color": "#ea580c",
+          "accent_color": "#fff7ed"
+        },
+        {
+          "primitive": "ground_quake",
+          "anchor": "target_feet",
+          "delay": 0.14,
+          "duration": 0.58,
+          "radius": 160.0,
+          "count": 9,
+          "color": "#f97316",
+          "accent_color": "#fde68a"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "target",
+          "delay": 0.14,
+          "duration": 0.46,
+          "radius": 200.0,
+          "flatten_y": 0.72,
+          "rings": 2,
+          "color": "#fb923c",
+          "accent_color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "whirlwind_cyclone",
+      "name": "疾风旋风斩",
+      "screen_shake": {"intensity": 13.0, "duration": 0.38},
+      "screen_flash": {"color": "#bae6fd", "alpha": 0.16, "duration": 0.22},
+      "layers": [
+        {
+          "primitive": "cyclone_blades",
+          "anchor": "target",
+          "delay": 0.0,
+          "duration": 0.66,
+          "radius": 175.0,
+          "count": 5,
+          "color": "#38bdf8",
+          "accent_color": "#fef08a"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "target",
+          "delay": 0.08,
+          "duration": 0.54,
+          "radius": 225.0,
+          "flatten_y": 0.52,
+          "rings": 3,
+          "color": "#7dd3fc",
+          "accent_color": "#ffffff"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.05,
+          "duration": 0.58,
+          "radius": 170.0,
+          "count": 24,
+          "mode": "burst",
+          "color": "#38bdf8",
+          "accent_color": "#fde047"
+        }
+      ]
+    },
+    {
+      "id": "corruption_abyss",
+      "name": "虚空腐化暗焰",
+      "screen_shake": {"intensity": 12.0, "duration": 0.32},
+      "screen_flash": {"color": "#a855f7", "alpha": 0.20, "duration": 0.28},
+      "layers": [
+        {
+          "primitive": "demonic_sigil",
+          "anchor": "self",
+          "delay": 0.0,
+          "duration": 0.84,
+          "radius": 148.0,
+          "flatten_y": 1.0,
+          "color": "#9333ea",
+          "accent_color": "#f0abfc"
+        },
+        {
+          "primitive": "fire_pillar",
+          "anchor": "self_feet",
+          "delay": 0.04,
+          "duration": 0.76,
+          "radius": 96.0,
+          "height": 290.0,
+          "count": 6,
+          "color": "#7e22ce",
+          "accent_color": "#e879f9"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "self",
+          "delay": 0.06,
+          "duration": 0.78,
+          "radius": 150.0,
+          "count": 30,
+          "mode": "rise",
+          "color": "#c084fc",
+          "accent_color": "#f5d0fe"
+        }
+      ]
+    },
+    {
+      "id": "golden_fortress",
+      "name": "金色壁垒圣盾",
+      "screen_shake": {"intensity": 7.0, "duration": 0.20},
+      "screen_flash": {"color": "#38bdf8", "alpha": 0.14, "duration": 0.22},
+      "layers": [
+        {
+          "primitive": "fortress_dome",
+          "anchor": "self",
+          "delay": 0.0,
+          "duration": 0.78,
+          "radius": 142.0,
+          "color": "#0ea5e9",
+          "accent_color": "#fde047"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "self_feet",
+          "delay": 0.05,
+          "duration": 0.60,
+          "radius": 175.0,
+          "flatten_y": 0.44,
+          "rings": 2,
+          "color": "#38bdf8",
+          "accent_color": "#fef08a"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "self",
+          "delay": 0.04,
+          "duration": 0.65,
+          "radius": 125.0,
+          "count": 20,
+          "mode": "rise",
+          "color": "#7dd3fc",
+          "accent_color": "#fde047"
+        }
+      ]
+    },
+    {
+      "id": "flame_barrier_ring",
+      "name": "烈焰屏障护环",
+      "screen_shake": {"intensity": 8.0, "duration": 0.22},
+      "screen_flash": {"color": "#fb923c", "alpha": 0.15, "duration": 0.22},
+      "layers": [
+        {
+          "primitive": "flame_ring",
+          "anchor": "self",
+          "delay": 0.0,
+          "duration": 0.78,
+          "radius": 128.0,
+          "count": 8,
+          "color": "#f97316",
+          "accent_color": "#fef08a"
+        },
+        {
+          "primitive": "fortress_dome",
+          "anchor": "self",
+          "delay": 0.04,
+          "duration": 0.62,
+          "radius": 116.0,
+          "color": "#fb923c",
+          "accent_color": "#fff7ed"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "self",
+          "delay": 0.06,
+          "duration": 0.66,
+          "radius": 130.0,
+          "count": 22,
+          "mode": "rise",
+          "color": "#f97316",
+          "accent_color": "#fde047"
+        }
+      ]
+    },
+    {
+      "id": "thunder_judgment",
+      "name": "雷霆落雷裁决",
+      "screen_shake": {"intensity": 16.0, "duration": 0.30},
+      "screen_flash": {"color": "#e0f2fe", "alpha": 0.28, "duration": 0.20},
+      "layers": [
+        {
+          "primitive": "lightning_strike",
+          "anchor": "target",
+          "delay": 0.0,
+          "duration": 0.54,
+          "radius": 120.0,
+          "height": 360.0,
+          "count": 3,
+          "color": "#38bdf8",
+          "accent_color": "#ffffff"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "target_feet",
+          "delay": 0.05,
+          "duration": 0.50,
+          "radius": 190.0,
+          "flatten_y": 0.45,
+          "rings": 2,
+          "color": "#7dd3fc",
+          "accent_color": "#fef08a"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.04,
+          "duration": 0.52,
+          "radius": 150.0,
+          "count": 24,
+          "mode": "burst",
+          "color": "#38bdf8",
+          "accent_color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "crimson_sacrifice",
+      "name": "猩红血祭仪式",
+      "screen_shake": {"intensity": 10.0, "duration": 0.26},
+      "screen_flash": {"color": "#e11d48", "alpha": 0.18, "duration": 0.24},
+      "layers": [
+        {
+          "primitive": "blood_vortex",
+          "anchor": "self",
+          "delay": 0.0,
+          "duration": 0.68,
+          "radius": 135.0,
+          "count": 6,
+          "color": "#e11d48",
+          "accent_color": "#fda4af"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "self",
+          "delay": 0.06,
+          "duration": 0.52,
+          "radius": 165.0,
+          "flatten_y": 1.0,
+          "rings": 2,
+          "color": "#f43f5e",
+          "accent_color": "#fde047"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "self",
+          "delay": 0.04,
+          "duration": 0.62,
+          "radius": 120.0,
+          "count": 22,
+          "mode": "rise",
+          "color": "#fb7185",
+          "accent_color": "#fef08a"
+        }
+      ]
+    },
+    {
+      "id": "blood_rend",
+      "name": "血刃狂裂斩",
+      "screen_shake": {"intensity": 14.0, "duration": 0.30},
+      "screen_flash": {"color": "#f43f5e", "alpha": 0.18, "duration": 0.20},
+      "layers": [
+        {
+          "primitive": "slash_flurry",
+          "anchor": "target",
+          "delay": 0.0,
+          "duration": 0.54,
+          "radius": 138.0,
+          "count": 3,
+          "color": "#e11d48",
+          "accent_color": "#fff1f2"
+        },
+        {
+          "primitive": "blood_vortex",
+          "anchor": "target",
+          "delay": 0.05,
+          "duration": 0.58,
+          "radius": 120.0,
+          "count": 5,
+          "color": "#be123c",
+          "accent_color": "#fda4af"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.04,
+          "duration": 0.56,
+          "radius": 145.0,
+          "count": 24,
+          "mode": "burst",
+          "color": "#f43f5e",
+          "accent_color": "#fde047"
+        }
+      ]
+    },
+    {
+      "id": "savage_flurry",
+      "name": "狂暴连斩风暴",
+      "screen_shake": {"intensity": 14.0, "duration": 0.30},
+      "screen_flash": {"color": "#fdba74", "alpha": 0.16, "duration": 0.18},
+      "layers": [
+        {
+          "primitive": "slash_flurry",
+          "anchor": "target",
+          "delay": 0.0,
+          "duration": 0.56,
+          "radius": 145.0,
+          "count": 4,
+          "color": "#f97316",
+          "accent_color": "#fef9c3"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "target",
+          "delay": 0.06,
+          "duration": 0.44,
+          "radius": 165.0,
+          "flatten_y": 0.9,
+          "rings": 2,
+          "color": "#fb923c",
+          "accent_color": "#ffffff"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.04,
+          "duration": 0.52,
+          "radius": 150.0,
+          "count": 24,
+          "mode": "burst",
+          "color": "#f97316",
+          "accent_color": "#fde047"
+        }
+      ]
+    },
+    {
+      "id": "ash_incineration",
+      "name": "灰烬焚灭爆裂",
+      "screen_shake": {"intensity": 11.0, "duration": 0.28},
+      "screen_flash": {"color": "#ec4899", "alpha": 0.16, "duration": 0.22},
+      "layers": [
+        {
+          "primitive": "fire_pillar",
+          "anchor": "target_feet",
+          "delay": 0.0,
+          "duration": 0.64,
+          "radius": 88.0,
+          "height": 265.0,
+          "count": 5,
+          "color": "#db2777",
+          "accent_color": "#fdba74"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "target",
+          "delay": 0.04,
+          "duration": 0.50,
+          "radius": 168.0,
+          "flatten_y": 0.78,
+          "rings": 2,
+          "color": "#ec4899",
+          "accent_color": "#fde047"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.02,
+          "duration": 0.68,
+          "radius": 160.0,
+          "count": 30,
+          "mode": "rise",
+          "color": "#f472b6",
+          "accent_color": "#fb923c"
+        }
+      ]
+    },
+    {
+      "id": "titan_surge",
+      "name": "战神力量爆发",
+      "screen_shake": {"intensity": 12.0, "duration": 0.30},
+      "screen_flash": {"color": "#fde047", "alpha": 0.20, "duration": 0.24},
+      "layers": [
+        {
+          "primitive": "fire_pillar",
+          "anchor": "self_feet",
+          "delay": 0.0,
+          "duration": 0.72,
+          "radius": 100.0,
+          "height": 295.0,
+          "count": 5,
+          "color": "#f59e0b",
+          "accent_color": "#fef9c3"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "self",
+          "delay": 0.05,
+          "duration": 0.56,
+          "radius": 205.0,
+          "flatten_y": 1.0,
+          "rings": 2,
+          "color": "#fbbf24",
+          "accent_color": "#ffffff"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "self_feet",
+          "delay": 0.03,
+          "duration": 0.72,
+          "radius": 140.0,
+          "count": 28,
+          "mode": "rise",
+          "color": "#f59e0b",
+          "accent_color": "#fef08a"
+        }
+      ]
+    },
+    {
+      "id": "battle_focus",
+      "name": "战意专注气场",
+      "screen_shake": {"intensity": 6.0, "duration": 0.18},
+      "screen_flash": {"color": "#38bdf8", "alpha": 0.12, "duration": 0.18},
+      "layers": [
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "self",
+          "delay": 0.0,
+          "duration": 0.52,
+          "radius": 165.0,
+          "flatten_y": 1.0,
+          "rings": 2,
+          "color": "#38bdf8",
+          "accent_color": "#fde047"
+        },
+        {
+          "primitive": "flame_ring",
+          "anchor": "self",
+          "delay": 0.04,
+          "duration": 0.58,
+          "radius": 108.0,
+          "count": 6,
+          "color": "#fbbf24",
+          "accent_color": "#e0f2fe"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "self",
+          "delay": 0.03,
+          "duration": 0.56,
+          "radius": 120.0,
+          "count": 18,
+          "mode": "burst",
+          "color": "#38bdf8",
+          "accent_color": "#fef08a"
+        }
+      ]
+    }
+  ]
+}

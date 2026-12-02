@@ -8,6 +8,7 @@ signal retry_battle_requested()
 
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
+var _vfx_db: VfxDatabase = null
 var _controller: CombatController = null
 
 var _log_lines: Array[String] = []
@@ -65,9 +66,13 @@ var _result_title_label: Label = null
 var _result_detail_label: Label = null
 
 
-func setup(card_db: CardDatabase, enemy_db: EnemyDatabase) -> void:
+func setup(card_db: CardDatabase, enemy_db: EnemyDatabase, vfx_db: VfxDatabase = null) -> void:
 	_card_db = card_db
 	_enemy_db = enemy_db
+	_vfx_db = vfx_db
+	if _vfx_db == null:
+		_vfx_db = VfxDatabase.new()
+		_vfx_db.load_default_data()
 	_controller = CombatController.new(card_db, enemy_db)
 	_controller.events_emitted.connect(_on_combat_events)
 	_build_ui()
@@ -352,6 +357,7 @@ func _build_ui() -> void:
 
 	# 8. 程序化 2D 战斗特效层、浮动飘字层、卡牌全轨迹飞行层与贝塞尔瞄准箭头层
 	_vfx_layer = CombatVFXLayer.new()
+	_vfx_layer.screen_shake_requested.connect(_shake_screen)
 	add_child(_vfx_layer)
 
 	_floating_text = FloatingTextLayer.new()
@@ -647,6 +653,7 @@ func _on_combat_events(events: Array) -> void:
 	var played_is_power: bool = false
 	var played_is_exhaust_self: bool = false
 	var played_is_suspended: bool = false
+	var played_had_vfx_preset: bool = false
 
 	for ev in events:
 		if not (ev is Dictionary):
@@ -667,6 +674,10 @@ func _on_combat_events(events: Array) -> void:
 			"card_played":
 				played_uid = int(ev.get("card_uid", -1))
 				_push_log("打出【%s】（%d费）" % [str(ev.get("card_name", "")), int(ev.get("cost", 0))])
+				var preset_id: String = str(ev.get("vfx_preset", ""))
+				if not preset_id.is_empty() and _vfx_db != null and _vfx_db.has_preset(preset_id):
+					played_had_vfx_preset = true
+					_play_card_vfx_preset(preset_id, str(ev.get("card_target", "enemy")))
 			"hand_choice_required":
 				played_is_suspended = true
 			"damage_dealt":
@@ -717,7 +728,8 @@ func _on_combat_events(events: Array) -> void:
 				var pname: String = str(ev.get("card_name", ""))
 				_push_log("能力【%s】已持续生效！" % pname)
 				var hc: Vector2 = _hero_stage.get_vfx_center_global()
-				_vfx_layer.play_power_surge(hc, true)
+				if not played_had_vfx_preset:
+					_vfx_layer.play_power_surge(hc, true)
 				_floating_text.spawn_text(hc + Vector2(0, -84), "【%s】激活!" % pname, Color("#fbbf24"), 26)
 			"enemy_action_started":
 				_push_log("敌人施展【%s】！" % str(ev.get("move_name", "")))
@@ -733,6 +745,28 @@ func _on_combat_events(events: Array) -> void:
 		else:
 			_launch_played_card_flight(snap, played_is_power, played_is_exhaust_self)
 	_pending_card_snaps.clear()
+
+
+func _play_card_vfx_preset(preset_id: String, card_target: String) -> void:
+	var preset: Dictionary = _vfx_db.get_preset(preset_id)
+	if preset.is_empty():
+		return
+	var hero_center: Vector2 = _hero_stage.get_vfx_center_global()
+	var enemy_center: Vector2 = _enemy_stage.get_vfx_center_global()
+	var hero_feet: Vector2 = hero_center + Vector2(0.0, 96.0)
+	var enemy_feet: Vector2 = enemy_center + Vector2(0.0, 96.0)
+	var vp: Vector2 = get_viewport_rect().size
+	var arena_center := Vector2(vp.x * 0.5, vp.y * 0.44)
+	# 语义自适应锚点：同一通用特效既可配置给攻击敌人的牌，也可配置给施放自身的技能/能力牌
+	var is_self_card: bool = (card_target == "self")
+	var anchors: Dictionary = {
+		"self": hero_center,
+		"self_feet": hero_feet,
+		"target": hero_center if is_self_card else enemy_center,
+		"target_feet": hero_feet if is_self_card else enemy_feet,
+		"arena": arena_center
+	}
+	_vfx_layer.play_preset(preset, anchors)
 
 
 func _launch_played_card_flight(snap: Dictionary, is_power: bool, is_exhaust: bool) -> void:

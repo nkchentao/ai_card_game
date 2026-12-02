@@ -1,8 +1,14 @@
 class_name CombatVFXLayer
 extends Control
 
-## 高质感程序化 2D 战斗特效层：斩击刀光、命中火花、护盾展开、格挡弹反、破盾碎裂碎片、放血脉动与战意爆发光柱。
+## 高质感纯数据可配置 2D 战斗特效层：
+## 1) 保留基础通用受击/格挡/破盾/放血/战意/消耗焚烧接口；
+## 2) 新增 play_preset(preset_def, anchors) 数据驱动组合渲染器，支持 12 种通用原语 + 柔和闪屏 + 震屏信号。
+
+signal screen_shake_requested(intensity: float, duration: float)
+
 var _fx_list: Array[Dictionary] = []
+var _flash_list: Array[Dictionary] = []
 
 
 func _init() -> void:
@@ -12,21 +18,213 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	if _fx_list.is_empty():
+	if _fx_list.is_empty() and _flash_list.is_empty():
 		return
 	var i: int = _fx_list.size() - 1
 	while i >= 0:
 		var fx: Dictionary = _fx_list[i]
 		fx["elapsed"] = float(fx["elapsed"]) + delta
-		if float(fx["elapsed"]) >= float(fx["duration"]):
+		var total_time: float = float(fx.get("delay", 0.0)) + float(fx["duration"])
+		if float(fx["elapsed"]) >= total_time:
 			_fx_list.remove_at(i)
 		i -= 1
+
+	var j: int = _flash_list.size() - 1
+	while j >= 0:
+		var fl: Dictionary = _flash_list[j]
+		fl["elapsed"] = float(fl["elapsed"]) + delta
+		if float(fl["elapsed"]) >= float(fl["duration"]):
+			_flash_list.remove_at(j)
+		j -= 1
+
 	queue_redraw()
 
 
 func get_active_effect_count() -> int:
-	return _fx_list.size()
+	return _fx_list.size() + _flash_list.size()
 
+
+## === 数据驱动组合特效预设入口（卡牌与特效完全分离） ===
+
+func play_preset(preset: Dictionary, anchors: Dictionary) -> void:
+	if preset.is_empty():
+		return
+
+	# 1. 可选震屏信号
+	var shake_cfg: Variant = preset.get("screen_shake", null)
+	if shake_cfg is Dictionary:
+		var intensity: float = float((shake_cfg as Dictionary).get("intensity", 0.0))
+		var dur: float = float((shake_cfg as Dictionary).get("duration", 0.2))
+		if intensity > 0.0:
+			screen_shake_requested.emit(intensity, dur)
+
+	# 2. 可选柔和氛围闪屏
+	var flash_cfg: Variant = preset.get("screen_flash", null)
+	if flash_cfg is Dictionary:
+		var col_str: String = str((flash_cfg as Dictionary).get("color", "#ffffff"))
+		var fl_alpha: float = clampf(float((flash_cfg as Dictionary).get("alpha", 0.16)), 0.0, 0.38)
+		var fl_dur: float = maxf(0.08, float((flash_cfg as Dictionary).get("duration", 0.22)))
+		_flash_list.append({
+			"color": Color(col_str),
+			"alpha": fl_alpha,
+			"elapsed": 0.0,
+			"duration": fl_dur
+		})
+
+	# 3. 按配置图层批量实例化通用视觉原语
+	var layers: Variant = preset.get("layers", [])
+	if not (layers is Array):
+		return
+	for raw_layer in (layers as Array):
+		if not (raw_layer is Dictionary):
+			continue
+		var layer: Dictionary = raw_layer
+		var prim: String = str(layer.get("primitive", ""))
+		var anchor_name: String = str(layer.get("anchor", "target"))
+		var gpos: Vector2 = _resolve_anchor_pos(anchor_name, anchors)
+		var local_pos: Vector2 = gpos - global_position
+		_spawn_primitive(prim, local_pos, layer)
+	queue_redraw()
+
+
+func _resolve_anchor_pos(anchor_name: String, anchors: Dictionary) -> Vector2:
+	if anchors.has(anchor_name):
+		return anchors[anchor_name]
+	if anchor_name == "target_feet" and anchors.has("target"):
+		return (anchors["target"] as Vector2) + Vector2(0.0, 96.0)
+	if anchor_name == "self_feet" and anchors.has("self"):
+		return (anchors["self"] as Vector2) + Vector2(0.0, 96.0)
+	if anchors.has("arena"):
+		return anchors["arena"]
+	return global_position + size * 0.5
+
+
+func _spawn_primitive(prim: String, local_pos: Vector2, cfg: Dictionary) -> void:
+	var fx: Dictionary = {
+		"kind": "prim_" + prim,
+		"pos": local_pos,
+		"delay": maxf(0.0, float(cfg.get("delay", 0.0))),
+		"elapsed": 0.0,
+		"duration": maxf(0.12, float(cfg.get("duration", 0.55))),
+		"radius": float(cfg.get("radius", 130.0)),
+		"height": float(cfg.get("height", 280.0)),
+		"flatten_y": clampf(float(cfg.get("flatten_y", 1.0)), 0.25, 1.2),
+		"count": maxi(1, int(cfg.get("count", 8))),
+		"rings": maxi(1, int(cfg.get("rings", 2))),
+		"mode": str(cfg.get("mode", "burst")),
+		"color": Color(str(cfg.get("color", "#fb923c"))),
+		"accent": Color(str(cfg.get("accent_color", "#fef08a")))
+	}
+
+	match prim:
+		"ground_quake":
+			var cracks: Array[Dictionary] = []
+			var rocks: Array[Dictionary] = []
+			var cnt: int = int(fx["count"])
+			var rad: float = float(fx["radius"])
+			for i in range(cnt):
+				var ang: float = (TAU / float(cnt)) * float(i) + randf_range(-0.22, 0.22)
+				var len_scale: float = randf_range(0.75, 1.15)
+				var pts: Array[Vector2] = [Vector2.ZERO]
+				var segs: int = 4
+				for s in range(1, segs + 1):
+					var frac: float = float(s) / float(segs)
+					var jitter: float = randf_range(-16.0, 16.0) * (1.0 - frac * 0.35)
+					var px: float = cos(ang) * rad * len_scale * frac + sin(ang) * jitter
+					var py: float = (sin(ang) * rad * len_scale * frac - cos(ang) * jitter) * 0.44
+					pts.append(Vector2(px, py))
+				cracks.append({"pts": pts, "width": randf_range(3.5, 6.2)})
+			for _r in range(cnt + 4):
+				var a2: float = randf_range(0.0, TAU)
+				var spd: float = randf_range(120.0, 290.0)
+				rocks.append({
+					"offset": Vector2(cos(a2) * randf_range(12.0, rad * 0.55), sin(a2) * randf_range(6.0, rad * 0.25)),
+					"vel": Vector2(cos(a2) * spd * 0.72, -randf_range(190.0, 360.0)),
+					"rot": randf_range(0.0, TAU),
+					"rot_spd": randf_range(-10.0, 10.0),
+					"sz": randf_range(8.0, 16.0)
+				})
+			fx["cracks"] = cracks
+			fx["rocks"] = rocks
+
+		"fire_pillar":
+			var tongues: Array[Dictionary] = []
+			var cnt: int = int(fx["count"])
+			var rad: float = float(fx["radius"])
+			for i in range(cnt):
+				var frac: float = (float(i) / maxf(1.0, float(cnt - 1))) - 0.5 if cnt > 1 else 0.0
+				tongues.append({
+					"x_off": frac * rad * 1.15 + randf_range(-8.0, 8.0),
+					"w": randf_range(rad * 0.26, rad * 0.46),
+					"h_scale": randf_range(0.76, 1.16),
+					"phase": randf_range(0.0, TAU),
+					"freq": randf_range(7.0, 12.0)
+				})
+			fx["tongues"] = tongues
+
+		"lightning_strike":
+			var bolts: Array[Dictionary] = []
+			var cnt: int = int(fx["count"])
+			var h: float = float(fx["height"])
+			for b in range(cnt):
+				var x_top: float = randf_range(-70.0, 70.0)
+				var segs: int = 8
+				var pts: Array[Vector2] = []
+				for s in range(segs + 1):
+					var frac: float = float(s) / float(segs)
+					var x_base: float = lerpf(x_top, randf_range(-14.0, 14.0), frac)
+					var jitter: float = 0.0 if (s == 0 or s == segs) else randf_range(-28.0, 28.0)
+					pts.append(Vector2(x_base + jitter, lerpf(-h, 24.0, frac)))
+				bolts.append({
+					"pts": pts,
+					"delay_frac": float(b) * 0.14,
+					"width": 9.0 if b == 0 else 5.5
+				})
+			fx["bolts"] = bolts
+
+		"slash_flurry":
+			var slashes: Array[Dictionary] = []
+			var cnt: int = int(fx["count"])
+			var base_angles: Array[float] = [-0.62, 0.58, -0.18, 0.92, -0.98]
+			for i in range(cnt):
+				slashes.append({
+					"tilt": base_angles[i % base_angles.size()] + randf_range(-0.14, 0.14),
+					"flip": 1.0 if (i % 2 == 0) else -1.0,
+					"offset": Vector2(randf_range(-26.0, 26.0), randf_range(-28.0, 28.0)),
+					"delay_frac": float(i) * (0.36 / float(maxi(1, cnt)))
+				})
+			fx["slashes"] = slashes
+
+		"ember_nova":
+			var particles: Array[Dictionary] = []
+			var cnt: int = int(fx["count"])
+			var rad: float = float(fx["radius"])
+			var mode: String = str(fx["mode"])
+			for _i in range(cnt):
+				var ang: float = randf_range(0.0, TAU)
+				var vel: Vector2
+				var start_off: Vector2
+				if mode == "rise":
+					start_off = Vector2(randf_range(-rad * 0.72, rad * 0.72), randf_range(-20.0, 48.0))
+					vel = Vector2(randf_range(-42.0, 42.0), -randf_range(160.0, 340.0))
+				elif mode == "fountain":
+					start_off = Vector2(randf_range(-rad * 0.45, rad * 0.45), randf_range(-10.0, 12.0))
+					vel = Vector2(randf_range(-220.0, 220.0), -randf_range(190.0, 390.0))
+				else:
+					start_off = Vector2.ZERO
+					vel = Vector2(cos(ang), sin(ang)) * randf_range(rad * 0.9, rad * 2.2)
+				particles.append({
+					"off": start_off,
+					"vel": vel,
+					"r": randf_range(3.5, 8.8),
+					"hot": randf() > 0.42
+				})
+			fx["particles"] = particles
+
+	_fx_list.append(fx)
+
+
+## === 基础战斗通用接口（向后兼容） ===
 
 func play_slash_impact(global_pos: Vector2, heavy: bool = false, from_left: bool = true) -> void:
 	var local_pos: Vector2 = global_pos - global_position
@@ -43,6 +241,7 @@ func play_slash_impact(global_pos: Vector2, heavy: bool = false, from_left: bool
 	_fx_list.append({
 		"kind": "slash",
 		"pos": local_pos,
+		"delay": 0.0,
 		"elapsed": 0.0,
 		"duration": 0.42 if heavy else 0.34,
 		"heavy": heavy,
@@ -57,6 +256,7 @@ func play_shield_gain(global_pos: Vector2) -> void:
 	_fx_list.append({
 		"kind": "shield_gain",
 		"pos": local_pos,
+		"delay": 0.0,
 		"elapsed": 0.0,
 		"duration": 0.52
 	})
@@ -72,6 +272,7 @@ func play_block_deflect(global_pos: Vector2) -> void:
 	_fx_list.append({
 		"kind": "block_deflect",
 		"pos": local_pos,
+		"delay": 0.0,
 		"elapsed": 0.0,
 		"duration": 0.40,
 		"sparks": sparks
@@ -80,7 +281,6 @@ func play_block_deflect(global_pos: Vector2) -> void:
 
 
 func play_shield_shatter(global_pos: Vector2) -> void:
-	## 护甲不足被击破时的震撼破盾碎裂飞溅特效
 	var local_pos: Vector2 = global_pos - global_position
 	var shards: Array[Dictionary] = []
 	for i in range(12):
@@ -96,6 +296,7 @@ func play_shield_shatter(global_pos: Vector2) -> void:
 	_fx_list.append({
 		"kind": "shield_shatter",
 		"pos": local_pos,
+		"delay": 0.0,
 		"elapsed": 0.0,
 		"duration": 0.65,
 		"shards": shards
@@ -115,6 +316,7 @@ func play_blood_burst(global_pos: Vector2) -> void:
 	_fx_list.append({
 		"kind": "blood_burst",
 		"pos": local_pos,
+		"delay": 0.0,
 		"elapsed": 0.0,
 		"duration": 0.48,
 		"drops": drops
@@ -136,6 +338,7 @@ func play_power_surge(global_pos: Vector2, intense: bool = false) -> void:
 	_fx_list.append({
 		"kind": "power_surge",
 		"pos": local_pos,
+		"delay": 0.0,
 		"elapsed": 0.0,
 		"duration": 0.68 if intense else 0.56,
 		"intense": intense,
@@ -145,7 +348,6 @@ func play_power_surge(global_pos: Vector2, intense: bool = false) -> void:
 
 
 func play_exhaust_burn(global_pos: Vector2) -> void:
-	## 消耗卡牌时的紫红焚烧灰烬与上升火星特效
 	var local_pos: Vector2 = global_pos - global_position
 	var ashes: Array[Dictionary] = []
 	for _i in range(20):
@@ -158,6 +360,7 @@ func play_exhaust_burn(global_pos: Vector2) -> void:
 	_fx_list.append({
 		"kind": "exhaust_burn",
 		"pos": local_pos,
+		"delay": 0.0,
 		"elapsed": 0.0,
 		"duration": 0.58,
 		"ashes": ashes
@@ -165,11 +368,26 @@ func play_exhaust_burn(global_pos: Vector2) -> void:
 	queue_redraw()
 
 
+## === 统一绘制调度 ===
+
 func _draw() -> void:
+	# 1. 柔和瞬时氛围光晕闪屏（置于底层不遮挡清晰主效）
+	for fl in _flash_list:
+		var ft: float = clampf(float(fl["elapsed"]) / maxf(0.001, float(fl["duration"])), 0.0, 1.0)
+		var env: float = sin(ft * PI)
+		var col: Color = fl["color"]
+		col.a = float(fl["alpha"]) * env
+		draw_rect(Rect2(Vector2.ZERO, size), col)
+
+	# 2. 绘制全部活跃特效
 	for fx in _fx_list:
-		var kind: String = str(fx["kind"])
-		var t: float = clampf(float(fx["elapsed"]) / maxf(0.001, float(fx["duration"])), 0.0, 1.0)
+		var delay: float = float(fx.get("delay", 0.0))
+		var local_elapsed: float = float(fx["elapsed"]) - delay
+		if local_elapsed < 0.0:
+			continue
+		var t: float = clampf(local_elapsed / maxf(0.001, float(fx["duration"])), 0.0, 1.0)
 		var pos: Vector2 = fx["pos"]
+		var kind: String = str(fx["kind"])
 		match kind:
 			"slash":
 				_draw_slash(pos, t, fx)
@@ -185,27 +403,400 @@ func _draw() -> void:
 				_draw_power_surge(pos, t, fx)
 			"exhaust_burn":
 				_draw_exhaust_burn(pos, t, fx)
+			# 12 种纯数据可组合通用视觉原语
+			"prim_ground_quake":
+				_draw_prim_ground_quake(pos, t, fx)
+			"prim_meteor_slam":
+				_draw_prim_meteor_slam(pos, t, fx)
+			"prim_fire_pillar":
+				_draw_prim_fire_pillar(pos, t, fx)
+			"prim_demonic_sigil":
+				_draw_prim_demonic_sigil(pos, t, fx)
+			"prim_cyclone_blades":
+				_draw_prim_cyclone_blades(pos, t, fx)
+			"prim_lightning_strike":
+				_draw_prim_lightning_strike(pos, t, fx)
+			"prim_shockwave_ring":
+				_draw_prim_shockwave_ring(pos, t, fx)
+			"prim_slash_flurry":
+				_draw_prim_slash_flurry(pos, t, fx)
+			"prim_flame_ring":
+				_draw_prim_flame_ring(pos, t, fx)
+			"prim_fortress_dome":
+				_draw_prim_fortress_dome(pos, t, fx)
+			"prim_blood_vortex":
+				_draw_prim_blood_vortex(pos, t, fx)
+			"prim_ember_nova":
+				_draw_prim_ember_nova(pos, t, fx)
 
+
+## === 12 种通用可组合原语渲染实现 ===
+
+func _draw_prim_ground_quake(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var rad: float = float(fx["radius"])
+	var open_t: float = clampf(t * 4.2, 0.0, 1.0)
+	var fade: float = clampf(1.0 - pow(maxf(0.0, t - 0.25) / 0.75, 1.5), 0.0, 1.0)
+
+	# 地面中心熔岩裂坑光晕
+	var pit_pts: PackedVector2Array = _make_ellipse_points(pos, rad * 0.52 * open_t, rad * 0.22 * open_t, 28)
+	draw_colored_polygon(pit_pts, Color(col.r, col.g, col.b, fade * 0.34))
+
+	# 放射状发光地面裂纹
+	for cr in fx["cracks"]:
+		var pts_arr: Array = cr["pts"]
+		var draw_cnt: int = maxi(2, int(ceil(float(pts_arr.size()) * open_t)))
+		var poly := PackedVector2Array()
+		for i in range(mini(draw_cnt, pts_arr.size())):
+			poly.append(pos + (pts_arr[i] as Vector2))
+		if poly.size() >= 2:
+			var w: float = float(cr["width"])
+			draw_polyline(poly, Color(0.18, 0.10, 0.06, fade * 0.85), w + 5.0, true)
+			draw_polyline(poly, Color(col.r, col.g, col.b, fade * 0.95), w + 1.5, true)
+			draw_polyline(poly, Color(acc.r, acc.g, acc.b, fade * 0.92), maxf(1.6, w * 0.42), true)
+
+	# 弹飞的棱角岩石块
+	var rock_alpha: float = clampf(1.0 - pow(t, 1.7), 0.0, 1.0)
+	for rk in fx["rocks"]:
+		var vel: Vector2 = rk["vel"]
+		var cur: Vector2 = pos + (rk["offset"] as Vector2) + vel * t + Vector2(0.0, 560.0 * t * t)
+		var rot: float = float(rk["rot"]) + float(rk["rot_spd"]) * t
+		var sz: float = float(rk["sz"]) * (0.55 + 0.45 * rock_alpha)
+		var poly := PackedVector2Array([
+			cur + Vector2(0.0, -sz).rotated(rot),
+			cur + Vector2(sz * 0.85, -sz * 0.1).rotated(rot),
+			cur + Vector2(sz * 0.42, sz * 0.82).rotated(rot),
+			cur + Vector2(-sz * 0.78, sz * 0.45).rotated(rot)
+		])
+		draw_colored_polygon(poly, Color(0.36, 0.30, 0.26, rock_alpha * 0.92))
+		var edge := PackedVector2Array(poly)
+		edge.append(poly[0])
+		draw_polyline(edge, Color(col.r, col.g, col.b, rock_alpha * 0.90), 2.0, true)
+
+
+func _draw_prim_meteor_slam(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var rad: float = float(fx["radius"])
+	var h: float = float(fx["height"])
+	var impact_t: float = 0.28
+
+	if t <= impact_t:
+		var p: float = t / impact_t
+		var ease_in: float = p * p
+		var cur_y: float = lerpf(pos.y - h, pos.y, ease_in)
+		var head := Vector2(pos.x, cur_y)
+		# 下坠巨型光柱尾迹
+		var tail_top := Vector2(pos.x, cur_y - 165.0)
+		draw_line(tail_top, head, Color(col.r, col.g, col.b, 0.78), rad * 0.68, true)
+		draw_line(tail_top + Vector2(0.0, 35.0), head, Color(acc.r, acc.g, acc.b, 0.92), rad * 0.30, true)
+		draw_circle(head, rad * 0.42, Color(col.r, col.g, col.b, 0.92))
+		draw_circle(head, rad * 0.22, Color(acc.r, acc.g, acc.b, 1.0))
+	else:
+		var post: float = (t - impact_t) / (1.0 - impact_t)
+		var alpha: float = clampf(1.0 - post, 0.0, 1.0)
+		var blast_r: float = lerpf(rad * 0.45, rad * 1.65, 1.0 - pow(1.0 - post, 2.5))
+		draw_circle(pos, blast_r * 0.65, Color(col.r, col.g, col.b, alpha * 0.38))
+		draw_circle(pos, blast_r * 0.30, Color(acc.r, acc.g, acc.b, alpha * 0.85))
+		# 放射状重击星芒射线
+		for i in range(8):
+			var a: float = (TAU / 8.0) * float(i) + 0.2
+			var p2: Vector2 = pos + Vector2(cos(a), sin(a)) * blast_r
+			draw_line(pos, p2, Color(acc.r, acc.g, acc.b, alpha * 0.92), 6.0 * alpha + 1.5, true)
+
+
+func _draw_prim_fire_pillar(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var rad: float = float(fx["radius"])
+	var h: float = float(fx["height"])
+	var rise_t: float = clampf(t * 3.6, 0.0, 1.0)
+	var env: float = clampf(sin(t * PI) * 1.45, 0.0, 1.0)
+	var cur_h: float = h * (0.35 + 0.65 * rise_t)
+
+	# 底部热浪椭圆底座
+	var base_pts: PackedVector2Array = _make_ellipse_points(pos, rad * 1.08, rad * 0.36, 28)
+	draw_colored_polygon(base_pts, Color(col.r, col.g, col.b, env * 0.42))
+
+	# 主炎柱外层辉光 + 炽白内芯
+	var outer_w: float = rad * 1.45 * (0.78 + 0.22 * sin(t * 18.0))
+	var outer_rect := Rect2(pos.x - outer_w * 0.5, pos.y - cur_h, outer_w, cur_h)
+	draw_rect(outer_rect, Color(col.r, col.g, col.b, env * 0.28))
+
+	# 多条摇曳升腾火焰舌
+	for tg in fx["tongues"]:
+		var x_base: float = pos.x + float(tg["x_off"])
+		var w: float = float(tg["w"]) * (0.65 + 0.35 * env)
+		var th: float = cur_h * float(tg["h_scale"])
+		var phase: float = float(tg["phase"])
+		var freq: float = float(tg["freq"])
+		var sway1: float = sin(t * freq + phase) * 18.0
+		var sway2: float = cos(t * freq * 1.2 + phase) * 22.0
+		var poly := PackedVector2Array([
+			Vector2(x_base - w * 0.5, pos.y),
+			Vector2(x_base - w * 0.36 + sway1, pos.y - th * 0.48),
+			Vector2(x_base + sway2, pos.y - th),
+			Vector2(x_base + w * 0.36 + sway1, pos.y - th * 0.48),
+			Vector2(x_base + w * 0.5, pos.y)
+		])
+		draw_colored_polygon(poly, Color(col.r, col.g, col.b, env * 0.62))
+		var inner_poly := PackedVector2Array([
+			Vector2(x_base - w * 0.22, pos.y),
+			Vector2(x_base - w * 0.14 + sway1 * 0.7, pos.y - th * 0.42),
+			Vector2(x_base + sway2 * 0.65, pos.y - th * 0.78),
+			Vector2(x_base + w * 0.14 + sway1 * 0.7, pos.y - th * 0.42),
+			Vector2(x_base + w * 0.22, pos.y)
+		])
+		draw_colored_polygon(inner_poly, Color(acc.r, acc.g, acc.b, env * 0.78))
+
+
+func _draw_prim_demonic_sigil(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var rad: float = float(fx["radius"])
+	var fy: float = float(fx["flatten_y"])
+	var open_t: float = 1.0 - pow(1.0 - clampf(t * 2.8, 0.0, 1.0), 3.0)
+	var alpha: float = clampf(sin(t * PI) * 1.55, 0.0, 1.0)
+	var cur_r: float = rad * (0.45 + 0.58 * open_t)
+	var rot1: float = t * 2.1
+	var rot2: float = -t * 1.65
+
+	# 内层暗红/幽紫光盘
+	var disc: PackedVector2Array = _make_ellipse_points(pos, cur_r * 0.94, cur_r * 0.94 * fy, 36)
+	draw_colored_polygon(disc, Color(col.r * 0.55, col.g * 0.35, col.b * 0.55, alpha * 0.24))
+
+	# 双重外圈符文环
+	var outer_ring: PackedVector2Array = _make_ellipse_points(pos, cur_r, cur_r * fy, 40)
+	outer_ring.append(outer_ring[0])
+	draw_polyline(outer_ring, Color(col.r, col.g, col.b, alpha * 0.95), 4.8, true)
+
+	var inner_ring: PackedVector2Array = _make_ellipse_points(pos, cur_r * 0.76, cur_r * 0.76 * fy, 32)
+	inner_ring.append(inner_ring[0])
+	draw_polyline(inner_ring, Color(acc.r, acc.g, acc.b, alpha * 0.82), 2.5, true)
+
+	# 反向旋转六芒星（两个交错正三角形）
+	for tri in range(2):
+		var r_ang: float = rot1 if tri == 0 else (rot2 + PI)
+		var tri_pts := PackedVector2Array()
+		for v in range(4):
+			var a: float = r_ang + (TAU / 3.0) * float(v % 3)
+			tri_pts.append(pos + Vector2(cos(a) * cur_r * 0.86, sin(a) * cur_r * 0.86 * fy))
+		draw_polyline(tri_pts, Color(acc.r, acc.g, acc.b, alpha * 0.92), 3.4, true)
+		draw_polyline(tri_pts, Color(col.r, col.g, col.b, alpha * 0.65), 6.5, true)
+
+
+func _draw_prim_cyclone_blades(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var rad: float = float(fx["radius"])
+	var cnt: int = int(fx["count"])
+	var alpha: float = clampf(sin(t * PI) * 1.4, 0.0, 1.0)
+	var spin: float = t * 9.5
+
+	for i in range(cnt):
+		var band_y: float = (float(i) - float(cnt - 1) * 0.5) * 34.0
+		var band_r: float = rad * (0.68 + 0.42 * (1.0 - absf(float(i) - float(cnt - 1) * 0.5) / maxf(1.0, float(cnt))))
+		var start_a: float = spin + float(i) * 1.45
+		var pts := PackedVector2Array()
+		var steps: int = 18
+		for s in range(steps + 1):
+			var a: float = start_a + (float(s) / float(steps)) * 2.55
+			pts.append(pos + Vector2(cos(a) * band_r, band_y + sin(a) * band_r * 0.34))
+		draw_polyline(pts, Color(col.r, col.g, col.b, alpha * 0.82), 11.0, true)
+		draw_polyline(pts, Color(acc.r, acc.g, acc.b, alpha * 0.96), 4.2, true)
+
+
+func _draw_prim_lightning_strike(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var rad: float = float(fx["radius"])
+	var bolts: Array = fx["bolts"]
+
+	for b in bolts:
+		var dfrac: float = float(b["delay_frac"])
+		if t < dfrac:
+			continue
+		var lt: float = clampf((t - dfrac) / maxf(0.2, 1.0 - dfrac), 0.0, 1.0)
+		var alpha: float = clampf(1.0 - pow(lt, 1.35), 0.0, 1.0)
+		# 微闪烁电脉冲
+		var flicker: float = 0.72 + 0.28 * sin(lt * 46.0)
+		var poly := PackedVector2Array()
+		for p in (b["pts"] as Array):
+			var jitter := Vector2(randf_range(-3.0, 3.0), 0.0) if lt < 0.45 else Vector2.ZERO
+			poly.append(pos + (p as Vector2) + jitter)
+		if poly.size() >= 2:
+			var w: float = float(b["width"])
+			draw_polyline(poly, Color(col.r, col.g, col.b, alpha * 0.55 * flicker), w * 2.6, true)
+			draw_polyline(poly, Color(col.r, col.g, col.b, alpha * 0.92 * flicker), w * 1.25, true)
+			draw_polyline(poly, Color(acc.r, acc.g, acc.b, alpha * flicker), maxf(2.4, w * 0.48), true)
+
+	# 落雷点电光核心闪爆
+	if t < 0.45:
+		var flash: float = 1.0 - (t / 0.45)
+		draw_circle(pos, rad * 0.55 * (1.0 - flash * 0.35), Color(col.r, col.g, col.b, flash * 0.45))
+		draw_circle(pos, rad * 0.26, Color(acc.r, acc.g, acc.b, flash * 0.95))
+
+
+func _draw_prim_shockwave_ring(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var rad: float = float(fx["radius"])
+	var fy: float = float(fx["flatten_y"])
+	var rings: int = int(fx["rings"])
+
+	for r_idx in range(rings):
+		var offset_t: float = float(r_idx) * 0.14
+		if t < offset_t:
+			continue
+		var rt: float = clampf((t - offset_t) / maxf(0.15, 1.0 - offset_t), 0.0, 1.0)
+		var ease_out: float = 1.0 - pow(1.0 - rt, 2.6)
+		var alpha: float = clampf(1.0 - rt, 0.0, 1.0)
+		var cur_r: float = lerpf(24.0, rad, ease_out)
+		var pts: PackedVector2Array = _make_ellipse_points(pos, cur_r, cur_r * fy, 40)
+		pts.append(pts[0])
+		draw_polyline(pts, Color(col.r, col.g, col.b, alpha * 0.92), (9.0 - float(r_idx) * 2.0) * alpha + 2.0, true)
+		draw_polyline(pts, Color(acc.r, acc.g, acc.b, alpha * 0.85), 3.0 * alpha + 1.0, true)
+
+
+func _draw_prim_slash_flurry(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var rad: float = float(fx["radius"])
+	for sl in fx["slashes"]:
+		var df: float = float(sl["delay_frac"])
+		if t < df:
+			continue
+		var st: float = clampf((t - df) / maxf(0.25, 1.0 - df), 0.0, 1.0)
+		var alpha: float = clampf(1.0 - st * 1.12, 0.0, 1.0)
+		var sweep: float = clampf(st * 4.8, 0.14, 1.0)
+		var center: Vector2 = pos + (sl["offset"] as Vector2)
+		var x_flip: float = float(sl["flip"])
+		var tilt: float = float(sl["tilt"])
+		var pts := PackedVector2Array()
+		var steps: int = 16
+		for i in range(steps + 1):
+			var frac: float = (float(i) / float(steps)) * sweep
+			var a: float = lerpf(-1.22, 1.22, frac)
+			var p := Vector2(cos(a) * rad * 0.74 * x_flip, sin(a) * rad)
+			pts.append(center + p.rotated(tilt))
+		if pts.size() >= 2:
+			draw_polyline(pts, Color(col.r, col.g, col.b, alpha * 0.86), 16.0, true)
+			draw_polyline(pts, Color(acc.r, acc.g, acc.b, alpha), 6.0, true)
+
+
+func _draw_prim_flame_ring(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var rad: float = float(fx["radius"])
+	var cnt: int = int(fx["count"])
+	var alpha: float = clampf(sin(t * PI) * 1.5, 0.0, 1.0)
+	var cur_r: float = rad * (0.76 + 0.28 * sin(t * PI))
+	var spin: float = t * 5.2
+
+	# 外圈烈焰环
+	draw_arc(pos, cur_r, 0.0, TAU, 40, Color(col.r, col.g, col.b, alpha * 0.82), 6.5, true)
+	draw_arc(pos, cur_r, 0.0, TAU, 36, Color(acc.r, acc.g, acc.b, alpha * 0.65), 2.4, true)
+
+	# 环绕公转的火球与拖尾
+	for i in range(cnt):
+		var ang: float = spin + (TAU / float(cnt)) * float(i)
+		var orb: Vector2 = pos + Vector2(cos(ang), sin(ang)) * cur_r
+		var tail_pts := PackedVector2Array()
+		for s in range(6):
+			var ta: float = ang - float(s) * 0.14
+			tail_pts.append(pos + Vector2(cos(ta), sin(ta)) * cur_r)
+		draw_polyline(tail_pts, Color(col.r, col.g, col.b, alpha * 0.72), 9.0, true)
+		draw_circle(orb, 13.0 * alpha + 3.0, Color(col.r, col.g, col.b, alpha * 0.90))
+		draw_circle(orb, 6.5 * alpha + 1.5, Color(acc.r, acc.g, acc.b, alpha))
+
+
+func _draw_prim_fortress_dome(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var rad: float = float(fx["radius"])
+	var ease_out: float = 1.0 - pow(1.0 - clampf(t * 2.4, 0.0, 1.0), 3.0)
+	var alpha: float = clampf(sin(t * PI) * 1.5, 0.0, 1.0)
+	var cur_r: float = lerpf(rad * 0.50, rad, ease_out)
+
+	# 外层大六边形圣盾晶罩
+	var outer_hex: PackedVector2Array = _make_hex_points(pos, cur_r)
+	draw_colored_polygon(outer_hex, Color(col.r, col.g, col.b, alpha * 0.24))
+	var outer_edge := PackedVector2Array(outer_hex)
+	outer_edge.append(outer_hex[0])
+	draw_polyline(outer_edge, Color(col.r, col.g, col.b, alpha * 0.95), 6.5, true)
+	draw_polyline(outer_edge, Color(acc.r, acc.g, acc.b, alpha * 0.90), 2.5, true)
+
+	# 内部反向微旋金色六角符文网
+	var inner_hex := PackedVector2Array()
+	var rot: float = t * 0.85
+	for i in range(6):
+		var a: float = rot + (TAU / 6.0) * float(i)
+		inner_hex.append(pos + Vector2(cos(a), sin(a)) * cur_r * 0.68)
+	var inner_edge := PackedVector2Array(inner_hex)
+	inner_edge.append(inner_hex[0])
+	draw_polyline(inner_edge, Color(acc.r, acc.g, acc.b, alpha * 0.85), 3.4, true)
+	for i in range(6):
+		draw_line(inner_hex[i], outer_hex[i], Color(acc.r, acc.g, acc.b, alpha * 0.45), 2.0, true)
+
+
+func _draw_prim_blood_vortex(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var rad: float = float(fx["radius"])
+	var cnt: int = int(fx["count"])
+	var alpha: float = clampf(sin(t * PI) * 1.45, 0.0, 1.0)
+	var spin: float = t * 6.5
+
+	draw_circle(pos, rad * 0.58 * (0.4 + 0.6 * t), Color(col.r, col.g, col.b, alpha * 0.26))
+	for i in range(cnt):
+		var base_a: float = spin + (TAU / float(cnt)) * float(i)
+		var pts := PackedVector2Array()
+		var steps: int = 12
+		for s in range(steps + 1):
+			var frac: float = float(s) / float(steps)
+			var a: float = base_a + frac * 1.8
+			var r: float = lerpf(rad * 0.20, rad * (0.75 + 0.40 * t), frac)
+			pts.append(pos + Vector2(cos(a), sin(a)) * r)
+		draw_polyline(pts, Color(col.r, col.g, col.b, alpha * 0.90), 7.5 * alpha + 1.5, true)
+		draw_polyline(pts, Color(acc.r, acc.g, acc.b, alpha * 0.78), 2.5, true)
+
+
+func _draw_prim_ember_nova(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var mode: String = str(fx["mode"])
+	var alpha: float = clampf(1.0 - pow(t, 1.4), 0.0, 1.0)
+	var gravity: float = 440.0 if mode == "fountain" else (120.0 if mode == "burst" else 0.0)
+
+	for p in fx["particles"]:
+		var off: Vector2 = p["off"]
+		var vel: Vector2 = p["vel"]
+		var cur: Vector2 = pos + off + vel * t + Vector2(0.0, gravity * t * t)
+		var r: float = float(p["r"]) * (0.35 + 0.65 * alpha)
+		var pcol: Color = acc if bool(p["hot"]) else col
+		pcol.a = alpha
+		draw_circle(cur, r, pcol)
+
+
+## === 原有基础特效绘制 ===
 
 func _draw_slash(pos: Vector2, t: float, fx: Dictionary) -> void:
 	var heavy: bool = bool(fx["heavy"])
 	var from_left: bool = bool(fx["from_left"])
 	var alpha: float = clampf(1.0 - t * 1.15, 0.0, 1.0)
 
-	# 命中瞬闪星芒
 	if t < 0.28:
 		var flash_t: float = 1.0 - (t / 0.28)
 		var r: float = (78.0 if heavy else 54.0) * (0.4 + 0.6 * (1.0 - flash_t))
 		draw_circle(pos, r, Color(1.0, 0.92, 0.72, flash_t * 0.45))
 		draw_circle(pos, r * 0.45, Color(1.0, 1.0, 1.0, flash_t * 0.85))
 
-	# 弧形刀光轨迹
 	var slash_dir: float = 1.0 if from_left else -1.0
 	_draw_single_slash_arc(pos, slash_dir, -0.58, 124.0 if heavy else 96.0, t, alpha, heavy)
 	if heavy:
 		_draw_single_slash_arc(pos + Vector2(0.0, 10.0), -slash_dir, 0.52, 118.0, maxf(0.0, t - 0.08), alpha, true)
 
-	# 飞溅火花
 	var sparks: Array = fx["sparks"]
 	var spark_alpha: float = clampf(1.0 - t, 0.0, 1.0)
 	for sp in sparks:
@@ -262,7 +853,6 @@ func _draw_block_deflect(pos: Vector2, t: float, fx: Dictionary) -> void:
 
 
 func _draw_shield_shatter(pos: Vector2, t: float, fx: Dictionary) -> void:
-	# 前 0.16 进度：绘制瞬间冰蓝裂痕护盾
 	if t < 0.26:
 		var crack_alpha: float = 1.0 - (t / 0.26)
 		var hex: PackedVector2Array = _make_hex_points(pos, 96.0)
@@ -270,13 +860,11 @@ func _draw_shield_shatter(pos: Vector2, t: float, fx: Dictionary) -> void:
 		var closed := PackedVector2Array(hex)
 		closed.append(hex[0])
 		draw_polyline(closed, Color(0.90, 0.98, 1.0, crack_alpha), 5.0, true)
-		# 多道锯齿断裂线
 		for i in range(6):
 			var mid_p: Vector2 = pos.lerp(hex[i], 0.5) + Vector2(randf_range(-10.0, 10.0), randf_range(-10.0, 10.0))
 			draw_line(pos, mid_p, Color(1.0, 1.0, 1.0, crack_alpha), 3.5, true)
 			draw_line(mid_p, hex[i], Color(0.75, 0.95, 1.0, crack_alpha), 2.5, true)
 
-	# 全程：12 块旋转飞溅并受重力下坠的冰蓝发光护盾碎片
 	var alpha: float = clampf(1.0 - pow(t, 1.6), 0.0, 1.0)
 	for sh in fx["shards"]:
 		var offset: Vector2 = sh["offset"]
@@ -316,11 +904,9 @@ func _draw_power_surge(pos: Vector2, t: float, fx: Dictionary) -> void:
 	draw_rect(rect, Color(0.98, 0.68, 0.14, alpha * (0.30 if intense else 0.22)))
 	draw_rect(Rect2(pos.x - col_w * 0.22, pos.y - col_h * 0.65, col_w * 0.44, col_h), Color(1.0, 0.95, 0.72, alpha * 0.38))
 
-	# 脚底扩散能量环
 	var ring_r: float = lerpf(36.0, 138.0 if intense else 108.0, t)
 	draw_arc(pos + Vector2(0.0, 56.0), ring_r, 0.0, TAU, 32, Color(1.0, 0.78, 0.22, (1.0 - t) * 0.9), 4.0, true)
 
-	# 升腾火星
 	for em in fx["embers"]:
 		var p := Vector2(pos.x + float(em["x_off"]), pos.y + float(em["y_off"]) - float(em["rise"]) * t)
 		var e_alpha: float = clampf(1.0 - t, 0.0, 1.0)
@@ -344,4 +930,12 @@ static func _make_hex_points(center: Vector2, radius: float) -> PackedVector2Arr
 	for i in range(6):
 		var a: float = -PI * 0.5 + (TAU / 6.0) * float(i)
 		pts.append(center + Vector2(cos(a), sin(a)) * radius)
+	return pts
+
+
+static func _make_ellipse_points(center: Vector2, rx: float, ry: float, steps: int = 32) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(steps):
+		var a: float = (TAU / float(steps)) * float(i)
+		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
 	return pts

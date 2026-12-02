@@ -1,48 +1,57 @@
 # 07 - UI 表现层、三端适配与美术管线实现设计
 
-- **文档状态**：`Phase 1.5 已定稿（同步代码升级中）`
+- **文档状态**：`Phase 2.1 已定稿（纯数据可配置 VFX 预设引擎 + 蓝/金卡华丽演出对齐）`
 - **对应产品文档**：[07_art_and_ui.md](../design/07_art_and_ui.md)
 
 ---
 
 ## 1. 职责边界
-负责战前选牌界面、单关战斗界面、跨端全屏控制、底部半弧形扇面手牌与双模交互控制器、贝塞尔目标瞄准箭头、程序化 2D 战斗特效、高清矢量状态与意图图标、无相框全身角色 Shader 呼吸演出以及美术画廊生成。
+负责战前选牌界面、单关战斗界面、跨端全屏控制、底部半弧形扇面手牌与双模交互控制器、贝塞尔目标瞄准箭头、**纯数据可配置程序化 2D 特效引擎（VFX Preset × 原语组合）**、高清矢量状态与意图图标、无相框全身角色 Shader 呼吸演出以及美术画廊生成。
 
 ---
 
-## 2. 子模块划分（Phase 1.3 精确落盘结构）
+## 2. 子模块划分（Phase 2.1 精确落盘结构）
 
 | 子模块 / 类名 | 文件路径 | 核心职责 |
 | :--- | :--- | :--- |
+| VFX 预设配置表 | `game/data/vfx_presets.json` | 纯数据通用特效预设注册表（定义 15+ 套可复用特效预设：震地践踏、恶魔烈焰、恶魔降临、陨星重锤、疾风旋风斩、虚空腐化、金色壁垒、烈焰护环、雷霆裁决、猩红血祭、血刃撕裂、狂暴连斩、灰烬焚灭、战神爆发、战意专注），由通用视觉原语图层、震屏与柔和闪屏参数组合而成 |
+| `VfxDatabase` | `game/core/vfx/vfx_database.gd` | 纯数据 VFX 预设仓库与 CI 全量结构校验（校验原语类型、锚点、颜色及被卡牌引用的 `vfx_preset` 完整性，零 UI 依赖） |
 | `character_standee.gdshader` | `game/presentation/vfx/character_standee.gdshader` | **2D 全身角色抠图与活体呼吸着色器**：在 GPU 端完成精准绿幕透明抠图 + 边缘绿溢色消除（Despill）+ 按 `UV.y` 脚稳胸动的顶点呼吸起伏与微摆 + 贴合角色剪影的 `hit_flash` 受击白闪 |
 | `UnitStageCard` | `game/presentation/components/unit_stage_card.gd` | **无相框全身角色舞台组件**：移除方形立绘框，直接渲染挂载 `character_standee.gdshader` 的全身角色立绘立于柔和地面阴影上；提供锐利四角准星与脚下锁定光环、攻击前冲、受击震动白闪、双层缓冲血条、嵌入蓝盾护甲徽章、下方 `StatusBadgeBar` 与怪物头顶 `IntentBadge` |
 | `FullscreenHelper` | `game/presentation/components/fullscreen_helper.gd` | 跨平台一键全屏工具（HTML5 Fullscreen API + 横屏辅助 / 原生窗口全屏） |
-| `CombatVFXLayer` | `game/presentation/components/combat_vfx_layer.gd` | 程序化 2D 战斗特效层（斩击刀光、火花、护盾展开、格挡弹反、破盾碎裂飞溅碎片、放血脉动、战意光柱） |
-| `StatusBadgeBar` | `game/presentation/components/status_badge_bar.gd` | 血条下方高清矢量状态小图标栏（易伤/力量/撕裂 + 层数数字 + 点击解释） |
+| `CombatVFXLayer` | `game/presentation/components/combat_vfx_layer.gd` | **数据驱动通用 2D 战斗特效渲染器**：除基础命中斩击/护盾/破盾/放血/战意/消耗外，提供 `play_preset(preset_def, anchors)` 解析 `vfx_presets.json` 中的 12 种通用原语（`ground_quake`, `meteor_slam`, `fire_pillar`, `demonic_sigil`, `cyclone_blades`, `lightning_strike`, `shockwave_ring`, `slash_flurry`, `flame_ring`, `fortress_dome`, `blood_vortex`, `ember_nova`）与屏闪/震屏信号 |
+| `StatusBadgeBar` | `game/presentation/components/status_badge_bar.gd` | 血条下方高清矢量状态小图标栏（易伤/力量/虚弱/覆甲/壁垒/腐化/撕裂等 + 层数数字 + 点击解释） |
 | `IntentBadge` | `game/presentation/components/intent_badge.gd` | 怪物头顶明牌意图矢量图标徽章（剑/盾/强化/易伤 + 实时伤害数字） |
-| `CardView` | `game/presentation/components/card_view.gd` | 《杀戮尖塔 2》风格手绘卡牌视图：突出左上角多边形费用徽章、弧顶标题栏、大幅彩色卡面插画（`art_path`）、压边类型胶囊（攻击/技能/能力）、下半部文案区与选中态右侧关键词说明卡 |
+| `CardView` | `game/presentation/components/card_view.gd` | 《杀戮尖塔 2》风格手绘卡牌视图：突出左上角多边形费用徽章、弧顶标题栏、大幅彩色卡面插画（`art_path`）、压边类型胶囊（攻击/技能/能力）、下半部文案区与静止选中态右侧关键词说明卡 |
 | `CardFlightLayer` | `game/presentation/components/card_flight_layer.gd` | **卡牌全轨迹飞行演出层**：以独立非阻塞替身卡牌与卡背渲染出牌飞弃牌堆、消耗焚烧飞消耗堆、能力牌飞向英雄吸收、回合结束成串弃牌、洗牌卡背从弃牌堆飞回抽牌堆 |
 | `HandArcLayout` | `game/presentation/components/hand_arc_layout.gd` | 底部半弧形扇面手牌与双模出牌控制器：支持按 `uid` 复用已有手牌平滑移位、新抽牌从抽牌堆坐标错峰飞入手牌、并提供出手前精确屏幕坐标快照接口 `snapshot_hand_transforms()` |
 | `TargetingArrow` | `game/presentation/components/targeting_arrow.gd` | 二次贝塞尔弧线指向箭头 |
 | `FloatingTextLayer` | `game/presentation/components/floating_text_layer.gd` | 战场浮动飘字层 |
-| `DeckDraftView` | `game/presentation/views/deck_draft_view.gd` | 战前开放选牌界面 |
-| `CombatView` | `game/presentation/views/combat_view.gd` | 单关战斗主界面与事件驱动演出编排 |
-| 美术素材资源 | `game/assets/art/` | `hero_wanderer_body.jpg`、`enemy_maw_guardian_body.jpg`、`hero_wanderer.jpg`、`enemy_maw_guardian.jpg`、`bg_spire_arena.jpg` |
+| `DeckDraftView` | `game/presentation/views/deck_draft_view.gd` | 战前开放选牌界面（支持按类型与机制标签筛选全量卡牌） |
+| `CombatView` | `game/presentation/views/combat_view.gd` | 单关战斗主界面与事件驱动演出编排（消费 `card_played.vfx_preset` 触发配置化 VFX，零卡牌 ID 硬编码） |
+| 美术素材资源 | `game/assets/art/` & `game/assets/cards/` | 战场背景、全身角色立绘与卡面插画资源 |
 | 审图画廊页 | `tools/gallery.html` | 手机浏览器审图画廊 |
 
 ---
 
 ## 3. 实现原则
 1. **UI 零规则计算**：战斗表现层严格被动订阅 `CombatController` 事件。
-2. **角色站立感原则**：战场中主角与怪物严禁包裹在方形边框卡片中；统一采用透明去底全身立绘 + 脚底投影 + 脚稳胸动顶点呼吸 Shader。
-3. **Shader WebGL2 兼容原则**：`character_standee.gdshader` 严格遵循 Godot 4.3 `canvas_item` + Compatibility（GLES3 / WebGL2）标准语法，不依赖桌面专属特性，确保 Android / iOS / Windows / HTML5 浏览器一致渲染。
-4. **轮廓级反馈**：受击闪烁通过 Shader 的 `hit_flash` uniform 作用于角色非透明像素，瞄准反馈通过四角括号与地面光环呈现，彻底消除矩形相框违和感。
+2. **特效与卡牌彻底解耦原则**：
+   - 严禁在 `CombatView` 或 `CombatVFXLayer` 中出现 `if card_id == "stomp"` 之类的卡牌绑定判断；
+   - 所有可复用特效均定义于 `game/data/vfx_presets.json`（由通用视觉原语图层拼装），卡牌 JSON 仅通过可选字段 `"vfx_preset": "<preset_id>"` 引用；任意新旧卡牌只需改一行 JSON 即可复用或切换任意特效。
+3. **角色站立感原则**：战场中主角与怪物严禁包裹在方形边框卡片中；统一采用透明去底全身立绘 + 脚底投影 + 脚稳胸动顶点呼吸 Shader。
+4. **Shader WebGL2 兼容原则**：`character_standee.gdshader` 严格遵循 Godot 4.3 `canvas_item` + Compatibility（GLES3 / WebGL2）标准语法，不依赖桌面专属特性，确保 Android / iOS / Windows / HTML5 浏览器一致渲染。
+5. **轮廓级反馈**：受击闪烁通过 Shader 的 `hit_flash` uniform 作用于角色非透明像素，瞄准反馈通过四角括号与地面光环呈现，彻底消除矩形相框违和感。
 
 ---
 
 ## 4. 可测试性与验收标准
-- 云端 `game/tests/run_tests.gd` 校验：`character_standee.gdshader` 加载编译无报错，全身立绘资源 `hero_wanderer_body.jpg`、`enemy_maw_guardian_body.jpg` 均存在，`UnitStageCard` 无相框舞台实例化与受击白闪调用零报错。
-- HTML5 手机浏览器验收：主角与铁颚守卫作为完整去背景人物/巨兽站在尖塔地板阴影上持续自然呼吸，无任何方形外框或绿边残留。
+- 云端 `game/tests/run_tests.gd` 校验：
+  1. `VfxDatabase.validate_all()` 校验 `vfx_presets.json` 全部预设、原语类型、锚点与颜色值合法（0 报错）；
+  2. `CardDatabase.validate_all(vfx_db)` 校验全部卡牌引用的 `vfx_preset` 均在 `vfx_presets.json` 中存在（0 悬空引用）；
+  3. `CombatVFXLayer` 实例化并遍历播放全部 VFX 预设且推进帧更新零脚本报错；
+  4. `character_standee.gdshader`、`UnitStageCard` 与全身立绘资源校验通过。
+- HTML5 手机浏览器验收：打出蓝牌与金牌（如踩踏、恶魔之焰、恶魔形态、旋风斩、壁垒、腐化、闪电霹雳、重锤等）触发对应层次丰富、明亮通透且带震屏/光晕反馈的配置化特效。
 
 ---
 
@@ -54,3 +63,4 @@
 | 2026-12-02 | Phase 1.4 新增 `CardFlightLayer` 子模块、升级 `HandArcLayout` 错峰抽牌飞入与精确坐标交接、新增 `CombatVFXLayer.play_exhaust_burn()` 焚烧灰烬特效 |
 | 2026-12-02 | Phase 1.5 全面转向《杀戮尖塔 2》明亮手绘视觉：接入 8 张专属卡面插画、重做插画卡框与关键词说明气泡、升级无框悬浮意图、紧凑血条状态图标与六边形回合按钮 |
 | 2026-12-02 | Phase 1.5.1 修复关键词说明气泡异常纵向拉伸问题，并约束气泡仅在静止选中阅读态显示、拖拽与出牌过程自动隐藏 |
+| 2026-12-02 | Phase 2.1 建立纯数据可配置 VFX 预设引擎（`vfx_presets.json` + `VfxDatabase` + 12 种通用原语），为全部 68 张蓝/金/远古卡牌配置可复用特效预设，实现卡牌与特效彻底分离 |
