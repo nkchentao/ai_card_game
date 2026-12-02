@@ -17,6 +17,7 @@ func _init() -> void:
 	_run_test("06_抽弃牌洗牌与敌人意图同源结算", _test_reshuffle_and_enemy_turn)
 	_run_test("07_确定性随机种子复现校验", _test_deterministic_seed)
 	_run_test("08_主场景加载冒烟校验", _test_main_scene_load)
+	_run_test("09_半弧形手牌布局与选中放大避让校验", _test_hand_arc_layout_and_components)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -273,3 +274,35 @@ func _test_main_scene_load() -> void:
 		_assert_true(inst != null, "主场景实例化不得为空")
 		if inst != null:
 			inst.free()
+
+
+func _test_hand_arc_layout_and_components() -> void:
+	# 验证 5 张手牌半弧形对称性与下沉弧度
+	var area := Vector2(1280.0, 340.0)
+	var idle_tf: Array[Dictionary] = HandArcLayout.compute_card_transforms(5, area, -1)
+	_assert_eq(idle_tf.size(), 5, "应返回 5 组变换数据")
+	var left_rot: float = float(idle_tf[0]["rotation_deg"])
+	var mid_rot: float = float(idle_tf[2]["rotation_deg"])
+	var right_rot: float = float(idle_tf[4]["rotation_deg"])
+	_assert_true(left_rot < -5.0, "最左侧手牌应向左倾斜")
+	_assert_true(absf(mid_rot) < 0.01, "正中间手牌倾角应为 0")
+	_assert_true(absf(left_rot + right_rot) < 0.01, "左右两侧手牌倾角应严格对称")
+	_assert_true(float((idle_tf[0]["position"] as Vector2).y) > float((idle_tf[2]["position"] as Vector2).y), "两侧手牌应沿半弧形下沉")
+
+	# 验证选中第 3 张（索引 2）时放大、归正、抬高，且相邻牌向两侧避让
+	var sel_tf: Array[Dictionary] = HandArcLayout.compute_card_transforms(5, area, 2)
+	var sel_scale: Vector2 = sel_tf[2]["scale"]
+	_assert_true(sel_scale.x > 1.25, "选中牌应放大便于阅读描述")
+	_assert_true(absf(float(sel_tf[2]["rotation_deg"])) < 0.01, "选中牌应归正为 0 度")
+	_assert_true(float((sel_tf[2]["position"] as Vector2).y) < float((idle_tf[2]["position"] as Vector2).y) - 60.0, "选中牌应显著抬高防遮挡")
+	_assert_true(float((sel_tf[1]["position"] as Vector2).x) < float((idle_tf[1]["position"] as Vector2).x) - 30.0, "左邻牌应向左让位")
+	_assert_true(float((sel_tf[3]["position"] as Vector2).x) > float((idle_tf[3]["position"] as Vector2).x) + 30.0, "右邻牌应向右让位")
+
+	# 冒烟实例化瞄准箭头与浮动飘字层
+	var arrow := TargetingArrow.new()
+	var floater := FloatingTextLayer.new()
+	var arc := HandArcLayout.new()
+	_assert_true(arrow != null and floater != null and arc != null, "新表现层组件应能正常实例化")
+	arrow.free()
+	floater.free()
+	arc.free()
