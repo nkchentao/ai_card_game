@@ -21,6 +21,37 @@
           {"type": "damage", "amount": 24}
         ]
       }
+    },
+    {
+      "id": "wound",
+      "name": "伤口",
+      "type": "status",
+      "rarity": "token",
+      "cost": 0,
+      "target": "self",
+      "unplayable": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_wound.svg",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "无法打出。",
+      "effects": []
+    },
+    {
+      "id": "burn",
+      "name": "灼伤",
+      "type": "status",
+      "rarity": "token",
+      "cost": 0,
+      "target": "self",
+      "unplayable": true,
+      "end_turn_damage": 2,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_burn.svg",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "无法打出。\n回合结束时，你受到 2 点伤害。",
+      "effects": []
     }
   ]
 }

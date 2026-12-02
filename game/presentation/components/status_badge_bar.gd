@@ -20,7 +20,7 @@ func update_statuses(statuses: Dictionary) -> void:
 
 	var order: Array[String] = ["strength", "vulnerable", "weak", "plating", "barricade", "corruption", "rupture", "cruelty", "unmovable", "colossus"]
 	for sid in statuses.keys():
-		if str(sid) in ["temp_strength", "enemy_temp_strength_down"]:
+		if str(sid) in ["temp_strength", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]:
 			continue
 		if not order.has(str(sid)):
 			order.append(str(sid))
@@ -218,6 +218,24 @@ class _StatusIconItem extends Control:
 				return "禁抽"
 			"rupture":
 				return "撕裂"
+			"slow":
+				return "缓慢"
+			"reattach":
+				return "接续"
+			"adaptable":
+				return "适者生存"
+			"enrage":
+				return "激怒"
+			"painful_stabs":
+				return "疼痛戳刺"
+			"nemesis":
+				return "天罚"
+			"intangible":
+				return "无实体"
+			"dampen":
+				return "抑制"
+			"hex":
+				return "恶咒"
 			_:
 				return status_id
 
@@ -247,5 +265,23 @@ class _StatusIconItem extends Control:
 				return "本回合内不能再抽任何牌。"
 			"rupture":
 				return "每当你在你的回合失去生命时，获得 %d 点力量。" % value
+			"slow":
+				return "本回合你每打过 1 张牌，该敌人本回合受到攻击伤害 +10%%（当前 +%d%%）。" % ((value - 1) * 10)
+			"reattach":
+				return "若有其他身体节段存活，倒地 2 回合后以 %d 点生命复活。" % value
+			"adaptable":
+				return "被击败时会满血重生并进化出更强的新形态（剩余 %d 次）。" % value
+			"enrage":
+				return "每当你打出 1 张技能牌，该敌人获得 %d 点力量。" % value
+			"painful_stabs":
+				return "每次你受到该敌人未被格挡的伤害，向弃牌堆洗入 1 张「伤口」。"
+			"nemesis":
+				return "每 2 个回合结束时获得 1 层「无实体」。"
+			"intangible":
+				return "本回合所有受到的大于 1 的伤害强制降为 1 点！"
+			"dampen":
+				return "魔法骑士存活期间，你所有手牌被临时降级。"
+			"hex":
+				return "幽灵骑士存活期间，你所有手牌附带虚无（回合末未使用则消耗）。"
 			_:
 				return "战斗状态效果。"

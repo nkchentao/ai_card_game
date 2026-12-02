@@ -5,11 +5,17 @@ extends Control
 ## 全屏支持 + 通透战场 + UnitStageCard 舞台动画/矢量状态与意图图标 + CombatVFXLayer 斩击/护盾/破盾碎裂/屏震 + 半弧形手牌双模出牌。
 signal return_to_draft_requested()
 signal retry_battle_requested()
+signal next_stage_requested()
 
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _vfx_db: VfxDatabase = null
 var _controller: CombatController = null
+
+var _stage_title: String = "第 1 关"
+var _next_stage_title: String = ""
+var _has_next_stage: bool = false
+var _last_targeted_enemy_idx: int = 0
 
 var _log_lines: Array[String] = []
 var _is_targeting_drag: bool = false
@@ -40,9 +46,11 @@ var _status_toast_panel: PanelContainer = null
 var _status_toast_label: Label = null
 var _toast_tween: Tween = null
 
-# 英雄与怪物舞台组件
+# 英雄与多敌人舞台组件
 var _hero_stage: UnitStageCard = null
-var _enemy_stage: UnitStageCard = null
+var _enemies_box: HBoxContainer = null
+var _enemy_stages: Array[UnitStageCard] = []
+var _enemy_stage_by_id: Dictionary = {}
 
 # 四角成熟手绘风 HUD：焰轮能量球、立体叠卡抽/弃牌堆、紫焰消耗堆、金属斜切结束回合铭牌
 var _energy_orb: CombatHudWidgets.EnergyOrbWidget = null
@@ -77,6 +85,7 @@ var _result_overlay: ColorRect = null
 var _result_panel: PanelContainer = null
 var _result_title_label: Label = null
 var _result_detail_label: Label = null
+var _next_stage_btn: Button = null
 
 
 func setup(card_db: CardDatabase, enemy_db: EnemyDatabase, vfx_db: VfxDatabase = null) -> void:
@@ -91,7 +100,20 @@ func setup(card_db: CardDatabase, enemy_db: EnemyDatabase, vfx_db: VfxDatabase =
 	_build_ui()
 
 
-func start_encounter(deck_ids: Array[String], enemy_ids: Array[String], seed_value: int, hero_title: String) -> void:
+func start_encounter(
+		deck_ids: Array[String],
+		enemy_ids: Array[String],
+		seed_value: int,
+		hero_title: String,
+		stage_title: String = "第 1 关",
+		has_next: bool = false,
+		next_title: String = ""
+	) -> void:
+	_stage_title = stage_title
+	_has_next_stage = has_next
+	_next_stage_title = next_title
+	_last_targeted_enemy_idx = 0
+	_last_hero_hp_hud = -1
 	_log_lines.clear()
 	_is_targeting_drag = false
 	_targeting_card_uid = -1
@@ -107,6 +129,7 @@ func start_encounter(deck_ids: Array[String], enemy_ids: Array[String], seed_val
 	_status_toast_panel.visible = false
 	_refresh_fullscreen_btn_text()
 	_controller.start_combat(deck_ids, enemy_ids, seed_value, hero_title)
+	_rebuild_enemy_stages()
 	_refresh_all()
 
 
@@ -272,13 +295,14 @@ func _build_ui() -> void:
 	_status_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_toast_panel.add_child(_status_toast_label)
 
-	# 右侧铁颚守卫舞台（全身去背景形象）
-	_enemy_stage = UnitStageCard.new()
-	_enemy_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_enemy_stage.setup(false, "res://assets/art/enemy_maw_guardian_body.jpg", Color("#dc2626"))
-	_enemy_stage.unit_clicked.connect(_on_enemy_stage_clicked)
-	_enemy_stage.status_tapped.connect(_show_status_toast)
-	arena_stage.add_child(_enemy_stage)
+	# 右侧多敌人同屏舞台容器（支持 1~3 只怪物自适应排布，千足虫三节 / 三骑士同屏清晰不重叠）
+	_enemies_box = HBoxContainer.new()
+	_enemies_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_enemies_box.size_flags_stretch_ratio = 1.65
+	_enemies_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_enemies_box.add_theme_constant_override("separation", 10)
+	_enemies_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arena_stage.add_child(_enemies_box)
 
 	# 5. 左下角：《杀戮尖塔 2》锻铁焰轮能量球 + 立体叠卡红金抽牌堆
 	var left_corner := VBoxContainer.new()
@@ -541,15 +565,27 @@ func _build_overlays() -> void:
 	res_btns.add_theme_constant_override("separation", 16)
 	res_vbox.add_child(res_btns)
 
+	_next_stage_btn = Button.new()
+	_next_stage_btn.text = "进入下一关 →"
+	_next_stage_btn.custom_minimum_size = Vector2(180, 44)
+	var nxt_st := StyleBoxFlat.new()
+	nxt_st.bg_color = Color("#15803d")
+	nxt_st.border_color = Color("#86efac")
+	nxt_st.set_border_width_all(2)
+	nxt_st.set_corner_radius_all(8)
+	_next_stage_btn.add_theme_stylebox_override("normal", nxt_st)
+	_next_stage_btn.pressed.connect(func() -> void: next_stage_requested.emit())
+	res_btns.add_child(_next_stage_btn)
+
 	var retry_btn := Button.new()
-	retry_btn.text = "再战一局"
-	retry_btn.custom_minimum_size = Vector2(150, 44)
+	retry_btn.text = "重打本关"
+	retry_btn.custom_minimum_size = Vector2(126, 44)
 	retry_btn.pressed.connect(func() -> void: retry_battle_requested.emit())
 	res_btns.add_child(retry_btn)
 
 	var draft_btn := Button.new()
-	draft_btn.text = "重新选牌"
-	draft_btn.custom_minimum_size = Vector2(150, 44)
+	draft_btn.text = "返回选牌"
+	draft_btn.custom_minimum_size = Vector2(126, 44)
 	draft_btn.pressed.connect(func() -> void: return_to_draft_requested.emit())
 	res_btns.add_child(draft_btn)
 
@@ -566,11 +602,58 @@ func _refresh_fullscreen_btn_text() -> void:
 		_fullscreen_btn.set_label("退出" if FullscreenHelper.is_fullscreen() else "全屏")
 
 
+func _rebuild_enemy_stages() -> void:
+	for child in _enemies_box.get_children():
+		child.queue_free()
+	_enemy_stages.clear()
+	_enemy_stage_by_id.clear()
+	var enemies: Array[UnitState] = _controller.state.enemies
+	var compact: bool = (enemies.size() >= 2)
+	_enemies_box.add_theme_constant_override("separation", 6 if enemies.size() >= 3 else 18)
+	for i in range(enemies.size()):
+		var enemy: UnitState = enemies[i]
+		var stg := UnitStageCard.new()
+		stg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var art: String = enemy.portrait_path if not enemy.portrait_path.is_empty() else "res://assets/art/enemy_maw_guardian_body.jpg"
+		stg.setup(false, art, Color("#dc2626"), compact)
+		var captured_idx: int = i
+		stg.unit_clicked.connect(func() -> void: _on_enemy_stage_clicked(captured_idx))
+		stg.status_tapped.connect(_show_status_toast)
+		_enemies_box.add_child(stg)
+		_enemy_stages.append(stg)
+		_enemy_stage_by_id[enemy.id] = stg
+
+
+func _get_stage_by_unit_id(unit_id: String) -> UnitStageCard:
+	if unit_id == "player":
+		return _hero_stage
+	if _enemy_stage_by_id.has(unit_id):
+		return _enemy_stage_by_id[unit_id]
+	return _get_primary_enemy_stage()
+
+
+func _get_primary_enemy_stage() -> UnitStageCard:
+	if _last_targeted_enemy_idx >= 0 and _last_targeted_enemy_idx < _enemy_stages.size():
+		if _last_targeted_enemy_idx < _controller.state.enemies.size() and _controller.state.enemies[_last_targeted_enemy_idx].is_targetable():
+			return _enemy_stages[_last_targeted_enemy_idx]
+	for i in range(_controller.state.enemies.size()):
+		if _controller.state.enemies[i].is_targetable() and i < _enemy_stages.size():
+			return _enemy_stages[i]
+	if not _enemy_stages.is_empty():
+		return _enemy_stages[0]
+	return _hero_stage
+
+
 func _hit_test_enemy(global_pos: Vector2) -> int:
-	var enemy: UnitState = _controller.state.get_primary_enemy()
-	if enemy == null or not enemy.is_alive() or _enemy_stage == null:
-		return -1
-	return 0 if _enemy_stage.get_hit_rect_global(38.0).has_point(global_pos) else -1
+	for i in range(_enemy_stages.size()):
+		if i >= _controller.state.enemies.size():
+			continue
+		var enemy: UnitState = _controller.state.enemies[i]
+		if not enemy.is_targetable():
+			continue
+		if _enemy_stages[i].get_hit_rect_global(28.0).has_point(global_pos):
+			return i
+	return -1
 
 
 func _on_arena_background_input(event: InputEvent) -> void:
@@ -589,8 +672,10 @@ func _on_arena_background_input(event: InputEvent) -> void:
 	_hand_arc.clear_selection()
 
 
-func _on_enemy_stage_clicked() -> void:
-	_hand_arc.try_play_selected_on_enemy(0)
+func _on_enemy_stage_clicked(enemy_idx: int) -> void:
+	if enemy_idx >= 0 and enemy_idx < _controller.state.enemies.size() and _controller.state.enemies[enemy_idx].is_targetable():
+		_last_targeted_enemy_idx = enemy_idx
+		_hand_arc.try_play_selected_on_enemy(enemy_idx)
 
 
 func _on_hand_card_selected(card_uid: int) -> void:
@@ -624,7 +709,9 @@ func _on_hand_selection_cleared() -> void:
 
 func _on_hand_card_play_requested(card_uid: int, target_enemy_index: int) -> void:
 	_pending_card_snaps = _hand_arc.snapshot_hand_transforms()
-	_refresh_target_reticle(false, false)
+	if target_enemy_index >= 0:
+		_last_targeted_enemy_idx = target_enemy_index
+	_refresh_target_reticle(false, false, -1)
 	_play_zone_panel.visible = false
 	_targeting_arrow.stop_arrow()
 	_is_targeting_drag = false
@@ -648,7 +735,7 @@ func _on_targeting_moved(pointer_global: Vector2) -> void:
 	var hit_idx: int = _hit_test_enemy(pointer_global)
 	var locked: bool = (hit_idx >= 0)
 	_targeting_arrow.update_arrow(pointer_global, locked)
-	_refresh_target_reticle(true, locked)
+	_refresh_target_reticle(true, locked, hit_idx)
 	if locked:
 		var inst: CardInstance = _controller.state.find_hand_card(_targeting_card_uid)
 		if inst != null:
@@ -670,12 +757,17 @@ func _on_play_zone_highlight_changed(active: bool, card_name: String) -> void:
 		_play_zone_panel.visible = false
 
 
-func _refresh_target_reticle(can_target: bool, locked_on: bool) -> void:
-	var enemy: UnitState = _controller.state.get_primary_enemy()
-	if enemy == null or not enemy.is_alive():
-		_enemy_stage.set_target_reticle(false, false, "")
-	else:
-		_enemy_stage.set_target_reticle(can_target, locked_on, enemy.name)
+func _refresh_target_reticle(can_target: bool, locked_on: bool, locked_idx: int = -1) -> void:
+	for i in range(_enemy_stages.size()):
+		if i >= _controller.state.enemies.size():
+			continue
+		var enemy: UnitState = _controller.state.enemies[i]
+		var stg: UnitStageCard = _enemy_stages[i]
+		if not enemy.is_targetable():
+			stg.set_target_reticle(false, false, "")
+		else:
+			var is_this_locked: bool = locked_on and (locked_idx == i or locked_idx == -1)
+			stg.set_target_reticle(can_target, is_this_locked, enemy.name)
 
 
 func _on_end_turn_pressed() -> void:
@@ -766,13 +858,34 @@ func _on_combat_events(events: Array) -> void:
 					_pulse_energy_orb()
 					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(-50, -34), "+%d 能量!" % gain, Color("#fde047"), 24)
 			"block_gained":
-				var is_player: bool = (str(ev.get("unit_id", "")) == "player")
+				var uid_blk: String = str(ev.get("unit_id", ""))
+				var is_player: bool = (uid_blk == "player")
 				var blk: int = int(ev.get("amount", 0))
-				var stage: UnitStageCard = _hero_stage if is_player else _enemy_stage
+				var stage: UnitStageCard = _get_stage_by_unit_id(uid_blk)
 				var center: Vector2 = stage.get_vfx_center_global()
 				_vfx_layer.play_shield_gain(center)
 				_push_log("%s获得 %d 点护甲" % ["你" if is_player else "敌人", blk])
 				_floating_text.spawn_text(center + Vector2(0, -68), "+%d 护甲" % blk, Color("#38bdf8"), 26)
+			"enemy_dormant":
+				var d_stg: UnitStageCard = _get_stage_by_unit_id(str(ev.get("enemy_id", "")))
+				var d_name: String = str(ev.get("enemy_name", "敌人"))
+				var d_reason: String = str(ev.get("reason", ""))
+				var d_txt: String = "进化重生蓄力中!" if d_reason == "boss_respawn" else "假死休眠(2回合复活)!"
+				_push_log("【%s】%s" % [d_name, d_txt])
+				_floating_text.spawn_text(d_stg.get_vfx_center_global() + Vector2(0, -82), d_txt, Color("#c084fc"), 25)
+			"enemy_revived":
+				var r_stg: UnitStageCard = _get_stage_by_unit_id(str(ev.get("enemy_id", "")))
+				var r_name: String = str(ev.get("enemy_name", "敌人"))
+				var r_hp: int = int(ev.get("hp", 0))
+				var is_boss_p: bool = bool(ev.get("is_boss_phase", false))
+				_push_log("【%s】复活！（生命 %d）" % [r_name, r_hp])
+				_vfx_layer.play_power_surge(r_stg.get_vfx_center_global(), true)
+				_floating_text.spawn_text(r_stg.get_vfx_center_global() + Vector2(0, -90), "进化复活 %dHP!" % r_hp if is_boss_p else "接续复活 +%d!" % r_hp, Color("#4ade80"), 28)
+			"status_card_added":
+				var sc_name: String = str(ev.get("card_name", "状态牌"))
+				var sc_cnt: int = int(ev.get("count", 1))
+				_push_log("弃牌堆被洗入 %d 张【%s】！" % [sc_cnt, sc_name])
+				_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -100), "+%d张 %s!" % [sc_cnt, sc_name], Color("#fb923c"), 24)
 			"status_changed":
 				_handle_status_vfx(ev)
 			"card_exhausted":
@@ -846,12 +959,13 @@ func _play_card_pos_vfx_preset(preset_id: String, card_pos_global: Vector2, extr
 		return
 	var preset: Dictionary = _vfx_db.get_preset(preset_id)
 	var vp: Vector2 = get_viewport_rect().size
+	var primary_e_stage: UnitStageCard = _get_primary_enemy_stage()
 	var anchors: Dictionary = {
 		"card": card_pos_global,
 		"self": _hero_stage.get_vfx_center_global(),
 		"self_feet": _hero_stage.get_vfx_center_global() + Vector2(0.0, 96.0),
-		"target": _enemy_stage.get_vfx_center_global(),
-		"target_feet": _enemy_stage.get_vfx_center_global() + Vector2(0.0, 96.0),
+		"target": primary_e_stage.get_vfx_center_global(),
+		"target_feet": primary_e_stage.get_vfx_center_global() + Vector2(0.0, 96.0),
 		"arena": Vector2(vp.x * 0.5, vp.y * 0.44)
 	}
 	_vfx_layer.play_preset(preset, anchors, extra_delay)
@@ -862,7 +976,7 @@ func _play_card_vfx_preset(preset_id: String, card_target: String) -> void:
 	if preset.is_empty():
 		return
 	var hero_center: Vector2 = _hero_stage.get_vfx_center_global()
-	var enemy_center: Vector2 = _enemy_stage.get_vfx_center_global()
+	var enemy_center: Vector2 = _get_primary_enemy_stage().get_vfx_center_global()
 	var hero_feet: Vector2 = hero_center + Vector2(0.0, 96.0)
 	var enemy_feet: Vector2 = enemy_center + Vector2(0.0, 96.0)
 	var vp: Vector2 = get_viewport_rect().size
@@ -902,7 +1016,7 @@ func _launch_played_card_flight(snap: Dictionary, is_power: bool, is_exhaust: bo
 	else:
 		var mid_g := Vector2(vp.x * 0.50, vp.y * 0.42)
 		if def.target == "enemy":
-			mid_g = _enemy_stage.get_vfx_center_global().lerp(Vector2(vp.x * 0.5, vp.y * 0.42), 0.45)
+			mid_g = _get_primary_enemy_stage().get_vfx_center_global().lerp(Vector2(vp.x * 0.5, vp.y * 0.42), 0.45)
 		_flight_layer.fly_play_to_discard(
 			def, _card_db, desc, start_g, start_r, start_s, mid_g,
 			_get_pile_center(_discard_pile_btn),
@@ -911,7 +1025,9 @@ func _launch_played_card_flight(snap: Dictionary, is_power: bool, is_exhaust: bo
 
 
 func _handle_damage_vfx(ev: Dictionary) -> void:
-	var target_is_player: bool = (str(ev.get("target_id", "")) == "player")
+	var src_id: String = str(ev.get("source_id", ""))
+	var tgt_id: String = str(ev.get("target_id", ""))
+	var target_is_player: bool = (tgt_id == "player")
 	var raw_amt: int = int(ev.get("raw_amount", 0))
 	var blocked: int = int(ev.get("blocked", 0))
 	var hp_dmg: int = int(ev.get("hp_damage", 0))
@@ -919,13 +1035,14 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 	var shield_broken: bool = (blocked > 0 and rem_block == 0)
 	var heavy: bool = (raw_amt >= 12 or hp_dmg >= 12 or shield_broken)
 
-	var attacker_stage: UnitStageCard = _enemy_stage if target_is_player else _hero_stage
-	var defender_stage: UnitStageCard = _hero_stage if target_is_player else _enemy_stage
+	var attacker_stage: UnitStageCard = _get_stage_by_unit_id(src_id)
+	var defender_stage: UnitStageCard = _get_stage_by_unit_id(tgt_id)
 	var lunge_dir: float = -1.0 if target_is_player else 1.0
 	var def_center: Vector2 = defender_stage.get_vfx_center_global()
 
-	# 1. 攻击方猛扑前冲
-	attacker_stage.play_attack_lunge(lunge_dir)
+	# 1. 攻击方猛扑前冲（灼伤自伤不前冲）
+	if src_id != tgt_id:
+		attacker_stage.play_attack_lunge(lunge_dir)
 
 	# 2. 按护盾/破盾/穿甲扣血播放专属特效与震屏
 	if hp_dmg == 0 and blocked > 0:
@@ -956,8 +1073,9 @@ func _handle_status_vfx(ev: Dictionary) -> void:
 	var delta: int = int(ev.get("delta", 0))
 	var val: int = int(ev.get("value", 0))
 	var trig: String = str(ev.get("trigger", ""))
-	var is_p: bool = (str(ev.get("unit_id", "")) == "player")
-	var stage: UnitStageCard = _hero_stage if is_p else _enemy_stage
+	var uid_st: String = str(ev.get("unit_id", ""))
+	var is_p: bool = (uid_st == "player")
+	var stage: UnitStageCard = _get_stage_by_unit_id(uid_st)
 	var center: Vector2 = stage.get_vfx_center_global()
 
 	if trig == "rupture":
@@ -1039,7 +1157,7 @@ func _refresh_all() -> void:
 	var hero: UnitState = st.player
 	var enemy: UnitState = st.get_primary_enemy()
 
-	_hero_name_label.text = hero.name
+	_hero_name_label.text = "%s · %s" % [_stage_title, hero.name]
 	_hp_badge_label.text = "♥ %d / %d" % [hero.hp, hero.max_hp]
 	if _last_hero_hp_hud >= 0 and hero.hp != _last_hero_hp_hud and _hp_pill != null and is_inside_tree():
 		_hp_pill.pivot_offset = _hp_pill.size * 0.5
@@ -1051,8 +1169,9 @@ func _refresh_all() -> void:
 	_last_hero_hp_hud = hero.hp
 	_turn_badge_label.text = "第 %d 回合" % st.turn_number
 	_hero_stage.sync_unit(hero, null)
-	if enemy != null:
-		_enemy_stage.sync_unit(enemy, hero)
+	for i in range(st.enemies.size()):
+		if i < _enemy_stages.size():
+			_enemy_stages[i].sync_unit(st.enemies[i], hero)
 
 	_energy_orb.set_energy(st.energy, st.max_energy)
 	_end_turn_btn.set_turn_number(st.turn_number)
@@ -1066,14 +1185,15 @@ func _refresh_all() -> void:
 	var payloads: Array[Dictionary] = []
 	for card_inst in st.hand:
 		var eff_cost: int = card_inst.get_effective_cost(st)
+		var eff_upg: bool = card_inst.is_effectively_upgraded(st)
 		payloads.append({
 			"uid": card_inst.uid,
 			"def": card_inst.definition,
 			"cost": eff_cost,
-			"display_name": card_inst.get_display_name(),
-			"description": _controller.preview_card_description(card_inst, 0),
+			"display_name": card_inst.get_display_name(st),
+			"description": _controller.preview_card_description(card_inst, _last_targeted_enemy_idx),
 			"playable": _controller.can_play_card(card_inst.uid),
-			"upgraded": card_inst.upgraded,
+			"upgraded": eff_upg,
 			"cost_reduced": (not card_inst.definition.is_x_cost) and (eff_cost < card_inst.definition.cost)
 		})
 	_hand_arc.set_hand_cards(payloads, _card_db, _get_pile_center(_draw_pile_btn), _next_draw_delay)
@@ -1231,9 +1351,17 @@ func _show_result_modal() -> void:
 	_animate_modal_open(_result_panel)
 	var st: CombatState = _controller.state
 	var is_win: bool = (st.phase == CombatState.Phase.VICTORY)
-	_result_title_label.text = "战斗胜利！" if is_win else "战斗失败"
+	var is_final_win: bool = (is_win and not _has_next_stage)
+	if is_final_win:
+		_result_title_label.text = "🏆 全 5 关通关荣耀！"
+	else:
+		_result_title_label.text = "战斗胜利！" if is_win else "战斗失败"
 	_result_title_label.add_theme_color_override("font_color", Color("#fde047") if is_win else Color("#f87171"))
-	_result_detail_label.text = "本场耗时 %d 回合\n英雄剩余生命：%d / %d\n最终力量：%d  |  已消耗卡牌：%d 张" % [
+	_next_stage_btn.visible = (is_win and _has_next_stage)
+	if _next_stage_btn.visible:
+		_next_stage_btn.text = "下一关：%s →" % _next_stage_title
+	_result_detail_label.text = "%s\n本场耗时 %d 回合  |  剩余生命：%d / %d\n最终力量：%d  |  已消耗卡牌：%d 张" % [
+		_stage_title,
 		st.turn_number,
 		st.player.hp,
 		st.player.max_hp,

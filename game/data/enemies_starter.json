@@ -1,27 +1,451 @@
 {
+  "schema_version": "2.5",
+  "encounters": [
+    {
+      "id": "stage_1_seapunk",
+      "stage": 1,
+      "title": "第 1 关 · 海洋混混",
+      "subtitle": "Act 1 普通遭遇（海洋踢 → 回旋踢 → 吐泡泡循环）",
+      "tier": "normal",
+      "enemy_ids": ["seapunk"]
+    },
+    {
+      "id": "stage_2_bygone_effigy",
+      "stage": 2,
+      "title": "第 2 关 · 旧日雕像",
+      "subtitle": "Act 1 精英遭遇（缓慢易伤 × 沉睡 → 苏醒+10力量 → 斩击）",
+      "tier": "elite",
+      "enemy_ids": ["bygone_effigy"]
+    },
+    {
+      "id": "stage_3_decimillipede",
+      "stage": 3,
+      "title": "第 3 关 · 残杀千足虫",
+      "subtitle": "Act 2 精英遭遇（三节同屏，需同时击倒否则 2 回合后接续 25 血复活）",
+      "tier": "elite",
+      "enemy_ids": ["decimillipede_front", "decimillipede_middle", "decimillipede_back"]
+    },
+    {
+      "id": "stage_4_knights_elite",
+      "stage": 4,
+      "title": "第 4 关 · 骑士团伙（三骑士）",
+      "subtitle": "Act 3 精英遭遇（连枷强攻 × 魔法抑制炸弹 × 幽灵虚无恶咒）",
+      "tier": "elite",
+      "enemy_ids": ["flail_knight", "magi_knight", "spectral_knight"]
+    },
+    {
+      "id": "stage_5_test_subject",
+      "stage": 5,
+      "title": "第 5 关 BOSS · 实验体 #C14（三头蜥蜴）",
+      "subtitle": "Act 3 最终 Boss（100→200→300 三形态进化：激怒 / 疼痛戳刺+递增爪击 / 天罚无实体+45猛扑）",
+      "tier": "boss",
+      "enemy_ids": ["test_subject"]
+    }
+  ],
   "enemies": [
     {
-      "id": "ironmaw_sentinel",
-      "name": "铁颚守卫",
-      "max_hp": 72,
-      "portrait_path": "res://assets/art/enemy_maw_guardian.jpg",
-      "description": "镇守尖塔底层的钢铁巨颚兽，会不断咆哮蓄力并撕碎拖延的旅者。",
+      "id": "seapunk",
+      "name": "海洋混混",
+      "tier": "normal",
+      "max_hp": 45,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/seapunk.svg",
+      "description": "《杀戮尖塔 2》暗港普通敌人：海洋踢(11) → 回旋踢(2×4) → 吐泡泡(7甲+1力) 严格循环。",
+      "innate_statuses": {},
       "moves": [
         {
-          "id": "iron_chomp",
-          "name": "铁颚撕咬",
+          "id": "sea_kick",
+          "name": "海洋踢",
           "intent_type": "attack",
           "actions": [
-            {"type": "damage", "amount": 11}
+            {"type": "damage", "amount": 11, "hits": 1}
           ]
         },
         {
-          "id": "bellow_fortify",
-          "name": "怒吼蓄势",
-          "intent_type": "buff_block",
+          "id": "spinning_kick",
+          "name": "回旋踢",
+          "intent_type": "attack",
           "actions": [
-            {"type": "apply_status", "target": "self", "status": "strength", "amount": 3},
-            {"type": "block", "amount": 8}
+            {"type": "damage", "amount": 2, "hits": 4}
+          ]
+        },
+        {
+          "id": "bubble_burp",
+          "name": "吐泡泡",
+          "intent_type": "defend_buff",
+          "actions": [
+            {"type": "block", "amount": 7},
+            {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}
+          ]
+        }
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["sea_kick", "spinning_kick", "bubble_burp"]
+    },
+    {
+      "id": "bygone_effigy",
+      "name": "旧日雕像",
+      "tier": "elite",
+      "max_hp": 127,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/bygone_effigy.svg",
+      "description": "《杀戮尖塔 2》第一幕精英：天生缓慢（本回合每打1张牌受伤+10%）；沉睡 → 苏醒(+10力量) → 斩击(13) 循环。",
+      "innate_statuses": {"slow": 1},
+      "moves": [
+        {
+          "id": "sleep",
+          "name": "沉睡",
+          "intent_type": "sleep",
+          "actions": []
+        },
+        {
+          "id": "wake",
+          "name": "苏醒",
+          "intent_type": "buff",
+          "actions": [
+            {"type": "apply_status", "target": "self", "status": "strength", "amount": 10}
+          ]
+        },
+        {
+          "id": "slashes",
+          "name": "斩击",
+          "intent_type": "attack",
+          "actions": [
+            {"type": "damage", "amount": 13, "hits": 1}
+          ]
+        }
+      ],
+      "pattern_opening": ["sleep", "wake"],
+      "pattern_loop": ["slashes"]
+    },
+    {
+      "id": "decimillipede_front",
+      "name": "残杀千足虫·前节",
+      "tier": "elite",
+      "max_hp": 42,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/decimillipede_front.svg",
+      "description": "《杀戮尖塔 2》第二幕精英前节：天生接续（若有其他节存活，倒地 2 回合后以 25 HP 复活）。",
+      "innate_statuses": {"reattach": 25},
+      "moves": [
+        {
+          "id": "writhe",
+          "name": "扭动",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 5, "hits": 2}]
+        },
+        {
+          "id": "constrict",
+          "name": "紧缠",
+          "intent_type": "attack_debuff",
+          "actions": [
+            {"type": "damage", "amount": 8, "hits": 1},
+            {"type": "apply_status", "target": "player", "status": "weak", "amount": 1}
+          ]
+        },
+        {
+          "id": "bulk",
+          "name": "胀大",
+          "intent_type": "attack_buff",
+          "actions": [
+            {"type": "damage", "amount": 6, "hits": 1},
+            {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
+          ]
+        }
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["writhe", "constrict", "bulk"]
+    },
+    {
+      "id": "decimillipede_middle",
+      "name": "残杀千足虫·中节",
+      "tier": "elite",
+      "max_hp": 44,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/decimillipede_middle.svg",
+      "description": "《杀戮尖塔 2》第二幕精英中节：天生接续（倒地 2 回合后以 25 HP 复活）。",
+      "innate_statuses": {"reattach": 25},
+      "moves": [
+        {
+          "id": "writhe",
+          "name": "扭动",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 5, "hits": 2}]
+        },
+        {
+          "id": "constrict",
+          "name": "紧缠",
+          "intent_type": "attack_debuff",
+          "actions": [
+            {"type": "damage", "amount": 8, "hits": 1},
+            {"type": "apply_status", "target": "player", "status": "weak", "amount": 1}
+          ]
+        },
+        {
+          "id": "bulk",
+          "name": "胀大",
+          "intent_type": "attack_buff",
+          "actions": [
+            {"type": "damage", "amount": 6, "hits": 1},
+            {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
+          ]
+        }
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["bulk", "writhe", "constrict"]
+    },
+    {
+      "id": "decimillipede_back",
+      "name": "残杀千足虫·后节",
+      "tier": "elite",
+      "max_hp": 42,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/decimillipede_back.svg",
+      "description": "《杀戮尖塔 2》第二幕精英后节：天生接续（倒地 2 回合后以 25 HP 复活）。",
+      "innate_statuses": {"reattach": 25},
+      "moves": [
+        {
+          "id": "writhe",
+          "name": "扭动",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 5, "hits": 2}]
+        },
+        {
+          "id": "constrict",
+          "name": "紧缠",
+          "intent_type": "attack_debuff",
+          "actions": [
+            {"type": "damage", "amount": 8, "hits": 1},
+            {"type": "apply_status", "target": "player", "status": "weak", "amount": 1}
+          ]
+        },
+        {
+          "id": "bulk",
+          "name": "胀大",
+          "intent_type": "attack_buff",
+          "actions": [
+            {"type": "damage", "amount": 6, "hits": 1},
+            {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
+          ]
+        }
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["constrict", "bulk", "writhe"]
+    },
+    {
+      "id": "flail_knight",
+      "name": "连枷骑士",
+      "tier": "elite",
+      "max_hp": 101,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/flail_knight.svg",
+      "description": "《杀戮尖塔 2》第三幕三骑士精英：撞击(15) → 连枷(9×2) → 战争吟唱(+3力量) 轮番强攻。",
+      "innate_statuses": {},
+      "moves": [
+        {
+          "id": "ram",
+          "name": "撞击",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 15, "hits": 1}]
+        },
+        {
+          "id": "flail",
+          "name": "连枷",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 9, "hits": 2}]
+        },
+        {
+          "id": "war_chant",
+          "name": "战争吟唱",
+          "intent_type": "buff",
+          "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]
+        }
+      ],
+      "pattern_opening": ["ram"],
+      "pattern_loop": ["flail", "war_chant", "ram"]
+    },
+    {
+      "id": "magi_knight",
+      "name": "魔法骑士",
+      "tier": "elite",
+      "max_hp": 82,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/magi_knight.svg",
+      "description": "《杀戮尖塔 2》第三幕三骑士精英：强力护盾(6+5甲) → 抑制(存活期间降级玩家升级牌) → 撞击(10) → 蓄力(5甲) → 魔法炸弹(35伤)。",
+      "innate_statuses": {},
+      "moves": [
+        {
+          "id": "power_shield",
+          "name": "强力护盾",
+          "intent_type": "attack_defend",
+          "actions": [
+            {"type": "damage", "amount": 6, "hits": 1},
+            {"type": "block", "amount": 5}
+          ]
+        },
+        {
+          "id": "dampen",
+          "name": "抑制",
+          "intent_type": "debuff",
+          "actions": [
+            {"type": "apply_status", "target": "self", "status": "dampen_aura", "amount": 1},
+            {"type": "apply_status", "target": "player", "status": "dampen", "amount": 1}
+          ]
+        },
+        {
+          "id": "ram",
+          "name": "撞击",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 10, "hits": 1}]
+        },
+        {
+          "id": "prep",
+          "name": "法术蓄力",
+          "intent_type": "defend",
+          "actions": [{"type": "block", "amount": 5}]
+        },
+        {
+          "id": "magic_bomb",
+          "name": "魔法炸弹",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 35, "hits": 1}]
+        }
+      ],
+      "pattern_opening": ["power_shield", "dampen"],
+      "pattern_loop": ["ram", "prep", "magic_bomb"]
+    },
+    {
+      "id": "spectral_knight",
+      "name": "幽灵骑士",
+      "tier": "elite",
+      "max_hp": 93,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/spectral_knight.svg",
+      "description": "《杀戮尖塔 2》第三幕三骑士精英：恶咒(存活期间玩家手牌附带虚无) → 灵魂斩击(15) → 灵魂火焰(3×3) 循环。",
+      "innate_statuses": {},
+      "moves": [
+        {
+          "id": "hex",
+          "name": "恶咒",
+          "intent_type": "debuff",
+          "actions": [
+            {"type": "apply_status", "target": "self", "status": "hex_aura", "amount": 1},
+            {"type": "apply_status", "target": "player", "status": "hex", "amount": 1}
+          ]
+        },
+        {
+          "id": "soul_slash",
+          "name": "灵魂斩击",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 15, "hits": 1}]
+        },
+        {
+          "id": "soul_flame",
+          "name": "灵魂火焰",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 3, "hits": 3}]
+        }
+      ],
+      "pattern_opening": ["hex", "soul_slash"],
+      "pattern_loop": ["soul_flame", "soul_slash"]
+    },
+    {
+      "id": "test_subject",
+      "name": "实验体 #C14（三头蜥蜴）",
+      "tier": "boss",
+      "max_hp": 100,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/test_subject.svg",
+      "description": "《杀戮尖塔 2》第三幕最终 Boss：适者生存三形态进化（100→200→300 HP）：形态1激怒2，形态2疼痛戳刺+无限递增多次爪击，形态3天罚无实体+45伤大力猛扑与燃烧之吼。",
+      "innate_statuses": {"adaptable": 2, "enrage": 2},
+      "moves": [
+        {
+          "id": "bite",
+          "name": "噬咬",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 20, "hits": 1}]
+        },
+        {
+          "id": "skull_bash",
+          "name": "颅骨重击",
+          "intent_type": "attack_debuff",
+          "actions": [
+            {"type": "damage", "amount": 14, "hits": 1},
+            {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 1}
+          ]
+        },
+        {
+          "id": "multi_claw",
+          "name": "多次爪击",
+          "intent_type": "attack",
+          "actions": [
+            {"type": "damage", "amount": 10, "hits": 3, "scaling_hits": true}
+          ]
+        },
+        {
+          "id": "phase3_lacerate",
+          "name": "撕碎",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 10, "hits": 3}]
+        },
+        {
+          "id": "big_pounce",
+          "name": "大力猛扑",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 45, "hits": 1}]
+        },
+        {
+          "id": "burning_growl",
+          "name": "燃烧之吼",
+          "intent_type": "buff_debuff",
+          "actions": [
+            {"type": "apply_status", "target": "self", "status": "strength", "amount": 2},
+            {"type": "add_status_card", "card_id": "burn", "count": 2, "pile": "discard"}
+          ]
+        }
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["bite", "skull_bash"],
+      "respawn_phases": [
+        {
+          "phase_name": "实验体 #C14（双头形态）",
+          "max_hp": 200,
+          "add_statuses": {"painful_stabs": 1},
+          "pattern_opening": [],
+          "pattern_loop": ["multi_claw"]
+        },
+        {
+          "phase_name": "实验体 #C14（三头完全体）",
+          "max_hp": 300,
+          "add_statuses": {"nemesis": 1},
+          "pattern_opening": [],
+          "pattern_loop": ["phase3_lacerate", "big_pounce", "burning_growl"]
+        }
+      ]
+    },
+    {
+      "id": "ironmaw_sentinel",
+      "name": "铁颚守卫",
+      "tier": "normal",
+      "max_hp": 72,
+      "strict_cycle": false,
+      "portrait_path": "res://assets/art/enemy_maw_guardian_body.jpg",
+      "description": "兼容 Phase 1 基准测试的尖塔底层守卫。",
+      "innate_statuses": {},
+      "moves": [
+        {
+          "id": "heavy_cleave",
+          "name": "重颚劈斩",
+          "intent_type": "attack",
+          "actions": [{"type": "damage", "amount": 11, "hits": 1}]
+        },
+        {
+          "id": "iron_shell",
+          "name": "铁壳固守",
+          "intent_type": "defend_buff",
+          "actions": [
+            {"type": "block", "amount": 9},
+            {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
           ]
         },
         {
@@ -29,22 +453,13 @@
           "name": "碎骨猛击",
           "intent_type": "attack_debuff",
           "actions": [
-            {"type": "damage", "amount": 7},
+            {"type": "damage", "amount": 7, "hits": 1},
             {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 1}
-          ]
-        },
-        {
-          "id": "iron_guard_strike",
-          "name": "铁壁突袭",
-          "intent_type": "attack_block",
-          "actions": [
-            {"type": "block", "amount": 10},
-            {"type": "damage", "amount": 6}
           ]
         }
       ],
-      "pattern_opening": ["iron_chomp", "bellow_fortify", "crushing_slam"],
-      "pattern_loop": ["iron_chomp", "iron_guard_strike", "bellow_fortify"]
+      "pattern_opening": ["heavy_cleave"],
+      "pattern_loop": ["iron_shell", "crushing_slam", "heavy_cleave"]
     }
   ]
 }

@@ -1,7 +1,7 @@
 class_name CardInstance
 extends RefCounted
 
-## 战斗内单张卡牌运行时实例（支持纯 JSON 升级态覆写、动态降费、本场成长伤害、临时 0 费等）。
+## 战斗内单张卡牌运行时实例（支持纯 JSON 升级态覆写、魔法骑士抑制降级、幽灵骑士恶咒虚无、动态降费与本场成长）。
 var uid: int = 0
 var definition: CardDefinition = null
 var upgraded: bool = false
@@ -16,39 +16,56 @@ func _init(p_uid: int, p_definition: CardDefinition, p_upgraded: bool = false) -
 	upgraded = p_upgraded
 
 
-func get_display_name() -> String:
-	return definition.name + ("+" if upgraded else "")
+func is_effectively_upgraded(state: CombatState = null) -> bool:
+	if not upgraded:
+		return false
+	# 魔法骑士「抑制」光环存活时，玩家卡牌被临时降级
+	if state != null and state.player != null and state.player.get_status("dampen") > 0:
+		return false
+	return true
 
 
-func get_base_cost() -> int:
-	return definition.get_cost(upgraded)
+func get_display_name(state: CombatState = null) -> String:
+	return definition.name + ("+" if is_effectively_upgraded(state) else "")
 
 
-func is_cost_reduced_by_upgrade() -> bool:
-	return upgraded and definition.get_cost(true) < definition.cost
+func get_base_cost(state: CombatState = null) -> int:
+	return definition.get_cost(is_effectively_upgraded(state))
 
 
-func is_exhaust_self() -> bool:
-	return definition.is_exhaust_self(upgraded)
+func is_cost_reduced_by_upgrade(state: CombatState = null) -> bool:
+	var eff_upg: bool = is_effectively_upgraded(state)
+	return eff_upg and definition.get_cost(true) < definition.cost
 
 
-func is_innate() -> bool:
-	return definition.is_innate(upgraded)
+func is_exhaust_self(state: CombatState = null) -> bool:
+	return definition.is_exhaust_self(is_effectively_upgraded(state))
 
 
-func is_ethereal() -> bool:
-	return definition.is_ethereal(upgraded)
+func is_innate(state: CombatState = null) -> bool:
+	return definition.is_innate(is_effectively_upgraded(state))
 
 
-func get_active_effects() -> Array[Dictionary]:
-	return definition.get_effects(upgraded)
+func is_ethereal(state: CombatState = null) -> bool:
+	if definition.is_ethereal(is_effectively_upgraded(state)):
+		return true
+	# 幽灵骑士「恶咒」光环存活时，玩家所有手牌获得虚无
+	if state != null and state.player != null and state.player.get_status("hex") > 0:
+		return true
+	return false
 
 
-func get_active_passive_rules() -> Array[Dictionary]:
-	return definition.get_passive_rules(upgraded)
+func get_active_effects(state: CombatState = null) -> Array[Dictionary]:
+	return definition.get_effects(is_effectively_upgraded(state))
+
+
+func get_active_passive_rules(state: CombatState = null) -> Array[Dictionary]:
+	return definition.get_passive_rules(is_effectively_upgraded(state))
 
 
 func get_effective_cost(state: CombatState = null) -> int:
+	if definition.unplayable:
+		return 0
 	if definition.is_x_cost:
 		return state.energy if state != null else 0
 	if free_this_turn:
@@ -61,7 +78,7 @@ func get_effective_cost(state: CombatState = null) -> int:
 		if definition.type == "attack" and state.player.get_status("next_attack_free") > 0:
 			return 0
 
-	var cost_val: int = get_base_cost() + temp_cost_modifier
+	var cost_val: int = get_base_cost(state) + temp_cost_modifier
 	if state != null and not definition.cost_modifiers.is_empty():
 		for mod in definition.cost_modifiers:
 			var src: String = str(mod.get("source", ""))
@@ -79,6 +96,5 @@ func get_effective_cost(state: CombatState = null) -> int:
 func upgrade_in_combat() -> void:
 	if not upgraded:
 		upgraded = true
-		# 若该牌尚未配置纯数据 upgrade 覆写，兜底给予基础伤害成长
 		if not definition.has_upgrade() and definition.type == "attack":
 			bonus_damage += 3

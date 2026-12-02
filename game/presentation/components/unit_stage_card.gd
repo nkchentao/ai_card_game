@@ -37,15 +37,15 @@ var _motion_tween: Tween = null
 var _flash_tween: Tween = null
 
 
-func setup(p_is_player: bool, body_tex_path: String, _accent_color: Color = Color.WHITE) -> void:
+func setup(p_is_player: bool, body_tex_path: String, _accent_color: Color = Color.WHITE, compact_mode: bool = false) -> void:
 	is_player_unit = p_is_player
 	alignment = BoxContainer.ALIGNMENT_CENTER
-	add_theme_constant_override("separation", 3)
+	add_theme_constant_override("separation", 2 if compact_mode else 3)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_build_ui(body_tex_path)
+	_build_ui(body_tex_path, compact_mode)
 
 
-func _build_ui(body_tex_path: String) -> void:
+func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 	# 1. 怪物头顶明牌意图徽章（玩家留等高空白保持双雄立足同一地平线）
 	var top_center := CenterContainer.new()
 	top_center.custom_minimum_size = Vector2(0, 52)
@@ -72,8 +72,10 @@ func _build_ui(body_tex_path: String) -> void:
 	stage_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(stage_center)
 
+	var box_w: float = 178.0 if compact_mode else 268.0
+	var box_h: float = 204.0 if compact_mode else 252.0
 	_stage_box = Control.new()
-	_stage_box.custom_minimum_size = Vector2(268, 252)
+	_stage_box.custom_minimum_size = Vector2(box_w, box_h)
 	_stage_box.mouse_filter = Control.MOUSE_FILTER_STOP if not is_player_unit else Control.MOUSE_FILTER_IGNORE
 	if not is_player_unit:
 		_stage_box.gui_input.connect(_on_stage_gui_input)
@@ -81,20 +83,20 @@ func _build_ui(body_tex_path: String) -> void:
 
 	# 脚底柔和地面投影 + 敌人瞄准地面光阵
 	_ground_shadow = _GroundShadow.new()
-	_ground_shadow.position = Vector2(34, 214)
-	_ground_shadow.custom_minimum_size = Vector2(200, 36)
-	_ground_shadow.size = Vector2(200, 36)
+	_ground_shadow.position = Vector2(box_w * 0.13, box_h - 36.0)
+	_ground_shadow.custom_minimum_size = Vector2(box_w * 0.74, 34.0)
+	_ground_shadow.size = Vector2(box_w * 0.74, 34.0)
 	_stage_box.add_child(_ground_shadow)
 
 	# 可动枢纽节点（承载攻击前冲、受击击退震动）
 	_visual_pivot = Control.new()
-	_visual_pivot.size = Vector2(256, 246)
+	_visual_pivot.size = Vector2(box_w - 12.0, box_h - 6.0)
 	_visual_pivot.position = Vector2(6, 0)
-	_visual_pivot.pivot_offset = Vector2(128, 232)
+	_visual_pivot.pivot_offset = Vector2((box_w - 12.0) * 0.5, box_h - 18.0)
 	_visual_pivot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage_box.add_child(_visual_pivot)
 
-	# 全身角色贴图（彻底去除方形边框，通过 Shader 实现透明抠图与活体呼吸）
+	# 全身角色贴图（彻底去除方形边框，通过 Shader 实现透明抠图与活体呼吸；SVG 自带透明通道则跳过绿幕抠图防误抠绿蜥蜴）
 	_character_tex = TextureRect.new()
 	_character_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_character_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -109,8 +111,10 @@ func _build_ui(body_tex_path: String) -> void:
 			_standee_mat = ShaderMaterial.new()
 			_standee_mat.shader = sh
 			_standee_mat.set_shader_parameter("breathe_speed", 2.35 if is_player_unit else 1.95)
-			_standee_mat.set_shader_parameter("breathe_phase", 0.0 if is_player_unit else 2.2)
+			_standee_mat.set_shader_parameter("breathe_phase", 0.0 if is_player_unit else randf_range(0.0, TAU))
 			_standee_mat.set_shader_parameter("breathe_strength", 0.017 if is_player_unit else 0.020)
+			if body_tex_path.ends_with(".svg") or body_tex_path.ends_with(".png"):
+				_standee_mat.set_shader_parameter("key_threshold", 2.0)
 			_standee_mat.set_shader_parameter("hit_flash", 0.0)
 			_standee_mat.set_shader_parameter("target_tint", 0.0)
 			_character_tex.material = _standee_mat
@@ -207,7 +211,15 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
 		_trail_hp_bar.value = unit.hp
 	_last_hp = unit.hp
 
-	_hp_text_label.text = "%d / %d" % [unit.hp, unit.max_hp]
+	if unit.is_dormant:
+		_hp_text_label.text = "进化重生中!" if unit.get_status("adaptable") > 0 else "休眠待复活"
+		_character_tex.modulate = Color(0.62, 0.54, 0.84, 0.74)
+	elif unit.hp <= 0:
+		_hp_text_label.text = "已击倒"
+		_character_tex.modulate = Color(0.45, 0.45, 0.50, 0.24)
+	else:
+		_hp_text_label.text = "%d / %d" % [unit.hp, unit.max_hp]
+		_character_tex.modulate = Color.WHITE
 
 	var has_block: bool = unit.block > 0
 	_block_badge.visible = has_block
@@ -220,7 +232,9 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
 	_status_bar.update_statuses(unit.statuses)
 
 	if _intent_badge != null:
-		_intent_badge.update_intent(unit, opponent_for_intent)
+		_intent_badge.visible = unit.is_still_in_fight()
+		if _intent_badge.visible:
+			_intent_badge.update_intent(unit, opponent_for_intent)
 
 
 func set_target_reticle(can_target: bool, locked_on: bool, enemy_name: String = "") -> void:

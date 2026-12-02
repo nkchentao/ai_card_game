@@ -4,17 +4,20 @@ extends Control
 ## Phase 2.4 成熟开放构筑选牌界面（左紧凑卡池 + 右宽敞购物车式牌组栏）：
 ## - 左侧紧凑卡牌网格：点击任意牌直接加进右侧购物车（可重复点击叠加），带轻巧计数胶囊与悬停微放大；
 ## - 右侧宽敞购物车牌组：清晰展示每张已选牌的缩略卡图、费用圆标、升级态绿字名称、数量角标与快捷 +/- 增减按钮。
-signal start_battle_requested(deck_ids: Array, hero_title: String)
+signal start_battle_requested(deck_ids: Array, hero_title: String, start_stage_idx: int)
 
 const POOL_CARD_SCALE: float = 0.78
 const POOL_SLOT_SIZE: Vector2 = Vector2(132.0, 194.0)
 
 var _card_db: CardDatabase = null
+var _enemy_db: EnemyDatabase = null
 var _draft_service: DeckDraftService = null
 
 var _filter_type: String = "all" # all | attack | skill | power
 var _filter_tag: String = "all"
 var _preview_upgraded: bool = false
+var _selected_stage_idx: int = 0
+var _stage_buttons: Array[Button] = []
 var _last_added_entry_id: String = ""
 
 var _identity_title_label: Label = null
@@ -33,8 +36,12 @@ var _type_buttons: Dictionary = {}
 var _tag_buttons: Dictionary = {}
 
 
-func setup(card_db: CardDatabase) -> void:
+func setup(card_db: CardDatabase, enemy_db: EnemyDatabase = null) -> void:
 	_card_db = card_db
+	_enemy_db = enemy_db
+	if _enemy_db == null:
+		_enemy_db = EnemyDatabase.new()
+		_enemy_db.load_default_data()
 	_draft_service = DeckDraftService.new(card_db)
 	_build_ui()
 	_rebuild_card_pool()
@@ -265,8 +272,31 @@ func _build_ui() -> void:
 	)
 	tool_row.add_child(clear_btn)
 
-	_start_button = _make_styled_button("进入第 1 关：挑战铁颚守卫 →", Vector2(0, 48), Color("#b91c1c"), Color("#fde047"))
-	_start_button.add_theme_font_size_override("font_size", 17)
+	# 5 关官方顺序连战选关条（默认第 1 关海洋混混起打，按序挑战至 Boss 三头蜥蜴，也支持点选直达单关）
+	var stage_lbl := Label.new()
+	stage_lbl.text = "5 关连战顺序（默认第 1 关起打，可直选起始关）："
+	stage_lbl.add_theme_font_size_override("font_size", 11)
+	stage_lbl.add_theme_color_override("font_color", Color("#fde68a"))
+	right_vbox.add_child(stage_lbl)
+
+	var stage_row := HBoxContainer.new()
+	stage_row.add_theme_constant_override("separation", 4)
+	right_vbox.add_child(stage_row)
+	var short_names: Array[String] = ["1.海混混", "2.雕像", "3.千足虫", "4.三骑士", "5.三头蜥"]
+	for s_idx in range(short_names.size()):
+		var sb := _make_styled_button(short_names[s_idx], Vector2(0, 28), Color("#182538"), Color("#64748b"))
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sb.add_theme_font_size_override("font_size", 11)
+		var captured_s: int = s_idx
+		sb.pressed.connect(func() -> void:
+			_selected_stage_idx = captured_s
+			_refresh_all()
+		)
+		stage_row.add_child(sb)
+		_stage_buttons.append(sb)
+
+	_start_button = _make_styled_button("从第 1 关起挑战 →", Vector2(0, 48), Color("#b91c1c"), Color("#fde047"))
+	_start_button.add_theme_font_size_override("font_size", 16)
 	_start_button.pressed.connect(_on_start_battle_pressed)
 	right_vbox.add_child(_start_button)
 
@@ -429,10 +459,18 @@ func _refresh_all() -> void:
 					var tw: Tween = create_tween()
 					tw.tween_property(row_panel, "modulate", Color.WHITE, 0.28)
 
+	for i in range(_stage_buttons.size()):
+		_stage_buttons[i].modulate = Color("#fde047") if i == _selected_stage_idx else Color.WHITE
+
 	_last_added_entry_id = ""
 	_start_button.disabled = not _draft_service.can_start_battle()
+	var enc_title: String = "第 1 关 · 海洋混混"
+	if _enemy_db != null:
+		var enc: Dictionary = _enemy_db.get_encounter_by_index(_selected_stage_idx)
+		if not enc.is_empty():
+			enc_title = str(enc.get("title", enc_title))
 	if _draft_service.can_start_battle():
-		_start_button.text = "进入第 1 关：挑战铁颚守卫（%d张）→" % deck_ids.size()
+		_start_button.text = "开战：%s（%d张）→" % [enc_title, deck_ids.size()]
 	else:
 		_start_button.text = "至少选满 %d 张牌开战（还差 %d 张）" % [DeckDraftService.MIN_DECK_SIZE, DeckDraftService.MIN_DECK_SIZE - deck_ids.size()]
 
@@ -533,7 +571,7 @@ func _on_start_battle_pressed() -> void:
 	if not _draft_service.can_start_battle():
 		return
 	var profile: BuildProfile = _draft_service.analyze_build()
-	start_battle_requested.emit(_draft_service.get_deck_ids(), profile.identity_title)
+	start_battle_requested.emit(_draft_service.get_deck_ids(), profile.identity_title, _selected_stage_idx)
 
 
 func _make_panel(bg_color: Color, border_color: Color) -> PanelContainer:

@@ -308,7 +308,9 @@ func setup(
 	var base_cost_now: int = def.get_cost(is_upgraded)
 	var cost_val: int = p_cost_override if p_cost_override >= 0 else base_cost_now
 	is_cost_reduced = p_cost_reduced or (not def.is_x_cost and cost_val < def.cost)
-	if def.is_x_cost:
+	if def.unplayable:
+		_cost_badge.set_cost_text("—", false, false)
+	elif def.is_x_cost:
 		_cost_badge.set_cost_text("X", true, is_upgraded)
 	else:
 		_cost_badge.set_cost(cost_val, true, is_cost_reduced)

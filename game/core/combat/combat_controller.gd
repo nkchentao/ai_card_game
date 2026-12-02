@@ -55,8 +55,10 @@ func start_combat(deck_ids: Array[String], enemy_ids: Array[String], seed_value:
 		enemy.hp = edef.max_hp
 		enemy.block = 0
 		enemy.portrait_path = edef.portrait_path
+		for sid in edef.innate_statuses.keys():
+			enemy.set_status(str(sid), int(edef.innate_statuses[sid]))
 		enemy.enemy_action_index = 0
-		enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, 0, rng)
+		enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, 0, rng, enemy)
 		state.enemies.append(enemy)
 		_enemy_defs[enemy.id] = edef
 
@@ -93,12 +95,13 @@ func can_play_card(card_uid: int) -> bool:
 	if state.phase != CombatState.Phase.PLAYER_TURN:
 		return false
 	var card: CardInstance = state.find_hand_card(card_uid)
-	if card == null:
+	if card == null or card.definition.unplayable:
 		return false
 	var eff_cost: int = card.get_effective_cost(state)
 	if not card.definition.is_x_cost and eff_cost > state.energy:
 		return false
-	if card.definition.needs_enemy_target() and state.get_primary_enemy() == null:
+	var primary: UnitState = state.get_primary_enemy()
+	if card.definition.needs_enemy_target() and (primary == null or not primary.is_targetable()):
 		return false
 	if not card.definition.play_conditions.is_empty():
 		var ctx: Dictionary = {"card": card, "target_enemy": state.get_primary_enemy()}
@@ -220,11 +223,14 @@ func end_player_turn() -> Array[Dictionary]:
 		events_emitted.emit(events)
 		return events
 
-	# 4. 剩余手牌处理（虚无牌消耗，其余进弃牌堆，清除本回合临时免费标记）
+	# 4. 剩余手牌处理（灼伤回合末扣血、虚无/恶咒牌消耗，其余进弃牌堆）
 	while not state.hand.is_empty():
 		var c: CardInstance = state.hand.pop_back()
 		c.free_this_turn = false
-		if c.is_ethereal():
+		if c.definition.end_turn_damage > 0 and state.player.is_alive():
+			var burn_dmg: int = c.definition.end_turn_damage
+			apply_attack_damage(state.player, state.player, burn_dmg, events)
+		if c.is_ethereal(state):
 			_move_card_to_exhaust(c, "ethereal", events)
 		else:
 			state.discard_pile.append(c)
@@ -282,17 +288,28 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 		if hp_damage > 0:
 			state.hp_loss_count_turn += 1
 			state.hp_loss_count_combat += 1
+			# 疼痛戳刺（实验体 #C14 形态2）：未格挡生命伤害往玩家弃牌堆塞 1 张伤口
+			if attacker != null and not attacker.is_player and attacker.get_status("painful_stabs") > 0:
+				var wound_def: CardDefinition = card_db.get_card("wound")
+				if wound_def != null:
+					create_card_into_pile(wound_def, "discard", false, events)
+					events.append({"type": "status_card_added", "card_id": "wound", "card_name": "伤口", "count": 1})
 			dispatch_trigger("on_hp_lost", {
 				"amount": hp_damage,
 				"from_card": false,
 				"is_player_turn": state.phase == CombatState.Phase.PLAYER_TURN
 			}, events)
 		# 触发玩家受击规则（如火焰屏障反伤）
-		dispatch_trigger("on_attacked", {
-			"attacker_id": attacker.id,
-			"raw_amount": amount,
-			"hp_damage": hp_damage
-		}, events)
+		if attacker != null and not attacker.is_player:
+			dispatch_trigger("on_attacked", {
+				"attacker_id": attacker.id,
+				"raw_amount": amount,
+				"hp_damage": hp_damage
+			}, events)
+	else:
+		# 敌人血量归 0：触发千足虫接续休眠 / Boss 三形态进化重生 / 骑士光环解除
+		if defender.hp <= 0:
+			_handle_enemy_zero_hp(defender, events)
 
 
 func apply_direct_hp_loss(unit: UnitState, amount: int, from_card: bool, events: Array[Dictionary]) -> void:
@@ -467,7 +484,18 @@ func _execute_card_play_pipeline(
 		"target_enemy": target_enemy,
 		"x_paid": x_paid
 	}
-	var suspended: bool = ActionExecutor.execute_actions(card.get_active_effects(), self, ctx, events)
+	var suspended: bool = ActionExecutor.execute_actions(card.get_active_effects(state), self, ctx, events)
+
+	# 通用敌人被动响应：旧日雕像「缓慢」(Slow) 每次出牌增伤 +10%；三头蜥蜴「激怒」(Enrage) 打技能牌 +力量
+	for e in state.enemies:
+		if not e.is_targetable():
+			continue
+		if e.get_status("slow") > 0:
+			e.slow_plays_this_turn += 1
+			e.set_status("slow", e.slow_plays_this_turn + 1)
+		if card.definition.type == "skill" and e.get_status("enrage") > 0:
+			var enr: int = e.get_status("enrage")
+			apply_status_to_unit(e, "strength", enr, "enrage", events)
 
 	# 派发通用 on_card_played 事件（支持狂怒、杂耍、连环拳等纯配置规则！）
 	if not state.is_combat_over():
@@ -512,6 +540,11 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 		})
 
 	state.energy = state.max_energy
+	# 重置所有敌人的「缓慢」(Slow) 本回合出牌计数
+	for e in state.enemies:
+		e.slow_plays_this_turn = 0
+		if e.get_status("slow") > 0:
+			e.set_status("slow", 1)
 	events.append({
 		"type": "turn_started",
 		"turn": state.turn_number,
@@ -533,7 +566,7 @@ func _finalize_played_card_destination(card: CardInstance, force_exhaust: bool, 
 			"card_id": card.definition.id,
 			"card_name": card.get_display_name()
 		})
-	elif force_exhaust or card.is_exhaust_self():
+	elif force_exhaust or card.is_exhaust_self(state):
 		_move_card_to_exhaust(card, "exhaust_self", events)
 	else:
 		state.discard_pile.append(card)
@@ -589,10 +622,118 @@ func _pop_top_draw_card(events: Array[Dictionary]) -> CardInstance:
 	return state.draw_pile.pop_back()
 
 
+func _handle_enemy_zero_hp(enemy: UnitState, events: Array[Dictionary]) -> void:
+	# 1. 魔法骑士 / 幽灵骑士阵亡时，立即解除其施加给玩家的「抑制」或「恶咒」光环
+	if enemy.get_status("dampen_aura") > 0:
+		enemy.set_status("dampen_aura", 0)
+		var other_dampen: bool = false
+		for e in state.enemies:
+			if e != enemy and e.is_alive() and e.get_status("dampen_aura") > 0:
+				other_dampen = true
+		if not other_dampen:
+			state.player.set_status("dampen", 0)
+			events.append({"type": "status_changed", "unit_id": state.player.id, "status": "dampen", "delta": -1, "value": 0, "trigger": "aura_cleared"})
+	if enemy.get_status("hex_aura") > 0:
+		enemy.set_status("hex_aura", 0)
+		var other_hex: bool = false
+		for e in state.enemies:
+			if e != enemy and e.is_alive() and e.get_status("hex_aura") > 0:
+				other_hex = true
+		if not other_hex:
+			state.player.set_status("hex", 0)
+			events.append({"type": "status_changed", "unit_id": state.player.id, "status": "hex", "delta": -1, "value": 0, "trigger": "aura_cleared"})
+
+	# 2. 多形态 Boss「适者生存」(Adaptable)：仍有剩余进化阶段时，进入待重生状态（下回合满血进化！）
+	var adapt_left: int = enemy.get_status("adaptable")
+	if adapt_left > 0 and _enemy_defs.has(enemy.id):
+		var edef: EnemyDefinition = _enemy_defs[enemy.id]
+		if enemy.respawn_count < edef.respawn_phases.size():
+			enemy.is_dormant = true
+			enemy.hp = 0
+			enemy.block = 0
+			enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, enemy.enemy_action_index, rng, enemy)
+			events.append({"type": "enemy_dormant", "enemy_id": enemy.id, "enemy_name": enemy.name, "reason": "boss_respawn"})
+			return
+
+	# 3. 残杀千足虫「接续」(Reattach)：若仍有其他节存活，则进入 2 回合假死休眠；若全部节都已归 0 则不复活直接判胜
+	var reattach_hp: int = enemy.get_status("reattach")
+	if reattach_hp > 0:
+		var any_other_alive: bool = false
+		for other in state.enemies:
+			if other != enemy and other.is_alive():
+				any_other_alive = true
+				break
+		if any_other_alive:
+			enemy.is_dormant = true
+			enemy.dormant_turns_left = 2
+			enemy.hp = 0
+			enemy.block = 0
+			if _enemy_defs.has(enemy.id):
+				enemy.current_intent = EnemyAIBrain.roll_next_intent(_enemy_defs[enemy.id], enemy.enemy_action_index, rng, enemy)
+			events.append({"type": "enemy_dormant", "enemy_id": enemy.id, "enemy_name": enemy.name, "reason": "reattach"})
+		else:
+			# 所有节都已倒地，清除全部假死节的休眠标记以便立即胜利
+			for seg in state.enemies:
+				seg.is_dormant = false
+
+
 func _run_enemy_turn(events: Array[Dictionary]) -> void:
 	for enemy in state.enemies:
-		if not enemy.is_alive() or not state.player.is_alive():
+		if not enemy.is_still_in_fight() or not state.player.is_alive():
 			continue
+		var edef: EnemyDefinition = _enemy_defs.get(enemy.id, null)
+
+		# 休眠 / 等待重生的敌人执行专属复活流程
+		if enemy.is_dormant:
+			var d_intent: Dictionary = enemy.current_intent
+			var d_acts: Variant = d_intent.get("actions", [])
+			if d_acts is Array and not (d_acts as Array).is_empty():
+				var act0: Dictionary = (d_acts as Array)[0]
+				var at: String = str(act0.get("type", ""))
+				if at == "boss_respawn" and edef != null and enemy.respawn_count < edef.respawn_phases.size():
+					var ph: Dictionary = edef.respawn_phases[enemy.respawn_count]
+					enemy.respawn_count += 1
+					enemy.add_status("adaptable", -1)
+					enemy.is_dormant = false
+					enemy.max_hp = int(ph.get("max_hp", enemy.max_hp))
+					enemy.hp = enemy.max_hp
+					enemy.block = 0
+					if ph.has("phase_name"):
+						enemy.name = str(ph["phase_name"])
+					var add_st: Variant = ph.get("add_statuses", {})
+					if add_st is Dictionary:
+						for sid in (add_st as Dictionary).keys():
+							apply_status_to_unit(enemy, str(sid), int((add_st as Dictionary)[sid]), "boss_respawn", events)
+					enemy.enemy_action_index = 0
+					enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, 0, rng, enemy)
+					events.append({
+						"type": "enemy_revived",
+						"enemy_id": enemy.id,
+						"enemy_name": enemy.name,
+						"hp": enemy.hp,
+						"is_boss_phase": true
+					})
+				elif at == "reattach_revive":
+					var rev_hp: int = mini(enemy.max_hp, maxi(1, int(act0.get("amount", 25))))
+					enemy.is_dormant = false
+					enemy.dormant_turns_left = 0
+					enemy.hp = rev_hp
+					enemy.block = 0
+					if edef != null:
+						enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, enemy.enemy_action_index, rng, enemy)
+					events.append({
+						"type": "enemy_revived",
+						"enemy_id": enemy.id,
+						"enemy_name": enemy.name,
+						"hp": enemy.hp,
+						"is_boss_phase": false
+					})
+				elif at == "dormant_wait":
+					enemy.dormant_turns_left = maxi(1, enemy.dormant_turns_left - 1)
+					if edef != null:
+						enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, enemy.enemy_action_index, rng, enemy)
+			continue
+
 		enemy.block = 0
 		var intent: Dictionary = enemy.current_intent
 		events.append({
@@ -610,8 +751,16 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 				match atype:
 					"damage":
 						var base_dmg: int = int(act.get("amount", 0))
-						var final_dmg: int = DamageCalculator.calculate_attack_damage(base_dmg, enemy, state.player)
-						apply_attack_damage(enemy, state.player, final_dmg, events)
+						var hits: int = maxi(1, int(act.get("hits", 1)))
+						var is_scaling: bool = bool(act.get("scaling_hits", false))
+						if is_scaling:
+							hits += enemy.multi_claw_uses
+							enemy.multi_claw_uses += 1
+						for _h in range(hits):
+							if not state.player.is_alive() or not enemy.is_alive():
+								break
+							var final_dmg: int = DamageCalculator.calculate_attack_damage(base_dmg, enemy, state.player)
+							apply_attack_damage(enemy, state.player, final_dmg, events)
 					"block":
 						var blk: int = int(act.get("amount", 0))
 						enemy.block += blk
@@ -626,6 +775,15 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 						var amt: int = int(act.get("amount", 0))
 						var target_unit: UnitState = enemy if str(act.get("target", "self")) == "self" else state.player
 						apply_status_to_unit(target_unit, sid, amt, "enemy_action", events)
+					"add_status_card":
+						var scid: String = str(act.get("card_id", "burn"))
+						var scnt: int = maxi(1, int(act.get("count", 1)))
+						var spile: String = str(act.get("pile", "discard"))
+						var scdef: CardDefinition = card_db.get_card(scid)
+						if scdef != null:
+							for _k in range(scnt):
+								create_card_into_pile(scdef, spile, false, events)
+							events.append({"type": "status_card_added", "card_id": scid, "card_name": scdef.name, "count": scnt})
 
 		var decayed: Dictionary = enemy.decrement_end_of_turn_statuses()
 		for sid in decayed.keys():
@@ -636,10 +794,15 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 				"value": int(decayed[sid])
 			})
 
-		if enemy.is_alive() and _enemy_defs.has(enemy.id):
+		# 天罚（Nemesis，三头蜥蜴形态3）：每 2 回合结束获得 1 层无实体
+		if enemy.is_alive() and enemy.get_status("nemesis") > 0:
+			enemy.nemesis_turn_count += 1
+			if enemy.nemesis_turn_count % 2 == 1:
+				apply_status_to_unit(enemy, "intangible", 1, "nemesis", events)
+
+		if enemy.is_alive() and edef != null:
 			enemy.enemy_action_index += 1
-			var edef: EnemyDefinition = _enemy_defs[enemy.id]
-			enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, enemy.enemy_action_index, rng)
+			enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, enemy.enemy_action_index, rng, enemy)
 			events.append({
 				"type": "enemy_intent_updated",
 				"enemy_id": enemy.id,
@@ -650,7 +813,7 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 func _resolve_target_enemy(target_enemy_index: int) -> UnitState:
 	if target_enemy_index >= 0 and target_enemy_index < state.enemies.size():
 		var candidate: UnitState = state.enemies[target_enemy_index]
-		if candidate.is_alive():
+		if candidate.is_targetable():
 			return candidate
 	return state.get_primary_enemy()
 
@@ -658,7 +821,7 @@ func _resolve_target_enemy(target_enemy_index: int) -> UnitState:
 func _pick_random_alive_enemy() -> UnitState:
 	var alive: Array[UnitState] = []
 	for e in state.enemies:
-		if e.is_alive():
+		if e.is_targetable():
 			alive.append(e)
 	if alive.is_empty():
 		return null
@@ -673,12 +836,12 @@ func _check_combat_end(events: Array[Dictionary]) -> bool:
 		state.pending_hand_choice.clear()
 		events.append({"type": "combat_ended", "result": "defeat"})
 		return true
-	var any_enemy_alive: bool = false
+	var any_enemy_remaining: bool = false
 	for e in state.enemies:
-		if e.is_alive():
-			any_enemy_alive = true
+		if e.is_still_in_fight():
+			any_enemy_remaining = true
 			break
-	if not any_enemy_alive:
+	if not any_enemy_remaining:
 		state.phase = CombatState.Phase.VICTORY
 		state.pending_hand_choice.clear()
 		events.append({"type": "combat_ended", "result": "victory"})

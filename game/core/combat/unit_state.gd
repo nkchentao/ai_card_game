@@ -1,23 +1,38 @@
 class_name UnitState
 extends RefCounted
 
-## 战斗单位权威状态（玩家与敌人复用同一通用状态容器）。
+## 战斗单位权威状态（玩家与敌人复用同一通用状态容器，支持多形态 Boss、千足虫接续休眠与 STS2 敌人特性）。
 var id: String = ""
 var name: String = ""
 var is_player: bool = false
 var max_hp: int = 80
 var hp: int = 80
 var block: int = 0
-## 通用状态表：strength, vulnerable, weak, plating, barricade, cruelty, corruption,
-## colossus, unmovable, no_draw, temp_strength, enemy_temp_strength_down, next_attack_free, tank_vuln, rupture 等
 var statuses: Dictionary = {}
 var current_intent: Dictionary = {}
 var enemy_action_index: int = 0
 var portrait_path: String = ""
 
+## 《杀戮尖塔 2》高阶怪物运行字段（零卡牌/怪物 ID 硬编码）
+var is_dormant: bool = false         # 假死/等待接续复活 或 Boss 等待重生进化
+var dormant_turns_left: int = 0      # 千足虫接续复活倒计时（2→1→复活）
+var respawn_count: int = 0           # 多形态 Boss 已完成重生次数（0=形态1, 1=形态2, 2=形态3）
+var slow_plays_this_turn: int = 0    # 缓慢(Slow)：本回合玩家已打出牌数（每张 +10% 受伤）
+var multi_claw_uses: int = 0         # 递增连击次数（多次爪击：3, 4, 5...）
+var nemesis_turn_count: int = 0      # 天罚(Nemesis) 回合奇偶计数
+
 
 func is_alive() -> bool:
-	return hp > 0
+	return hp > 0 and not is_dormant
+
+
+func is_targetable() -> bool:
+	return hp > 0 and not is_dormant
+
+
+func is_still_in_fight() -> bool:
+	## 仍在战斗中（包括存活或待复活的 Boss；千足虫单节假死若无其他存活节则在控制器里统一判胜）
+	return hp > 0 or is_dormant
 
 
 func get_status(status_id: String) -> int:
@@ -26,7 +41,12 @@ func get_status(status_id: String) -> int:
 
 func add_status(status_id: String, delta: int) -> int:
 	var new_val: int = get_status(status_id) + delta
-	if status_id in ["vulnerable", "weak", "plating", "barricade", "corruption", "unmovable", "colossus", "no_draw", "next_attack_free", "cruelty", "tank_vuln", "rupture"]:
+	if status_id in [
+		"vulnerable", "weak", "plating", "barricade", "corruption", "unmovable",
+		"colossus", "no_draw", "next_attack_free", "cruelty", "tank_vuln", "rupture",
+		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis",
+		"intangible", "dampen", "dampen_aura", "hex", "hex_aura"
+	]:
 		new_val = maxi(0, new_val)
 	if new_val == 0:
 		statuses.erase(status_id)
@@ -44,11 +64,10 @@ func set_status(status_id: String, value: int) -> int:
 
 
 func decrement_end_of_turn_statuses() -> Dictionary:
-	## 回合结束通用状态衰减与单回合 Buff 清理
 	var changed: Dictionary = {}
 
-	# 易伤 / 虚弱每回合 -1
-	for sid in ["vulnerable", "weak"]:
+	# 易伤 / 虚弱 / 无实体每回合 -1
+	for sid in ["vulnerable", "weak", "intangible"]:
 		if get_status(sid) > 0:
 			changed[sid] = add_status(sid, -1)
 
@@ -64,7 +83,7 @@ func decrement_end_of_turn_statuses() -> Dictionary:
 		set_status("enemy_temp_strength_down", 0)
 		changed["strength"] = add_status("strength", tmp_down)
 
-	# 玩家行动阶段结束即清空的状态（colossus 需覆盖敌人回合，改为下回合开始清空）
+	# 玩家行动阶段结束即清空的状态
 	for one_turn in ["no_draw", "next_attack_free"]:
 		if get_status(one_turn) > 0:
 			set_status(one_turn, 0)

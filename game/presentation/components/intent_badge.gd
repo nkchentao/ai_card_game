@@ -45,6 +45,9 @@ func update_intent(enemy: UnitState, player: UnitState) -> void:
 
 	var intent: Dictionary = enemy.current_intent
 	_move_name_label.text = str(intent.get("name", ""))
+	if str(intent.get("intent_type", "")) == "sleep":
+		_items_box.add_child(_IntentGlyph.new("buff", "Zzz", Color("#93c5fd")))
+		return
 	var actions: Variant = intent.get("actions", [])
 	if actions is Array:
 		for act in actions:
@@ -54,17 +57,32 @@ func update_intent(enemy: UnitState, player: UnitState) -> void:
 			match atype:
 				"damage":
 					var base_dmg: int = int(act.get("amount", 0))
+					var hits: int = maxi(1, int(act.get("hits", 1)))
+					if bool(act.get("scaling_hits", false)):
+						hits += enemy.multi_claw_uses
 					var final_dmg: int = DamageCalculator.calculate_attack_damage(base_dmg, enemy, player)
 					var col: Color = Color("#fde047") if final_dmg > base_dmg else Color("#ffffff")
-					_items_box.add_child(_IntentGlyph.new("attack", str(final_dmg), col))
+					var txt: String = "%d×%d" % [final_dmg, hits] if hits > 1 else str(final_dmg)
+					_items_box.add_child(_IntentGlyph.new("attack", txt, col))
 				"block":
 					_items_box.add_child(_IntentGlyph.new("block", "+%d" % int(act.get("amount", 0)), Color("#7dd3fc")))
 				"apply_status":
+					var sid: String = str(act.get("status", ""))
+					if sid.ends_with("_aura"):
+						continue
 					var amt: int = int(act.get("amount", 0))
 					if str(act.get("target", "self")) == "self":
 						_items_box.add_child(_IntentGlyph.new("buff", "+%d" % amt, Color("#fde047")))
 					else:
 						_items_box.add_child(_IntentGlyph.new("debuff", "%d" % amt, Color("#f0abfc")))
+				"add_status_card":
+					_items_box.add_child(_IntentGlyph.new("debuff", "+%d" % int(act.get("count", 1)), Color("#fb923c")))
+				"boss_respawn":
+					_items_box.add_child(_IntentGlyph.new("buff", "进化!", Color("#4ade80")))
+				"reattach_revive":
+					_items_box.add_child(_IntentGlyph.new("buff", "复活%d" % int(act.get("amount", 25)), Color("#4ade80")))
+				"dormant_wait":
+					_items_box.add_child(_IntentGlyph.new("buff", "休眠", Color("#c084fc")))
 
 
 class _IntentGlyph extends HBoxContainer:

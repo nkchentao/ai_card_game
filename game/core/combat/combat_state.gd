@@ -50,7 +50,10 @@ func reset_turn_counters() -> void:
 
 func get_primary_enemy() -> UnitState:
 	for enemy in enemies:
-		if enemy.is_alive():
+		if enemy.is_targetable():
+			return enemy
+	for enemy in enemies:
+		if enemy.is_still_in_fight():
 			return enemy
 	if not enemies.is_empty():
 		return enemies[0]

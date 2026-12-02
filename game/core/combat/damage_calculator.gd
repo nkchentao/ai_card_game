@@ -2,7 +2,8 @@ class_name DamageCalculator
 extends RefCounted
 
 ## 统一伤害与护甲计算器（战斗结算与 UI 实时预览 100% 同源）：
-## 支持力量、虚弱（×0.75）、易伤（×1.5 + 残酷追加 0.25/层）、巨像（易伤敌减伤 50%）、肉盾（承伤 +50%）。
+## 支持力量、虚弱（×0.75）、易伤（×1.5 + 残酷追加 0.25/层）、巨像（易伤敌减伤 50%）、
+## 缓慢（Slow：本回合每打 1 张牌受伤 +10%）、无实体（Intangible：伤害强制降为 1）及多段意图预览。
 
 
 static func calculate_attack_damage(base_damage: int, attacker: UnitState, defender: UnitState) -> int:
@@ -20,6 +21,10 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 		if defender.get_status("colossus") > 0 and attacker.get_status("vulnerable") > 0:
 			raw_damage *= 0.50
 
+	# 防御者缓慢（旧日雕像特性）：本回合玩家每打出 1 张牌，受到攻击伤害 +10%
+	if defender != null and defender.get_status("slow") > 0 and defender.slow_plays_this_turn > 0:
+		raw_damage *= (1.0 + 0.10 * float(defender.slow_plays_this_turn))
+
 	# 防御者易伤：受到攻击伤害提高 50%（玩家持有残酷时每层额外 +25%）
 	if defender != null and defender.get_status("vulnerable") > 0:
 		var vuln_mult: float = 1.5
@@ -27,11 +32,15 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 			vuln_mult += 0.25 * float(attacker.get_status("cruelty"))
 		raw_damage *= vuln_mult
 
-	# 防御者肉盾状态：受到敌人伤害提高 50%
+	# 防御者肉盾状态
 	if defender != null and defender.is_player and defender.get_status("tank_vuln") > 0:
 		raw_damage *= 1.5
 
-	return maxi(0, int(floor(raw_damage)))
+	var final_dmg: int = maxi(0, int(floor(raw_damage)))
+	# 防御者无实体（天罚三头蜥蜴特性）：所有大于 1 的伤害降为 1
+	if defender != null and defender.get_status("intangible") > 0 and final_dmg > 1:
+		final_dmg = 1
+	return final_dmg
 
 
 static func calculate_block_gain(base_block: int, _unit: UnitState) -> int:
@@ -39,7 +48,7 @@ static func calculate_block_gain(base_block: int, _unit: UnitState) -> int:
 
 
 static func format_card_description(def: CardDefinition, attacker: UnitState, defender: UnitState, state: CombatState = null, card_inst: CardInstance = null, force_upgraded: bool = false) -> String:
-	var is_upg: bool = force_upgraded or (card_inst != null and card_inst.upgraded)
+	var is_upg: bool = force_upgraded or (card_inst != null and card_inst.is_effectively_upgraded(state))
 	var text: String = def.get_description_template(is_upg)
 	var ctx: Dictionary = {"card": card_inst, "target_enemy": defender}
 	if text.contains("{damage}"):
@@ -59,6 +68,8 @@ static func format_card_description(def: CardDefinition, attacker: UnitState, de
 		var base_blk: int = ValueResolver.resolve_int(bspec, state, ctx) if state != null else def.get_base_block(is_upg)
 		var final_blk: int = calculate_block_gain(base_blk, attacker)
 		text = text.replace("{block}", "%d" % final_blk)
+	if state != null and state.player != null and state.player.get_status("hex") > 0 and not text.contains("虚无"):
+		text += "\n[恶咒：虚无]"
 	return text
 
 
@@ -67,6 +78,9 @@ static func format_enemy_intent(enemy: UnitState, player: UnitState) -> String:
 	if intent.is_empty():
 		return "准备行动"
 	var move_name: String = str(intent.get("name", "行动"))
+	var itype: String = str(intent.get("intent_type", ""))
+	if itype == "sleep":
+		return "%s（无行动）" % move_name
 	var actions: Variant = intent.get("actions", [])
 	var parts: Array[String] = []
 	if actions is Array:
@@ -77,11 +91,19 @@ static func format_enemy_intent(enemy: UnitState, player: UnitState) -> String:
 			match atype:
 				"damage":
 					var dmg: int = calculate_attack_damage(int(act.get("amount", 0)), enemy, player)
-					parts.append("攻击 %d" % dmg)
+					var hits: int = maxi(1, int(act.get("hits", 1)))
+					if bool(act.get("scaling_hits", false)):
+						hits += enemy.multi_claw_uses
+					if hits > 1:
+						parts.append("攻击 %d×%d" % [dmg, hits])
+					else:
+						parts.append("攻击 %d" % dmg)
 				"block":
 					parts.append("护甲 +%d" % int(act.get("amount", 0)))
 				"apply_status":
 					var status_id: String = str(act.get("status", ""))
+					if status_id.ends_with("_aura"):
+						continue
 					var amt: int = int(act.get("amount", 0))
 					var target_str: String = str(act.get("target", "self"))
 					var label: String = _status_cn_name(status_id)
@@ -89,6 +111,16 @@ static func format_enemy_intent(enemy: UnitState, player: UnitState) -> String:
 						parts.append("自身%s +%d" % [label, amt])
 					else:
 						parts.append("施加%s %d" % [label, amt])
+				"add_status_card":
+					var cnt: int = int(act.get("count", 1))
+					var cname: String = "灼伤" if str(act.get("card_id", "")) == "burn" else "伤口"
+					parts.append("洗入%d张%s" % [cnt, cname])
+				"boss_respawn":
+					parts.append("下回合满血进化重生！")
+				"reattach_revive":
+					parts.append("恢复 %d 生命复活！" % int(act.get("amount", 25)))
+				"dormant_wait":
+					parts.append("倒地休眠（下回合复活）")
 	if parts.is_empty():
 		return move_name
 	return "%s（%s）" % [move_name, " / ".join(parts)]
@@ -102,11 +134,13 @@ static func _status_cn_name(status_id: String) -> String:
 			return "易伤"
 		"weak":
 			return "虚弱"
-		"plating":
-			return "覆甲"
-		"barricade":
-			return "壁垒"
-		"rupture":
-			return "撕裂"
+		"dampen":
+			return "抑制降级"
+		"hex":
+			return "恶咒虚无"
+		"intangible":
+			return "无实体"
+		"slow":
+			return "缓慢"
 		_:
 			return status_id

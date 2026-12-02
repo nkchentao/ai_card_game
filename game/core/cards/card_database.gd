@@ -2,7 +2,7 @@ class_name CardDatabase
 extends RefCounted
 
 ## 千卡数据仓库与机制标签注册表，支持多 JSON 卡表加载与 CI 全量结构校验。
-const VALID_CARD_TYPES: Array[String] = ["attack", "skill", "power"]
+const VALID_CARD_TYPES: Array[String] = ["attack", "skill", "power", "status"]
 const VALID_TARGETS: Array[String] = ["enemy", "all_enemies", "random_enemy", "self"]
 const VALID_EFFECT_TYPES: Array[String] = [
 	"damage",
@@ -165,7 +165,7 @@ func validate_all(vfx_db: VfxDatabase = null) -> Array[String]:
 		for tag_id in def.mechanic_tags:
 			if not _tags_by_id.has(tag_id):
 				errors.append("卡牌 %s 引用了未注册机制标签: %s" % [cid, tag_id])
-		if def.effects.is_empty() and def.passive_rules.is_empty():
+		if not def.unplayable and def.effects.is_empty() and def.passive_rules.is_empty():
 			errors.append("卡牌 %s 没有任何原子效果或被动规则" % cid)
 		_validate_action_list(cid, def.effects, errors)
 		for pr in def.passive_rules:

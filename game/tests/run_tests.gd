@@ -24,8 +24,9 @@ func _init() -> void:
 	_run_test("13_STS2铁甲战士高阶机制精确数值校验", _test_sts2_advanced_mechanics)
 	_run_test("14_全部86张单人铁甲战士JSON卡牌逐张实机打出冒烟校验", _test_all_ironclad_cards_playable)
 	_run_test("15_可配置VFX预设库、蓝金卡绑定与消耗变形特效校验", _test_configurable_vfx_presets)
-	_run_test("16_全量87张单人卡牌插画配置与Godot纹理加载校验", _test_all_card_art_loaded)
+	_run_test("16_全量89张单人卡牌与状态牌插画纹理加载校验", _test_all_card_art_loaded)
 	_run_test("17_全量87张STS2卡牌升级版(+)精确结算与成熟HUD控件校验", _test_all_card_upgrades_and_hud)
+	_run_test("18_STS2五关官方怪物连战机制与攻击节奏精确校验", _test_sts2_five_stage_monsters)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -628,7 +629,7 @@ func _test_all_card_art_loaded() -> void:
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
-	_assert_eq(all_with_tokens.size(), 87, "含巨石衍生牌在内的全部单人卡牌总数应为 87 张（实际=%d）" % all_with_tokens.size())
+	_assert_eq(all_with_tokens.size(), 89, "含巨石/伤口/灼伤在内的全部单人卡牌总数应为 89 张（实际=%d）" % all_with_tokens.size())
 
 	var loaded_ok: int = 0
 	for def in all_with_tokens:
@@ -652,6 +653,8 @@ func _test_all_card_upgrades_and_hud() -> void:
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
 	for def in all_with_tokens:
+		if def.unplayable:
+			continue
 		_assert_true(def.has_upgrade(), "卡牌 %s (%s) 必须配置纯 JSON upgrade 升级版" % [def.id, def.name])
 
 	# 2. 精确核对代表 STS2 升级规则
@@ -760,3 +763,140 @@ func _test_all_card_upgrades_and_hud() -> void:
 	p_disc.free()
 	p_draw.free()
 	orb.free()
+
+
+func _test_sts2_five_stage_monsters() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 0. 校验 5 关顺序配置精确一致
+	var encs: Array[Dictionary] = enemy_db.get_encounters()
+	_assert_eq(encs.size(), 5, "官方连战应包含精确 5 关")
+	_assert_eq(enemy_db.get_encounter_enemy_ids(0), ["seapunk"], "第 1 关必须是海洋混混")
+	_assert_eq(enemy_db.get_encounter_enemy_ids(1), ["bygone_effigy"], "第 2 关必须是旧日雕像")
+	_assert_eq(enemy_db.get_encounter_enemy_ids(2).size(), 3, "第 3 关残杀千足虫必须 3 节同屏")
+	_assert_eq(enemy_db.get_encounter_enemy_ids(3), ["flail_knight", "magi_knight", "spectral_knight"], "第 4 关必须是三骑士同屏")
+	_assert_eq(enemy_db.get_encounter_enemy_ids(4), ["test_subject"], "第 5 关 Boss 必须是实验体 #C14（三头蜥蜴）")
+
+	# 1. 第 1 关：海洋混混（45 HP，海洋踢 11 -> 回旋踢 2x4 -> 吐泡泡 7甲+1力）
+	var c1 := CombatController.new(card_db, enemy_db)
+	c1.start_combat(["defend", "defend", "defend", "defend", "defend"], ["seapunk"], 101)
+	var sp: UnitState = c1.state.enemies[0]
+	_assert_eq(sp.max_hp, 45, "海洋混混血量应为 45")
+	_assert_eq(str(sp.current_intent.get("id", "")), "sea_kick", "海洋混混第 1 回合意图应为海洋踢")
+	c1.end_player_turn()
+	_assert_eq(c1.state.player.hp, 69, "海洋踢应精确造成 11 点伤害（80->69）")
+	_assert_eq(str(sp.current_intent.get("id", "")), "spinning_kick", "海洋混混第 2 回合意图应为回旋踢")
+	c1.end_player_turn()
+	_assert_eq(c1.state.player.hp, 61, "回旋踢 2x4 应精确造成 8 点伤害（69->61）")
+	_assert_eq(str(sp.current_intent.get("id", "")), "bubble_burp", "海洋混混第 3 回合意图应为吐泡泡")
+	c1.end_player_turn()
+	_assert_eq(sp.block, 7, "吐泡泡应获得 7 点格挡")
+	_assert_eq(sp.get_status("strength"), 1, "吐泡泡应获得 1 点力量")
+
+	# 2. 第 2 关：旧日雕像（127 HP，缓慢 + 沉睡 -> 苏醒+10力 -> 斩击 13+10=23）
+	var c2 := CombatController.new(card_db, enemy_db)
+	c2.start_combat(["strike", "strike", "strike", "defend", "defend"], ["bygone_effigy"], 102)
+	var eff: UnitState = c2.state.enemies[0]
+	_assert_eq(eff.max_hp, 127, "旧日雕像血量应为 127")
+	_assert_eq(eff.get_status("slow"), 1, "旧日雕像开局必须自带缓慢(Slow)")
+	_assert_eq(str(eff.current_intent.get("id", "")), "sleep", "旧日雕像第 1 回合必须沉睡")
+	c2.state.hand.clear()
+	c2.state.energy = 5
+	c2.state.hand.append(CardInstance.new(1, card_db.get_card("defend")))
+	c2.state.hand.append(CardInstance.new(2, card_db.get_card("defend")))
+	c2.state.hand.append(CardInstance.new(3, card_db.get_card("bash"))) # 8 伤，已打 2 张牌 -> 缓慢 +20% = 9 伤
+	c2.play_card(1, 0)
+	c2.play_card(2, 0)
+	var eff_hp_before: int = eff.hp
+	c2.play_card(3, 0)
+	_assert_eq(eff_hp_before - eff.hp, 9, "缓慢状态下本回合第 3 张痛击(8)应增伤 +20% 变为 9 点")
+	c2.end_player_turn() # 沉睡结束，下回合苏醒
+	_assert_eq(str(eff.current_intent.get("id", "")), "wake", "旧日雕像第 2 回合意图应为苏醒")
+	c2.end_player_turn() # 苏醒 +10 力量，下回合斩击
+	_assert_eq(eff.get_status("strength"), 10, "旧日雕像苏醒后必须获得 +10 力量")
+	_assert_eq(str(eff.current_intent.get("id", "")), "slashes", "旧日雕像苏醒后应循环斩击")
+
+	# 3. 第 3 关：残杀千足虫（3 节，单节归 0 休眠 2 回合接续 25 HP 复活，全倒则胜）
+	var c3 := CombatController.new(card_db, enemy_db)
+	c3.start_combat(["bludgeon", "bludgeon", "defend", "defend", "defend"], ["decimillipede_front", "decimillipede_middle", "decimillipede_back"], 103)
+	var seg0: UnitState = c3.state.enemies[0]
+	var dummy_evs: Array[Dictionary] = []
+	c3.apply_attack_damage(c3.state.player, seg0, 99, dummy_evs)
+	_assert_true(seg0.is_dormant, "千足虫单节被击倒且其余节存活时，必须进入休眠而非彻底死亡")
+	c3.state.player.max_hp = 500
+	c3.state.player.hp = 500
+	c3.end_player_turn() # 休眠倒计时 2->1
+	_assert_true(seg0.is_dormant, "千足虫倒地第 1 回合末仍处于休眠准备接续")
+	c3.end_player_turn() # 接续以 25 HP 复活！
+	_assert_true(not seg0.is_dormant and seg0.hp == 25, "千足虫 2 回合后应通过接续以 25 HP 复活")
+	# 一次性全击倒 3 节 -> 立刻判胜
+	for seg in c3.state.enemies:
+		c3.apply_attack_damage(c3.state.player, seg, 99, dummy_evs)
+	c3._check_combat_end(dummy_evs)
+	_assert_eq(c3.state.phase, CombatState.Phase.VICTORY, "同时击倒千足虫全部 3 节应立即判定胜利")
+
+	# 4. 第 4 关：三骑士（魔法骑士抑制降级 + 幽灵骑士恶咒虚无，击杀对应骑士立刻解除）
+	var c4 := CombatController.new(card_db, enemy_db)
+	c4.start_combat(["strike+", "defend", "defend", "defend", "defend"], ["flail_knight", "magi_knight", "spectral_knight"], 104)
+	c4.state.player.max_hp = 500
+	c4.state.player.hp = 500
+	var magi: UnitState = c4.state.enemies[1]
+	var spec: UnitState = c4.state.enemies[2]
+	c4.end_player_turn() # T1: 幽灵骑士施放恶咒，魔法骑士强力护盾
+	_assert_true(c4.state.player.get_status("hex") > 0, "幽灵骑士第 1 回合施放恶咒应给玩家挂上恶咒")
+	c4.end_player_turn() # T2: 魔法骑士施放抑制！
+	_assert_true(c4.state.player.get_status("dampen") > 0, "魔法骑士第 2 回合施放抑制应给玩家挂上抑制")
+	var upg_strike := CardInstance.new(9901, card_db.get_card("strike"), true)
+	_assert_true(not upg_strike.is_effectively_upgraded(c4.state), "抑制光环期间玩家升级牌应被临时降级")
+	var ev4: Array[Dictionary] = []
+	c4.apply_attack_damage(c4.state.player, magi, 999, ev4)
+	c4.apply_attack_damage(c4.state.player, spec, 999, ev4)
+	_assert_eq(c4.state.player.get_status("dampen"), 0, "击杀魔法骑士后抑制光环必须立刻解除")
+	_assert_eq(c4.state.player.get_status("hex"), 0, "击杀幽灵骑士后恶咒光环必须立刻解除")
+	_assert_true(upg_strike.is_effectively_upgraded(c4.state), "解除抑制后升级牌应立刻恢复升级效果")
+
+	# 5. 第 5 关 Boss：实验体 #C14（三头蜥蜴 100 -> 200 -> 300 三形态进化全流程）
+	var c5 := CombatController.new(card_db, enemy_db)
+	c5.start_combat(["defend", "defend", "defend", "defend", "defend"], ["test_subject"], 105)
+	c5.state.player.max_hp = 999
+	c5.state.player.hp = 999
+	var boss: UnitState = c5.state.enemies[0]
+	_assert_eq(boss.max_hp, 100, "三头蜥蜴形态 1 血量应为 100")
+	_assert_eq(boss.get_status("enrage"), 2, "形态 1 必须天生持有激怒 2")
+	# 打出 1 张技能牌防御触发激怒 +2 力量
+	c5.play_card(c5.state.hand[0].uid, 0)
+	_assert_eq(boss.get_status("strength"), 2, "玩家打出技能牌应触发三头蜥蜴激怒 +2 力量")
+	# 击破形态 1 -> 重生为形态 2（200 HP + 疼痛戳刺 + 多次爪击 10x3 起步递增）
+	var ev5: Array[Dictionary] = []
+	c5.apply_attack_damage(c5.state.player, boss, 200, ev5)
+	_assert_true(boss.is_dormant, "击破形态 1 后应触发适者生存进入重生待机")
+	c5.end_player_turn()
+	_assert_eq(boss.max_hp, 200, "重生进入形态 2 后最大生命应进化为 200")
+	_assert_eq(boss.hp, 200, "形态 2 必须满血 200 复活")
+	_assert_true(boss.get_status("painful_stabs") > 0, "形态 2 必须获得疼痛戳刺")
+	_assert_eq(str(boss.current_intent.get("id", "")), "multi_claw", "形态 2 招式应为多次爪击")
+	c5.end_player_turn() # 多次爪击命中玩家，洗入伤口，且 multi_claw_uses 递增为 1
+	_assert_eq(boss.multi_claw_uses, 1, "每次施放多次爪击后段数计数器必须 +1")
+	var wound_cnt: int = 0
+	for dc in c5.state.discard_pile:
+		if dc.definition.id == "wound":
+			wound_cnt += 1
+	_assert_true(wound_cnt >= 1, "形态 2 疼痛戳刺造成扣血后必须往弃牌堆洗入伤口牌")
+	# 击破形态 2 -> 重生为形态 3（300 HP + 天罚无实体 + 撕碎 -> 45猛扑 -> 燃烧之吼）
+	c5.apply_attack_damage(c5.state.player, boss, 300, ev5)
+	_assert_true(boss.is_dormant, "击破形态 2 后应再次进入重生待机")
+	c5.end_player_turn()
+	_assert_eq(boss.max_hp, 300, "重生进入形态 3 后最大生命应进化为 300")
+	_assert_true(boss.get_status("nemesis") > 0, "形态 3 必须获得天罚(Nemesis)")
+	_assert_eq(str(boss.current_intent.get("id", "")), "phase3_lacerate", "形态 3 起手招式应为撕碎")
+	c5.end_player_turn() # 形态 3 首回合末天罚触发无实体！下回合大力猛扑(45)
+	_assert_true(boss.get_status("intangible") > 0, "形态 3 天罚应在奇数回合末获得无实体")
+	_assert_eq(DamageCalculator.calculate_attack_damage(50, c5.state.player, boss), 1, "无实体状态下 50 点伤害必须被压制为 1 点")
+	_assert_eq(str(boss.current_intent.get("id", "")), "big_pounce", "形态 3 第 2 招应为 45 伤大力猛扑")
+	# 清除无实体后击杀形态 3 -> 彻底通关！
+	boss.set_status("intangible", 0)
+	c5.apply_attack_damage(c5.state.player, boss, 400, ev5)
+	c5._check_combat_end(ev5)
+	_assert_eq(c5.state.phase, CombatState.Phase.VICTORY, "击倒三头蜥蜴第 3 形态后应彻底胜利通关")

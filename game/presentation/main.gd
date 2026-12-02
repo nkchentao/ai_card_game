@@ -1,6 +1,6 @@
 extends Control
 
-## Phase 1 顶层流程路由器：初始化数据仓库与中文字体，协调选牌与单关战斗两阶段切换。
+## Phase 2.5 顶层流程路由器：支持《杀戮尖塔 2》5 关官方顺序连战（海洋混混 → 旧日雕像 → 残杀千足虫 → 三骑士 → 实验体 #C14 三头蜥蜴）。
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 
@@ -9,6 +9,7 @@ var _combat_view: CombatView = null
 
 var _last_deck_ids: Array[String] = []
 var _last_hero_title: String = "无名旅者"
+var _current_stage_index: int = 0
 var _battle_seed_counter: int = 20261202
 
 
@@ -23,7 +24,7 @@ func _ready() -> void:
 	_enemy_db.load_default_data()
 
 	_draft_view = DeckDraftView.new()
-	_draft_view.setup(_card_db)
+	_draft_view.setup(_card_db, _enemy_db)
 	_draft_view.start_battle_requested.connect(_on_start_battle_requested)
 	add_child(_draft_view)
 
@@ -31,6 +32,7 @@ func _ready() -> void:
 	_combat_view.setup(_card_db, _enemy_db)
 	_combat_view.return_to_draft_requested.connect(_on_return_to_draft_requested)
 	_combat_view.retry_battle_requested.connect(_on_retry_battle_requested)
+	_combat_view.next_stage_requested.connect(_on_next_stage_requested)
 	_combat_view.visible = false
 	add_child(_combat_view)
 
@@ -57,23 +59,44 @@ func _apply_global_chinese_theme() -> void:
 	theme = app_theme
 
 
-func _on_start_battle_requested(deck_ids: Array, hero_title: String) -> void:
+func _on_start_battle_requested(deck_ids: Array, hero_title: String, start_stage_idx: int = 0) -> void:
 	_last_deck_ids.clear()
 	for cid in deck_ids:
 		_last_deck_ids.append(str(cid))
 	_last_hero_title = hero_title
-	_battle_seed_counter += 1
-
+	_current_stage_index = clampi(start_stage_idx, 0, maxi(0, _enemy_db.get_encounters().size() - 1))
 	_draft_view.visible = false
 	_combat_view.visible = true
-	_combat_view.start_encounter(_last_deck_ids, ["ironmaw_sentinel"], _battle_seed_counter, _last_hero_title)
+	_launch_current_stage()
 
 
 func _on_retry_battle_requested() -> void:
-	_battle_seed_counter += 1
-	_combat_view.start_encounter(_last_deck_ids, ["ironmaw_sentinel"], _battle_seed_counter, _last_hero_title)
+	_launch_current_stage()
+
+
+func _on_next_stage_requested() -> void:
+	var total: int = _enemy_db.get_encounters().size()
+	if _current_stage_index + 1 < total:
+		_current_stage_index += 1
+		_launch_current_stage()
+	else:
+		_on_return_to_draft_requested()
 
 
 func _on_return_to_draft_requested() -> void:
 	_combat_view.visible = false
 	_draft_view.visible = true
+
+
+func _launch_current_stage() -> void:
+	_battle_seed_counter += 1
+	var encs: Array[Dictionary] = _enemy_db.get_encounters()
+	if encs.is_empty():
+		_combat_view.start_encounter(_last_deck_ids, ["seapunk"], _battle_seed_counter, _last_hero_title, "第 1 关 · 海洋混混", false, "")
+		return
+	var enc: Dictionary = encs[_current_stage_index]
+	var enemy_ids: Array[String] = _enemy_db.get_encounter_enemy_ids(_current_stage_index)
+	var stage_title: String = str(enc.get("title", "第 %d 关" % (_current_stage_index + 1)))
+	var has_next: bool = (_current_stage_index + 1 < encs.size())
+	var next_title: String = str(encs[_current_stage_index + 1].get("title", "")) if has_next else ""
+	_combat_view.start_encounter(_last_deck_ids, enemy_ids, _battle_seed_counter, _last_hero_title, stage_title, has_next, next_title)

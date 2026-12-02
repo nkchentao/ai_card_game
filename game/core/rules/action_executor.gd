@@ -41,7 +41,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 			for _h in range(hits):
 				if st.is_combat_over():
 					break
-				var victims: Array[UnitState] = _resolve_damage_targets(tgt_mode, target_enemy, controller)
+				var victims: Array[UnitState] = _resolve_damage_targets(tgt_mode, target_enemy, controller, ctx)
 				for victim in victims:
 					if not victim.is_alive():
 						continue
@@ -395,7 +395,7 @@ static func _handle_exhaust_hand(
 	return false
 
 
-static func _resolve_damage_targets(mode: String, preferred: UnitState, controller: CombatController) -> Array[UnitState]:
+static func _resolve_damage_targets(mode: String, preferred: UnitState, controller: CombatController, ctx: Dictionary = {}) -> Array[UnitState]:
 	var alive: Array[UnitState] = []
 	for e in controller.state.enemies:
 		if e.is_alive():
@@ -409,7 +409,12 @@ static func _resolve_damage_targets(mode: String, preferred: UnitState, controll
 			var idx: int = controller.rng.randi_range(0, alive.size() - 1)
 			return [alive[idx]]
 		"attacker":
-			var ev: Dictionary = {}
+			var ev: Variant = ctx.get("event", {})
+			if ev is Dictionary and (ev as Dictionary).has("attacker_id"):
+				var aid: String = str((ev as Dictionary)["attacker_id"])
+				for e in alive:
+					if e.id == aid:
+						return [e]
 			return [alive[0]]
 		_:
 			if preferred != null and preferred.is_alive():

@@ -1,41 +1,32 @@
-# 05 - 难度曲线与敌人 AI 实现设计
+# 05 - 难度曲线、多怪同屏与《杀戮尖塔 2》五关连战敌人 AI 实现设计
 
-- **文档状态**：`Phase 1 首个敌人与意图系统已定稿`
+- **文档状态**：`Phase 2.5 已定稿（完整实现 5 关官方怪物连战与全部特性/攻击节奏）`
 - **对应产品文档**：[05_difficulty_scaling.md](../design/05_difficulty_scaling.md)
 
 ---
 
-## 1. 职责边界
-负责敌人静态配置加载、确定性明牌意图生成（Intent）以及与战斗引擎共享同一套伤害结算逻辑，确保意图预报与执行结果 100% 一致。
+## 1. 五关官方顺序连战配置（`game/data/enemies_starter.json`）
+| 关次 | 遭遇名称 | 出场敌人（同屏） | 血量 | 官方特性与精确攻击循环 |
+| :--- | :--- | :--- | :--- | :--- |
+| 第 1 关 | 海洋混混（Act 1 普通） | `seapunk` | 45 | 海洋踢(11) → 回旋踢(2×4) → 吐泡泡(7甲+1力) 严格循环 |
+| 第 2 关 | 旧日雕像（Act 1 精英） | `bygone_effigy` | 127 | **缓慢(Slow)**（本回合每打1张牌受伤+10%）；沉睡 → 苏醒(+10力) → 斩击(13) 循环 |
+| 第 3 关 | 残杀千足虫（Act 2 精英） | `decimillipede_front/middle/back` | 42 / 44 / 42 | **接续(Reattach 25)**：单节归 0 若仍有存活节则休眠 2 回合以 25 HP 复活，三节全倒即胜；扭动(5×2)/紧缠(8+1虚弱)/胀大(6+2力) 错位循环 |
+| 第 4 关 | 骑士团伙·三骑士（Act 3 精英） | `flail_knight` / `magi_knight` / `spectral_knight` | 101 / 82 / 93 | 连枷骑士(撞击15→连枷9×2→战争吟唱+3力)；魔法骑士(强力护盾6+5甲→**抑制降级光环**→撞击10→蓄力5甲→魔法炸弹35)；幽灵骑士(**恶咒虚无光环**→灵魂斩击15→灵魂火焰3×3)；击杀对应骑士立刻解除光环 |
+| 第 5 关 | 实验体 #C14·三头蜥蜴（Act 3 Boss） | `test_subject` | 100 → 200 → 300 | **适者生存**三形态进化：形态1激怒2（噬咬20→颅骨重击14+1易伤）；形态2疼痛戳刺洗伤口+无限递增多次爪击(10×3, 10×4…)；形态3天罚隔回合无实体（撕碎10×3→大力猛扑45→燃烧之吼+2力+2灼伤） |
 
 ---
 
-## 2. 子模块划分（Phase 1 精确落盘结构）
-
-| 子模块 / 类名 | 文件路径 | 核心职责 |
-| :--- | :--- | :--- |
-| 敌人配置表 | `game/data/enemies_starter.json` | 铁颚守卫（`ironmaw_sentinel`）生命值与行动招式表配置 |
-| `EnemyDefinition` | `game/core/difficulty/enemy_definition.gd` | 敌人静态定义与行动招式数据模型 |
-| `EnemyDatabase` | `game/core/difficulty/enemy_database.gd` | 加载敌人配置表并提供 ID 查询与数据完整性校验 |
-| `EnemyAIBrain` | `game/core/difficulty/enemy_ai_brain.gd` | 根据敌人当前行动回合数与确定性随机流选择下回合锁定的意图字典（`intent`） |
+## 2. 子模块划分
+- `EnemyDefinition`（`game/core/difficulty/enemy_definition.gd`）：解析 `innate_statuses`、`strict_cycle`、`moves`、`respawn_phases`；
+- `EnemyDatabase`（`game/core/difficulty/enemy_database.gd`）：加载全部敌人与 5 关 `encounters` 连战配置并做全量引用校验；
+- `EnemyAIBrain`（`game/core/difficulty/enemy_ai_brain.gd`）：确定性意图与多形态/假死休眠/重生状态机；
+- `CombatController` & `UnitState` & `DamageCalculator`：多敌人轮流行动、缓慢增伤、接续休眠复活、抑制降级与恶咒虚无光环、三形态 Boss 进化重生、无实体减伤与伤口/灼伤状态牌。
+- `CombatView` & `Main`：1~3 怪自适应同屏舞台、独立瞄准准星与 5 关连战流转。
 
 ---
 
-## 3. 交互机制
-- 战斗初始化与每个敌人回合结束时，`CombatController` 调用 `EnemyAIBrain.roll_next_intent(enemy_def, turn_index, rng)` 并将意图存入 `UnitState.current_intent`。
-- 表现层读取 `current_intent` 并调用 `DamageCalculator` 实时显示敌人预期伤害（计入敌人力量与玩家易伤）。
-- 敌人回合执行时直接按 `current_intent.actions` 逐条执行，确保所见即所得。
-
----
-
-## 4. 实现原则
-1. **配置驱动招式**：敌人行为序列存储在 JSON 中，便于后续快速扩展多种怪物与 Boss。
-2. **意图预报与执行完全同源**：严禁 UI 自行拼凑敌人伤害数字，统一从 `DamageCalculator` 读取。
-
----
-
-## 5. 变更记录
+## 3. 变更记录
 | 日期 | 变更摘要 |
 | :--- | :--- |
-| 2026-12-02 | 初始化难度曲线与敌人 AI 实现设计骨架 |
-| 2026-12-02 | 细化 Phase 1 `EnemyDatabase`、`EnemyAIBrain` 文件路径与意图同源结算规范 |
+| 2026-12-02 | Phase 1 初始化铁颚守卫与基础意图循环 |
+| 2026-12-02 | Phase 2.5 完整落地《杀戮尖塔 2》5 关官方怪物连战、多怪同屏交互、伤口/灼伤状态牌与全部官方特性机制 |

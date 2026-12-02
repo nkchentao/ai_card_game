@@ -12,6 +12,8 @@ var target: String = "enemy" # enemy | all_enemies | random_enemy | self
 var exhaust_self: bool = false
 var ethereal: bool = false
 var innate: bool = false
+var unplayable: bool = false
+var end_turn_damage: int = 0
 var multiplayer_only: bool = false
 var art_path: String = ""
 var vfx_preset: String = ""
@@ -37,6 +39,8 @@ static func from_dict(raw: Dictionary) -> CardDefinition:
 	def.exhaust_self = bool(raw.get("exhaust_self", false))
 	def.ethereal = bool(raw.get("ethereal", false))
 	def.innate = bool(raw.get("innate", false))
+	def.unplayable = bool(raw.get("unplayable", false))
+	def.end_turn_damage = int(raw.get("end_turn_damage", 0))
 	def.multiplayer_only = bool(raw.get("multiplayer_only", false))
 	def.art_path = str(raw.get("art_path", ""))
 	def.vfx_preset = str(raw.get("vfx_preset", ""))
