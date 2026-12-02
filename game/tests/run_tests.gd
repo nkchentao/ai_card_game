@@ -880,10 +880,11 @@ func _test_sts2_five_stage_monsters() -> void:
 	c5.end_player_turn() # 多次爪击命中玩家，洗入伤口，且 multi_claw_uses 递增为 1
 	_assert_eq(boss.multi_claw_uses, 1, "每次施放多次爪击后段数计数器必须 +1")
 	var wound_cnt: int = 0
-	for dc in c5.state.discard_pile:
-		if dc.definition.id == "wound":
-			wound_cnt += 1
-	_assert_true(wound_cnt >= 1, "形态 2 疼痛戳刺造成扣血后必须往弃牌堆洗入伤口牌")
+	for pile_arr in [c5.state.discard_pile, c5.state.draw_pile, c5.state.hand]:
+		for dc in pile_arr:
+			if dc.definition.id == "wound":
+				wound_cnt += 1
+	_assert_true(wound_cnt >= 3, "形态 2 疼痛戳刺 3 段扣血后必须往玩家牌库洗入 3 张伤口牌（实际=%d）" % wound_cnt)
 	# 击破形态 2 -> 重生为形态 3（300 HP + 天罚无实体 + 撕碎 -> 45猛扑 -> 燃烧之吼）
 	c5.apply_attack_damage(c5.state.player, boss, 300, ev5)
 	_assert_true(boss.is_dormant, "击破形态 2 后应再次进入重生待机")

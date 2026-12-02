@@ -1,13 +1,13 @@
 shader_type canvas_item;
 
 // 2D 全身角色高精度绿幕羽化抠图 + 二次消绿溢色 + 柔和边缘轮廓光 + 脚稳胸动活体呼吸 + 剪影受击白闪着色器
-// 严格兼容 Godot 4.3 Compatibility（GLES3 / WebGL2）
+// 严格兼容 Godot 4.3 Compatibility（GLES3 / WebGL2），零 custom_samplers 编译告警
 
 uniform float breathe_speed : hint_range(0.5, 6.0) = 2.4;
 uniform float breathe_phase : hint_range(0.0, 6.283) = 0.0;
 uniform float breathe_strength : hint_range(0.0, 0.04) = 0.017;
 
-uniform float key_threshold : hint_range(0.05, 0.45) = 0.10;
+uniform float key_threshold : hint_range(0.05, 2.5) = 0.10;
 uniform float key_softness : hint_range(0.02, 0.25) = 0.11;
 
 uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
@@ -16,8 +16,7 @@ uniform float target_tint : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 rim_color : source_color = vec4(0.95, 0.92, 0.80, 1.0);
 uniform float rim_strength : hint_range(0.0, 0.5) = 0.16;
 
-float sample_key_alpha(sampler2D tex_sampler, vec2 sample_uv) {
-	vec4 c = texture(tex_sampler, sample_uv);
+float compute_key_alpha(vec4 c) {
 	float max_rb = max(c.r, c.b);
 	float g_ex = c.g - max_rb;
 	float g_key = smoothstep(key_threshold, key_threshold + key_softness, g_ex)
@@ -51,30 +50,30 @@ void fragment() {
 		float max_rb = max(tex.r, tex.b);
 		float green_excess = tex.g - max_rb;
 
-		float alpha = sample_key_alpha(TEXTURE, uv);
+		float alpha = compute_key_alpha(tex);
 
 		// 亚像素边缘抗锯齿检测（平滑去毛刺 + 计算角色精细轮廓光）
 		vec2 px = TEXTURE_PIXEL_SIZE * 1.35;
-		float a_l = sample_key_alpha(TEXTURE, uv + vec2(-px.x, 0.0));
-		float a_r = sample_key_alpha(TEXTURE, uv + vec2(px.x, 0.0));
-		float a_u = sample_key_alpha(TEXTURE, uv + vec2(0.0, -px.y));
-		float a_d = sample_key_alpha(TEXTURE, uv + vec2(0.0, px.y));
+		float a_l = compute_key_alpha(texture(TEXTURE, uv + vec2(-px.x, 0.0)));
+		float a_r = compute_key_alpha(texture(TEXTURE, uv + vec2(px.x, 0.0)));
+		float a_u = compute_key_alpha(texture(TEXTURE, uv + vec2(0.0, -px.y)));
+		float a_d = compute_key_alpha(texture(TEXTURE, uv + vec2(0.0, px.y)));
 		float neighbor_min = min(min(a_l, a_r), min(a_u, a_d));
 		float edge_factor = clamp(alpha - neighbor_min, 0.0, 1.0);
 
-		// 边缘柔和收缩抑制绿幕残边
 		alpha = smoothstep(0.06, 0.88, alpha);
 
-		// 强力二次绿溢色消除（Despill）
+		// 强力二次绿溢色消除（仅在启用绿幕抠图时生效，保护原生透明绿蜥蜴 SVG）
 		vec3 rgb = tex.rgb;
-		float despill_amt = smoothstep(0.008, 0.10, green_excess);
-		rgb.g = mix(rgb.g, min(rgb.g, max_rb + 0.006), despill_amt);
-		// 对极细外沿像素进一步压制残留绿噪
-		if (edge_factor > 0.15 && green_excess > 0.02) {
-			rgb.g = min(rgb.g, max_rb);
+		if (key_threshold < 1.5) {
+			float despill_amt = smoothstep(0.008, 0.10, green_excess);
+			rgb.g = mix(rgb.g, min(rgb.g, max_rb + 0.006), despill_amt);
+			if (edge_factor > 0.15 && green_excess > 0.02) {
+				rgb.g = min(rgb.g, max_rb);
+			}
 		}
 
-		// 顶部与轮廓边缘柔和环境天光 Rim Light（融入明亮尖塔大厅）
+		// 顶部与轮廓边缘柔和环境天光 Rim Light
 		float rim_mask = edge_factor * smoothstep(0.15, 0.90, h);
 		rgb = mix(rgb, rim_color.rgb, rim_mask * rim_strength);
 

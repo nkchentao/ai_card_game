@@ -434,14 +434,14 @@
       "innate_statuses": {},
       "moves": [
         {
-          "id": "heavy_cleave",
-          "name": "重颚劈斩",
+          "id": "iron_chomp",
+          "name": "铁颚撕咬",
           "intent_type": "attack",
           "actions": [{"type": "damage", "amount": 11, "hits": 1}]
         },
         {
-          "id": "iron_shell",
-          "name": "铁壳固守",
+          "id": "bellow_fortify",
+          "name": "怒吼蓄势",
           "intent_type": "defend_buff",
           "actions": [
             {"type": "block", "amount": 9},
@@ -458,8 +458,8 @@
           ]
         }
       ],
-      "pattern_opening": ["heavy_cleave"],
-      "pattern_loop": ["iron_shell", "crushing_slam", "heavy_cleave"]
+      "pattern_opening": ["iron_chomp", "bellow_fortify"],
+      "pattern_loop": ["crushing_slam", "iron_chomp", "bellow_fortify"]
     }
   ]
 }
