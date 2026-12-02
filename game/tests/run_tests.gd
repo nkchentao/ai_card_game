@@ -28,6 +28,7 @@ func _init() -> void:
 	_run_test("17_全量87张STS2卡牌升级版(+)精确结算与成熟HUD控件校验", _test_all_card_upgrades_and_hud)
 	_run_test("18_STS2五关官方怪物连战机制与攻击节奏精确校验", _test_sts2_five_stage_monsters)
 	_run_test("19_五级难度血攻同源缩放与右侧一键升级校验", _test_five_difficulty_levels_and_draft_upgrade)
+	_run_test("20_战后5张奖励卡牌稀有度权重与随机升级校验", _test_post_battle_five_card_rewards)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -966,3 +967,47 @@ func _test_five_difficulty_levels_and_draft_upgrade() -> void:
 	cv.set_scroll_friendly(true)
 	_assert_eq(cv.mouse_filter, Control.MOUSE_FILTER_PASS, "触屏友好模式下 CardView 必须为 MOUSE_FILTER_PASS 以透传滚动")
 	cv.free()
+
+
+func _test_post_battle_five_card_rewards() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var rng := SeededRNG.new(20261202)
+
+	var total_cards: int = 0
+	var rare_cnt: int = 0
+	var uncommon_cnt: int = 0
+	var common_cnt: int = 0
+	var upg_cnt: int = 0
+
+	# 连续抽 40 轮 5 张奖励卡，校验每轮 5 张唯一、无 starter/status、保底蓝金，且蓝金与升级分布合理
+	for round_i in range(40):
+		var stage_idx: int = round_i % 4
+		var picks: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng, stage_idx, 3, 5)
+		_assert_eq(picks.size(), 5, "每场战后必须生成整 5 张奖励卡")
+		var seen: Dictionary = {}
+		var has_high: bool = false
+		for item in picks:
+			var d: CardDefinition = item["def"]
+			_assert_true(d != null, "奖励卡定义不能为空")
+			_assert_true(not seen.has(d.id), "单轮 5 张奖励卡不得重复: %s" % d.id)
+			_assert_true(d.rarity != "starter" and not d.unplayable, "奖励卡不得包含初始基础卡或不可打出状态牌: %s" % d.id)
+			seen[d.id] = true
+			total_cards += 1
+			if d.rarity in ["rare", "ancient"]:
+				rare_cnt += 1
+				has_high = true
+			elif d.rarity == "uncommon":
+				uncommon_cnt += 1
+				has_high = true
+			else:
+				common_cnt += 1
+			if bool(item["upgraded"]):
+				upg_cnt += 1
+				_assert_true(str(item["entry_id"]).ends_with("+"), "升级奖励卡 entry_id 必须带 + 后缀")
+		_assert_true(has_high, "每轮 5 张奖励卡必须至少保底 1 张蓝卡或金卡")
+
+	# 200 张样本中蓝卡与金卡占比应明显高于传统低掉率，且有升级版也有普通版
+	_assert_true(rare_cnt >= 35, "200 张奖励样本中金卡数量应可观（实际=%d）" % rare_cnt)
+	_assert_true(uncommon_cnt >= 55, "200 张奖励样本中蓝卡数量应可观（实际=%d）" % uncommon_cnt)
+	_assert_true(upg_cnt >= 35 and upg_cnt <= 165, "200 张奖励样本应混合出现普通版与升级版（升级数=%d）" % upg_cnt)

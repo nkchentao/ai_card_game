@@ -34,6 +34,7 @@ func _ready() -> void:
 	_combat_view.return_to_draft_requested.connect(_on_return_to_draft_requested)
 	_combat_view.retry_battle_requested.connect(_on_retry_battle_requested)
 	_combat_view.next_stage_requested.connect(_on_next_stage_requested)
+	_combat_view.reward_card_chosen.connect(_on_reward_card_chosen)
 	_combat_view.visible = false
 	add_child(_combat_view)
 
@@ -76,6 +77,14 @@ func _on_retry_battle_requested() -> void:
 	_launch_current_stage()
 
 
+func _on_reward_card_chosen(entry_id: String) -> void:
+	if not entry_id.is_empty():
+		_last_deck_ids.append(entry_id)
+		var profile: BuildProfile = BuildProfile.analyze(_last_deck_ids, _card_db)
+		_last_hero_title = profile.identity_title
+	_on_next_stage_requested()
+
+
 func _on_next_stage_requested() -> void:
 	var total: int = _enemy_db.get_encounters().size()
 	if _current_stage_index + 1 < total:
@@ -94,11 +103,11 @@ func _launch_current_stage() -> void:
 	_battle_seed_counter += 1
 	var encs: Array[Dictionary] = _enemy_db.get_encounters()
 	if encs.is_empty():
-		_combat_view.start_encounter(_last_deck_ids, ["seapunk"], _battle_seed_counter, _last_hero_title, "第 1 关 · 海洋混混", false, "", _difficulty_level)
+		_combat_view.start_encounter(_last_deck_ids, ["seapunk"], _battle_seed_counter, _last_hero_title, "第 1 关 · 海洋混混", false, "", _difficulty_level, 0)
 		return
 	var enc: Dictionary = encs[_current_stage_index]
 	var enemy_ids: Array[String] = _enemy_db.get_encounter_enemy_ids(_current_stage_index)
 	var stage_title: String = str(enc.get("title", "第 %d 关" % (_current_stage_index + 1)))
 	var has_next: bool = (_current_stage_index + 1 < encs.size())
 	var next_title: String = str(encs[_current_stage_index + 1].get("title", "")) if has_next else ""
-	_combat_view.start_encounter(_last_deck_ids, enemy_ids, _battle_seed_counter, _last_hero_title, stage_title, has_next, next_title, _difficulty_level)
+	_combat_view.start_encounter(_last_deck_ids, enemy_ids, _battle_seed_counter, _last_hero_title, stage_title, has_next, next_title, _difficulty_level, _current_stage_index)

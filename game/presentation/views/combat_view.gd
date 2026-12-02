@@ -6,6 +6,7 @@ extends Control
 signal return_to_draft_requested()
 signal retry_battle_requested()
 signal next_stage_requested()
+signal reward_card_chosen(entry_id: String)
 
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
@@ -15,6 +16,8 @@ var _controller: CombatController = null
 var _stage_title: String = "第 1 关"
 var _next_stage_title: String = ""
 var _has_next_stage: bool = false
+var _stage_index: int = 0
+var _battle_seed: int = 12345
 var _difficulty_level: int = 3
 var _difficulty_name: String = "标准"
 var _fx_generation: int = 0
@@ -88,7 +91,12 @@ var _result_overlay: ColorRect = null
 var _result_panel: PanelContainer = null
 var _result_title_label: Label = null
 var _result_detail_label: Label = null
+var _reward_section: VBoxContainer = null
+var _reward_cards_box: HBoxContainer = null
+var _reward_hint_label: Label = null
+var _reward_view_deck_btn: Button = null
 var _next_stage_btn: Button = null
+var _result_shown_for_this_battle: bool = false
 
 
 func setup(card_db: CardDatabase, enemy_db: EnemyDatabase, vfx_db: VfxDatabase = null) -> void:
@@ -111,15 +119,19 @@ func start_encounter(
 		stage_title: String = "第 1 关",
 		has_next: bool = false,
 		next_title: String = "",
-		difficulty_level: int = 3
+		difficulty_level: int = 3,
+		stage_index: int = 0
 	) -> void:
 	_stage_title = stage_title
 	_has_next_stage = has_next
 	_next_stage_title = next_title
+	_stage_index = stage_index
+	_battle_seed = seed_value
 	_difficulty_level = clampi(difficulty_level, 1, 5)
 	var dcfg: Dictionary = _enemy_db.get_difficulty_config(_difficulty_level) if _enemy_db != null else {}
 	_difficulty_name = str(dcfg.get("name", "标准"))
 	_fx_generation += 1
+	_result_shown_for_this_battle = false
 	_last_targeted_enemy_idx = 0
 	_last_hero_hp_hud = -1
 	_log_lines.clear()
@@ -535,11 +547,11 @@ func _build_overlays() -> void:
 	_pile_content_label.visible = false
 	scroll_body.add_child(_pile_content_label)
 
-	# 3. 战斗胜负结算弹窗
+	# 3. 战斗胜负结算 & 战后 5 选 1 奖励卡牌弹窗
 	_result_overlay = ColorRect.new()
 	_result_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_result_overlay.color = Color(0.0, 0.0, 0.0, 0.80)
-	_result_overlay.z_index = 270
+	_result_overlay.color = Color(0.02, 0.04, 0.08, 0.84)
+	_result_overlay.z_index = 255
 	_result_overlay.visible = false
 	add_child(_result_overlay)
 
@@ -547,35 +559,54 @@ func _build_overlays() -> void:
 	res_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_result_overlay.add_child(res_center)
 
-	_result_panel = _make_panel(Color("#151926"), Color("#f59e0b"))
-	_result_panel.custom_minimum_size = Vector2(460, 270)
+	_result_panel = _make_panel(Color(0.08, 0.11, 0.18, 0.97), Color("#f59e0b"))
+	_result_panel.custom_minimum_size = Vector2(480, 270)
 	res_center.add_child(_result_panel)
 
 	var res_vbox := VBoxContainer.new()
 	res_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	res_vbox.add_theme_constant_override("separation", 16)
+	res_vbox.add_theme_constant_override("separation", 10)
 	_result_panel.add_child(res_vbox)
 
 	_result_title_label = Label.new()
 	_result_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_result_title_label.add_theme_font_size_override("font_size", 28)
+	_result_title_label.add_theme_font_size_override("font_size", 26)
 	res_vbox.add_child(_result_title_label)
 
 	_result_detail_label = Label.new()
 	_result_detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_result_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_result_detail_label.add_theme_font_size_override("font_size", 15)
-	_result_detail_label.add_theme_color_override("font_color", Color("#e2e8f0"))
+	_result_detail_label.add_theme_font_size_override("font_size", 14)
+	_result_detail_label.add_theme_color_override("font_color", Color("#cbd5e1"))
 	res_vbox.add_child(_result_detail_label)
+
+	# 战后 5 张奖励卡牌选择区（仅在胜利且还有下一关时展开）
+	_reward_section = VBoxContainer.new()
+	_reward_section.alignment = BoxContainer.ALIGNMENT_CENTER
+	_reward_section.add_theme_constant_override("separation", 8)
+	_reward_section.visible = false
+	res_vbox.add_child(_reward_section)
+
+	_reward_hint_label = Label.new()
+	_reward_hint_label.text = "战利品奖励：点击任意 1 张卡牌加入你的牌组（蓝/金高概率，含随机升级版+）"
+	_reward_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_reward_hint_label.add_theme_font_size_override("font_size", 14)
+	_reward_hint_label.add_theme_color_override("font_color", Color("#fde68a"))
+	_reward_section.add_child(_reward_hint_label)
+
+	_reward_cards_box = HBoxContainer.new()
+	_reward_cards_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_reward_cards_box.add_theme_constant_override("separation", 14)
+	_reward_section.add_child(_reward_cards_box)
 
 	var res_btns := HBoxContainer.new()
 	res_btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	res_btns.add_theme_constant_override("separation", 16)
+	res_btns.add_theme_constant_override("separation", 12)
 	res_vbox.add_child(res_btns)
 
 	_next_stage_btn = Button.new()
 	_next_stage_btn.text = "进入下一关 →"
-	_next_stage_btn.custom_minimum_size = Vector2(180, 44)
+	_next_stage_btn.custom_minimum_size = Vector2(210, 40)
 	var nxt_st := StyleBoxFlat.new()
 	nxt_st.bg_color = Color("#15803d")
 	nxt_st.border_color = Color("#86efac")
@@ -585,15 +616,21 @@ func _build_overlays() -> void:
 	_next_stage_btn.pressed.connect(func() -> void: next_stage_requested.emit())
 	res_btns.add_child(_next_stage_btn)
 
+	_reward_view_deck_btn = Button.new()
+	_reward_view_deck_btn.text = "查看当前牌组"
+	_reward_view_deck_btn.custom_minimum_size = Vector2(126, 40)
+	_reward_view_deck_btn.pressed.connect(_show_full_deck_modal)
+	res_btns.add_child(_reward_view_deck_btn)
+
 	var retry_btn := Button.new()
 	retry_btn.text = "重打本关"
-	retry_btn.custom_minimum_size = Vector2(126, 44)
+	retry_btn.custom_minimum_size = Vector2(110, 40)
 	retry_btn.pressed.connect(func() -> void: retry_battle_requested.emit())
 	res_btns.add_child(retry_btn)
 
 	var draft_btn := Button.new()
 	draft_btn.text = "返回选牌"
-	draft_btn.custom_minimum_size = Vector2(126, 44)
+	draft_btn.custom_minimum_size = Vector2(110, 40)
 	draft_btn.pressed.connect(func() -> void: return_to_draft_requested.emit())
 	res_btns.add_child(draft_btn)
 
@@ -1433,27 +1470,94 @@ func _show_combat_log_modal() -> void:
 
 
 func _show_result_modal() -> void:
+	if _result_shown_for_this_battle:
+		_result_overlay.visible = true
+		return
+	_result_shown_for_this_battle = true
 	_result_overlay.visible = true
-	_animate_modal_open(_result_panel)
+
 	var st: CombatState = _controller.state
 	var is_win: bool = (st.phase == CombatState.Phase.VICTORY)
 	var is_final_win: bool = (is_win and not _has_next_stage)
+	var show_rewards: bool = (is_win and _has_next_stage)
+
 	if is_final_win:
-		_result_title_label.text = "🏆 全 5 关通关荣耀！"
+		_result_title_label.text = "【全 5 关通关荣耀！】"
+	elif is_win:
+		_result_title_label.text = "战斗胜利！选择 1 张奖励卡牌"
 	else:
-		_result_title_label.text = "战斗胜利！" if is_win else "战斗失败"
+		_result_title_label.text = "战斗失败"
 	_result_title_label.add_theme_color_override("font_color", Color("#fde047") if is_win else Color("#f87171"))
-	_next_stage_btn.visible = (is_win and _has_next_stage)
-	if _next_stage_btn.visible:
-		_next_stage_btn.text = "下一关：%s →" % _next_stage_title
-	_result_detail_label.text = "%s\n本场耗时 %d 回合  |  剩余生命：%d / %d\n最终力量：%d  |  已消耗卡牌：%d 张" % [
+
+	_result_detail_label.text = "[难度%d·%s] %s  |  耗时 %d 回合  |  剩余生命 %d / %d" % [
+		_difficulty_level,
+		_difficulty_name,
 		_stage_title,
 		st.turn_number,
 		st.player.hp,
-		st.player.max_hp,
-		st.player.get_status("strength"),
-		st.exhaust_pile.size()
+		st.player.max_hp
 	]
+
+	_reward_section.visible = show_rewards
+	_reward_view_deck_btn.visible = show_rewards
+	_next_stage_btn.visible = show_rewards
+	if show_rewards:
+		_result_panel.custom_minimum_size = Vector2(1040, 480)
+		_next_stage_btn.text = "跳过选牌 → %s" % _next_stage_title
+		_populate_reward_cards()
+	else:
+		_result_panel.custom_minimum_size = Vector2(480, 260)
+
+	_animate_modal_open(_result_panel)
+
+
+func _populate_reward_cards() -> void:
+	for child in _reward_cards_box.get_children():
+		child.queue_free()
+
+	var reward_rng := SeededRNG.new(_battle_seed * 13 + _stage_index * 97 + 7)
+	var rewards: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, reward_rng, _stage_index, _difficulty_level, 5)
+
+	for item in rewards:
+		var def: CardDefinition = item["def"]
+		var is_upg: bool = bool(item["upgraded"])
+		var entry_id: String = str(item["entry_id"])
+		var rarity: String = str(item["rarity"])
+
+		var col := VBoxContainer.new()
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_theme_constant_override("separation", 6)
+		_reward_cards_box.add_child(col)
+
+		# 稀有度与升级标识小标签
+		var tag_lbl := Label.new()
+		var r_cn: String = "金色稀有" if (rarity == "rare" or rarity == "ancient") else ("蓝色罕见" if rarity == "uncommon" else "白色普通")
+		var r_col: Color = Color("#fde047") if (rarity == "rare" or rarity == "ancient") else (Color("#7dd3fc") if rarity == "uncommon" else Color("#cbd5e1"))
+		tag_lbl.text = r_cn + (" · 升级+" if is_upg else "")
+		tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag_lbl.add_theme_font_size_override("font_size", 12)
+		tag_lbl.add_theme_color_override("font_color", Color("#4dff79") if is_upg else r_col)
+		col.add_child(tag_lbl)
+
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(182, 268)
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(holder)
+
+		var cv := CardView.new()
+		cv.show_keyword_tooltip_on_select = false
+		cv.enable_hover_zoom = true
+		cv.custom_minimum_size = CardView.DEFAULT_SIZE
+		cv.size = CardView.DEFAULT_SIZE
+		cv.position = Vector2(10, 12)
+		var cost_show: int = def.get_cost(is_upg)
+		var desc_show: String = DamageCalculator.format_card_description(def, null, null, null, null, is_upg)
+		cv.setup(def, _card_db, desc_show, -1, cost_show, def.name + ("+" if is_upg else ""), is_upg, is_upg and cost_show < def.cost)
+		var captured_eid: String = entry_id
+		cv.card_clicked.connect(func(_v: CardView) -> void:
+			reward_card_chosen.emit(captured_eid)
+		)
+		holder.add_child(cv)
 
 
 func _push_log(msg: String) -> void:

@@ -78,10 +78,10 @@ class _StatusIconItem extends Control:
 			num.offset_bottom = 3
 			num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			num.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-			num.add_theme_font_size_override("font_size", 16)
+			num.add_theme_font_size_override("font_size", 15)
 			num.add_theme_color_override("font_color", Color("#fca5a5") if disp_val < 0 else Color("#ffffff"))
 			num.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
-			num.add_theme_constant_override("outline_size", 6)
+			num.add_theme_constant_override("outline_size", 4)
 			num.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.90))
 			num.add_theme_constant_override("shadow_offset_x", 1)
 			num.add_theme_constant_override("shadow_offset_y", 2)

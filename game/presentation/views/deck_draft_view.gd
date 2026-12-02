@@ -18,9 +18,7 @@ var _draft_service: DeckDraftService = null
 var _filter_type: String = "all" # all | attack | skill | power
 var _filter_tag: String = "all"
 var _preview_upgraded: bool = false
-var _selected_stage_idx: int = 0
 var _selected_difficulty: int = 3
-var _stage_buttons: Array[Button] = []
 var _diff_buttons: Array[Button] = []
 var _last_added_entry_id: String = ""
 var _current_card_scale: float = 1.24
@@ -36,7 +34,6 @@ var _deck_count_label: Label = null
 var _deck_breakdown_label: Label = null
 var _tags_summary_label: Label = null
 var _diff_info_label: Label = null
-var _stage_title_label: Label = null
 var _deck_list_box: VBoxContainer = null
 var _start_button: Button = null
 var _upgrade_toggle_btn: Button = null
@@ -284,21 +281,21 @@ func _build_ui() -> void:
 	)
 	tool_row.add_child(clear_btn)
 
-	# 5 级难度选择（1~5 级，3 级为《杀戮尖塔 2》原版标准难度，挂钩怪物血量与攻击力）
+	# 5 级难度选择（唯一 1~5 按钮组，避免与关卡混淆；关卡固定从第 1 关海洋混混顺序挑战至 Boss 三头蜥蜴）
 	_diff_info_label = Label.new()
-	_diff_info_label.text = "难度 3 · 标准（血100% / 攻100%）"
+	_diff_info_label.text = "选择难度：3级·标准（血100% / 攻100%）"
 	_diff_info_label.clip_text = true
-	_diff_info_label.add_theme_font_size_override("font_size", 11)
-	_diff_info_label.add_theme_color_override("font_color", Color("#fda4af"))
+	_diff_info_label.add_theme_font_size_override("font_size", 12)
+	_diff_info_label.add_theme_color_override("font_color", Color("#fde68a"))
 	right_vbox.add_child(_diff_info_label)
 
 	var diff_row := HBoxContainer.new()
 	diff_row.add_theme_constant_override("separation", 4)
 	right_vbox.add_child(diff_row)
 	for lvl in range(1, 6):
-		var db_btn := _make_styled_button("Lv.%d" % lvl, Vector2(0, 24), Color("#261926"), Color("#9f5570"))
+		var db_btn := _make_styled_button("%d级" % lvl, Vector2(0, 28), Color("#261926"), Color("#9f5570"))
 		db_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		db_btn.add_theme_font_size_override("font_size", 11)
+		db_btn.add_theme_font_size_override("font_size", 12)
 		var captured_lvl: int = lvl
 		db_btn.pressed.connect(func() -> void:
 			_selected_difficulty = captured_lvl
@@ -307,30 +304,14 @@ func _build_ui() -> void:
 		diff_row.add_child(db_btn)
 		_diff_buttons.append(db_btn)
 
-	# 5 关快捷起始选关：顶部完整关名 + 下方 5 个宽敞数字按钮
-	_stage_title_label = Label.new()
-	_stage_title_label.text = "起始关：第 1 关 · 海洋混混"
-	_stage_title_label.clip_text = true
-	_stage_title_label.add_theme_font_size_override("font_size", 11)
-	_stage_title_label.add_theme_color_override("font_color", Color("#fde68a"))
-	right_vbox.add_child(_stage_title_label)
+	var route_lbl := Label.new()
+	route_lbl.text = "固定流程：海洋混混→雕像→千足虫→三骑士→三头蜥"
+	route_lbl.clip_text = true
+	route_lbl.add_theme_font_size_override("font_size", 10)
+	route_lbl.add_theme_color_override("font_color", Color("#94a3b8"))
+	right_vbox.add_child(route_lbl)
 
-	var stage_row := HBoxContainer.new()
-	stage_row.add_theme_constant_override("separation", 4)
-	right_vbox.add_child(stage_row)
-	for s_idx in range(5):
-		var sb := _make_styled_button(str(s_idx + 1), Vector2(0, 24), Color("#182538"), Color("#64748b"))
-		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sb.add_theme_font_size_override("font_size", 12)
-		var captured_s: int = s_idx
-		sb.pressed.connect(func() -> void:
-			_selected_stage_idx = captured_s
-			_refresh_all()
-		)
-		stage_row.add_child(sb)
-		_stage_buttons.append(sb)
-
-	_start_button = _make_styled_button("开始挑战 →", Vector2(0, 38), Color("#b91c1c"), Color("#fde047"))
+	_start_button = _make_styled_button("开始挑战 →", Vector2(0, 40), Color("#b91c1c"), Color("#fde047"))
 	_start_button.add_theme_font_size_override("font_size", 14)
 	_start_button.pressed.connect(_on_start_battle_pressed)
 	right_vbox.add_child(_start_button)
@@ -563,22 +544,12 @@ func _refresh_all() -> void:
 		var dname: String = str(dcfg.get("name", "标准"))
 		var hp_pct: int = int(round(float(dcfg.get("hp_mult", 1.0)) * 100.0))
 		var atk_pct: int = int(round(float(dcfg.get("atk_mult", 1.0)) * 100.0))
-		_diff_info_label.text = "难度 %d · %s（敌血%d%% / 敌攻%d%%）" % [_selected_difficulty, dname, hp_pct, atk_pct]
-
-	for i in range(_stage_buttons.size()):
-		_stage_buttons[i].modulate = Color("#fde047") if i == _selected_stage_idx else Color.WHITE
+		_diff_info_label.text = "选择难度：%d级·%s（血%d%% / 攻%d%%）" % [_selected_difficulty, dname, hp_pct, atk_pct]
 
 	_last_added_entry_id = ""
 	_start_button.disabled = not _draft_service.can_start_battle()
-	var enc_title: String = "第 1 关 · 海洋混混"
-	if _enemy_db != null:
-		var enc: Dictionary = _enemy_db.get_encounter_by_index(_selected_stage_idx)
-		if not enc.is_empty():
-			enc_title = str(enc.get("title", enc_title))
-	if _stage_title_label != null:
-		_stage_title_label.text = "起始关：%s" % enc_title
 	if _draft_service.can_start_battle():
-		_start_button.text = "难度%d 开战（%d张）→" % [_selected_difficulty, deck_ids.size()]
+		_start_button.text = "%d级难度 开战（第1关起·%d张）→" % [_selected_difficulty, deck_ids.size()]
 	else:
 		_start_button.text = "再选 %d 张牌开战" % (DeckDraftService.MIN_DECK_SIZE - deck_ids.size())
 
@@ -678,7 +649,7 @@ func _on_start_battle_pressed() -> void:
 	if not _draft_service.can_start_battle():
 		return
 	var profile: BuildProfile = _draft_service.analyze_build()
-	start_battle_requested.emit(_draft_service.get_deck_ids(), profile.identity_title, _selected_stage_idx, _selected_difficulty)
+	start_battle_requested.emit(_draft_service.get_deck_ids(), profile.identity_title, 0, _selected_difficulty)
 
 
 func _make_panel(bg_color: Color, border_color: Color, pad_x: int = 10, pad_y: int = 8) -> PanelContainer:

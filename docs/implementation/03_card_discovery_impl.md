@@ -1,6 +1,6 @@
 # 03 - 卡牌探索与牌池收敛引擎实现设计
 
-- **文档状态**：`Phase 1 构筑画像与选牌服务已定稿（远期权重采样器预留扩展口）`
+- **文档状态**：`Phase 2.6.1 已定稿（新增战后 5 张奖励卡牌随机服务 CardRewardService）`
 - **对应产品文档**：[03_card_discovery.md](../design/03_card_discovery.md)
 
 ---
@@ -15,7 +15,8 @@
 | 子模块 / 类名 | 文件路径 | 核心职责 |
 | :--- | :--- | :--- |
 | `BuildProfile` | `game/core/discovery/build_profile.gd` | 统计任意卡组 ID 列表的机制标签权重分布，输出主导机制列表与当前演化称号（如“未定型旅者” -> “血怒觉醒者” / “灰烬契约师” / “铁血破阵者”） |
-| `DeckDraftService` | `game/core/discovery/deck_draft_service.gd` | 管理 Phase 1 选牌草稿状态（添加/移除卡牌、套用推荐卡组、清空、校验是否满足开战下限 5 张），为后续接入动态权重 `DiscoveryEngine` 预留清晰服务边界 |
+| `DeckDraftService` | `game/core/discovery/deck_draft_service.gd` | 管理选牌草稿状态（添加/移除卡牌、一键升级切换 `toggle_upgrade_card`、套用推荐卡组、清空、校验最小牌数 5 张） |
+| `CardRewardService` | `game/core/discovery/card_reward_service.gd` | 战后 5 选 1 奖励卡牌随机采样服务：按关卡与难度动态计算白/蓝/金稀有度高爽感权重（蓝/金高频可见，保底至少 1 张蓝/金卡）及随机升级版（`+`）概率，排除初始基础卡与不可打出状态牌 |
 
 ---
 
@@ -36,3 +37,4 @@
 | :--- | :--- |
 | 2026-12-02 | 初始化卡牌探索与牌池收敛引擎实现设计骨架 |
 | 2026-12-02 | 细化 Phase 1 `BuildProfile` 动态构筑画像与 `DeckDraftService` 选牌服务路径与接口 |
+| 2026-12-02 | Phase 2.6.1 新增 `CardRewardService` 战后 5 张奖励卡牌采样服务（普通关白35%/蓝42%/金23%、精英关白22%/蓝43%/金35%，保底蓝金，随关/难度动态升级率）与 `DeckDraftService.toggle_upgrade_card()` |
