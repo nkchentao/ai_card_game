@@ -1,5 +1,12 @@
 {
-  "schema_version": "2.5",
+  "schema_version": "2.6",
+  "difficulty_levels": [
+    {"level": 1, "name": "轻松", "hp_mult": 0.65, "atk_mult": 0.65, "desc": "适合入门体验构筑循环（敌血 65% · 敌攻 65%）"},
+    {"level": 2, "name": "进阶", "hp_mult": 0.82, "atk_mult": 0.82, "desc": "容错更宽裕的温和挑战（敌血 82% · 敌攻 82%）"},
+    {"level": 3, "name": "标准", "hp_mult": 1.00, "atk_mult": 1.00, "desc": "《杀戮尖塔 2》原版基准数值（敌血 100% · 敌攻 100%）"},
+    {"level": 4, "name": "精英", "hp_mult": 1.25, "atk_mult": 1.20, "desc": "高强度构筑检验（敌血 125% · 敌攻 120%）"},
+    {"level": 5, "name": "噩梦", "hp_mult": 1.55, "atk_mult": 1.40, "desc": "极限死斗炼狱难度（敌血 155% · 敌攻 140%）"}
+  ],
   "encounters": [
     {
       "id": "stage_1_seapunk",

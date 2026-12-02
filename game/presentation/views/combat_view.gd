@@ -15,6 +15,9 @@ var _controller: CombatController = null
 var _stage_title: String = "第 1 关"
 var _next_stage_title: String = ""
 var _has_next_stage: bool = false
+var _difficulty_level: int = 3
+var _difficulty_name: String = "标准"
+var _fx_generation: int = 0
 var _last_targeted_enemy_idx: int = 0
 
 var _log_lines: Array[String] = []
@@ -107,11 +110,16 @@ func start_encounter(
 		hero_title: String,
 		stage_title: String = "第 1 关",
 		has_next: bool = false,
-		next_title: String = ""
+		next_title: String = "",
+		difficulty_level: int = 3
 	) -> void:
 	_stage_title = stage_title
 	_has_next_stage = has_next
 	_next_stage_title = next_title
+	_difficulty_level = clampi(difficulty_level, 1, 5)
+	var dcfg: Dictionary = _enemy_db.get_difficulty_config(_difficulty_level) if _enemy_db != null else {}
+	_difficulty_name = str(dcfg.get("name", "标准"))
+	_fx_generation += 1
 	_last_targeted_enemy_idx = 0
 	_last_hero_hp_hud = -1
 	_log_lines.clear()
@@ -128,7 +136,7 @@ func start_encounter(
 	_play_zone_panel.visible = false
 	_status_toast_panel.visible = false
 	_refresh_fullscreen_btn_text()
-	_controller.start_combat(deck_ids, enemy_ids, seed_value, hero_title)
+	_controller.start_combat(deck_ids, enemy_ids, seed_value, hero_title, _difficulty_level)
 	_rebuild_enemy_stages()
 	_refresh_all()
 
@@ -792,6 +800,19 @@ func _on_end_turn_pressed() -> void:
 
 # === 核心打击感、破盾特效、卡牌全轨迹飞行与飘字事件响应 ===
 
+func _schedule_fx(delay: float, action: Callable) -> void:
+	if delay <= 0.005 or not is_inside_tree():
+		action.call()
+		return
+	var gen: int = _fx_generation
+	var tw: Tween = create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func() -> void:
+		if gen == _fx_generation and is_inside_tree():
+			action.call()
+	)
+
+
 func _on_combat_events(events: Array) -> void:
 	var played_uid: int = -1
 	var played_is_power: bool = false
@@ -800,6 +821,10 @@ func _on_combat_events(events: Array) -> void:
 	var played_had_vfx_preset: bool = false
 	var exhaust_burst_idx: int = 0
 	var transform_burst_idx: int = 0
+	var in_enemy_phase: bool = false
+	var enemy_actors_seen: int = 0
+	var fx_timeline: float = 0.0
+	var player_hit_idx: int = 0
 
 	for ev in events:
 		if not (ev is Dictionary):
@@ -809,8 +834,14 @@ func _on_combat_events(events: Array) -> void:
 			"turn_started":
 				var tnum: int = int(ev.get("turn", 1))
 				_push_log("--- 第 %d 回合开始 ---" % tnum)
+				var banner_delay: float = fx_timeline + 0.14 if in_enemy_phase else 0.0
+				if in_enemy_phase:
+					_next_draw_delay = maxf(_next_draw_delay, banner_delay + 0.10)
 				if _turn_banner != null:
-					_turn_banner.show_banner("第 %d 回合" % tnum, "你的回合", false)
+					_schedule_fx(banner_delay, func() -> void:
+						if _turn_banner != null:
+							_turn_banner.show_banner("第 %d 回合" % tnum, "你的回合", false)
+					)
 			"deck_reshuffled":
 				var cnt: int = int(ev.get("draw_pile_size", 5))
 				_next_draw_delay = maxf(_next_draw_delay, 0.42)
@@ -830,13 +861,26 @@ func _on_combat_events(events: Array) -> void:
 			"hand_choice_required":
 				played_is_suspended = true
 			"damage_dealt":
-				_handle_damage_vfx(ev)
+				var tgt_id: String = str(ev.get("target_id", ""))
+				var ev_copy: Dictionary = ev.duplicate(true)
+				if tgt_id == "player":
+					if not in_enemy_phase:
+						in_enemy_phase = true
+						fx_timeline = maxf(fx_timeline, 0.10)
+					var hit_delay: float = fx_timeline
+					fx_timeline += 0.21
+					_schedule_fx(hit_delay, func() -> void: _handle_damage_vfx(ev_copy))
+				else:
+					var p_delay: float = float(player_hit_idx) * 0.13
+					player_hit_idx += 1
+					_schedule_fx(p_delay, func() -> void: _handle_damage_vfx(ev_copy))
 			"hp_lost":
 				var amt: int = int(ev.get("amount", 0))
 				_push_log("自残失去 %d 点生命（无视护甲）" % amt)
 				var hero_center: Vector2 = _hero_stage.get_vfx_center_global()
 				_vfx_layer.play_blood_burst(hero_center)
-				_hero_stage.play_hit_shake(false, Color(1.5, 0.45, 0.55, 1.0))
+				_hero_stage.play_hit_shake(false, Color(1.5, 0.40, 0.48, 1.0))
+				_pulse_hero_hp_hud(true)
 				_shake_screen(6.0, 0.16)
 				_floating_text.spawn_text(hero_center + Vector2(0, -68), "-%d 生命" % amt, Color("#fb7185"), 26)
 			"hp_healed":
@@ -861,33 +905,50 @@ func _on_combat_events(events: Array) -> void:
 				var uid_blk: String = str(ev.get("unit_id", ""))
 				var is_player: bool = (uid_blk == "player")
 				var blk: int = int(ev.get("amount", 0))
-				var stage: UnitStageCard = _get_stage_by_unit_id(uid_blk)
-				var center: Vector2 = stage.get_vfx_center_global()
-				_vfx_layer.play_shield_gain(center)
 				_push_log("%s获得 %d 点护甲" % ["你" if is_player else "敌人", blk])
-				_floating_text.spawn_text(center + Vector2(0, -68), "+%d 护甲" % blk, Color("#38bdf8"), 26)
+				var blk_delay: float = fx_timeline if (in_enemy_phase and not is_player) else 0.0
+				if in_enemy_phase and not is_player:
+					fx_timeline += 0.12
+				_schedule_fx(blk_delay, func() -> void:
+					var stage: UnitStageCard = _get_stage_by_unit_id(uid_blk)
+					var center: Vector2 = stage.get_vfx_center_global()
+					_vfx_layer.play_shield_gain(center)
+					_floating_text.spawn_text(center + Vector2(0, -68), "+%d 护甲" % blk, Color("#38bdf8"), 26)
+				)
 			"enemy_dormant":
-				var d_stg: UnitStageCard = _get_stage_by_unit_id(str(ev.get("enemy_id", "")))
+				var d_eid: String = str(ev.get("enemy_id", ""))
 				var d_name: String = str(ev.get("enemy_name", "敌人"))
 				var d_reason: String = str(ev.get("reason", ""))
 				var d_txt: String = "进化重生蓄力中!" if d_reason == "boss_respawn" else "假死休眠(2回合复活)!"
 				_push_log("【%s】%s" % [d_name, d_txt])
+				var d_stg: UnitStageCard = _get_stage_by_unit_id(d_eid)
 				_floating_text.spawn_text(d_stg.get_vfx_center_global() + Vector2(0, -82), d_txt, Color("#c084fc"), 25)
 			"enemy_revived":
-				var r_stg: UnitStageCard = _get_stage_by_unit_id(str(ev.get("enemy_id", "")))
+				var r_eid: String = str(ev.get("enemy_id", ""))
 				var r_name: String = str(ev.get("enemy_name", "敌人"))
 				var r_hp: int = int(ev.get("hp", 0))
 				var is_boss_p: bool = bool(ev.get("is_boss_phase", false))
 				_push_log("【%s】复活！（生命 %d）" % [r_name, r_hp])
-				_vfx_layer.play_power_surge(r_stg.get_vfx_center_global(), true)
-				_floating_text.spawn_text(r_stg.get_vfx_center_global() + Vector2(0, -90), "进化复活 %dHP!" % r_hp if is_boss_p else "接续复活 +%d!" % r_hp, Color("#4ade80"), 28)
+				var rev_delay: float = fx_timeline if in_enemy_phase else 0.0
+				if in_enemy_phase:
+					fx_timeline += 0.24
+				_schedule_fx(rev_delay, func() -> void:
+					var r_stg: UnitStageCard = _get_stage_by_unit_id(r_eid)
+					_vfx_layer.play_power_surge(r_stg.get_vfx_center_global(), true)
+					_floating_text.spawn_text(r_stg.get_vfx_center_global() + Vector2(0, -90), "进化复活 %dHP!" % r_hp if is_boss_p else "接续复活 +%d!" % r_hp, Color("#4ade80"), 28)
+				)
 			"status_card_added":
 				var sc_name: String = str(ev.get("card_name", "状态牌"))
 				var sc_cnt: int = int(ev.get("count", 1))
 				_push_log("弃牌堆被洗入 %d 张【%s】！" % [sc_cnt, sc_name])
-				_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -100), "+%d张 %s!" % [sc_cnt, sc_name], Color("#fb923c"), 24)
+				var sc_delay: float = fx_timeline if in_enemy_phase else 0.0
+				_schedule_fx(sc_delay, func() -> void:
+					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -104), "+%d张 %s!" % [sc_cnt, sc_name], Color("#fb923c"), 24)
+				)
 			"status_changed":
-				_handle_status_vfx(ev)
+				var st_copy: Dictionary = ev.duplicate(true)
+				var st_delay: float = fx_timeline if in_enemy_phase else 0.0
+				_schedule_fx(st_delay, func() -> void: _handle_status_vfx(st_copy))
 			"card_exhausted":
 				var reason: String = str(ev.get("reason", ""))
 				var exh_uid: int = int(ev.get("card_uid", -1))
@@ -937,7 +998,15 @@ func _on_combat_events(events: Array) -> void:
 					_vfx_layer.play_power_surge(hc, true)
 				_floating_text.spawn_text(hc + Vector2(0, -84), "【%s】激活!" % pname, Color("#fbbf24"), 26)
 			"enemy_action_started":
-				_push_log("敌人施展【%s】！" % str(ev.get("move_name", "")))
+				in_enemy_phase = true
+				if enemy_actors_seen == 0:
+					fx_timeline = maxf(fx_timeline, 0.16)
+				else:
+					fx_timeline += 0.24
+				enemy_actors_seen += 1
+				var ea_name: String = str(ev.get("enemy_name", "敌人"))
+				var ea_move: String = str(ev.get("move_name", ""))
+				_push_log("%s 施展【%s】！" % [ea_name, ea_move])
 			"combat_ended":
 				var res: String = str(ev.get("result", ""))
 				_push_log("战斗胜利！" if res == "victory" else "战斗失败...")
@@ -1039,33 +1108,54 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 	var defender_stage: UnitStageCard = _get_stage_by_unit_id(tgt_id)
 	var lunge_dir: float = -1.0 if target_is_player else 1.0
 	var def_center: Vector2 = defender_stage.get_vfx_center_global()
+	var jitter := Vector2(randf_range(-24.0, 24.0), randf_range(-10.0, 10.0))
 
 	# 1. 攻击方猛扑前冲（灼伤自伤不前冲）
 	if src_id != tgt_id:
 		attacker_stage.play_attack_lunge(lunge_dir)
 
-	# 2. 按护盾/破盾/穿甲扣血播放专属特效与震屏
+	# 2. 按护盾/破盾/穿甲扣血播放专属特效、英雄猩红受击动效与微震屏
 	if hp_dmg == 0 and blocked > 0:
 		# 完美格挡
-		_vfx_layer.play_block_deflect(def_center)
+		_vfx_layer.play_block_deflect(def_center + jitter * 0.4)
 		defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0))
-		_shake_screen(5.0, 0.14)
-		_floating_text.spawn_text(def_center + Vector2(0, -72), "格挡 %d!" % blocked, Color("#38bdf8"), 27)
+		_shake_screen(5.5, 0.14)
+		_floating_text.spawn_text(def_center + Vector2(jitter.x, -72 + jitter.y), "格挡 %d!" % blocked, Color("#38bdf8"), 26)
 	else:
-		# 造成生命扣减（如有护甲被击穿，同步炸裂冰蓝破盾碎片！）
+		# 造成生命扣减（如有护甲被击穿，同步炸裂冰蓝破盾碎片；英雄扣血额外爆发猩红受击闪光与血花）
 		if shield_broken:
 			_vfx_layer.play_shield_shatter(def_center)
-			_floating_text.spawn_text(def_center + Vector2(0, -104), "破盾!", Color("#7dd3fc"), 25)
-		_vfx_layer.play_slash_impact(def_center, heavy, not target_is_player)
-		defender_stage.play_hit_shake(heavy, Color(1.0, 0.92, 0.88, 1.0))
-		_shake_screen(13.0 if heavy else 8.0, 0.24 if heavy else 0.17)
+			_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.5, -104), "破盾!", Color("#7dd3fc"), 25)
+		_vfx_layer.play_slash_impact(def_center + jitter * 0.35, heavy, not target_is_player)
+		if target_is_player and hp_dmg > 0:
+			_vfx_layer.play_blood_burst(def_center + jitter * 0.3)
+			_pulse_hero_hp_hud(true)
+		var flash_col: Color = Color(1.0, 0.28, 0.32, 1.0) if target_is_player else Color(1.0, 0.92, 0.88, 1.0)
+		defender_stage.play_hit_shake(heavy or (target_is_player and hp_dmg > 0), flash_col)
+		_shake_screen(13.0 if heavy else 8.5, 0.22 if heavy else 0.16)
 		var dmg_col: Color = Color("#f87171") if target_is_player else Color("#fb923c")
-		_floating_text.spawn_text(def_center + Vector2(0, -68), "-%d!" % hp_dmg, dmg_col, 34 if heavy else 29)
+		_floating_text.spawn_text(def_center + Vector2(jitter.x, -68 + jitter.y), "-%d!" % hp_dmg, dmg_col, 34 if heavy else 29)
 
 	if target_is_player:
 		_push_log("你受到 %d 伤害（格挡 %d，扣血 %d）" % [raw_amt, blocked, hp_dmg])
 	else:
-		_push_log("对铁颚守卫造成 %d 伤害（格挡 %d，扣血 %d）" % [raw_amt, blocked, hp_dmg])
+		var tgt_name: String = "敌人"
+		for e in _controller.state.enemies:
+			if e.id == tgt_id:
+				tgt_name = e.name
+				break
+		_push_log("对%s造成 %d 伤害（格挡 %d，扣血 %d）" % [tgt_name, raw_amt, blocked, hp_dmg])
+
+
+func _pulse_hero_hp_hud(is_damage: bool) -> void:
+	if _hp_pill == null or not is_inside_tree():
+		return
+	_hp_pill.pivot_offset = _hp_pill.size * 0.5
+	_hp_pill.scale = Vector2(1.24, 1.24)
+	_hp_pill.modulate = Color(1.55, 0.45, 0.55, 1.0) if is_damage else Color(0.65, 1.5, 0.85, 1.0)
+	var hp_tw: Tween = create_tween()
+	hp_tw.tween_property(_hp_pill, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	hp_tw.parallel().tween_property(_hp_pill, "modulate", Color.WHITE, 0.28)
 
 
 func _handle_status_vfx(ev: Dictionary) -> void:
@@ -1157,15 +1247,10 @@ func _refresh_all() -> void:
 	var hero: UnitState = st.player
 	var enemy: UnitState = st.get_primary_enemy()
 
-	_hero_name_label.text = "%s · %s" % [_stage_title, hero.name]
+	_hero_name_label.text = "[难度%d·%s] %s · %s" % [_difficulty_level, _difficulty_name, _stage_title, hero.name]
 	_hp_badge_label.text = "♥ %d / %d" % [hero.hp, hero.max_hp]
-	if _last_hero_hp_hud >= 0 and hero.hp != _last_hero_hp_hud and _hp_pill != null and is_inside_tree():
-		_hp_pill.pivot_offset = _hp_pill.size * 0.5
-		_hp_pill.scale = Vector2(1.22, 1.22)
-		_hp_pill.modulate = Color(1.5, 0.55, 0.65, 1.0) if hero.hp < _last_hero_hp_hud else Color(0.65, 1.5, 0.85, 1.0)
-		var hp_tw: Tween = create_tween()
-		hp_tw.tween_property(_hp_pill, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		hp_tw.parallel().tween_property(_hp_pill, "modulate", Color.WHITE, 0.28)
+	if _last_hero_hp_hud >= 0 and hero.hp != _last_hero_hp_hud:
+		_pulse_hero_hp_hud(hero.hp < _last_hero_hp_hud)
 	_last_hero_hp_hud = hero.hp
 	_turn_badge_label.text = "第 %d 回合" % st.turn_number
 	_hero_stage.sync_unit(hero, null)
@@ -1315,6 +1400,7 @@ func _show_pile_modal(title: String, subtitle: String, pile: Array[CardInstance]
 		var cv := CardView.new()
 		cv.show_keyword_tooltip_on_select = false
 		cv.enable_hover_zoom = true
+		cv.set_scroll_friendly(true)
 		cv.custom_minimum_size = Vector2(166, 238)
 		cv.size = Vector2(166, 238)
 		var eff_cost: int = c.get_effective_cost(_controller.state)

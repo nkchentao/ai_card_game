@@ -20,12 +20,16 @@ func _init(p_card_db: CardDatabase, p_enemy_db: EnemyDatabase) -> void:
 	enemy_db = p_enemy_db
 
 
-func start_combat(deck_ids: Array[String], enemy_ids: Array[String], seed_value: int = 12345, hero_title: String = "无名旅者") -> Array[Dictionary]:
+func start_combat(deck_ids: Array[String], enemy_ids: Array[String], seed_value: int = 12345, hero_title: String = "无名旅者", difficulty_level: int = 3) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	rng = SeededRNG.new(seed_value)
 	_next_card_uid = 1
 	_enemy_defs.clear()
 	rule_engine.clear()
+
+	var diff_cfg: Dictionary = enemy_db.get_difficulty_config(difficulty_level) if enemy_db != null else {"level": 3, "hp_mult": 1.0, "atk_mult": 1.0}
+	var hp_mult: float = float(diff_cfg.get("hp_mult", 1.0))
+	var atk_mult: float = float(diff_cfg.get("atk_mult", 1.0))
 
 	state = CombatState.new()
 	state.turn_number = 0
@@ -51,12 +55,17 @@ func start_combat(deck_ids: Array[String], enemy_ids: Array[String], seed_value:
 		enemy.id = "%s_%d" % [eid, i]
 		enemy.name = edef.name
 		enemy.is_player = false
-		enemy.max_hp = edef.max_hp
-		enemy.hp = edef.max_hp
+		enemy.hp_scale = hp_mult
+		enemy.attack_scale = atk_mult
+		enemy.max_hp = maxi(1, int(round(float(edef.max_hp) * hp_mult)))
+		enemy.hp = enemy.max_hp
 		enemy.block = 0
 		enemy.portrait_path = edef.portrait_path
 		for sid in edef.innate_statuses.keys():
-			enemy.set_status(str(sid), int(edef.innate_statuses[sid]))
+			var sv: int = int(edef.innate_statuses[sid])
+			if str(sid) == "reattach":
+				sv = maxi(1, int(round(float(sv) * hp_mult)))
+			enemy.set_status(str(sid), sv)
 		enemy.enemy_action_index = 0
 		enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, 0, rng, enemy)
 		state.enemies.append(enemy)
@@ -695,7 +704,7 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 					enemy.respawn_count += 1
 					enemy.add_status("adaptable", -1)
 					enemy.is_dormant = false
-					enemy.max_hp = int(ph.get("max_hp", enemy.max_hp))
+					enemy.max_hp = maxi(1, int(round(float(int(ph.get("max_hp", enemy.max_hp))) * enemy.hp_scale)))
 					enemy.hp = enemy.max_hp
 					enemy.block = 0
 					if ph.has("phase_name"):

@@ -27,6 +27,7 @@ func _init() -> void:
 	_run_test("16_全量89张单人卡牌与状态牌插画纹理加载校验", _test_all_card_art_loaded)
 	_run_test("17_全量87张STS2卡牌升级版(+)精确结算与成熟HUD控件校验", _test_all_card_upgrades_and_hud)
 	_run_test("18_STS2五关官方怪物连战机制与攻击节奏精确校验", _test_sts2_five_stage_monsters)
+	_run_test("19_五级难度血攻同源缩放与右侧一键升级校验", _test_five_difficulty_levels_and_draft_upgrade)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -901,3 +902,67 @@ func _test_sts2_five_stage_monsters() -> void:
 	c5.apply_attack_damage(c5.state.player, boss, 400, ev5)
 	c5._check_combat_end(ev5)
 	_assert_eq(c5.state.phase, CombatState.Phase.VICTORY, "击倒三头蜥蜴第 3 形态后应彻底胜利通关")
+
+
+func _test_five_difficulty_levels_and_draft_upgrade() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 校验 5 级难度配置齐全，且 Lv.3 为原版基准(1.0/1.0)
+	var diffs: Array[Dictionary] = enemy_db.get_difficulty_levels()
+	_assert_eq(diffs.size(), 5, "应配置完整的 5 级难度")
+	var d3: Dictionary = enemy_db.get_difficulty_config(3)
+	_assert_true(is_equal_approx(float(d3.get("hp_mult", 0.0)), 1.0), "难度 3 血量倍率必须为 1.0")
+	_assert_true(is_equal_approx(float(d3.get("atk_mult", 0.0)), 1.0), "难度 3 攻击倍率必须为 1.0")
+
+	var deck: Array[String] = ["strike", "strike", "defend", "defend", "bash"]
+	# 2. 难度 1 vs 难度 3 vs 难度 5：海洋混混血量与海洋踢伤害严格递增且同源
+	var c_lv1 := CombatController.new(card_db, enemy_db)
+	c_lv1.start_combat(deck, ["seapunk"], 9101, "旅者", 1)
+	var e1: UnitState = c_lv1.state.enemies[0]
+	var dmg1: int = DamageCalculator.calculate_attack_damage(11, e1, c_lv1.state.player)
+
+	var c_lv3 := CombatController.new(card_db, enemy_db)
+	c_lv3.start_combat(deck, ["seapunk"], 9101, "旅者", 3)
+	var e3: UnitState = c_lv3.state.enemies[0]
+	var dmg3: int = DamageCalculator.calculate_attack_damage(11, e3, c_lv3.state.player)
+
+	var c_lv5 := CombatController.new(card_db, enemy_db)
+	c_lv5.start_combat(deck, ["seapunk"], 9101, "旅者", 5)
+	var e5: UnitState = c_lv5.state.enemies[0]
+	var dmg5: int = DamageCalculator.calculate_attack_damage(11, e5, c_lv5.state.player)
+
+	_assert_eq(e3.max_hp, 45, "难度 3 海洋混混血量必须等于原版 45")
+	_assert_eq(dmg3, 11, "难度 3 海洋踢伤害必须等于原版 11")
+	_assert_true(e1.max_hp < e3.max_hp and e3.max_hp < e5.max_hp, "怪物血量应随难度 1 -> 3 -> 5 严格递增")
+	_assert_true(dmg1 < dmg3 and dmg3 < dmg5, "怪物攻击力应随难度 1 -> 3 -> 5 严格递增")
+
+	# 实际结算伤害应与 DamageCalculator 意图预览 100% 一致
+	var hp_before_lv5: int = c_lv5.state.player.hp
+	c_lv5.end_player_turn()
+	_assert_eq(hp_before_lv5 - c_lv5.state.player.hp, dmg5, "难度 5 海洋混混实际扣血必须与意图预览伤害 100% 同源一致")
+
+	# 3. 校验右侧一键升级与还原
+	var draft := DeckDraftService.new(card_db)
+	draft.clear_deck()
+	draft.add_card("bash")
+	_assert_eq(draft.get_card_count("bash"), 1, "加入普通痛击应计数为 1")
+	var after_up: String = draft.toggle_upgrade_card("bash")
+	_assert_eq(after_up, "bash+", "一键升级后应返回 bash+")
+	_assert_eq(draft.get_card_count("bash"), 0, "升级后普通痛击数量应减为 0")
+	_assert_eq(draft.get_card_count("bash+"), 1, "升级后痛击+ 数量应为 1")
+	var after_down: String = draft.toggle_upgrade_card("bash+")
+	_assert_eq(after_down, "bash", "再次点击一键升级应还原为 bash")
+	_assert_eq(draft.get_card_count("bash"), 1, "还原后普通痛击数量应恢复为 1")
+
+	# 4. 校验无框状态图标与触屏滚动友好 CardView 零报错
+	var sbar := StatusBadgeBar.new()
+	sbar.update_statuses({"vulnerable": 2, "strength": 3, "slow": 4, "barricade": 1})
+	_assert_eq(sbar.get_child_count(), 4, "无框状态栏应正确渲染 4 个状态图标")
+	sbar.free()
+
+	var cv := CardView.new()
+	cv.set_scroll_friendly(true)
+	_assert_eq(cv.mouse_filter, Control.MOUSE_FILTER_PASS, "触屏友好模式下 CardView 必须为 MOUSE_FILTER_PASS 以透传滚动")
+	cv.free()

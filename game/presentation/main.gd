@@ -10,6 +10,7 @@ var _combat_view: CombatView = null
 var _last_deck_ids: Array[String] = []
 var _last_hero_title: String = "无名旅者"
 var _current_stage_index: int = 0
+var _difficulty_level: int = 3
 var _battle_seed_counter: int = 20261202
 
 
@@ -59,12 +60,13 @@ func _apply_global_chinese_theme() -> void:
 	theme = app_theme
 
 
-func _on_start_battle_requested(deck_ids: Array, hero_title: String, start_stage_idx: int = 0) -> void:
+func _on_start_battle_requested(deck_ids: Array, hero_title: String, start_stage_idx: int = 0, difficulty_level: int = 3) -> void:
 	_last_deck_ids.clear()
 	for cid in deck_ids:
 		_last_deck_ids.append(str(cid))
 	_last_hero_title = hero_title
 	_current_stage_index = clampi(start_stage_idx, 0, maxi(0, _enemy_db.get_encounters().size() - 1))
+	_difficulty_level = clampi(difficulty_level, 1, 5)
 	_draft_view.visible = false
 	_combat_view.visible = true
 	_launch_current_stage()
@@ -92,11 +94,11 @@ func _launch_current_stage() -> void:
 	_battle_seed_counter += 1
 	var encs: Array[Dictionary] = _enemy_db.get_encounters()
 	if encs.is_empty():
-		_combat_view.start_encounter(_last_deck_ids, ["seapunk"], _battle_seed_counter, _last_hero_title, "第 1 关 · 海洋混混", false, "")
+		_combat_view.start_encounter(_last_deck_ids, ["seapunk"], _battle_seed_counter, _last_hero_title, "第 1 关 · 海洋混混", false, "", _difficulty_level)
 		return
 	var enc: Dictionary = encs[_current_stage_index]
 	var enemy_ids: Array[String] = _enemy_db.get_encounter_enemy_ids(_current_stage_index)
 	var stage_title: String = str(enc.get("title", "第 %d 关" % (_current_stage_index + 1)))
 	var has_next: bool = (_current_stage_index + 1 < encs.size())
 	var next_title: String = str(encs[_current_stage_index + 1].get("title", "")) if has_next else ""
-	_combat_view.start_encounter(_last_deck_ids, enemy_ids, _battle_seed_counter, _last_hero_title, stage_title, has_next, next_title)
+	_combat_view.start_encounter(_last_deck_ids, enemy_ids, _battle_seed_counter, _last_hero_title, stage_title, has_next, next_title, _difficulty_level)

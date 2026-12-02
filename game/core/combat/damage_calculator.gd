@@ -7,8 +7,12 @@ extends RefCounted
 
 
 static func calculate_attack_damage(base_damage: int, attacker: UnitState, defender: UnitState) -> int:
+	var eff_base: int = base_damage
+	# 敌人难度攻击倍率（与意图显示 & 战斗结算 100% 同源）
+	if attacker != null and not attacker.is_player and eff_base > 0 and not is_equal_approx(attacker.attack_scale, 1.0):
+		eff_base = maxi(1, int(round(float(eff_base) * attacker.attack_scale)))
 	var strength: int = attacker.get_status("strength") if attacker != null else 0
-	var raw_damage: float = float(base_damage + strength)
+	var raw_damage: float = float(eff_base + strength)
 	if raw_damage < 0.0:
 		raw_damage = 0.0
 

@@ -147,16 +147,16 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 	hp_row.add_child(_block_badge)
 
 	_hp_bar_frame = PanelContainer.new()
-	_hp_bar_frame.custom_minimum_size = Vector2(226, 25)
+	_hp_bar_frame.custom_minimum_size = Vector2(156.0 if compact_mode else 208.0, 16.0)
 	_hp_bar_frame_style = StyleBoxFlat.new()
 	_hp_bar_frame_style.bg_color = Color("#111827")
 	_hp_bar_frame_style.border_color = Color("#475569")
-	_hp_bar_frame_style.set_border_width_all(2)
-	_hp_bar_frame_style.set_corner_radius_all(8)
-	_hp_bar_frame_style.content_margin_left = 2
-	_hp_bar_frame_style.content_margin_right = 2
-	_hp_bar_frame_style.content_margin_top = 2
-	_hp_bar_frame_style.content_margin_bottom = 2
+	_hp_bar_frame_style.set_border_width_all(1)
+	_hp_bar_frame_style.set_corner_radius_all(5)
+	_hp_bar_frame_style.content_margin_left = 1
+	_hp_bar_frame_style.content_margin_right = 1
+	_hp_bar_frame_style.content_margin_top = 1
+	_hp_bar_frame_style.content_margin_bottom = 1
 	_hp_bar_frame.add_theme_stylebox_override("panel", _hp_bar_frame_style)
 	_hp_bar_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp_row.add_child(_hp_bar_frame)
@@ -177,10 +177,10 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 	_hp_text_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hp_text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hp_text_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hp_text_label.add_theme_font_size_override("font_size", 14)
+	_hp_text_label.add_theme_font_size_override("font_size", 11)
 	_hp_text_label.add_theme_color_override("font_color", Color("#ffffff"))
 	_hp_text_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
-	_hp_text_label.add_theme_constant_override("outline_size", 4)
+	_hp_text_label.add_theme_constant_override("outline_size", 3)
 	_hp_text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_stack.add_child(_hp_text_label)
 
@@ -435,16 +435,16 @@ class _ShieldBlockBadge extends Control:
 	var _lbl: Label = null
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(36, 38)
-		size = Vector2(36, 38)
-		pivot_offset = Vector2(18, 19)
+		custom_minimum_size = Vector2(28, 30)
+		size = Vector2(28, 30)
+		pivot_offset = Vector2(14, 15)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 		_lbl = Label.new()
 		_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_lbl.add_theme_font_size_override("font_size", 15)
+		_lbl.add_theme_font_size_override("font_size", 13)
 		_lbl.add_theme_color_override("font_color", Color("#ffffff"))
 		_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
 		_lbl.add_theme_constant_override("outline_size", 4)
@@ -457,21 +457,21 @@ class _ShieldBlockBadge extends Control:
 	func pulse() -> void:
 		if not is_inside_tree():
 			return
-		scale = Vector2(1.48, 1.48)
+		scale = Vector2(1.42, 1.42)
 		var tw: Tween = create_tween()
-		tw.tween_property(self, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(self, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	func _draw() -> void:
-		var c := Vector2(18, 19)
+		var c := Vector2(14, 15)
 		var poly := PackedVector2Array([
-			c + Vector2(0, -16),
-			c + Vector2(14, -10),
-			c + Vector2(12, 6),
-			c + Vector2(0, 17),
-			c + Vector2(-12, 6),
-			c + Vector2(-14, -10)
+			c + Vector2(0, -13),
+			c + Vector2(11, -8),
+			c + Vector2(9, 5),
+			c + Vector2(0, 14),
+			c + Vector2(-9, 5),
+			c + Vector2(-11, -8)
 		])
 		draw_colored_polygon(poly, Color("#0284c7"))
 		var outline := PackedVector2Array(poly)
 		outline.append(poly[0])
-		draw_polyline(outline, Color("#bae6fd"), 2.4, true)
+		draw_polyline(outline, Color("#bae6fd"), 2.0, true)

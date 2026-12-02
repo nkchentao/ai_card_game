@@ -48,6 +48,21 @@ func remove_card(card_id: String) -> bool:
 	return true
 
 
+func toggle_upgrade_card(entry_id: String) -> String:
+	## 将已选牌组中最后一张 entry_id 切换为升级版(+)或还原为普通版，返回新 entry_id
+	var idx: int = _deck_ids.rfind(entry_id)
+	if idx == -1:
+		return ""
+	var is_upg: bool = entry_id.ends_with("+")
+	var base_id: String = entry_id.substr(0, entry_id.length() - 1) if is_upg else entry_id
+	var cdef: CardDefinition = _card_db.get_card(base_id)
+	if cdef == null:
+		return ""
+	var target_id: String = base_id if is_upg else (base_id + "+")
+	_deck_ids[idx] = target_id
+	return target_id
+
+
 func clear_deck() -> void:
 	_deck_ids.clear()
 

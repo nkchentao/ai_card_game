@@ -1,9 +1,10 @@
 class_name EnemyDatabase
 extends RefCounted
 
-## 敌人与 5 关官方连战遭遇配置仓库 + 数据校验器。
+## 敌人、5 关官方连战遭遇与 5 级难度配置仓库 + 数据校验器。
 var _enemies_by_id: Dictionary = {}
 var _encounters: Array[Dictionary] = []
+var _difficulty_levels: Array[Dictionary] = []
 
 
 func load_default_data() -> bool:
@@ -26,6 +27,21 @@ func load_from_json(path: String) -> bool:
 	var data: Dictionary = json.data
 	_enemies_by_id.clear()
 	_encounters.clear()
+	_difficulty_levels.clear()
+
+	var raw_diffs: Variant = data.get("difficulty_levels", [])
+	if raw_diffs is Array:
+		for d in raw_diffs:
+			if d is Dictionary:
+				_difficulty_levels.append((d as Dictionary).duplicate(true))
+	if _difficulty_levels.is_empty():
+		_difficulty_levels = [
+			{"level": 1, "name": "轻松", "hp_mult": 0.65, "atk_mult": 0.65, "desc": "敌血 65% · 敌攻 65%"},
+			{"level": 2, "name": "进阶", "hp_mult": 0.82, "atk_mult": 0.82, "desc": "敌血 82% · 敌攻 82%"},
+			{"level": 3, "name": "标准", "hp_mult": 1.00, "atk_mult": 1.00, "desc": "敌血 100% · 敌攻 100%"},
+			{"level": 4, "name": "精英", "hp_mult": 1.25, "atk_mult": 1.20, "desc": "敌血 125% · 敌攻 120%"},
+			{"level": 5, "name": "噩梦", "hp_mult": 1.55, "atk_mult": 1.40, "desc": "敌血 155% · 敌攻 140%"}
+		]
 
 	var raw_enemies: Variant = data.get("enemies", [])
 	if not (raw_enemies is Array):
@@ -53,6 +69,17 @@ func get_enemy(enemy_id: String) -> EnemyDefinition:
 
 func get_encounters() -> Array[Dictionary]:
 	return _encounters.duplicate(true)
+
+
+func get_difficulty_levels() -> Array[Dictionary]:
+	return _difficulty_levels.duplicate(true)
+
+
+func get_difficulty_config(level: int) -> Dictionary:
+	for d in _difficulty_levels:
+		if int(d.get("level", 3)) == level:
+			return d.duplicate(true)
+	return {"level": 3, "name": "标准", "hp_mult": 1.0, "atk_mult": 1.0, "desc": "敌血 100% · 敌攻 100%"}
 
 
 func get_encounter_by_index(idx: int) -> Dictionary:

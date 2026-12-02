@@ -18,6 +18,9 @@ var is_upgraded: bool = false
 var is_cost_reduced: bool = false
 var show_keyword_tooltip_on_select: bool = true
 var enable_hover_zoom: bool = false
+var scroll_friendly_click: bool = false
+var _press_global_pos: Vector2 = Vector2.ZERO
+var _press_tracking: bool = false
 
 var _frame_panel: PanelContainer = null
 var _frame_style: StyleBoxFlat = null
@@ -369,31 +372,30 @@ func _refresh_visual_state() -> void:
 	var palette: Dictionary = _type_palette(card_def.type)
 	var body_col: Color = palette["body"]
 	var banner_col: Color = _rarity_banner_color(card_def.rarity, palette["banner"])
-	var border_col: Color = Color("#5ee887") if is_upgraded else palette["border"]
+	var border_col: Color = palette["border"]
 
-	_banner_style.bg_color = banner_col.lerp(Color("#14532d"), 0.28) if is_upgraded else banner_col
-	_banner_style.border_color = Color("#4ade80") if is_upgraded else Color("#fde4c4")
-	_banner_style.set_border_width_all(2 if is_upgraded else 1)
+	_banner_style.bg_color = banner_col
+	_banner_style.border_color = Color("#fde4c4")
+	_banner_style.set_border_width_all(1)
 
-	# 升级版高对比亮翠绿大标题 + 深黑粗描边 + 右上角翠金星辉 "+" 徽章（参考《杀戮尖塔 2》高辨识度样式）
+	# 升级版回归《杀戮尖塔》克制经典风：仅标题采用鲜明亮翠绿字体 + 末尾 "+" 号（降费费用仍保持绿字），不加多余绿框与星章
 	if is_upgraded:
 		_name_label.add_theme_font_size_override("font_size", 16)
-		_name_label.add_theme_color_override("font_color", Color("#a7ffba"))
-		_name_label.add_theme_color_override("font_outline_color", Color(0.02, 0.09, 0.04, 1.0))
+		_name_label.add_theme_color_override("font_color", Color("#4dff79"))
+		_name_label.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.03, 1.0))
 		_name_label.add_theme_constant_override("outline_size", 5)
-		_desc_label.add_theme_color_override("font_color", Color("#ecfdf5"))
 	else:
 		_name_label.add_theme_font_size_override("font_size", 15)
 		_name_label.add_theme_color_override("font_color", Color("#ffffff"))
 		_name_label.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.03, 0.96))
 		_name_label.add_theme_constant_override("outline_size", 4)
-		_desc_label.add_theme_color_override("font_color", Color("#ffffff"))
+	_desc_label.add_theme_color_override("font_color", Color("#ffffff"))
 
 	if _upgrade_badge != null:
-		_upgrade_badge.visible = is_upgraded
+		_upgrade_badge.visible = false
 	if _sheen_overlay != null:
 		var is_gold: bool = (card_def.rarity == "rare" or card_def.rarity == "ancient")
-		_sheen_overlay.configure(is_upgraded, is_gold)
+		_sheen_overlay.configure(false, is_gold)
 
 	_cost_badge.set_playable(is_playable)
 
@@ -406,14 +408,14 @@ func _refresh_visual_state() -> void:
 		modulate = Color(1.0, 1.0, 1.0, 1.0)
 	elif is_selected:
 		_frame_style.bg_color = body_col.lightened(0.08)
-		_frame_style.border_color = Color("#6ee7b7") if is_upgraded else Color("#fde047")
+		_frame_style.border_color = Color("#fde047")
 		_frame_style.set_border_width_all(4)
-		_frame_style.shadow_color = Color(0.24, 0.95, 0.52, 0.55) if is_upgraded else Color(0.98, 0.82, 0.20, 0.45)
+		_frame_style.shadow_color = Color(0.98, 0.82, 0.20, 0.45)
 		_frame_style.shadow_size = 16
 		modulate = Color(1.0, 1.0, 1.0, 1.0)
 	elif not is_playable:
 		_frame_style.bg_color = body_col.darkened(0.35)
-		_frame_style.border_color = Color("#3f7856") if is_upgraded else Color("#64748b")
+		_frame_style.border_color = Color("#64748b")
 		_frame_style.set_border_width_all(2)
 		_frame_style.shadow_color = Color(0.02, 0.04, 0.08, 0.40)
 		_frame_style.shadow_size = 5
@@ -421,9 +423,9 @@ func _refresh_visual_state() -> void:
 	else:
 		_frame_style.bg_color = body_col
 		_frame_style.border_color = border_col
-		_frame_style.set_border_width_all(4 if is_upgraded else 3)
-		_frame_style.shadow_color = Color(0.20, 0.88, 0.48, 0.42) if is_upgraded else Color(0.02, 0.04, 0.08, 0.55)
-		_frame_style.shadow_size = 13 if is_upgraded else 10
+		_frame_style.set_border_width_all(3)
+		_frame_style.shadow_color = Color(0.02, 0.04, 0.08, 0.55)
+		_frame_style.shadow_size = 10
 		modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 	# 仅在静止选中阅读时显示精巧关键词气泡；拖拽或准备打出时绝不弹出
@@ -439,13 +441,33 @@ func _refresh_visual_state() -> void:
 		_update_overlay_positions()
 
 
+func set_scroll_friendly(enabled: bool) -> void:
+	scroll_friendly_click = enabled
+	mouse_filter = Control.MOUSE_FILTER_PASS if enabled else Control.MOUSE_FILTER_STOP
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event
-		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			card_press_started.emit(self, mb.global_position)
-			card_clicked.emit(self)
-			accept_event()
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if scroll_friendly_click:
+				# 滚动容器内触屏友好模式：不拦截按下与滑动，仅在松手且位移很小时判定为点击
+				if mb.pressed:
+					_press_global_pos = mb.global_position
+					_press_tracking = true
+				else:
+					if _press_tracking and mb.global_position.distance_to(_press_global_pos) <= 14.0:
+						card_clicked.emit(self)
+					_press_tracking = false
+				return
+			if mb.pressed:
+				card_press_started.emit(self, mb.global_position)
+				card_clicked.emit(self)
+				accept_event()
+	elif scroll_friendly_click and _press_tracking and event is InputEventMouseMotion:
+		var mm: InputEventMouseMotion = event
+		if mm.global_position.distance_to(_press_global_pos) > 14.0:
+			_press_tracking = false
 
 
 func _type_short_cn(t: String) -> String:

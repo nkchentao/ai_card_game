@@ -20,6 +20,8 @@ var respawn_count: int = 0           # 多形态 Boss 已完成重生次数（0=
 var slow_plays_this_turn: int = 0    # 缓慢(Slow)：本回合玩家已打出牌数（每张 +10% 受伤）
 var multi_claw_uses: int = 0         # 递增连击次数（多次爪击：3, 4, 5...）
 var nemesis_turn_count: int = 0      # 天罚(Nemesis) 回合奇偶计数
+var hp_scale: float = 1.0            # 难度血量倍率（同步作用于重生/复活血量）
+var attack_scale: float = 1.0        # 难度攻击倍率（与 DamageCalculator/意图预览 100% 同源）
 
 
 func is_alive() -> bool:
