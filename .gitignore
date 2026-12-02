@@ -1,0 +1,12 @@
+# Godot 4 缓存与构建产物
+game/.godot/
+build/
+
+# 云端构建时自动拉取的开源中文字体（不存入仓库）
+game/assets/fonts/default_zh.ttf
+game/assets/fonts/default_zh.ttf.import
+
+# 系统临时文件
+.DS_Store
+Thumbs.db
+*.tmp

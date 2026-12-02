@@ -1,0 +1,95 @@
+name: Godot 4.3 自动化测试与 HTML5 部署
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.3"
+  GODOT_RELEASE: "stable"
+
+jobs:
+  test_and_build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取代码仓库
+        uses: actions/checkout@v4
+
+      - name: 缓存 Godot 4.3 引擎与 Web 导出模板
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot_bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE }}-linux-web-v1
+
+      - name: 安装 Godot 4.3-stable 与 Web 导出模板
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot_bin ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot_bin
+          mv /tmp/godot_bin/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64 /tmp/godot_bin/godot
+          chmod +x /tmp/godot_bin/godot
+
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -o /tmp/templates.tpz -d /tmp/templates_unpack
+          mv /tmp/templates_unpack/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}/
+          rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates_unpack
+
+      - name: 准备开源中文字体（防 HTML5 中文方块）
+        run: |
+          mkdir -p game/assets/fonts
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-wqy-zenhei fonts-wqy-microhei
+          if curl -fSL --retry 2 "https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf" -o game/assets/fonts/default_zh.ttf; then
+            echo "已下载 NotoSansSC 开源字体"
+          elif [ -f /usr/share/fonts/truetype/wqy/wqy-microhei.ttc ]; then
+            cp /usr/share/fonts/truetype/wqy/wqy-microhei.ttc game/assets/fonts/default_zh.ttf
+            echo "已回退使用文泉驿微米黑字体"
+          fi
+          ls -lh game/assets/fonts/
+
+      - name: Godot 4.3 资源导入与脚本语法检查
+        run: |
+          /tmp/godot_bin/godot --headless --path game --import --quit
+
+      - name: 运行 Godot 4.3 无头自动化测试套件
+        run: |
+          /tmp/godot_bin/godot --headless --path game -s res://tests/run_tests.gd
+
+      - name: 导出 HTML5（Web）试玩版本与美术画廊
+        run: |
+          mkdir -p build/web/art
+          /tmp/godot_bin/godot --headless --path game --export-release "Web" ../build/web/index.html
+          cp tools/gallery.html build/web/gallery.html
+          cp game/assets/art/* build/web/art/
+          touch build/web/.nojekyll
+          ls -lh build/web/
+
+      - name: 上传 GitHub Pages 构建产物
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy_pages:
+    needs: test_and_build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 部署至 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

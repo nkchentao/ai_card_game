@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Card Game - 美术样板画廊</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #0d1017;
+      color: #e5e7eb;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid #252c3d;
+      padding-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 20px; color: #fbbf24; }
+    a.btn {
+      display: inline-block;
+      padding: 10px 16px;
+      background: #b91c1c;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: #161b26;
+      border: 1px solid #2e374d;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .card img {
+      width: 100%;
+      display: block;
+      object-fit: cover;
+      background: #090b10;
+    }
+    .meta { padding: 12px 14px; }
+    .meta h2 { margin: 0 0 6px; font-size: 16px; color: #f8fafc; }
+    .meta p { margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AI Card Game · Phase 1 美术样板画廊</h1>
+    <a class="btn" href="./index.html">进入 HTML5 游戏试玩 →</a>
+  </header>
+  <div class="grid">
+    <div class="card">
+      <img src="./art/hero_wanderer.jpg" alt="无名旅者" />
+      <div class="meta">
+        <h2>01 · 无名旅者（开放起步英雄）</h2>
+        <p>暗黑手绘奇幻风格，未定型冒险者形象，随选牌机制逐步演化角色流派。</p>
+      </div>
+    </div>
+    <div class="card">
+      <img src="./art/enemy_maw_guardian.jpg" alt="铁颚守卫" />
+      <div class="meta">
+        <h2>02 · 铁颚守卫（第 1 关怪物）</h2>
+        <p>72 HP，具备铁颚撕咬、怒吼蓄势、碎骨猛击与铁壁突袭明牌循环意图。</p>
+      </div>
+    </div>
+    <div class="card">
+      <img src="./art/bg_spire_arena.jpg" alt="尖塔战斗大厅背景" />
+      <div class="meta">
+        <h2>03 · 尖塔底层战斗大厅（背景）</h2>
+        <p>16:9 暗色调石砌大厅，低饱和度留白以突出前景英雄、怪物与手牌。</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

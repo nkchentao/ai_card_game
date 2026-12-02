@@ -1,44 +1,49 @@
 # 02 - 千卡数据驱动与机制系统实现设计
 
-- **文档状态**：`草稿（待对应产品文档定稿后细化）`
+- **文档状态**：`Phase 1 已定稿（待代码同步）`
 - **对应产品文档**：[02_mechanics_and_cards.md](../design/02_mechanics_and_cards.md)
 
 ---
 
 ## 1. 职责边界
-负责千张规模卡牌的定义格式、机制标签（Tag）与兼容性数据表、原子效果积木库（Effect Atom）与数据校验工具；为战斗引擎提供可执行效果，为卡牌探索引擎提供标签与兼容性查询。
+负责卡牌静态定义、运行时卡牌实例、机制标签元数据注册表、JSON 纯数据仓库加载与完整性校验器，为千张卡牌扩展奠定无职业硬编码的数据结构地基。
 
 ---
 
-## 2. 子模块划分 `[待细化]`
-- **CardDefinition（卡牌静态定义）**：只读数据模型（ID、名称、费用、主/副机制标签、功能标签、稀有度、效果列表、升级差分）。
-- **CardInstance（单局/单场卡牌实例）**：包裹静态定义，承载局内升级状态、临时费用变动、战斗内附魔/消耗标记等动态属性。
-- **EffectRegistry & AtomicEffects（原子效果积木库）**：将常见效果（造成伤害、自损生命、获得状态、生成衍生牌、按条件翻倍等）抽象为可参数化组合的原子单元，避免为 1000 张卡写 1000 份重复脚本。
-- **MechanicTagRegistry & CompatibilityMatrix（机制标签与兼容性表）**：维护所有机制元信息及机制间的兼容度/共鸣度/互斥配置。
-- **CardDatabase & Validator（千卡数据仓库与校验器）**：加载全部卡牌数据，并在云端 CI 中自动校验 ID 唯一性、标签合法性、效果参数完整性与引用有效性。
+## 2. 子模块划分（Phase 1 精确落盘结构）
+
+| 子模块 / 类名 | 文件路径 | 核心职责 |
+| :--- | :--- | :--- |
+| 卡牌配置表 | `game/data/cards_starter.json` | Phase 1 首批 8 张牌的纯数据配置（费用、类型、目标、原子效果数组、消耗标记、机制标签） |
+| 机制标签配置表 | `game/data/mechanic_tags.json` | 所有机制标签中文名、配色代码、定位描述与兼容关系基础表 |
+| `CardDefinition` | `game/core/cards/card_definition.gd` | 卡牌只读静态模型与 JSON 解析 |
+| `CardInstance` | `game/core/cards/card_instance.gd` | 战斗内卡牌运行实例（含唯一 `uid`、指向 `CardDefinition`、动态费用接口） |
+| `CardDatabase` | `game/core/cards/card_database.gd` | 加载与索引全量卡牌及机制标签，提供按 ID / 按标签检索及内置数据校验方法 `validate_all()` |
 
 ---
 
-## 3. 交互机制 `[待细化]`
-- **向战斗引擎（01）输出**：通过 `CardInstance` 解析出效果列表并提交给 `ActionQueue` 执行。
-- **向探索引擎（03）输出**：提供按机制标签、功能标签、稀有度、兼容性分数的高效索引查询接口。
-- **向表现层（07）输出**：根据卡牌静态定义与当前状态动态渲染卡面数值文案（例如计入力量/易伤后的实时预览伤害）。
+## 3. 原子效果数据协议（Phase 1 支持）
+所有卡牌的 `effects` 字段由以下可组合的原子效果字典构成：
+- `{"type": "damage", "amount": 6}` —— 对目标造成受力量与易伤修饰的攻击伤害
+- `{"type": "block", "amount": 5}` —— 为自身获得护甲
+- `{"type": "apply_status", "target": "enemy"|"self", "status": "vulnerable"|"strength"|"rupture", "amount": 2}` —— 施加状态或持续能力层数
+- `{"type": "lose_hp", "amount": 3}` —— 卡牌自残失血（无视护甲，触发撕裂等 `on_card_hp_loss` 效果）
+- `{"type": "gain_energy", "amount": 2}` —— 本回合获得额外能量
+- `{"type": "draw", "amount": 1}` —— 抽取指定数量卡牌
+- `{"type": "exhaust_hand_and_draw", "exhaust_count": 1, "draw_count": 2}` —— 选择手牌消耗并抽牌
+- `{"type": "multiply_status", "target": "self", "status": "strength", "factor": 2}` —— 将指定状态层数翻倍（如突破）
 
 ---
 
 ## 4. 实现原则
-1. **数据优先于代码（Data-Driven First）**：目标是 **85% 以上卡牌纯靠数据表组合原子效果即可配置完成**，仅极少数机制核心卡使用自定义策略脚本扩展。
-2. **禁止按职业切分数据结构**：卡牌模型中不存在固定 `character_class` 硬约束，统一使用多标签（`mechanic_tags` + `role_tags`）表达归属。
-3. **CI 数据完整性强制门禁**：任何新增或修改卡牌/标签配置，必须通过自动化数据校验器（无重复 ID、无悬空标签、无非法效果名、升级后字段合法）。
+1. **零职业字段硬编码**：`CardDefinition` 中仅通过 `mechanic_tags: Array[String]` 表达体系归属，不存在 `class_id`。
+2. **100% 数据驱动首批 8 卡**：全部 8 张卡牌行为完全由 `cards_starter.json` 组合原子效果驱动，不写特化卡牌子类。
+3. **CI 强校验**：自动化测试启动时强制运行 `CardDatabase.validate_all()`，确保 ID 唯一、标签全部已在 `mechanic_tags.json` 注册、所有效果 `type` 合法。
 
 ---
 
-## 5. 可测试性与验收标准
-- 云端运行 `CardDatabaseValidator` 测试，验证全量配置加载成功、所有标签均在注册表内、所有卡牌可正常实例化并生成可执行效果。
-
----
-
-## 6. 变更记录
+## 5. 变更记录
 | 日期 | 变更摘要 |
 | :--- | :--- |
 | 2026-12-02 | 初始化千卡数据驱动与机制系统实现设计骨架 |
+| 2026-12-02 | 细化 Phase 1 数据表结构、原子效果字典协议与脚本路径 |

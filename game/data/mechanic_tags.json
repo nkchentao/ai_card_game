@@ -1,0 +1,54 @@
+{
+  "tags": [
+    {
+      "id": "common",
+      "name": "泛用基础",
+      "color": "#9aa4b2",
+      "description": "无机制门槛的基础攻防与过渡牌"
+    },
+    {
+      "id": "self_damage",
+      "name": "自残放血",
+      "color": "#e04f5f",
+      "description": "通过主动损失生命换取能量、属性或联动触发"
+    },
+    {
+      "id": "strength",
+      "name": "力量成长",
+      "color": "#f59e0b",
+      "description": "提升基础攻击伤害，擅长叠加与翻倍爆发"
+    },
+    {
+      "id": "vulnerable",
+      "name": "易伤压制",
+      "color": "#a855f7",
+      "description": "放大敌人所受攻击伤害（×1.5），扩大斩杀窗口"
+    },
+    {
+      "id": "exhaust",
+      "name": "消耗循环",
+      "color": "#fb7185",
+      "description": "烧毁多余手牌或消耗一次性强力牌以提纯牌库"
+    },
+    {
+      "id": "draw",
+      "name": "过牌运转",
+      "color": "#38bdf8",
+      "description": "加速抽牌循环，快速凑齐关键联动组件"
+    },
+    {
+      "id": "energy",
+      "name": "能量爆发",
+      "color": "#facc15",
+      "description": "提供额外费用以在单回合打出高密度连招"
+    }
+  ],
+  "compatibility": {
+    "self_damage": ["strength", "energy", "draw"],
+    "strength": ["self_damage", "vulnerable", "draw"],
+    "exhaust": ["draw", "strength"],
+    "vulnerable": ["strength", "common"],
+    "draw": ["self_damage", "exhaust", "strength", "energy"],
+    "energy": ["self_damage", "draw", "vulnerable"]
+  }
+}

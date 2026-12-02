@@ -8,14 +8,14 @@
 
 | 编号 | 模块名称 | 产品设计文档 (`docs/design/`) | 产品状态 | 实现设计文档 (`docs/implementation/`) | 实现设计状态 | 代码同步状态 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 00 | 总纲与全局架构 | [00_overview.md](./design/00_overview.md) | 讨论中 | [00_architecture_principles.md](./implementation/00_architecture_principles.md) | 讨论中 | 未开工 |
-| 01 | 核心战斗系统 | [01_combat_core.md](./design/01_combat_core.md) | 草稿 | [01_combat_engine_impl.md](./implementation/01_combat_engine_impl.md) | 草稿 | 未开工 |
-| 02 | 机制体系与千卡标签 | [02_mechanics_and_cards.md](./design/02_mechanics_and_cards.md) | 草稿 | [02_card_and_mechanic_impl.md](./implementation/02_card_and_mechanic_impl.md) | 草稿 | 未开工 |
-| 03 | 卡牌探索与牌池收敛 | [03_card_discovery.md](./design/03_card_discovery.md) | 草稿（核心重点） | [03_card_discovery_impl.md](./implementation/03_card_discovery_impl.md) | 草稿 | 未开工 |
-| 04 | 关卡与地图节点 | [04_level_and_map.md](./design/04_level_and_map.md) | 草稿 | [04_level_and_map_impl.md](./implementation/04_level_and_map_impl.md) | 草稿 | 未开工 |
-| 05 | 难度曲线与敌人 AI | [05_difficulty_scaling.md](./design/05_difficulty_scaling.md) | 草稿 | [05_difficulty_scaling_impl.md](./implementation/05_difficulty_scaling_impl.md) | 草稿 | 未开工 |
+| 00 | 总纲与全局架构 | [00_overview.md](./design/00_overview.md) | Phase 1 定稿 | [00_architecture_principles.md](./implementation/00_architecture_principles.md) | Phase 1 定稿 | Phase 1 已同步 |
+| 01 | 核心战斗系统 | [01_combat_core.md](./design/01_combat_core.md) | Phase 1 定稿 | [01_combat_engine_impl.md](./implementation/01_combat_engine_impl.md) | Phase 1 定稿 | Phase 1 已同步 |
+| 02 | 机制体系与千卡标签 | [02_mechanics_and_cards.md](./design/02_mechanics_and_cards.md) | Phase 1 定稿 | [02_card_and_mechanic_impl.md](./implementation/02_card_and_mechanic_impl.md) | Phase 1 定稿 | Phase 1 已同步 |
+| 03 | 卡牌探索与牌池收敛 | [03_card_discovery.md](./design/03_card_discovery.md) | Phase 1 定稿（远期待深化） | [03_card_discovery_impl.md](./implementation/03_card_discovery_impl.md) | Phase 1 定稿 | Phase 1 已同步 |
+| 04 | 关卡与地图节点 | [04_level_and_map.md](./design/04_level_and_map.md) | Phase 1 定稿（远期待深化） | [04_level_and_map_impl.md](./implementation/04_level_and_map_impl.md) | Phase 1 定稿 | Phase 1 已同步 |
+| 05 | 难度曲线与敌人 AI | [05_difficulty_scaling.md](./design/05_difficulty_scaling.md) | Phase 1 定稿（远期待深化） | [05_difficulty_scaling_impl.md](./implementation/05_difficulty_scaling_impl.md) | Phase 1 定稿 | Phase 1 已同步 |
 | 06 | 遗物、成长与存档 | [06_relics_and_progression.md](./design/06_relics_and_progression.md) | 草稿 | [06_progression_and_save_impl.md](./implementation/06_progression_and_save_impl.md) | 草稿 | 未开工 |
-| 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | 草稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | 草稿 | 未开工 |
+| 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | Phase 1 定稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | Phase 1 定稿 | Phase 1 已同步 |
 
 ---
 

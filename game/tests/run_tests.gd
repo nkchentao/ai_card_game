@@ -1,0 +1,275 @@
+extends SceneTree
+
+## Phase 1 云端 Godot 4.3 无头自动化测试套件
+## 运行方式：godot --headless --path game -s res://tests/run_tests.gd
+
+var _passed: int = 0
+var _failed: int = 0
+
+
+func _init() -> void:
+	print("=== 开始运行 AI Card Game Phase 1 自动化测试 ===")
+	_run_test("01_数据仓库与千卡架构校验", _test_databases)
+	_run_test("02_开放英雄构筑画像演化校验", _test_build_profile_and_draft)
+	_run_test("03_基础打击防御与痛击易伤结算", _test_basic_strike_defend_bash)
+	_run_test("04_招牌联动_撕裂放血突破痛击剑柄打击", _test_rupture_bloodletting_limit_break_combo)
+	_run_test("05_燃烧契约_有手牌与无手牌双分支", _test_burning_pact_both_branches)
+	_run_test("06_抽弃牌洗牌与敌人意图同源结算", _test_reshuffle_and_enemy_turn)
+	_run_test("07_确定性随机种子复现校验", _test_deterministic_seed)
+	_run_test("08_主场景加载冒烟校验", _test_main_scene_load)
+
+	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
+	quit(0 if _failed == 0 else 1)
+
+
+func _run_test(test_name: String, callable: Callable) -> void:
+	var before_fail: int = _failed
+	callable.call()
+	if _failed == before_fail:
+		_passed += 1
+		print("[PASS] %s" % test_name)
+	else:
+		print("[FAIL] %s" % test_name)
+
+
+func _assert_true(cond: bool, msg: String) -> void:
+	if not cond:
+		_failed += 1
+		printerr("  断言失败: %s" % msg)
+
+
+func _assert_eq(actual: Variant, expected: Variant, msg: String) -> void:
+	if actual != expected:
+		_failed += 1
+		printerr("  断言失败: %s（期望=%s，实际=%s）" % [msg, str(expected), str(actual)])
+
+
+func _load_dbs() -> Dictionary:
+	var card_db := CardDatabase.new()
+	var enemy_db := EnemyDatabase.new()
+	_assert_true(card_db.load_default_data(), "应成功加载默认卡牌与标签配置")
+	_assert_true(enemy_db.load_default_data(), "应成功加载默认敌人配置")
+	return {"card_db": card_db, "enemy_db": enemy_db}
+
+
+func _find_card_in_hand(ctrl: CombatController, card_id: String) -> CardInstance:
+	for c in ctrl.state.hand:
+		if c.definition.id == card_id:
+			return c
+	return null
+
+
+func _test_databases() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	var card_errors: Array[String] = card_db.validate_all()
+	_assert_eq(card_errors.size(), 0, "卡牌数据校验应无错误: %s" % str(card_errors))
+
+	var enemy_errors: Array[String] = enemy_db.validate_all()
+	_assert_eq(enemy_errors.size(), 0, "敌人数据校验应无错误: %s" % str(enemy_errors))
+
+	var required_ids: Array[String] = [
+		"strike", "defend", "bash", "bloodletting",
+		"rupture", "burning_pact", "limit_break", "pommel_strike"
+	]
+	for cid in required_ids:
+		_assert_true(card_db.get_card(cid) != null, "必须包含首批卡牌: %s" % cid)
+	_assert_true(enemy_db.get_enemy("ironmaw_sentinel") != null, "必须包含首个关卡怪物 ironmaw_sentinel")
+
+
+func _test_build_profile_and_draft() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var draft := DeckDraftService.new(card_db)
+
+	_assert_true(draft.can_start_battle(), "默认推荐套牌应可直接开战")
+	var rec_profile: BuildProfile = draft.analyze_build()
+	_assert_eq(rec_profile.identity_title, "血怒觉醒者", "默认放血力量套牌应演化为血怒觉醒者")
+
+	draft.clear_deck()
+	_assert_true(not draft.can_start_battle(), "清空后不足 5 张应不可开战")
+	for _i in range(5):
+		draft.add_card("strike")
+	_assert_true(draft.can_start_battle(), "满 5 张后应可开战")
+	_assert_eq(draft.analyze_build().identity_title, "未定型旅者", "纯基础打击应保持未定型旅者")
+
+
+func _test_basic_strike_defend_bash() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var ctrl := CombatController.new(dbs["card_db"], dbs["enemy_db"])
+	var deck: Array[String] = ["bash", "strike", "defend", "strike", "defend"]
+	ctrl.start_combat(deck, ["ironmaw_sentinel"], 100)
+
+	var enemy: UnitState = ctrl.state.get_primary_enemy()
+	var start_hp: int = enemy.hp
+
+	# 打出痛击（2费，8伤+2易伤）
+	var bash: CardInstance = _find_card_in_hand(ctrl, "bash")
+	_assert_true(bash != null, "手牌应有痛击")
+	ctrl.play_card(bash.uid, 0)
+	_assert_eq(enemy.hp, start_hp - 8, "痛击应造成 8 点基础伤害")
+	_assert_eq(enemy.get_status("vulnerable"), 2, "痛击应施加 2 层易伤")
+	_assert_eq(ctrl.state.energy, 1, "打出 2 费痛击后应剩 1 能量")
+
+	# 打出打击（1费，基础 6 × 1.5 = 9 伤）
+	var strike: CardInstance = _find_card_in_hand(ctrl, "strike")
+	_assert_true(strike != null, "手牌应有打击")
+	ctrl.play_card(strike.uid, 0)
+	_assert_eq(enemy.hp, start_hp - 8 - 9, "易伤下打击应造成 9 点伤害")
+	_assert_eq(ctrl.state.energy, 0, "应消耗完能量")
+
+
+func _test_rupture_bloodletting_limit_break_combo() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var ctrl := CombatController.new(dbs["card_db"], dbs["enemy_db"])
+	# 精确构造 8 张牌，起手 5 张 + 抽牌确保能完整验证全部连招
+	var deck: Array[String] = [
+		"rupture", "bloodletting", "bloodletting", "limit_break",
+		"bash", "pommel_strike", "defend", "strike"
+	]
+	ctrl.start_combat(deck, ["ironmaw_sentinel"], 42)
+	# 为确定性测试，直接将关键连招牌置入手牌并留 1 张在抽牌堆测试过牌
+	ctrl.state.draw_pile.clear()
+	ctrl.state.hand.clear()
+	ctrl.state.discard_pile.clear()
+	ctrl.state.exhaust_pile.clear()
+	var uid_counter: int = 100
+	var card_db: CardDatabase = dbs["card_db"]
+	for cid in ["defend", "rupture", "bloodletting", "bloodletting", "limit_break", "bash", "pommel_strike"]:
+		ctrl.state.hand.append(CardInstance.new(uid_counter, card_db.get_card(cid)))
+		uid_counter += 1
+	ctrl.state.draw_pile.append(CardInstance.new(uid_counter, card_db.get_card("strike")))
+	ctrl.state.energy = 3
+
+	var player: UnitState = ctrl.state.player
+	var enemy: UnitState = ctrl.state.get_primary_enemy()
+	var enemy_hp0: int = enemy.hp
+
+	# 1. 打出防御（1费，+5护甲，剩余2费）
+	ctrl.play_card(_find_card_in_hand(ctrl, "defend").uid, 0)
+	_assert_eq(player.block, 5, "防御应提供 5 点护甲")
+
+	# 2. 打出撕裂（1费能力牌，剩余1费）
+	ctrl.play_card(_find_card_in_hand(ctrl, "rupture").uid, 0)
+	_assert_eq(player.get_status("rupture"), 1, "撕裂应激活 1 层")
+	_assert_eq(ctrl.state.active_powers.size(), 1, "撕裂应进入持续能力区")
+	_assert_eq(ctrl.state.discard_pile.size(), 1, "能力牌不进入弃牌堆，弃牌堆应仅含防御")
+
+	# 3. 连续打出两张放血（0费，各失3血无视护甲，各+2能量，各触发撕裂+1力量）
+	ctrl.play_card(_find_card_in_hand(ctrl, "bloodletting").uid, 0)
+	_assert_eq(player.block, 5, "放血自残必须无视护甲")
+	_assert_eq(player.hp, 77, "放血 1 次后应扣 3 血至 77")
+	_assert_eq(player.get_status("strength"), 1, "放血应触发撕裂获得 1 点力量")
+	_assert_eq(ctrl.state.energy, 3, "剩余 1 费 + 放血 2 费 = 3 费")
+
+	ctrl.play_card(_find_card_in_hand(ctrl, "bloodletting").uid, 0)
+	_assert_eq(player.hp, 74, "放血 2 次后应至 74 血")
+	_assert_eq(player.get_status("strength"), 2, "2 次放血后力量应为 2")
+	_assert_eq(ctrl.state.energy, 5, "能量应涨至 5")
+
+	# 4. 打出突破（1费，力量 2 -> 4，自身进入消耗堆，剩余4费）
+	ctrl.play_card(_find_card_in_hand(ctrl, "limit_break").uid, 0)
+	_assert_eq(player.get_status("strength"), 4, "突破应将力量翻倍至 4")
+	_assert_eq(ctrl.state.exhaust_pile.size(), 1, "突破自身必须进入消耗堆")
+
+	# 5. 打出痛击（2费，8 + 4 = 12 伤，挂 2 层易伤，剩余2费）
+	ctrl.play_card(_find_card_in_hand(ctrl, "bash").uid, 0)
+	_assert_eq(enemy.hp, enemy_hp0 - 12, "4力量下痛击应造成 12 伤")
+	_assert_eq(enemy.get_status("vulnerable"), 2, "痛击应挂 2 层易伤")
+
+	# 6. 打出剑柄打击（1费，floor((9 + 4) * 1.5) = 19 伤，并抽 1 张牌）
+	var hand_before: int = ctrl.state.hand.size()
+	ctrl.play_card(_find_card_in_hand(ctrl, "pommel_strike").uid, 0)
+	_assert_eq(enemy.hp, enemy_hp0 - 12 - 19, "4力量+易伤下剑柄打击应造成 19 伤")
+	_assert_eq(ctrl.state.hand.size(), hand_before, "打出 1 张并抽 1 张后手牌数应不变")
+
+
+func _test_burning_pact_both_branches() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var ctrl := CombatController.new(card_db, dbs["enemy_db"])
+	ctrl.start_combat(["burning_pact", "strike", "defend", "strike", "defend"], ["ironmaw_sentinel"], 7)
+
+	# 分支 A：手牌有其他牌 -> 挂起选牌消耗 -> 抽 2 张
+	ctrl.state.hand.clear()
+	ctrl.state.draw_pile.clear()
+	ctrl.state.discard_pile.clear()
+	ctrl.state.exhaust_pile.clear()
+	var bp := CardInstance.new(201, card_db.get_card("burning_pact"))
+	var target_card := CardInstance.new(202, card_db.get_card("strike"))
+	ctrl.state.hand.append(bp)
+	ctrl.state.hand.append(target_card)
+	ctrl.state.draw_pile.append(CardInstance.new(203, card_db.get_card("defend")))
+	ctrl.state.draw_pile.append(CardInstance.new(204, card_db.get_card("pommel_strike")))
+	ctrl.state.energy = 3
+
+	ctrl.play_card(bp.uid, 0)
+	_assert_eq(ctrl.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "有其他手牌时应进入选牌消耗挂起状态")
+	ctrl.submit_hand_selection(target_card.uid)
+	_assert_eq(ctrl.state.phase, CombatState.Phase.PLAYER_TURN, "提交选牌后应恢复玩家回合")
+	_assert_eq(ctrl.state.exhaust_pile.size(), 1, "被选中的打击应进入消耗堆")
+	_assert_eq(ctrl.state.hand.size(), 2, "随后应抽 2 张牌入手")
+	_assert_eq(ctrl.state.discard_pile.size(), 1, "燃烧契约自身应进入弃牌堆")
+
+	# 分支 B：只剩燃烧契约本身 -> 跳过消耗直接抽 2 张
+	ctrl.state.hand.clear()
+	ctrl.state.draw_pile.clear()
+	var bp2 := CardInstance.new(301, card_db.get_card("burning_pact"))
+	ctrl.state.hand.append(bp2)
+	ctrl.state.draw_pile.append(CardInstance.new(302, card_db.get_card("strike")))
+	ctrl.state.draw_pile.append(CardInstance.new(303, card_db.get_card("defend")))
+	ctrl.state.energy = 3
+
+	ctrl.play_card(bp2.uid, 0)
+	_assert_eq(ctrl.state.phase, CombatState.Phase.PLAYER_TURN, "无其他手牌时不应卡在选牌挂起")
+	_assert_eq(ctrl.state.hand.size(), 2, "无其他手牌时也应直接抽 2 张")
+
+
+func _test_reshuffle_and_enemy_turn() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var ctrl := CombatController.new(dbs["card_db"], dbs["enemy_db"])
+	ctrl.start_combat(["strike", "strike", "defend", "defend", "defend", "strike"], ["ironmaw_sentinel"], 99)
+
+	var enemy: UnitState = ctrl.state.get_primary_enemy()
+	# 第 1 回合铁颚守卫明牌意图应为铁颚撕咬（11 伤）
+	_assert_eq(str(enemy.current_intent.get("id", "")), "iron_chomp", "铁颚守卫首回合意图应为铁颚撕咬")
+
+	# 打出 1 张防御获得 5 护甲，再结束回合 -> 受到 11 伤，格挡 5，扣血 6
+	var defend_card: CardInstance = _find_card_in_hand(ctrl, "defend")
+	if defend_card != null:
+		ctrl.play_card(defend_card.uid, 0)
+	var blk_before: int = ctrl.state.player.block
+	ctrl.end_player_turn()
+	_assert_eq(ctrl.state.player.hp, 80 - (11 - blk_before), "敌人攻击扣血应与明牌意图完全一致")
+	_assert_eq(ctrl.state.turn_number, 2, "应进入第 2 回合")
+	_assert_eq(ctrl.state.hand.size(), 5, "抽牌堆不足时应自动洗入弃牌堆并抽满 5 张")
+	_assert_eq(str(enemy.current_intent.get("id", "")), "bellow_fortify", "第 2 回合意图应切换为怒吼蓄势")
+
+
+func _test_deterministic_seed() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var deck: Array[String] = ["strike", "defend", "bash", "bloodletting", "rupture", "burning_pact", "limit_break", "pommel_strike"]
+	var c1 := CombatController.new(dbs["card_db"], dbs["enemy_db"])
+	var c2 := CombatController.new(dbs["card_db"], dbs["enemy_db"])
+	c1.start_combat(deck, ["ironmaw_sentinel"], 7777)
+	c2.start_combat(deck, ["ironmaw_sentinel"], 7777)
+
+	var ids1: Array[String] = []
+	var ids2: Array[String] = []
+	for c in c1.state.hand:
+		ids1.append(c.definition.id)
+	for c in c2.state.hand:
+		ids2.append(c.definition.id)
+	_assert_eq(ids1, ids2, "相同随机种子应产生完全一致的起手手牌顺序")
+
+
+func _test_main_scene_load() -> void:
+	var packed: Resource = load("res://presentation/main.tscn")
+	_assert_true(packed is PackedScene, "主场景 main.tscn 必须能正常加载为 PackedScene")
+	if packed is PackedScene:
+		var inst: Node = (packed as PackedScene).instantiate()
+		_assert_true(inst != null, "主场景实例化不得为空")
+		if inst != null:
+			inst.free()

@@ -1,42 +1,41 @@
 # 05 - 难度曲线与敌人 AI 实现设计
 
-- **文档状态**：`草稿（待对应产品文档定稿后细化）`
+- **文档状态**：`Phase 1 首个敌人与意图系统已定稿`
 - **对应产品文档**：[05_difficulty_scaling.md](../design/05_difficulty_scaling.md)
 
 ---
 
 ## 1. 职责边界
-负责章节/层数难度曲线参数化配置、遭遇战（Encounter）编组抽取、跨局进阶/词条修正器（Difficulty Modifiers）以及敌人意图与 AI 行为树/状态机决策。
+负责敌人静态配置加载、确定性明牌意图生成（Intent）以及与战斗引擎共享同一套伤害结算逻辑，确保意图预报与执行结果 100% 一致。
 
 ---
 
-## 2. 子模块划分 `[待细化]`
-- **DifficultyProfile & Modifiers（难度配置与词条系统）**：将不同层数、章节及进阶词条的数值倍率与规则变更抽象为可叠加的 Modifier 对象。
-- **EncounterDatabase & Selector（遭遇战池与抽取器）**：按章节与节点类型（普通/精英/Boss）管理敌人组合，并处理去重与前中后期分组。
-- **EnemyDefinition（敌人静态配置）**：基础血量区间、初始被动、可用技能表与意图规则。
-- **EnemyAIBrain（敌人意图决策器）**：基于当前回合、血量阶段、队友状态与 `SeededRNG` 计算下回合行动意图（Intent），保证意图预报与实际执行 100% 一致。
+## 2. 子模块划分（Phase 1 精确落盘结构）
+
+| 子模块 / 类名 | 文件路径 | 核心职责 |
+| :--- | :--- | :--- |
+| 敌人配置表 | `game/data/enemies_starter.json` | 铁颚守卫（`ironmaw_sentinel`）生命值与行动招式表配置 |
+| `EnemyDefinition` | `game/core/difficulty/enemy_definition.gd` | 敌人静态定义与行动招式数据模型 |
+| `EnemyDatabase` | `game/core/difficulty/enemy_database.gd` | 加载敌人配置表并提供 ID 查询与数据完整性校验 |
+| `EnemyAIBrain` | `game/core/difficulty/enemy_ai_brain.gd` | 根据敌人当前行动回合数与确定性随机流选择下回合锁定的意图字典（`intent`） |
 
 ---
 
-## 3. 交互机制 `[待细化]`
-- 地图节点触发战斗时，由 `EncounterSelector` 结合当前章节、层数与 `DifficultyProfile` 生成初始化好的敌人实例列表交给战斗引擎（01）。
-- 战斗中每回合开始时，战斗引擎调用 `EnemyAIBrain.roll_intent()` 生成意图并通知表现层（07）显示；敌人回合直接执行已锁定的意图动作。
+## 3. 交互机制
+- 战斗初始化与每个敌人回合结束时，`CombatController` 调用 `EnemyAIBrain.roll_next_intent(enemy_def, turn_index, rng)` 并将意图存入 `UnitState.current_intent`。
+- 表现层读取 `current_intent` 并调用 `DamageCalculator` 实时显示敌人预期伤害（计入敌人力量与玩家易伤）。
+- 敌人回合执行时直接按 `current_intent.actions` 逐条执行，确保所见即所得。
 
 ---
 
 ## 4. 实现原则
-1. **难度调节全配置化**：数值曲线与进阶词条以数据表驱动，方便后续持续做平衡调优而不改动核心代码。
-2. **意图所见即所得**：敌人意图一旦在本回合确定，执行时必须走同一套参数与伤害计算管线，严禁显示伤害与实际结算伤害不一致。
-3. **反制机制透明且可博弈**：敌人的特殊词条与被动能力统一复用核心状态/钩子系统，确保玩家可清晰查看说明并在规则内反制。
+1. **配置驱动招式**：敌人行为序列存储在 JSON 中，便于后续快速扩展多种怪物与 Boss。
+2. **意图预报与执行完全同源**：严禁 UI 自行拼凑敌人伤害数字，统一从 `DamageCalculator` 读取。
 
 ---
 
-## 5. 可测试性与验收标准
-- 云端测试验证不同层数/进阶等级下敌人数值与词条正确生效；验证各类敌人 AI 在多回合循环与阶段转换下不会出现空意图或越界异常。
-
----
-
-## 6. 变更记录
+## 5. 变更记录
 | 日期 | 变更摘要 |
 | :--- | :--- |
 | 2026-12-02 | 初始化难度曲线与敌人 AI 实现设计骨架 |
+| 2026-12-02 | 细化 Phase 1 `EnemyDatabase`、`EnemyAIBrain` 文件路径与意图同源结算规范 |

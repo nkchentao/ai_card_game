@@ -1,0 +1,50 @@
+{
+  "enemies": [
+    {
+      "id": "ironmaw_sentinel",
+      "name": "铁颚守卫",
+      "max_hp": 72,
+      "portrait_path": "res://assets/art/enemy_maw_guardian.jpg",
+      "description": "镇守尖塔底层的钢铁巨颚兽，会不断咆哮蓄力并撕碎拖延的旅者。",
+      "moves": [
+        {
+          "id": "iron_chomp",
+          "name": "铁颚撕咬",
+          "intent_type": "attack",
+          "actions": [
+            {"type": "damage", "amount": 11}
+          ]
+        },
+        {
+          "id": "bellow_fortify",
+          "name": "怒吼蓄势",
+          "intent_type": "buff_block",
+          "actions": [
+            {"type": "apply_status", "target": "self", "status": "strength", "amount": 3},
+            {"type": "block", "amount": 8}
+          ]
+        },
+        {
+          "id": "crushing_slam",
+          "name": "碎骨猛击",
+          "intent_type": "attack_debuff",
+          "actions": [
+            {"type": "damage", "amount": 7},
+            {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 1}
+          ]
+        },
+        {
+          "id": "iron_guard_strike",
+          "name": "铁壁突袭",
+          "intent_type": "attack_block",
+          "actions": [
+            {"type": "block", "amount": 10},
+            {"type": "damage", "amount": 6}
+          ]
+        }
+      ],
+      "pattern_opening": ["iron_chomp", "bellow_fortify", "crushing_slam"],
+      "pattern_loop": ["iron_chomp", "iron_guard_strike", "bellow_fortify"]
+    }
+  ]
+}
