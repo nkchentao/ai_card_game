@@ -1,6 +1,6 @@
 # 07 - UI 表现层、三端适配与美术管线实现设计
 
-- **文档状态**：`Phase 1.3 已定稿（同步代码升级中）`
+- **文档状态**：`Phase 1.4 已定稿（同步代码升级中）`
 - **对应产品文档**：[07_art_and_ui.md](../design/07_art_and_ui.md)
 
 ---
@@ -21,7 +21,8 @@
 | `StatusBadgeBar` | `game/presentation/components/status_badge_bar.gd` | 血条下方高清矢量状态小图标栏（易伤/力量/撕裂 + 层数数字 + 点击解释） |
 | `IntentBadge` | `game/presentation/components/intent_badge.gd` | 怪物头顶明牌意图矢量图标徽章（剑/盾/强化/易伤 + 实时伤害数字） |
 | `CardView` | `game/presentation/components/card_view.gd` | 暗黑奇幻风格卡牌视图组件 |
-| `HandArcLayout` | `game/presentation/components/hand_arc_layout.gd` | 底部半弧形扇面手牌与双模出牌控制器 |
+| `CardFlightLayer` | `game/presentation/components/card_flight_layer.gd` | **卡牌全轨迹飞行演出层**：以独立非阻塞替身卡牌与卡背渲染出牌飞弃牌堆、消耗焚烧飞消耗堆、能力牌飞向英雄吸收、回合结束成串弃牌、洗牌卡背从弃牌堆飞回抽牌堆 |
+| `HandArcLayout` | `game/presentation/components/hand_arc_layout.gd` | 底部半弧形扇面手牌与双模出牌控制器：支持按 `uid` 复用已有手牌平滑移位、新抽牌从抽牌堆坐标错峰飞入手牌、并提供出手前精确屏幕坐标快照接口 `snapshot_hand_transforms()` |
 | `TargetingArrow` | `game/presentation/components/targeting_arrow.gd` | 二次贝塞尔弧线指向箭头 |
 | `FloatingTextLayer` | `game/presentation/components/floating_text_layer.gd` | 战场浮动飘字层 |
 | `DeckDraftView` | `game/presentation/views/deck_draft_view.gd` | 战前开放选牌界面 |
@@ -50,3 +51,4 @@
 | :--- | :--- |
 | 2026-12-02 | Phase 1 ~ 1.2 实现设计定稿与同步 |
 | 2026-12-02 | Phase 1.3 新增 `character_standee.gdshader`，将 `UnitStageCard` 重构为无相框透明全身角色舞台与四角准星瞄准 |
+| 2026-12-02 | Phase 1.4 新增 `CardFlightLayer` 子模块、升级 `HandArcLayout` 错峰抽牌飞入与精确坐标交接、新增 `CombatVFXLayer.play_exhaust_burn()` 焚烧灰烬特效 |

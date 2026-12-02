@@ -19,6 +19,7 @@ func _init() -> void:
 	_run_test("08_主场景加载冒烟校验", _test_main_scene_load)
 	_run_test("09_半弧形手牌布局与选中放大避让校验", _test_hand_arc_layout_and_components)
 	_run_test("10_战斗特效层、矢量状态图标、意图徽章与舞台单位校验", _test_vfx_and_stage_components)
+	_run_test("11_卡牌全轨迹飞行层与错峰抽牌飞入校验", _test_card_flight_and_draw_stagger)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -367,3 +368,43 @@ func _test_vfx_and_stage_components() -> void:
 
 	hero_stage.free()
 	enemy_stage.free()
+
+
+func _test_card_flight_and_draw_stagger() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var strike_def: CardDefinition = card_db.get_card("strike")
+	var limit_def: CardDefinition = card_db.get_card("limit_break")
+	var rupture_def: CardDefinition = card_db.get_card("rupture")
+
+	# 1. 验证 HandArcLayout 错峰抽牌起飞与旧牌复用
+	var arc := HandArcLayout.new()
+	arc.size = Vector2(1280, 340)
+	var payloads: Array[Dictionary] = [
+		{"uid": 1, "def": strike_def, "cost": 1, "description": "造成 6 点伤害。", "playable": true},
+		{"uid": 2, "def": limit_def, "cost": 1, "description": "力量翻倍。", "playable": true},
+		{"uid": 3, "def": rupture_def, "cost": 1, "description": "撕裂。", "playable": true}
+	]
+	arc.set_hand_cards(payloads, card_db, Vector2(72, 684), 0.10)
+	_assert_eq(arc.get_pending_draw_flight_count(), 3, "3 张新抽卡牌应全部处于错峰起飞队列")
+	var snaps: Array[Dictionary] = arc.snapshot_all_hand_list()
+	_assert_eq(snaps.size(), 3, "快照接口应返回全部 3 张手牌姿态")
+
+	# 2. 验证 CardFlightLayer 全部 5 类飞行轨迹正常排队
+	var flight := CardFlightLayer.new()
+	flight.fly_play_to_discard(strike_def, card_db, "6伤", Vector2(640, 520), 0.0, Vector2.ONE, Vector2(640, 300), Vector2(1200, 640))
+	flight.fly_to_exhaust(limit_def, card_db, "消耗", Vector2(640, 520), 0.0, Vector2.ONE, Vector2(1200, 686))
+	flight.fly_power_to_hero(rupture_def, card_db, "能力", Vector2(640, 520), 0.0, Vector2.ONE, Vector2(300, 320))
+	flight.fly_discard_batch(snaps, card_db, Vector2(1200, 640))
+	flight.fly_reshuffle_discard_to_draw(Vector2(1200, 640), Vector2(72, 684), 5)
+	# 1 + 1 + 1 + 3 + 5 = 11 条飞行轨迹
+	_assert_eq(flight.get_active_flight_count(), 11, "5 类卡牌飞行接口应共生成 11 条并发飞行轨迹")
+
+	# 3. 验证消耗焚烧特效正常入队
+	var vfx := CombatVFXLayer.new()
+	vfx.play_exhaust_burn(Vector2(640, 360))
+	_assert_eq(vfx.get_active_effect_count(), 1, "消耗焚烧灰烬特效应正常入队")
+
+	vfx.free()
+	flight.free()
+	arc.free()

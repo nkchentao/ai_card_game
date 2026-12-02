@@ -13,6 +13,9 @@ var _controller: CombatController = null
 var _log_lines: Array[String] = []
 var _is_targeting_drag: bool = false
 var _targeting_card_uid: int = -1
+var _pending_card_snaps: Dictionary = {} # uid -> snapshot dict
+var _pending_source_card_snap: Dictionary = {}
+var _next_draw_delay: float = 0.0
 
 # 顶部极简栏与全屏按钮
 var _turn_label: Label = null
@@ -43,6 +46,7 @@ var _exhaust_pile_btn: Button = null
 var _end_turn_btn: Button = null
 
 var _hand_arc: HandArcLayout = null
+var _flight_layer: CardFlightLayer = null
 var _vfx_layer: CombatVFXLayer = null
 var _floating_text: FloatingTextLayer = null
 var _targeting_arrow: TargetingArrow = null
@@ -73,6 +77,10 @@ func start_encounter(deck_ids: Array[String], enemy_ids: Array[String], seed_val
 	_log_lines.clear()
 	_is_targeting_drag = false
 	_targeting_card_uid = -1
+	_pending_card_snaps.clear()
+	_pending_source_card_snap.clear()
+	_next_draw_delay = 0.08
+	_hand_arc.reset_hand()
 	_targeting_arrow.stop_arrow()
 	_choice_overlay.visible = false
 	_pile_overlay.visible = false
@@ -267,6 +275,7 @@ func _build_ui() -> void:
 	_draw_pile_btn = Button.new()
 	_draw_pile_btn.text = "抽牌 0"
 	_draw_pile_btn.custom_minimum_size = Vector2(108, 40)
+	_draw_pile_btn.pivot_offset = Vector2(54, 20)
 	_draw_pile_btn.pressed.connect(func() -> void: _show_pile_modal("抽牌堆", _controller.state.draw_pile))
 	left_corner.add_child(_draw_pile_btn)
 
@@ -300,12 +309,14 @@ func _build_ui() -> void:
 	_discard_pile_btn = Button.new()
 	_discard_pile_btn.text = "弃牌 0"
 	_discard_pile_btn.custom_minimum_size = Vector2(124, 36)
+	_discard_pile_btn.pivot_offset = Vector2(62, 18)
 	_discard_pile_btn.pressed.connect(func() -> void: _show_pile_modal("弃牌堆", _controller.state.discard_pile))
 	right_corner.add_child(_discard_pile_btn)
 
 	_exhaust_pile_btn = Button.new()
 	_exhaust_pile_btn.text = "消耗 0"
 	_exhaust_pile_btn.custom_minimum_size = Vector2(124, 36)
+	_exhaust_pile_btn.pivot_offset = Vector2(62, 18)
 	_exhaust_pile_btn.pressed.connect(func() -> void: _show_pile_modal("消耗堆", _controller.state.exhaust_pile))
 	right_corner.add_child(_exhaust_pile_btn)
 
@@ -322,14 +333,18 @@ func _build_ui() -> void:
 	_hand_arc.targeting_moved.connect(_on_targeting_moved)
 	_hand_arc.targeting_ended.connect(_on_targeting_ended)
 	_hand_arc.play_zone_highlight_changed.connect(_on_play_zone_highlight_changed)
+	_hand_arc.card_draw_launched.connect(func() -> void: _pulse_pile_button(_draw_pile_btn))
 	add_child(_hand_arc)
 
-	# 8. 程序化 2D 战斗特效层、浮动飘字层与贝塞尔瞄准箭头层
+	# 8. 程序化 2D 战斗特效层、浮动飘字层、卡牌全轨迹飞行层与贝塞尔瞄准箭头层
 	_vfx_layer = CombatVFXLayer.new()
 	add_child(_vfx_layer)
 
 	_floating_text = FloatingTextLayer.new()
 	add_child(_floating_text)
+
+	_flight_layer = CardFlightLayer.new()
+	add_child(_flight_layer)
 
 	_targeting_arrow = TargetingArrow.new()
 	add_child(_targeting_arrow)
@@ -541,11 +556,13 @@ func _on_hand_selection_cleared() -> void:
 
 
 func _on_hand_card_play_requested(card_uid: int, target_enemy_index: int) -> void:
+	_pending_card_snaps = _hand_arc.snapshot_hand_transforms()
 	_refresh_target_reticle(false, false)
 	_play_zone_panel.visible = false
 	_targeting_arrow.stop_arrow()
 	_is_targeting_drag = false
 	_targeting_card_uid = -1
+	_next_draw_delay = 0.08
 	_controller.play_card(card_uid, target_enemy_index)
 	_refresh_all()
 
@@ -596,13 +613,27 @@ func _refresh_target_reticle(can_target: bool, locked_on: bool) -> void:
 
 func _on_end_turn_pressed() -> void:
 	_hand_arc.clear_selection()
+	var leftover_snaps: Array[Dictionary] = _hand_arc.snapshot_all_hand_list()
+	if not leftover_snaps.is_empty():
+		_flight_layer.fly_discard_batch(
+			leftover_snaps,
+			_card_db,
+			_get_pile_center(_discard_pile_btn),
+			func() -> void: _pulse_pile_button(_discard_pile_btn)
+		)
+	_next_draw_delay = 0.28
 	_controller.end_player_turn()
 	_refresh_all()
 
 
-# === 核心打击感、破盾特效、动画与飘字事件响应 ===
+# === 核心打击感、破盾特效、卡牌全轨迹飞行与飘字事件响应 ===
 
 func _on_combat_events(events: Array) -> void:
+	var played_uid: int = -1
+	var played_is_power: bool = false
+	var played_is_exhaust_self: bool = false
+	var played_is_suspended: bool = false
+
 	for ev in events:
 		if not (ev is Dictionary):
 			continue
@@ -610,8 +641,20 @@ func _on_combat_events(events: Array) -> void:
 		match etype:
 			"turn_started":
 				_push_log("--- 第 %d 回合开始 ---" % int(ev.get("turn", 1)))
+			"deck_reshuffled":
+				var cnt: int = int(ev.get("draw_pile_size", 5))
+				_next_draw_delay = maxf(_next_draw_delay, 0.42)
+				_flight_layer.fly_reshuffle_discard_to_draw(
+					_get_pile_center(_discard_pile_btn),
+					_get_pile_center(_draw_pile_btn),
+					cnt,
+					func() -> void: _pulse_pile_button(_draw_pile_btn)
+				)
 			"card_played":
+				played_uid = int(ev.get("card_uid", -1))
 				_push_log("打出【%s】（%d费）" % [str(ev.get("card_name", "")), int(ev.get("cost", 0))])
+			"hand_choice_required":
+				played_is_suspended = true
 			"damage_dealt":
 				_handle_damage_vfx(ev)
 			"hp_lost":
@@ -638,8 +681,12 @@ func _on_combat_events(events: Array) -> void:
 			"status_changed":
 				_handle_status_vfx(ev)
 			"card_exhausted":
+				var reason: String = str(ev.get("reason", ""))
 				_push_log("【%s】已被消耗" % str(ev.get("card_name", "")))
+				if reason == "exhaust_self":
+					played_is_exhaust_self = true
 			"power_activated":
+				played_is_power = true
 				var pname: String = str(ev.get("card_name", ""))
 				_push_log("能力【%s】已持续生效！" % pname)
 				var hc: Vector2 = _hero_stage.get_vfx_center_global()
@@ -650,6 +697,46 @@ func _on_combat_events(events: Array) -> void:
 			"combat_ended":
 				var res: String = str(ev.get("result", ""))
 				_push_log("战斗胜利！" if res == "victory" else "战斗失败...")
+
+	# 根据刚打出卡牌的实际去向，发射对应的无缝飞行动画
+	if played_uid != -1 and _pending_card_snaps.has(played_uid):
+		var snap: Dictionary = _pending_card_snaps[played_uid]
+		if played_is_suspended:
+			_pending_source_card_snap = snap
+		else:
+			_launch_played_card_flight(snap, played_is_power, played_is_exhaust_self)
+	_pending_card_snaps.clear()
+
+
+func _launch_played_card_flight(snap: Dictionary, is_power: bool, is_exhaust: bool) -> void:
+	var def: CardDefinition = snap["def"]
+	var desc: String = str(snap.get("desc", ""))
+	var start_g: Vector2 = snap["center_global"]
+	var start_r: float = float(snap.get("rotation_deg", 0.0))
+	var start_s: Vector2 = snap.get("scale", Vector2.ONE)
+	var vp: Vector2 = get_viewport_rect().size
+
+	if is_power:
+		_flight_layer.fly_power_to_hero(
+			def, _card_db, desc, start_g, start_r, start_s,
+			_hero_stage.get_vfx_center_global()
+		)
+	elif is_exhaust:
+		_vfx_layer.play_exhaust_burn(start_g + Vector2(0, -40))
+		_flight_layer.fly_to_exhaust(
+			def, _card_db, desc, start_g, start_r, start_s,
+			_get_pile_center(_exhaust_pile_btn),
+			func() -> void: _pulse_pile_button(_exhaust_pile_btn)
+		)
+	else:
+		var mid_g := Vector2(vp.x * 0.50, vp.y * 0.42)
+		if def.target == "enemy":
+			mid_g = _enemy_stage.get_vfx_center_global().lerp(Vector2(vp.x * 0.5, vp.y * 0.42), 0.45)
+		_flight_layer.fly_play_to_discard(
+			def, _card_db, desc, start_g, start_r, start_s, mid_g,
+			_get_pile_center(_discard_pile_btn),
+			func() -> void: _pulse_pile_button(_discard_pile_btn)
+		)
 
 
 func _handle_damage_vfx(ev: Dictionary) -> void:
@@ -740,6 +827,28 @@ func _pulse_energy_orb() -> void:
 	tw.tween_property(_energy_orb, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+func _pulse_pile_button(btn: Button) -> void:
+	if btn == null or not is_inside_tree():
+		return
+	btn.pivot_offset = btn.size * 0.5
+	btn.scale = Vector2(1.24, 1.24)
+	var tw: Tween = create_tween()
+	tw.tween_property(btn, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _get_pile_center(btn: Button) -> Vector2:
+	if btn != null and btn.is_inside_tree():
+		var r: Rect2 = btn.get_global_rect()
+		if r.size.x > 4.0 and r.size.y > 4.0:
+			return r.position + r.size * 0.5
+	var vp: Vector2 = get_viewport_rect().size
+	if btn == _draw_pile_btn:
+		return Vector2(72.0, vp.y - 36.0)
+	if btn == _exhaust_pile_btn:
+		return Vector2(vp.x - 80.0, vp.y - 34.0)
+	return Vector2(vp.x - 80.0, vp.y - 78.0)
+
+
 func _show_status_toast(title: String, detail: String) -> void:
 	if _status_toast_panel == null or not is_inside_tree():
 		return
@@ -779,7 +888,8 @@ func _refresh_all() -> void:
 			"description": _controller.preview_card_description(card_inst, 0),
 			"playable": _controller.can_play_card(card_inst.uid)
 		})
-	_hand_arc.set_hand_cards(payloads, _card_db)
+	_hand_arc.set_hand_cards(payloads, _card_db, _get_pile_center(_draw_pile_btn), _next_draw_delay)
+	_next_draw_delay = 0.0
 	_refresh_target_reticle(false, false)
 	_play_zone_panel.visible = false
 
@@ -819,6 +929,25 @@ func _show_hand_choice_modal() -> void:
 		cv.setup(card_inst.definition, _card_db, desc, card_inst.uid, card_inst.get_effective_cost())
 		cv.set_card_state(false, true, "点击消耗此牌")
 		cv.card_clicked.connect(func(clicked: CardView) -> void:
+			var click_rect: Rect2 = clicked.get_global_rect()
+			var click_center: Vector2 = click_rect.position + click_rect.size * 0.5
+			var exhaust_def: CardDefinition = clicked.card_def
+			var exhaust_desc: String = desc
+			_vfx_layer.play_exhaust_burn(click_center)
+			_flight_layer.fly_to_exhaust(
+				exhaust_def,
+				_card_db,
+				exhaust_desc,
+				click_center,
+				0.0,
+				Vector2.ONE,
+				_get_pile_center(_exhaust_pile_btn),
+				func() -> void: _pulse_pile_button(_exhaust_pile_btn)
+			)
+			if not _pending_source_card_snap.is_empty():
+				_launch_played_card_flight(_pending_source_card_snap, false, false)
+				_pending_source_card_snap.clear()
+			_next_draw_delay = 0.16
 			_controller.submit_hand_selection(clicked.card_uid)
 			_refresh_all()
 		)

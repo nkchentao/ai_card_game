@@ -1,7 +1,8 @@
 class_name HandArcLayout
 extends Control
 
-## 底部半弧形扇面手牌与《杀戮尖塔》手机版双模出牌控制器（纯表现交互，零核心规则计算）。
+## 底部半弧形扇面手牌与《杀戮尖塔》手机版双模出牌控制器：
+## 支持旧牌平滑复用让位、新抽牌从抽牌堆坐标依次错峰划弧飞入、精确屏幕坐标快照移交。
 signal card_selected(card_uid: int)
 signal selection_cleared()
 signal card_play_requested(card_uid: int, target_enemy_index: int)
@@ -9,6 +10,7 @@ signal targeting_started(card_uid: int, origin_global: Vector2)
 signal targeting_moved(pointer_global: Vector2)
 signal targeting_ended()
 signal play_zone_highlight_changed(active: bool, card_name: String)
+signal card_draw_launched()
 
 enum InteractionMode {
 	IDLE,
@@ -21,14 +23,14 @@ const CARD_SIZE: Vector2 = Vector2(158.0, 224.0)
 const SELECTED_SCALE: float = 1.32
 const DRAG_THRESHOLD: float = 18.0
 const PLAY_LINE_RATIO: float = 0.64
-const LERP_SPEED: float = 16.0
+const LERP_SPEED: float = 15.0
+const DRAW_STAGGER_SEC: float = 0.065
 
-## 由外部（CombatView）注入的敌人命中测试回调：Callable(global_pos: Vector2) -> int（返回敌人索引或 -1）
+## 由外部（CombatView）注入的敌人命中测试回调：Callable(global_pos: Vector2) -> int
 var enemy_hit_test: Callable = Callable()
-## 由外部注入的交互开关（例如挂起选牌或结算弹窗打开时禁止手牌交互）
 var interaction_enabled: bool = true
 
-var _entries: Array[Dictionary] = [] # {"uid", "view", "def", "playable", "target_type"}
+var _entries: Array[Dictionary] = [] # {"uid", "view", "def", "desc", "playable", "target_type", "draw_delay", "draw_launched"}
 var _selected_uid: int = -1
 var _mode: InteractionMode = InteractionMode.IDLE
 var _active_uid: int = -1
@@ -42,8 +44,23 @@ func _init() -> void:
 	clip_contents = false
 
 
-func set_hand_cards(card_payloads: Array[Dictionary], card_db: CardDatabase) -> void:
-	## card_payloads 每项包含：{"uid": int, "def": CardDefinition, "cost": int, "description": String, "playable": bool}
+func reset_hand() -> void:
+	_cancel_active_drag(false)
+	_selected_uid = -1
+	for entry in _entries:
+		var old_v: CardView = entry["view"]
+		if is_instance_valid(old_v):
+			old_v.queue_free()
+	_entries.clear()
+
+
+func set_hand_cards(
+		card_payloads: Array[Dictionary],
+		card_db: CardDatabase,
+		draw_origin_global: Vector2 = Vector2.ZERO,
+		extra_draw_delay: float = 0.0
+	) -> void:
+	## 按 uid 智能复用已有手牌（平滑过渡不闪跳）；新抽到的牌从左下抽牌堆坐标错峰飞入！
 	_cancel_active_drag(false)
 
 	var keep_selected: bool = false
@@ -54,11 +71,14 @@ func set_hand_cards(card_payloads: Array[Dictionary], card_db: CardDatabase) -> 
 	if not keep_selected:
 		_selected_uid = -1
 
+	var existing_by_uid: Dictionary = {}
 	for entry in _entries:
-		var old_v: CardView = entry["view"]
-		if is_instance_valid(old_v):
-			old_v.queue_free()
-	_entries.clear()
+		existing_by_uid[int(entry["uid"])] = entry
+
+	var next_entries: Array[Dictionary] = []
+	var kept_uids: Dictionary = {}
+	var new_card_index: int = 0
+	var use_draw_origin: bool = (draw_origin_global != Vector2.ZERO)
 
 	for p in card_payloads:
 		var def: CardDefinition = p["def"]
@@ -67,30 +87,107 @@ func set_hand_cards(card_payloads: Array[Dictionary], card_db: CardDatabase) -> 
 		var desc: String = str(p["description"])
 		var playable: bool = bool(p["playable"])
 
-		var cv := CardView.new()
-		cv.custom_minimum_size = CARD_SIZE
-		cv.size = CARD_SIZE
-		cv.pivot_offset = CARD_SIZE * 0.5
-		cv.setup(def, card_db, desc, uid, cost_val)
-		cv.card_press_started.connect(_on_card_press_started)
-		add_child(cv)
+		if existing_by_uid.has(uid):
+			var old_entry: Dictionary = existing_by_uid[uid]
+			var old_cv: CardView = old_entry["view"]
+			old_cv.setup(def, card_db, desc, uid, cost_val)
+			old_entry["def"] = def
+			old_entry["desc"] = desc
+			old_entry["playable"] = playable
+			old_entry["target_type"] = def.target
+			next_entries.append(old_entry)
+			kept_uids[uid] = true
+		else:
+			var cv := CardView.new()
+			cv.custom_minimum_size = CARD_SIZE
+			cv.size = CARD_SIZE
+			cv.pivot_offset = CARD_SIZE * 0.5
+			cv.setup(def, card_db, desc, uid, cost_val)
+			cv.card_press_started.connect(_on_card_press_started)
+			add_child(cv)
 
-		_entries.append({
-			"uid": uid,
-			"view": cv,
-			"def": def,
-			"playable": playable,
-			"target_type": def.target
-		})
+			var delay_val: float = 0.0
+			var launched: bool = true
+			if use_draw_origin:
+				var local_origin: Vector2 = draw_origin_global - global_position
+				cv.position = local_origin - CARD_SIZE * 0.5
+				cv.scale = Vector2(0.22, 0.22)
+				cv.rotation_degrees = -30.0
+				delay_val = extra_draw_delay + float(new_card_index) * DRAW_STAGGER_SEC
+				if delay_val > 0.001:
+					cv.visible = false
+					launched = false
+				else:
+					cv.visible = true
+					launched = true
+					card_draw_launched.emit()
+				new_card_index += 1
 
-	# 首次放入立即按弧形就位，避免从 (0,0) 飞入
-	_snap_all_cards_to_targets()
+			next_entries.append({
+				"uid": uid,
+				"view": cv,
+				"def": def,
+				"desc": desc,
+				"playable": playable,
+				"target_type": def.target,
+				"draw_delay": delay_val,
+				"draw_launched": launched
+			})
+
+	# 释放已经离手（打出 / 消耗 / 弃掉）的旧节点
+	for old_uid in existing_by_uid.keys():
+		if not kept_uids.has(old_uid):
+			var dead_cv: CardView = existing_by_uid[old_uid]["view"]
+			if is_instance_valid(dead_cv):
+				dead_cv.queue_free()
+
+	_entries = next_entries
+	if not use_draw_origin:
+		_snap_all_cards_to_targets()
 	_refresh_card_visual_states()
+
+
+func snapshot_hand_transforms() -> Dictionary:
+	## 抓取当前所有手牌的精确全局中心坐标、倾角与缩放，供 CardFlightLayer 无缝接力起飞
+	var result: Dictionary = {}
+	for entry in _entries:
+		var cv: CardView = entry["view"]
+		if not is_instance_valid(cv):
+			continue
+		var uid: int = int(entry["uid"])
+		result[uid] = {
+			"uid": uid,
+			"def": entry["def"],
+			"desc": str(entry.get("desc", "")),
+			"center_global": global_position + cv.position + cv.size * 0.5,
+			"rotation_deg": cv.rotation_degrees,
+			"scale": cv.scale
+		}
+	return result
+
+
+func snapshot_all_hand_list() -> Array[Dictionary]:
+	var snap_map: Dictionary = snapshot_hand_transforms()
+	var list: Array[Dictionary] = []
+	for entry in _entries:
+		var uid: int = int(entry["uid"])
+		if snap_map.has(uid):
+			list.append(snap_map[uid])
+	return list
+
+
+func get_pending_draw_flight_count() -> int:
+	var cnt: int = 0
+	for entry in _entries:
+		if not bool(entry.get("draw_launched", true)):
+			cnt += 1
+	return cnt
 
 
 func update_card_description(card_uid: int, desc: String) -> void:
 	var entry: Dictionary = _find_entry(card_uid)
 	if not entry.is_empty():
+		entry["desc"] = desc
 		(entry["view"] as CardView).update_description(desc)
 
 
@@ -112,7 +209,6 @@ func clear_selection() -> void:
 
 
 func try_play_selected_on_enemy(enemy_index: int) -> bool:
-	## 供单手点选模式使用：已选中单体攻击牌时点击目标敌人直接打出
 	if not interaction_enabled or _selected_uid == -1:
 		return false
 	var entry: Dictionary = _find_entry(_selected_uid)
@@ -131,7 +227,6 @@ func try_play_selected_on_enemy(enemy_index: int) -> bool:
 
 
 func try_play_selected_non_target() -> bool:
-	## 供单手点选模式使用：已选中技能/能力牌时点击战场释放区直接打出
 	if not interaction_enabled or _selected_uid == -1:
 		return false
 	var entry: Dictionary = _find_entry(_selected_uid)
@@ -179,7 +274,6 @@ static func compute_card_transforms(count: int, area_size: Vector2, selected_idx
 			if i == selected_idx:
 				sc = Vector2(SELECTED_SCALE, SELECTED_SCALE)
 				rot_deg = 0.0
-				# 放大后向上抬起，保证完整卡片与底部描述文字清晰无遮挡
 				y_top = area_size.y - card_size.y * 1.18
 				z_val = 100
 			else:
@@ -213,6 +307,17 @@ func _process(delta: float) -> void:
 		var entry: Dictionary = _entries[i]
 		var uid: int = int(entry["uid"])
 		var cv: CardView = entry["view"]
+
+		# 处理新抽牌的错峰延迟起飞（从左下抽牌堆依次飞入）
+		if not bool(entry.get("draw_launched", true)):
+			var rem: float = float(entry.get("draw_delay", 0.0)) - delta
+			entry["draw_delay"] = rem
+			if rem > 0.0:
+				continue
+			entry["draw_launched"] = true
+			cv.visible = true
+			card_draw_launched.emit()
+
 		var tgt: Dictionary = targets[i]
 		var target_pos: Vector2 = tgt["position"]
 		var target_rot: float = float(tgt["rotation_deg"])
@@ -226,7 +331,6 @@ func _process(delta: float) -> void:
 			target_scale = Vector2(1.16, 1.16)
 			target_z = 120
 		elif _mode == InteractionMode.DRAGGING_TARGET and uid == _active_uid:
-			# 指向牌拖拽时，卡牌优雅悬停在底部正中上方，绝不被手指遮挡
 			target_pos = Vector2(area_sz.x * 0.5 - CARD_SIZE.x * 0.5, area_sz.y - CARD_SIZE.y * 1.16)
 			target_rot = 0.0
 			target_scale = Vector2(1.18, 1.18)
@@ -274,7 +378,6 @@ func _handle_pointer_move(global_pos: Vector2) -> void:
 	if _mode == InteractionMode.PRESSING:
 		if global_pos.distance_to(_press_start_global) < DRAG_THRESHOLD:
 			return
-		# 超过拖动阈值：仅可打出的牌进入拖拽出牌/瞄准；费用不足的牌仅选中放大查看
 		if not bool(entry["playable"]):
 			_selected_uid = _active_uid
 			_mode = InteractionMode.IDLE
@@ -311,15 +414,12 @@ func _handle_pointer_release(global_pos: Vector2) -> void:
 		_active_uid = -1
 		if entry.is_empty():
 			return
-		# 轻点判定：
 		if _selected_uid == uid:
-			# 再次轻点已放大选中的非指向牌 -> 直接确认打出！
 			if bool(entry["playable"]) and str(entry["target_type"]) != "enemy":
 				_selected_uid = -1
 				_refresh_card_visual_states()
 				card_play_requested.emit(uid, 0)
 			else:
-				# 指向牌或不可打牌再次轻点 -> 保持放大或取消
 				_refresh_card_visual_states()
 		else:
 			_selected_uid = uid

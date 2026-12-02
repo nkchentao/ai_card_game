@@ -144,6 +144,27 @@ func play_power_surge(global_pos: Vector2, intense: bool = false) -> void:
 	queue_redraw()
 
 
+func play_exhaust_burn(global_pos: Vector2) -> void:
+	## 消耗卡牌时的紫红焚烧灰烬与上升火星特效
+	var local_pos: Vector2 = global_pos - global_position
+	var ashes: Array[Dictionary] = []
+	for _i in range(20):
+		var ang: float = randf_range(0.0, TAU)
+		ashes.append({
+			"vel": Vector2(cos(ang), sin(ang)) * randf_range(70.0, 210.0) + Vector2(0.0, -130.0),
+			"r": randf_range(3.5, 8.5),
+			"is_ember": randf() > 0.45
+		})
+	_fx_list.append({
+		"kind": "exhaust_burn",
+		"pos": local_pos,
+		"elapsed": 0.0,
+		"duration": 0.58,
+		"ashes": ashes
+	})
+	queue_redraw()
+
+
 func _draw() -> void:
 	for fx in _fx_list:
 		var kind: String = str(fx["kind"])
@@ -162,6 +183,8 @@ func _draw() -> void:
 				_draw_blood_burst(pos, t, fx)
 			"power_surge":
 				_draw_power_surge(pos, t, fx)
+			"exhaust_burn":
+				_draw_exhaust_burn(pos, t, fx)
 
 
 func _draw_slash(pos: Vector2, t: float, fx: Dictionary) -> void:
@@ -302,6 +325,18 @@ func _draw_power_surge(pos: Vector2, t: float, fx: Dictionary) -> void:
 		var p := Vector2(pos.x + float(em["x_off"]), pos.y + float(em["y_off"]) - float(em["rise"]) * t)
 		var e_alpha: float = clampf(1.0 - t, 0.0, 1.0)
 		draw_circle(p, float(em["r"]) * e_alpha, Color(1.0, 0.88, 0.32, e_alpha))
+
+
+func _draw_exhaust_burn(pos: Vector2, t: float, fx: Dictionary) -> void:
+	var alpha: float = clampf(1.0 - t, 0.0, 1.0)
+	var ring_r: float = lerpf(24.0, 96.0, 1.0 - pow(1.0 - t, 2.0))
+	draw_arc(pos, ring_r, 0.0, TAU, 28, Color(0.92, 0.26, 0.58, alpha * 0.85), 5.0 * alpha + 1.0, true)
+	draw_circle(pos, ring_r * 0.45, Color(0.32, 0.08, 0.24, alpha * 0.32))
+	for a in fx["ashes"]:
+		var vel: Vector2 = a["vel"]
+		var cur: Vector2 = pos + vel * t
+		var col: Color = Color(0.98, 0.42, 0.68, alpha) if bool(a["is_ember"]) else Color(0.38, 0.32, 0.42, alpha * 0.9)
+		draw_circle(cur, float(a["r"]) * (0.4 + 0.6 * alpha), col)
 
 
 static func _make_hex_points(center: Vector2, radius: float) -> PackedVector2Array:
