@@ -38,7 +38,7 @@ func _build_ui() -> void:
 
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.05, 0.06, 0.09, 0.78)
+	shade.color = Color(0.08, 0.14, 0.22, 0.44)
 	add_child(shade)
 
 	var margin := MarginContainer.new()
@@ -216,7 +216,9 @@ func _populate_card_pool() -> void:
 		_pool_grid.add_child(slot)
 
 		var cv := CardView.new()
-		cv.custom_minimum_size = Vector2(162, 198)
+		cv.show_keyword_tooltip_on_select = false
+		cv.custom_minimum_size = Vector2(164, 232)
+		cv.size = Vector2(164, 232)
 		cv.setup(def, _card_db)
 		var cid: String = def.id
 		cv.card_clicked.connect(func(_v: CardView) -> void:

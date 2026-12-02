@@ -16,7 +16,7 @@
 | :--- | :--- | :--- |
 | 卡牌配置表 | `game/data/cards_starter.json` | Phase 1 首批 8 张牌的纯数据配置（费用、类型、目标、原子效果数组、消耗标记、机制标签） |
 | 机制标签配置表 | `game/data/mechanic_tags.json` | 所有机制标签中文名、配色代码、定位描述与兼容关系基础表 |
-| `CardDefinition` | `game/core/cards/card_definition.gd` | 卡牌只读静态模型与 JSON 解析 |
+| `CardDefinition` | `game/core/cards/card_definition.gd` | 卡牌只读静态模型与 JSON 解析（含 `art_path` 卡面插画路径与 `keywords` 机制关键词提示列表） |
 | `CardInstance` | `game/core/cards/card_instance.gd` | 战斗内卡牌运行实例（含唯一 `uid`、指向 `CardDefinition`、动态费用接口） |
 | `CardDatabase` | `game/core/cards/card_database.gd` | 加载与索引全量卡牌及机制标签，提供按 ID / 按标签检索及内置数据校验方法 `validate_all()` |
 

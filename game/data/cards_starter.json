@@ -7,7 +7,9 @@
       "cost": 1,
       "target": "enemy",
       "exhaust_self": false,
+      "art_path": "res://assets/cards/card_strike.jpg",
       "mechanic_tags": ["common"],
+      "keywords": [],
       "description_template": "造成 {damage} 点伤害。",
       "effects": [
         {"type": "damage", "amount": 6}
@@ -20,7 +22,9 @@
       "cost": 1,
       "target": "self",
       "exhaust_self": false,
+      "art_path": "res://assets/cards/card_defend.jpg",
       "mechanic_tags": ["common"],
+      "keywords": ["block"],
       "description_template": "获得 {block} 点护甲。",
       "effects": [
         {"type": "block", "amount": 5}
@@ -33,7 +37,9 @@
       "cost": 2,
       "target": "enemy",
       "exhaust_self": false,
+      "art_path": "res://assets/cards/card_bash.jpg",
       "mechanic_tags": ["vulnerable"],
+      "keywords": ["vulnerable"],
       "description_template": "造成 {damage} 点伤害。\n给予目标 2 层易伤。",
       "effects": [
         {"type": "damage", "amount": 8},
@@ -47,7 +53,9 @@
       "cost": 0,
       "target": "self",
       "exhaust_self": false,
+      "art_path": "res://assets/cards/card_bloodletting.jpg",
       "mechanic_tags": ["self_damage", "energy"],
+      "keywords": ["self_damage"],
       "description_template": "失去 3 点生命。\n获得 2 点能量。",
       "effects": [
         {"type": "lose_hp", "amount": 3},
@@ -61,8 +69,10 @@
       "cost": 1,
       "target": "self",
       "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rupture.jpg",
       "mechanic_tags": ["self_damage", "strength"],
-      "description_template": "能力：每当你因卡牌效果失去生命时，获得 1 点力量。",
+      "keywords": ["power", "strength"],
+      "description_template": "每当你因卡牌效果失去生命时，获得 1 点力量。",
       "effects": [
         {"type": "apply_status", "target": "self", "status": "rupture", "amount": 1}
       ]
@@ -74,8 +84,10 @@
       "cost": 1,
       "target": "self",
       "exhaust_self": false,
+      "art_path": "res://assets/cards/card_burning_pact.jpg",
       "mechanic_tags": ["exhaust", "draw"],
-      "description_template": "选择并消耗 1 张手牌。\n抽 2 张牌。",
+      "keywords": ["exhaust"],
+      "description_template": "消耗 1 张手牌。\n抽 2 张牌。",
       "effects": [
         {"type": "exhaust_hand_and_draw", "exhaust_count": 1, "draw_count": 2}
       ]
@@ -87,8 +99,10 @@
       "cost": 1,
       "target": "self",
       "exhaust_self": true,
+      "art_path": "res://assets/cards/card_limit_break.jpg",
       "mechanic_tags": ["strength", "exhaust"],
-      "description_template": "将你当前的力量翻倍。\n消耗。",
+      "keywords": ["strength", "exhaust"],
+      "description_template": "将你的力量翻倍。\n消耗。",
       "effects": [
         {"type": "multiply_status", "target": "self", "status": "strength", "factor": 2}
       ]
@@ -100,7 +114,9 @@
       "cost": 1,
       "target": "enemy",
       "exhaust_self": false,
+      "art_path": "res://assets/cards/card_pommel_strike.jpg",
       "mechanic_tags": ["draw", "common"],
+      "keywords": [],
       "description_template": "造成 {damage} 点伤害。\n抽 1 张牌。",
       "effects": [
         {"type": "damage", "amount": 9},

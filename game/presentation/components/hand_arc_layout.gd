@@ -19,8 +19,8 @@ enum InteractionMode {
 	DRAGGING_TARGET
 }
 
-const CARD_SIZE: Vector2 = Vector2(158.0, 224.0)
-const SELECTED_SCALE: float = 1.32
+const CARD_SIZE: Vector2 = Vector2(168.0, 246.0)
+const SELECTED_SCALE: float = 1.34
 const DRAG_THRESHOLD: float = 18.0
 const PLAY_LINE_RATIO: float = 0.64
 const LERP_SPEED: float = 15.0

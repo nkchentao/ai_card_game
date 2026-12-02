@@ -22,3 +22,7 @@
 ## 4. 验证与交付规范
 - **测试阶段交付**：通过 GitHub Actions 云端运行 Godot 4.3 自动化测试校验，并自动导出 HTML5（Web）版本部署至 GitHub Pages，供手机浏览器直接验证。
 - **阶段提交**：每完成一个阶段目标或重要文档定稿，必须执行 `git commit` 并 `git push` 到 GitHub 远程仓库。
+
+## 5. 卡牌数值总表（Google Sheets）同步铁律
+- 卡牌数值权威总表由用户在 **Google Sheets（谷歌表格）** 中维护（仓库镜像模板：`docs/data_tables/cards_master.csv`）。
+- **默认冻结，按令同步**：默认情况下，AI **严禁**擅自更新或拉取改写卡牌表格与卡牌数值；**仅当用户明确发出同步/更新指令时**，才按用户表格最新内容同步至 `game/data/cards_starter.json`（及后续卡牌表）并校验上线。

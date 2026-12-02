@@ -8,7 +8,9 @@ var type: String = "attack" # attack | skill | power
 var cost: int = 1
 var target: String = "enemy" # enemy | self
 var exhaust_self: bool = false
+var art_path: String = ""
 var mechanic_tags: Array[String] = []
+var keywords: Array[String] = []
 var description_template: String = ""
 var effects: Array[Dictionary] = []
 
@@ -21,12 +23,18 @@ static func from_dict(raw: Dictionary) -> CardDefinition:
 	def.cost = int(raw.get("cost", 1))
 	def.target = str(raw.get("target", "enemy"))
 	def.exhaust_self = bool(raw.get("exhaust_self", false))
+	def.art_path = str(raw.get("art_path", ""))
 	def.description_template = str(raw.get("description_template", ""))
 
 	var raw_tags: Variant = raw.get("mechanic_tags", [])
 	if raw_tags is Array:
 		for t in raw_tags:
 			def.mechanic_tags.append(str(t))
+
+	var raw_kw: Variant = raw.get("keywords", [])
+	if raw_kw is Array:
+		for k in raw_kw:
+			def.keywords.append(str(k))
 
 	var raw_effects: Variant = raw.get("effects", [])
 	if raw_effects is Array:

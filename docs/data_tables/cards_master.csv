@@ -1,0 +1,9 @@
+id,name,type,cost,target,exhaust_self,mechanic_tags,keywords,description_template,effects_json,art_path,notes
+strike,打击,attack,1,enemy,false,common,,"造成 {damage} 点伤害。","[{""type"":""damage"",""amount"":6}]",res://assets/cards/card_strike.jpg,基础攻击牌
+defend,防御,skill,1,self,false,common,block,"获得 {block} 点护甲。","[{""type"":""block"",""amount"":5}]",res://assets/cards/card_defend.jpg,基础防御牌
+bash,痛击,attack,2,enemy,false,vulnerable,vulnerable,"造成 {damage} 点伤害。\n给予目标 2 层易伤。","[{""type"":""damage"",""amount"":8},{""type"":""apply_status"",""target"":""enemy"",""status"":""vulnerable"",""amount"":2}]",res://assets/cards/card_bash.jpg,重击挂易伤
+bloodletting,放血,skill,0,self,false,self_damage|energy,self_damage,"失去 3 点生命。\n获得 2 点能量。","[{""type"":""lose_hp"",""amount"":3},{""type"":""gain_energy"",""amount"":2}]",res://assets/cards/card_bloodletting.jpg,0费自残换能量并触发撕裂
+rupture,撕裂,power,1,self,false,self_damage|strength,power|strength,"每当你因卡牌效果失去生命时，获得 1 点力量。","[{""type"":""apply_status"",""target"":""self"",""status"":""rupture"",""amount"":1}]",res://assets/cards/card_rupture.jpg,自残叠力量核心能力
+burning_pact,燃烧契约,skill,1,self,false,exhaust|draw,exhaust,"消耗 1 张手牌。\n抽 2 张牌。","[{""type"":""exhaust_hand_and_draw"",""exhaust_count"":1,""draw_count"":2}]",res://assets/cards/card_burning_pact.jpg,选牌消耗压缩牌库并过牌
+limit_break,突破,skill,1,self,true,strength|exhaust,strength|exhaust,"将你的力量翻倍。\n消耗。","[{""type"":""multiply_status"",""target"":""self"",""status"":""strength"",""factor"":2}]",res://assets/cards/card_limit_break.jpg,力量翻倍爆发并自身消耗
+pommel_strike,剑柄打击,attack,1,enemy,false,draw|common,,"造成 {damage} 点伤害。\n抽 1 张牌。","[{""type"":""damage"",""amount"":9},{""type"":""draw"",""amount"":1}]",res://assets/cards/card_pommel_strike.jpg,伤害兼过牌

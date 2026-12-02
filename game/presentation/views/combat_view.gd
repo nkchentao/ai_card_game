@@ -101,7 +101,7 @@ func _build_ui() -> void:
 	_shake_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_shake_root)
 
-	# 1. 通透尖塔战斗大厅背景
+	# 1. 明亮通透《杀戮尖塔 2》风格尖塔战斗大厅背景（取消压抑黑遮罩与底部黑带）
 	var bg := TextureRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -110,20 +110,12 @@ func _build_ui() -> void:
 		bg.texture = load("res://assets/art/bg_spire_arena.jpg")
 	_shake_root.add_child(bg)
 
+	# 仅留极轻柔和冷色调氛围层，保持石砖与天光清澈通透
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.04, 0.05, 0.09, 0.42)
+	shade.color = Color(0.06, 0.11, 0.18, 0.10)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shake_root.add_child(shade)
-
-	# 底部微暗托底渐变带，突出半弧形手牌轮廓
-	var bottom_vignette := ColorRect.new()
-	bottom_vignette.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom_vignette.offset_top = -224
-	bottom_vignette.offset_bottom = 0
-	bottom_vignette.color = Color(0.03, 0.04, 0.07, 0.62)
-	bottom_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shake_root.add_child(bottom_vignette)
 
 	# 2. 战场空白点击捕获层
 	_arena_click_catcher = Control.new()
@@ -132,16 +124,18 @@ func _build_ui() -> void:
 	_arena_click_catcher.gui_input.connect(_on_arena_background_input)
 	_shake_root.add_child(_arena_click_catcher)
 
-	# 3. 顶部极简半透明状态栏（含 HTML5 一键全屏按钮）
+	# 3. 顶部轻薄石板质感状态栏（含红心血量与全屏按钮）
 	var top_bar_bg := PanelContainer.new()
 	top_bar_bg.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_bar_bg.offset_bottom = 48
+	top_bar_bg.offset_bottom = 44
 	var top_style := StyleBoxFlat.new()
-	top_style.bg_color = Color(0.06, 0.08, 0.12, 0.80)
+	top_style.bg_color = Color(0.14, 0.19, 0.27, 0.84)
+	top_style.border_color = Color("#475569")
+	top_style.border_width_bottom = 2
 	top_style.content_margin_left = 18
 	top_style.content_margin_right = 18
-	top_style.content_margin_top = 6
-	top_style.content_margin_bottom = 6
+	top_style.content_margin_top = 5
+	top_style.content_margin_bottom = 5
 	top_bar_bg.add_theme_stylebox_override("panel", top_style)
 	add_child(top_bar_bg)
 
@@ -252,15 +246,15 @@ func _build_ui() -> void:
 	left_corner.add_child(orb_center)
 
 	_energy_orb = PanelContainer.new()
-	_energy_orb.custom_minimum_size = Vector2(92, 92)
-	_energy_orb.pivot_offset = Vector2(46, 46)
+	_energy_orb.custom_minimum_size = Vector2(88, 88)
+	_energy_orb.pivot_offset = Vector2(44, 44)
 	var orb_style := StyleBoxFlat.new()
-	orb_style.bg_color = Color("#b45309")
-	orb_style.border_color = Color("#fef08a")
-	orb_style.set_border_width_all(3)
-	orb_style.set_corner_radius_all(46)
-	orb_style.shadow_color = Color(0.95, 0.65, 0.10, 0.55)
-	orb_style.shadow_size = 12
+	orb_style.bg_color = Color("#a85532")
+	orb_style.border_color = Color("#fde08d")
+	orb_style.set_border_width_all(4)
+	orb_style.set_corner_radius_all(44)
+	orb_style.shadow_color = Color(0.95, 0.60, 0.20, 0.45)
+	orb_style.shadow_size = 10
 	_energy_orb.add_theme_stylebox_override("panel", orb_style)
 	orb_center.add_child(_energy_orb)
 
@@ -270,19 +264,27 @@ func _build_ui() -> void:
 	_energy_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_energy_label.add_theme_font_size_override("font_size", 24)
 	_energy_label.add_theme_color_override("font_color", Color("#fffbeb"))
+	_energy_label.add_theme_color_override("font_outline_color", Color(0.15, 0.06, 0.04, 1.0))
+	_energy_label.add_theme_constant_override("outline_size", 4)
 	_energy_orb.add_child(_energy_label)
 
 	_draw_pile_btn = Button.new()
 	_draw_pile_btn.text = "抽牌 0"
-	_draw_pile_btn.custom_minimum_size = Vector2(108, 40)
-	_draw_pile_btn.pivot_offset = Vector2(54, 20)
+	_draw_pile_btn.custom_minimum_size = Vector2(106, 40)
+	_draw_pile_btn.pivot_offset = Vector2(53, 20)
+	var draw_style := StyleBoxFlat.new()
+	draw_style.bg_color = Color("#9f2d2d")
+	draw_style.border_color = Color("#fca5a5")
+	draw_style.set_border_width_all(2)
+	draw_style.set_corner_radius_all(9)
+	_draw_pile_btn.add_theme_stylebox_override("normal", draw_style)
 	_draw_pile_btn.pressed.connect(func() -> void: _show_pile_modal("抽牌堆", _controller.state.draw_pile))
 	left_corner.add_child(_draw_pile_btn)
 
-	# 6. 右下角：结束回合大按钮 + 弃牌/消耗堆
+	# 6. 右下角：金属斜角风格「结束第 X 回合」按钮 + 蓝卡背弃牌堆 + 紫圆消耗堆
 	var right_corner := VBoxContainer.new()
 	right_corner.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	right_corner.offset_left = -146
+	right_corner.offset_left = -156
 	right_corner.offset_right = -18
 	right_corner.offset_top = -182
 	right_corner.offset_bottom = -16
@@ -291,32 +293,44 @@ func _build_ui() -> void:
 	add_child(right_corner)
 
 	_end_turn_btn = Button.new()
-	_end_turn_btn.text = "结束回合"
-	_end_turn_btn.custom_minimum_size = Vector2(124, 56)
-	_end_turn_btn.add_theme_font_size_override("font_size", 17)
+	_end_turn_btn.text = "结束第 1 回合"
+	_end_turn_btn.custom_minimum_size = Vector2(134, 52)
+	_end_turn_btn.add_theme_font_size_override("font_size", 16)
 	var end_style := StyleBoxFlat.new()
-	end_style.bg_color = Color("#1d4ed8")
-	end_style.border_color = Color("#93c5fd")
-	end_style.set_border_width_all(2)
-	end_style.set_corner_radius_all(10)
+	end_style.bg_color = Color("#243b55")
+	end_style.border_color = Color("#94b8d8")
+	end_style.set_border_width_all(3)
+	end_style.set_corner_radius_all(14)
 	_end_turn_btn.add_theme_stylebox_override("normal", end_style)
 	var end_hover := end_style.duplicate()
-	end_hover.bg_color = Color("#2563eb")
+	end_hover.bg_color = Color("#325478")
 	_end_turn_btn.add_theme_stylebox_override("hover", end_hover)
 	_end_turn_btn.pressed.connect(_on_end_turn_pressed)
 	right_corner.add_child(_end_turn_btn)
 
 	_discard_pile_btn = Button.new()
 	_discard_pile_btn.text = "弃牌 0"
-	_discard_pile_btn.custom_minimum_size = Vector2(124, 36)
-	_discard_pile_btn.pivot_offset = Vector2(62, 18)
+	_discard_pile_btn.custom_minimum_size = Vector2(134, 36)
+	_discard_pile_btn.pivot_offset = Vector2(67, 18)
+	var disc_style := StyleBoxFlat.new()
+	disc_style.bg_color = Color("#264f78")
+	disc_style.border_color = Color("#7dd3fc")
+	disc_style.set_border_width_all(2)
+	disc_style.set_corner_radius_all(9)
+	_discard_pile_btn.add_theme_stylebox_override("normal", disc_style)
 	_discard_pile_btn.pressed.connect(func() -> void: _show_pile_modal("弃牌堆", _controller.state.discard_pile))
 	right_corner.add_child(_discard_pile_btn)
 
 	_exhaust_pile_btn = Button.new()
 	_exhaust_pile_btn.text = "消耗 0"
-	_exhaust_pile_btn.custom_minimum_size = Vector2(124, 36)
-	_exhaust_pile_btn.pivot_offset = Vector2(62, 18)
+	_exhaust_pile_btn.custom_minimum_size = Vector2(134, 34)
+	_exhaust_pile_btn.pivot_offset = Vector2(67, 17)
+	var exh_style := StyleBoxFlat.new()
+	exh_style.bg_color = Color("#5b2554")
+	exh_style.border_color = Color("#e879f9")
+	exh_style.set_border_width_all(2)
+	exh_style.set_corner_radius_all(17)
+	_exhaust_pile_btn.add_theme_stylebox_override("normal", exh_style)
 	_exhaust_pile_btn.pressed.connect(func() -> void: _show_pile_modal("消耗堆", _controller.state.exhaust_pile))
 	right_corner.add_child(_exhaust_pile_btn)
 
@@ -868,12 +882,13 @@ func _refresh_all() -> void:
 	var hero: UnitState = st.player
 	var enemy: UnitState = st.get_primary_enemy()
 
-	_turn_label.text = "第 %d 回合  ·  尖塔底层  ·  %s" % [st.turn_number, hero.name]
+	_turn_label.text = "♥ %d/%d   ·   第 %d 回合   ·   %s" % [hero.hp, hero.max_hp, st.turn_number, hero.name]
 	_hero_stage.sync_unit(hero, null)
 	if enemy != null:
 		_enemy_stage.sync_unit(enemy, hero)
 
 	_energy_label.text = "%d / %d" % [st.energy, st.max_energy]
+	_end_turn_btn.text = "结束第 %d 回合" % st.turn_number
 	_draw_pile_btn.text = "抽牌 %d" % st.draw_pile.size()
 	_discard_pile_btn.text = "弃牌 %d" % st.discard_pile.size()
 	_exhaust_pile_btn.text = "消耗 %d" % st.exhaust_pile.size()

@@ -9,8 +9,8 @@ var _prev_values: Dictionary = {}
 
 func _init() -> void:
 	alignment = BoxContainer.ALIGNMENT_CENTER
-	add_theme_constant_override("separation", 8)
-	custom_minimum_size = Vector2(0, 46)
+	add_theme_constant_override("separation", 6)
+	custom_minimum_size = Vector2(0, 34)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -51,9 +51,9 @@ class _StatusIconItem extends Control:
 	func _init(p_status_id: String, p_value: int) -> void:
 		status_id = p_status_id
 		value = p_value
-		custom_minimum_size = Vector2(44, 44)
-		size = Vector2(44, 44)
-		pivot_offset = Vector2(22, 22)
+		custom_minimum_size = Vector2(32, 32)
+		size = Vector2(32, 32)
+		pivot_offset = Vector2(16, 16)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		tooltip_text = "%s（%d 层）：%s" % [_cn_name(), value, _desc()]
 
@@ -61,16 +61,16 @@ class _StatusIconItem extends Control:
 		var num := Label.new()
 		num.text = str(value)
 		num.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		num.offset_left = -28
-		num.offset_top = -22
-		num.offset_right = -2
-		num.offset_bottom = 2
+		num.offset_left = -22
+		num.offset_top = -18
+		num.offset_right = 2
+		num.offset_bottom = 3
 		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		num.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		num.add_theme_font_size_override("font_size", 16)
+		num.add_theme_font_size_override("font_size", 14)
 		num.add_theme_color_override("font_color", Color("#ffffff"))
 		num.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
-		num.add_theme_constant_override("outline_size", 5)
+		num.add_theme_constant_override("outline_size", 4)
 		num.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(num)
 
@@ -82,70 +82,65 @@ class _StatusIconItem extends Control:
 				accept_event()
 
 	func _draw() -> void:
-		var rect := Rect2(2, 2, 40, 40)
+		var rect := Rect2(1, 1, 30, 30)
 		var bg_col: Color = _bg_color()
 		var border_col: Color = _border_color()
 		draw_rect(rect, bg_col, true)
-		draw_rect(rect, border_col, false, 2.2)
+		draw_rect(rect, border_col, false, 2.0)
 
-		var c := Vector2(22, 21)
+		var c := Vector2(16, 15)
 		match status_id:
 			"vulnerable":
-				# 紫红碎裂护甲/裂心图标（一眼识别易伤）
 				var left_half := PackedVector2Array([
-					c + Vector2(-12, -10),
-					c + Vector2(-2, -10),
-					c + Vector2(-4, -2),
-					c + Vector2(-1, 4),
-					c + Vector2(-3, 12),
-					c + Vector2(-11, 5)
+					c + Vector2(-9, -8),
+					c + Vector2(-1, -8),
+					c + Vector2(-3, -1),
+					c + Vector2(-1, 3),
+					c + Vector2(-2, 9),
+					c + Vector2(-8, 4)
 				])
 				var right_half := PackedVector2Array([
-					c + Vector2(3, -10),
-					c + Vector2(12, -10),
-					c + Vector2(11, 5),
-					c + Vector2(3, 12),
-					c + Vector2(4, 3),
-					c + Vector2(1, -3)
+					c + Vector2(2, -8),
+					c + Vector2(9, -8),
+					c + Vector2(8, 4),
+					c + Vector2(2, 9),
+					c + Vector2(3, 2),
+					c + Vector2(1, -2)
 				])
-				draw_colored_polygon(left_half, Color("#e879f9"))
+				draw_colored_polygon(left_half, Color("#f0abfc"))
 				draw_colored_polygon(right_half, Color("#c026d3"))
-				# 中央高亮锯齿裂纹
 				draw_polyline(PackedVector2Array([
-					c + Vector2(0, -11),
-					c + Vector2(-2, -3),
-					c + Vector2(2, 3),
-					c + Vector2(0, 12)
-				]), Color("#fff1f2"), 2.4, true)
+					c + Vector2(0, -9),
+					c + Vector2(-2, -2),
+					c + Vector2(2, 2),
+					c + Vector2(0, 9)
+				]), Color("#ffffff"), 2.0, true)
 			"strength":
-				# 炽金向上强袭双刃箭徽（力量）
 				var blade := PackedVector2Array([
-					c + Vector2(0, -14),
-					c + Vector2(9, 1),
-					c + Vector2(4, 1),
-					c + Vector2(4, 11),
-					c + Vector2(-4, 11),
-					c + Vector2(-4, 1),
-					c + Vector2(-9, 1)
+					c + Vector2(0, -10),
+					c + Vector2(7, 1),
+					c + Vector2(3, 1),
+					c + Vector2(3, 8),
+					c + Vector2(-3, 8),
+					c + Vector2(-3, 1),
+					c + Vector2(-7, 1)
 				])
 				draw_colored_polygon(blade, Color("#fbbf24"))
 				draw_polyline(PackedVector2Array([
-					c + Vector2(-11, -3),
-					c + Vector2(0, -14),
-					c + Vector2(11, -3)
-				]), Color("#fef08a"), 2.4, true)
+					c + Vector2(-8, -2),
+					c + Vector2(0, -10),
+					c + Vector2(8, -2)
+				]), Color("#fef08a"), 2.0, true)
 			"rupture":
-				# 猩红血刃裂纹图标（撕裂能力）
-				draw_circle(c, 11.5, Color("#9f1239"))
+				draw_circle(c, 8.5, Color("#be123c"))
 				draw_polyline(PackedVector2Array([
-					c + Vector2(-10, -8),
-					c + Vector2(-2, -1),
-					c + Vector2(4, -5),
-					c + Vector2(10, 8)
-				]), Color("#fda4af"), 3.0, true)
-				draw_circle(c + Vector2(6, 7), 3.2, Color("#fb7185"))
+					c + Vector2(-8, -6),
+					c + Vector2(-1, -1),
+					c + Vector2(3, -4),
+					c + Vector2(8, 6)
+				]), Color("#fda4af"), 2.5, true)
 			_:
-				draw_circle(c, 10.0, Color("#94a3b8"))
+				draw_circle(c, 7.5, Color("#94a3b8"))
 
 	func _bg_color() -> Color:
 		match status_id:

@@ -6,8 +6,8 @@ uniform float breathe_speed : hint_range(0.5, 6.0) = 2.4;
 uniform float breathe_phase : hint_range(0.0, 6.283) = 0.0;
 uniform float breathe_strength : hint_range(0.0, 0.04) = 0.018;
 
-uniform float key_threshold : hint_range(0.05, 0.45) = 0.14;
-uniform float key_softness : hint_range(0.02, 0.25) = 0.11;
+uniform float key_threshold : hint_range(0.05, 0.45) = 0.11;
+uniform float key_softness : hint_range(0.02, 0.25) = 0.10;
 
 uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 flash_color : source_color = vec4(1.0, 0.96, 0.92, 1.0);
@@ -45,10 +45,10 @@ void fragment() {
 				* smoothstep(0.22, 0.42, tex.g);
 		float alpha = clamp(1.0 - green_key, 0.0, 1.0) * tex.a;
 
-		// 绿边溢色抑制（Despill），消除边缘绿色毛刺
+		// 绿边溢色抑制（Despill），彻底清除亮剑光边缘可能带出的绿晕
 		vec3 rgb = tex.rgb;
-		float despill_amt = smoothstep(0.03, 0.16, green_excess);
-		rgb.g = mix(rgb.g, min(rgb.g, max_rb + 0.025), despill_amt);
+		float despill_amt = smoothstep(0.015, 0.12, green_excess);
+		rgb.g = mix(rgb.g, min(rgb.g, max_rb + 0.012), despill_amt);
 
 		// 被敌人瞄准锁定时微微泛起炽红警告光泽
 		rgb = mix(rgb, rgb * vec3(1.18, 0.92, 0.92) + vec3(0.08, 0.0, 0.0), target_tint);

@@ -363,6 +363,10 @@ func _test_vfx_and_stage_components() -> void:
 
 	_assert_true(ResourceLoader.exists("res://assets/art/hero_wanderer_body.jpg"), "英雄全身立绘资源必须存在")
 	_assert_true(ResourceLoader.exists("res://assets/art/enemy_maw_guardian_body.jpg"), "怪物全身立绘资源必须存在")
+	_assert_true(ResourceLoader.exists("res://assets/cards/card_strike.jpg"), "打击卡面插画必须存在")
+	_assert_true(ResourceLoader.exists("res://assets/cards/card_defend.jpg"), "防御卡面插画必须存在")
+	_assert_true(ResourceLoader.exists("res://assets/cards/card_bash.jpg"), "痛击卡面插画必须存在")
+	_assert_true(ResourceLoader.exists("res://assets/cards/card_rupture.jpg"), "撕裂卡面插画必须存在")
 	_assert_true(hero_stage.has_standee_shader() and enemy_stage.has_standee_shader(), "英雄与怪物舞台必须成功挂载透明抠图与呼吸着色器")
 	_assert_true(not FullscreenHelper.is_fullscreen() or FullscreenHelper.is_fullscreen(), "全屏状态查询在无头环境下不得报错")
 

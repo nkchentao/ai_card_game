@@ -1,53 +1,38 @@
 class_name IntentBadge
-extends PanelContainer
+extends VBoxContainer
 
-## 怪物头顶高辨识度明牌意图徽章（矢量剑/盾/强化/易伤图标 + 超大实时计算伤害数字）。
+## 无笨重黑框的《杀戮尖塔 2》风格怪物头顶悬浮意图徽章（鲜艳矢量图标 + 粗黑描边大字）。
 var _items_box: HBoxContainer = null
 var _move_name_label: Label = null
 var _float_time: float = 0.0
-var _base_y: float = 0.0
-var _has_base_y: bool = false
 
 
 func _init() -> void:
+	alignment = BoxContainer.ALIGNMENT_CENTER
+	add_theme_constant_override("separation", 1)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.11, 0.08, 0.12, 0.86)
-	style.border_color = Color("#f87171")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(12)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 6
-	style.content_margin_bottom = 6
-	add_theme_stylebox_override("panel", style)
-
-	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 2)
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(vbox)
 
 	_items_box = HBoxContainer.new()
 	_items_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_items_box.add_theme_constant_override("separation", 12)
+	_items_box.add_theme_constant_override("separation", 10)
 	_items_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(_items_box)
+	add_child(_items_box)
 
 	_move_name_label = Label.new()
 	_move_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_move_name_label.add_theme_font_size_override("font_size", 12)
-	_move_name_label.add_theme_color_override("font_color", Color("#cbd5e1"))
+	_move_name_label.add_theme_color_override("font_color", Color("#f1f5f9"))
+	_move_name_label.add_theme_color_override("font_outline_color", Color(0.03, 0.05, 0.08, 0.95))
+	_move_name_label.add_theme_constant_override("outline_size", 4)
 	_move_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(_move_name_label)
+	add_child(_move_name_label)
 
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_float_time += delta * 2.6
-	# 轻微悬浮呼吸律动（仅调内部子节点偏移，不破坏容器布局）
-	_items_box.position.y = sin(_float_time) * 2.0
+	_float_time += delta * 2.5
+	_items_box.position.y = sin(_float_time) * 2.5
 
 
 func update_intent(enemy: UnitState, player: UnitState) -> void:
@@ -55,11 +40,11 @@ func update_intent(enemy: UnitState, player: UnitState) -> void:
 		child.queue_free()
 
 	if enemy == null or enemy.current_intent.is_empty():
-		_move_name_label.text = "准备中"
+		_move_name_label.text = ""
 		return
 
 	var intent: Dictionary = enemy.current_intent
-	_move_name_label.text = str(intent.get("name", "行动"))
+	_move_name_label.text = str(intent.get("name", ""))
 	var actions: Variant = intent.get("actions", [])
 	if actions is Array:
 		for act in actions:
@@ -70,23 +55,22 @@ func update_intent(enemy: UnitState, player: UnitState) -> void:
 				"damage":
 					var base_dmg: int = int(act.get("amount", 0))
 					var final_dmg: int = DamageCalculator.calculate_attack_damage(base_dmg, enemy, player)
-					var col: Color = Color("#fb923c") if final_dmg > base_dmg else Color("#ffffff")
+					var col: Color = Color("#fde047") if final_dmg > base_dmg else Color("#ffffff")
 					_items_box.add_child(_IntentGlyph.new("attack", str(final_dmg), col))
 				"block":
 					_items_box.add_child(_IntentGlyph.new("block", "+%d" % int(act.get("amount", 0)), Color("#7dd3fc")))
 				"apply_status":
-					var sid: String = str(act.get("status", ""))
 					var amt: int = int(act.get("amount", 0))
 					if str(act.get("target", "self")) == "self":
 						_items_box.add_child(_IntentGlyph.new("buff", "+%d" % amt, Color("#fde047")))
 					else:
-						_items_box.add_child(_IntentGlyph.new("debuff", "%d" % amt, Color("#e879f9")))
+						_items_box.add_child(_IntentGlyph.new("debuff", "%d" % amt, Color("#f0abfc")))
 
 
 class _IntentGlyph extends HBoxContainer:
 	func _init(kind: String, text_val: String, text_color: Color) -> void:
 		alignment = BoxContainer.ALIGNMENT_CENTER
-		add_theme_constant_override("separation", 4)
+		add_theme_constant_override("separation", 3)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 		var icon := _VectorIcon.new(kind)
@@ -94,10 +78,10 @@ class _IntentGlyph extends HBoxContainer:
 
 		var lbl := Label.new()
 		lbl.text = text_val
-		lbl.add_theme_font_size_override("font_size", 22 if kind == "attack" else 18)
+		lbl.add_theme_font_size_override("font_size", 24 if kind == "attack" else 19)
 		lbl.add_theme_color_override("font_color", text_color)
-		lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
-		lbl.add_theme_constant_override("outline_size", 5)
+		lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.06, 1.0))
+		lbl.add_theme_constant_override("outline_size", 6)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(lbl)
 
@@ -107,50 +91,51 @@ class _VectorIcon extends Control:
 
 	func _init(p_kind: String) -> void:
 		kind = p_kind
-		custom_minimum_size = Vector2(28, 28)
+		custom_minimum_size = Vector2(30, 30)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		var c := Vector2(14, 14)
+		var c := Vector2(15, 15)
 		match kind:
 			"attack":
-				# 锋利红金长剑矢量图标
+				# 鲜艳弯刀/利剑矢量图标（外带黑描边阴影，悬浮在亮背景上极清透）
 				var blade := PackedVector2Array([
-					c + Vector2(10, -10),
-					c + Vector2(11, -4),
-					c + Vector2(-3, 9),
-					c + Vector2(-8, 4),
-					c + Vector2(5, -11)
+					c + Vector2(11, -11),
+					c + Vector2(12, -4),
+					c + Vector2(-3, 10),
+					c + Vector2(-9, 4),
+					c + Vector2(5, -12)
 				])
 				draw_colored_polygon(blade, Color("#ef4444"))
-				draw_line(c + Vector2(8, -8), c + Vector2(-4, 4), Color("#fee2e2"), 2.0, true)
-				draw_line(c + Vector2(-9, 1), c + Vector2(-1, 9), Color("#fbbf24"), 3.2, true)
-				draw_line(c + Vector2(-6, 6), c + Vector2(-11, 11), Color("#d97706"), 3.2, true)
+				var outline := PackedVector2Array(blade)
+				outline.append(blade[0])
+				draw_polyline(outline, Color(0.05, 0.03, 0.05, 0.95), 2.0, true)
+				draw_line(c + Vector2(8, -8), c + Vector2(-4, 4), Color("#fff1f2"), 2.2, true)
+				draw_line(c + Vector2(-10, 1), c + Vector2(-1, 10), Color("#facc15"), 3.4, true)
+				draw_line(c + Vector2(-6, 6), c + Vector2(-11, 11), Color("#d97706"), 3.4, true)
 			"block":
-				# 立体冰蓝护盾图标
 				var shield := PackedVector2Array([
-					c + Vector2(0, -11),
-					c + Vector2(10, -7),
-					c + Vector2(8, 5),
-					c + Vector2(0, 12),
-					c + Vector2(-8, 5),
-					c + Vector2(-10, -7)
+					c + Vector2(0, -12),
+					c + Vector2(11, -8),
+					c + Vector2(9, 5),
+					c + Vector2(0, 13),
+					c + Vector2(-9, 5),
+					c + Vector2(-11, -8)
 				])
-				draw_colored_polygon(shield, Color("#0284c7"))
+				draw_colored_polygon(shield, Color("#0ea5e9"))
 				var closed := PackedVector2Array(shield)
 				closed.append(shield[0])
-				draw_polyline(closed, Color("#bae6fd"), 2.0, true)
+				draw_polyline(closed, Color("#e0f2fe"), 2.2, true)
 			"buff":
-				# 炽金向上强化双箭
 				draw_polyline(PackedVector2Array([
-					c + Vector2(-8, 2), c + Vector2(0, -8), c + Vector2(8, 2)
-				]), Color("#facc15"), 3.2, true)
+					c + Vector2(-9, 2), c + Vector2(0, -9), c + Vector2(9, 2)
+				]), Color("#facc15"), 3.8, true)
 				draw_polyline(PackedVector2Array([
-					c + Vector2(-6, 9), c + Vector2(0, 1), c + Vector2(6, 9)
-				]), Color("#fde047"), 2.6, true)
+					c + Vector2(-7, 10), c + Vector2(0, 1), c + Vector2(7, 10)
+				]), Color("#fef08a"), 3.0, true)
 			"debuff":
-				# 紫红碎盾易伤图标
-				draw_circle(c, 10.0, Color("#a21caf"))
+				draw_circle(c, 11.0, Color("#c026d3"))
+				draw_arc(c, 11.0, 0.0, TAU, 20, Color("#fae8ff"), 2.0, true)
 				draw_polyline(PackedVector2Array([
 					c + Vector2(0, -9), c + Vector2(-3, -1), c + Vector2(3, 2), c + Vector2(0, 9)
-				]), Color("#fae8ff"), 2.4, true)
+				]), Color("#ffffff"), 2.6, true)
