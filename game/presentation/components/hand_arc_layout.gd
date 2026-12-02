@@ -89,6 +89,7 @@ func set_hand_cards(
 		var playable: bool = bool(p["playable"])
 		var is_upg: bool = bool(p.get("upgraded", disp_name.ends_with("+")))
 		var is_cost_red: bool = bool(p.get("cost_reduced", false))
+		var is_bonus: bool = bool(p.get("bonus_highlighted", false))
 
 		if existing_by_uid.has(uid):
 			var old_entry: Dictionary = existing_by_uid[uid]
@@ -101,6 +102,7 @@ func set_hand_cards(
 			old_entry["desc"] = desc
 			old_entry["playable"] = playable
 			old_entry["upgraded"] = is_upg
+			old_entry["bonus_highlighted"] = is_bonus
 			old_entry["target_type"] = def.target
 			if did_transform:
 				old_cv.play_transform_flip()
@@ -139,6 +141,7 @@ func set_hand_cards(
 				"desc": desc,
 				"playable": playable,
 				"upgraded": is_upg,
+				"bonus_highlighted": is_bonus,
 				"target_type": def.target,
 				"draw_delay": delay_val,
 				"draw_launched": launched
@@ -199,6 +202,13 @@ func update_card_description(card_uid: int, desc: String) -> void:
 	if not entry.is_empty():
 		entry["desc"] = desc
 		(entry["view"] as CardView).update_description(desc)
+
+
+func update_card_bonus_highlight(card_uid: int, highlighted: bool) -> void:
+	var entry: Dictionary = _find_entry(card_uid)
+	if not entry.is_empty():
+		entry["bonus_highlighted"] = highlighted
+		_refresh_card_visual_states()
 
 
 func get_selected_card_uid() -> int:
@@ -543,7 +553,8 @@ func _refresh_card_visual_states() -> void:
 			else:
 				hint = "上拖战场 / 再点打出"
 
-		cv.set_card_state(selected, playable, hint, ready, dragging)
+		var bonus_hl: bool = bool(entry.get("bonus_highlighted", false))
+		cv.set_card_state(selected, playable, hint, ready, dragging, bonus_hl)
 
 
 func _find_index(uid: int) -> int:

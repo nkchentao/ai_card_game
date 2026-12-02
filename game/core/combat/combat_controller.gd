@@ -266,9 +266,66 @@ func end_player_turn() -> Array[Dictionary]:
 	return events
 
 
-func preview_card_description(card: CardInstance, target_enemy_index: int = 0) -> String:
-	var enemy: UnitState = _resolve_target_enemy(target_enemy_index)
-	return DamageCalculator.format_card_description(card.definition, state.player, enemy, state, card)
+func preview_card_description(card: CardInstance, target_enemy_index: int = -1, use_bbcode: bool = true) -> String:
+	## 实时预览卡牌描述：
+	## - target_enemy_index < 0（未指向敌人）：不套用特定敌人的易伤/缓慢/无实体，仅计算玩家自身修正；
+	## - target_enemy_index >= 0（指向某只敌人）：按该具体敌人动态重算伤害与绿/红颜色。
+	var enemy: UnitState = null
+	if target_enemy_index >= 0 and target_enemy_index < state.enemies.size():
+		var candidate: UnitState = state.enemies[target_enemy_index]
+		if candidate != null and candidate.is_targetable():
+			enemy = candidate
+	return DamageCalculator.format_card_description(card.definition, state.player, enemy, state, card, false, use_bbcode)
+
+
+func is_card_bonus_ready(card: CardInstance, target_enemy_index: int = -1) -> bool:
+	## 纯数据通用条件高亮判定（零单卡硬编码）：
+	## 扫描卡牌 ECA 条件分支与当前触发增益，若处于最佳触发时机则亮金黄边框提示玩家！
+	if card == null or state == null or state.player == null:
+		return false
+	if not can_play_card(card.uid):
+		return false
+
+	# 1. 扫描卡牌自身 ECA conditional 条件（如邪眼：本回合消耗过牌；怨恨：本回合失血；契约终结：消耗堆>=3；拆卸：目标有易伤）
+	var effs: Array = card.get_effective_effects(state)
+	for act in effs:
+		if not (act is Dictionary):
+			continue
+		if str(act.get("type", "")) != "conditional":
+			continue
+		var conds: Variant = act.get("conditions", [])
+		if not (conds is Array) or (conds as Array).is_empty():
+			continue
+		var cond_arr: Array = conds
+		var needs_enemy: bool = false
+		for c in cond_arr:
+			if c is Dictionary and str((c as Dictionary).get("type", "")) in ["target_has_status", "enemy_intent_is_attack"]:
+				needs_enemy = true
+				break
+		if needs_enemy:
+			if target_enemy_index >= 0 and target_enemy_index < state.enemies.size():
+				var t_enemy: UnitState = state.enemies[target_enemy_index]
+				if t_enemy != null and t_enemy.is_targetable():
+					if ConditionEvaluator.evaluate_all(cond_arr, state, {"card": card, "target_enemy": t_enemy}):
+						return true
+			else:
+				for e in state.enemies:
+					if e.is_targetable() and ConditionEvaluator.evaluate_all(cond_arr, state, {"card": card, "target_enemy": e}):
+						return true
+		else:
+			if ConditionEvaluator.evaluate_all(cond_arr, state, {"card": card}):
+				return true
+
+	# 2. 通用主动增益时机高亮：坚定不移本回合首次卡牌格挡翻倍 / 下次攻击免费或连环拳双打
+	if card.definition.get_base_block(card.is_effectively_upgraded(state)) > 0:
+		if state.player.get_status("unmovable") > 0 and not state.first_card_block_used_this_turn:
+			return true
+	if card.definition.type == "attack":
+		if state.player.get_status("next_attack_free") > 0:
+			return true
+		if rule_engine.get_rule_stacks("one_two_punch") > 0:
+			return true
+	return false
 
 
 # === 供 ActionExecutor & RuleEngine 调用的标准化内核原语 ===

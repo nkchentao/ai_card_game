@@ -29,6 +29,7 @@ func _init() -> void:
 	_run_test("18_STS2五关官方怪物连战机制与攻击节奏精确校验", _test_sts2_five_stage_monsters)
 	_run_test("19_五级难度血攻同源缩放与右侧一键升级校验", _test_five_difficulty_levels_and_draft_upgrade)
 	_run_test("20_战后5张奖励卡牌稀有度权重与随机升级校验", _test_post_battle_five_card_rewards)
+	_run_test("21_条件触发金黄高亮与绿红动态数值指向刷新校验", _test_bonus_highlight_and_dynamic_colored_preview)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -1011,3 +1012,60 @@ func _test_post_battle_five_card_rewards() -> void:
 	_assert_true(rare_cnt >= 35, "200 张奖励样本中金卡数量应可观（实际=%d）" % rare_cnt)
 	_assert_true(uncommon_cnt >= 55, "200 张奖励样本中蓝卡数量应可观（实际=%d）" % uncommon_cnt)
 	_assert_true(upg_cnt >= 35 and upg_cnt <= 165, "200 张奖励样本应混合出现普通版与升级版（升级数=%d）" % upg_cnt)
+
+
+func _test_bonus_highlight_and_dynamic_colored_preview() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 条件高亮：邪眼（本回合消耗过牌）与拆卸（目标有易伤）
+	var ctrl := CombatController.new(card_db, enemy_db)
+	ctrl.start_combat(["evil_eye", "dismantle", "strike", "strike", "strike"], ["flail_knight", "magi_knight"], 7788, "旅者", 3)
+	var evil_eye_card: CardInstance = _find_card_in_hand(ctrl, "evil_eye")
+	var dismantle_card: CardInstance = _find_card_in_hand(ctrl, "dismantle")
+	var strike_card: CardInstance = _find_card_in_hand(ctrl, "strike")
+	_assert_true(evil_eye_card != null and dismantle_card != null and strike_card != null, "测试起手必须包含邪眼/拆卸/打击")
+
+	_assert_true(not ctrl.is_card_bonus_ready(evil_eye_card, -1), "本回合未消耗牌时，邪眼不应亮黄框")
+	ctrl.state.exhaust_count_turn = 1
+	_assert_true(ctrl.is_card_bonus_ready(evil_eye_card, -1), "本回合出现卡牌消耗后，邪眼必须立刻亮黄框高亮")
+
+	_assert_true(not ctrl.is_card_bonus_ready(dismantle_card, -1), "场上无易伤敌人时，拆卸不应亮黄框")
+	ctrl.state.enemies[1].set_status("vulnerable", 2)
+	_assert_true(not ctrl.is_card_bonus_ready(dismantle_card, 0), "指向无易伤的敌人 0 时，拆卸不应亮黄框")
+	_assert_true(ctrl.is_card_bonus_ready(dismantle_card, 1), "指向有易伤的敌人 1 时，拆卸必须亮黄框")
+	_assert_true(ctrl.is_card_bonus_ready(dismantle_card, -1), "未指向具体敌人但场上存在易伤目标时，拆卸应亮黄框提示")
+
+	# 2. 动态数值红/绿/白着色 + 指向不同敌人实时变化
+	var base_txt: String = ctrl.preview_card_description(strike_card, -1)
+	_assert_true(base_txt.contains("6") and not base_txt.contains("[color="), "无修正时打击应显示纯白基础值 6，不带绿/红标签: %s" % base_txt)
+
+	# 力量 +5 -> 未指向敌人(-1) 应显示绿色 11
+	ctrl.state.player.set_status("strength", 5)
+	var str_txt: String = ctrl.preview_card_description(strike_card, -1)
+	_assert_true(str_txt.contains("[color=#4dff79]11[/color]"), "力量 +5 未指敌人时，打击必须显示绿色 11: %s" % str_txt)
+
+	# 指向敌人 0（无易伤）仍为绿色 11；指向敌人 1（有易伤）立刻变为绿色 16（floor(11*1.5)=16）
+	var e0_txt: String = ctrl.preview_card_description(strike_card, 0)
+	var e1_txt: String = ctrl.preview_card_description(strike_card, 1)
+	_assert_true(e0_txt.contains("[color=#4dff79]11[/color]"), "指向无易伤的敌人 0 应显示绿色 11: %s" % e0_txt)
+	_assert_true(e1_txt.contains("[color=#4dff79]16[/color]"), "指向有易伤的敌人 1 应实时显示绿色 16: %s" % e1_txt)
+
+	# 敌人 0 拥有无实体 -> 指向敌人 0 时伤害降至 1，低于基础 6，必须显示红色 1！
+	ctrl.state.enemies[0].set_status("intangible", 1)
+	var intang_txt: String = ctrl.preview_card_description(strike_card, 0)
+	_assert_true(intang_txt.contains("[color=#ff6b6b]1[/color]"), "指向无实体敌人时伤害降为 1，必须显示红色 1: %s" % intang_txt)
+
+	# 清除力量、施加玩家虚弱 -> 未指向敌人(-1) 时 6*0.75=4，必须显示红色 4
+	ctrl.state.player.set_status("strength", 0)
+	ctrl.state.player.set_status("weak", 2)
+	var weak_txt: String = ctrl.preview_card_description(strike_card, -1)
+	_assert_true(weak_txt.contains("[color=#ff6b6b]4[/color]"), "玩家虚弱时打击伤害从 6 降为 4，必须显示红色 4: %s" % weak_txt)
+
+	# 3. 验证 CardView 富文本与金黄高亮状态零报错
+	var cv := CardView.new()
+	cv.setup(strike_card.definition, card_db, str_txt, strike_card.uid)
+	cv.set_card_state(false, true, "", false, false, true)
+	_assert_true(cv.is_bonus_highlighted, "CardView 应正确进入条件金黄高亮态")
+	cv.free()

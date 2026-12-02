@@ -51,10 +51,26 @@ static func calculate_block_gain(base_block: int, _unit: UnitState) -> int:
 	return maxi(0, base_block)
 
 
-static func format_card_description(def: CardDefinition, attacker: UnitState, defender: UnitState, state: CombatState = null, card_inst: CardInstance = null, force_upgraded: bool = false) -> String:
+static func format_card_description(
+		def: CardDefinition,
+		attacker: UnitState,
+		defender: UnitState,
+		state: CombatState = null,
+		card_inst: CardInstance = null,
+		force_upgraded: bool = false,
+		use_bbcode: bool = true
+	) -> String:
+	## 格式化卡牌实时描述文本：
+	## - defender == null（未指向敌人）：仅计入玩家自身力量/虚弱/格挡翻倍/成长加成；
+	## - defender != null（指向特定敌人）：同步计入该目标敌人的易伤/缓慢/无实体/目标状态增伤；
+	## - 数值高于卡牌基础值显示亮绿色，低于基础值显示亮红色，等于基础值保持白色。
 	var is_upg: bool = force_upgraded or (card_inst != null and card_inst.is_effectively_upgraded(state))
 	var text: String = def.get_description_template(is_upg)
-	var ctx: Dictionary = {"card": card_inst, "target_enemy": defender}
+	var ctx: Dictionary = {
+		"card": card_inst,
+		"target_enemy": defender,
+		"no_fallback_target": (defender == null)
+	}
 	if text.contains("{damage}"):
 		var spec: Variant = def.get_first_damage_spec(is_upg)
 		var base_static: int = def.get_base_damage(is_upg)
@@ -63,18 +79,30 @@ static func format_card_description(def: CardDefinition, attacker: UnitState, de
 			if not (spec is Dictionary and str((spec as Dictionary).get("source", "")) == "card_bonus_damage"):
 				base_dmg += card_inst.bonus_damage
 		var final_dmg: int = calculate_attack_damage(base_dmg, attacker, defender)
-		if final_dmg != base_static and attacker != null:
-			text = text.replace("{damage}", "%d*" % final_dmg)
-		else:
-			text = text.replace("{damage}", "%d" % final_dmg)
+		var dmg_str: String = _format_dynamic_number(final_dmg, base_static, attacker != null and use_bbcode)
+		text = text.replace("{damage}", dmg_str)
 	if text.contains("{block}"):
 		var bspec: Variant = def.get_first_block_spec(is_upg)
-		var base_blk: int = ValueResolver.resolve_int(bspec, state, ctx) if state != null else def.get_base_block(is_upg)
+		var base_static_blk: int = def.get_base_block(is_upg)
+		var base_blk: int = ValueResolver.resolve_int(bspec, state, ctx) if state != null else base_static_blk
 		var final_blk: int = calculate_block_gain(base_blk, attacker)
-		text = text.replace("{block}", "%d" % final_blk)
+		if state != null and state.player != null and state.player.get_status("unmovable") > 0 and not state.first_card_block_used_this_turn:
+			final_blk *= 2
+		var blk_str: String = _format_dynamic_number(final_blk, base_static_blk, attacker != null and use_bbcode)
+		text = text.replace("{block}", blk_str)
 	if state != null and state.player != null and state.player.get_status("hex") > 0 and not text.contains("虚无"):
 		text += "\n[恶咒：虚无]"
 	return text
+
+
+static func _format_dynamic_number(current_val: int, base_val: int, colored: bool) -> String:
+	if not colored:
+		return str(current_val)
+	if current_val > base_val:
+		return "[color=#4dff79]%d[/color]" % current_val
+	if current_val < base_val:
+		return "[color=#ff6b6b]%d[/color]" % current_val
+	return str(current_val)
 
 
 static func format_enemy_intent(enemy: UnitState, player: UnitState) -> String:

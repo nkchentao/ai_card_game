@@ -18,7 +18,7 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 	var mult: int = int(d.get("mult", 1))
 	var card: CardInstance = ctx.get("card", null)
 	var target: UnitState = ctx.get("target_enemy", null)
-	if target == null and state != null:
+	if target == null and state != null and not bool(ctx.get("no_fallback_target", false)):
 		target = state.get_primary_enemy()
 
 	var dynamic_count: int = 0

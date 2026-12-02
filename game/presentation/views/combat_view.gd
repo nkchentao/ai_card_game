@@ -26,6 +26,7 @@ var _last_targeted_enemy_idx: int = 0
 var _log_lines: Array[String] = []
 var _is_targeting_drag: bool = false
 var _targeting_card_uid: int = -1
+var _last_preview_enemy_idx: int = -2
 var _pending_card_snaps: Dictionary = {} # uid -> snapshot dict
 var _pending_source_card_snap: Dictionary = {}
 var _manual_exhausted_uid: int = -1
@@ -744,7 +745,9 @@ func _on_hand_card_selected(card_uid: int) -> void:
 		_play_zone_panel.visible = false
 	var inst: CardInstance = _controller.state.find_hand_card(card_uid)
 	if inst != null:
-		_hand_arc.update_card_description(card_uid, _controller.preview_card_description(inst, 0))
+		# 选中但未指向特定敌人时传 -1：仅计算玩家自身力量/虚弱加成（绿增红减），不提前混入敌人易伤
+		_hand_arc.update_card_description(card_uid, _controller.preview_card_description(inst, -1))
+		_hand_arc.update_card_bonus_highlight(card_uid, _controller.is_card_bonus_ready(inst, -1))
 
 
 func _on_hand_selection_cleared() -> void:
@@ -761,6 +764,7 @@ func _on_hand_card_play_requested(card_uid: int, target_enemy_index: int) -> voi
 	_targeting_arrow.stop_arrow()
 	_is_targeting_drag = false
 	_targeting_card_uid = -1
+	_last_preview_enemy_idx = -2
 	_next_draw_delay = 0.08
 	_controller.play_card(card_uid, target_enemy_index)
 	_refresh_all()
@@ -769,9 +773,14 @@ func _on_hand_card_play_requested(card_uid: int, target_enemy_index: int) -> voi
 func _on_targeting_started(card_uid: int, origin_global: Vector2) -> void:
 	_is_targeting_drag = true
 	_targeting_card_uid = card_uid
+	_last_preview_enemy_idx = -2
 	_play_zone_panel.visible = false
 	_targeting_arrow.start_arrow(origin_global, get_viewport().get_mouse_position())
 	_refresh_target_reticle(true, false)
+	var inst: CardInstance = _controller.state.find_hand_card(card_uid)
+	if inst != null:
+		_hand_arc.update_card_description(card_uid, _controller.preview_card_description(inst, -1))
+		_hand_arc.update_card_bonus_highlight(card_uid, _controller.is_card_bonus_ready(inst, -1))
 
 
 func _on_targeting_moved(pointer_global: Vector2) -> void:
@@ -781,17 +790,27 @@ func _on_targeting_moved(pointer_global: Vector2) -> void:
 	var locked: bool = (hit_idx >= 0)
 	_targeting_arrow.update_arrow(pointer_global, locked)
 	_refresh_target_reticle(true, locked, hit_idx)
-	if locked:
+	# 无论指向敌人 A、滑到敌人 B 还是移出敌人回到空白(-1)，都实时重算该卡伤害数值与红/绿变色
+	if hit_idx != _last_preview_enemy_idx:
+		_last_preview_enemy_idx = hit_idx
 		var inst: CardInstance = _controller.state.find_hand_card(_targeting_card_uid)
 		if inst != null:
 			_hand_arc.update_card_description(_targeting_card_uid, _controller.preview_card_description(inst, hit_idx))
+			_hand_arc.update_card_bonus_highlight(_targeting_card_uid, _controller.is_card_bonus_ready(inst, hit_idx))
 
 
 func _on_targeting_ended() -> void:
+	var prev_uid: int = _targeting_card_uid
 	_is_targeting_drag = false
 	_targeting_card_uid = -1
+	_last_preview_enemy_idx = -2
 	_targeting_arrow.stop_arrow()
 	_refresh_target_reticle(false, false)
+	if prev_uid != -1:
+		var inst: CardInstance = _controller.state.find_hand_card(prev_uid)
+		if inst != null:
+			_hand_arc.update_card_description(prev_uid, _controller.preview_card_description(inst, -1))
+			_hand_arc.update_card_bonus_highlight(prev_uid, _controller.is_card_bonus_ready(inst, -1))
 
 
 func _on_play_zone_highlight_changed(active: bool, card_name: String) -> void:
@@ -1313,9 +1332,10 @@ func _refresh_all() -> void:
 			"def": card_inst.definition,
 			"cost": eff_cost,
 			"display_name": card_inst.get_display_name(st),
-			"description": _controller.preview_card_description(card_inst, _last_targeted_enemy_idx),
+			"description": _controller.preview_card_description(card_inst, -1),
 			"playable": _controller.can_play_card(card_inst.uid),
 			"upgraded": eff_upg,
+			"bonus_highlighted": _controller.is_card_bonus_ready(card_inst, -1),
 			"cost_reduced": (not card_inst.definition.is_x_cost) and (eff_cost < card_inst.definition.cost)
 		})
 	_hand_arc.set_hand_cards(payloads, _card_db, _get_pile_center(_draw_pile_btn), _next_draw_delay)
@@ -1358,7 +1378,7 @@ func _show_hand_choice_modal() -> void:
 		var cv := CardView.new()
 		cv.show_keyword_tooltip_on_select = false
 		cv.custom_minimum_size = CardView.DEFAULT_SIZE
-		var desc: String = _controller.preview_card_description(card_inst, 0)
+		var desc: String = _controller.preview_card_description(card_inst, -1)
 		var eff_c: int = card_inst.get_effective_cost(_controller.state)
 		cv.setup(
 			card_inst.definition,
@@ -1441,7 +1461,7 @@ func _show_pile_modal(title: String, subtitle: String, pile: Array[CardInstance]
 		cv.custom_minimum_size = Vector2(166, 238)
 		cv.size = Vector2(166, 238)
 		var eff_cost: int = c.get_effective_cost(_controller.state)
-		var desc: String = _controller.preview_card_description(c, 0)
+		var desc: String = _controller.preview_card_description(c, -1)
 		cv.setup(
 			c.definition,
 			_card_db,

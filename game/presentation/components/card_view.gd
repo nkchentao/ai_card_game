@@ -14,8 +14,10 @@ var is_selected: bool = false
 var is_playable: bool = true
 var is_ready_to_play: bool = false
 var is_dragging: bool = false
+var is_bonus_highlighted: bool = false
 var is_upgraded: bool = false
 var is_cost_reduced: bool = false
+var _bonus_pulse_t: float = 0.0
 var show_keyword_tooltip_on_select: bool = true
 var enable_hover_zoom: bool = false
 var scroll_friendly_click: bool = false
@@ -33,7 +35,7 @@ var _art_tex: TextureRect = null
 var _fallback_art: _ProceduralCardArt = null
 var _type_pill_panel: PanelContainer = null
 var _type_pill_label: Label = null
-var _desc_label: Label = null
+var _desc_label: RichTextLabel = null
 var _tags_label: Label = null
 var _hint_label: Label = null
 
@@ -196,18 +198,24 @@ func _build_ui() -> void:
 	desc_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	desc_panel.add_child(desc_vbox)
 
-	_desc_label = Label.new()
-	_desc_label.text = ""
-	_desc_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var desc_center_wrap := VBoxContainer.new()
+	desc_center_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	desc_center_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	desc_center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desc_vbox.add_child(desc_center_wrap)
+
+	_desc_label = RichTextLabel.new()
+	_desc_label.bbcode_enabled = true
+	_desc_label.fit_content = true
+	_desc_label.scroll_active = false
 	_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_desc_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_desc_label.add_theme_font_size_override("font_size", 14)
-	_desc_label.add_theme_color_override("font_color", Color("#ffffff"))
+	_desc_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_desc_label.add_theme_font_size_override("normal_font_size", 14)
+	_desc_label.add_theme_color_override("default_color", Color("#ffffff"))
 	_desc_label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.06, 0.90))
 	_desc_label.add_theme_constant_override("outline_size", 2)
 	_desc_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	desc_vbox.add_child(_desc_label)
+	desc_center_wrap.add_child(_desc_label)
 
 	_tags_label = Label.new()
 	_tags_label.text = ""
@@ -336,10 +344,10 @@ func setup(
 		_fallback_art.visible = true
 		_fallback_art.set_card_meta(def.id, def.type, def.mechanic_tags)
 
-	if description_override.is_empty():
-		_desc_label.text = DamageCalculator.format_card_description(def, null, null, null, null, is_upgraded)
-	else:
-		_desc_label.text = description_override
+	var raw_desc: String = description_override
+	if raw_desc.is_empty():
+		raw_desc = DamageCalculator.format_card_description(def, null, null, null, null, is_upgraded)
+	_set_desc_bbcode(raw_desc)
 
 	var tag_names: Array[String] = []
 	for tid in def.mechanic_tags:
@@ -352,18 +360,33 @@ func setup(
 	_refresh_visual_state()
 
 
+func _set_desc_bbcode(raw_text: String) -> void:
+	if _desc_label == null:
+		return
+	_desc_label.text = "[center]%s[/center]" % raw_text
+
+
 func update_description(text: String) -> void:
-	_desc_label.text = text
+	_set_desc_bbcode(text)
 
 
-func set_card_state(selected: bool, playable: bool, hint_text: String = "", ready_to_play: bool = false, dragging: bool = false) -> void:
+func set_card_state(selected: bool, playable: bool, hint_text: String = "", ready_to_play: bool = false, dragging: bool = false, bonus_highlighted: bool = false) -> void:
 	is_selected = selected
 	is_playable = playable
 	is_ready_to_play = ready_to_play
 	is_dragging = dragging
+	is_bonus_highlighted = bonus_highlighted
 	_hint_label.text = hint_text
 	_hint_label.visible = not hint_text.is_empty()
 	_refresh_visual_state()
+
+
+func _process(delta: float) -> void:
+	if is_bonus_highlighted and is_playable and not is_ready_to_play and _frame_style != null:
+		_bonus_pulse_t += delta * 4.5
+		var glow: float = 0.5 + 0.5 * sin(_bonus_pulse_t)
+		_frame_style.border_color = Color("#facc15").lerp(Color("#fef08a"), glow * 0.55)
+		_frame_style.shadow_color = Color(1.0, 0.85, 0.12, 0.52 + 0.34 * glow)
 
 
 func _refresh_visual_state() -> void:
@@ -389,7 +412,7 @@ func _refresh_visual_state() -> void:
 		_name_label.add_theme_color_override("font_color", Color("#ffffff"))
 		_name_label.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.03, 0.96))
 		_name_label.add_theme_constant_override("outline_size", 4)
-	_desc_label.add_theme_color_override("font_color", Color("#ffffff"))
+	_desc_label.add_theme_color_override("default_color", Color("#ffffff"))
 
 	if _upgrade_badge != null:
 		_upgrade_badge.visible = false
@@ -405,6 +428,14 @@ func _refresh_visual_state() -> void:
 		_frame_style.set_border_width_all(4)
 		_frame_style.shadow_color = Color(0.10, 0.85, 0.95, 0.45) if card_def.target != "enemy" else Color(0.95, 0.25, 0.20, 0.50)
 		_frame_style.shadow_size = 16
+		modulate = Color(1.0, 1.0, 1.0, 1.0)
+	elif is_bonus_highlighted and is_playable:
+		# 条件触发时机达成：耀眼金黄流光边框高亮提示（如邪眼本回合消耗过牌格挡翻倍、怨恨失血连击、拆卸目标易伤等）
+		_frame_style.bg_color = body_col.lightened(0.08 if is_selected else 0.04)
+		_frame_style.border_color = Color("#facc15")
+		_frame_style.set_border_width_all(4)
+		_frame_style.shadow_color = Color(1.0, 0.86, 0.14, 0.78)
+		_frame_style.shadow_size = 18
 		modulate = Color(1.0, 1.0, 1.0, 1.0)
 	elif is_selected:
 		_frame_style.bg_color = body_col.lightened(0.08)
