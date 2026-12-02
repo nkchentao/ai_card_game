@@ -211,10 +211,12 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				for i in range(st.hand.size()):
 					if st.hand[i].definition.type == match_type:
 						var old_uid: int = st.hand[i].uid
+						var old_name: String = st.hand[i].get_display_name()
 						st.hand[i] = CardInstance.new(old_uid, into_def)
 						events.append({
 							"type": "card_transformed",
 							"card_uid": old_uid,
+							"from_card_name": old_name,
 							"into_card_id": into_def.id,
 							"into_card_name": into_def.name
 						})

@@ -426,6 +426,22 @@ func _build_keyword_text(def: CardDefinition) -> String:
 	return "\n".join(lines)
 
 
+func play_transform_flip() -> void:
+	## 卡牌被变形（如原始力量变巨石）时的原地 3D 感翻转 + 白金高亮弹性演出
+	if not is_inside_tree():
+		return
+	pivot_offset = size * 0.5
+	var base_scale: Vector2 = scale
+	if base_scale.x <= 0.1 or base_scale.y <= 0.1:
+		base_scale = Vector2.ONE
+	var tw: Tween = create_tween()
+	tw.tween_property(self, "scale", Vector2(0.06, base_scale.y * 1.14), 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(self, "modulate", Color(1.65, 1.55, 1.15, 1.0), 0.13)
+	tw.tween_property(self, "scale", Vector2(base_scale.x * 1.16, base_scale.y * 1.16), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "scale", base_scale, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(self, "modulate", Color.WHITE, 0.22)
+
+
 class _CostGemBadge extends Control:
 	## 突出卡牌左上角的八角红橙宝石费用徽章
 	var _lbl: Label = null

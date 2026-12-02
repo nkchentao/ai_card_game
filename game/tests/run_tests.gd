@@ -22,8 +22,9 @@ func _init() -> void:
 	_run_test("11_卡牌全轨迹飞行层与错峰抽牌飞入校验", _test_card_flight_and_draw_stagger)
 	_run_test("12_ECA解耦灵活性_易伤触发抽牌与自定义加力量", _test_eca_trigger_decoupling)
 	_run_test("13_STS2铁甲战士高阶机制精确数值校验", _test_sts2_advanced_mechanics)
-	_run_test("14_全部91张铁甲战士JSON卡牌逐张实机打出冒烟校验", _test_all_ironclad_cards_playable)
-	_run_test("15_可配置VFX预设库与全蓝金卡解耦绑定校验", _test_configurable_vfx_presets)
+	_run_test("14_全部86张单人铁甲战士JSON卡牌逐张实机打出冒烟校验", _test_all_ironclad_cards_playable)
+	_run_test("15_可配置VFX预设库、蓝金卡绑定与消耗变形特效校验", _test_configurable_vfx_presets)
+	_run_test("16_全量87张单人卡牌插画配置与Godot纹理加载校验", _test_all_card_art_loaded)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -522,11 +523,13 @@ func _test_sts2_advanced_mechanics() -> void:
 
 
 func _test_all_ironclad_cards_playable() -> void:
-	## 全量冒烟检验：确保 JSON 中的全部 91 张铁甲战士卡牌都能真实加载并无报错打出！
+	## 全量冒烟检验：确保 JSON 中的全部 86 张单人铁甲战士卡牌（不含多人联机卡）都能真实加载并无报错打出！
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_cards: Array[CardDefinition] = card_db.get_all_cards(false)
-	_assert_true(all_cards.size() >= 90, "铁甲战士 JSON 全卡池应至少包含 90 张牌（实际=%d）" % all_cards.size())
+	_assert_eq(all_cards.size(), 86, "删除 5 张多人卡后，单人铁甲战士卡池应正好包含 86 张牌（实际=%d）" % all_cards.size())
+	for mp_id in ["midnight", "demonic_shield", "blaze", "outrage", "tank"]:
+		_assert_true(card_db.get_card(mp_id) == null, "多人联机卡牌 %s 必须已从单人卡池中移除" % mp_id)
 
 	var played_ok: int = 0
 	for def in all_cards:
@@ -580,6 +583,20 @@ func _test_configurable_vfx_presets() -> void:
 			saw_preset = str(ev.get("vfx_preset", ""))
 	_assert_eq(saw_preset, "earthquake_stomp", "card_played 事件应透传卡牌配置的 vfx_preset")
 
+	# 校验卡牌消耗销毁预设与变形预设均已注册，且原始力量实机触发 card_transformed 事件
+	_assert_true(vfx_db.has_preset("card_exhaust_dissolve"), "必须注册卡牌消耗销毁预设 card_exhaust_dissolve")
+	_assert_true(vfx_db.has_preset("card_transform_morph"), "必须注册卡牌变形预设 card_transform_morph")
+	ctrl.state.hand.clear()
+	ctrl.state.energy = 10
+	ctrl.state.hand.append(CardInstance.new(7002, card_db.get_card("primal_force")))
+	ctrl.state.hand.append(CardInstance.new(7003, card_db.get_card("strike")))
+	var tr_evs: Array[Dictionary] = ctrl.play_card(7002, 0)
+	var saw_transformed: bool = false
+	for ev in tr_evs:
+		if str(ev.get("type", "")) == "card_transformed" and str(ev.get("into_card_id", "")) == "giant_rock":
+			saw_transformed = true
+	_assert_true(saw_transformed, "原始力量应触发 card_transformed 事件并将手牌攻击牌变为巨石")
+
 	var vfx_layer := CombatVFXLayer.new()
 	vfx_layer.size = Vector2(1280, 720)
 	var shake_count: Array[int] = [0]
@@ -589,10 +606,11 @@ func _test_configurable_vfx_presets() -> void:
 		"self_feet": Vector2(300, 476),
 		"target": Vector2(960, 380),
 		"target_feet": Vector2(960, 476),
-		"arena": Vector2(640, 340)
+		"arena": Vector2(640, 340),
+		"card": Vector2(640, 560)
 	}
 	var all_pids: Array[String] = vfx_db.get_all_preset_ids()
-	_assert_true(all_pids.size() >= 15, "通用可复用 VFX 预设数应不少于 15 套")
+	_assert_true(all_pids.size() >= 17, "通用可复用 VFX 预设数应不少于 17 套（含消耗销毁与卡牌变形）")
 	for pid in all_pids:
 		vfx_layer.play_preset(vfx_db.get_preset(pid), anchors)
 	_assert_true(vfx_layer.get_active_effect_count() >= all_pids.size(), "播放全部预设后活跃特效数必须大于预设数量")
@@ -602,3 +620,26 @@ func _test_configurable_vfx_presets() -> void:
 		vfx_layer._process(0.1)
 	_assert_eq(vfx_layer.get_active_effect_count(), 0, "推进 3.0 秒后所有配置化特效与闪屏应自动清理完毕")
 	vfx_layer.free()
+
+
+func _test_all_card_art_loaded() -> void:
+	## 校验全部 87 张单人卡牌（86 主卡 + 1 衍生卡巨石）都配置了独立图片且可被 Godot 4.3 加载为合法 Texture2D
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
+	_assert_eq(all_with_tokens.size(), 87, "含巨石衍生牌在内的全部单人卡牌总数应为 87 张（实际=%d）" % all_with_tokens.size())
+
+	var loaded_ok: int = 0
+	for def in all_with_tokens:
+		_assert_true(not def.art_path.is_empty(), "卡牌 %s (%s) 必须配置 art_path" % [def.id, def.name])
+		_assert_true(ResourceLoader.exists(def.art_path), "卡牌 %s 插画文件必须存在: %s" % [def.id, def.art_path])
+		var res: Resource = ResourceLoader.load(def.art_path)
+		if res is Texture2D:
+			var tex: Texture2D = res
+			if tex.get_width() > 0 and tex.get_height() > 0:
+				loaded_ok += 1
+			else:
+				_assert_true(false, "卡牌 %s 插画纹理尺寸无效: %s" % [def.id, def.art_path])
+		else:
+			_assert_true(false, "卡牌 %s 插画无法加载为 Texture2D: %s" % [def.id, def.art_path])
+	_assert_eq(loaded_ok, all_with_tokens.size(), "全部 %d 张卡牌的独立插画必须 100%% 加载成功" % all_with_tokens.size())

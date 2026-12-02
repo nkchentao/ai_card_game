@@ -16,6 +16,7 @@ var _is_targeting_drag: bool = false
 var _targeting_card_uid: int = -1
 var _pending_card_snaps: Dictionary = {} # uid -> snapshot dict
 var _pending_source_card_snap: Dictionary = {}
+var _manual_exhausted_uid: int = -1
 var _next_draw_delay: float = 0.0
 
 # 顶部极简栏与全屏按钮
@@ -633,7 +634,12 @@ func _refresh_target_reticle(can_target: bool, locked_on: bool) -> void:
 
 func _on_end_turn_pressed() -> void:
 	_hand_arc.clear_selection()
-	var leftover_snaps: Array[Dictionary] = _hand_arc.snapshot_all_hand_list()
+	_pending_card_snaps = _hand_arc.snapshot_hand_transforms()
+	var leftover_snaps: Array[Dictionary] = []
+	for snap in _hand_arc.snapshot_all_hand_list():
+		var cdef: CardDefinition = snap["def"]
+		if cdef != null and not cdef.ethereal:
+			leftover_snaps.append(snap)
 	if not leftover_snaps.is_empty():
 		_flight_layer.fly_discard_batch(
 			leftover_snaps,
@@ -654,6 +660,8 @@ func _on_combat_events(events: Array) -> void:
 	var played_is_exhaust_self: bool = false
 	var played_is_suspended: bool = false
 	var played_had_vfx_preset: bool = false
+	var exhaust_burst_idx: int = 0
+	var transform_burst_idx: int = 0
 
 	for ev in events:
 		if not (ev is Dictionary):
@@ -720,9 +728,44 @@ func _on_combat_events(events: Array) -> void:
 				_handle_status_vfx(ev)
 			"card_exhausted":
 				var reason: String = str(ev.get("reason", ""))
-				_push_log("【%s】已被消耗" % str(ev.get("card_name", "")))
+				var exh_uid: int = int(ev.get("card_uid", -1))
+				var exh_name: String = str(ev.get("card_name", ""))
+				_push_log("【%s】已被消耗销毁" % exh_name)
 				if reason == "exhaust_self":
 					played_is_exhaust_self = true
+				elif exh_uid != _manual_exhausted_uid:
+					var exh_delay: float = float(exhaust_burst_idx) * 0.06
+					exhaust_burst_idx += 1
+					if _pending_card_snaps.has(exh_uid):
+						var esnap: Dictionary = _pending_card_snaps[exh_uid]
+						var epos: Vector2 = esnap["center_global"]
+						_play_card_pos_vfx_preset("card_exhaust_dissolve", epos, exh_delay)
+						_flight_layer.fly_to_exhaust(
+							esnap["def"],
+							_card_db,
+							str(esnap.get("desc", "")),
+							epos,
+							float(esnap.get("rotation_deg", 0.0)),
+							esnap.get("scale", Vector2.ONE),
+							_get_pile_center(_exhaust_pile_btn),
+							func() -> void: _pulse_pile_button(_exhaust_pile_btn),
+							exh_delay
+						)
+						_floating_text.spawn_text(epos + Vector2(0, -64), "消耗销毁!", Color("#f472b6"), 22)
+					else:
+						_play_card_pos_vfx_preset("card_exhaust_dissolve", _get_pile_center(_exhaust_pile_btn) + Vector2(-40, -60), exh_delay)
+			"card_transformed":
+				var tr_uid: int = int(ev.get("card_uid", -1))
+				var from_name: String = str(ev.get("from_card_name", "手牌"))
+				var into_name: String = str(ev.get("into_card_name", "新牌"))
+				_push_log("【%s】变化为【%s】！" % [from_name, into_name])
+				var tr_delay: float = float(transform_burst_idx) * 0.07
+				transform_burst_idx += 1
+				var tr_pos: Vector2 = Vector2(get_viewport_rect().size.x * 0.5, get_viewport_rect().size.y - 165.0)
+				if _pending_card_snaps.has(tr_uid):
+					tr_pos = _pending_card_snaps[tr_uid]["center_global"]
+				_play_card_pos_vfx_preset("card_transform_morph", tr_pos, tr_delay)
+				_floating_text.spawn_text(tr_pos + Vector2(0, -78), "变化为【%s】!" % into_name, Color("#fde047"), 23)
 			"power_activated":
 				played_is_power = true
 				var pname: String = str(ev.get("card_name", ""))
@@ -745,6 +788,24 @@ func _on_combat_events(events: Array) -> void:
 		else:
 			_launch_played_card_flight(snap, played_is_power, played_is_exhaust_self)
 	_pending_card_snaps.clear()
+	_manual_exhausted_uid = -1
+
+
+func _play_card_pos_vfx_preset(preset_id: String, card_pos_global: Vector2, extra_delay: float = 0.0) -> void:
+	if _vfx_db == null or not _vfx_db.has_preset(preset_id):
+		_vfx_layer.play_exhaust_burn(card_pos_global)
+		return
+	var preset: Dictionary = _vfx_db.get_preset(preset_id)
+	var vp: Vector2 = get_viewport_rect().size
+	var anchors: Dictionary = {
+		"card": card_pos_global,
+		"self": _hero_stage.get_vfx_center_global(),
+		"self_feet": _hero_stage.get_vfx_center_global() + Vector2(0.0, 96.0),
+		"target": _enemy_stage.get_vfx_center_global(),
+		"target_feet": _enemy_stage.get_vfx_center_global() + Vector2(0.0, 96.0),
+		"arena": Vector2(vp.x * 0.5, vp.y * 0.44)
+	}
+	_vfx_layer.play_preset(preset, anchors, extra_delay)
 
 
 func _play_card_vfx_preset(preset_id: String, card_target: String) -> void:
@@ -783,7 +844,7 @@ func _launch_played_card_flight(snap: Dictionary, is_power: bool, is_exhaust: bo
 			_hero_stage.get_vfx_center_global()
 		)
 	elif is_exhaust:
-		_vfx_layer.play_exhaust_burn(start_g + Vector2(0, -40))
+		_play_card_pos_vfx_preset("card_exhaust_dissolve", start_g + Vector2(0, -32), 0.0)
 		_flight_layer.fly_to_exhaust(
 			def, _card_db, desc, start_g, start_r, start_s,
 			_get_pile_center(_exhaust_pile_btn),
@@ -997,7 +1058,8 @@ func _show_hand_choice_modal() -> void:
 			var click_rect: Rect2 = clicked.get_global_rect()
 			var click_center: Vector2 = click_rect.position + click_rect.size * 0.5
 			if choice_kind == "exhaust":
-				_vfx_layer.play_exhaust_burn(click_center)
+				_manual_exhausted_uid = clicked.card_uid
+				_play_card_pos_vfx_preset("card_exhaust_dissolve", click_center, 0.0)
 				_flight_layer.fly_to_exhaust(
 					clicked.card_def,
 					_card_db,

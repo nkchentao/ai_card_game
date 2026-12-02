@@ -104,17 +104,21 @@ func fly_to_exhaust(
 		start_rot: float,
 		start_scale: Vector2,
 		exhaust_global: Vector2,
-		on_arrive: Callable = Callable()
+		on_arrive: Callable = Callable(),
+		delay_sec: float = 0.0
 	) -> void:
 	var ghost: CardView = _spawn_ghost_card(def, card_db, desc, start_global, start_rot, start_scale)
+	var d: float = maxf(0.0, delay_sec)
+	if d > 0.001:
+		ghost.visible = false
 	var p0: Vector2 = start_global - global_position
 	var p2: Vector2 = exhaust_global - global_position
 	var pm: Vector2 = p0 + Vector2(0.0, -78.0)
 	_active_flights.append({
 		"kind": "exhaust",
 		"node": ghost,
-		"delay": 0.0,
-		"started": true,
+		"delay": d,
+		"started": d <= 0.001,
 		"elapsed": 0.0,
 		"duration": 0.50,
 		"p0": p0,

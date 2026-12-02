@@ -46,7 +46,7 @@ func get_active_effect_count() -> int:
 
 ## === 数据驱动组合特效预设入口（卡牌与特效完全分离） ===
 
-func play_preset(preset: Dictionary, anchors: Dictionary) -> void:
+func play_preset(preset: Dictionary, anchors: Dictionary, extra_delay: float = 0.0) -> void:
 	if preset.is_empty():
 		return
 
@@ -83,7 +83,7 @@ func play_preset(preset: Dictionary, anchors: Dictionary) -> void:
 		var anchor_name: String = str(layer.get("anchor", "target"))
 		var gpos: Vector2 = _resolve_anchor_pos(anchor_name, anchors)
 		var local_pos: Vector2 = gpos - global_position
-		_spawn_primitive(prim, local_pos, layer)
+		_spawn_primitive(prim, local_pos, layer, maxf(0.0, extra_delay))
 	queue_redraw()
 
 
@@ -99,11 +99,11 @@ func _resolve_anchor_pos(anchor_name: String, anchors: Dictionary) -> Vector2:
 	return global_position + size * 0.5
 
 
-func _spawn_primitive(prim: String, local_pos: Vector2, cfg: Dictionary) -> void:
+func _spawn_primitive(prim: String, local_pos: Vector2, cfg: Dictionary, extra_delay: float = 0.0) -> void:
 	var fx: Dictionary = {
 		"kind": "prim_" + prim,
 		"pos": local_pos,
-		"delay": maxf(0.0, float(cfg.get("delay", 0.0))),
+		"delay": maxf(0.0, float(cfg.get("delay", 0.0))) + extra_delay,
 		"elapsed": 0.0,
 		"duration": maxf(0.12, float(cfg.get("duration", 0.55))),
 		"radius": float(cfg.get("radius", 130.0)),
@@ -220,6 +220,25 @@ func _spawn_primitive(prim: String, local_pos: Vector2, cfg: Dictionary) -> void
 					"hot": randf() > 0.42
 				})
 			fx["particles"] = particles
+
+		"card_shatter":
+			var shards: Array[Dictionary] = []
+			var cnt: int = int(fx["count"])
+			for i in range(cnt):
+				var gx: float = (float(i % 4) - 1.5) * 28.0 + randf_range(-8.0, 8.0)
+				var gy: float = (float(int(i / 4)) - 1.5) * 38.0 + randf_range(-10.0, 10.0)
+				var out_dir: Vector2 = Vector2(gx, gy).normalized()
+				if out_dir.length() < 0.1:
+					out_dir = Vector2(randf_range(-1.0, 1.0), -1.0).normalized()
+				shards.append({
+					"off": Vector2(gx, gy),
+					"vel": out_dir * randf_range(75.0, 210.0) + Vector2(0.0, -randf_range(85.0, 220.0)),
+					"rot": randf_range(0.0, TAU),
+					"rot_spd": randf_range(-10.0, 10.0),
+					"sz": randf_range(10.0, 19.0),
+					"ember": randf() > 0.45
+				})
+			fx["shards"] = shards
 
 	_fx_list.append(fx)
 
@@ -428,6 +447,10 @@ func _draw() -> void:
 				_draw_prim_blood_vortex(pos, t, fx)
 			"prim_ember_nova":
 				_draw_prim_ember_nova(pos, t, fx)
+			"prim_card_shatter":
+				_draw_prim_card_shatter(pos, t, fx)
+			"prim_card_morph":
+				_draw_prim_card_morph(pos, t, fx)
 
 
 ## === 12 种通用可组合原语渲染实现 ===
@@ -777,6 +800,73 @@ func _draw_prim_ember_nova(pos: Vector2, t: float, fx: Dictionary) -> void:
 		var pcol: Color = acc if bool(p["hot"]) else col
 		pcol.a = alpha
 		draw_circle(cur, r, pcol)
+
+
+func _draw_prim_card_shatter(pos: Vector2, t: float, fx: Dictionary) -> void:
+	## 卡牌消耗销毁解体特效：牌框瞬灼裂纹 + 16 块燃烧焦边卡牌碎屑被热气流卷起消散
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+
+	# 前 0.24：牌面轮廓焦化闪裂
+	if t < 0.28:
+		var crack_a: float = 1.0 - (t / 0.28)
+		var card_rect := Rect2(pos - Vector2(68.0, 96.0), Vector2(136.0, 192.0))
+		draw_rect(card_rect, Color(col.r, col.g, col.b, crack_a * 0.34))
+		draw_rect(card_rect, Color(acc.r, acc.g, acc.b, crack_a * 0.95), false, 4.0)
+		draw_line(pos + Vector2(-56.0, -72.0), pos + Vector2(52.0, 68.0), Color(acc.r, acc.g, acc.b, crack_a), 3.6, true)
+		draw_line(pos + Vector2(54.0, -64.0), pos + Vector2(-48.0, 74.0), Color(col.r, col.g, col.b, crack_a), 3.2, true)
+
+	# 全程：焦边碎屑卷曲飞散升腾
+	var alpha: float = clampf(1.0 - pow(t, 1.45), 0.0, 1.0)
+	for sh in fx["shards"]:
+		var off: Vector2 = sh["off"]
+		var vel: Vector2 = sh["vel"]
+		var rot: float = float(sh["rot"]) + float(sh["rot_spd"]) * t
+		var sz: float = float(sh["sz"]) * (0.45 + 0.55 * alpha)
+		var cur: Vector2 = pos + off + vel * t
+		var poly := PackedVector2Array([
+			cur + Vector2(-sz * 0.65, -sz * 0.85).rotated(rot),
+			cur + Vector2(sz * 0.78, -sz * 0.32).rotated(rot),
+			cur + Vector2(sz * 0.42, sz * 0.82).rotated(rot),
+			cur + Vector2(-sz * 0.72, sz * 0.45).rotated(rot)
+		])
+		var fill_col: Color = Color(col.r, col.g, col.b, alpha * 0.88) if bool(sh["ember"]) else Color(0.24, 0.16, 0.24, alpha * 0.92)
+		draw_colored_polygon(poly, fill_col)
+		var edge := PackedVector2Array(poly)
+		edge.append(poly[0])
+		draw_polyline(edge, Color(acc.r, acc.g, acc.b, alpha * 0.96), 2.2, true)
+
+
+func _draw_prim_card_morph(pos: Vector2, t: float, fx: Dictionary) -> void:
+	## 卡牌变形转化特效：青金双螺旋光弧缠绕 + 中心垂直白金切换十字星芒
+	var col: Color = fx["color"]
+	var acc: Color = fx["accent"]
+	var rad: float = float(fx["radius"])
+	var cnt: int = int(fx["count"])
+	var env: float = clampf(sin(t * PI) * 1.5, 0.0, 1.0)
+	var spin: float = t * 7.5
+
+	# 环绕收束再绽放的双螺旋炼金光弧
+	var cur_r: float = rad * (1.08 - 0.55 * sin(clampf(t * 2.0, 0.0, 1.0) * PI * 0.5) + 0.50 * maxf(0.0, t - 0.42))
+	for i in range(cnt):
+		var a0: float = spin + (TAU / float(cnt)) * float(i)
+		var pts := PackedVector2Array()
+		for s in range(11):
+			var frac: float = float(s) / 10.0
+			var a: float = a0 + frac * 1.45
+			var r: float = cur_r * (0.72 + 0.28 * frac)
+			pts.append(pos + Vector2(cos(a) * r, sin(a) * r * 1.15))
+		draw_polyline(pts, Color(col.r, col.g, col.b, env * 0.88), 6.5, true)
+		draw_polyline(pts, Color(acc.r, acc.g, acc.b, env * 0.96), 2.6, true)
+
+	# 中段瞬闪白金变形光柱与十字星芒（配合卡牌 3D 翻面切图瞬间！）
+	if t > 0.16 and t < 0.72:
+		var mt: float = sin(((t - 0.16) / 0.56) * PI)
+		draw_circle(pos, rad * 0.62 * mt, Color(acc.r, acc.g, acc.b, mt * 0.42))
+		draw_circle(pos, rad * 0.28 * mt, Color(1.0, 1.0, 1.0, mt * 0.92))
+		var arm: float = rad * 1.35 * mt
+		draw_line(pos + Vector2(-arm, 0.0), pos + Vector2(arm, 0.0), Color(acc.r, acc.g, acc.b, mt * 0.96), 5.5, true)
+		draw_line(pos + Vector2(0.0, -arm * 1.25), pos + Vector2(0.0, arm * 1.25), Color(1.0, 1.0, 1.0, mt), 6.0, true)
 
 
 ## === 原有基础特效绘制 ===

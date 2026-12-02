@@ -8,7 +8,7 @@
       "cost": 1,
       "target": "enemy",
       "exhaust_self": false,
-      "art_path": "res://assets/cards/card_bash.jpg",
+      "art_path": "res://assets/cards/card_giant_rock.svg",
       "mechanic_tags": ["common", "strength"],
       "keywords": [],
       "description_template": "造成 {damage} 点伤害。",

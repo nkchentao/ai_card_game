@@ -91,11 +91,15 @@ func set_hand_cards(
 		if existing_by_uid.has(uid):
 			var old_entry: Dictionary = existing_by_uid[uid]
 			var old_cv: CardView = old_entry["view"]
+			var prev_def: CardDefinition = old_entry["def"]
+			var did_transform: bool = (prev_def != null and prev_def.id != def.id)
 			old_cv.setup(def, card_db, desc, uid, cost_val, disp_name)
 			old_entry["def"] = def
 			old_entry["desc"] = desc
 			old_entry["playable"] = playable
 			old_entry["target_type"] = def.target
+			if did_transform:
+				old_cv.play_transform_flip()
 			next_entries.append(old_entry)
 			kept_uids[uid] = true
 		else:

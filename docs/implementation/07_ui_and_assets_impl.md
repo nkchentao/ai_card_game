@@ -14,23 +14,24 @@
 
 | 子模块 / 类名 | 文件路径 | 核心职责 |
 | :--- | :--- | :--- |
-| VFX 预设配置表 | `game/data/vfx_presets.json` | 纯数据通用特效预设注册表（定义 15+ 套可复用特效预设：震地践踏、恶魔烈焰、恶魔降临、陨星重锤、疾风旋风斩、虚空腐化、金色壁垒、烈焰护环、雷霆裁决、猩红血祭、血刃撕裂、狂暴连斩、灰烬焚灭、战神爆发、战意专注），由通用视觉原语图层、震屏与柔和闪屏参数组合而成 |
-| `VfxDatabase` | `game/core/vfx/vfx_database.gd` | 纯数据 VFX 预设仓库与 CI 全量结构校验（校验原语类型、锚点、颜色及被卡牌引用的 `vfx_preset` 完整性，零 UI 依赖） |
+| VFX 预设配置表 | `game/data/vfx_presets.json` | 纯数据通用特效预设注册表（定义 17 套可复用特效预设：15 套蓝/金卡战斗技能预设 + `card_exhaust_dissolve` 卡牌消耗焚毁解体 + `card_transform_morph` 卡牌炼金变形转化），由 14 种通用视觉原语图层、震屏与柔和闪屏参数组合而成 |
+| `VfxDatabase` | `game/core/vfx/vfx_database.gd` | 纯数据 VFX 预设仓库与 CI 全量结构校验（校验 14 种原语类型、6 种锚点含 `card`、颜色及卡牌引用的 `vfx_preset` 完整性，零 UI 依赖） |
 | `character_standee.gdshader` | `game/presentation/vfx/character_standee.gdshader` | **2D 全身角色抠图与活体呼吸着色器**：在 GPU 端完成精准绿幕透明抠图 + 边缘绿溢色消除（Despill）+ 按 `UV.y` 脚稳胸动的顶点呼吸起伏与微摆 + 贴合角色剪影的 `hit_flash` 受击白闪 |
 | `UnitStageCard` | `game/presentation/components/unit_stage_card.gd` | **无相框全身角色舞台组件**：移除方形立绘框，直接渲染挂载 `character_standee.gdshader` 的全身角色立绘立于柔和地面阴影上；提供锐利四角准星与脚下锁定光环、攻击前冲、受击震动白闪、双层缓冲血条、嵌入蓝盾护甲徽章、下方 `StatusBadgeBar` 与怪物头顶 `IntentBadge` |
 | `FullscreenHelper` | `game/presentation/components/fullscreen_helper.gd` | 跨平台一键全屏工具（HTML5 Fullscreen API + 横屏辅助 / 原生窗口全屏） |
-| `CombatVFXLayer` | `game/presentation/components/combat_vfx_layer.gd` | **数据驱动通用 2D 战斗特效渲染器**：除基础命中斩击/护盾/破盾/放血/战意/消耗外，提供 `play_preset(preset_def, anchors)` 解析 `vfx_presets.json` 中的 12 种通用原语（`ground_quake`, `meteor_slam`, `fire_pillar`, `demonic_sigil`, `cyclone_blades`, `lightning_strike`, `shockwave_ring`, `slash_flurry`, `flame_ring`, `fortress_dome`, `blood_vortex`, `ember_nova`）与屏闪/震屏信号 |
+| `CombatVFXLayer` | `game/presentation/components/combat_vfx_layer.gd` | **数据驱动通用 2D 战斗特效渲染器**：提供 `play_preset(preset_def, anchors, extra_delay)` 解析 `vfx_presets.json` 中的 14 种通用原语（含 `card_shatter` 焦裂焚毁与 `card_morph` 双螺旋变形）与屏闪/震屏信号 |
 | `StatusBadgeBar` | `game/presentation/components/status_badge_bar.gd` | 血条下方高清矢量状态小图标栏（易伤/力量/虚弱/覆甲/壁垒/腐化/撕裂等 + 层数数字 + 点击解释） |
 | `IntentBadge` | `game/presentation/components/intent_badge.gd` | 怪物头顶明牌意图矢量图标徽章（剑/盾/强化/易伤 + 实时伤害数字） |
-| `CardView` | `game/presentation/components/card_view.gd` | 《杀戮尖塔 2》风格手绘卡牌视图：突出左上角多边形费用徽章、弧顶标题栏、大幅彩色卡面插画（`art_path`）、压边类型胶囊（攻击/技能/能力）、下半部文案区与静止选中态右侧关键词说明卡 |
-| `CardFlightLayer` | `game/presentation/components/card_flight_layer.gd` | **卡牌全轨迹飞行演出层**：以独立非阻塞替身卡牌与卡背渲染出牌飞弃牌堆、消耗焚烧飞消耗堆、能力牌飞向英雄吸收、回合结束成串弃牌、洗牌卡背从弃牌堆飞回抽牌堆 |
-| `HandArcLayout` | `game/presentation/components/hand_arc_layout.gd` | 底部半弧形扇面手牌与双模出牌控制器：支持按 `uid` 复用已有手牌平滑移位、新抽牌从抽牌堆坐标错峰飞入手牌、并提供出手前精确屏幕坐标快照接口 `snapshot_hand_transforms()` |
+| `CardView` | `game/presentation/components/card_view.gd` | 《杀戮尖塔 2》风格手绘卡牌视图：突出左上角多边形费用徽章、弧顶标题栏、大幅彩色卡面插画（`art_path`）、压边类型胶囊（攻击/技能/能力）、静止选中态右侧关键词说明卡，并提供 `play_transform_flip()` 变形翻转动画 |
+| `CardFlightLayer` | `game/presentation/components/card_flight_layer.gd` | **卡牌全轨迹飞行演出层**：以独立非阻塞替身卡牌与卡背渲染出牌飞弃牌堆、支持错峰延迟的消耗焚烧飞消耗堆、能力牌飞向英雄吸收、回合结束成串弃牌、洗牌卡背从弃牌堆飞回抽牌堆 |
+| `HandArcLayout` | `game/presentation/components/hand_arc_layout.gd` | 底部半弧形扇面手牌与双模出牌控制器：按 `uid` 复用已有手牌平滑移位、自动检测同 `uid` 卡牌变形触发翻转动画、新抽牌从抽牌堆坐标错峰飞入手牌、并提供出手前精确屏幕坐标快照接口 `snapshot_hand_transforms()` |
 | `TargetingArrow` | `game/presentation/components/targeting_arrow.gd` | 二次贝塞尔弧线指向箭头 |
 | `FloatingTextLayer` | `game/presentation/components/floating_text_layer.gd` | 战场浮动飘字层 |
-| `DeckDraftView` | `game/presentation/views/deck_draft_view.gd` | 战前开放选牌界面（支持按类型与机制标签筛选全量卡牌） |
-| `CombatView` | `game/presentation/views/combat_view.gd` | 单关战斗主界面与事件驱动演出编排（消费 `card_played.vfx_preset` 触发配置化 VFX，零卡牌 ID 硬编码） |
-| 美术素材资源 | `game/assets/art/` & `game/assets/cards/` | 战场背景、全身角色立绘与卡面插画资源 |
-| 审图画廊页 | `tools/gallery.html` | 手机浏览器审图画廊 |
+| `DeckDraftView` | `game/presentation/views/deck_draft_view.gd` | 战前开放选牌界面（支持按类型与机制标签筛选全量 86 张单人卡牌） |
+| `CombatView` | `game/presentation/views/combat_view.gd` | 单关战斗主界面与事件驱动演出编排（消费 `card_played.vfx_preset`、`card_exhausted`、`card_transformed` 触发配置化 VFX，零卡牌 ID 硬编码） |
+| 美术素材资源 | `game/assets/art/` & `game/assets/cards/` | 战场背景、全身角色立绘与全部 87 张简洁《杀戮尖塔》风独立卡面插画（4 张手绘 `.jpg` + 83 张高清简洁 `.svg`） |
+| 简洁卡面生成器 | `tools/generate_card_arts.awk` | 可复用简洁《杀戮尖塔》风 256×192 SVG 卡牌插画批处理生成脚本 |
+| 审图画廊页 | `tools/gallery.html` | 手机浏览器审图画廊（含角色场景 + 全部 87 张卡牌插画墙） |
 
 ---
 
@@ -63,4 +64,5 @@
 | 2026-12-02 | Phase 1.4 新增 `CardFlightLayer` 子模块、升级 `HandArcLayout` 错峰抽牌飞入与精确坐标交接、新增 `CombatVFXLayer.play_exhaust_burn()` 焚烧灰烬特效 |
 | 2026-12-02 | Phase 1.5 全面转向《杀戮尖塔 2》明亮手绘视觉：接入 8 张专属卡面插画、重做插画卡框与关键词说明气泡、升级无框悬浮意图、紧凑血条状态图标与六边形回合按钮 |
 | 2026-12-02 | Phase 1.5.1 修复关键词说明气泡异常纵向拉伸问题，并约束气泡仅在静止选中阅读态显示、拖拽与出牌过程自动隐藏 |
-| 2026-12-02 | Phase 2.1 建立纯数据可配置 VFX 预设引擎（`vfx_presets.json` + `VfxDatabase` + 12 种通用原语），为全部 68 张蓝/金/远古卡牌配置可复用特效预设，实现卡牌与特效彻底分离 |
+| 2026-12-02 | Phase 2.1 建立纯数据可配置 VFX 预设引擎（`vfx_presets.json` + `VfxDatabase` + 12 种通用原语），为全部蓝/金/远古卡牌配置可复用特效预设，实现卡牌与特效彻底分离 |
+| 2026-12-02 | Phase 2.2 新增卡牌消耗销毁（`card_exhaust_dissolve` / `card_shatter`）与卡牌变形转化（`card_transform_morph` / `card_morph` + 3D 翻面动画）全路径演出；移除 5 张多人联机卡并为全部 87 张单人卡牌配置简洁《杀戮尖塔》风独立卡面插画与全卡画廊 |

@@ -621,6 +621,105 @@
           "accent_color": "#fef08a"
         }
       ]
+    },
+    {
+      "id": "card_exhaust_dissolve",
+      "name": "卡牌消耗焚毁解体",
+      "screen_shake": {"intensity": 5.0, "duration": 0.16},
+      "layers": [
+        {
+          "primitive": "card_shatter",
+          "anchor": "card",
+          "delay": 0.0,
+          "duration": 0.68,
+          "radius": 92.0,
+          "count": 16,
+          "color": "#db2777",
+          "accent_color": "#fdba74"
+        },
+        {
+          "primitive": "fire_pillar",
+          "anchor": "card",
+          "delay": 0.02,
+          "duration": 0.56,
+          "radius": 52.0,
+          "height": 155.0,
+          "count": 5,
+          "color": "#be185d",
+          "accent_color": "#fde047"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "card",
+          "delay": 0.0,
+          "duration": 0.44,
+          "radius": 106.0,
+          "flatten_y": 1.0,
+          "rings": 2,
+          "color": "#ec4899",
+          "accent_color": "#fda4af"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "card",
+          "delay": 0.03,
+          "duration": 0.66,
+          "radius": 96.0,
+          "count": 24,
+          "mode": "rise",
+          "color": "#f43f5e",
+          "accent_color": "#fde68a"
+        }
+      ]
+    },
+    {
+      "id": "card_transform_morph",
+      "name": "卡牌炼金变形转化",
+      "screen_shake": {"intensity": 5.5, "duration": 0.16},
+      "layers": [
+        {
+          "primitive": "card_morph",
+          "anchor": "card",
+          "delay": 0.0,
+          "duration": 0.66,
+          "radius": 98.0,
+          "count": 6,
+          "color": "#0ea5e9",
+          "accent_color": "#fde047"
+        },
+        {
+          "primitive": "demonic_sigil",
+          "anchor": "card",
+          "delay": 0.02,
+          "duration": 0.64,
+          "radius": 88.0,
+          "flatten_y": 1.0,
+          "color": "#0284c7",
+          "accent_color": "#fef08a"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "card",
+          "delay": 0.08,
+          "duration": 0.48,
+          "radius": 128.0,
+          "flatten_y": 1.0,
+          "rings": 2,
+          "color": "#38bdf8",
+          "accent_color": "#ffffff"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "card",
+          "delay": 0.06,
+          "duration": 0.62,
+          "radius": 108.0,
+          "count": 26,
+          "mode": "burst",
+          "color": "#38bdf8",
+          "accent_color": "#fef08a"
+        }
+      ]
     }
   ]
 }

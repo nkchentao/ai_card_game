@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Card Game - 美术样板画廊</title>
+  <title>AI Card Game - 美术与全量卡牌插画画廊</title>
   <style>
     body {
       margin: 0;
-      padding: 20px;
-      background: #0d1017;
+      padding: 18px;
+      background: #101622;
       color: #e5e7eb;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
     }
@@ -18,11 +18,18 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 24px;
-      border-bottom: 1px solid #252c3d;
-      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #263146;
+      padding-bottom: 14px;
     }
     h1 { margin: 0; font-size: 20px; color: #fbbf24; }
+    h2.section-title {
+      margin: 26px 0 12px;
+      font-size: 17px;
+      color: #fde68a;
+      border-left: 4px solid #f59e0b;
+      padding-left: 10px;
+    }
     a.btn {
       display: inline-block;
       padding: 10px 16px;
@@ -34,60 +41,92 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 12px;
     }
     .card {
-      background: #161b26;
-      border: 1px solid #2e374d;
-      border-radius: 12px;
+      background: #182030;
+      border: 1px solid #2e3b52;
+      border-radius: 10px;
       overflow: hidden;
     }
     .card img {
       width: 100%;
       display: block;
+      aspect-ratio: 4 / 3;
       object-fit: cover;
-      background: #090b10;
+      background: #0b1019;
     }
-    .meta { padding: 12px 14px; }
-    .meta h2 { margin: 0 0 6px; font-size: 16px; color: #f8fafc; }
-    .meta p { margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.5; }
+    .meta { padding: 8px 10px; }
+    .meta h3 { margin: 0 0 4px; font-size: 14px; color: #f8fafc; }
+    .meta p { margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-right: 4px;
+      background: #334155;
+      color: #e2e8f0;
+    }
+    .r-rare, .r-ancient { background: #92400e; color: #fef08a; }
+    .r-uncommon { background: #1e40af; color: #bae6fd; }
   </style>
 </head>
 <body>
   <header>
-    <h1>AI Card Game · Phase 1 美术样板画廊</h1>
+    <h1>AI Card Game · 美术与全量卡牌插画画廊</h1>
     <a class="btn" href="./index.html">进入 HTML5 游戏试玩 →</a>
   </header>
+
+  <h2 class="section-title">角色与战场场景</h2>
   <div class="grid">
     <div class="card">
       <img src="./art/hero_wanderer_body.jpg" alt="无名旅者全身立绘" />
-      <div class="meta">
-        <h2>01 · 无名旅者（战场全身活体形象）</h2>
-        <p>纯绿幕全身站姿立绘，游戏内经着色器实时透明抠图并驱动脚稳胸动呼吸动画。</p>
-      </div>
+      <div class="meta"><h3>无名旅者（全身活体立绘）</h3><p>绿幕全身站姿，Shader 实时去底 + 活体呼吸动画。</p></div>
     </div>
     <div class="card">
       <img src="./art/enemy_maw_guardian_body.jpg" alt="铁颚守卫全身立绘" />
-      <div class="meta">
-        <h2>02 · 铁颚守卫（战场全身巨兽形象）</h2>
-        <p>纯绿幕全身立绘，游戏内去底直立于尖塔石板地面，配合锐利红色四角准星瞄准。</p>
-      </div>
+      <div class="meta"><h3>铁颚守卫（全身巨兽立绘）</h3><p>第 1 关守卫怪物，去底直立于石板地板。</p></div>
     </div>
     <div class="card">
       <img src="./art/bg_spire_arena.jpg" alt="尖塔战斗大厅背景" />
-      <div class="meta">
-        <h2>03 · 尖塔底层战斗大厅（背景）</h2>
-        <p>16:9 暗色调石砌大厅，低饱和度留白以突出前景英雄、怪物与半弧形手牌。</p>
-      </div>
-    </div>
-    <div class="card">
-      <img src="./art/hero_wanderer.jpg" alt="无名旅者头像" />
-      <div class="meta">
-        <h2>04 · 无名旅者（选牌页头像徽章）</h2>
-        <p>用于战前选牌与英雄演化身份展示的半身肖像。</p>
-      </div>
+      <div class="meta"><h3>尖塔战斗大厅（背景）</h3><p>《杀戮尖塔 2》风格明亮通透石砖大厅。</p></div>
     </div>
   </div>
+
+  <h2 class="section-title" id="cards-heading">全量单人卡牌插画（加载中...）</h2>
+  <div class="card-grid" id="cards-grid"></div>
+
+  <script>
+    Promise.all([
+      fetch('./data/cards_ironclad.json').then(r => r.json()),
+      fetch('./data/cards_tokens.json').then(r => r.json())
+    ]).then(([mainData, tokenData]) => {
+      const all = [...(mainData.cards || []), ...(tokenData.cards || [])];
+      document.getElementById('cards-heading').textContent = `全量单人卡牌插画（共 ${all.length} 张 · 简洁杀戮尖塔构图）`;
+      const grid = document.getElementById('cards-grid');
+      all.forEach(c => {
+        const file = (c.art_path || '').replace('res://assets/cards/', './cards/');
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.innerHTML = `
+          <img src="${file}" alt="${c.name}" loading="lazy" />
+          <div class="meta">
+            <h3>${c.name}</h3>
+            <p><span class="badge r-${c.rarity}">${c.rarity}</span><span class="badge">${c.type}</span>${c.vfx_preset ? `<span class="badge">VFX</span>` : ''}</p>
+          </div>
+        `;
+        grid.appendChild(el);
+      });
+    }).catch(() => {
+      document.getElementById('cards-heading').textContent = '卡牌数据加载失败，请刷新重试。';
+    });
+  </script>
 </body>
 </html>

@@ -16,7 +16,9 @@ const VALID_PRIMITIVES: Array[String] = [
 	"flame_ring",
 	"fortress_dome",
 	"blood_vortex",
-	"ember_nova"
+	"ember_nova",
+	"card_shatter",
+	"card_morph"
 ]
 
 const VALID_ANCHORS: Array[String] = [
@@ -24,7 +26,8 @@ const VALID_ANCHORS: Array[String] = [
 	"self_feet",
 	"target",
 	"target_feet",
-	"arena"
+	"arena",
+	"card"
 ]
 
 var _presets_by_id: Dictionary = {}
