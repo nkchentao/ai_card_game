@@ -27,8 +27,10 @@
 | `CardFlightLayer` | `game/presentation/components/card_flight_layer.gd` | **卡牌全轨迹飞行演出层**：以独立非阻塞替身卡牌与卡背渲染出牌飞弃牌堆、支持错峰延迟的消耗焚烧飞消耗堆、能力牌飞向英雄吸收、回合结束成串弃牌、洗牌卡背从弃牌堆飞回抽牌堆 |
 | `HandArcLayout` | `game/presentation/components/hand_arc_layout.gd` | 底部半弧形扇面手牌与双模出牌控制器：按 `uid` 复用已有手牌平滑移位、自动检测同 `uid` 卡牌变形触发翻转动画、新抽牌从抽牌堆坐标错峰飞入手牌、并提供出手前精确屏幕坐标快照接口 `snapshot_hand_transforms()` |
 | `TargetingArrow` | `game/presentation/components/targeting_arrow.gd` | 二次贝塞尔弧线指向箭头 |
-| `FloatingTextLayer` | `game/presentation/components/floating_text_layer.gd` | 战场浮动飘字层 |
-| `DeckDraftView` | `game/presentation/views/deck_draft_view.gd` | 战前开放选牌界面（支持按类型与机制标签筛选全量 86 张单人卡牌） |
+| `ArenaAtmosphereLayer` | `game/presentation/components/arena_atmosphere_layer.gd` | 战场 2D 活态环境氛围层（斜射柔和尖塔天光光束 + 缓慢飘浮微金浮尘与余烬粒子） |
+| `TurnBannerOverlay` | `game/presentation/components/turn_banner_overlay.gd` | 《杀戮尖塔 2》风格非阻塞回合切换卷轴横幅（暖金玩家回合 / 深红敌方回合） |
+| `FloatingTextLayer` | `game/presentation/components/floating_text_layer.gd` | 战场物理抛物线弹跳飘字层（初速斜射 + 缩放冲击波 + 重力弧线淡出） |
+| `DeckDraftView` | `game/presentation/views/deck_draft_view.gd` | 战前开放选牌界面（左 1.55 紧凑 5 列卡牌池点击直接入购 + 右 1.15 宽敞购物车牌组栏，含缩略卡图、升级态切换与快捷 +/- 增减） |
 | `CombatView` | `game/presentation/views/combat_view.gd` | 单关战斗主界面与事件驱动演出编排：搭载暗金深石板顶栏（含右上角卡组图标与总张数角标）、成熟实体卡墙网格弹窗（完整牌组/抽牌堆/弃牌堆/消耗堆）、四角手绘风能量球与牌堆徽章、以及消费 `card_played.vfx_preset` / `card_exhausted` / `card_transformed` 触发配置化 VFX |
 | 美术素材资源 | `game/assets/art/` & `game/assets/cards/` | 战场背景、全身角色立绘与全部 87 张简洁《杀戮尖塔》风独立卡面插画（4 张手绘 `.jpg` + 83 张高清简洁 `.svg`） |
 | 简洁卡面生成器 | `tools/generate_card_arts.awk` | 可复用简洁《杀戮尖塔》风 256×192 SVG 卡牌插画批处理生成脚本 |
@@ -68,3 +70,4 @@
 | 2026-12-02 | Phase 2.1 建立纯数据可配置 VFX 预设引擎（`vfx_presets.json` + `VfxDatabase` + 12 种通用原语），为全部蓝/金/远古卡牌配置可复用特效预设，实现卡牌与特效彻底分离 |
 | 2026-12-02 | Phase 2.2 新增卡牌消耗销毁（`card_exhaust_dissolve` / `card_shatter`）与卡牌变形转化（`card_transform_morph` / `card_morph` + 3D 翻面动画）全路径演出；移除 5 张多人联机卡并为全部 87 张单人卡牌配置简洁《杀戮尖塔》风独立卡面插画与全卡画廊 |
 | 2026-12-02 | Phase 2.3 完成全部 87 张卡牌的《杀戮尖塔 2》精确纯 JSON 升级版（`+`）配置、重做高辨识度升级牌样式（翠绿发光标题 + 右上翡翠星辉徽章 + 降费绿数字 + 选牌页升级预览开关），并全面重构战斗界面 HUD（锻铁焰轮能量球、立体叠卡抽/弃牌堆、紫焰消耗堆、金属斜切结束回合铭牌、暗金顶栏右上牌组图标与 5 列实体卡墙网格弹窗） |
+| 2026-12-02 | Phase 2.4 全面精雕 UI 细节与微动效：升级精细边缘羽化+轮廓光 Shader、新增战场天光浮尘氛围层与非阻塞回合切换横幅、物理抛物线弹跳飘字、角色攻击/受击挤压弹性形变、升级/金卡扫光流光、弹窗缩放淡入与卡墙悬停微放大，并将选牌页重做为左紧凑卡池+右宽敞购物车式牌组栏 |

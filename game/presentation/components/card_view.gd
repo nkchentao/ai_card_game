@@ -17,9 +17,12 @@ var is_dragging: bool = false
 var is_upgraded: bool = false
 var is_cost_reduced: bool = false
 var show_keyword_tooltip_on_select: bool = true
+var enable_hover_zoom: bool = false
 
 var _frame_panel: PanelContainer = null
 var _frame_style: StyleBoxFlat = null
+var _sheen_overlay: _CardSheenOverlay = null
+var _hover_tween: Tween = null
 var _banner_panel: PanelContainer = null
 var _banner_style: StyleBoxFlat = null
 var _name_label: Label = null
@@ -44,6 +47,8 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = false
 	resized.connect(_on_resized)
+	mouse_entered.connect(_on_card_mouse_entered)
+	mouse_exited.connect(_on_card_mouse_exited)
 	_build_ui()
 
 
@@ -226,6 +231,12 @@ func _build_ui() -> void:
 	_upgrade_badge.visible = false
 	add_child(_upgrade_badge)
 
+	# 2.6 升级版与稀有金牌专属克制动态扫光层（增强手绘卡面金属质感）
+	_sheen_overlay = _CardSheenOverlay.new()
+	_sheen_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sheen_overlay.visible = false
+	add_child(_sheen_overlay)
+
 	# 3. 选中静止检视时旁侧弹出的精巧机制关键词气泡（拖拽/打出时自动隐藏）
 	_keyword_popup = PanelContainer.new()
 	_keyword_popup.custom_minimum_size = Vector2(204, 0)
@@ -376,6 +387,9 @@ func _refresh_visual_state() -> void:
 
 	if _upgrade_badge != null:
 		_upgrade_badge.visible = is_upgraded
+	if _sheen_overlay != null:
+		var is_gold: bool = (card_def.rarity == "rare" or card_def.rarity == "ancient")
+		_sheen_overlay.configure(is_upgraded, is_gold)
 
 	_cost_badge.set_playable(is_playable)
 
@@ -566,6 +580,27 @@ class _CostGemBadge extends Control:
 		draw_polyline(closed, rim, 3.0 if _reduced else 2.5, true)
 
 
+func _on_card_mouse_entered() -> void:
+	if not enable_hover_zoom or not is_inside_tree():
+		return
+	z_index = 12
+	pivot_offset = size * 0.5
+	if _hover_tween != null and _hover_tween.is_valid():
+		_hover_tween.kill()
+	_hover_tween = create_tween()
+	_hover_tween.tween_property(self, "scale", Vector2(1.06, 1.06), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _on_card_mouse_exited() -> void:
+	if not enable_hover_zoom or not is_inside_tree():
+		return
+	z_index = 0
+	if _hover_tween != null and _hover_tween.is_valid():
+		_hover_tween.kill()
+	_hover_tween = create_tween()
+	_hover_tween.tween_property(self, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
 class _UpgradeStarBadge extends Control:
 	## 升级版卡牌右上角翡翠金四芒星 "+" 印记（极高辨识度）
 	func _init() -> void:
@@ -588,6 +623,55 @@ class _UpgradeStarBadge extends Control:
 		# 内部亮白翠绿粗 "+" 号
 		draw_line(c + Vector2(-5.5, 0), c + Vector2(5.5, 0), Color("#ecfdf5"), 3.2, true)
 		draw_line(c + Vector2(0, -5.5), c + Vector2(0, 5.5), Color("#ecfdf5"), 3.2, true)
+
+
+class _CardSheenOverlay extends Control:
+	## 克制高级的斜向扫光层：升级牌掠过翡翠微光，稀有金牌掠过暖金微光
+	var _enabled: bool = false
+	var _color: Color = Color(0.50, 1.0, 0.72, 0.22)
+	var _phase: float = 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip_contents = true
+		z_index = 10
+		_phase = randf_range(0.0, 3.6)
+
+	func configure(upgraded: bool, is_gold: bool) -> void:
+		_enabled = upgraded or is_gold
+		visible = _enabled
+		if upgraded:
+			_color = Color(0.55, 1.0, 0.74, 0.22)
+		else:
+			_color = Color(1.0, 0.90, 0.50, 0.18)
+
+	func _process(delta: float) -> void:
+		if not _enabled:
+			return
+		_phase = fmod(_phase + delta, 3.8)
+		if _phase < 0.78:
+			queue_redraw()
+		elif _phase < 0.85:
+			queue_redraw()
+
+	func _draw() -> void:
+		if not _enabled or _phase >= 0.78:
+			return
+		var t: float = _phase / 0.78
+		var w: float = size.x
+		var h: float = size.y
+		var x_center: float = lerpf(-w * 0.45, w * 1.45, t)
+		var band_w: float = 28.0
+		var tilt: float = 42.0
+		var env: float = sin(t * PI)
+		var col := Color(_color.r, _color.g, _color.b, _color.a * env)
+		var poly := PackedVector2Array([
+			Vector2(x_center - band_w * 0.5 + tilt, 0.0),
+			Vector2(x_center + band_w * 0.5 + tilt, 0.0),
+			Vector2(x_center + band_w * 0.5 - tilt, h),
+			Vector2(x_center - band_w * 0.5 - tilt, h)
+		])
+		draw_colored_polygon(poly, col)
 
 
 class _ProceduralCardArt extends Control:

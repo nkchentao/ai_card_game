@@ -257,13 +257,18 @@ func play_attack_lunge(dir_x: float) -> void:
 		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
+	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
 	_motion_tween = create_tween()
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-20.0 * dir_x, 0.0), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -5.0 * dir_x, 0.06)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(82.0 * dir_x, -10.0), 0.09).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 8.0 * dir_x, 0.09)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.24)
+	# 蓄力微压缩后退 -> 凌厉前扑舒展 -> 弹性归位
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-22.0 * dir_x, 4.0), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -6.0 * dir_x, 0.06)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.05, 0.94), 0.06)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(86.0 * dir_x, -12.0), 0.09).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 9.0 * dir_x, 0.09)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.95, 1.06), 0.09)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.25)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.25)
 
 
 func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.0, 0.96, 0.92, 1.0)) -> void:
@@ -271,13 +276,18 @@ func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.0, 0.96, 0
 		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
-	var amp: float = 22.0 if heavy else 13.0
+	var amp: float = 24.0 if heavy else 14.0
 	var knock_dir: float = -1.0 if is_player_unit else 1.0
+	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
 
+	# 受击瞬间挤压形变 + 弹性回震（赋予 2D 角色实体重量感）
 	_motion_tween = create_tween()
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * knock_dir, -5.0), 0.045)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-amp * 0.7 * knock_dir, 3.0), 0.045)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * 0.45 * knock_dir, -2.0), 0.045)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * knock_dir, -6.0), 0.045)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.10 if heavy else 1.06, 0.88 if heavy else 0.93), 0.045)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-amp * 0.68 * knock_dir, 3.0), 0.05)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.95, 1.05), 0.05)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * 0.40 * knock_dir, -2.0), 0.05)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.09)
 
 	# 精准作用于角色透明轮廓的受击白闪/猩红闪

@@ -21,7 +21,9 @@ var _next_draw_delay: float = 0.0
 
 # 顶部成熟暗金状态栏与图标按钮
 var _hero_name_label: Label = null
+var _hp_pill: PanelContainer = null
 var _hp_badge_label: Label = null
+var _last_hero_hp_hud: int = -1
 var _turn_badge_label: Label = null
 var _deck_pile_btn: CombatHudWidgets.PileBadgeWidget = null
 var _fullscreen_btn: CombatHudWidgets.TopIconButton = null
@@ -54,13 +56,17 @@ var _flight_layer: CardFlightLayer = null
 var _vfx_layer: CombatVFXLayer = null
 var _floating_text: FloatingTextLayer = null
 var _targeting_arrow: TargetingArrow = null
+var _atmosphere_layer: ArenaAtmosphereLayer = null
+var _turn_banner: TurnBannerOverlay = null
 
 # 遮罩弹窗
 var _choice_overlay: ColorRect = null
+var _choice_panel: PanelContainer = null
 var _choice_prompt_label: Label = null
 var _choice_cards_box: HBoxContainer = null
 
 var _pile_overlay: ColorRect = null
+var _pile_panel: PanelContainer = null
 var _pile_title_label: Label = null
 var _pile_subtitle_label: Label = null
 var _pile_cards_grid: GridContainer = null
@@ -68,6 +74,7 @@ var _pile_empty_label: Label = null
 var _pile_content_label: Label = null
 
 var _result_overlay: ColorRect = null
+var _result_panel: PanelContainer = null
 var _result_title_label: Label = null
 var _result_detail_label: Label = null
 
@@ -128,6 +135,10 @@ func _build_ui() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shake_root.add_child(shade)
 
+	# 1.5 战场 2D 活态天光光束与微尘余烬氛围层
+	_atmosphere_layer = ArenaAtmosphereLayer.new()
+	_shake_root.add_child(_atmosphere_layer)
+
 	# 2. 战场空白点击捕获层
 	_arena_click_catcher = Control.new()
 	_arena_click_catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -166,13 +177,13 @@ func _build_ui() -> void:
 	_hero_name_label.add_theme_constant_override("outline_size", 3)
 	top_hbox.add_child(_hero_name_label)
 
-	var hp_pill := _make_pill(Color(0.28, 0.08, 0.12, 0.90), Color("#f43f5e"))
-	top_hbox.add_child(hp_pill)
+	_hp_pill = _make_pill(Color(0.28, 0.08, 0.12, 0.90), Color("#f43f5e"))
+	top_hbox.add_child(_hp_pill)
 	_hp_badge_label = Label.new()
 	_hp_badge_label.text = "♥ 80 / 80"
 	_hp_badge_label.add_theme_font_size_override("font_size", 15)
 	_hp_badge_label.add_theme_color_override("font_color", Color("#ffe4e6"))
-	hp_pill.add_child(_hp_badge_label)
+	_hp_pill.add_child(_hp_badge_label)
 
 	var turn_pill := _make_pill(Color(0.11, 0.20, 0.32, 0.90), Color("#d4a24c"))
 	top_hbox.add_child(turn_pill)
@@ -361,6 +372,9 @@ func _build_ui() -> void:
 	_targeting_arrow = TargetingArrow.new()
 	add_child(_targeting_arrow)
 
+	_turn_banner = TurnBannerOverlay.new()
+	add_child(_turn_banner)
+
 	# 9. 弹出遮罩
 	_build_overlays()
 
@@ -378,13 +392,13 @@ func _build_overlays() -> void:
 	choice_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_choice_overlay.add_child(choice_center)
 
-	var choice_panel := _make_panel(Color("#151926"), Color("#fb7185"))
-	choice_panel.custom_minimum_size = Vector2(920, 340)
-	choice_center.add_child(choice_panel)
+	_choice_panel = _make_panel(Color("#151926"), Color("#fb7185"))
+	_choice_panel.custom_minimum_size = Vector2(920, 340)
+	choice_center.add_child(_choice_panel)
 
 	var choice_vbox := VBoxContainer.new()
 	choice_vbox.add_theme_constant_override("separation", 14)
-	choice_panel.add_child(choice_vbox)
+	_choice_panel.add_child(choice_vbox)
 
 	_choice_prompt_label = Label.new()
 	_choice_prompt_label.text = "请选择 1 张手牌消耗"
@@ -416,13 +430,13 @@ func _build_overlays() -> void:
 	pile_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_pile_overlay.add_child(pile_center)
 
-	var pile_panel := _make_panel(Color(0.08, 0.11, 0.18, 0.97), Color("#c6973f"))
-	pile_panel.custom_minimum_size = Vector2(980, 540)
-	pile_center.add_child(pile_panel)
+	_pile_panel = _make_panel(Color(0.08, 0.11, 0.18, 0.97), Color("#c6973f"))
+	_pile_panel.custom_minimum_size = Vector2(980, 540)
+	pile_center.add_child(_pile_panel)
 
 	var pile_vbox := VBoxContainer.new()
 	pile_vbox.add_theme_constant_override("separation", 12)
-	pile_panel.add_child(pile_vbox)
+	_pile_panel.add_child(pile_vbox)
 
 	var pile_header := HBoxContainer.new()
 	pile_header.add_theme_constant_override("separation", 12)
@@ -501,14 +515,14 @@ func _build_overlays() -> void:
 	res_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_result_overlay.add_child(res_center)
 
-	var res_panel := _make_panel(Color("#151926"), Color("#f59e0b"))
-	res_panel.custom_minimum_size = Vector2(460, 270)
-	res_center.add_child(res_panel)
+	_result_panel = _make_panel(Color("#151926"), Color("#f59e0b"))
+	_result_panel.custom_minimum_size = Vector2(460, 270)
+	res_center.add_child(_result_panel)
 
 	var res_vbox := VBoxContainer.new()
 	res_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	res_vbox.add_theme_constant_override("separation", 16)
-	res_panel.add_child(res_vbox)
+	_result_panel.add_child(res_vbox)
 
 	_result_title_label = Label.new()
 	_result_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -701,7 +715,10 @@ func _on_combat_events(events: Array) -> void:
 		var etype: String = str(ev.get("type", ""))
 		match etype:
 			"turn_started":
-				_push_log("--- 第 %d 回合开始 ---" % int(ev.get("turn", 1)))
+				var tnum: int = int(ev.get("turn", 1))
+				_push_log("--- 第 %d 回合开始 ---" % tnum)
+				if _turn_banner != null:
+					_turn_banner.show_banner("第 %d 回合" % tnum, "你的回合", false)
 			"deck_reshuffled":
 				var cnt: int = int(ev.get("draw_pile_size", 5))
 				_next_draw_delay = maxf(_next_draw_delay, 0.42)
@@ -1024,6 +1041,14 @@ func _refresh_all() -> void:
 
 	_hero_name_label.text = hero.name
 	_hp_badge_label.text = "♥ %d / %d" % [hero.hp, hero.max_hp]
+	if _last_hero_hp_hud >= 0 and hero.hp != _last_hero_hp_hud and _hp_pill != null and is_inside_tree():
+		_hp_pill.pivot_offset = _hp_pill.size * 0.5
+		_hp_pill.scale = Vector2(1.22, 1.22)
+		_hp_pill.modulate = Color(1.5, 0.55, 0.65, 1.0) if hero.hp < _last_hero_hp_hud else Color(0.65, 1.5, 0.85, 1.0)
+		var hp_tw: Tween = create_tween()
+		hp_tw.tween_property(_hp_pill, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		hp_tw.parallel().tween_property(_hp_pill, "modulate", Color.WHITE, 0.28)
+	_last_hero_hp_hud = hero.hp
 	_turn_badge_label.text = "第 %d 回合" % st.turn_number
 	_hero_stage.sync_unit(hero, null)
 	if enemy != null:
@@ -1081,6 +1106,7 @@ func _sync_hand_interaction_lock() -> void:
 
 func _show_hand_choice_modal() -> void:
 	_choice_overlay.visible = true
+	_animate_modal_open(_choice_panel)
 	var choice_kind: String = str(_controller.state.pending_hand_choice.get("choice_kind", "exhaust"))
 	_choice_prompt_label.text = str(_controller.state.pending_hand_choice.get("prompt", "请选择 1 张手牌"))
 	for child in _choice_cards_box.get_children():
@@ -1151,6 +1177,7 @@ func _show_full_deck_modal() -> void:
 func _show_pile_modal(title: String, subtitle: String, pile: Array[CardInstance]) -> void:
 	_hand_arc.clear_selection()
 	_pile_overlay.visible = true
+	_animate_modal_open(_pile_panel)
 	_sync_hand_interaction_lock()
 	_pile_title_label.text = "%s（共 %d 张）" % [title, pile.size()]
 	_pile_subtitle_label.text = subtitle
@@ -1167,6 +1194,7 @@ func _show_pile_modal(title: String, subtitle: String, pile: Array[CardInstance]
 	for c in pile:
 		var cv := CardView.new()
 		cv.show_keyword_tooltip_on_select = false
+		cv.enable_hover_zoom = true
 		cv.custom_minimum_size = Vector2(166, 238)
 		cv.size = Vector2(166, 238)
 		var eff_cost: int = c.get_effective_cost(_controller.state)
@@ -1188,6 +1216,7 @@ func _show_pile_modal(title: String, subtitle: String, pile: Array[CardInstance]
 func _show_combat_log_modal() -> void:
 	_hand_arc.clear_selection()
 	_pile_overlay.visible = true
+	_animate_modal_open(_pile_panel)
 	_sync_hand_interaction_lock()
 	_pile_title_label.text = "本场战斗记录"
 	_pile_subtitle_label.text = "最近 40 条战斗结算事件"
@@ -1199,6 +1228,7 @@ func _show_combat_log_modal() -> void:
 
 func _show_result_modal() -> void:
 	_result_overlay.visible = true
+	_animate_modal_open(_result_panel)
 	var st: CombatState = _controller.state
 	var is_win: bool = (st.phase == CombatState.Phase.VICTORY)
 	_result_title_label.text = "战斗胜利！" if is_win else "战斗失败"
@@ -1243,6 +1273,17 @@ func _make_panel(bg_color: Color, border_color: Color) -> PanelContainer:
 	style.content_margin_bottom = 10
 	panel.add_theme_stylebox_override("panel", style)
 	return panel
+
+
+func _animate_modal_open(panel: PanelContainer) -> void:
+	if panel == null or not is_inside_tree():
+		return
+	panel.pivot_offset = panel.size * 0.5
+	panel.scale = Vector2(0.92, 0.92)
+	panel.modulate.a = 0.0
+	var tw: Tween = create_tween()
+	tw.tween_property(panel, "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(panel, "modulate:a", 1.0, 0.16)
 
 
 func _make_pill(bg_color: Color, border_color: Color) -> PanelContainer:
