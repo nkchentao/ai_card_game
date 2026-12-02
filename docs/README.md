@@ -1,0 +1,26 @@
+# 项目设计文档总索引（双轨体系）
+
+本项目采用 **“产品设计文档（What & Why）+ 实现设计文档（How）”双轨一一对应** 的管理模式，并严格执行 [AGENTS.md](../AGENTS.md) 中规定的 **文档与代码实时双向对齐铁律**。
+
+---
+
+## 模块状态看板
+
+| 编号 | 模块名称 | 产品设计文档 (`docs/design/`) | 产品状态 | 实现设计文档 (`docs/implementation/`) | 实现设计状态 | 代码同步状态 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 00 | 总纲与全局架构 | [00_overview.md](./design/00_overview.md) | 讨论中 | [00_architecture_principles.md](./implementation/00_architecture_principles.md) | 讨论中 | 未开工 |
+| 01 | 核心战斗系统 | [01_combat_core.md](./design/01_combat_core.md) | 草稿 | [01_combat_engine_impl.md](./implementation/01_combat_engine_impl.md) | 草稿 | 未开工 |
+| 02 | 机制体系与千卡标签 | [02_mechanics_and_cards.md](./design/02_mechanics_and_cards.md) | 草稿 | [02_card_and_mechanic_impl.md](./implementation/02_card_and_mechanic_impl.md) | 草稿 | 未开工 |
+| 03 | 卡牌探索与牌池收敛 | [03_card_discovery.md](./design/03_card_discovery.md) | 草稿（核心重点） | [03_card_discovery_impl.md](./implementation/03_card_discovery_impl.md) | 草稿 | 未开工 |
+| 04 | 关卡与地图节点 | [04_level_and_map.md](./design/04_level_and_map.md) | 草稿 | [04_level_and_map_impl.md](./implementation/04_level_and_map_impl.md) | 草稿 | 未开工 |
+| 05 | 难度曲线与敌人 AI | [05_difficulty_scaling.md](./design/05_difficulty_scaling.md) | 草稿 | [05_difficulty_scaling_impl.md](./implementation/05_difficulty_scaling_impl.md) | 草稿 | 未开工 |
+| 06 | 遗物、成长与存档 | [06_relics_and_progression.md](./design/06_relics_and_progression.md) | 草稿 | [06_progression_and_save_impl.md](./implementation/06_progression_and_save_impl.md) | 草稿 | 未开工 |
+| 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | 草稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | 草稿 | 未开工 |
+
+---
+
+## 协作推进节奏
+1. **先产品后实现**：逐模块把 `docs/design/` 中的玩法规则讨论定稿；
+2. **再对齐实现设计**：依据定稿的产品文档细化对应 `docs/implementation/` 的子模块划分、交互机制与实现原则；
+3. **对齐后按阶段编码**：进入开发阶段后，严格按实现文档编写代码与云端测试，每次阶段完成后自动推送验证并部署 HTML5 供手机试玩；
+4. **变更必双同步**：后续若修改任何实现原则或子模块划分，必须立即同步重构受影响代码；若编码调整模块设计，必须同步更新对应实现文档与本看板。
