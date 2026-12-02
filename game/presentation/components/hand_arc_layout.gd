@@ -265,7 +265,7 @@ static func compute_card_transforms(count: int, area_size: Vector2, selected_idx
 		var t: float = 0.0 if count == 1 else (offset_idx / half_span_idx)
 		var x_center: float = center_x + offset_idx * step_x
 		var arc_drop: float = (t * t) * max_arc_drop
-		var y_top: float = area_size.y - card_size.y * 0.72 + arc_drop
+		var y_top: float = area_size.y - card_size.y * 0.78 + arc_drop
 		var rot_deg: float = t * max_angle_deg
 		var sc: Vector2 = Vector2.ONE
 		var z_val: int = 10 + i
@@ -516,10 +516,13 @@ func _refresh_card_visual_states() -> void:
 		var ready: bool = false
 		var hint: String = ""
 
+		var dragging: bool = false
 		if _mode == InteractionMode.DRAGGING_NON_TARGET and uid == _active_uid:
+			dragging = true
 			ready = _last_play_zone_active
 			hint = "松手立即打出！" if ready else "向上拖入战场打出"
 		elif _mode == InteractionMode.DRAGGING_TARGET and uid == _active_uid:
+			dragging = true
 			ready = hit_now
 			hint = "松手攻击目标！" if hit_now else "拖向敌人选择目标"
 		elif selected:
@@ -530,7 +533,7 @@ func _refresh_card_visual_states() -> void:
 			else:
 				hint = "上拖战场 / 再点打出"
 
-		cv.set_card_state(selected, playable, hint, ready)
+		cv.set_card_state(selected, playable, hint, ready, dragging)
 
 
 func _find_index(uid: int) -> int:

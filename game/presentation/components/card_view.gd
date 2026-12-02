@@ -13,6 +13,7 @@ var card_uid: int = -1
 var is_selected: bool = false
 var is_playable: bool = true
 var is_ready_to_play: bool = false
+var is_dragging: bool = false
 var show_keyword_tooltip_on_select: bool = true
 
 var _frame_panel: PanelContainer = null
@@ -217,27 +218,30 @@ func _build_ui() -> void:
 	_cost_badge.position = Vector2(-11, -11)
 	add_child(_cost_badge)
 
-	# 3. 选中牌时旁侧自动弹出的机制关键词解释浮窗
+	# 3. 选中静止检视时旁侧弹出的精巧机制关键词气泡（拖拽/打出时自动隐藏）
 	_keyword_popup = PanelContainer.new()
-	_keyword_popup.custom_minimum_size = Vector2(182, 0)
+	_keyword_popup.custom_minimum_size = Vector2(204, 0)
+	_keyword_popup.size = Vector2(204, 0)
 	_keyword_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_keyword_popup.visible = false
 	_keyword_popup.z_index = 20
 	var kw_style := StyleBoxFlat.new()
-	kw_style.bg_color = Color(0.11, 0.16, 0.23, 0.94)
+	kw_style.bg_color = Color(0.10, 0.15, 0.22, 0.92)
 	kw_style.border_color = Color("#7dd3fc")
 	kw_style.set_border_width_all(2)
-	kw_style.set_corner_radius_all(9)
-	kw_style.shadow_color = Color(0.0, 0.0, 0.0, 0.50)
-	kw_style.shadow_size = 8
+	kw_style.set_corner_radius_all(8)
+	kw_style.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+	kw_style.shadow_size = 6
 	kw_style.content_margin_left = 10
 	kw_style.content_margin_right = 10
-	kw_style.content_margin_top = 8
-	kw_style.content_margin_bottom = 8
+	kw_style.content_margin_top = 7
+	kw_style.content_margin_bottom = 7
 	_keyword_popup.add_theme_stylebox_override("panel", kw_style)
 	add_child(_keyword_popup)
 
 	_keyword_label = Label.new()
+	_keyword_label.custom_minimum_size = Vector2(184, 0)
+	_keyword_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_keyword_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_keyword_label.add_theme_font_size_override("font_size", 12)
 	_keyword_label.add_theme_color_override("font_color", Color("#e2e8f0"))
@@ -252,16 +256,19 @@ func _update_overlay_positions() -> void:
 		var pill_w: float = 58.0
 		_type_pill_panel.position = Vector2((size.x - 14.0 - pill_w) * 0.5, 91.0)
 	if _keyword_popup != null:
+		# 紧贴文字重新收紧尺寸，杜绝纵向拉伸成大长框
+		_keyword_popup.size = Vector2(204.0, 0.0)
+		_keyword_popup.reset_size()
 		# 默认弹出在卡牌右侧；若靠近视口右缘则自动换至左侧防裁切
 		var place_left: bool = false
 		if is_inside_tree():
 			var vp_w: float = get_viewport_rect().size.x
-			if global_position.x + size.x * scale.x + 190.0 > vp_w:
+			if global_position.x + size.x * scale.x + 216.0 > vp_w:
 				place_left = true
 		if place_left:
-			_keyword_popup.position = Vector2(-190.0, 26.0)
+			_keyword_popup.position = Vector2(-212.0, 34.0)
 		else:
-			_keyword_popup.position = Vector2(size.x + 8.0, 26.0)
+			_keyword_popup.position = Vector2(size.x + 8.0, 34.0)
 
 
 func setup(def: CardDefinition, card_db: CardDatabase, description_override: String = "", p_uid: int = -1, p_cost_override: int = -1) -> void:
@@ -303,10 +310,11 @@ func update_description(text: String) -> void:
 	_desc_label.text = text
 
 
-func set_card_state(selected: bool, playable: bool, hint_text: String = "", ready_to_play: bool = false) -> void:
+func set_card_state(selected: bool, playable: bool, hint_text: String = "", ready_to_play: bool = false, dragging: bool = false) -> void:
 	is_selected = selected
 	is_playable = playable
 	is_ready_to_play = ready_to_play
+	is_dragging = dragging
 	_hint_label.text = hint_text
 	_hint_label.visible = not hint_text.is_empty()
 	_refresh_visual_state()
@@ -348,8 +356,14 @@ func _refresh_visual_state() -> void:
 		_frame_style.shadow_size = 10
 		modulate = Color(1.0, 1.0, 1.0, 1.0)
 
-	# 选中时若包含机制关键词则自动弹出右侧说明气泡
-	var show_kw: bool = is_selected and show_keyword_tooltip_on_select and not _keyword_label.text.is_empty()
+	# 仅在静止选中阅读时显示精巧关键词气泡；拖拽或准备打出时绝不弹出
+	var show_kw: bool = (
+		is_selected
+		and not is_dragging
+		and not is_ready_to_play
+		and show_keyword_tooltip_on_select
+		and not _keyword_label.text.is_empty()
+	)
 	_keyword_popup.visible = show_kw
 	if show_kw:
 		_update_overlay_positions()
