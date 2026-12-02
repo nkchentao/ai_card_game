@@ -86,11 +86,20 @@ func _build_ui() -> void:
 	title_col.add_child(_identity_desc_label)
 
 	var badge_label := Label.new()
-	badge_label.text = "开放探索原型 v0.1\n点击卡牌直接加入牌组"
+	badge_label.text = "开放探索原型 v0.2\n点击卡牌直接加入牌组"
 	badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	badge_label.add_theme_font_size_override("font_size", 13)
 	badge_label.add_theme_color_override("font_color", Color("#94a3b8"))
 	top_hbox.add_child(badge_label)
+
+	var fs_btn := Button.new()
+	fs_btn.text = "全屏"
+	fs_btn.custom_minimum_size = Vector2(88, 38)
+	fs_btn.pressed.connect(func() -> void:
+		var now_fs: bool = FullscreenHelper.toggle_fullscreen()
+		fs_btn.text = "退出全屏" if now_fs else "全屏"
+	)
+	top_hbox.add_child(fs_btn)
 
 	# 主体区：左 8 卡探索池 + 右侧当前卡组与开战
 	var body_hbox := HBoxContainer.new()

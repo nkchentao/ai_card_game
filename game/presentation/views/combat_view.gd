@@ -1,7 +1,8 @@
 class_name CombatView
 extends Control
 
-## Phase 1.1 单关战斗表现层（对齐《杀戮尖塔》手机版：通透战场 + 底部半弧形手牌 + 选中放大 + 贝塞尔箭头拖拽/点选双模出牌）。
+## Phase 1.2 单关战斗表现层：
+## 全屏支持 + 通透战场 + UnitStageCard 舞台动画/矢量状态与意图图标 + CombatVFXLayer 斩击/护盾/破盾碎裂/屏震 + 半弧形手牌双模出牌。
 signal return_to_draft_requested()
 signal retry_battle_requested()
 
@@ -13,34 +14,28 @@ var _log_lines: Array[String] = []
 var _is_targeting_drag: bool = false
 var _targeting_card_uid: int = -1
 
-# 顶部极简栏
+# 顶部极简栏与全屏按钮
 var _turn_label: Label = null
+var _fullscreen_btn: Button = null
 
-# 战场释放提示与点击区
+# 震屏包裹根节点
+var _shake_root: Control = null
+var _shake_tween: Tween = null
+
+# 战场释放提示与状态说明气泡
 var _arena_click_catcher: Control = null
 var _play_zone_panel: PanelContainer = null
 var _play_zone_label: Label = null
+var _status_toast_panel: PanelContainer = null
+var _status_toast_label: Label = null
+var _toast_tween: Tween = null
 
-# 英雄节点
-var _hero_name_label: Label = null
-var _hero_hp_bar: ProgressBar = null
-var _hero_hp_label: Label = null
-var _hero_status_label: Label = null
-var _hero_portrait_frame: PanelContainer = null
+# 英雄与怪物舞台组件
+var _hero_stage: UnitStageCard = null
+var _enemy_stage: UnitStageCard = null
 
-# 敌人节点与瞄准准星
-var _enemy_hit_area: Control = null
-var _enemy_reticle_panel: PanelContainer = null
-var _enemy_reticle_style: StyleBoxFlat = null
-var _enemy_reticle_label: Label = null
-var _enemy_name_label: Label = null
-var _enemy_intent_label: Label = null
-var _enemy_hp_bar: ProgressBar = null
-var _enemy_hp_label: Label = null
-var _enemy_status_label: Label = null
-var _enemy_portrait_frame: PanelContainer = null
-
-# 四角按钮与手牌/箭头/飘字子模块
+# 四角按钮、能量球、手牌/特效/箭头/飘字子模块
+var _energy_orb: PanelContainer = null
 var _energy_label: Label = null
 var _draw_pile_btn: Button = null
 var _discard_pile_btn: Button = null
@@ -48,8 +43,9 @@ var _exhaust_pile_btn: Button = null
 var _end_turn_btn: Button = null
 
 var _hand_arc: HandArcLayout = null
-var _targeting_arrow: TargetingArrow = null
+var _vfx_layer: CombatVFXLayer = null
 var _floating_text: FloatingTextLayer = null
+var _targeting_arrow: TargetingArrow = null
 
 # 遮罩弹窗
 var _choice_overlay: ColorRect = null
@@ -82,12 +78,20 @@ func start_encounter(deck_ids: Array[String], enemy_ids: Array[String], seed_val
 	_pile_overlay.visible = false
 	_result_overlay.visible = false
 	_play_zone_panel.visible = false
+	_status_toast_panel.visible = false
+	_refresh_fullscreen_btn_text()
 	_controller.start_combat(deck_ids, enemy_ids, seed_value, hero_title)
 	_refresh_all()
 
 
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	# 可震动战场根节点（打击命中/破盾时实现真实微震屏）
+	_shake_root = Control.new()
+	_shake_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_shake_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_shake_root)
 
 	# 1. 通透尖塔战斗大厅背景
 	var bg := TextureRect.new()
@@ -96,36 +100,36 @@ func _build_ui() -> void:
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	if ResourceLoader.exists("res://assets/art/bg_spire_arena.jpg"):
 		bg.texture = load("res://assets/art/bg_spire_arena.jpg")
-	add_child(bg)
+	_shake_root.add_child(bg)
 
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.04, 0.05, 0.09, 0.44)
+	shade.color = Color(0.04, 0.05, 0.09, 0.42)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(shade)
+	_shake_root.add_child(shade)
 
 	# 底部微暗托底渐变带，突出半弧形手牌轮廓
 	var bottom_vignette := ColorRect.new()
 	bottom_vignette.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom_vignette.offset_top = -230
+	bottom_vignette.offset_top = -224
 	bottom_vignette.offset_bottom = 0
 	bottom_vignette.color = Color(0.03, 0.04, 0.07, 0.62)
 	bottom_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bottom_vignette)
+	_shake_root.add_child(bottom_vignette)
 
-	# 2. 战场空白点击捕获层（用于单手点选非指向牌确认释放，或取消选中）
+	# 2. 战场空白点击捕获层
 	_arena_click_catcher = Control.new()
 	_arena_click_catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_arena_click_catcher.mouse_filter = Control.MOUSE_FILTER_STOP
 	_arena_click_catcher.gui_input.connect(_on_arena_background_input)
-	add_child(_arena_click_catcher)
+	_shake_root.add_child(_arena_click_catcher)
 
-	# 3. 顶部极简半透明状态栏
+	# 3. 顶部极简半透明状态栏（含 HTML5 一键全屏按钮）
 	var top_bar_bg := PanelContainer.new()
 	top_bar_bg.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top_bar_bg.offset_bottom = 48
 	var top_style := StyleBoxFlat.new()
-	top_style.bg_color = Color(0.06, 0.08, 0.12, 0.78)
+	top_style.bg_color = Color(0.06, 0.08, 0.12, 0.80)
 	top_style.content_margin_left = 18
 	top_style.content_margin_right = 18
 	top_style.content_margin_top = 6
@@ -145,87 +149,52 @@ func _build_ui() -> void:
 	_turn_label.add_theme_color_override("font_color", Color("#fde68a"))
 	top_hbox.add_child(_turn_label)
 
+	_fullscreen_btn = Button.new()
+	_fullscreen_btn.text = "全屏"
+	_fullscreen_btn.custom_minimum_size = Vector2(88, 32)
+	_fullscreen_btn.pressed.connect(_on_fullscreen_pressed)
+	top_hbox.add_child(_fullscreen_btn)
+
 	var log_btn := Button.new()
 	log_btn.text = "战斗记录"
-	log_btn.custom_minimum_size = Vector2(96, 32)
+	log_btn.custom_minimum_size = Vector2(92, 32)
 	log_btn.pressed.connect(_show_combat_log_modal)
 	top_hbox.add_child(log_btn)
 
 	var back_btn := Button.new()
 	back_btn.text = "返回选牌"
-	back_btn.custom_minimum_size = Vector2(96, 32)
+	back_btn.custom_minimum_size = Vector2(92, 32)
 	back_btn.pressed.connect(func() -> void: return_to_draft_requested.emit())
 	top_hbox.add_child(back_btn)
 
-	# 4. 中央战场双雄对峙区（占屏幕上半部 58%~62%，宽敞通透）
+	# 4. 中央战场双雄对峙舞台（接入 UnitStageCard）
 	var arena_stage := HBoxContainer.new()
 	arena_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
-	arena_stage.offset_left = 68
-	arena_stage.offset_right = -68
-	arena_stage.offset_top = 64
-	arena_stage.offset_bottom = -238
+	arena_stage.offset_left = 56
+	arena_stage.offset_right = -56
+	arena_stage.offset_top = 56
+	arena_stage.offset_bottom = -224
 	arena_stage.alignment = BoxContainer.ALIGNMENT_CENTER
-	arena_stage.add_theme_constant_override("separation", 40)
+	arena_stage.add_theme_constant_override("separation", 36)
 	arena_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(arena_stage)
+	_shake_root.add_child(arena_stage)
 
-	# === 左侧：开放英雄 ===
-	var hero_col := VBoxContainer.new()
-	hero_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	hero_col.add_theme_constant_override("separation", 8)
-	hero_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	arena_stage.add_child(hero_col)
+	# 左侧英雄舞台
+	_hero_stage = UnitStageCard.new()
+	_hero_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hero_stage.setup(true, "res://assets/art/hero_wanderer.jpg", Color("#d97706"))
+	_hero_stage.status_tapped.connect(_show_status_toast)
+	arena_stage.add_child(_hero_stage)
 
-	_hero_name_label = Label.new()
-	_hero_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hero_name_label.add_theme_font_size_override("font_size", 19)
-	_hero_name_label.add_theme_color_override("font_color", Color("#f8fafc"))
-	_hero_name_label.add_theme_constant_override("outline_size", 4)
-	_hero_name_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	_hero_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero_col.add_child(_hero_name_label)
-
-	var hero_center := CenterContainer.new()
-	hero_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero_col.add_child(hero_center)
-
-	_hero_portrait_frame = _make_portrait_frame("res://assets/art/hero_wanderer.jpg", Color("#d97706"))
-	_hero_portrait_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero_center.add_child(_hero_portrait_frame)
-
-	var hero_hp_center := CenterContainer.new()
-	hero_hp_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero_col.add_child(hero_hp_center)
-	_hero_hp_bar = _make_hp_bar(Color("#16a34a"))
-	hero_hp_center.add_child(_hero_hp_bar)
-
-	_hero_hp_label = Label.new()
-	_hero_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hero_hp_label.add_theme_font_size_override("font_size", 15)
-	_hero_hp_label.add_theme_constant_override("outline_size", 4)
-	_hero_hp_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	_hero_hp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero_col.add_child(_hero_hp_label)
-
-	_hero_status_label = Label.new()
-	_hero_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hero_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hero_status_label.add_theme_font_size_override("font_size", 14)
-	_hero_status_label.add_theme_color_override("font_color", Color("#93c5fd"))
-	_hero_status_label.add_theme_constant_override("outline_size", 4)
-	_hero_status_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	_hero_status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero_col.add_child(_hero_status_label)
-
-	# === 中间：释放区动态光环提示（平时隐藏，完全通透！） ===
+	# 中间：释放区动态光环提示 + 状态说明气泡
 	var center_col := VBoxContainer.new()
-	center_col.custom_minimum_size = Vector2(260, 0)
+	center_col.custom_minimum_size = Vector2(270, 0)
 	center_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	center_col.add_theme_constant_override("separation", 12)
 	center_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	arena_stage.add_child(center_col)
 
-	_play_zone_panel = _make_panel(Color(0.06, 0.24, 0.30, 0.86), Color("#22d3ee"))
+	_play_zone_panel = _make_panel(Color(0.06, 0.24, 0.30, 0.88), Color("#22d3ee"))
 	_play_zone_panel.visible = false
 	_play_zone_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_col.add_child(_play_zone_panel)
@@ -239,98 +208,28 @@ func _build_ui() -> void:
 	_play_zone_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_play_zone_panel.add_child(_play_zone_label)
 
-	# === 右侧：敌人受击与目标选择区 ===
-	var enemy_col := VBoxContainer.new()
-	enemy_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	enemy_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	enemy_col.add_theme_constant_override("separation", 6)
-	enemy_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	arena_stage.add_child(enemy_col)
+	_status_toast_panel = _make_panel(Color(0.10, 0.12, 0.18, 0.94), Color("#c084fc"))
+	_status_toast_panel.visible = false
+	_status_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_col.add_child(_status_toast_panel)
 
-	var intent_center := CenterContainer.new()
-	intent_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	enemy_col.add_child(intent_center)
+	_status_toast_label = Label.new()
+	_status_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_toast_label.add_theme_font_size_override("font_size", 13)
+	_status_toast_label.add_theme_color_override("font_color", Color("#f3e8ff"))
+	_status_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_toast_panel.add_child(_status_toast_label)
 
-	var intent_panel := _make_panel(Color(0.32, 0.08, 0.10, 0.92), Color("#f87171"))
-	intent_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	intent_center.add_child(intent_panel)
+	# 右侧铁颚守卫舞台
+	_enemy_stage = UnitStageCard.new()
+	_enemy_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_enemy_stage.setup(false, "res://assets/art/enemy_maw_guardian.jpg", Color("#dc2626"))
+	_enemy_stage.unit_clicked.connect(_on_enemy_stage_clicked)
+	_enemy_stage.status_tapped.connect(_show_status_toast)
+	arena_stage.add_child(_enemy_stage)
 
-	_enemy_intent_label = Label.new()
-	_enemy_intent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_enemy_intent_label.add_theme_font_size_override("font_size", 14)
-	_enemy_intent_label.add_theme_color_override("font_color", Color("#fee2e2"))
-	_enemy_intent_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	intent_panel.add_child(_enemy_intent_label)
-
-	_enemy_reticle_label = Label.new()
-	_enemy_reticle_label.text = ""
-	_enemy_reticle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_enemy_reticle_label.add_theme_font_size_override("font_size", 14)
-	_enemy_reticle_label.add_theme_color_override("font_color", Color("#fca5a5"))
-	_enemy_reticle_label.add_theme_constant_override("outline_size", 4)
-	_enemy_reticle_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-	_enemy_reticle_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	enemy_col.add_child(_enemy_reticle_label)
-
-	var enemy_center := CenterContainer.new()
-	enemy_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	enemy_col.add_child(enemy_center)
-
-	# 敌人可点击热区与准星高亮框
-	_enemy_reticle_panel = PanelContainer.new()
-	_enemy_reticle_style = StyleBoxFlat.new()
-	_enemy_reticle_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-	_enemy_reticle_style.border_color = Color(1.0, 0.25, 0.25, 0.0)
-	_enemy_reticle_style.set_border_width_all(4)
-	_enemy_reticle_style.set_corner_radius_all(14)
-	_enemy_reticle_style.content_margin_left = 8
-	_enemy_reticle_style.content_margin_right = 8
-	_enemy_reticle_style.content_margin_top = 8
-	_enemy_reticle_style.content_margin_bottom = 8
-	_enemy_reticle_panel.add_theme_stylebox_override("panel", _enemy_reticle_style)
-	_enemy_reticle_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_enemy_reticle_panel.gui_input.connect(_on_enemy_area_input)
-	enemy_center.add_child(_enemy_reticle_panel)
-	_enemy_hit_area = _enemy_reticle_panel
-
-	_enemy_portrait_frame = _make_portrait_frame("res://assets/art/enemy_maw_guardian.jpg", Color("#dc2626"))
-	_enemy_portrait_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_enemy_reticle_panel.add_child(_enemy_portrait_frame)
-
-	_enemy_name_label = Label.new()
-	_enemy_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_enemy_name_label.add_theme_font_size_override("font_size", 18)
-	_enemy_name_label.add_theme_color_override("font_color", Color("#fecaca"))
-	_enemy_name_label.add_theme_constant_override("outline_size", 4)
-	_enemy_name_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	_enemy_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	enemy_col.add_child(_enemy_name_label)
-
-	var enemy_hp_center := CenterContainer.new()
-	enemy_hp_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	enemy_col.add_child(enemy_hp_center)
-	_enemy_hp_bar = _make_hp_bar(Color("#dc2626"))
-	enemy_hp_center.add_child(_enemy_hp_bar)
-
-	_enemy_hp_label = Label.new()
-	_enemy_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_enemy_hp_label.add_theme_font_size_override("font_size", 15)
-	_enemy_hp_label.add_theme_constant_override("outline_size", 4)
-	_enemy_hp_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	_enemy_hp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	enemy_col.add_child(_enemy_hp_label)
-
-	_enemy_status_label = Label.new()
-	_enemy_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_enemy_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_enemy_status_label.add_theme_font_size_override("font_size", 14)
-	_enemy_status_label.add_theme_color_override("font_color", Color("#fdba74"))
-	_enemy_status_label.add_theme_constant_override("outline_size", 4)
-	_enemy_status_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	_enemy_status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	enemy_col.add_child(_enemy_status_label)
-
-	# 5. 左下角：经典圆形能量球 + 抽牌堆
+	# 5. 左下角：经典圆形发光能量球 + 抽牌堆
 	var left_corner := VBoxContainer.new()
 	left_corner.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	left_corner.offset_left = 18
@@ -344,17 +243,18 @@ func _build_ui() -> void:
 	var orb_center := CenterContainer.new()
 	left_corner.add_child(orb_center)
 
-	var energy_orb := PanelContainer.new()
-	energy_orb.custom_minimum_size = Vector2(92, 92)
+	_energy_orb = PanelContainer.new()
+	_energy_orb.custom_minimum_size = Vector2(92, 92)
+	_energy_orb.pivot_offset = Vector2(46, 46)
 	var orb_style := StyleBoxFlat.new()
 	orb_style.bg_color = Color("#b45309")
 	orb_style.border_color = Color("#fef08a")
 	orb_style.set_border_width_all(3)
 	orb_style.set_corner_radius_all(46)
-	orb_style.shadow_color = Color(0.95, 0.65, 0.10, 0.45)
-	orb_style.shadow_size = 10
-	energy_orb.add_theme_stylebox_override("panel", orb_style)
-	orb_center.add_child(energy_orb)
+	orb_style.shadow_color = Color(0.95, 0.65, 0.10, 0.55)
+	orb_style.shadow_size = 12
+	_energy_orb.add_theme_stylebox_override("panel", orb_style)
+	orb_center.add_child(_energy_orb)
 
 	_energy_label = Label.new()
 	_energy_label.text = "3 / 3"
@@ -362,7 +262,7 @@ func _build_ui() -> void:
 	_energy_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_energy_label.add_theme_font_size_override("font_size", 24)
 	_energy_label.add_theme_color_override("font_color", Color("#fffbeb"))
-	energy_orb.add_child(_energy_label)
+	_energy_orb.add_child(_energy_label)
 
 	_draw_pile_btn = Button.new()
 	_draw_pile_btn.text = "抽牌 0"
@@ -424,14 +324,17 @@ func _build_ui() -> void:
 	_hand_arc.play_zone_highlight_changed.connect(_on_play_zone_highlight_changed)
 	add_child(_hand_arc)
 
-	# 8. 战场浮动飘字层 & 贝塞尔瞄准箭头层
+	# 8. 程序化 2D 战斗特效层、浮动飘字层与贝塞尔瞄准箭头层
+	_vfx_layer = CombatVFXLayer.new()
+	add_child(_vfx_layer)
+
 	_floating_text = FloatingTextLayer.new()
 	add_child(_floating_text)
 
 	_targeting_arrow = TargetingArrow.new()
 	add_child(_targeting_arrow)
 
-	# 9. 弹出遮罩（燃烧契约选牌 / 牌堆与记录 / 胜负结算）
+	# 9. 弹出遮罩
 	_build_overlays()
 
 
@@ -569,14 +472,23 @@ func _build_overlays() -> void:
 	res_btns.add_child(draft_btn)
 
 
-# === 双模交互与目标瞄准处理 ===
+# === 全屏与交互处理 ===
+
+func _on_fullscreen_pressed() -> void:
+	var now_fs: bool = FullscreenHelper.toggle_fullscreen()
+	_fullscreen_btn.text = "退出全屏" if now_fs else "全屏"
+
+
+func _refresh_fullscreen_btn_text() -> void:
+	if _fullscreen_btn != null:
+		_fullscreen_btn.text = "退出全屏" if FullscreenHelper.is_fullscreen() else "全屏"
+
 
 func _hit_test_enemy(global_pos: Vector2) -> int:
 	var enemy: UnitState = _controller.state.get_primary_enemy()
-	if enemy == null or not enemy.is_alive() or _enemy_hit_area == null:
+	if enemy == null or not enemy.is_alive() or _enemy_stage == null:
 		return -1
-	var rect: Rect2 = _enemy_hit_area.get_global_rect().grow(38.0)
-	return 0 if rect.has_point(global_pos) else -1
+	return 0 if _enemy_stage.get_hit_rect_global(38.0).has_point(global_pos) else -1
 
 
 func _on_arena_background_input(event: InputEvent) -> void:
@@ -587,7 +499,6 @@ func _on_arena_background_input(event: InputEvent) -> void:
 		return
 	if _controller.state.phase != CombatState.Phase.PLAYER_TURN:
 		return
-	# 单手点选非指向牌后，点击战场释放区直接打出；否则点击空白处取消选中
 	var sel: Dictionary = _hand_arc.get_selected_entry()
 	if not sel.is_empty() and bool(sel["playable"]) and str(sel["target_type"]) != "enemy":
 		if mb.global_position.y < get_viewport_rect().size.y * HandArcLayout.PLAY_LINE_RATIO:
@@ -596,13 +507,8 @@ func _on_arena_background_input(event: InputEvent) -> void:
 	_hand_arc.clear_selection()
 
 
-func _on_enemy_area_input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton):
-		return
-	var mb: InputEventMouseButton = event
-	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-		if _hand_arc.try_play_selected_on_enemy(0):
-			accept_event()
+func _on_enemy_stage_clicked() -> void:
+	_hand_arc.try_play_selected_on_enemy(0)
 
 
 func _on_hand_card_selected(card_uid: int) -> void:
@@ -624,7 +530,6 @@ func _on_hand_card_selected(card_uid: int) -> void:
 	else:
 		_refresh_target_reticle(false, false)
 		_play_zone_panel.visible = false
-	# 选中时确保实时预览文案同步
 	var inst: CardInstance = _controller.state.find_hand_card(card_uid)
 	if inst != null:
 		_hand_arc.update_card_description(card_uid, _controller.preview_card_description(inst, 0))
@@ -682,23 +587,11 @@ func _on_play_zone_highlight_changed(active: bool, card_name: String) -> void:
 
 
 func _refresh_target_reticle(can_target: bool, locked_on: bool) -> void:
-	if _enemy_reticle_style == null:
-		return
 	var enemy: UnitState = _controller.state.get_primary_enemy()
-	if enemy == null or not enemy.is_alive() or not can_target:
-		_enemy_reticle_style.border_color = Color(1.0, 0.25, 0.25, 0.0)
-		_enemy_reticle_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-		_enemy_reticle_label.text = ""
-	elif locked_on:
-		_enemy_reticle_style.border_color = Color("#ef4444")
-		_enemy_reticle_style.bg_color = Color(0.85, 0.12, 0.12, 0.22)
-		_enemy_reticle_label.text = "▼ 松手攻击：%s ▼" % enemy.name
-		_enemy_reticle_label.add_theme_color_override("font_color", Color("#fecaca"))
+	if enemy == null or not enemy.is_alive():
+		_enemy_stage.set_target_reticle(false, false, "")
 	else:
-		_enemy_reticle_style.border_color = Color(0.96, 0.62, 0.04, 0.80)
-		_enemy_reticle_style.bg_color = Color(0.96, 0.62, 0.04, 0.08)
-		_enemy_reticle_label.text = "拖向此处 或 点击攻击"
-		_enemy_reticle_label.add_theme_color_override("font_color", Color("#fde68a"))
+		_enemy_stage.set_target_reticle(can_target, locked_on, enemy.name)
 
 
 func _on_end_turn_pressed() -> void:
@@ -707,7 +600,7 @@ func _on_end_turn_pressed() -> void:
 	_refresh_all()
 
 
-# === 战斗事件演出与浮动飘字 ===
+# === 核心打击感、破盾特效、动画与飘字事件响应 ===
 
 func _on_combat_events(events: Array) -> void:
 	for ev in events:
@@ -720,57 +613,38 @@ func _on_combat_events(events: Array) -> void:
 			"card_played":
 				_push_log("打出【%s】（%d费）" % [str(ev.get("card_name", "")), int(ev.get("cost", 0))])
 			"damage_dealt":
-				var target_id: String = str(ev.get("target_id", ""))
-				var raw_amt: int = int(ev.get("raw_amount", 0))
-				var blocked: int = int(ev.get("blocked", 0))
-				var hp_dmg: int = int(ev.get("hp_damage", 0))
-				if target_id == "player":
-					_push_log("你受到 %d 伤害（格挡 %d，扣血 %d）" % [raw_amt, blocked, hp_dmg])
-					_flash_unit(_hero_portrait_frame, Color(1.0, 0.32, 0.32, 1.0))
-					var txt: String = "格挡!" if hp_dmg == 0 else "-%d" % hp_dmg
-					var col: Color = Color("#60a5fa") if hp_dmg == 0 else Color("#f87171")
-					_spawn_unit_float(_hero_portrait_frame, txt, col, 28)
-				else:
-					_push_log("对铁颚守卫造成 %d 伤害（格挡 %d，扣血 %d）" % [raw_amt, blocked, hp_dmg])
-					_flash_unit(_enemy_portrait_frame, Color(1.0, 0.50, 0.30, 1.0))
-					var etxt: String = "格挡!" if hp_dmg == 0 else "-%d!" % hp_dmg
-					var ecol: Color = Color("#93c5fd") if hp_dmg == 0 else Color("#fb923c")
-					_spawn_unit_float(_enemy_portrait_frame, etxt, ecol, 30)
+				_handle_damage_vfx(ev)
 			"hp_lost":
 				var amt: int = int(ev.get("amount", 0))
 				_push_log("自残失去 %d 点生命（无视护甲）" % amt)
-				_flash_unit(_hero_portrait_frame, Color(0.95, 0.15, 0.42, 1.0))
-				_spawn_unit_float(_hero_portrait_frame, "-%d 自残" % amt, Color("#fb7185"), 24)
+				var hero_center: Vector2 = _hero_stage.get_vfx_center_global()
+				_vfx_layer.play_blood_burst(hero_center)
+				_hero_stage.play_hit_shake(false, Color(1.5, 0.45, 0.55, 1.0))
+				_shake_screen(6.0, 0.16)
+				_floating_text.spawn_text(hero_center + Vector2(0, -68), "-%d 自残" % amt, Color("#fb7185"), 26)
+			"energy_changed":
+				var gain: int = int(ev.get("delta", 0))
+				if gain > 0:
+					_pulse_energy_orb()
+					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(-50, -34), "+%d 能量!" % gain, Color("#fde047"), 24)
 			"block_gained":
-				var uid: String = str(ev.get("unit_id", ""))
+				var is_player: bool = (str(ev.get("unit_id", "")) == "player")
 				var blk: int = int(ev.get("amount", 0))
-				if uid == "player":
-					_push_log("获得 %d 点护甲" % blk)
-					_spawn_unit_float(_hero_portrait_frame, "+%d 护甲" % blk, Color("#38bdf8"), 24)
-				else:
-					_push_log("敌人获得 %d 点护甲" % blk)
-					_spawn_unit_float(_enemy_portrait_frame, "+%d 护甲" % blk, Color("#60a5fa"), 22)
+				var stage: UnitStageCard = _hero_stage if is_player else _enemy_stage
+				var center: Vector2 = stage.get_vfx_center_global()
+				_vfx_layer.play_shield_gain(center)
+				_push_log("%s获得 %d 点护甲" % ["你" if is_player else "敌人", blk])
+				_floating_text.spawn_text(center + Vector2(0, -68), "+%d 护甲" % blk, Color("#38bdf8"), 26)
 			"status_changed":
-				var sid: String = str(ev.get("status", ""))
-				var delta: int = int(ev.get("delta", 0))
-				var val: int = int(ev.get("value", 0))
-				var trig: String = str(ev.get("trigger", ""))
-				var is_p: bool = (str(ev.get("unit_id", "")) == "player")
-				var anchor: Control = _hero_portrait_frame if is_p else _enemy_portrait_frame
-				if trig == "rupture":
-					_push_log("【撕裂】触发！你获得 +%d 力量（当前 %d）" % [delta, val])
-					_spawn_unit_float(anchor, "撕裂 力量 +%d!" % delta, Color("#facc15"), 26)
-				elif delta > 0:
-					var unit_label: String = "你" if is_p else "敌人"
-					_push_log("%s获得 %s +%d（当前 %d）" % [unit_label, _status_cn(sid), delta, val])
-					var scol: Color = Color("#fde047") if sid == "strength" else Color("#c084fc")
-					_spawn_unit_float(anchor, "%s +%d" % [_status_cn(sid), delta], scol, 24)
+				_handle_status_vfx(ev)
 			"card_exhausted":
 				_push_log("【%s】已被消耗" % str(ev.get("card_name", "")))
 			"power_activated":
 				var pname: String = str(ev.get("card_name", ""))
 				_push_log("能力【%s】已持续生效！" % pname)
-				_spawn_unit_float(_hero_portrait_frame, "【%s】激活!" % pname, Color("#fbbf24"), 24)
+				var hc: Vector2 = _hero_stage.get_vfx_center_global()
+				_vfx_layer.play_power_surge(hc, true)
+				_floating_text.spawn_text(hc + Vector2(0, -84), "【%s】激活!" % pname, Color("#fbbf24"), 26)
 			"enemy_action_started":
 				_push_log("敌人施展【%s】！" % str(ev.get("move_name", "")))
 			"combat_ended":
@@ -778,12 +652,106 @@ func _on_combat_events(events: Array) -> void:
 				_push_log("战斗胜利！" if res == "victory" else "战斗失败...")
 
 
-func _spawn_unit_float(anchor: Control, text: String, color: Color, font_size: int) -> void:
-	if _floating_text == null or anchor == null or not anchor.is_inside_tree():
+func _handle_damage_vfx(ev: Dictionary) -> void:
+	var target_is_player: bool = (str(ev.get("target_id", "")) == "player")
+	var raw_amt: int = int(ev.get("raw_amount", 0))
+	var blocked: int = int(ev.get("blocked", 0))
+	var hp_dmg: int = int(ev.get("hp_damage", 0))
+	var rem_block: int = int(ev.get("target_block", 0))
+	var shield_broken: bool = (blocked > 0 and rem_block == 0)
+	var heavy: bool = (raw_amt >= 12 or hp_dmg >= 12 or shield_broken)
+
+	var attacker_stage: UnitStageCard = _enemy_stage if target_is_player else _hero_stage
+	var defender_stage: UnitStageCard = _hero_stage if target_is_player else _enemy_stage
+	var lunge_dir: float = -1.0 if target_is_player else 1.0
+	var def_center: Vector2 = defender_stage.get_vfx_center_global()
+
+	# 1. 攻击方猛扑前冲
+	attacker_stage.play_attack_lunge(lunge_dir)
+
+	# 2. 按护盾/破盾/穿甲扣血播放专属特效与震屏
+	if hp_dmg == 0 and blocked > 0:
+		# 完美格挡
+		_vfx_layer.play_block_deflect(def_center)
+		defender_stage.play_hit_shake(false, Color(0.72, 1.25, 1.55, 1.0))
+		_shake_screen(5.0, 0.14)
+		_floating_text.spawn_text(def_center + Vector2(0, -72), "格挡 %d!" % blocked, Color("#38bdf8"), 27)
+	else:
+		# 造成生命扣减（如有护甲被击穿，同步炸裂冰蓝破盾碎片！）
+		if shield_broken:
+			_vfx_layer.play_shield_shatter(def_center)
+			_floating_text.spawn_text(def_center + Vector2(0, -104), "破盾!", Color("#7dd3fc"), 25)
+		_vfx_layer.play_slash_impact(def_center, heavy, not target_is_player)
+		defender_stage.play_hit_shake(heavy, Color(1.7, 1.25, 1.25, 1.0))
+		_shake_screen(13.0 if heavy else 8.0, 0.24 if heavy else 0.17)
+		var dmg_col: Color = Color("#f87171") if target_is_player else Color("#fb923c")
+		_floating_text.spawn_text(def_center + Vector2(0, -68), "-%d!" % hp_dmg, dmg_col, 34 if heavy else 29)
+
+	if target_is_player:
+		_push_log("你受到 %d 伤害（格挡 %d，扣血 %d）" % [raw_amt, blocked, hp_dmg])
+	else:
+		_push_log("对铁颚守卫造成 %d 伤害（格挡 %d，扣血 %d）" % [raw_amt, blocked, hp_dmg])
+
+
+func _handle_status_vfx(ev: Dictionary) -> void:
+	var sid: String = str(ev.get("status", ""))
+	var delta: int = int(ev.get("delta", 0))
+	var val: int = int(ev.get("value", 0))
+	var trig: String = str(ev.get("trigger", ""))
+	var is_p: bool = (str(ev.get("unit_id", "")) == "player")
+	var stage: UnitStageCard = _hero_stage if is_p else _enemy_stage
+	var center: Vector2 = stage.get_vfx_center_global()
+
+	if trig == "rupture":
+		_push_log("【撕裂】触发！你获得 +%d 力量（当前 %d）" % [delta, val])
+		_vfx_layer.play_power_surge(center, false)
+		_floating_text.spawn_text(center + Vector2(0, -96), "撕裂 力量 +%d!" % delta, Color("#facc15"), 26)
+	elif delta > 0:
+		var unit_label: String = "你" if is_p else "敌人"
+		_push_log("%s获得 %s +%d（当前 %d）" % [unit_label, _status_cn(sid), delta, val])
+		if sid == "strength":
+			var intense: bool = (delta >= 2 and val >= 4)
+			_vfx_layer.play_power_surge(center, intense)
+			_floating_text.spawn_text(center + Vector2(0, -86), "力量 +%d!" % delta, Color("#fde047"), 28 if intense else 24)
+		elif sid == "vulnerable":
+			_floating_text.spawn_text(center + Vector2(0, -86), "易伤 +%d" % delta, Color("#e879f9"), 25)
+
+
+func _shake_screen(intensity: float, duration: float) -> void:
+	if _shake_root == null or not is_inside_tree():
 		return
-	var r: Rect2 = anchor.get_global_rect()
-	var pos: Vector2 = Vector2(r.position.x + r.size.x * 0.5, r.position.y + 18.0)
-	_floating_text.spawn_text(pos, text, color, font_size)
+	if _shake_tween != null and _shake_tween.is_valid():
+		_shake_tween.kill()
+	_shake_tween = create_tween()
+	var steps: int = 5
+	var step_dur: float = duration / float(steps)
+	for i in range(steps - 1):
+		var decay: float = 1.0 - (float(i) / float(steps))
+		var offset := Vector2(randf_range(-intensity, intensity), randf_range(-intensity * 0.7, intensity * 0.7)) * decay
+		_shake_tween.tween_property(_shake_root, "position", offset, step_dur)
+	_shake_tween.tween_property(_shake_root, "position", Vector2.ZERO, step_dur)
+
+
+func _pulse_energy_orb() -> void:
+	if _energy_orb == null or not is_inside_tree():
+		return
+	_energy_orb.scale = Vector2(1.36, 1.36)
+	var tw: Tween = create_tween()
+	tw.tween_property(_energy_orb, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _show_status_toast(title: String, detail: String) -> void:
+	if _status_toast_panel == null or not is_inside_tree():
+		return
+	_status_toast_label.text = "%s\n%s" % [title, detail]
+	_status_toast_panel.visible = true
+	_status_toast_panel.modulate.a = 1.0
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.tween_interval(2.6)
+	_toast_tween.tween_property(_status_toast_panel, "modulate:a", 0.0, 0.35)
+	_toast_tween.tween_callback(func() -> void: _status_toast_panel.visible = false)
 
 
 func _refresh_all() -> void:
@@ -792,33 +760,16 @@ func _refresh_all() -> void:
 	var enemy: UnitState = st.get_primary_enemy()
 
 	_turn_label.text = "第 %d 回合  ·  尖塔底层  ·  %s" % [st.turn_number, hero.name]
-
-	# 刷新英雄
-	_hero_name_label.text = hero.name
-	_hero_hp_bar.max_value = hero.max_hp
-	_hero_hp_bar.value = hero.hp
-	var hero_blk_txt: String = "  |  护甲 %d" % hero.block if hero.block > 0 else ""
-	_hero_hp_label.text = "HP %d / %d%s" % [hero.hp, hero.max_hp, hero_blk_txt]
-	_hero_status_label.text = _format_statuses(hero)
-
-	# 刷新敌人
+	_hero_stage.sync_unit(hero, null)
 	if enemy != null:
-		_enemy_name_label.text = enemy.name
-		_enemy_intent_label.text = "下回合意图：" + DamageCalculator.format_enemy_intent(enemy, hero)
-		_enemy_hp_bar.max_value = enemy.max_hp
-		_enemy_hp_bar.value = enemy.hp
-		var enemy_blk_txt: String = "  |  护甲 %d" % enemy.block if enemy.block > 0 else ""
-		_enemy_hp_label.text = "HP %d / %d%s" % [enemy.hp, enemy.max_hp, enemy_blk_txt]
-		_enemy_status_label.text = _format_statuses(enemy)
+		_enemy_stage.sync_unit(enemy, hero)
 
-	# 刷新能量与牌堆
 	_energy_label.text = "%d / %d" % [st.energy, st.max_energy]
 	_draw_pile_btn.text = "抽牌 %d" % st.draw_pile.size()
 	_discard_pile_btn.text = "弃牌 %d" % st.discard_pile.size()
 	_exhaust_pile_btn.text = "消耗 %d" % st.exhaust_pile.size()
 	_end_turn_btn.disabled = (st.phase != CombatState.Phase.PLAYER_TURN)
 
-	# 刷新底部半弧形手牌
 	var payloads: Array[Dictionary] = []
 	for card_inst in st.hand:
 		payloads.append({
@@ -832,13 +783,11 @@ func _refresh_all() -> void:
 	_refresh_target_reticle(false, false)
 	_play_zone_panel.visible = false
 
-	# 挂起手牌选择（燃烧契约）
 	if st.phase == CombatState.Phase.PENDING_HAND_CHOICE:
 		_show_hand_choice_modal()
 	else:
 		_choice_overlay.visible = false
 
-	# 胜负结算
 	if st.is_combat_over():
 		_show_result_modal()
 	else:
@@ -919,27 +868,10 @@ func _show_result_modal() -> void:
 	]
 
 
-func _flash_unit(frame: PanelContainer, tint: Color) -> void:
-	if frame == null or not frame.is_inside_tree():
-		return
-	frame.modulate = tint
-	var tween: Tween = create_tween()
-	tween.tween_property(frame, "modulate", Color.WHITE, 0.24)
-
-
 func _push_log(msg: String) -> void:
 	_log_lines.append(msg)
 	while _log_lines.size() > 40:
 		_log_lines.pop_front()
-
-
-func _format_statuses(unit: UnitState) -> String:
-	var parts: Array[String] = []
-	for sid in unit.statuses.keys():
-		parts.append("[%s %d]" % [_status_cn(str(sid)), int(unit.statuses[sid])])
-	if parts.is_empty():
-		return ""
-	return "  ".join(parts)
 
 
 func _status_cn(sid: String) -> String:
@@ -952,36 +884,6 @@ func _status_cn(sid: String) -> String:
 			return "撕裂"
 		_:
 			return sid
-
-
-func _make_portrait_frame(tex_path: String, border_color: Color) -> PanelContainer:
-	var frame := _make_panel(Color("#0f131c"), border_color)
-	frame.custom_minimum_size = Vector2(184, 184)
-	var tex_rect := TextureRect.new()
-	tex_rect.custom_minimum_size = Vector2(164, 164)
-	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists(tex_path):
-		tex_rect.texture = load(tex_path)
-	frame.add_child(tex_rect)
-	return frame
-
-
-func _make_hp_bar(fill_color: Color) -> ProgressBar:
-	var bar := ProgressBar.new()
-	bar.custom_minimum_size = Vector2(216, 20)
-	bar.show_percentage = false
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("#1f2937")
-	bg.set_corner_radius_all(6)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = fill_color
-	fill.set_corner_radius_all(6)
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
-	return bar
 
 
 func _make_panel(bg_color: Color, border_color: Color) -> PanelContainer:

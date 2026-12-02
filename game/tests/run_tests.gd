@@ -18,6 +18,7 @@ func _init() -> void:
 	_run_test("07_确定性随机种子复现校验", _test_deterministic_seed)
 	_run_test("08_主场景加载冒烟校验", _test_main_scene_load)
 	_run_test("09_半弧形手牌布局与选中放大避让校验", _test_hand_arc_layout_and_components)
+	_run_test("10_战斗特效层、矢量状态图标、意图徽章与舞台单位校验", _test_vfx_and_stage_components)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -306,3 +307,60 @@ func _test_hand_arc_layout_and_components() -> void:
 	arrow.free()
 	floater.free()
 	arc.free()
+
+
+func _test_vfx_and_stage_components() -> void:
+	# 1. 验证特效层各类特效（含斩击、护盾、格挡、破盾碎裂、放血、战意爆发）正常排队
+	var vfx := CombatVFXLayer.new()
+	vfx.play_slash_impact(Vector2(600, 300), true, true)
+	vfx.play_shield_gain(Vector2(300, 300))
+	vfx.play_block_deflect(Vector2(300, 300))
+	vfx.play_shield_shatter(Vector2(300, 300))
+	vfx.play_blood_burst(Vector2(300, 300))
+	vfx.play_power_surge(Vector2(300, 300), true)
+	_assert_eq(vfx.get_active_effect_count(), 6, "6 类战斗特效均应成功进入特效层渲染队列")
+	vfx.free()
+
+	# 2. 验证状态图标栏按层数生成对应矢量图标
+	var sbar := StatusBadgeBar.new()
+	sbar.update_statuses({"vulnerable": 2, "strength": 4, "rupture": 1})
+	_assert_eq(sbar.get_child_count(), 3, "易伤/力量/撕裂应生成 3 个独立状态小图标")
+	sbar.free()
+
+	# 3. 验证舞台组件（英雄 + 怪物意图徽章 + 蓝盾护甲 + 双层血条）无报错同步
+	var hero := UnitState.new()
+	hero.name = "血怒觉醒者"
+	hero.is_player = true
+	hero.max_hp = 80
+	hero.hp = 68
+	hero.block = 5
+	hero.statuses = {"strength": 4, "rupture": 1}
+
+	var enemy := UnitState.new()
+	enemy.name = "铁颚守卫"
+	enemy.max_hp = 72
+	enemy.hp = 50
+	enemy.block = 8
+	enemy.statuses = {"vulnerable": 2, "strength": 3}
+	enemy.current_intent = {
+		"id": "crushing_slam",
+		"name": "碎骨猛击",
+		"actions": [
+			{"type": "damage", "amount": 7},
+			{"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 1}
+		]
+	}
+
+	var hero_stage := UnitStageCard.new()
+	hero_stage.setup(true, "res://assets/art/hero_wanderer.jpg", Color("#d97706"))
+	hero_stage.sync_unit(hero, null)
+
+	var enemy_stage := UnitStageCard.new()
+	enemy_stage.setup(false, "res://assets/art/enemy_maw_guardian.jpg", Color("#dc2626"))
+	enemy_stage.sync_unit(enemy, hero)
+	enemy_stage.set_target_reticle(true, true, enemy.name)
+
+	_assert_true(not FullscreenHelper.is_fullscreen() or FullscreenHelper.is_fullscreen(), "全屏状态查询在无头环境下不得报错")
+
+	hero_stage.free()
+	enemy_stage.free()

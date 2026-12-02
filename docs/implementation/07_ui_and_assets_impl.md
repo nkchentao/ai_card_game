@@ -1,55 +1,60 @@
 # 07 - UI 表现层、三端适配与美术管线实现设计
 
-- **文档状态**：`Phase 1.1 已定稿（同步代码升级中）`
+- **文档状态**：`Phase 1.2 已定稿（同步代码升级中）`
 - **对应产品文档**：[07_art_and_ui.md](../design/07_art_and_ui.md)
 
 ---
 
 ## 1. 职责边界
-负责战前选牌界面、单关战斗界面、底部半弧形扇面手牌与双模交互控制器、贝塞尔目标瞄准箭头、战场浮动飘字与 2D 动效反馈、三端屏幕适配以及美术画廊生成。
+负责战前选牌界面、单关战斗界面、跨端全屏控制、底部半弧形扇面手牌与双模交互控制器、贝塞尔目标瞄准箭头、程序化 2D 战斗特效（斩击/火花/护盾/破盾碎裂/战意光柱/屏震）、高清矢量状态与意图图标、双层缓冲血条以及美术画廊生成。
 
 ---
 
-## 2. 子模块划分（Phase 1.1 精确落盘结构）
+## 2. 子模块划分（Phase 1.2 精确落盘结构）
 
 | 子模块 / 类名 | 文件路径 | 核心职责 |
 | :--- | :--- | :--- |
-| `CardView` | `game/presentation/components/card_view.gd` | 暗黑奇幻风格卡牌视图组件，支持 `pivot_offset` 中心缩放旋转、三态边框高光（普通 / 选中 / 瞄准释放就绪 / 能量不足），并转发按下/拖动/抬起与点击事件 |
-| `HandArcLayout` | `game/presentation/components/hand_arc_layout.gd` | **底部半弧形扇面手牌控制器**：负责 1~10 张手牌的圆弧坐标与倾角计算、选中牌 `1.32×` 平滑放大归正、邻牌自动避让位移、拖拽状态机（区分单击选中与拖拽出牌）、非指向牌拖过释放线判定与指向牌悬停瞄准切换 |
-| `TargetingArrow` | `game/presentation/components/targeting_arrow.gd` | **二次贝塞尔弧线指向箭头**：在拖拽单体指向牌时从悬停卡牌顶中绘制到手指/鼠标的动态弧线箭节与旋转箭头尖端，支持“未命中（暖金）/ 命中目标（炽红脉冲）”双状态视觉 |
-| `FloatingTextLayer` | `game/presentation/components/floating_text_layer.gd` | **战场浮动飘字层**：响应战斗事件在英雄/敌人上方生成彩色大号上浮飘字（伤害、格挡、自残失血、撕裂+力量、能力激活），替代常驻中间日志框 |
-| `DeckDraftView` | `game/presentation/views/deck_draft_view.gd` | 战前开放选牌界面：展示 8 张首批卡牌目录、当前卡组列表、实时机制标签条与动态演化称号、一键推荐套牌与开战按钮 |
-| `CombatView` | `game/presentation/views/combat_view.gd` | 单关战斗主界面：编排通透尖塔战场、英雄/怪物立绘与红色四角瞄准准星、明牌意图、四角能量/牌堆/结束回合按钮、接入 `HandArcLayout` / `TargetingArrow` / `FloatingTextLayer`、燃烧契约选牌遮罩、折叠式战报弹窗与胜负结算弹窗 |
+| `FullscreenHelper` | `game/presentation/components/fullscreen_helper.gd` | 跨平台一键全屏工具：在 HTML5 平台通过 `JavaScriptBridge` 调用浏览器 Fullscreen API（兼容 `webkitRequestFullscreen` 并尝试锁定横屏），在桌面/原生端调用 `DisplayServer.window_set_mode` |
+| `CombatVFXLayer` | `game/presentation/components/combat_vfx_layer.gd` | **程序化 2D 战斗特效层**：纯矢量/粒子动画绘制弧形刀光斩击（普通/重击双斩）、命中火花飞溅、护盾展开脉冲、格挡弹反波纹、**破盾碎裂飞溅蓝盾碎片**、放血猩红脉动、撕裂/突破金红战意上升光柱 |
+| `StatusBadgeBar` | `game/presentation/components/status_badge_bar.gd` | **高清矢量状态小图标栏**：挂载于英雄与怪物血条正下方，矢量绘制易伤（紫红破甲）、力量（炽金怒刃）、撕裂（猩红血契）等小图标，右下角叠加高对比描边层数数字并提供悬浮/点击中文解释 |
+| `IntentBadge` | `game/presentation/components/intent_badge.gd` | **怪物头顶意图徽章**：矢量绘制攻击利剑、护盾、强化、减益图标并突出显示实时计算后的预期伤害数字 |
+| `UnitStageCard` | `game/presentation/components/unit_stage_card.gd` | **战场单位舞台组件**：封装英雄与怪物的地面投影、持续呼吸待机动画、前冲攻击动画、受击后仰闪白震动、双层缓冲扣血血条、嵌入蓝盾护甲徽章、下方 `StatusBadgeBar`、上方 `IntentBadge` 与红色瞄准准星 |
+| `CardView` | `game/presentation/components/card_view.gd` | 暗黑奇幻风格卡牌视图组件，支持中心缩放旋转、三态高光边框与动态伤害展示 |
+| `HandArcLayout` | `game/presentation/components/hand_arc_layout.gd` | 底部半弧形扇面手牌控制器：圆弧排布、选中 `1.32×` 放大归正、邻牌避让、拖拽与点选双模出牌 |
+| `TargetingArrow` | `game/presentation/components/targeting_arrow.gd` | 二次贝塞尔弧线指向箭头，随指针平滑变形、命中敌人炽红脉冲 |
+| `FloatingTextLayer` | `game/presentation/components/floating_text_layer.gd` | 战场浮动飘字层（伤害、格挡、破盾、自残、力量爆发） |
+| `DeckDraftView` | `game/presentation/views/deck_draft_view.gd` | 战前开放选牌界面（含顶部全屏按钮、8 卡池、实时机制画像） |
+| `CombatView` | `game/presentation/views/combat_view.gd` | 单关战斗编排控制器：连接 `CombatController` 事件与 `UnitStageCard`、`CombatVFXLayer`、`HandArcLayout`、`TargetingArrow`、`FloatingTextLayer` 及全屏震动 |
 | 美术素材资源 | `game/assets/art/` | `hero_wanderer.jpg`、`enemy_maw_guardian.jpg`、`bg_spire_arena.jpg` |
-| 审图画廊页 | `tools/gallery.html` | 手机浏览器可直接查看并逐张放大的美术样板画廊 |
+| 审图画廊页 | `tools/gallery.html` | 手机浏览器审图画廊 |
 
 ---
 
-## 3. 交互机制（Phase 1.1 双模出牌与瞄准状态流）
-1. **`HandArcLayout` 对外信号协议**：
-   - `card_selected(card_uid: int)` —— 玩家轻点选中某张牌（进入放大检视态；若为攻击牌，通知 `CombatView` 点亮敌人可点选提示）
-   - `selection_cleared()` —— 取消选中，恢复弧形手牌
-   - `card_play_requested(card_uid: int, target_enemy_index: int)` —— 玩家通过拖拽释放或点选确认完成出牌，由 `CombatView` 转交 `CombatController.play_card()`
-   - `targeting_started(card_uid: int, origin_global: Vector2)` / `targeting_moved(pointer_global: Vector2)` / `targeting_ended()` —— 驱动 `TargetingArrow` 实时绘制与 `CombatView` 敌人准星命中检测
-   - `play_zone_highlight_changed(active: bool, card_name: String)` —— 驱动非指向牌拖入释放区时的中央“松手打出”光环提示
-2. **输入冲突与防误触机制**：
-   - 以 `DRAG_THRESHOLD = 18.0 px` 区分“轻点选中放大”与“按住拖拽出牌”，完美兼容手机触控（`emulate_mouse_from_touch = true`）与 PC 鼠标；
-   - 指向牌开始拖拽时，卡牌平滑移动至底部中央上方固定预览位，避免手指遮挡卡面数值与文字；
-   - 任意时间点击战场空白区（未处于确认打出状态）或拖回底部松手均可零成本取消。
+## 3. 交互机制（Phase 1.2 事件到动画/特效映射）
+`CombatView._on_combat_events(events)` 保持纯被动响应 Core 层事件流，按语义触发立体视听反馈：
+- `damage_dealt`：
+  - 攻击方调用 `UnitStageCard.play_attack_lunge(dir)` 发起前冲挥击；
+  - 受击方若 `blocked > 0 && hp_damage == 0` -> 播放 `CombatVFXLayer.play_block_deflect()` 蓝盾弹反波纹 + `格挡!` 飘字；
+  - 受击方若 `blocked > 0 && target_block == 0`（特别是 `hp_damage > 0` 格挡不足破防） -> 播放 `CombatVFXLayer.play_shield_shatter()` **破盾碎裂飞溅碎片特效** + `破盾!` 飘字；
+  - 若 `hp_damage > 0` -> 播放 `CombatVFXLayer.play_slash_impact(heavy)` 刀光火花 + `UnitStageCard.play_hit_shake()` 后仰白闪 + 屏幕微震 + 双层血条缓冲扣血 + 伤害大字！
+- `block_gained` -> 播放 `CombatVFXLayer.play_shield_gain()` 护盾展开光环 + 护甲蓝盾徽章弹跳脉冲。
+- `hp_lost`（自残放血） -> 播放 `CombatVFXLayer.play_blood_burst()` 猩红血气脉动 + 英雄受击闪红。
+- `energy_changed`（放血 +2 费） -> 左下圆形能量球触发金色放大脉冲光效。
+- `status_changed` / `power_activated` -> 刷新 `StatusBadgeBar` 矢量图标与层数，并在触发撕裂/力量翻倍/能力激活时播放 `CombatVFXLayer.play_power_surge()` 战意光柱！
 
 ---
 
 ## 4. 实现原则
-1. **UI 零规则计算**：卡牌文案中的伤害数值、是否可打出状态全部查询 `CombatController` 与 `DamageCalculator`。
-2. **手牌几何与战斗逻辑解耦**：`HandArcLayout` 与 `TargetingArrow` 为纯表现交互组件，不持有 `CombatController`，仅通过注入的纯数据字典与回调/信号通信，便于后续支持多敌人目标与千卡扩展。
-3. **中文字体跨端可靠显示**：CI 构建期自动拉取 `NotoSansSC` 开源字体并打包进 HTML5 `.pck`，杜绝方块乱码。
-4. **纯逻辑与布局公式可无头单测**：`HandArcLayout.compute_card_transforms()` 提供纯数学静态/实例计算方法，可在云端 Godot Headless 测试中直接断言弧形排布与选中归正逻辑。
+1. **UI 零规则计算**：伤害数值、破盾事实（`blocked > 0 && target_block == 0`）、状态层数均 100% 来源于 `CombatController` 事件与 `DamageCalculator`。
+2. **矢量特效零额外带宽负担**：所有斩击、火花、破盾碎片、状态与意图图标均采用 Godot 原生 `_draw()` 抗锯齿矢量 + `Tween` / 轻量帧更新绘制，既清晰锐利如高清矢量图，又不增加 HTML5 首屏下载体积。
+3. **舞台单位组件化**：`UnitStageCard` 统一封装英雄和敌人表现，未来扩展多怪物（2~4 只同屏）时只需实例化多个 `UnitStageCard` 即可平滑支持。
+4. **全屏调用安全容错**：`FullscreenHelper` 对 Web 浏览器差异（Chrome/Edge/Android WebView/iOS Safari）做完整异常兜底，绝不因浏览器限制导致脚本中断。
 
 ---
 
 ## 5. 可测试性与验收标准
-- 云端 `game/tests/run_tests.gd` 新增验证：`HandArcLayout` 弧形布局计算（居中对称、左右倾角镜像、选中牌缩放放大且倾角归零、邻牌向两侧让位）与 `TargetingArrow` / `FloatingTextLayer` / `CombatView` 实例化无报错。
-- HTML5 手机浏览器实测：底部呈半弧形手牌、点击放大清晰可读、拖拽攻击牌拉出红金贝塞尔箭头指向敌人亮红准星松手打出、拖拽技能/能力牌到战场松手打出、拖回底部取消回弹。
+- 云端 `game/tests/run_tests.gd` 校验：原有 9 项全过 + 新增第 10 项测试验证 `CombatVFXLayer`、`StatusBadgeBar`、`IntentBadge`、`UnitStageCard`、`FullscreenHelper` 的状态渲染与特效触发在 Godot 4.3 Headless 下 0 报错。
+- HTML5 手机浏览器验收：可一键切换全屏、攻击带前冲刀光火花屏震、护甲有蓝盾展开光环、格挡不足触发蓝盾炸裂碎片与双层血条扣血、英雄与怪物下方清晰显示易伤/力量/撕裂小图标与层数数字。
 
 ---
 
@@ -58,4 +63,5 @@
 | :--- | :--- |
 | 2026-12-02 | 初始化 UI 表现层、三端适配与美术管线实现设计骨架 |
 | 2026-12-02 | 细化 Phase 1 视图组件路径、中文字体防方块原则与点选出牌交互实现 |
-| 2026-12-02 | Phase 1.1 新增 `HandArcLayout`、`TargetingArrow`、`FloatingTextLayer` 子模块，对齐《杀戮尖塔》手机版半弧形手牌与拖拽/点选双模出牌交互 |
+| 2026-12-02 | Phase 1.1 新增 `HandArcLayout`、`TargetingArrow`、`FloatingTextLayer` 子模块 |
+| 2026-12-02 | Phase 1.2 新增 `FullscreenHelper`、`CombatVFXLayer`、`StatusBadgeBar`、`IntentBadge`、`UnitStageCard`，实现全屏、破盾碎裂、攻击打击感与高清矢量图标 UI |
