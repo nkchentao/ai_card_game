@@ -287,7 +287,7 @@ func is_card_bonus_ready(card: CardInstance, target_enemy_index: int = -1) -> bo
 		return false
 
 	# 1. 扫描卡牌自身 ECA conditional 条件（如邪眼：本回合消耗过牌；怨恨：本回合失血；契约终结：消耗堆>=3；拆卸：目标有易伤）
-	var effs: Array = card.get_effective_effects(state)
+	var effs: Array[Dictionary] = card.get_active_effects(state)
 	for act in effs:
 		if not (act is Dictionary):
 			continue
