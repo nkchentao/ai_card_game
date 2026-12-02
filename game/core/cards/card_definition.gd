@@ -22,6 +22,7 @@ var cost_modifiers: Array[Dictionary] = []
 var play_conditions: Array[Dictionary] = []
 var effects: Array[Dictionary] = []
 var passive_rules: Array[Dictionary] = []
+var upgrade: Dictionary = {}
 
 
 static func from_dict(raw: Dictionary) -> CardDefinition:
@@ -47,6 +48,9 @@ static func from_dict(raw: Dictionary) -> CardDefinition:
 	_append_dicts(raw.get("play_conditions", []), def.play_conditions)
 	_append_dicts(raw.get("effects", []), def.effects)
 	_append_dicts(raw.get("passive_rules", []), def.passive_rules)
+	var raw_upg: Variant = raw.get("upgrade", null)
+	if raw_upg is Dictionary:
+		def.upgrade = (raw_upg as Dictionary).duplicate(true)
 	return def
 
 
@@ -63,8 +67,58 @@ static func _append_dicts(src: Variant, dst: Array[Dictionary]) -> void:
 				dst.append(item.duplicate(true))
 
 
-func get_first_damage_spec() -> Variant:
-	for eff in effects:
+func has_upgrade() -> bool:
+	return not upgrade.is_empty()
+
+
+func get_cost(upgraded: bool = false) -> int:
+	if upgraded and upgrade.has("cost"):
+		return int(upgrade["cost"])
+	return cost
+
+
+func is_exhaust_self(upgraded: bool = false) -> bool:
+	if upgraded and upgrade.has("exhaust_self"):
+		return bool(upgrade["exhaust_self"])
+	return exhaust_self
+
+
+func is_innate(upgraded: bool = false) -> bool:
+	if upgraded and upgrade.has("innate"):
+		return bool(upgrade["innate"])
+	return innate
+
+
+func is_ethereal(upgraded: bool = false) -> bool:
+	if upgraded and upgrade.has("ethereal"):
+		return bool(upgrade["ethereal"])
+	return ethereal
+
+
+func get_description_template(upgraded: bool = false) -> String:
+	if upgraded and upgrade.has("description_template"):
+		return str(upgrade["description_template"])
+	return description_template
+
+
+func get_effects(upgraded: bool = false) -> Array[Dictionary]:
+	if upgraded and upgrade.has("effects") and upgrade["effects"] is Array:
+		var out: Array[Dictionary] = []
+		_append_dicts(upgrade["effects"], out)
+		return out
+	return effects
+
+
+func get_passive_rules(upgraded: bool = false) -> Array[Dictionary]:
+	if upgraded and upgrade.has("passive_rules") and upgrade["passive_rules"] is Array:
+		var out: Array[Dictionary] = []
+		_append_dicts(upgrade["passive_rules"], out)
+		return out
+	return passive_rules
+
+
+func get_first_damage_spec(upgraded: bool = false) -> Variant:
+	for eff in get_effects(upgraded):
 		var et: String = str(eff.get("type", ""))
 		if et == "damage":
 			return eff.get("amount", 0)
@@ -75,22 +129,22 @@ func get_first_damage_spec() -> Variant:
 	return 0
 
 
-func get_base_damage() -> int:
-	var spec: Variant = get_first_damage_spec()
+func get_base_damage(upgraded: bool = false) -> int:
+	var spec: Variant = get_first_damage_spec(upgraded)
 	if spec is Dictionary:
 		return int(spec.get("base", spec.get("value", 0)))
 	return int(spec)
 
 
-func get_first_block_spec() -> Variant:
-	for eff in effects:
+func get_first_block_spec(upgraded: bool = false) -> Variant:
+	for eff in get_effects(upgraded):
 		if str(eff.get("type", "")) == "block":
 			return eff.get("amount", 0)
 	return 0
 
 
-func get_base_block() -> int:
-	var spec: Variant = get_first_block_spec()
+func get_base_block(upgraded: bool = false) -> int:
+	var spec: Variant = get_first_block_spec(upgraded)
 	if spec is Dictionary:
 		return int(spec.get("base", spec.get("value", 0)))
 	return int(spec)

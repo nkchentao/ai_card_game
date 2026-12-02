@@ -60,15 +60,17 @@ func start_combat(deck_ids: Array[String], enemy_ids: Array[String], seed_value:
 		state.enemies.append(enemy)
 		_enemy_defs[enemy.id] = edef
 
-	# 构建抽牌堆（支持固有牌置顶）
+	# 构建抽牌堆（支持 "card_id+" 升级后缀与固有牌置顶）
 	var innate_cards: Array[CardInstance] = []
 	var normal_cards: Array[CardInstance] = []
-	for cid in deck_ids:
-		var cdef: CardDefinition = card_db.get_card(cid)
+	for raw_cid in deck_ids:
+		var is_upg: bool = raw_cid.ends_with("+")
+		var clean_cid: String = raw_cid.substr(0, raw_cid.length() - 1) if is_upg else raw_cid
+		var cdef: CardDefinition = card_db.get_card(clean_cid)
 		if cdef != null:
-			var inst := CardInstance.new(_next_card_uid, cdef)
+			var inst := CardInstance.new(_next_card_uid, cdef, is_upg)
 			_next_card_uid += 1
-			if cdef.innate:
+			if inst.is_innate():
 				innate_cards.append(inst)
 			else:
 				normal_cards.append(inst)
@@ -222,7 +224,7 @@ func end_player_turn() -> Array[Dictionary]:
 	while not state.hand.is_empty():
 		var c: CardInstance = state.hand.pop_back()
 		c.free_this_turn = false
-		if c.definition.ethereal:
+		if c.is_ethereal():
 			_move_card_to_exhaust(c, "ethereal", events)
 		else:
 			state.discard_pile.append(c)
@@ -408,15 +410,15 @@ func exhaust_card_from_hand(card: CardInstance, reason: String, events: Array[Di
 	_move_card_to_exhaust(card, reason, events)
 
 
-func create_card_into_pile(def: CardDefinition, pile: String, free_this_turn: bool, events: Array[Dictionary]) -> CardInstance:
-	var inst := CardInstance.new(_next_card_uid, def)
+func create_card_into_pile(def: CardDefinition, pile: String, free_this_turn: bool, events: Array[Dictionary], is_upgraded: bool = false) -> CardInstance:
+	var inst := CardInstance.new(_next_card_uid, def, is_upgraded)
 	_next_card_uid += 1
 	inst.free_this_turn = free_this_turn
 	match pile:
 		"hand":
 			if state.hand.size() < CombatState.MAX_HAND_SIZE:
 				state.hand.append(inst)
-				events.append({"type": "card_drawn", "card_id": def.id, "card_name": def.name, "card_uid": inst.uid})
+				events.append({"type": "card_drawn", "card_id": def.id, "card_name": inst.get_display_name(), "card_uid": inst.uid})
 			else:
 				state.discard_pile.append(inst)
 		"draw":
@@ -465,7 +467,7 @@ func _execute_card_play_pipeline(
 		"target_enemy": target_enemy,
 		"x_paid": x_paid
 	}
-	var suspended: bool = ActionExecutor.execute_actions(card.definition.effects, self, ctx, events)
+	var suspended: bool = ActionExecutor.execute_actions(card.get_active_effects(), self, ctx, events)
 
 	# 派发通用 on_card_played 事件（支持狂怒、杂耍、连环拳等纯配置规则！）
 	if not state.is_combat_over():
@@ -531,7 +533,7 @@ func _finalize_played_card_destination(card: CardInstance, force_exhaust: bool, 
 			"card_id": card.definition.id,
 			"card_name": card.get_display_name()
 		})
-	elif force_exhaust or card.definition.exhaust_self:
+	elif force_exhaust or card.is_exhaust_self():
 		_move_card_to_exhaust(card, "exhaust_self", events)
 	else:
 		state.discard_pile.append(card)
@@ -548,8 +550,8 @@ func _move_card_to_exhaust(card: CardInstance, reason: String, events: Array[Dic
 		"reason": reason
 	})
 
-	# 触发卡牌自身的 on_self_exhausted 被动配置（如战鼓被消耗回 2 费）
-	for pr in card.definition.passive_rules:
+	# 触发卡牌自身的 on_self_exhausted 被动配置（如战鼓被消耗回 2/3 费）
+	for pr in card.get_active_passive_rules():
 		if str(pr.get("trigger", "")) == "on_self_exhausted":
 			var pctx: Dictionary = {"card": card, "source_card_uid": card.uid, "target_enemy": state.get_primary_enemy()}
 			if ConditionEvaluator.evaluate_all(pr.get("conditions", []), state, pctx):
@@ -569,11 +571,11 @@ func _trigger_exhaust_pile_end_turn_passives(events: Array[Dictionary]) -> void:
 	for c in snapshot:
 		if state.is_combat_over():
 			break
-		for pr in c.definition.passive_rules:
+		for pr in c.get_active_passive_rules():
 			if str(pr.get("trigger", "")) == "on_turn_end_in_exhaust":
 				var pctx: Dictionary = {"card": c, "target_enemy": state.get_primary_enemy()}
 				if ConditionEvaluator.evaluate_all(pr.get("conditions", []), state, pctx):
-					ActionExecutor.execute_actions(c.definition.effects, self, pctx, events)
+					ActionExecutor.execute_actions(c.get_active_effects(), self, pctx, events)
 
 
 func _pop_top_draw_card(events: Array[Dictionary]) -> CardInstance:

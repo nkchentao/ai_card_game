@@ -14,7 +14,13 @@
       "description_template": "造成 {damage} 点伤害。",
       "effects": [
         {"type": "damage", "amount": 20}
-      ]
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 24}
+        ]
+      }
     }
   ]
 }

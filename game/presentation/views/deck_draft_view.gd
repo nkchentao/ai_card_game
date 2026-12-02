@@ -9,6 +9,8 @@ var _draft_service: DeckDraftService = null
 
 var _filter_type: String = "all" # all | attack | skill | power
 var _filter_tag: String = "all"
+var _preview_upgraded: bool = false
+var _upgrade_toggle_btn: Button = null
 
 var _identity_title_label: Label = null
 var _identity_desc_label: Label = null
@@ -132,7 +134,7 @@ func _build_ui() -> void:
 		var tid: String = pair[0]
 		var btn := Button.new()
 		btn.text = pair[1]
-		btn.custom_minimum_size = Vector2(64, 30)
+		btn.custom_minimum_size = Vector2(60, 30)
 		btn.pressed.connect(func() -> void:
 			_filter_type = tid
 			_rebuild_card_pool()
@@ -140,6 +142,16 @@ func _build_ui() -> void:
 		)
 		filter_row_1.add_child(btn)
 		_type_buttons[tid] = btn
+
+	_upgrade_toggle_btn = Button.new()
+	_upgrade_toggle_btn.text = "✦ 切换升级版(+)"
+	_upgrade_toggle_btn.custom_minimum_size = Vector2(126, 30)
+	_upgrade_toggle_btn.pressed.connect(func() -> void:
+		_preview_upgraded = not _preview_upgraded
+		_rebuild_card_pool()
+		_refresh_all()
+	)
+	filter_row_1.add_child(_upgrade_toggle_btn)
 
 	# 筛选工具行 2：按机制标签横向滚动筛选
 	var tag_scroll := ScrollContainer.new()
@@ -279,10 +291,12 @@ func _rebuild_card_pool() -> void:
 		cv.show_keyword_tooltip_on_select = false
 		cv.custom_minimum_size = Vector2(164, 232)
 		cv.size = Vector2(164, 232)
-		cv.setup(def, _card_db)
-		var cid: String = def.id
+		var entry_id: String = def.id + ("+" if _preview_upgraded else "")
+		var cost_show: int = def.get_cost(_preview_upgraded)
+		var desc_show: String = DamageCalculator.format_card_description(def, null, null, null, null, _preview_upgraded)
+		cv.setup(def, _card_db, desc_show, -1, cost_show, def.name + ("+" if _preview_upgraded else ""), _preview_upgraded, _preview_upgraded and cost_show < def.cost)
 		cv.card_clicked.connect(func(_v: CardView) -> void:
-			_draft_service.add_card(cid)
+			_draft_service.add_card(entry_id)
 			_refresh_all()
 		)
 		slot.add_child(cv)
@@ -296,7 +310,7 @@ func _rebuild_card_pool() -> void:
 		minus_btn.text = " - "
 		minus_btn.custom_minimum_size = Vector2(36, 28)
 		minus_btn.pressed.connect(func() -> void:
-			_draft_service.remove_card(cid)
+			_draft_service.remove_card(entry_id)
 			_refresh_all()
 		)
 		ctrl_row.add_child(minus_btn)
@@ -306,18 +320,18 @@ func _rebuild_card_pool() -> void:
 		cnt_label.add_theme_font_size_override("font_size", 13)
 		cnt_label.add_theme_color_override("font_color", Color("#e2e8f0"))
 		ctrl_row.add_child(cnt_label)
-		_card_count_labels[cid] = cnt_label
+		_card_count_labels[entry_id] = cnt_label
 
 		var plus_btn := Button.new()
 		plus_btn.text = " + "
 		plus_btn.custom_minimum_size = Vector2(36, 28)
 		plus_btn.pressed.connect(func() -> void:
-			_draft_service.add_card(cid)
+			_draft_service.add_card(entry_id)
 			_refresh_all()
 		)
 		ctrl_row.add_child(plus_btn)
 
-	_pool_title_label.text = "《杀戮尖塔 2》铁甲战士 JSON 全卡池（显示 %d / 共 %d 张）" % [shown, all_cards.size()]
+	_pool_title_label.text = "铁甲战士全卡池%s（%d / %d 张）" % ["【升级版+】" if _preview_upgraded else "", shown, all_cards.size()]
 
 
 func _refresh_all() -> void:
@@ -335,6 +349,9 @@ func _refresh_all() -> void:
 	for tid in _type_buttons.keys():
 		var b: Button = _type_buttons[tid]
 		b.modulate = Color("#fde047") if str(tid) == _filter_type else Color.WHITE
+	if _upgrade_toggle_btn != null:
+		_upgrade_toggle_btn.text = "✦ 升级版(+)开启" if _preview_upgraded else "✦ 查看升级版(+)"
+		_upgrade_toggle_btn.modulate = Color("#7dff9b") if _preview_upgraded else Color.WHITE
 	for gid in _tag_buttons.keys():
 		var tb: Button = _tag_buttons[gid]
 		tb.modulate = Color("#7dd3fc") if str(gid) == _filter_tag else Color.WHITE
@@ -348,26 +365,30 @@ func _refresh_all() -> void:
 		var lbl: Label = _card_count_labels[cid]
 		var cnt: int = _draft_service.get_card_count(str(cid))
 		lbl.text = "已选 %d" % cnt
-		lbl.add_theme_color_override("font_color", Color("#fde047") if cnt > 0 else Color("#94a3b8"))
+		lbl.add_theme_color_override("font_color", Color("#7dff9b") if (cnt > 0 and str(cid).ends_with("+")) else (Color("#fde047") if cnt > 0 else Color("#94a3b8")))
 
 	for child in _deck_list_box.get_children():
 		child.queue_free()
 
 	for def in _draft_service.get_available_cards():
-		var cnt: int = _draft_service.get_card_count(def.id)
-		if cnt <= 0:
-			continue
-		var cost_str: String = "X" if def.is_x_cost else str(def.cost)
-		var item_btn := Button.new()
-		item_btn.text = "[%s费] %s  × %d（点此减 1）" % [cost_str, def.name, cnt]
-		item_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		item_btn.custom_minimum_size = Vector2(0, 30)
-		var cid: String = def.id
-		item_btn.pressed.connect(func() -> void:
-			_draft_service.remove_card(cid)
-			_refresh_all()
-		)
-		_deck_list_box.add_child(item_btn)
+		for is_upg in [false, true]:
+			var entry_id: String = def.id + ("+" if is_upg else "")
+			var cnt: int = _draft_service.get_card_count(entry_id)
+			if cnt <= 0:
+				continue
+			var cost_str: String = "X" if def.is_x_cost else str(def.get_cost(is_upg))
+			var item_btn := Button.new()
+			item_btn.text = "[%s费] %s%s  × %d（点此减 1）" % [cost_str, def.name, "+" if is_upg else "", cnt]
+			item_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			item_btn.custom_minimum_size = Vector2(0, 30)
+			if is_upg:
+				item_btn.add_theme_color_override("font_color", Color("#7dff9b"))
+			var captured_eid: String = entry_id
+			item_btn.pressed.connect(func() -> void:
+				_draft_service.remove_card(captured_eid)
+				_refresh_all()
+			)
+			_deck_list_box.add_child(item_btn)
 
 	_start_button.disabled = not _draft_service.can_start_battle()
 

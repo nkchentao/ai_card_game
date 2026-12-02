@@ -38,25 +38,25 @@ static func calculate_block_gain(base_block: int, _unit: UnitState) -> int:
 	return maxi(0, base_block)
 
 
-static func format_card_description(def: CardDefinition, attacker: UnitState, defender: UnitState, state: CombatState = null, card_inst: CardInstance = null) -> String:
-	var text: String = def.description_template
+static func format_card_description(def: CardDefinition, attacker: UnitState, defender: UnitState, state: CombatState = null, card_inst: CardInstance = null, force_upgraded: bool = false) -> String:
+	var is_upg: bool = force_upgraded or (card_inst != null and card_inst.upgraded)
+	var text: String = def.get_description_template(is_upg)
 	var ctx: Dictionary = {"card": card_inst, "target_enemy": defender}
 	if text.contains("{damage}"):
-		var spec: Variant = def.get_first_damage_spec()
-		var base_dmg: int = ValueResolver.resolve_int(spec, state, ctx) if state != null else def.get_base_damage()
+		var spec: Variant = def.get_first_damage_spec(is_upg)
+		var base_static: int = def.get_base_damage(is_upg)
+		var base_dmg: int = ValueResolver.resolve_int(spec, state, ctx) if state != null else base_static
 		if card_inst != null:
 			if not (spec is Dictionary and str((spec as Dictionary).get("source", "")) == "card_bonus_damage"):
 				base_dmg += card_inst.bonus_damage
 		var final_dmg: int = calculate_attack_damage(base_dmg, attacker, defender)
-		if final_dmg != def.get_base_damage() and attacker != null:
+		if final_dmg != base_static and attacker != null:
 			text = text.replace("{damage}", "%d*" % final_dmg)
 		else:
 			text = text.replace("{damage}", "%d" % final_dmg)
 	if text.contains("{block}"):
-		var bspec: Variant = def.get_first_block_spec()
-		var base_blk: int = ValueResolver.resolve_int(bspec, state, ctx) if state != null else def.get_base_block()
-		if card_inst != null and card_inst.upgraded:
-			base_blk += 3
+		var bspec: Variant = def.get_first_block_spec(is_upg)
+		var base_blk: int = ValueResolver.resolve_int(bspec, state, ctx) if state != null else def.get_base_block(is_upg)
 		var final_blk: int = calculate_block_gain(base_blk, attacker)
 		text = text.replace("{block}", "%d" % final_blk)
 	return text

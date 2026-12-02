@@ -19,11 +19,11 @@
 | 子模块 / 类名 | 文件路径 | 核心职责 |
 | :--- | :--- | :--- |
 | 机制标签配置表 | `game/data/mechanic_tags.json` | 机制标签中文名、配色、兼容关系表 |
-| 全量铁甲战士卡表 | `game/data/cards_ironclad.json` | 全部 90+ 张《杀戮尖塔 2》铁甲战士纯 JSON 配置（支持 `effects`、`passive_rules`、`cost_modifiers`、`art_path`、`vfx_preset`） |
-| 衍生/状态牌配置表 | `game/data/cards_tokens.json` | 战斗内动态生成的衍生牌（如 `giant_rock` 巨石等） |
+| 全量铁甲战士卡表 | `game/data/cards_ironclad.json` | 全部 86 张单人《杀戮尖塔 2》铁甲战士纯 JSON 配置（支持 `effects`、`passive_rules`、`cost_modifiers`、`upgrade` 精确升级覆写、`art_path`、`vfx_preset`） |
+| 衍生/状态牌配置表 | `game/data/cards_tokens.json` | 战斗内动态生成的衍生牌（如 `giant_rock` 巨石及 `upgrade` 巨石+） |
 | 策划总表镜像 | `docs/data_tables/cards_master.csv` | 供 Google Sheets 导入维护的全量卡牌总表（默认冻结，仅按用户指令同步） |
-| `CardDefinition` | `game/core/cards/card_definition.gd` | 卡牌只读静态定义与 JSON 解析（含稀有度、`is_x_cost`、`cost_modifiers`、`effects`、`passive_rules`、`upgrade`） |
-| `CardInstance` | `game/core/cards/card_instance.gd` | 战斗内运行实例（含 `uid`、升级态 `upgraded`、本场动态成长伤害 `bonus_damage`、本回合临时免费 `free_this_turn`、动态费用计算） |
+| `CardDefinition` | `game/core/cards/card_definition.gd` | 卡牌只读静态定义与 JSON 解析（含稀有度、`is_x_cost`、`cost_modifiers`、`effects`、`passive_rules`、`upgrade` 覆写字典与激活态查询方法） |
+| `CardInstance` | `game/core/cards/card_instance.gd` | 战斗内运行实例（含 `uid`、升级态 `upgraded`、按升级态自动路由费用/效果/被动/关键字/文案、本场动态成长伤害 `bonus_damage`、本回合临时免费 `free_this_turn`） |
 | `CardDatabase` | `game/core/cards/card_database.gd` | 统一加载多份 JSON 卡表并提供按 ID / 标签 / 类型 / 稀有度检索与 CI 全量结构校验 `validate_all()` |
 | `ValueResolver` | `game/core/rules/value_resolver.gd` | **数值层**：求值常量及动态数值表达式（`self_block`、`x_cost`、`exhaust_pile_count`、`target_status`、`self_status`、`deck_name_contains`、`hp_loss_count_combat`、`card_bonus_damage`、`last_exhausted_count` 等） |
 | `ConditionEvaluator` | `game/core/rules/condition_evaluator.gd` | **条件层**：求值事件字段匹配、目标状态、本回合失血/消耗、消耗堆下限、本回合打出某类牌次数等通用条件 |

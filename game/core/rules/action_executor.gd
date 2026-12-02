@@ -58,8 +58,6 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 
 		"block":
 			var base_blk: int = ValueResolver.resolve_int(eff.get("amount", 0), st, ctx)
-			if card != null and card.upgraded and bool(eff.get("scale_upgrade", true)):
-				base_blk += 3
 			var from_card: bool = (card != null)
 			var final_blk: int = DamageCalculator.calculate_block_gain(base_blk, st.player)
 			# 坚定不移（unmovable）：每回合第一次从卡牌获得护甲翻倍
@@ -197,28 +195,31 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 			var filter_type: String = str(eff.get("card_type", "any"))
 			var cnt: int = maxi(0, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
 			var free_turn: bool = bool(eff.get("free_this_turn", false))
+			var gen_upg: bool = bool(eff.get("upgraded", false))
 			var pile: String = str(eff.get("pile", "hand"))
 			for _k in range(cnt):
 				var picked: CardDefinition = controller.pick_random_card_def(filter_type)
 				if picked != null:
-					controller.create_card_into_pile(picked, pile, free_turn, events)
+					controller.create_card_into_pile(picked, pile, free_turn, events, gen_upg)
 
 		"transform_hand_cards":
 			var match_type: String = str(eff.get("match_type", "attack"))
 			var into_id: String = str(eff.get("into_card_id", "giant_rock"))
+			var into_upg: bool = bool(eff.get("upgraded", false))
 			var into_def: CardDefinition = controller.card_db.get_card(into_id)
 			if into_def != null:
 				for i in range(st.hand.size()):
 					if st.hand[i].definition.type == match_type:
 						var old_uid: int = st.hand[i].uid
 						var old_name: String = st.hand[i].get_display_name()
-						st.hand[i] = CardInstance.new(old_uid, into_def)
+						var new_inst := CardInstance.new(old_uid, into_def, into_upg)
+						st.hand[i] = new_inst
 						events.append({
 							"type": "card_transformed",
 							"card_uid": old_uid,
 							"from_card_name": old_name,
 							"into_card_id": into_def.id,
-							"into_card_name": into_def.name
+							"into_card_name": new_inst.get_display_name()
 						})
 
 		"move_discard_to_top_draw":
@@ -323,7 +324,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					"x_paid": int(ev_data.get("x_paid", 0)),
 					"is_repeat": true
 				}
-				execute_actions(trig_card.definition.effects, controller, rep_ctx, events)
+				execute_actions(trig_card.get_active_effects(), controller, rep_ctx, events)
 
 	return false
 
@@ -386,7 +387,7 @@ static func _handle_exhaust_hand(
 	var exhausted_cnt: int = 0
 	for c in to_exhaust:
 		if inherit_damage and source_card != null:
-			source_card.bonus_damage += c.definition.get_base_damage() + c.bonus_damage
+			source_card.bonus_damage += c.definition.get_base_damage(c.upgraded) + c.bonus_damage
 		controller.exhaust_card_from_hand(c, mode, events)
 		exhausted_cnt += 1
 

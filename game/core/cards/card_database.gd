@@ -170,6 +170,13 @@ func validate_all(vfx_db: VfxDatabase = null) -> Array[String]:
 		_validate_action_list(cid, def.effects, errors)
 		for pr in def.passive_rules:
 			_validate_action_list(cid, pr.get("actions", []), errors)
+		if def.has_upgrade():
+			if def.upgrade.has("effects"):
+				_validate_action_list(cid + "+", def.upgrade["effects"], errors)
+			if def.upgrade.has("passive_rules") and def.upgrade["passive_rules"] is Array:
+				for upr in def.upgrade["passive_rules"]:
+					if upr is Dictionary:
+						_validate_action_list(cid + "+", (upr as Dictionary).get("actions", []), errors)
 	return errors
 
 

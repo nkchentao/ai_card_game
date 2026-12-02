@@ -1,7 +1,7 @@
 class_name CardInstance
 extends RefCounted
 
-## 战斗内单张卡牌运行时实例（支持动态降费、本场成长伤害、升级态、临时 0 费等）。
+## 战斗内单张卡牌运行时实例（支持纯 JSON 升级态覆写、动态降费、本场成长伤害、临时 0 费等）。
 var uid: int = 0
 var definition: CardDefinition = null
 var upgraded: bool = false
@@ -20,6 +20,34 @@ func get_display_name() -> String:
 	return definition.name + ("+" if upgraded else "")
 
 
+func get_base_cost() -> int:
+	return definition.get_cost(upgraded)
+
+
+func is_cost_reduced_by_upgrade() -> bool:
+	return upgraded and definition.get_cost(true) < definition.cost
+
+
+func is_exhaust_self() -> bool:
+	return definition.is_exhaust_self(upgraded)
+
+
+func is_innate() -> bool:
+	return definition.is_innate(upgraded)
+
+
+func is_ethereal() -> bool:
+	return definition.is_ethereal(upgraded)
+
+
+func get_active_effects() -> Array[Dictionary]:
+	return definition.get_effects(upgraded)
+
+
+func get_active_passive_rules() -> Array[Dictionary]:
+	return definition.get_passive_rules(upgraded)
+
+
 func get_effective_cost(state: CombatState = null) -> int:
 	if definition.is_x_cost:
 		return state.energy if state != null else 0
@@ -33,7 +61,7 @@ func get_effective_cost(state: CombatState = null) -> int:
 		if definition.type == "attack" and state.player.get_status("next_attack_free") > 0:
 			return 0
 
-	var cost_val: int = definition.cost + temp_cost_modifier
+	var cost_val: int = get_base_cost() + temp_cost_modifier
 	if state != null and not definition.cost_modifiers.is_empty():
 		for mod in definition.cost_modifiers:
 			var src: String = str(mod.get("source", ""))
@@ -51,4 +79,6 @@ func get_effective_cost(state: CombatState = null) -> int:
 func upgrade_in_combat() -> void:
 	if not upgraded:
 		upgraded = true
-		bonus_damage += 3
+		# 若该牌尚未配置纯数据 upgrade 覆写，兜底给予基础伤害成长
+		if not definition.has_upgrade() and definition.type == "attack":
+			bonus_damage += 3

@@ -19,9 +19,12 @@ var _pending_source_card_snap: Dictionary = {}
 var _manual_exhausted_uid: int = -1
 var _next_draw_delay: float = 0.0
 
-# 顶部极简栏与全屏按钮
-var _turn_label: Label = null
-var _fullscreen_btn: Button = null
+# 顶部成熟暗金状态栏与图标按钮
+var _hero_name_label: Label = null
+var _hp_badge_label: Label = null
+var _turn_badge_label: Label = null
+var _deck_pile_btn: CombatHudWidgets.PileBadgeWidget = null
+var _fullscreen_btn: CombatHudWidgets.TopIconButton = null
 
 # 震屏包裹根节点
 var _shake_root: Control = null
@@ -39,13 +42,12 @@ var _toast_tween: Tween = null
 var _hero_stage: UnitStageCard = null
 var _enemy_stage: UnitStageCard = null
 
-# 四角按钮、能量球、手牌/特效/箭头/飘字子模块
-var _energy_orb: PanelContainer = null
-var _energy_label: Label = null
-var _draw_pile_btn: Button = null
-var _discard_pile_btn: Button = null
-var _exhaust_pile_btn: Button = null
-var _end_turn_btn: Button = null
+# 四角成熟手绘风 HUD：焰轮能量球、立体叠卡抽/弃牌堆、紫焰消耗堆、金属斜切结束回合铭牌
+var _energy_orb: CombatHudWidgets.EnergyOrbWidget = null
+var _draw_pile_btn: CombatHudWidgets.PileBadgeWidget = null
+var _discard_pile_btn: CombatHudWidgets.PileBadgeWidget = null
+var _exhaust_pile_btn: CombatHudWidgets.PileBadgeWidget = null
+var _end_turn_btn: CombatHudWidgets.EndTurnMetalButton = null
 
 var _hand_arc: HandArcLayout = null
 var _flight_layer: CardFlightLayer = null
@@ -60,6 +62,9 @@ var _choice_cards_box: HBoxContainer = null
 
 var _pile_overlay: ColorRect = null
 var _pile_title_label: Label = null
+var _pile_subtitle_label: Label = null
+var _pile_cards_grid: GridContainer = null
+var _pile_empty_label: Label = null
 var _pile_content_label: Label = null
 
 var _result_overlay: ColorRect = null
@@ -130,50 +135,77 @@ func _build_ui() -> void:
 	_arena_click_catcher.gui_input.connect(_on_arena_background_input)
 	_shake_root.add_child(_arena_click_catcher)
 
-	# 3. 顶部轻薄石板质感状态栏（含红心血量与全屏按钮）
+	# 3. 顶部《杀戮尖塔 2》风格成熟暗金石板顶栏（左：英雄/血量/回合勋章，右：完整卡组图标+战报/重开/选牌/全屏）
 	var top_bar_bg := PanelContainer.new()
 	top_bar_bg.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_bar_bg.offset_bottom = 44
+	top_bar_bg.offset_bottom = 52
 	var top_style := StyleBoxFlat.new()
-	top_style.bg_color = Color(0.14, 0.19, 0.27, 0.84)
-	top_style.border_color = Color("#475569")
+	top_style.bg_color = Color(0.08, 0.11, 0.17, 0.92)
+	top_style.border_color = Color("#b58938")
 	top_style.border_width_bottom = 2
+	top_style.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+	top_style.shadow_size = 8
 	top_style.content_margin_left = 18
-	top_style.content_margin_right = 18
-	top_style.content_margin_top = 5
-	top_style.content_margin_bottom = 5
+	top_style.content_margin_right = 16
+	top_style.content_margin_top = 4
+	top_style.content_margin_bottom = 4
 	top_bar_bg.add_theme_stylebox_override("panel", top_style)
 	add_child(top_bar_bg)
 
 	var top_hbox := HBoxContainer.new()
+	top_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	top_hbox.add_theme_constant_override("separation", 10)
 	top_bar_bg.add_child(top_hbox)
 
-	_turn_label = Label.new()
-	_turn_label.text = "第 1 回合"
-	_turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_turn_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_turn_label.add_theme_font_size_override("font_size", 17)
-	_turn_label.add_theme_color_override("font_color", Color("#fde68a"))
-	top_hbox.add_child(_turn_label)
+	_hero_name_label = Label.new()
+	_hero_name_label.text = "无名旅者"
+	_hero_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hero_name_label.add_theme_font_size_override("font_size", 17)
+	_hero_name_label.add_theme_color_override("font_color", Color("#fef3c7"))
+	_hero_name_label.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 1.0))
+	_hero_name_label.add_theme_constant_override("outline_size", 3)
+	top_hbox.add_child(_hero_name_label)
 
-	_fullscreen_btn = Button.new()
-	_fullscreen_btn.text = "全屏"
-	_fullscreen_btn.custom_minimum_size = Vector2(88, 32)
-	_fullscreen_btn.pressed.connect(_on_fullscreen_pressed)
-	top_hbox.add_child(_fullscreen_btn)
+	var hp_pill := _make_pill(Color(0.28, 0.08, 0.12, 0.90), Color("#f43f5e"))
+	top_hbox.add_child(hp_pill)
+	_hp_badge_label = Label.new()
+	_hp_badge_label.text = "♥ 80 / 80"
+	_hp_badge_label.add_theme_font_size_override("font_size", 15)
+	_hp_badge_label.add_theme_color_override("font_color", Color("#ffe4e6"))
+	hp_pill.add_child(_hp_badge_label)
 
-	var log_btn := Button.new()
-	log_btn.text = "战斗记录"
-	log_btn.custom_minimum_size = Vector2(92, 32)
+	var turn_pill := _make_pill(Color(0.11, 0.20, 0.32, 0.90), Color("#d4a24c"))
+	top_hbox.add_child(turn_pill)
+	_turn_badge_label = Label.new()
+	_turn_badge_label.text = "第 1 回合"
+	_turn_badge_label.add_theme_font_size_override("font_size", 14)
+	_turn_badge_label.add_theme_color_override("font_color", Color("#fde68a"))
+	turn_pill.add_child(_turn_badge_label)
+
+	var top_spacer := Control.new()
+	top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_hbox.add_child(top_spacer)
+
+	# 右上角成熟叠卡牌组列表入口（点击展开完整卡组实体卡墙！）
+	_deck_pile_btn = CombatHudWidgets.PileBadgeWidget.new("deck")
+	_deck_pile_btn.pressed.connect(_show_full_deck_modal)
+	top_hbox.add_child(_deck_pile_btn)
+
+	var log_btn := CombatHudWidgets.TopIconButton.new("log", "战报")
 	log_btn.pressed.connect(_show_combat_log_modal)
 	top_hbox.add_child(log_btn)
 
-	var back_btn := Button.new()
-	back_btn.text = "返回选牌"
-	back_btn.custom_minimum_size = Vector2(92, 32)
+	var retry_btn := CombatHudWidgets.TopIconButton.new("retry", "重开")
+	retry_btn.pressed.connect(func() -> void: retry_battle_requested.emit())
+	top_hbox.add_child(retry_btn)
+
+	var back_btn := CombatHudWidgets.TopIconButton.new("draft", "选牌")
 	back_btn.pressed.connect(func() -> void: return_to_draft_requested.emit())
 	top_hbox.add_child(back_btn)
+
+	_fullscreen_btn = CombatHudWidgets.TopIconButton.new("fullscreen", "全屏")
+	_fullscreen_btn.pressed.connect(_on_fullscreen_pressed)
+	top_hbox.add_child(_fullscreen_btn)
 
 	# 4. 中央战场双雄对峙舞台（无相框全身角色直接站立尖塔地板）
 	var arena_stage := HBoxContainer.new()
@@ -237,108 +269,67 @@ func _build_ui() -> void:
 	_enemy_stage.status_tapped.connect(_show_status_toast)
 	arena_stage.add_child(_enemy_stage)
 
-	# 5. 左下角：经典圆形发光能量球 + 抽牌堆
+	# 5. 左下角：《杀戮尖塔 2》锻铁焰轮能量球 + 立体叠卡红金抽牌堆
 	var left_corner := VBoxContainer.new()
 	left_corner.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	left_corner.offset_left = 18
-	left_corner.offset_right = 136
-	left_corner.offset_top = -178
-	left_corner.offset_bottom = -16
+	left_corner.offset_right = 138
+	left_corner.offset_top = -220
+	left_corner.offset_bottom = -12
 	left_corner.alignment = BoxContainer.ALIGNMENT_END
-	left_corner.add_theme_constant_override("separation", 10)
+	left_corner.add_theme_constant_override("separation", 6)
+	left_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(left_corner)
 
 	var orb_center := CenterContainer.new()
+	orb_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left_corner.add_child(orb_center)
 
-	_energy_orb = PanelContainer.new()
-	_energy_orb.custom_minimum_size = Vector2(88, 88)
-	_energy_orb.pivot_offset = Vector2(44, 44)
-	var orb_style := StyleBoxFlat.new()
-	orb_style.bg_color = Color("#a85532")
-	orb_style.border_color = Color("#fde08d")
-	orb_style.set_border_width_all(4)
-	orb_style.set_corner_radius_all(44)
-	orb_style.shadow_color = Color(0.95, 0.60, 0.20, 0.45)
-	orb_style.shadow_size = 10
-	_energy_orb.add_theme_stylebox_override("panel", orb_style)
+	_energy_orb = CombatHudWidgets.EnergyOrbWidget.new()
 	orb_center.add_child(_energy_orb)
 
-	_energy_label = Label.new()
-	_energy_label.text = "3 / 3"
-	_energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_energy_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_energy_label.add_theme_font_size_override("font_size", 24)
-	_energy_label.add_theme_color_override("font_color", Color("#fffbeb"))
-	_energy_label.add_theme_color_override("font_outline_color", Color(0.15, 0.06, 0.04, 1.0))
-	_energy_label.add_theme_constant_override("outline_size", 4)
-	_energy_orb.add_child(_energy_label)
+	var draw_center := CenterContainer.new()
+	draw_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left_corner.add_child(draw_center)
 
-	_draw_pile_btn = Button.new()
-	_draw_pile_btn.text = "抽牌 0"
-	_draw_pile_btn.custom_minimum_size = Vector2(106, 40)
-	_draw_pile_btn.pivot_offset = Vector2(53, 20)
-	var draw_style := StyleBoxFlat.new()
-	draw_style.bg_color = Color("#9f2d2d")
-	draw_style.border_color = Color("#fca5a5")
-	draw_style.set_border_width_all(2)
-	draw_style.set_corner_radius_all(9)
-	_draw_pile_btn.add_theme_stylebox_override("normal", draw_style)
-	_draw_pile_btn.pressed.connect(func() -> void: _show_pile_modal("抽牌堆", _controller.state.draw_pile))
-	left_corner.add_child(_draw_pile_btn)
+	_draw_pile_btn = CombatHudWidgets.PileBadgeWidget.new("draw")
+	_draw_pile_btn.pressed.connect(func() -> void: _show_pile_modal("抽牌堆", "剩余待抽卡牌（乱序展示）", _controller.state.draw_pile))
+	draw_center.add_child(_draw_pile_btn)
 
-	# 6. 右下角：金属斜角风格「结束第 X 回合」按钮 + 蓝卡背弃牌堆 + 紫圆消耗堆
+	# 6. 右下角：金属斜切六角「结束回合」铭牌 + 并排幽紫消耗堆与立体叠卡弃牌堆
 	var right_corner := VBoxContainer.new()
 	right_corner.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	right_corner.offset_left = -156
+	right_corner.offset_left = -196
 	right_corner.offset_right = -18
-	right_corner.offset_top = -182
-	right_corner.offset_bottom = -16
+	right_corner.offset_top = -176
+	right_corner.offset_bottom = -12
 	right_corner.alignment = BoxContainer.ALIGNMENT_END
-	right_corner.add_theme_constant_override("separation", 8)
+	right_corner.add_theme_constant_override("separation", 10)
+	right_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(right_corner)
 
-	_end_turn_btn = Button.new()
-	_end_turn_btn.text = "结束第 1 回合"
-	_end_turn_btn.custom_minimum_size = Vector2(134, 52)
-	_end_turn_btn.add_theme_font_size_override("font_size", 16)
-	var end_style := StyleBoxFlat.new()
-	end_style.bg_color = Color("#243b55")
-	end_style.border_color = Color("#94b8d8")
-	end_style.set_border_width_all(3)
-	end_style.set_corner_radius_all(14)
-	_end_turn_btn.add_theme_stylebox_override("normal", end_style)
-	var end_hover := end_style.duplicate()
-	end_hover.bg_color = Color("#325478")
-	_end_turn_btn.add_theme_stylebox_override("hover", end_hover)
+	var end_btn_row := HBoxContainer.new()
+	end_btn_row.alignment = BoxContainer.ALIGNMENT_END
+	end_btn_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right_corner.add_child(end_btn_row)
+
+	_end_turn_btn = CombatHudWidgets.EndTurnMetalButton.new()
 	_end_turn_btn.pressed.connect(_on_end_turn_pressed)
-	right_corner.add_child(_end_turn_btn)
+	end_btn_row.add_child(_end_turn_btn)
 
-	_discard_pile_btn = Button.new()
-	_discard_pile_btn.text = "弃牌 0"
-	_discard_pile_btn.custom_minimum_size = Vector2(134, 36)
-	_discard_pile_btn.pivot_offset = Vector2(67, 18)
-	var disc_style := StyleBoxFlat.new()
-	disc_style.bg_color = Color("#264f78")
-	disc_style.border_color = Color("#7dd3fc")
-	disc_style.set_border_width_all(2)
-	disc_style.set_corner_radius_all(9)
-	_discard_pile_btn.add_theme_stylebox_override("normal", disc_style)
-	_discard_pile_btn.pressed.connect(func() -> void: _show_pile_modal("弃牌堆", _controller.state.discard_pile))
-	right_corner.add_child(_discard_pile_btn)
+	var right_piles_row := HBoxContainer.new()
+	right_piles_row.alignment = BoxContainer.ALIGNMENT_END
+	right_piles_row.add_theme_constant_override("separation", 10)
+	right_piles_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right_corner.add_child(right_piles_row)
 
-	_exhaust_pile_btn = Button.new()
-	_exhaust_pile_btn.text = "消耗 0"
-	_exhaust_pile_btn.custom_minimum_size = Vector2(134, 34)
-	_exhaust_pile_btn.pivot_offset = Vector2(67, 17)
-	var exh_style := StyleBoxFlat.new()
-	exh_style.bg_color = Color("#5b2554")
-	exh_style.border_color = Color("#e879f9")
-	exh_style.set_border_width_all(2)
-	exh_style.set_corner_radius_all(17)
-	_exhaust_pile_btn.add_theme_stylebox_override("normal", exh_style)
-	_exhaust_pile_btn.pressed.connect(func() -> void: _show_pile_modal("消耗堆", _controller.state.exhaust_pile))
-	right_corner.add_child(_exhaust_pile_btn)
+	_exhaust_pile_btn = CombatHudWidgets.PileBadgeWidget.new("exhaust")
+	_exhaust_pile_btn.pressed.connect(func() -> void: _show_pile_modal("消耗牌堆", "本场战斗已被消耗移出循环的卡牌", _controller.state.exhaust_pile))
+	right_piles_row.add_child(_exhaust_pile_btn)
+
+	_discard_pile_btn = CombatHudWidgets.PileBadgeWidget.new("discard")
+	_discard_pile_btn.pressed.connect(func() -> void: _show_pile_modal("弃牌堆", "已打出或回合末弃置的卡牌", _controller.state.discard_pile))
+	right_piles_row.add_child(_discard_pile_btn)
 
 	# 7. 底部正中：半弧形扇面手牌容器
 	_hand_arc = HandArcLayout.new()
@@ -413,10 +404,10 @@ func _build_overlays() -> void:
 	_choice_cards_box.add_theme_constant_override("separation", 12)
 	choice_scroll.add_child(_choice_cards_box)
 
-	# 2. 牌堆 / 战报查看弹窗
+	# 2. 成熟《杀戮尖塔 2》风格牌堆实体卡墙 / 战报查看弹窗
 	_pile_overlay = ColorRect.new()
 	_pile_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pile_overlay.color = Color(0.0, 0.0, 0.0, 0.74)
+	_pile_overlay.color = Color(0.02, 0.04, 0.08, 0.82)
 	_pile_overlay.z_index = 260
 	_pile_overlay.visible = false
 	add_child(_pile_overlay)
@@ -425,37 +416,78 @@ func _build_overlays() -> void:
 	pile_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_pile_overlay.add_child(pile_center)
 
-	var pile_panel := _make_panel(Color("#151926"), Color("#64748b"))
-	pile_panel.custom_minimum_size = Vector2(580, 400)
+	var pile_panel := _make_panel(Color(0.08, 0.11, 0.18, 0.97), Color("#c6973f"))
+	pile_panel.custom_minimum_size = Vector2(980, 540)
 	pile_center.add_child(pile_panel)
 
 	var pile_vbox := VBoxContainer.new()
-	pile_vbox.add_theme_constant_override("separation", 10)
+	pile_vbox.add_theme_constant_override("separation", 12)
 	pile_panel.add_child(pile_vbox)
 
+	var pile_header := HBoxContainer.new()
+	pile_header.add_theme_constant_override("separation", 12)
+	pile_vbox.add_child(pile_header)
+
+	var title_box := VBoxContainer.new()
+	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_box.add_theme_constant_override("separation", 2)
+	pile_header.add_child(title_box)
+
 	_pile_title_label = Label.new()
-	_pile_title_label.add_theme_font_size_override("font_size", 20)
-	_pile_title_label.add_theme_color_override("font_color", Color("#f8fafc"))
-	pile_vbox.add_child(_pile_title_label)
+	_pile_title_label.add_theme_font_size_override("font_size", 22)
+	_pile_title_label.add_theme_color_override("font_color", Color("#fef3c7"))
+	title_box.add_child(_pile_title_label)
+
+	_pile_subtitle_label = Label.new()
+	_pile_subtitle_label.add_theme_font_size_override("font_size", 13)
+	_pile_subtitle_label.add_theme_color_override("font_color", Color("#94a3b8"))
+	title_box.add_child(_pile_subtitle_label)
+
+	var close_pile_btn := Button.new()
+	close_pile_btn.text = "✕ 返回战场"
+	close_pile_btn.custom_minimum_size = Vector2(124, 38)
+	var close_style := StyleBoxFlat.new()
+	close_style.bg_color = Color("#7f1d1d")
+	close_style.border_color = Color("#fca5a5")
+	close_style.set_border_width_all(2)
+	close_style.set_corner_radius_all(8)
+	close_pile_btn.add_theme_stylebox_override("normal", close_style)
+	close_pile_btn.pressed.connect(func() -> void:
+		_pile_overlay.visible = false
+		_sync_hand_interaction_lock()
+	)
+	pile_header.add_child(close_pile_btn)
 
 	var pile_scroll := ScrollContainer.new()
 	pile_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pile_vbox.add_child(pile_scroll)
 
+	var scroll_body := VBoxContainer.new()
+	scroll_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_body.add_theme_constant_override("separation", 12)
+	pile_scroll.add_child(scroll_body)
+
+	_pile_cards_grid = GridContainer.new()
+	_pile_cards_grid.columns = 5
+	_pile_cards_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pile_cards_grid.add_theme_constant_override("h_separation", 16)
+	_pile_cards_grid.add_theme_constant_override("v_separation", 18)
+	scroll_body.add_child(_pile_cards_grid)
+
+	_pile_empty_label = Label.new()
+	_pile_empty_label.text = "当前牌堆为空。"
+	_pile_empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pile_empty_label.add_theme_font_size_override("font_size", 17)
+	_pile_empty_label.add_theme_color_override("font_color", Color("#94a3b8"))
+	_pile_empty_label.visible = false
+	scroll_body.add_child(_pile_empty_label)
+
 	_pile_content_label = Label.new()
 	_pile_content_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_pile_content_label.add_theme_font_size_override("font_size", 15)
-	_pile_content_label.add_theme_color_override("font_color", Color("#cbd5e1"))
-	pile_scroll.add_child(_pile_content_label)
-
-	var close_pile_btn := Button.new()
-	close_pile_btn.text = "关闭"
-	close_pile_btn.custom_minimum_size = Vector2(0, 42)
-	close_pile_btn.pressed.connect(func() -> void:
-		_pile_overlay.visible = false
-		_sync_hand_interaction_lock()
-	)
-	pile_vbox.add_child(close_pile_btn)
+	_pile_content_label.add_theme_color_override("font_color", Color("#e2e8f0"))
+	_pile_content_label.visible = false
+	scroll_body.add_child(_pile_content_label)
 
 	# 3. 战斗胜负结算弹窗
 	_result_overlay = ColorRect.new()
@@ -512,12 +544,12 @@ func _build_overlays() -> void:
 
 func _on_fullscreen_pressed() -> void:
 	var now_fs: bool = FullscreenHelper.toggle_fullscreen()
-	_fullscreen_btn.text = "退出全屏" if now_fs else "全屏"
+	_fullscreen_btn.set_label("退出" if now_fs else "全屏")
 
 
 func _refresh_fullscreen_btn_text() -> void:
 	if _fullscreen_btn != null:
-		_fullscreen_btn.text = "退出全屏" if FullscreenHelper.is_fullscreen() else "全屏"
+		_fullscreen_btn.set_label("退出" if FullscreenHelper.is_fullscreen() else "全屏")
 
 
 func _hit_test_enemy(global_pos: Vector2) -> int:
@@ -942,33 +974,33 @@ func _shake_screen(intensity: float, duration: float) -> void:
 
 
 func _pulse_energy_orb() -> void:
-	if _energy_orb == null or not is_inside_tree():
-		return
-	_energy_orb.scale = Vector2(1.36, 1.36)
-	var tw: Tween = create_tween()
-	tw.tween_property(_energy_orb, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _energy_orb != null:
+		_energy_orb.play_pulse()
 
 
-func _pulse_pile_button(btn: Button) -> void:
+func _pulse_pile_button(btn: Control) -> void:
 	if btn == null or not is_inside_tree():
 		return
+	if btn is CombatHudWidgets.PileBadgeWidget:
+		(btn as CombatHudWidgets.PileBadgeWidget).play_pulse()
+		return
 	btn.pivot_offset = btn.size * 0.5
-	btn.scale = Vector2(1.24, 1.24)
+	btn.scale = Vector2(1.22, 1.22)
 	var tw: Tween = create_tween()
 	tw.tween_property(btn, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _get_pile_center(btn: Button) -> Vector2:
+func _get_pile_center(btn: Control) -> Vector2:
 	if btn != null and btn.is_inside_tree():
 		var r: Rect2 = btn.get_global_rect()
 		if r.size.x > 4.0 and r.size.y > 4.0:
 			return r.position + r.size * 0.5
 	var vp: Vector2 = get_viewport_rect().size
 	if btn == _draw_pile_btn:
-		return Vector2(72.0, vp.y - 36.0)
+		return Vector2(72.0, vp.y - 54.0)
 	if btn == _exhaust_pile_btn:
-		return Vector2(vp.x - 80.0, vp.y - 34.0)
-	return Vector2(vp.x - 80.0, vp.y - 78.0)
+		return Vector2(vp.x - 140.0, vp.y - 52.0)
+	return Vector2(vp.x - 62.0, vp.y - 54.0)
 
 
 func _show_status_toast(title: String, detail: String) -> void:
@@ -990,27 +1022,34 @@ func _refresh_all() -> void:
 	var hero: UnitState = st.player
 	var enemy: UnitState = st.get_primary_enemy()
 
-	_turn_label.text = "♥ %d/%d   ·   第 %d 回合   ·   %s" % [hero.hp, hero.max_hp, st.turn_number, hero.name]
+	_hero_name_label.text = hero.name
+	_hp_badge_label.text = "♥ %d / %d" % [hero.hp, hero.max_hp]
+	_turn_badge_label.text = "第 %d 回合" % st.turn_number
 	_hero_stage.sync_unit(hero, null)
 	if enemy != null:
 		_enemy_stage.sync_unit(enemy, hero)
 
-	_energy_label.text = "%d / %d" % [st.energy, st.max_energy]
-	_end_turn_btn.text = "结束第 %d 回合" % st.turn_number
-	_draw_pile_btn.text = "抽牌 %d" % st.draw_pile.size()
-	_discard_pile_btn.text = "弃牌 %d" % st.discard_pile.size()
-	_exhaust_pile_btn.text = "消耗 %d" % st.exhaust_pile.size()
-	_end_turn_btn.disabled = (st.phase != CombatState.Phase.PLAYER_TURN)
+	_energy_orb.set_energy(st.energy, st.max_energy)
+	_end_turn_btn.set_turn_number(st.turn_number)
+	_end_turn_btn.set_disabled_state(st.phase != CombatState.Phase.PLAYER_TURN)
+	_draw_pile_btn.set_count(st.draw_pile.size())
+	_discard_pile_btn.set_count(st.discard_pile.size())
+	_exhaust_pile_btn.set_count(st.exhaust_pile.size())
+	var total_deck_cards: int = st.draw_pile.size() + st.hand.size() + st.discard_pile.size() + st.exhaust_pile.size()
+	_deck_pile_btn.set_count(total_deck_cards)
 
 	var payloads: Array[Dictionary] = []
 	for card_inst in st.hand:
+		var eff_cost: int = card_inst.get_effective_cost(st)
 		payloads.append({
 			"uid": card_inst.uid,
 			"def": card_inst.definition,
-			"cost": card_inst.get_effective_cost(st),
+			"cost": eff_cost,
 			"display_name": card_inst.get_display_name(),
 			"description": _controller.preview_card_description(card_inst, 0),
-			"playable": _controller.can_play_card(card_inst.uid)
+			"playable": _controller.can_play_card(card_inst.uid),
+			"upgraded": card_inst.upgraded,
+			"cost_reduced": (not card_inst.definition.is_x_cost) and (eff_cost < card_inst.definition.cost)
 		})
 	_hand_arc.set_hand_cards(payloads, _card_db, _get_pile_center(_draw_pile_btn), _next_draw_delay)
 	_next_draw_delay = 0.0
@@ -1052,7 +1091,17 @@ func _show_hand_choice_modal() -> void:
 		cv.show_keyword_tooltip_on_select = false
 		cv.custom_minimum_size = CardView.DEFAULT_SIZE
 		var desc: String = _controller.preview_card_description(card_inst, 0)
-		cv.setup(card_inst.definition, _card_db, desc, card_inst.uid, card_inst.get_effective_cost(_controller.state), card_inst.get_display_name())
+		var eff_c: int = card_inst.get_effective_cost(_controller.state)
+		cv.setup(
+			card_inst.definition,
+			_card_db,
+			desc,
+			card_inst.uid,
+			eff_c,
+			card_inst.get_display_name(),
+			card_inst.upgraded,
+			(not card_inst.definition.is_x_cost) and (eff_c < card_inst.definition.cost)
+		)
 		cv.set_card_state(false, true, "点击升级此牌" if choice_kind == "upgrade" else "点击消耗此牌")
 		cv.card_clicked.connect(func(clicked: CardView) -> void:
 			var click_rect: Rect2 = clicked.get_global_rect()
@@ -1082,24 +1131,58 @@ func _show_hand_choice_modal() -> void:
 		_choice_cards_box.add_child(cv)
 
 
-func _show_pile_modal(title: String, pile: Array[CardInstance]) -> void:
+func _show_full_deck_modal() -> void:
+	var st: CombatState = _controller.state
+	var all_cards: Array[CardInstance] = []
+	all_cards.append_array(st.draw_pile)
+	all_cards.append_array(st.hand)
+	all_cards.append_array(st.discard_pile)
+	all_cards.append_array(st.exhaust_pile)
+	all_cards.sort_custom(func(a: CardInstance, b: CardInstance) -> bool:
+		if a.definition.type != b.definition.type:
+			return a.definition.type < b.definition.type
+		if a.get_base_cost() != b.get_base_cost():
+			return a.get_base_cost() < b.get_base_cost()
+		return a.definition.name < b.definition.name
+	)
+	_show_pile_modal("本局卡组总览", "抽牌堆 + 手牌 + 弃牌堆 + 消耗堆（按类型与费用排序）", all_cards)
+
+
+func _show_pile_modal(title: String, subtitle: String, pile: Array[CardInstance]) -> void:
 	_hand_arc.clear_selection()
 	_pile_overlay.visible = true
 	_sync_hand_interaction_lock()
 	_pile_title_label.text = "%s（共 %d 张）" % [title, pile.size()]
+	_pile_subtitle_label.text = subtitle
+	_pile_content_label.visible = false
+	_pile_cards_grid.visible = true
+	for child in _pile_cards_grid.get_children():
+		child.queue_free()
+
 	if pile.is_empty():
-		_pile_content_label.text = "当前为空。"
+		_pile_empty_label.visible = true
 		return
-	var lines: Array[String] = []
-	for i in range(pile.size()):
-		var c: CardInstance = pile[i]
-		lines.append("%d. [%d费] %s —— %s" % [
-			i + 1,
-			c.get_effective_cost(),
-			c.definition.name,
-			c.definition.description_template.replace("\n", " ")
-		])
-	_pile_content_label.text = "\n".join(lines)
+	_pile_empty_label.visible = false
+
+	for c in pile:
+		var cv := CardView.new()
+		cv.show_keyword_tooltip_on_select = false
+		cv.custom_minimum_size = Vector2(166, 238)
+		cv.size = Vector2(166, 238)
+		var eff_cost: int = c.get_effective_cost(_controller.state)
+		var desc: String = _controller.preview_card_description(c, 0)
+		cv.setup(
+			c.definition,
+			_card_db,
+			desc,
+			c.uid,
+			eff_cost,
+			c.get_display_name(),
+			c.upgraded,
+			(not c.definition.is_x_cost) and (eff_cost < c.definition.cost)
+		)
+		cv.set_card_state(false, true)
+		_pile_cards_grid.add_child(cv)
 
 
 func _show_combat_log_modal() -> void:
@@ -1107,6 +1190,10 @@ func _show_combat_log_modal() -> void:
 	_pile_overlay.visible = true
 	_sync_hand_interaction_lock()
 	_pile_title_label.text = "本场战斗记录"
+	_pile_subtitle_label.text = "最近 40 条战斗结算事件"
+	_pile_cards_grid.visible = false
+	_pile_empty_label.visible = false
+	_pile_content_label.visible = true
 	_pile_content_label.text = "\n".join(_log_lines) if not _log_lines.is_empty() else "暂无战斗记录。"
 
 
@@ -1150,9 +1237,24 @@ func _make_panel(bg_color: Color, border_color: Color) -> PanelContainer:
 	style.border_color = border_color
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(10)
-	style.content_margin_left = 10
-	style.content_margin_right = 10
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
 	panel.add_theme_stylebox_override("panel", style)
 	return panel
+
+
+func _make_pill(bg_color: Color, border_color: Color) -> PanelContainer:
+	var pill := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg_color
+	style.border_color = border_color
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	style.content_margin_top = 3
+	style.content_margin_bottom = 3
+	pill.add_theme_stylebox_override("panel", style)
+	return pill

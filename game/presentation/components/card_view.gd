@@ -14,6 +14,8 @@ var is_selected: bool = false
 var is_playable: bool = true
 var is_ready_to_play: bool = false
 var is_dragging: bool = false
+var is_upgraded: bool = false
+var is_cost_reduced: bool = false
 var show_keyword_tooltip_on_select: bool = true
 
 var _frame_panel: PanelContainer = null
@@ -30,6 +32,7 @@ var _tags_label: Label = null
 var _hint_label: Label = null
 
 var _cost_badge: _CostGemBadge = null
+var _upgrade_badge: _UpgradeStarBadge = null
 var _keyword_popup: PanelContainer = null
 var _keyword_label: Label = null
 
@@ -218,6 +221,11 @@ func _build_ui() -> void:
 	_cost_badge.position = Vector2(-11, -11)
 	add_child(_cost_badge)
 
+	# 2.5 升级版专属右上角翡翠金星辉 "+" 徽章（一眼锁定升级牌）
+	_upgrade_badge = _UpgradeStarBadge.new()
+	_upgrade_badge.visible = false
+	add_child(_upgrade_badge)
+
 	# 3. 选中静止检视时旁侧弹出的精巧机制关键词气泡（拖拽/打出时自动隐藏）
 	_keyword_popup = PanelContainer.new()
 	_keyword_popup.custom_minimum_size = Vector2(204, 0)
@@ -255,6 +263,8 @@ func _update_overlay_positions() -> void:
 	if _type_pill_panel != null:
 		var pill_w: float = 58.0
 		_type_pill_panel.position = Vector2((size.x - 14.0 - pill_w) * 0.5, 91.0)
+	if _upgrade_badge != null:
+		_upgrade_badge.position = Vector2(size.x - 21.0, -9.0)
 	if _keyword_popup != null:
 		# 紧贴文字重新收紧尺寸，杜绝纵向拉伸成大长框
 		_keyword_popup.size = Vector2(204.0, 0.0)
@@ -271,18 +281,33 @@ func _update_overlay_positions() -> void:
 			_keyword_popup.position = Vector2(size.x + 8.0, 34.0)
 
 
-func setup(def: CardDefinition, card_db: CardDatabase, description_override: String = "", p_uid: int = -1, p_cost_override: int = -1, p_name_override: String = "") -> void:
+func setup(
+		def: CardDefinition,
+		card_db: CardDatabase,
+		description_override: String = "",
+		p_uid: int = -1,
+		p_cost_override: int = -1,
+		p_name_override: String = "",
+		p_upgraded: bool = false,
+		p_cost_reduced: bool = false
+	) -> void:
 	card_def = def
 	card_uid = p_uid
-	var cost_val: int = p_cost_override if p_cost_override >= 0 else def.cost
+	is_upgraded = p_upgraded or p_name_override.ends_with("+")
+	var base_cost_now: int = def.get_cost(is_upgraded)
+	var cost_val: int = p_cost_override if p_cost_override >= 0 else base_cost_now
+	is_cost_reduced = p_cost_reduced or (not def.is_x_cost and cost_val < def.cost)
 	if def.is_x_cost:
-		_cost_badge.set_cost_text("X", true)
+		_cost_badge.set_cost_text("X", true, is_upgraded)
 	else:
-		_cost_badge.set_cost(cost_val, true)
-	_name_label.text = p_name_override if not p_name_override.is_empty() else def.name
+		_cost_badge.set_cost(cost_val, true, is_cost_reduced)
+	if not p_name_override.is_empty():
+		_name_label.text = p_name_override
+	else:
+		_name_label.text = def.name + ("+" if is_upgraded else "")
 	_type_pill_label.text = _type_short_cn(def.type)
 
-	# 优先加载手绘卡面插画，缺失时按卡牌机制与类型渲染风格化高饱和矢量卡面
+	# 优先加载手绘/简洁矢量卡面插画，缺失时按卡牌机制与类型渲染风格化矢量卡面
 	if not def.art_path.is_empty() and ResourceLoader.exists(def.art_path):
 		_art_tex.texture = load(def.art_path)
 		_art_tex.visible = true
@@ -294,7 +319,7 @@ func setup(def: CardDefinition, card_db: CardDatabase, description_override: Str
 		_fallback_art.set_card_meta(def.id, def.type, def.mechanic_tags)
 
 	if description_override.is_empty():
-		_desc_label.text = DamageCalculator.format_card_description(def, null, null)
+		_desc_label.text = DamageCalculator.format_card_description(def, null, null, null, null, is_upgraded)
 	else:
 		_desc_label.text = description_override
 
@@ -328,35 +353,59 @@ func _refresh_visual_state() -> void:
 		return
 	var palette: Dictionary = _type_palette(card_def.type)
 	var body_col: Color = palette["body"]
-	var banner_col: Color = palette["banner"]
-	var border_col: Color = palette["border"]
+	var banner_col: Color = _rarity_banner_color(card_def.rarity, palette["banner"])
+	var border_col: Color = Color("#5ee887") if is_upgraded else palette["border"]
 
-	_banner_style.bg_color = banner_col
+	_banner_style.bg_color = banner_col.lerp(Color("#14532d"), 0.28) if is_upgraded else banner_col
+	_banner_style.border_color = Color("#4ade80") if is_upgraded else Color("#fde4c4")
+	_banner_style.set_border_width_all(2 if is_upgraded else 1)
+
+	# 升级版亮翠绿大标题 + 粗描边 + 右上角翠金星辉 "+" 徽章（参考《杀戮尖塔 2》高辨识度样式）
+	if is_upgraded:
+		_name_label.add_theme_font_size_override("font_size", 16)
+		_name_label.add_theme_color_override("font_color", Color("#7dff9b"))
+		_name_label.add_theme_color_override("font_outline_color", Color(0.03, 0.16, 0.06, 1.0))
+		_name_label.add_theme_constant_override("outline_size", 5)
+		_desc_label.add_theme_color_override("font_color", Color("#dcfce7"))
+	else:
+		_name_label.add_theme_font_size_override("font_size", 15)
+		_name_label.add_theme_color_override("font_color", Color("#ffffff"))
+		_name_label.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.04, 0.95))
+		_name_label.add_theme_constant_override("outline_size", 4)
+		_desc_label.add_theme_color_override("font_color", Color("#f8fafc"))
+
+	if _upgrade_badge != null:
+		_upgrade_badge.visible = is_upgraded
+
 	_cost_badge.set_playable(is_playable)
 
 	if is_ready_to_play:
 		_frame_style.bg_color = body_col.lightened(0.10)
 		_frame_style.border_color = Color("#22d3ee") if card_def.target != "enemy" else Color("#ff4d4d")
 		_frame_style.set_border_width_all(4)
+		_frame_style.shadow_color = Color(0.10, 0.85, 0.95, 0.45) if card_def.target != "enemy" else Color(0.95, 0.25, 0.20, 0.50)
 		_frame_style.shadow_size = 16
 		modulate = Color(1.0, 1.0, 1.0, 1.0)
 	elif is_selected:
 		_frame_style.bg_color = body_col.lightened(0.08)
-		_frame_style.border_color = Color("#fde047")
+		_frame_style.border_color = Color("#6ee7b7") if is_upgraded else Color("#fde047")
 		_frame_style.set_border_width_all(4)
+		_frame_style.shadow_color = Color(0.24, 0.95, 0.52, 0.55) if is_upgraded else Color(0.98, 0.82, 0.20, 0.45)
 		_frame_style.shadow_size = 16
 		modulate = Color(1.0, 1.0, 1.0, 1.0)
 	elif not is_playable:
 		_frame_style.bg_color = body_col.darkened(0.35)
-		_frame_style.border_color = Color("#64748b")
+		_frame_style.border_color = Color("#3f7856") if is_upgraded else Color("#64748b")
 		_frame_style.set_border_width_all(2)
+		_frame_style.shadow_color = Color(0.02, 0.04, 0.08, 0.40)
 		_frame_style.shadow_size = 5
 		modulate = Color(0.74, 0.76, 0.82, 1.0)
 	else:
 		_frame_style.bg_color = body_col
 		_frame_style.border_color = border_col
-		_frame_style.set_border_width_all(3)
-		_frame_style.shadow_size = 10
+		_frame_style.set_border_width_all(4 if is_upgraded else 3)
+		_frame_style.shadow_color = Color(0.20, 0.88, 0.48, 0.42) if is_upgraded else Color(0.02, 0.04, 0.08, 0.55)
+		_frame_style.shadow_size = 13 if is_upgraded else 10
 		modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 	# 仅在静止选中阅读时显示精巧关键词气泡；拖拽或准备打出时绝不弹出
@@ -442,10 +491,21 @@ func play_transform_flip() -> void:
 	tw.parallel().tween_property(self, "modulate", Color.WHITE, 0.22)
 
 
+func _rarity_banner_color(rarity: String, fallback: Color) -> Color:
+	match rarity:
+		"rare", "ancient":
+			return Color("#b57c1a")
+		"uncommon":
+			return Color("#2c6b98")
+		_:
+			return fallback
+
+
 class _CostGemBadge extends Control:
-	## 突出卡牌左上角的八角红橙宝石费用徽章
+	## 突出卡牌左上角的八角红橙宝石费用徽章（升级降费时亮翠绿数字与翡翠金边）
 	var _lbl: Label = null
 	var _playable: bool = true
+	var _reduced: bool = false
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(40, 40)
@@ -464,20 +524,32 @@ class _CostGemBadge extends Control:
 		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_lbl)
 
-	func set_cost(v: int, playable: bool) -> void:
+	func set_cost(v: int, playable: bool, reduced: bool = false) -> void:
 		_lbl.text = str(v)
 		_playable = playable
+		_reduced = reduced
+		_sync_text_color()
 		queue_redraw()
 
-	func set_cost_text(txt: String, playable: bool) -> void:
+	func set_cost_text(txt: String, playable: bool, reduced: bool = false) -> void:
 		_lbl.text = txt
 		_playable = playable
+		_reduced = reduced
+		_sync_text_color()
 		queue_redraw()
 
 	func set_playable(playable: bool) -> void:
 		_playable = playable
-		_lbl.add_theme_color_override("font_color", Color("#ffffff") if playable else Color("#fda4af"))
+		_sync_text_color()
 		queue_redraw()
+
+	func _sync_text_color() -> void:
+		if not _playable:
+			_lbl.add_theme_color_override("font_color", Color("#fda4af"))
+		elif _reduced:
+			_lbl.add_theme_color_override("font_color", Color("#7dff9b"))
+		else:
+			_lbl.add_theme_color_override("font_color", Color("#ffffff"))
 
 	func _draw() -> void:
 		var c := Vector2(20, 20)
@@ -487,11 +559,35 @@ class _CostGemBadge extends Control:
 			var r: float = 17.5 if (i % 2 == 0) else 15.5
 			pts.append(c + Vector2(cos(a) * r, sin(a) * r))
 		var fill: Color = Color("#dc4c2e") if _playable else Color("#4b5563")
-		var rim: Color = Color("#fde047") if _playable else Color("#94a3b8")
+		var rim: Color = Color("#4ade80") if (_playable and _reduced) else (Color("#fde047") if _playable else Color("#94a3b8"))
 		draw_colored_polygon(pts, fill)
 		var closed := PackedVector2Array(pts)
 		closed.append(pts[0])
-		draw_polyline(closed, rim, 2.5, true)
+		draw_polyline(closed, rim, 3.0 if _reduced else 2.5, true)
+
+
+class _UpgradeStarBadge extends Control:
+	## 升级版卡牌右上角翡翠金四芒星 "+" 印记（极高辨识度）
+	func _init() -> void:
+		custom_minimum_size = Vector2(28, 28)
+		size = Vector2(28, 28)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		z_index = 16
+
+	func _draw() -> void:
+		var c := Vector2(14, 14)
+		# 外层翡翠光晕菱形
+		var outer := PackedVector2Array([
+			c + Vector2(0, -13), c + Vector2(13, 0),
+			c + Vector2(0, 13), c + Vector2(-13, 0)
+		])
+		draw_colored_polygon(outer, Color("#15803d"))
+		var edge := PackedVector2Array(outer)
+		edge.append(outer[0])
+		draw_polyline(edge, Color("#86efac"), 2.4, true)
+		# 内部亮白翠绿粗 "+" 号
+		draw_line(c + Vector2(-5.5, 0), c + Vector2(5.5, 0), Color("#ecfdf5"), 3.2, true)
+		draw_line(c + Vector2(0, -5.5), c + Vector2(0, 5.5), Color("#ecfdf5"), 3.2, true)
 
 
 class _ProceduralCardArt extends Control:

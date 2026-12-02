@@ -87,16 +87,20 @@ func set_hand_cards(
 		var desc: String = str(p["description"])
 		var disp_name: String = str(p.get("display_name", def.name))
 		var playable: bool = bool(p["playable"])
+		var is_upg: bool = bool(p.get("upgraded", disp_name.ends_with("+")))
+		var is_cost_red: bool = bool(p.get("cost_reduced", false))
 
 		if existing_by_uid.has(uid):
 			var old_entry: Dictionary = existing_by_uid[uid]
 			var old_cv: CardView = old_entry["view"]
 			var prev_def: CardDefinition = old_entry["def"]
-			var did_transform: bool = (prev_def != null and prev_def.id != def.id)
-			old_cv.setup(def, card_db, desc, uid, cost_val, disp_name)
+			var prev_upg: bool = bool(old_entry.get("upgraded", false))
+			var did_transform: bool = (prev_def != null and (prev_def.id != def.id or prev_upg != is_upg))
+			old_cv.setup(def, card_db, desc, uid, cost_val, disp_name, is_upg, is_cost_red)
 			old_entry["def"] = def
 			old_entry["desc"] = desc
 			old_entry["playable"] = playable
+			old_entry["upgraded"] = is_upg
 			old_entry["target_type"] = def.target
 			if did_transform:
 				old_cv.play_transform_flip()
@@ -107,7 +111,7 @@ func set_hand_cards(
 			cv.custom_minimum_size = CARD_SIZE
 			cv.size = CARD_SIZE
 			cv.pivot_offset = CARD_SIZE * 0.5
-			cv.setup(def, card_db, desc, uid, cost_val, disp_name)
+			cv.setup(def, card_db, desc, uid, cost_val, disp_name, is_upg, is_cost_red)
 			cv.card_press_started.connect(_on_card_press_started)
 			add_child(cv)
 
@@ -134,6 +138,7 @@ func set_hand_cards(
 				"def": def,
 				"desc": desc,
 				"playable": playable,
+				"upgraded": is_upg,
 				"target_type": def.target,
 				"draw_delay": delay_val,
 				"draw_launched": launched

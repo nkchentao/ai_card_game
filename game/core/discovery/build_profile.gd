@@ -13,7 +13,8 @@ static func analyze(deck_ids: Array[String], card_db: CardDatabase) -> BuildProf
 	var profile := BuildProfile.new()
 	profile.total_cards = deck_ids.size()
 
-	for cid in deck_ids:
+	for raw_cid in deck_ids:
+		var cid: String = raw_cid.substr(0, raw_cid.length() - 1) if raw_cid.ends_with("+") else raw_cid
 		var def: CardDefinition = card_db.get_card(cid)
 		if def == null:
 			continue

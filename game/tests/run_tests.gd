@@ -25,6 +25,7 @@ func _init() -> void:
 	_run_test("14_全部86张单人铁甲战士JSON卡牌逐张实机打出冒烟校验", _test_all_ironclad_cards_playable)
 	_run_test("15_可配置VFX预设库、蓝金卡绑定与消耗变形特效校验", _test_configurable_vfx_presets)
 	_run_test("16_全量87张单人卡牌插画配置与Godot纹理加载校验", _test_all_card_art_loaded)
+	_run_test("17_全量87张STS2卡牌升级版(+)精确结算与成熟HUD控件校验", _test_all_card_upgrades_and_hud)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -643,3 +644,106 @@ func _test_all_card_art_loaded() -> void:
 		else:
 			_assert_true(false, "卡牌 %s 插画无法加载为 Texture2D: %s" % [def.id, def.art_path])
 	_assert_eq(loaded_ok, all_with_tokens.size(), "全部 %d 张卡牌的独立插画必须 100%% 加载成功" % all_with_tokens.size())
+
+
+func _test_all_card_upgrades_and_hud() -> void:
+	## 1. 校验全部 87 张单人卡牌均已配置纯 JSON 升级版，且全部 86 张主卡升级版均可实机无报错打出
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
+	for def in all_with_tokens:
+		_assert_true(def.has_upgrade(), "卡牌 %s (%s) 必须配置纯 JSON upgrade 升级版" % [def.id, def.name])
+
+	# 2. 精确核对代表 STS2 升级规则
+	var ctrl := CombatController.new(card_db, dbs["enemy_db"])
+	ctrl.start_combat(["aggression+", "strike+", "defend+", "bash+", "bloodletting+", "barricade+", "body_slam+", "limit_break+", "primal_force+", "armaments+", "bludgeon+"], ["ironmaw_sentinel"], 888)
+	var enemy: UnitState = ctrl.state.get_primary_enemy()
+	enemy.max_hp = 500
+	enemy.hp = 500
+
+	# 好勇斗狠+ 为固有牌，开局应必入手牌
+	var saw_innate_agg: bool = false
+	for h in ctrl.state.hand:
+		if h.definition.id == "aggression" and h.upgraded:
+			saw_innate_agg = true
+	_assert_true(saw_innate_agg, "好勇斗狠+ 升级增加固有后，第 1 回合开局必须稳定抽入手牌")
+
+	# 校验降费、去消耗、高伤与衍生巨石+
+	ctrl.state.hand.clear()
+	ctrl.state.energy = 10
+	var inst_bar := CardInstance.new(8101, card_db.get_card("barricade"), true)
+	var inst_slam := CardInstance.new(8102, card_db.get_card("body_slam"), true)
+	var inst_lb := CardInstance.new(8103, card_db.get_card("limit_break"), true)
+	var inst_pf := CardInstance.new(8104, card_db.get_card("primal_force"), true)
+	var inst_str := CardInstance.new(8105, card_db.get_card("strike"), false)
+	var inst_arm := CardInstance.new(8106, card_db.get_card("armaments"), true)
+	var inst_def := CardInstance.new(8107, card_db.get_card("defend"), false)
+	var inst_blud := CardInstance.new(8108, card_db.get_card("bludgeon"), true)
+	_assert_eq(inst_bar.get_effective_cost(ctrl.state), 2, "壁垒+ 应降为 2 费")
+	_assert_eq(inst_slam.get_effective_cost(ctrl.state), 0, "全身撞击+ 应降为 0 费")
+	_assert_true(not inst_lb.is_exhaust_self(), "突破极限+ 升级后应不再消耗")
+
+	ctrl.state.hand.append(inst_pf)
+	ctrl.state.hand.append(inst_str)
+	ctrl.play_card(8104, 0)
+	_assert_eq(ctrl.state.hand[0].definition.id, "giant_rock", "原始力量+ 应将打击变为巨石")
+	_assert_true(ctrl.state.hand[0].upgraded, "原始力量+ 应将攻击牌变为升级版「巨石+」")
+	_assert_eq(ctrl.state.hand[0].definition.get_base_damage(true), 24, "巨石+ 基础伤害应为 24")
+
+	ctrl.state.hand.clear()
+	ctrl.state.hand.append(inst_arm)
+	ctrl.state.hand.append(inst_def)
+	ctrl.play_card(8106, 0)
+	_assert_true(inst_def.upgraded, "武装+ 应直接升级所有手牌（无需弹窗单选）")
+
+	ctrl.state.hand.clear()
+	ctrl.state.hand.append(inst_blud)
+	var hp_before: int = enemy.hp
+	ctrl.play_card(8108, 0)
+	_assert_eq(hp_before - enemy.hp, 42, "重锤+ 应精确造成 42 点伤害")
+
+	# 3. 逐张实机打出全部 86 张升级版(+)主卡冒烟测试
+	var all_main: Array[CardDefinition] = card_db.get_all_cards(false)
+	var upg_ok: int = 0
+	for def in all_main:
+		var c2 := CombatController.new(card_db, dbs["enemy_db"])
+		c2.start_combat(["strike", "defend", "bash", "strike", "defend", "pommel_strike"], ["ironmaw_sentinel"], 2000 + upg_ok)
+		c2.state.energy = 15
+		var u_inst := CardInstance.new(8888, def, true)
+		c2.state.hand.append(u_inst)
+		if c2.can_play_card(u_inst.uid):
+			c2.play_card(u_inst.uid, 0)
+			if c2.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and not c2.state.hand.is_empty():
+				c2.submit_hand_selection(c2.state.hand[0].uid)
+			upg_ok += 1
+		else:
+			_assert_true(false, "升级版卡牌 %s+ 无法打出" % def.id)
+	_assert_eq(upg_ok, all_main.size(), "全部 %d 张升级版(+)卡牌均应 100%% 无报错实机打出" % all_main.size())
+
+	# 4. 校验成熟 HUD 控件与升级版 CardView 实例化无报错
+	var orb := CombatHudWidgets.EnergyOrbWidget.new()
+	orb.set_energy(3, 3)
+	var p_draw := CombatHudWidgets.PileBadgeWidget.new("draw")
+	var p_disc := CombatHudWidgets.PileBadgeWidget.new("discard")
+	var p_exh := CombatHudWidgets.PileBadgeWidget.new("exhaust")
+	var p_deck := CombatHudWidgets.PileBadgeWidget.new("deck")
+	p_draw.set_count(10)
+	p_disc.set_count(3)
+	p_exh.set_count(2)
+	p_deck.set_count(15)
+	var end_btn := CombatHudWidgets.EndTurnMetalButton.new()
+	end_btn.set_turn_number(2)
+	end_btn.set_disabled_state(false)
+	var top_btn := CombatHudWidgets.TopIconButton.new("log", "战报")
+	var upg_cv := CardView.new()
+	upg_cv.setup(card_db.get_card("barricade"), card_db, "", 1, 2, "壁垒+", true, true)
+	_assert_true(upg_cv.is_upgraded and upg_cv.is_cost_reduced, "升级版 CardView 必须正确识别升级态与降费绿字态")
+
+	upg_cv.free()
+	top_btn.free()
+	end_btn.free()
+	p_deck.free()
+	p_exh.free()
+	p_disc.free()
+	p_draw.free()
+	orb.free()

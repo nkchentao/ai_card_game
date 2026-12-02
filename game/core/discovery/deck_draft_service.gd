@@ -33,7 +33,8 @@ func get_card_count(card_id: String) -> int:
 func add_card(card_id: String) -> bool:
 	if _deck_ids.size() >= MAX_DECK_SIZE:
 		return false
-	if _card_db.get_card(card_id) == null:
+	var clean_id: String = card_id.substr(0, card_id.length() - 1) if card_id.ends_with("+") else card_id
+	if _card_db.get_card(clean_id) == null:
 		return false
 	_deck_ids.append(card_id)
 	return true
