@@ -1,18 +1,36 @@
 class_name CardDatabase
 extends RefCounted
 
-## 千卡数据仓库与机制标签注册表，提供纯数据加载与 CI 级完整性校验。
+## 千卡数据仓库与机制标签注册表，支持多 JSON 卡表加载与 CI 全量结构校验。
 const VALID_CARD_TYPES: Array[String] = ["attack", "skill", "power"]
-const VALID_TARGETS: Array[String] = ["enemy", "self"]
+const VALID_TARGETS: Array[String] = ["enemy", "all_enemies", "random_enemy", "self"]
 const VALID_EFFECT_TYPES: Array[String] = [
 	"damage",
 	"block",
 	"apply_status",
+	"multiply_status",
 	"lose_hp",
+	"heal_hp",
+	"gain_max_hp",
 	"gain_energy",
 	"draw",
+	"draw_until_non_attack",
+	"exhaust_hand",
 	"exhaust_hand_and_draw",
-	"multiply_status"
+	"play_top_draw",
+	"add_copy_to_pile",
+	"generate_random_card",
+	"transform_hand_cards",
+	"move_discard_to_top_draw",
+	"move_discard_random_to_hand",
+	"upgrade_hand",
+	"modify_self_bonus_damage",
+	"register_rule",
+	"conditional",
+	"play_random_hand_attack",
+	"play_self_from_exhaust",
+	"play_triggered_card",
+	"repeat_triggered_card"
 ]
 
 var _cards_by_id: Dictionary = {}
@@ -23,8 +41,14 @@ var _compatibility: Dictionary = {}
 
 func load_default_data() -> bool:
 	var tags_ok: bool = load_tags_from_json("res://data/mechanic_tags.json")
-	var cards_ok: bool = load_cards_from_json("res://data/cards_starter.json")
-	return tags_ok and cards_ok
+	var main_ok: bool = false
+	if FileAccess.file_exists("res://data/cards_ironclad.json"):
+		main_ok = load_cards_from_json("res://data/cards_ironclad.json")
+	elif FileAccess.file_exists("res://data/cards_starter.json"):
+		main_ok = load_cards_from_json("res://data/cards_starter.json")
+	if FileAccess.file_exists("res://data/cards_tokens.json"):
+		load_cards_from_json("res://data/cards_tokens.json")
+	return tags_ok and main_ok
 
 
 func load_tags_from_json(path: String) -> bool:
@@ -74,11 +98,29 @@ func get_card(card_id: String) -> CardDefinition:
 	return null
 
 
-func get_all_cards() -> Array[CardDefinition]:
+func get_all_cards(include_tokens: bool = false) -> Array[CardDefinition]:
 	var result: Array[CardDefinition] = []
 	for cid in _card_order:
-		result.append(_cards_by_id[cid])
+		var def: CardDefinition = _cards_by_id[cid]
+		if not include_tokens and def.rarity == "token":
+			continue
+		result.append(def)
 	return result
+
+
+func get_cards_by_type(card_type: String, include_tokens: bool = false) -> Array[CardDefinition]:
+	var result: Array[CardDefinition] = []
+	for def in get_all_cards(include_tokens):
+		if def.type == card_type:
+			result.append(def)
+	return result
+
+
+func get_all_tag_ids() -> Array[String]:
+	var out: Array[String] = []
+	for k in _tags_by_id.keys():
+		out.append(str(k))
+	return out
 
 
 func get_tag_info(tag_id: String) -> Dictionary:
@@ -114,20 +156,38 @@ func validate_all() -> Array[String]:
 			errors.append("卡牌 %s 存在非法类型: %s" % [cid, def.type])
 		if not VALID_TARGETS.has(def.target):
 			errors.append("卡牌 %s 存在非法目标: %s" % [cid, def.target])
-		if def.cost < 0:
-			errors.append("卡牌 %s 费用不能为负" % cid)
+		if not def.is_x_cost and def.cost < 0:
+			errors.append("卡牌 %s 非 X 费牌费用不能为负" % cid)
 		if def.mechanic_tags.is_empty():
 			errors.append("卡牌 %s 未配置任何机制标签" % cid)
 		for tag_id in def.mechanic_tags:
 			if not _tags_by_id.has(tag_id):
 				errors.append("卡牌 %s 引用了未注册机制标签: %s" % [cid, tag_id])
-		if def.effects.is_empty():
-			errors.append("卡牌 %s 没有任何原子效果" % cid)
-		for eff in def.effects:
-			var etype: String = str(eff.get("type", ""))
-			if not VALID_EFFECT_TYPES.has(etype):
-				errors.append("卡牌 %s 包含不支持的原子效果: %s" % [cid, etype])
+		if def.effects.is_empty() and def.passive_rules.is_empty():
+			errors.append("卡牌 %s 没有任何原子效果或被动规则" % cid)
+		_validate_action_list(cid, def.effects, errors)
+		for pr in def.passive_rules:
+			_validate_action_list(cid, pr.get("actions", []), errors)
 	return errors
+
+
+func _validate_action_list(cid: String, actions: Variant, errors: Array[String]) -> void:
+	if not (actions is Array):
+		return
+	for eff in actions:
+		if not (eff is Dictionary):
+			errors.append("卡牌 %s 存在非字典效果项" % cid)
+			continue
+		var etype: String = str(eff.get("type", ""))
+		if not VALID_EFFECT_TYPES.has(etype):
+			errors.append("卡牌 %s 包含不支持的原子动作: %s" % [cid, etype])
+		if etype == "register_rule":
+			_validate_action_list(cid, eff.get("actions", []), errors)
+		elif etype == "conditional":
+			_validate_action_list(cid, eff.get("then_actions", []), errors)
+			_validate_action_list(cid, eff.get("else_actions", []), errors)
+		elif etype == "damage":
+			_validate_action_list(cid, eff.get("on_kill_actions", []), errors)
 
 
 func _read_json_file(path: String) -> Variant:

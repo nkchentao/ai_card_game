@@ -20,6 +20,9 @@ func _init() -> void:
 	_run_test("09_半弧形手牌布局与选中放大避让校验", _test_hand_arc_layout_and_components)
 	_run_test("10_战斗特效层、矢量状态图标、意图徽章与舞台单位校验", _test_vfx_and_stage_components)
 	_run_test("11_卡牌全轨迹飞行层与错峰抽牌飞入校验", _test_card_flight_and_draw_stagger)
+	_run_test("12_ECA解耦灵活性_易伤触发抽牌与自定义加力量", _test_eca_trigger_decoupling)
+	_run_test("13_STS2铁甲战士高阶机制精确数值校验", _test_sts2_advanced_mechanics)
+	_run_test("14_全部91张铁甲战士JSON卡牌逐张实机打出冒烟校验", _test_all_ironclad_cards_playable)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -412,3 +415,132 @@ func _test_card_flight_and_draw_stagger() -> void:
 	vfx.free()
 	flight.free()
 	arc.free()
+
+
+func _test_eca_trigger_decoupling() -> void:
+	## 专项验证：同一触发条件（怪物获得易伤），零代码改动即可纯配置绑定抽牌或加力量！
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var ctrl := CombatController.new(card_db, dbs["enemy_db"])
+	ctrl.start_combat(["vicious", "bash", "strike", "defend", "strike", "defend"], ["ironmaw_sentinel"], 501)
+
+	ctrl.state.hand.clear()
+	ctrl.state.draw_pile.clear()
+	ctrl.state.hand.append(CardInstance.new(801, card_db.get_card("vicious")))
+	ctrl.state.hand.append(CardInstance.new(802, card_db.get_card("bash")))
+	ctrl.state.draw_pile.append(CardInstance.new(803, card_db.get_card("strike")))
+	ctrl.state.energy = 5
+
+	# 1. 打出《凶恶》（配置：怪物获得易伤 -> 抽 1 张牌）
+	ctrl.play_card(801, 0)
+	# 2. 动态纯配置再注册一条规则（怪物获得易伤 -> 英雄加 1 点力量！）
+	ctrl.rule_engine.register_rule({
+		"rule_id": "custom_vuln_to_str",
+		"display_name": "自定义易伤转力量",
+		"trigger": "on_status_applied",
+		"conditions": [
+			{"type": "event_equals", "key": "target_side", "value": "enemy"},
+			{"type": "event_equals", "key": "status", "value": "vulnerable"}
+		],
+		"actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 1}],
+		"duration": "combat"
+	})
+
+	# 打出痛击给敌人挂易伤：应同时触发抽 1 张牌 + 英雄获得 1 点力量！
+	ctrl.play_card(802, 0)
+	_assert_eq(ctrl.state.hand.size(), 1, "凶恶应在怪物获易伤时自动抽 1 张牌")
+	_assert_eq(ctrl.state.player.get_status("strength"), 1, "纯配置自定义规则应在怪物获易伤时给英雄 +1 力量")
+
+
+func _test_sts2_advanced_mechanics() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var ctrl := CombatController.new(card_db, dbs["enemy_db"])
+	ctrl.start_combat(["strike", "defend", "strike", "defend", "strike"], ["ironmaw_sentinel"], 601)
+
+	var enemy: UnitState = ctrl.state.get_primary_enemy()
+	enemy.max_hp = 300
+	enemy.hp = 300
+	ctrl.state.hand.clear()
+	ctrl.state.draw_pile.clear()
+	ctrl.state.discard_pile.clear()
+	ctrl.state.exhaust_pile.clear()
+
+	# 1. 壁垒 + 岩石铠甲(覆甲4) + 全身撞击
+	ctrl.state.energy = 10
+	ctrl.state.hand.append(CardInstance.new(901, card_db.get_card("barricade")))
+	ctrl.state.hand.append(CardInstance.new(902, card_db.get_card("impervious")))
+	ctrl.state.hand.append(CardInstance.new(903, card_db.get_card("body_slam")))
+	ctrl.play_card(901, 0)
+	ctrl.play_card(902, 0)
+	_assert_eq(ctrl.state.player.block, 30, "岿然不动应提供 30 格挡")
+	ctrl.play_card(903, 0)
+	_assert_eq(enemy.hp, 270, "全身撞击应造成等同 30 格挡的伤害")
+
+	# 2. 旋风斩 X 费（消耗全部剩余 4 费攻击 4 次共 20 伤）
+	ctrl.state.energy = 4
+	ctrl.state.hand.append(CardInstance.new(904, card_db.get_card("whirlwind")))
+	ctrl.play_card(904, 0)
+	_assert_eq(ctrl.state.energy, 0, "X 费旋风斩应耗尽当前能量")
+	_assert_eq(enemy.hp, 250, "4费旋风斩应造成 4×5=20 伤害")
+
+	# 3. 腐化：技能牌 0 费且自动消耗 + 黑暗之拥抽牌 + 无惧疼痛叠甲
+	ctrl.state.energy = 6
+	ctrl.state.hand.append(CardInstance.new(905, card_db.get_card("corruption")))
+	ctrl.state.hand.append(CardInstance.new(906, card_db.get_card("dark_embrace")))
+	ctrl.state.hand.append(CardInstance.new(907, card_db.get_card("feel_no_pain")))
+	var free_def := CardInstance.new(908, card_db.get_card("defend"))
+	ctrl.state.hand.append(free_def)
+	ctrl.state.draw_pile.append(CardInstance.new(909, card_db.get_card("strike")))
+	ctrl.play_card(905, 0)
+	ctrl.play_card(906, 0)
+	ctrl.play_card(907, 0)
+	_assert_eq(free_def.get_effective_cost(ctrl.state), 0, "腐化下防御费用应变为 0")
+	var blk_before: int = ctrl.state.player.block
+	ctrl.play_card(908, 0)
+	_assert_eq(ctrl.state.player.block, blk_before + 5 + 3, "防御(5甲)+腐化消耗触发无惧疼痛(3甲)=+8甲")
+	_assert_eq(ctrl.state.hand.size(), 1, "腐化消耗技能应触发黑暗之拥抽 1 牌")
+
+	# 4. 火焰屏障反伤 + 壁垒护甲留存
+	ctrl.state.energy = 5
+	ctrl.state.hand.append(CardInstance.new(910, card_db.get_card("flame_barrier")))
+	ctrl.play_card(910, 0)
+	var enemy_hp_before_turn: int = enemy.hp
+	ctrl.end_player_turn()
+	_assert_eq(enemy.hp, enemy_hp_before_turn - 4, "敌人攻击玩家应触发火焰屏障反伤 4 点")
+	_assert_true(ctrl.state.player.block > 0, "壁垒生效时下回合开始护甲不应清零")
+
+	# 5. 狂宴斩杀永久加最大生命
+	enemy.hp = 5
+	enemy.block = 0
+	ctrl.state.energy = 3
+	var max_hp_before: int = ctrl.state.player.max_hp
+	ctrl.state.hand.append(CardInstance.new(911, card_db.get_card("feed")))
+	ctrl.play_card(911, 0)
+	_assert_eq(ctrl.state.player.max_hp, max_hp_before + 3, "狂宴斩杀敌人应永久增加 3 点最大生命")
+
+
+func _test_all_ironclad_cards_playable() -> void:
+	## 全量冒烟检验：确保 JSON 中的全部 91 张铁甲战士卡牌都能真实加载并无报错打出！
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var all_cards: Array[CardDefinition] = card_db.get_all_cards(false)
+	_assert_true(all_cards.size() >= 90, "铁甲战士 JSON 全卡池应至少包含 90 张牌（实际=%d）" % all_cards.size())
+
+	var played_ok: int = 0
+	for def in all_cards:
+		var ctrl := CombatController.new(card_db, dbs["enemy_db"])
+		ctrl.start_combat(["strike", "defend", "bash", "strike", "defend", "pommel_strike"], ["ironmaw_sentinel"], 1000 + played_ok)
+		ctrl.state.energy = 15
+		var test_inst := CardInstance.new(9999, def)
+		ctrl.state.hand.append(test_inst)
+		ctrl.state.discard_pile.append(CardInstance.new(9998, card_db.get_card("strike")))
+		ctrl.state.draw_pile.append(CardInstance.new(9997, card_db.get_card("defend")))
+		if ctrl.can_play_card(test_inst.uid):
+			ctrl.play_card(test_inst.uid, 0)
+			if ctrl.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and not ctrl.state.hand.is_empty():
+				ctrl.submit_hand_selection(ctrl.state.hand[0].uid)
+			played_ok += 1
+		else:
+			_assert_true(false, "卡牌 %s (%s) 在 15 能量满条件下无法打出" % [def.id, def.name])
+	_assert_eq(played_ok, all_cards.size(), "全部 %d 张铁甲战士卡牌均应 100%% 无报错打出" % all_cards.size())

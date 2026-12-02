@@ -16,19 +16,19 @@
       "id": "strength",
       "name": "力量成长",
       "color": "#f59e0b",
-      "description": "提升基础攻击伤害，擅长叠加与翻倍爆发"
+      "description": "提升基础攻击伤害，擅长叠加、多段与翻倍爆发"
     },
     {
       "id": "vulnerable",
       "name": "易伤压制",
       "color": "#a855f7",
-      "description": "放大敌人所受攻击伤害（×1.5），扩大斩杀窗口"
+      "description": "放大敌人所受攻击伤害并触发易伤联动收益"
     },
     {
       "id": "exhaust",
       "name": "消耗循环",
       "color": "#fb7185",
-      "description": "烧毁多余手牌或消耗一次性强力牌以提纯牌库"
+      "description": "烧毁多余手牌或消耗一次性强力牌以提纯牌库并触发消耗引擎"
     },
     {
       "id": "draw",
@@ -40,15 +40,29 @@
       "id": "energy",
       "name": "能量爆发",
       "color": "#facc15",
-      "description": "提供额外费用以在单回合打出高密度连招"
+      "description": "提供额外费用或减费以在单回合打出高密度连招"
+    },
+    {
+      "id": "block",
+      "name": "铁壁护甲",
+      "color": "#3b82f6",
+      "description": "高额格挡、覆甲、壁垒保留与护甲反击体系"
+    },
+    {
+      "id": "weak",
+      "name": "削弱控场",
+      "color": "#10b981",
+      "description": "降低敌人攻击输出与力量以稳定防线"
     }
   ],
   "compatibility": {
-    "self_damage": ["strength", "energy", "draw"],
-    "strength": ["self_damage", "vulnerable", "draw"],
-    "exhaust": ["draw", "strength"],
-    "vulnerable": ["strength", "common"],
-    "draw": ["self_damage", "exhaust", "strength", "energy"],
-    "energy": ["self_damage", "draw", "vulnerable"]
+    "self_damage": ["strength", "energy", "draw", "block"],
+    "strength": ["self_damage", "vulnerable", "draw", "block"],
+    "exhaust": ["draw", "strength", "block", "energy"],
+    "vulnerable": ["strength", "draw", "weak", "common"],
+    "draw": ["self_damage", "exhaust", "strength", "energy", "vulnerable"],
+    "energy": ["self_damage", "draw", "vulnerable", "exhaust"],
+    "block": ["exhaust", "strength", "weak", "self_damage"],
+    "weak": ["block", "vulnerable"]
   }
 }

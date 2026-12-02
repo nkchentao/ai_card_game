@@ -85,12 +85,13 @@ func set_hand_cards(
 		var uid: int = int(p["uid"])
 		var cost_val: int = int(p["cost"])
 		var desc: String = str(p["description"])
+		var disp_name: String = str(p.get("display_name", def.name))
 		var playable: bool = bool(p["playable"])
 
 		if existing_by_uid.has(uid):
 			var old_entry: Dictionary = existing_by_uid[uid]
 			var old_cv: CardView = old_entry["view"]
-			old_cv.setup(def, card_db, desc, uid, cost_val)
+			old_cv.setup(def, card_db, desc, uid, cost_val, disp_name)
 			old_entry["def"] = def
 			old_entry["desc"] = desc
 			old_entry["playable"] = playable
@@ -102,7 +103,7 @@ func set_hand_cards(
 			cv.custom_minimum_size = CARD_SIZE
 			cv.size = CARD_SIZE
 			cv.pivot_offset = CARD_SIZE * 0.5
-			cv.setup(def, card_db, desc, uid, cost_val)
+			cv.setup(def, card_db, desc, uid, cost_val, disp_name)
 			cv.card_press_started.connect(_on_card_press_started)
 			add_child(cv)
 

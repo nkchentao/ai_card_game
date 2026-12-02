@@ -1,7 +1,7 @@
 class_name CombatState
 extends RefCounted
 
-## 单场战斗唯一权威状态容器（Single Source of Truth）。
+## 单场战斗唯一权威状态容器（含本回合与本场通用统计计数器，供 ECA 条件与数值层查询）。
 enum Phase {
 	NOT_STARTED,
 	PLAYER_TURN,
@@ -28,8 +28,24 @@ var discard_pile: Array[CardInstance] = []
 var exhaust_pile: Array[CardInstance] = []
 var active_powers: Array[CardDefinition] = []
 
-## 挂起的手牌选择上下文（例如燃烧契约需要玩家点选 1 张手牌消耗）
+## 通用战斗统计计数器（供 ECA 条件/动态数值表达式直接引用）
+var hp_loss_count_turn: int = 0
+var hp_loss_count_combat: int = 0
+var exhaust_count_turn: int = 0
+var attacks_played_this_turn: int = 0
+var skills_played_this_turn: int = 0
+var first_card_block_used_this_turn: bool = false
+
+## 挂起的手牌选择上下文（通用：支持消耗 / 升级等交互）
 var pending_hand_choice: Dictionary = {}
+
+
+func reset_turn_counters() -> void:
+	hp_loss_count_turn = 0
+	exhaust_count_turn = 0
+	attacks_played_this_turn = 0
+	skills_played_this_turn = 0
+	first_card_block_used_this_turn = false
 
 
 func get_primary_enemy() -> UnitState:

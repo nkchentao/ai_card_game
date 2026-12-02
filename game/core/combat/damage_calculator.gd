@@ -1,7 +1,8 @@
 class_name DamageCalculator
 extends RefCounted
 
-## 统一伤害与护甲计算器：战斗实际结算与 UI 卡面预览必须 100% 调用本类。
+## 统一伤害与护甲计算器（战斗结算与 UI 实时预览 100% 同源）：
+## 支持力量、虚弱（×0.75）、易伤（×1.5 + 残酷追加 0.25/层）、巨像（易伤敌减伤 50%）、肉盾（承伤 +50%）。
 
 
 static func calculate_attack_damage(base_damage: int, attacker: UnitState, defender: UnitState) -> int:
@@ -9,8 +10,27 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 	var raw_damage: float = float(base_damage + strength)
 	if raw_damage < 0.0:
 		raw_damage = 0.0
+
+	# 攻击者虚弱：造成伤害降低 25%
+	if attacker != null and attacker.get_status("weak") > 0:
+		raw_damage *= 0.75
+
+	# 防御者巨像：易伤状态的敌人对玩家造成的伤害降低 50%
+	if attacker != null and defender != null and defender.is_player:
+		if defender.get_status("colossus") > 0 and attacker.get_status("vulnerable") > 0:
+			raw_damage *= 0.50
+
+	# 防御者易伤：受到攻击伤害提高 50%（玩家持有残酷时每层额外 +25%）
 	if defender != null and defender.get_status("vulnerable") > 0:
-		raw_damage = raw_damage * 1.5
+		var vuln_mult: float = 1.5
+		if attacker != null and attacker.is_player:
+			vuln_mult += 0.25 * float(attacker.get_status("cruelty"))
+		raw_damage *= vuln_mult
+
+	# 防御者肉盾状态：受到敌人伤害提高 50%
+	if defender != null and defender.is_player and defender.get_status("tank_vuln") > 0:
+		raw_damage *= 1.5
+
 	return maxi(0, int(floor(raw_damage)))
 
 
@@ -18,17 +38,25 @@ static func calculate_block_gain(base_block: int, _unit: UnitState) -> int:
 	return maxi(0, base_block)
 
 
-static func format_card_description(def: CardDefinition, attacker: UnitState, defender: UnitState) -> String:
+static func format_card_description(def: CardDefinition, attacker: UnitState, defender: UnitState, state: CombatState = null, card_inst: CardInstance = null) -> String:
 	var text: String = def.description_template
+	var ctx: Dictionary = {"card": card_inst, "target_enemy": defender}
 	if text.contains("{damage}"):
-		var base_dmg: int = def.get_base_damage()
+		var spec: Variant = def.get_first_damage_spec()
+		var base_dmg: int = ValueResolver.resolve_int(spec, state, ctx) if state != null else def.get_base_damage()
+		if card_inst != null:
+			if not (spec is Dictionary and str((spec as Dictionary).get("source", "")) == "card_bonus_damage"):
+				base_dmg += card_inst.bonus_damage
 		var final_dmg: int = calculate_attack_damage(base_dmg, attacker, defender)
-		if final_dmg != base_dmg:
+		if final_dmg != def.get_base_damage() and attacker != null:
 			text = text.replace("{damage}", "%d*" % final_dmg)
 		else:
 			text = text.replace("{damage}", "%d" % final_dmg)
 	if text.contains("{block}"):
-		var base_blk: int = def.get_base_block()
+		var bspec: Variant = def.get_first_block_spec()
+		var base_blk: int = ValueResolver.resolve_int(bspec, state, ctx) if state != null else def.get_base_block()
+		if card_inst != null and card_inst.upgraded:
+			base_blk += 3
 		var final_blk: int = calculate_block_gain(base_blk, attacker)
 		text = text.replace("{block}", "%d" % final_blk)
 	return text
@@ -72,6 +100,12 @@ static func _status_cn_name(status_id: String) -> String:
 			return "力量"
 		"vulnerable":
 			return "易伤"
+		"weak":
+			return "虚弱"
+		"plating":
+			return "覆甲"
+		"barricade":
+			return "壁垒"
 		"rupture":
 			return "撕裂"
 		_:

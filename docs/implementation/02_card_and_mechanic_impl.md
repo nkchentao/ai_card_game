@@ -1,49 +1,66 @@
-# 02 - 千卡数据驱动与机制系统实现设计
+# 02 - 千卡数据驱动与 ECA 规则引擎实现设计
 
-- **文档状态**：`Phase 1 已定稿（待代码同步）`
+- **文档状态**：`Phase 2.0 已定稿（ECA 四层隔离架构，支持《杀戮尖塔 2》全量 90+ 张铁甲战士纯 JSON 卡表）`
 - **对应产品文档**：[02_mechanics_and_cards.md](../design/02_mechanics_and_cards.md)
 
 ---
 
-## 1. 职责边界
-负责卡牌静态定义、运行时卡牌实例、机制标签元数据注册表、JSON 纯数据仓库加载与完整性校验器，为千张卡牌扩展奠定无职业硬编码的数据结构地基。
+## 1. 最高架构铁律：卡牌纯配置与机制实现彻底隔离（ECA 模式）
+1. **卡牌 = 触发条件（Trigger）× 前提条件（Condition）× 原子动作（Action）× 动态数值（Value）的纯 JSON 组合**：
+   - **严禁在引擎代码中硬编码任何具体卡牌 ID 或卡牌专属逻辑**（例如禁止 `if card.id == "rupture"` 或 `if has_status("vicious"): draw(1)`）。
+   - 任何持续能力（Power）、单回合效果或被动触发，本质上都是在 JSON 中配置一条通用规则（`register_rule`），由 `RuleEngine` 按事件自动匹配并执行动作列表。
+   - 修改任意触发的收益（例如把“怪物获得易伤 -> 抽 1 张牌”改成“怪物获得易伤 -> 英雄加 1 点力量”），**仅需改一行 JSON 配置，引擎代码一行无需改动**。
+2. **禁止按职业硬编码数据结构**：卡牌通过 `mechanic_tags`、稀有度、费用、关键字与纯数据动作表达，天然兼容未来跨体系混搭与千张卡牌规模。
 
 ---
 
-## 2. 子模块划分（Phase 1 精确落盘结构）
+## 2. 子模块划分（Phase 2.0 精确落盘结构）
 
 | 子模块 / 类名 | 文件路径 | 核心职责 |
 | :--- | :--- | :--- |
-| 卡牌配置表 | `game/data/cards_starter.json` | Phase 1 首批 8 张牌的纯数据配置（费用、类型、目标、原子效果数组、消耗标记、机制标签） |
-| 机制标签配置表 | `game/data/mechanic_tags.json` | 所有机制标签中文名、配色代码、定位描述与兼容关系基础表 |
-| `CardDefinition` | `game/core/cards/card_definition.gd` | 卡牌只读静态模型与 JSON 解析（含 `art_path` 卡面插画路径与 `keywords` 机制关键词提示列表） |
-| `CardInstance` | `game/core/cards/card_instance.gd` | 战斗内卡牌运行实例（含唯一 `uid`、指向 `CardDefinition`、动态费用接口） |
-| `CardDatabase` | `game/core/cards/card_database.gd` | 加载与索引全量卡牌及机制标签，提供按 ID / 按标签检索及内置数据校验方法 `validate_all()` |
+| 机制标签配置表 | `game/data/mechanic_tags.json` | 机制标签中文名、配色、兼容关系表 |
+| 全量铁甲战士卡表 | `game/data/cards_ironclad.json` | 全部 90+ 张《杀戮尖塔 2》铁甲战士纯 JSON 配置（支持 `effects`、`passive_rules`、`cost_modifiers`、`upgrade`、`art_path`） |
+| 衍生/状态牌配置表 | `game/data/cards_tokens.json` | 战斗内动态生成的衍生牌（如 `giant_rock` 巨石等） |
+| 策划总表镜像 | `docs/data_tables/cards_master.csv` | 供 Google Sheets 导入维护的全量卡牌总表（默认冻结，仅按用户指令同步） |
+| `CardDefinition` | `game/core/cards/card_definition.gd` | 卡牌只读静态定义与 JSON 解析（含稀有度、`is_x_cost`、`cost_modifiers`、`effects`、`passive_rules`、`upgrade`） |
+| `CardInstance` | `game/core/cards/card_instance.gd` | 战斗内运行实例（含 `uid`、升级态 `upgraded`、本场动态成长伤害 `bonus_damage`、本回合临时免费 `free_this_turn`、动态费用计算） |
+| `CardDatabase` | `game/core/cards/card_database.gd` | 统一加载多份 JSON 卡表并提供按 ID / 标签 / 类型 / 稀有度检索与 CI 全量结构校验 `validate_all()` |
+| `ValueResolver` | `game/core/rules/value_resolver.gd` | **数值层**：求值常量及动态数值表达式（`self_block`、`x_cost`、`exhaust_pile_count`、`target_status`、`self_status`、`deck_name_contains`、`hp_loss_count_combat`、`card_bonus_damage`、`last_exhausted_count` 等） |
+| `ConditionEvaluator` | `game/core/rules/condition_evaluator.gd` | **条件层**：求值事件字段匹配、目标状态、本回合失血/消耗、消耗堆下限、本回合打出某类牌次数等通用条件 |
+| `RuleInstance` & `RuleEngine` | `game/core/rules/rule_engine.gd` | **触发层**：维护战斗级/回合级/单次级通用触发规则，响应 10+ 类标准事件并带防无限递归保护（`MAX_DEPTH = 12`） |
+| `ActionExecutor` | `game/core/rules/action_executor.gd` | **动作层**：执行全部通用原子动作（伤害/多段/群攻/随机、护甲、状态增减/翻倍、自残/回血/上限、抽牌/条件抽牌、手牌选择/随机/全消耗、顶牌打出、洗入复制、衍生生成、手牌变形、弃牌回收、手牌升级、条件分支与动态注册规则） |
 
 ---
 
-## 3. 原子效果数据协议（Phase 1 支持）
-所有卡牌的 `effects` 字段由以下可组合的原子效果字典构成：
-- `{"type": "damage", "amount": 6}` —— 对目标造成受力量与易伤修饰的攻击伤害
-- `{"type": "block", "amount": 5}` —— 为自身获得护甲
-- `{"type": "apply_status", "target": "enemy"|"self", "status": "vulnerable"|"strength"|"rupture", "amount": 2}` —— 施加状态或持续能力层数
-- `{"type": "lose_hp", "amount": 3}` —— 卡牌自残失血（无视护甲，触发撕裂等 `on_card_hp_loss` 效果）
-- `{"type": "gain_energy", "amount": 2}` —— 本回合获得额外能量
-- `{"type": "draw", "amount": 1}` —— 抽取指定数量卡牌
-- `{"type": "exhaust_hand_and_draw", "exhaust_count": 1, "draw_count": 2}` —— 选择手牌消耗并抽牌
-- `{"type": "multiply_status", "target": "self", "status": "strength", "factor": 2}` —— 将指定状态层数翻倍（如突破）
+## 3. 通用 ECA 协议清单
+
+### 3.1 通用触发点（Triggers）
+- `on_turn_start` / `on_turn_end` —— 回合开始 / 结束
+- `on_hp_lost` —— 玩家失去生命（负载：`amount`, `from_card`, `is_player_turn`）
+- `on_status_applied` —— 任意单位被施加状态（负载：`target_side`, `status`, `amount`）
+- `on_card_exhausted` —— 任意卡牌被消耗（负载：`card_id`, `card_uid`, `card_type`, `reason`）
+- `on_block_gained` —— 玩家获得护甲（负载：`amount`, `from_card`）
+- `on_card_played` —— 打出卡牌（负载：`card_id`, `card_uid`, `card_type`, `card_name`, `turn_type_count`）
+- `on_card_drawn` —— 抽到卡牌（负载：`card_id`, `card_uid`, `card_type`, `card_name`）
+- `on_attacked` —— 玩家受到敌人攻击（负载：`attacker_id`, `raw_amount`, `hp_damage`）
+- `on_enemy_killed` —— 击杀敌人（负载：`enemy_id`, `card_uid`）
+
+### 3.2 通用原子动作（Actions）
+`damage`, `block`, `apply_status`, `multiply_status`, `lose_hp`, `heal_hp`, `gain_max_hp`, `gain_energy`, `draw`, `draw_until_non_attack`, `exhaust_hand`, `play_top_draw`, `add_copy_to_pile`, `generate_random_card`, `transform_hand_cards`, `move_discard_to_top_draw`, `move_discard_random_to_hand`, `upgrade_hand`, `modify_self_bonus_damage`, `register_rule`, `conditional`
 
 ---
 
-## 4. 实现原则
-1. **零职业字段硬编码**：`CardDefinition` 中仅通过 `mechanic_tags: Array[String]` 表达体系归属，不存在 `class_id`。
-2. **100% 数据驱动首批 8 卡**：全部 8 张卡牌行为完全由 `cards_starter.json` 组合原子效果驱动，不写特化卡牌子类。
-3. **CI 强校验**：自动化测试启动时强制运行 `CardDatabase.validate_all()`，确保 ID 唯一、标签全部已在 `mechanic_tags.json` 注册、所有效果 `type` 合法。
+## 4. 可测试性与验收标准
+- `CardDatabase.validate_all()` 必须对全部 90+ 张卡牌的 JSON 结构、标签、条件类型、动作类型、数值表达式做全量静态校验（0 报错）。
+- 云端 `game/tests/run_tests.gd` 必须包含：
+  1. **全卡逐张遍历冒烟测试**：对 JSON 中每一张卡牌都在真实 Godot 4.3 战斗引擎中实例化并模拟打出（含处理挂起选牌），断言零脚本异常；
+  2. **ECA 解耦灵活性专项测试**：动态注入自定义纯配置规则（例如“每当怪物获得易伤 -> 英雄加 1 点力量”与“怪物获得易伤 -> 抽 1 张牌”），无需任何代码改动验证均可 100% 生效；
+  3. **核心代表机制精确数值测试**：虚弱 ×0.75、易伤+残酷增伤、壁垒护甲不消失、覆甲回合末加甲回合初减层、全身撞击、完美打击、灰烬打击、凶恶、恶魔之焰、燃烧契约、旋风斩 X 费、火焰屏障反伤、狂宴斩杀加最大生命、踩踏/午夜动态降费、腐化技能 0 费消耗等。
 
 ---
 
 ## 5. 变更记录
 | 日期 | 变更摘要 |
 | :--- | :--- |
-| 2026-12-02 | 初始化千卡数据驱动与机制系统实现设计骨架 |
-| 2026-12-02 | 细化 Phase 1 数据表结构、原子效果字典协议与脚本路径 |
+| 2026-12-02 | Phase 1 初始化千卡数据驱动骨架与首批 8 卡 |
+| 2026-12-02 | Phase 2.0 确立 ECA 四层隔离架构（Trigger × Condition × Action × ValueResolver），移除所有卡牌硬编码，支撑《杀戮尖塔 2》全量 90+ 张铁甲战士纯 JSON 配置 |

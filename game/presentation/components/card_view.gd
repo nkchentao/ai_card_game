@@ -271,15 +271,18 @@ func _update_overlay_positions() -> void:
 			_keyword_popup.position = Vector2(size.x + 8.0, 34.0)
 
 
-func setup(def: CardDefinition, card_db: CardDatabase, description_override: String = "", p_uid: int = -1, p_cost_override: int = -1) -> void:
+func setup(def: CardDefinition, card_db: CardDatabase, description_override: String = "", p_uid: int = -1, p_cost_override: int = -1, p_name_override: String = "") -> void:
 	card_def = def
 	card_uid = p_uid
 	var cost_val: int = p_cost_override if p_cost_override >= 0 else def.cost
-	_cost_badge.set_cost(cost_val, true)
-	_name_label.text = def.name
+	if def.is_x_cost:
+		_cost_badge.set_cost_text("X", true)
+	else:
+		_cost_badge.set_cost(cost_val, true)
+	_name_label.text = p_name_override if not p_name_override.is_empty() else def.name
 	_type_pill_label.text = _type_short_cn(def.type)
 
-	# 优先加载手绘卡面插画，缺失时展示高饱和风格化矢量卡面
+	# 优先加载手绘卡面插画，缺失时按卡牌机制与类型渲染风格化高饱和矢量卡面
 	if not def.art_path.is_empty() and ResourceLoader.exists(def.art_path):
 		_art_tex.texture = load(def.art_path)
 		_art_tex.visible = true
@@ -288,7 +291,7 @@ func setup(def: CardDefinition, card_db: CardDatabase, description_override: Str
 		_art_tex.texture = null
 		_art_tex.visible = false
 		_fallback_art.visible = true
-		_fallback_art.set_card_id(def.id)
+		_fallback_art.set_card_meta(def.id, def.type, def.mechanic_tags)
 
 	if description_override.is_empty():
 		_desc_label.text = DamageCalculator.format_card_description(def, null, null)
@@ -408,6 +411,8 @@ func _build_keyword_text(def: CardDefinition) -> String:
 		match kw:
 			"vulnerable":
 				lines.append("【易伤】受到的攻击伤害提高 50%，每回合结束减少 1 层。")
+			"weak":
+				lines.append("【虚弱】造成的攻击伤害降低 25%，每回合结束减少 1 层。")
 			"strength":
 				lines.append("【力量】每次攻击造成的伤害永久增加对应数值。")
 			"exhaust":
@@ -448,6 +453,11 @@ class _CostGemBadge extends Control:
 		_playable = playable
 		queue_redraw()
 
+	func set_cost_text(txt: String, playable: bool) -> void:
+		_lbl.text = txt
+		_playable = playable
+		queue_redraw()
+
 	func set_playable(playable: bool) -> void:
 		_playable = playable
 		_lbl.add_theme_color_override("font_color", Color("#ffffff") if playable else Color("#fda4af"))
@@ -469,14 +479,18 @@ class _CostGemBadge extends Control:
 
 
 class _ProceduralCardArt extends Control:
-	## 暂待生成高清手绘卡面的卡牌，渲染风格化高饱和矢量插画（后续放入 JPG 自动无缝切换）
+	## 暂待生成高清手绘卡面的卡牌，按卡牌 ID / 机制标签渲染风格化高饱和矢量插画
 	var _card_id: String = ""
+	var _card_type: String = "attack"
+	var _primary_tag: String = "common"
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func set_card_id(cid: String) -> void:
+	func set_card_meta(cid: String, ctype: String, tags: Array[String]) -> void:
 		_card_id = cid
+		_card_type = ctype
+		_primary_tag = tags[0] if not tags.is_empty() else "common"
 		queue_redraw()
 
 	func _draw() -> void:
@@ -485,15 +499,14 @@ class _ProceduralCardArt extends Control:
 		var c := Vector2(w * 0.5, h * 0.5)
 		match _card_id:
 			"bloodletting":
-				# 放血：深紫夜幕 + 猩红斜刃 + 耀眼金红能量闪电
 				draw_rect(Rect2(0, 0, w, h), Color("#2a1026"))
 				draw_circle(c, h * 0.52, Color(0.75, 0.10, 0.24, 0.55))
 				draw_polyline(PackedVector2Array([Vector2(18, h - 14), c + Vector2(-8, 4), c + Vector2(8, -10), Vector2(w - 16, 12)]), Color("#facc15"), 5.0, true)
 				draw_polyline(PackedVector2Array([Vector2(28, 18), c, Vector2(w - 22, h - 18)]), Color("#fb7185"), 7.0, true)
 				draw_circle(c + Vector2(-24, 16), 9.0, Color("#f43f5e"))
 				draw_circle(c + Vector2(26, -12), 7.0, Color("#fde047"))
+				return
 			"burning_pact":
-				# 燃烧契约：炽烈紫红火焰 + 漂浮金边发光卷轴
 				draw_rect(Rect2(0, 0, w, h), Color("#2b1236"))
 				draw_circle(c + Vector2(0, 12), h * 0.56, Color(0.88, 0.24, 0.54, 0.55))
 				var scroll := Rect2(c.x - 28, c.y - 32, 56, 64)
@@ -501,24 +514,62 @@ class _ProceduralCardArt extends Control:
 				draw_rect(scroll, Color("#f59e0b"), false, 3.0)
 				draw_polyline(PackedVector2Array([c + Vector2(-34, 34), c + Vector2(-18, -26), c, c + Vector2(12, -38), c + Vector2(32, 30)]), Color("#fb923c"), 5.0, true)
 				draw_polyline(PackedVector2Array([c + Vector2(-22, 34), c + Vector2(0, -18), c + Vector2(20, 34)]), Color("#fde047"), 4.0, true)
+				return
 			"limit_break":
-				# 突破：冲天金红超新星光柱 + 崩断铁链
 				draw_rect(Rect2(0, 0, w, h), Color("#26121b"))
 				draw_rect(Rect2(c.x - 24, 0, 48, h), Color(0.98, 0.56, 0.14, 0.72))
 				draw_rect(Rect2(c.x - 10, 0, 20, h), Color("#fef08a"))
 				draw_circle(c, 34.0, Color(1.0, 0.82, 0.25, 0.65))
 				draw_arc(c + Vector2(-36, -6), 14.0, 0.0, TAU, 16, Color("#94a3b8"), 4.5, true)
 				draw_arc(c + Vector2(36, 8), 14.0, 0.0, TAU, 16, Color("#94a3b8"), 4.5, true)
-				draw_line(c + Vector2(-24, -6), c + Vector2(-10, -14), Color("#e2e8f0"), 4.0, true)
-				draw_line(c + Vector2(24, 8), c + Vector2(10, 16), Color("#e2e8f0"), 4.0, true)
+				return
 			"pommel_strike":
-				# 剑柄打击：明亮靛蓝疾风 + 蓝白震击环 + 金色剑柄重击
 				draw_rect(Rect2(0, 0, w, h), Color("#13294b"))
 				draw_arc(c + Vector2(14, 0), 34.0, 0.0, TAU, 24, Color("#38bdf8"), 4.5, true)
 				draw_arc(c + Vector2(14, 0), 20.0, 0.0, TAU, 20, Color("#e0f2fe"), 3.0, true)
 				draw_line(Vector2(14, h - 18), c + Vector2(8, -2), Color("#fbbf24"), 11.0, true)
 				draw_circle(c + Vector2(10, -4), 14.0, Color("#f59e0b"))
-				draw_circle(c + Vector2(10, -4), 7.0, Color("#fef08a"))
+				return
+
+		# 通用机制主题高饱和矢量图腾（确保 91 张牌色彩鲜明、辨识度高）
+		match _primary_tag:
+			"self_damage":
+				draw_rect(Rect2(0, 0, w, h), Color("#381122"))
+				draw_circle(c, 38.0, Color(0.92, 0.16, 0.30, 0.50))
+				draw_polyline(PackedVector2Array([c + Vector2(-36, 22), c + Vector2(-6, -18), c + Vector2(12, 8), c + Vector2(36, -24)]), Color("#fda4af"), 5.5, true)
+			"strength":
+				draw_rect(Rect2(0, 0, w, h), Color("#361b12"))
+				draw_circle(c, 36.0, Color(0.96, 0.56, 0.12, 0.55))
+				var spear := PackedVector2Array([c + Vector2(0, -34), c + Vector2(22, 6), c + Vector2(8, 6), c + Vector2(8, 30), c + Vector2(-8, 30), c + Vector2(-8, 6), c + Vector2(-22, 6)])
+				draw_colored_polygon(spear, Color("#fbbf24"))
+			"vulnerable":
+				draw_rect(Rect2(0, 0, w, h), Color("#2b123a"))
+				draw_circle(c, 34.0, Color(0.75, 0.18, 0.85, 0.50))
+				draw_polyline(PackedVector2Array([c + Vector2(0, -34), c + Vector2(-10, -8), c + Vector2(10, 8), c + Vector2(0, 34)]), Color("#fae8ff"), 5.0, true)
+			"exhaust":
+				draw_rect(Rect2(0, 0, w, h), Color("#2d142c"))
+				draw_arc(c, 32.0, 0.0, TAU, 24, Color("#f43f5e"), 5.0, true)
+				draw_circle(c, 16.0, Color("#fb923c"))
+			"block":
+				draw_rect(Rect2(0, 0, w, h), Color("#132b47"))
+				var sh := PackedVector2Array([c + Vector2(0, -32), c + Vector2(28, -18), c + Vector2(22, 12), c + Vector2(0, 34), c + Vector2(-22, 12), c + Vector2(-28, -18)])
+				draw_colored_polygon(sh, Color("#0ea5e9"))
+				draw_polyline(PackedVector2Array([sh[0], sh[1], sh[2], sh[3], sh[4], sh[5], sh[0]]), Color("#e0f2fe"), 3.0, true)
+			"draw":
+				draw_rect(Rect2(0, 0, w, h), Color("#123042"))
+				draw_rect(Rect2(c.x - 28, c.y - 22, 26, 38), Color("#38bdf8"))
+				draw_rect(Rect2(c.x - 4, c.y - 16, 26, 38), Color("#7dd3fc"))
+				draw_rect(Rect2(c.x + 8, c.y - 24, 26, 38), Color("#e0f2fe"))
+			"energy":
+				draw_rect(Rect2(0, 0, w, h), Color("#2c2210"))
+				draw_circle(c, 32.0, Color(0.98, 0.78, 0.14, 0.55))
+				draw_polyline(PackedVector2Array([c + Vector2(8, -32), c + Vector2(-12, 2), c + Vector2(4, 2), c + Vector2(-8, 32)]), Color("#fef08a"), 6.0, true)
+			"weak":
+				draw_rect(Rect2(0, 0, w, h), Color("#123228"))
+				draw_arc(c, 28.0, 0.0, TAU, 20, Color("#34d399"), 4.5, true)
+				draw_line(c + Vector2(-20, -20), c + Vector2(20, 20), Color("#a7f3d0"), 5.0, true)
 			_:
-				draw_rect(Rect2(0, 0, w, h), Color("#1e3a5f"))
-				draw_circle(c, 28.0, Color("#38bdf8"))
+				draw_rect(Rect2(0, 0, w, h), Color("#242b3d"))
+				var col: Color = Color("#ef4444") if _card_type == "attack" else (Color("#38bdf8") if _card_type == "skill" else Color("#fbbf24"))
+				draw_line(Vector2(20, h - 18), Vector2(w - 20, 18), col, 7.0, true)
+				draw_circle(c, 16.0, col.lightened(0.25))

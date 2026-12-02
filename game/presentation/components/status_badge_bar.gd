@@ -18,8 +18,10 @@ func update_statuses(statuses: Dictionary) -> void:
 	for child in get_children():
 		child.queue_free()
 
-	var order: Array[String] = ["strength", "vulnerable", "rupture"]
+	var order: Array[String] = ["strength", "vulnerable", "weak", "plating", "barricade", "corruption", "rupture", "cruelty", "unmovable", "colossus"]
 	for sid in statuses.keys():
+		if str(sid) in ["temp_strength", "enemy_temp_strength_down"]:
+			continue
 		if not order.has(str(sid)):
 			order.append(str(sid))
 
@@ -139,6 +141,24 @@ class _StatusIconItem extends Control:
 					c + Vector2(3, -4),
 					c + Vector2(8, 6)
 				]), Color("#fda4af"), 2.5, true)
+			"weak":
+				# 翠绿折断之剑图标（虚弱）
+				draw_polyline(PackedVector2Array([c + Vector2(-8, -8), c + Vector2(0, 0), c + Vector2(-2, 4), c + Vector2(8, 8)]), Color("#34d399"), 3.0, true)
+				draw_line(c + Vector2(5, -7), c + Vector2(-5, 7), Color("#a7f3d0"), 2.0, true)
+			"plating":
+				# 覆甲叠层石盾
+				var sh := PackedVector2Array([c + Vector2(0, -10), c + Vector2(9, -5), c + Vector2(7, 5), c + Vector2(0, 10), c + Vector2(-7, 5), c + Vector2(-9, -5)])
+				draw_colored_polygon(sh, Color("#38bdf8"))
+				draw_line(c + Vector2(-6, -2), c + Vector2(6, -2), Color("#e0f2fe"), 2.0, true)
+			"barricade":
+				# 壁垒金蓝城墙
+				draw_rect(Rect2(c.x - 9, c.y - 4, 18, 12), Color("#60a5fa"))
+				draw_rect(Rect2(c.x - 9, c.y - 9, 5, 5), Color("#93c5fd"))
+				draw_rect(Rect2(c.x - 2, c.y - 9, 4, 5), Color("#93c5fd"))
+				draw_rect(Rect2(c.x + 4, c.y - 9, 5, 5), Color("#93c5fd"))
+			"corruption":
+				draw_circle(c, 9.0, Color("#7e22ce"))
+				draw_circle(c + Vector2(0, -2), 4.5, Color("#e879f9"))
 			_:
 				draw_circle(c, 7.5, Color("#94a3b8"))
 
@@ -146,10 +166,14 @@ class _StatusIconItem extends Control:
 		match status_id:
 			"vulnerable":
 				return Color(0.24, 0.08, 0.28, 0.94)
+			"weak":
+				return Color(0.06, 0.24, 0.18, 0.94)
 			"strength":
 				return Color(0.28, 0.14, 0.06, 0.94)
-			"rupture":
-				return Color(0.30, 0.06, 0.12, 0.94)
+			"plating", "barricade", "unmovable", "colossus":
+				return Color(0.08, 0.18, 0.30, 0.94)
+			"rupture", "corruption":
+				return Color(0.30, 0.06, 0.18, 0.94)
 			_:
 				return Color(0.14, 0.18, 0.24, 0.92)
 
@@ -157,9 +181,13 @@ class _StatusIconItem extends Control:
 		match status_id:
 			"vulnerable":
 				return Color("#d946ef")
+			"weak":
+				return Color("#10b981")
 			"strength":
 				return Color("#f59e0b")
-			"rupture":
+			"plating", "barricade", "unmovable", "colossus":
+				return Color("#38bdf8")
+			"rupture", "corruption":
 				return Color("#f43f5e")
 			_:
 				return Color("#64748b")
@@ -168,8 +196,26 @@ class _StatusIconItem extends Control:
 		match status_id:
 			"vulnerable":
 				return "易伤"
+			"weak":
+				return "虚弱"
 			"strength":
 				return "力量"
+			"plating":
+				return "覆甲"
+			"barricade":
+				return "壁垒"
+			"corruption":
+				return "腐化"
+			"cruelty":
+				return "残酷"
+			"unmovable":
+				return "坚定不移"
+			"colossus":
+				return "巨像"
+			"next_attack_free":
+				return "下次攻击0费"
+			"no_draw":
+				return "禁抽"
 			"rupture":
 				return "撕裂"
 			_:
@@ -179,9 +225,27 @@ class _StatusIconItem extends Control:
 		match status_id:
 			"vulnerable":
 				return "受到的攻击伤害提高 50%（×1.5），每回合结束减少 1 层。"
+			"weak":
+				return "造成的攻击伤害降低 25%（×0.75），每回合结束减少 1 层。"
 			"strength":
 				return "每次攻击造成的伤害提高 %d 点。" % value
+			"plating":
+				return "回合结束时获得 %d 点格挡；回合开始时减少 1 层。" % value
+			"barricade":
+				return "回合开始时格挡不再消失。"
+			"corruption":
+				return "所有技能牌耗能变为 0，打出后会被消耗。"
+			"cruelty":
+				return "易伤敌人额外受到 %d%% 伤害。" % (value * 25)
+			"unmovable":
+				return "每回合第一次从卡牌获得的格挡翻倍。"
+			"colossus":
+				return "本回合易伤敌人对你造成的伤害降低 50%。"
+			"next_attack_free":
+				return "本回合下 %d 张攻击牌耗能变为 0。" % value
+			"no_draw":
+				return "本回合内不能再抽任何牌。"
 			"rupture":
-				return "每当你因卡牌效果失去生命时，获得 %d 点力量。" % value
+				return "每当你在你的回合失去生命时，获得 %d 点力量。" % value
 			_:
 				return "战斗状态效果。"

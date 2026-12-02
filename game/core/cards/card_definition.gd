@@ -1,18 +1,26 @@
 class_name CardDefinition
 extends RefCounted
 
-## 卡牌只读静态定义（无职业硬编码，纯标签与原子效果数据驱动）。
+## 卡牌只读静态配置（纯数据：触发条件 × 前提条件 × 原子动作 × 动态数值，零代码逻辑绑定）。
 var id: String = ""
 var name: String = ""
 var type: String = "attack" # attack | skill | power
+var rarity: String = "common" # basic | common | uncommon | rare | ancient | token
 var cost: int = 1
-var target: String = "enemy" # enemy | self
+var is_x_cost: bool = false
+var target: String = "enemy" # enemy | all_enemies | random_enemy | self
 var exhaust_self: bool = false
+var ethereal: bool = false
+var innate: bool = false
+var multiplayer_only: bool = false
 var art_path: String = ""
 var mechanic_tags: Array[String] = []
 var keywords: Array[String] = []
 var description_template: String = ""
+var cost_modifiers: Array[Dictionary] = []
+var play_conditions: Array[Dictionary] = []
 var effects: Array[Dictionary] = []
+var passive_rules: Array[Dictionary] = []
 
 
 static func from_dict(raw: Dictionary) -> CardDefinition:
@@ -20,43 +28,75 @@ static func from_dict(raw: Dictionary) -> CardDefinition:
 	def.id = str(raw.get("id", ""))
 	def.name = str(raw.get("name", ""))
 	def.type = str(raw.get("type", "attack"))
+	def.rarity = str(raw.get("rarity", "common"))
 	def.cost = int(raw.get("cost", 1))
+	def.is_x_cost = bool(raw.get("is_x_cost", false))
 	def.target = str(raw.get("target", "enemy"))
 	def.exhaust_self = bool(raw.get("exhaust_self", false))
+	def.ethereal = bool(raw.get("ethereal", false))
+	def.innate = bool(raw.get("innate", false))
+	def.multiplayer_only = bool(raw.get("multiplayer_only", false))
 	def.art_path = str(raw.get("art_path", ""))
 	def.description_template = str(raw.get("description_template", ""))
 
-	var raw_tags: Variant = raw.get("mechanic_tags", [])
-	if raw_tags is Array:
-		for t in raw_tags:
-			def.mechanic_tags.append(str(t))
-
-	var raw_kw: Variant = raw.get("keywords", [])
-	if raw_kw is Array:
-		for k in raw_kw:
-			def.keywords.append(str(k))
-
-	var raw_effects: Variant = raw.get("effects", [])
-	if raw_effects is Array:
-		for e in raw_effects:
-			if e is Dictionary:
-				def.effects.append(e.duplicate(true))
+	_append_strings(raw.get("mechanic_tags", []), def.mechanic_tags)
+	_append_strings(raw.get("keywords", []), def.keywords)
+	_append_dicts(raw.get("cost_modifiers", []), def.cost_modifiers)
+	_append_dicts(raw.get("play_conditions", []), def.play_conditions)
+	_append_dicts(raw.get("effects", []), def.effects)
+	_append_dicts(raw.get("passive_rules", []), def.passive_rules)
 	return def
 
 
-func get_base_damage() -> int:
+static func _append_strings(src: Variant, dst: Array[String]) -> void:
+	if src is Array:
+		for item in src:
+			dst.append(str(item))
+
+
+static func _append_dicts(src: Variant, dst: Array[Dictionary]) -> void:
+	if src is Array:
+		for item in src:
+			if item is Dictionary:
+				dst.append(item.duplicate(true))
+
+
+func get_first_damage_spec() -> Variant:
 	for eff in effects:
-		if str(eff.get("type", "")) == "damage":
-			return int(eff.get("amount", 0))
+		var et: String = str(eff.get("type", ""))
+		if et == "damage":
+			return eff.get("amount", 0)
+		if et == "conditional":
+			for sub in eff.get("then_actions", []):
+				if sub is Dictionary and str(sub.get("type", "")) == "damage":
+					return sub.get("amount", 0)
+	return 0
+
+
+func get_base_damage() -> int:
+	var spec: Variant = get_first_damage_spec()
+	if spec is Dictionary:
+		return int(spec.get("base", spec.get("value", 0)))
+	return int(spec)
+
+
+func get_first_block_spec() -> Variant:
+	for eff in effects:
+		if str(eff.get("type", "")) == "block":
+			return eff.get("amount", 0)
 	return 0
 
 
 func get_base_block() -> int:
-	for eff in effects:
-		if str(eff.get("type", "")) == "block":
-			return int(eff.get("amount", 0))
-	return 0
+	var spec: Variant = get_first_block_spec()
+	if spec is Dictionary:
+		return int(spec.get("base", spec.get("value", 0)))
+	return int(spec)
 
 
 func has_tag(tag_id: String) -> bool:
 	return mechanic_tags.has(tag_id)
+
+
+func needs_enemy_target() -> bool:
+	return target == "enemy"

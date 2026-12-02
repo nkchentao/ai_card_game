@@ -1,0 +1,20 @@
+{
+  "cards": [
+    {
+      "id": "giant_rock",
+      "name": "巨石",
+      "type": "attack",
+      "rarity": "token",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_bash.jpg",
+      "mechanic_tags": ["common", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 20}
+      ]
+    }
+  ]
+}

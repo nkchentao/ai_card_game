@@ -678,7 +678,20 @@ func _on_combat_events(events: Array) -> void:
 				_vfx_layer.play_blood_burst(hero_center)
 				_hero_stage.play_hit_shake(false, Color(1.5, 0.45, 0.55, 1.0))
 				_shake_screen(6.0, 0.16)
-				_floating_text.spawn_text(hero_center + Vector2(0, -68), "-%d 自残" % amt, Color("#fb7185"), 26)
+				_floating_text.spawn_text(hero_center + Vector2(0, -68), "-%d 生命" % amt, Color("#fb7185"), 26)
+			"hp_healed":
+				var heal: int = int(ev.get("amount", 0))
+				if heal > 0:
+					_push_log("回复 %d 点生命" % heal)
+					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -76), "+%d 生命" % heal, Color("#4ade80"), 26)
+			"max_hp_gained":
+				var inc: int = int(ev.get("amount", 0))
+				_push_log("最大生命永久 +%d！" % inc)
+				_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -96), "最大生命 +%d!" % inc, Color("#86efac"), 26)
+			"rule_triggered":
+				var rname: String = str(ev.get("rule_name", ""))
+				if not rname.is_empty():
+					_push_log("触发【%s】" % rname)
 			"energy_changed":
 				var gain: int = int(ev.get("delta", 0))
 				if gain > 0:
@@ -899,7 +912,8 @@ func _refresh_all() -> void:
 		payloads.append({
 			"uid": card_inst.uid,
 			"def": card_inst.definition,
-			"cost": card_inst.get_effective_cost(),
+			"cost": card_inst.get_effective_cost(st),
+			"display_name": card_inst.get_display_name(),
 			"description": _controller.preview_card_description(card_inst, 0),
 			"playable": _controller.can_play_card(card_inst.uid)
 		})
@@ -933,32 +947,35 @@ func _sync_hand_interaction_lock() -> void:
 
 func _show_hand_choice_modal() -> void:
 	_choice_overlay.visible = true
-	_choice_prompt_label.text = str(_controller.state.pending_hand_choice.get("prompt", "请选择 1 张手牌消耗"))
+	var choice_kind: String = str(_controller.state.pending_hand_choice.get("choice_kind", "exhaust"))
+	_choice_prompt_label.text = str(_controller.state.pending_hand_choice.get("prompt", "请选择 1 张手牌"))
 	for child in _choice_cards_box.get_children():
 		child.queue_free()
 
 	for card_inst in _controller.state.hand:
 		var cv := CardView.new()
-		cv.custom_minimum_size = Vector2(158, 224)
+		cv.show_keyword_tooltip_on_select = false
+		cv.custom_minimum_size = CardView.DEFAULT_SIZE
 		var desc: String = _controller.preview_card_description(card_inst, 0)
-		cv.setup(card_inst.definition, _card_db, desc, card_inst.uid, card_inst.get_effective_cost())
-		cv.set_card_state(false, true, "点击消耗此牌")
+		cv.setup(card_inst.definition, _card_db, desc, card_inst.uid, card_inst.get_effective_cost(_controller.state), card_inst.get_display_name())
+		cv.set_card_state(false, true, "点击升级此牌" if choice_kind == "upgrade" else "点击消耗此牌")
 		cv.card_clicked.connect(func(clicked: CardView) -> void:
 			var click_rect: Rect2 = clicked.get_global_rect()
 			var click_center: Vector2 = click_rect.position + click_rect.size * 0.5
-			var exhaust_def: CardDefinition = clicked.card_def
-			var exhaust_desc: String = desc
-			_vfx_layer.play_exhaust_burn(click_center)
-			_flight_layer.fly_to_exhaust(
-				exhaust_def,
-				_card_db,
-				exhaust_desc,
-				click_center,
-				0.0,
-				Vector2.ONE,
-				_get_pile_center(_exhaust_pile_btn),
-				func() -> void: _pulse_pile_button(_exhaust_pile_btn)
-			)
+			if choice_kind == "exhaust":
+				_vfx_layer.play_exhaust_burn(click_center)
+				_flight_layer.fly_to_exhaust(
+					clicked.card_def,
+					_card_db,
+					desc,
+					click_center,
+					0.0,
+					Vector2.ONE,
+					_get_pile_center(_exhaust_pile_btn),
+					func() -> void: _pulse_pile_button(_exhaust_pile_btn)
+				)
+			else:
+				_vfx_layer.play_power_surge(click_center, false)
 			if not _pending_source_card_snap.is_empty():
 				_launch_played_card_flight(_pending_source_card_snap, false, false)
 				_pending_source_card_snap.clear()
