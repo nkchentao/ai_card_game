@@ -200,7 +200,9 @@ func _build_ui() -> void:
 	_desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_desc_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_desc_label.add_theme_font_size_override("font_size", 14)
-	_desc_label.add_theme_color_override("font_color", Color("#f8fafc"))
+	_desc_label.add_theme_color_override("font_color", Color("#ffffff"))
+	_desc_label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.06, 0.90))
+	_desc_label.add_theme_constant_override("outline_size", 2)
 	_desc_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	desc_vbox.add_child(_desc_label)
 
@@ -373,19 +375,19 @@ func _refresh_visual_state() -> void:
 	_banner_style.border_color = Color("#4ade80") if is_upgraded else Color("#fde4c4")
 	_banner_style.set_border_width_all(2 if is_upgraded else 1)
 
-	# 升级版亮翠绿大标题 + 粗描边 + 右上角翠金星辉 "+" 徽章（参考《杀戮尖塔 2》高辨识度样式）
+	# 升级版高对比亮翠绿大标题 + 深黑粗描边 + 右上角翠金星辉 "+" 徽章（参考《杀戮尖塔 2》高辨识度样式）
 	if is_upgraded:
 		_name_label.add_theme_font_size_override("font_size", 16)
-		_name_label.add_theme_color_override("font_color", Color("#7dff9b"))
-		_name_label.add_theme_color_override("font_outline_color", Color(0.03, 0.16, 0.06, 1.0))
+		_name_label.add_theme_color_override("font_color", Color("#a7ffba"))
+		_name_label.add_theme_color_override("font_outline_color", Color(0.02, 0.09, 0.04, 1.0))
 		_name_label.add_theme_constant_override("outline_size", 5)
-		_desc_label.add_theme_color_override("font_color", Color("#dcfce7"))
+		_desc_label.add_theme_color_override("font_color", Color("#ecfdf5"))
 	else:
 		_name_label.add_theme_font_size_override("font_size", 15)
 		_name_label.add_theme_color_override("font_color", Color("#ffffff"))
-		_name_label.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.04, 0.95))
+		_name_label.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.03, 0.96))
 		_name_label.add_theme_constant_override("outline_size", 4)
-		_desc_label.add_theme_color_override("font_color", Color("#f8fafc"))
+		_desc_label.add_theme_color_override("font_color", Color("#ffffff"))
 
 	if _upgrade_badge != null:
 		_upgrade_badge.visible = is_upgraded

@@ -328,27 +328,28 @@ static func _quad_bezier(p0: Vector2, p1: Vector2, p2: Vector2, t: float) -> Vec
 	return (u * u) * p0 + (2.0 * u * t) * p1 + (t * t) * p2
 
 
-class _CardBackMini extends PanelContainer:
-	## 洗牌重洗时从弃牌堆飞回抽牌堆的暗金纹章卡背
+class _CardBackMini extends Control:
+	## 洗牌重洗时从弃牌堆飞回抽牌堆的暗金纹章卡背（全矢量绘制，零字体依赖）
 	func _init() -> void:
 		custom_minimum_size = Vector2(68, 96)
 		size = Vector2(68, 96)
 		pivot_offset = Vector2(34, 48)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("#1e1b2e")
-		style.border_color = Color("#f59e0b")
-		style.set_border_width_all(2)
-		style.set_corner_radius_all(8)
-		style.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
-		style.shadow_size = 6
-		add_theme_stylebox_override("panel", style)
 
-		var lbl := Label.new()
-		lbl.text = "✦"
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 26)
-		lbl.add_theme_color_override("font_color", Color("#fbbf24"))
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(lbl)
+	func _draw() -> void:
+		var rect := Rect2(Vector2.ZERO, size)
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color("#1e1b2e")
+		bg.border_color = Color("#f59e0b")
+		bg.set_border_width_all(2)
+		bg.set_corner_radius_all(8)
+		bg.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+		bg.shadow_size = 6
+		draw_style_box(bg, rect)
+		var c: Vector2 = size * 0.5
+		var star := PackedVector2Array([
+			c + Vector2(0, -16), c + Vector2(5, -5), c + Vector2(14, 0), c + Vector2(5, 5),
+			c + Vector2(0, 16), c + Vector2(-5, 5), c + Vector2(-14, 0), c + Vector2(-5, -5),
+		])
+		draw_colored_polygon(star, Color("#fbbf24"))
+		draw_polyline(star + PackedVector2Array([star[0]]), Color("#fef3c7"), 1.5, true)
