@@ -210,7 +210,9 @@ def main() -> int:
                 if nb_t2 < 0.20:
                     fatal_errors.append("战斗推进回合后出现黑屏")
 
-            # 额外模拟真实高分屏安卓手机全面屏横屏（915x412 @ DPR=3.0）验证全屏不裁切右侧且字体超清锐利！
+            # 先关闭首个 WebGL2 上下文释放软渲染资源，再开启安卓 3x 全面屏横屏验证防超时！
+            context.close()
+
             if not fatal_errors:
                 print("[e2e] 模拟安卓高分屏手机全屏横屏 (915x412 @ DPR=3.0) 验证防裁切与字体锐度...")
                 m_ctx = browser.new_context(viewport={"width": 915, "height": 412}, device_scale_factor=3)
@@ -218,8 +220,8 @@ def main() -> int:
                 m_page.on("dialog", on_dialog)
                 m_page.on("pageerror", on_pageerror)
                 m_page.on("console", on_console)
-                m_page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                m_page.wait_for_selector("#canvas", timeout=20000)
+                m_page.goto(url, wait_until="domcontentloaded", timeout=45000)
+                m_page.wait_for_selector("#canvas", timeout=45000)
                 time.sleep(3.5)
                 # 校验 Canvas 物理/CSS 盒模型完全贴合视口（绝不比屏幕宽出 1.5 倍把右侧裁掉！）
                 rect_info = m_page.evaluate("""() => {

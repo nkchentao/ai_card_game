@@ -6,7 +6,7 @@ extends Control
 signal card_clicked(card_view: CardView)
 signal card_press_started(card_view: CardView, global_pos: Vector2)
 
-const DEFAULT_SIZE: Vector2 = Vector2(168.0, 266.0)
+const DEFAULT_SIZE: Vector2 = Vector2(186.0, 298.0)
 
 var card_def: CardDefinition = null
 var card_uid: int = -1
@@ -108,16 +108,16 @@ func _build_ui() -> void:
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_name_label.clip_text = true
-	_name_label.add_theme_font_size_override("font_size", 15)
+	_name_label.add_theme_font_size_override("font_size", 16)
 	_name_label.add_theme_color_override("font_color", Color("#ffffff"))
 	_name_label.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.04, 0.95))
 	_name_label.add_theme_constant_override("outline_size", 4)
 	_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner_panel.add_child(_name_label)
 
-	# 上半部大幅彩色卡面插画区（略收紧高度，为下半部文案区腾出更充裕展示空间）
+	# 上半部高占比彩色卡面插画区（高度拉高至 138px，与整张 186x298 大卡形成饱满《杀戮尖塔》视觉比例）
 	var art_holder := Control.new()
-	art_holder.custom_minimum_size = Vector2(0, 96)
+	art_holder.custom_minimum_size = Vector2(0, 138)
 	art_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(art_holder)
 
@@ -285,8 +285,8 @@ func _build_ui() -> void:
 
 func _update_overlay_positions() -> void:
 	if _type_pill_panel != null:
-		var pill_w: float = 58.0
-		_type_pill_panel.position = Vector2((size.x - 14.0 - pill_w) * 0.5, 85.0)
+		var pill_w: float = 62.0
+		_type_pill_panel.position = Vector2((size.x - 14.0 - pill_w) * 0.5, 127.0)
 	if _upgrade_badge != null:
 		_upgrade_badge.position = Vector2(size.x - 21.0, -9.0)
 	if _keyword_popup != null:
@@ -408,7 +408,7 @@ func _refresh_visual_state() -> void:
 		_name_label.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.03, 1.0))
 		_name_label.add_theme_constant_override("outline_size", 5)
 	else:
-		_name_label.add_theme_font_size_override("font_size", 15)
+		_name_label.add_theme_font_size_override("font_size", 16)
 		_name_label.add_theme_color_override("font_color", Color("#ffffff"))
 		_name_label.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.03, 0.96))
 		_name_label.add_theme_constant_override("outline_size", 4)

@@ -1,35 +1,41 @@
 class_name ShopView
 extends Control
 
-## Phase 3.3 神秘商店视图（纯横屏设计）：
-## - 展示 6 张在售卡牌（含第 1 张「今日特惠 7 折」与随机升级+卡）、【卡组移除服务（75G 起）】与【疗伤秘药（45G 回 20 HP）】；
-## - 购物完后点击【离开商店（返回地图）→】回到单线地图推进下一节点。
+## Phase 4.1：1:1 复刻《杀戮尖塔》商人地毯商店 UI 与交互流程：
+## - 无多余自创疗伤按钮或侧边栏，纯正地毯货架：上排 5 张在售大卡（含红色「特价」标签），下排 1 张在售大卡 + 右侧醒目「卡牌移除服务」大卡；
+## - 单击任意买得起的商品卡直接扣金币入卡组并从货架消失（买不起则价格标红不可点）；
+## - 卡牌移除服务严格遵循《杀戮尖塔》两步确认：全屏牌组选牌网格（左下【取消】）→ 中央放大确认移除屏（左下【取消】/ 右下【确认】）；
+## - 左下角固定经典【离开 →】按钮返回地图。
 signal shop_closed(new_gold: int, new_hp: int, new_deck_ids: Array[String], remove_used: bool)
 
 var _card_db: CardDatabase = null
-
 var _deck_ids: Array[String] = []
 var _gold: int = 99
 var _hp: int = 80
 var _max_hp: int = 80
 var _remove_cost: int = RunMapService.BASE_CARD_REMOVE_COST
 var _remove_used: bool = false
-var _heal_bought: bool = false
 var _stock: Array[Dictionary] = []
+var _pending_remove_deck_idx: int = -1
 
 var _hp_label: Label = null
 var _gold_label: Label = null
-var _toast_label: Label = null
+var _deck_btn: Button = null
 var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
 
-var _cards_hbox: HBoxContainer = null
-var _remove_btn: Button = null
-var _heal_btn: Button = null
+var _top_shelf_row: HBoxContainer = null
+var _bottom_shelf_row: HBoxContainer = null
 
-# 全屏无框删牌选择层
+# 删牌两步确认层
 var _remove_overlay: ColorRect = null
 var _remove_grid: GridContainer = null
+var _remove_confirm_overlay: ColorRect = null
+var _remove_confirm_holder: Control = null
+
+# 当前卡组只读查看层
+var _deck_overlay: ColorRect = null
+var _deck_grid: GridContainer = null
 
 
 func setup(card_db: CardDatabase) -> void:
@@ -39,29 +45,31 @@ func setup(card_db: CardDatabase) -> void:
 
 func open_shop(
 		deck_ids: Array[String],
-		cur_gold: int,
-		cur_hp: int,
+		gold: int,
+		hp: int,
 		max_hp: int,
 		remove_cost: int,
 		seed_value: int,
 		difficulty_level: int = 3
 	) -> void:
 	_deck_ids = deck_ids.duplicate()
-	_gold = cur_gold
+	_gold = maxi(0, gold)
 	_max_hp = maxi(1, max_hp)
-	_hp = clampi(cur_hp, 1, _max_hp)
-	_remove_cost = remove_cost
+	_hp = clampi(hp, 1, _max_hp)
+	_remove_cost = maxi(25, remove_cost)
 	_remove_used = false
-	_heal_bought = false
-	_remove_overlay.visible = false
+	_pending_remove_deck_idx = -1
 	var rng := SeededRNG.new(seed_value)
 	_stock = RunMapService.roll_shop_cards(_card_db, rng, difficulty_level, 6)
-	_toast_label.text = "欢迎光临！消费金币强化你的构筑，随时可点击右上角离开商店"
-	_rebuild_shelf()
+	_remove_overlay.visible = false
+	_remove_confirm_overlay.visible = false
+	_deck_overlay.visible = false
+	_refresh_ui()
+	_refresh_fullscreen_btn_text()
 
 
 func _process(delta: float) -> void:
-	var has_modal: bool = (_remove_overlay != null and _remove_overlay.visible)
+	var has_modal: bool = (_remove_overlay != null and _remove_overlay.visible) or (_remove_confirm_overlay != null and _remove_confirm_overlay.visible) or (_deck_overlay != null and _deck_overlay.visible)
 	if not visible or has_modal:
 		FullscreenHelper.sync_web_button_hotspot("shop", _fullscreen_btn, false)
 		if not visible:
@@ -88,366 +96,571 @@ func _build_ui() -> void:
 
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.05, 0.07, 0.13, 0.86)
+	shade.color = Color(0.05, 0.05, 0.09, 0.86)
 	add_child(shade)
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 18)
-	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_top", 12)
-	margin.add_theme_constant_override("margin_bottom", 14)
-	add_child(margin)
+	# 顶部统一精简状态条
+	var top_bar_bg := PanelContainer.new()
+	top_bar_bg.anchor_left = 0.0
+	top_bar_bg.anchor_right = 1.0
+	top_bar_bg.offset_bottom = 46.0
+	var tb_st := StyleBoxFlat.new()
+	tb_st.bg_color = Color(0.07, 0.09, 0.14, 0.94)
+	tb_st.border_color = Color("#475569")
+	tb_st.border_width_bottom = 1
+	tb_st.content_margin_left = 16
+	tb_st.content_margin_right = 16
+	tb_st.content_margin_top = 6
+	tb_st.content_margin_bottom = 6
+	top_bar_bg.add_theme_stylebox_override("panel", tb_st)
+	add_child(top_bar_bg)
 
-	var root_vbox := VBoxContainer.new()
-	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_theme_constant_override("separation", 12)
-	margin.add_child(root_vbox)
-
-	# 1. 顶部栏
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 10)
-	root_vbox.add_child(top_bar)
+	top_bar.add_theme_constant_override("separation", 12)
+	top_bar_bg.add_child(top_bar)
 
-	var title := Label.new()
-	title.text = "地精神秘商店"
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color("#fde047"))
-	top_bar.add_child(title)
+	var title_lbl := Label.new()
+	title_lbl.text = "商店"
+	title_lbl.add_theme_font_size_override("font_size", 18)
+	title_lbl.add_theme_color_override("font_color", Color("#fef08a"))
+	top_bar.add_child(title_lbl)
 
-	_hp_label = _make_stat_pill("生命 80 / 80", Color(0.24, 0.08, 0.11, 0.92), Color("#f87171"), Color("#fecaca"), top_bar)
-	_gold_label = _make_stat_pill("金币 99 G", Color(0.24, 0.18, 0.06, 0.92), Color("#facc15"), Color("#fef08a"), top_bar)
+	_hp_label = _make_pill("生命 80 / 80", Color(0.24, 0.08, 0.11, 0.92), Color("#f87171"), Color("#fecaca"), top_bar)
+	_gold_label = _make_pill("金币 99 G", Color(0.24, 0.18, 0.06, 0.92), Color("#facc15"), Color("#fef08a"), top_bar)
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(spacer)
 
-	var leave_btn := _make_btn("离开商店（返回地图）→", Vector2(216, 40), Color("#15803d"), Color("#fde047"))
-	leave_btn.add_theme_font_size_override("font_size", 16)
-	leave_btn.pressed.connect(func() -> void: shop_closed.emit(_gold, _hp, _deck_ids.duplicate(), _remove_used))
-	top_bar.add_child(leave_btn)
+	_deck_btn = _make_btn("卡组 (12)", Vector2(114, 32), Color("#1e3450"), Color("#60a5fa"))
+	_deck_btn.pressed.connect(_open_deck_modal)
+	top_bar.add_child(_deck_btn)
 
-	_fullscreen_btn = _make_btn("全屏", Vector2(84, 40), Color("#1e293b"), Color("#94a3b8"))
+	_fullscreen_btn = _make_btn("全屏", Vector2(78, 32), Color("#1e293b"), Color("#94a3b8"))
 	_fullscreen_btn.button_down.connect(_on_fullscreen_pressed)
 	top_bar.add_child(_fullscreen_btn)
 	visibility_changed.connect(_refresh_fullscreen_btn_text)
 
-	_toast_label = Label.new()
-	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", 15)
-	_toast_label.add_theme_color_override("font_color", Color("#cbd5e1"))
-	root_vbox.add_child(_toast_label)
+	# 中央《杀戮尖塔》深蓝暗金地毯货架
+	var rug_margin := MarginContainer.new()
+	rug_margin.anchor_left = 0.0
+	rug_margin.anchor_right = 1.0
+	rug_margin.anchor_top = 0.0
+	rug_margin.anchor_bottom = 1.0
+	rug_margin.offset_top = 56.0
+	rug_margin.offset_bottom = -14.0
+	rug_margin.add_theme_constant_override("margin_left", 42)
+	rug_margin.add_theme_constant_override("margin_right", 42)
+	add_child(rug_margin)
 
-	# 2. 中央 6 张在售卡牌横向可滑货架
-	var shelf_scroll := TouchScrollContainer.new()
-	shelf_scroll.enable_vertical_drag = false
-	shelf_scroll.enable_horizontal_drag = true
-	shelf_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	shelf_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	shelf_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root_vbox.add_child(shelf_scroll)
+	var rug_panel := PanelContainer.new()
+	var rug_st := StyleBoxFlat.new()
+	rug_st.bg_color = Color(0.11, 0.13, 0.22, 0.94)
+	rug_st.border_color = Color("#ca8a04")
+	rug_st.set_border_width_all(3)
+	rug_st.set_corner_radius_all(14)
+	rug_st.content_margin_left = 20
+	rug_st.content_margin_right = 20
+	rug_st.content_margin_top = 14
+	rug_st.content_margin_bottom = 14
+	rug_panel.add_theme_stylebox_override("panel", rug_st)
+	rug_margin.add_child(rug_panel)
 
-	var shelf_center := CenterContainer.new()
-	shelf_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	shelf_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	shelf_scroll.add_child(shelf_center)
+	var rug_scroll := TouchScrollContainer.new()
+	rug_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rug_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rug_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rug_panel.add_child(rug_scroll)
 
-	_cards_hbox = HBoxContainer.new()
-	_cards_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	_cards_hbox.add_theme_constant_override("separation", 14)
-	shelf_center.add_child(_cards_hbox)
+	var rug_vb := VBoxContainer.new()
+	rug_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rug_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	rug_vb.add_theme_constant_override("separation", 18)
+	rug_scroll.add_child(rug_vb)
 
-	# 3. 底部特色服务栏（删牌 + 治疗药剂）
-	var svc_bar := HBoxContainer.new()
-	svc_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	svc_bar.add_theme_constant_override("separation", 24)
-	root_vbox.add_child(svc_bar)
+	_top_shelf_row = HBoxContainer.new()
+	_top_shelf_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_top_shelf_row.add_theme_constant_override("separation", 18)
+	rug_vb.add_child(_top_shelf_row)
 
-	_remove_btn = _make_btn("移除 1 张卡牌（75 G）", Vector2(280, 50), Color("#4c1d95"), Color("#c084fc"))
-	_remove_btn.add_theme_font_size_override("font_size", 16)
-	_remove_btn.pressed.connect(_open_remove_overlay)
-	svc_bar.add_child(_remove_btn)
+	_bottom_shelf_row = HBoxContainer.new()
+	_bottom_shelf_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_bottom_shelf_row.add_theme_constant_override("separation", 42)
+	rug_vb.add_child(_bottom_shelf_row)
 
-	_heal_btn = _make_btn("疗伤秘药：+%d HP（%d G）" % [RunMapService.SHOP_HEAL_AMOUNT, RunMapService.SHOP_HEAL_COST], Vector2(280, 50), Color("#115e59"), Color("#5eead4"))
-	_heal_btn.add_theme_font_size_override("font_size", 16)
-	_heal_btn.pressed.connect(_buy_heal_potion)
-	svc_bar.add_child(_heal_btn)
+	# 严格还原《杀戮尖塔》左下角经典【离开】大按钮
+	var leave_btn := _make_btn("← 离开", Vector2(168, 52), Color("#7f1d1d"), Color("#fca5a5"))
+	leave_btn.anchor_left = 0.0
+	leave_btn.anchor_right = 0.0
+	leave_btn.anchor_top = 1.0
+	leave_btn.anchor_bottom = 1.0
+	leave_btn.offset_left = 26.0
+	leave_btn.offset_right = 194.0
+	leave_btn.offset_top = -78.0
+	leave_btn.offset_bottom = -26.0
+	leave_btn.add_theme_font_size_override("font_size", 18)
+	leave_btn.pressed.connect(func() -> void: shop_closed.emit(_gold, _hp, _deck_ids.duplicate(), _remove_used))
+	add_child(leave_btn)
 
-	# 4. 全屏无大框「移除 1 张卡牌」覆盖层
+	_build_remove_overlay()
+	_build_remove_confirm_overlay()
+	_build_deck_overlay()
+
+
+func _build_remove_overlay() -> void:
 	_remove_overlay = ColorRect.new()
-	_remove_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_remove_overlay.color = Color(0.03, 0.04, 0.08, 0.92)
+	_remove_overlay.anchor_left = 0.0
+	_remove_overlay.anchor_right = 1.0
+	_remove_overlay.anchor_top = 0.0
+	_remove_overlay.anchor_bottom = 1.0
+	_remove_overlay.offset_top = 46.0
+	_remove_overlay.color = Color(0.03, 0.05, 0.09, 0.92)
 	_remove_overlay.visible = false
 	_remove_overlay.z_index = 40
 	add_child(_remove_overlay)
 
-	var rm := MarginContainer.new()
-	rm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	rm.add_theme_constant_override("margin_left", 24)
-	rm.add_theme_constant_override("margin_right", 24)
-	rm.add_theme_constant_override("margin_top", 16)
-	rm.add_theme_constant_override("margin_bottom", 16)
-	_remove_overlay.add_child(rm)
+	var m := MarginContainer.new()
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	m.add_theme_constant_override("margin_left", 24)
+	m.add_theme_constant_override("margin_right", 24)
+	m.add_theme_constant_override("margin_top", 16)
+	m.add_theme_constant_override("margin_bottom", 84)
+	_remove_overlay.add_child(m)
 
-	var rv := VBoxContainer.new()
-	rv.add_theme_constant_override("separation", 10)
-	rm.add_child(rv)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	m.add_child(vb)
 
-	var rh := HBoxContainer.new()
-	rv.add_child(rh)
-	var rtitle := Label.new()
-	rtitle.text = "点击任意 1 张卡牌将其永久移出卡组（费用 %d G）" % _remove_cost
-	rtitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rtitle.add_theme_font_size_override("font_size", 20)
-	rtitle.add_theme_color_override("font_color", Color("#f0abfc"))
-	rh.add_child(rtitle)
+	var tl := Label.new()
+	tl.text = "选择一张要从牌组中移除的牌"
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.add_theme_font_size_override("font_size", 26)
+	tl.add_theme_color_override("font_color", Color("#fef3c7"))
+	vb.add_child(tl)
 
-	var rcancel := _make_btn("取消返回商店", Vector2(140, 38), Color("#475569"), Color("#cbd5e1"))
-	rcancel.pressed.connect(func() -> void: _remove_overlay.visible = false)
-	rh.add_child(rcancel)
-
-	var rscroll := TouchScrollContainer.new()
-	rscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	rscroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	rv.add_child(rscroll)
+	var scroll := TouchScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(scroll)
 
 	_remove_grid = GridContainer.new()
-	_remove_grid.columns = 6
-	_remove_grid.add_theme_constant_override("h_separation", 8)
-	_remove_grid.add_theme_constant_override("v_separation", 10)
-	_remove_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rscroll.add_child(_remove_grid)
+	_remove_grid.columns = 5
+	_remove_grid.add_theme_constant_override("h_separation", 16)
+	_remove_grid.add_theme_constant_override("v_separation", 16)
+	scroll.add_child(_remove_grid)
+
+	# 严格还原《杀戮尖塔》左下角【取消】
+	var cancel_btn := _make_btn("取消", Vector2(154, 48), Color("#7f1d1d"), Color("#fca5a5"))
+	cancel_btn.anchor_left = 0.0
+	cancel_btn.anchor_right = 0.0
+	cancel_btn.anchor_top = 1.0
+	cancel_btn.anchor_bottom = 1.0
+	cancel_btn.offset_left = 26.0
+	cancel_btn.offset_right = 180.0
+	cancel_btn.offset_top = -74.0
+	cancel_btn.offset_bottom = -26.0
+	cancel_btn.add_theme_font_size_override("font_size", 18)
+	cancel_btn.pressed.connect(func() -> void: _remove_overlay.visible = false)
+	_remove_overlay.add_child(cancel_btn)
 
 
-func _rebuild_shelf() -> void:
+func _build_remove_confirm_overlay() -> void:
+	_remove_confirm_overlay = ColorRect.new()
+	_remove_confirm_overlay.anchor_left = 0.0
+	_remove_confirm_overlay.anchor_right = 1.0
+	_remove_confirm_overlay.anchor_top = 0.0
+	_remove_confirm_overlay.anchor_bottom = 1.0
+	_remove_confirm_overlay.offset_top = 46.0
+	_remove_confirm_overlay.color = Color(0.02, 0.04, 0.08, 0.94)
+	_remove_confirm_overlay.visible = false
+	_remove_confirm_overlay.z_index = 45
+	add_child(_remove_confirm_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_remove_confirm_overlay.add_child(center)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 18)
+	center.add_child(vb)
+
+	var tl := Label.new()
+	tl.text = "确认永久移除这张牌？"
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.add_theme_font_size_override("font_size", 26)
+	tl.add_theme_color_override("font_color", Color("#fecaca"))
+	vb.add_child(tl)
+
+	_remove_confirm_holder = Control.new()
+	_remove_confirm_holder.custom_minimum_size = Vector2(214, 340)
+	_remove_confirm_holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(_remove_confirm_holder)
+
+	# 左下角【取消】 + 右下角【确认】
+	var cancel_btn := _make_btn("取消", Vector2(154, 50), Color("#7f1d1d"), Color("#fca5a5"))
+	cancel_btn.anchor_left = 0.0
+	cancel_btn.anchor_right = 0.0
+	cancel_btn.anchor_top = 1.0
+	cancel_btn.anchor_bottom = 1.0
+	cancel_btn.offset_left = 26.0
+	cancel_btn.offset_right = 180.0
+	cancel_btn.offset_top = -76.0
+	cancel_btn.offset_bottom = -26.0
+	cancel_btn.add_theme_font_size_override("font_size", 18)
+	cancel_btn.pressed.connect(func() -> void: _remove_confirm_overlay.visible = false)
+	_remove_confirm_overlay.add_child(cancel_btn)
+
+	var confirm_btn := _make_btn("确认", Vector2(180, 52), Color("#15803d"), Color("#86efac"))
+	confirm_btn.anchor_left = 1.0
+	confirm_btn.anchor_right = 1.0
+	confirm_btn.anchor_top = 1.0
+	confirm_btn.anchor_bottom = 1.0
+	confirm_btn.offset_left = -208.0
+	confirm_btn.offset_right = -28.0
+	confirm_btn.offset_top = -78.0
+	confirm_btn.offset_bottom = -26.0
+	confirm_btn.add_theme_font_size_override("font_size", 19)
+	confirm_btn.pressed.connect(func() -> void:
+		if _pending_remove_deck_idx >= 0:
+			_confirm_remove_card(_pending_remove_deck_idx)
+	)
+	_remove_confirm_overlay.add_child(confirm_btn)
+
+
+func _build_deck_overlay() -> void:
+	_deck_overlay = ColorRect.new()
+	_deck_overlay.anchor_left = 0.0
+	_deck_overlay.anchor_right = 1.0
+	_deck_overlay.anchor_top = 0.0
+	_deck_overlay.anchor_bottom = 1.0
+	_deck_overlay.offset_top = 46.0
+	_deck_overlay.color = Color(0.03, 0.05, 0.09, 0.92)
+	_deck_overlay.visible = false
+	_deck_overlay.z_index = 50
+	add_child(_deck_overlay)
+
+	var m := MarginContainer.new()
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	m.add_theme_constant_override("margin_left", 24)
+	m.add_theme_constant_override("margin_right", 24)
+	m.add_theme_constant_override("margin_top", 16)
+	m.add_theme_constant_override("margin_bottom", 84)
+	_deck_overlay.add_child(m)
+
+	var scroll := TouchScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	m.add_child(scroll)
+
+	_deck_grid = GridContainer.new()
+	_deck_grid.columns = 5
+	_deck_grid.add_theme_constant_override("h_separation", 14)
+	_deck_grid.add_theme_constant_override("v_separation", 14)
+	scroll.add_child(_deck_grid)
+
+	var close_btn := _make_btn("返回", Vector2(154, 48), Color("#7f1d1d"), Color("#fca5a5"))
+	close_btn.anchor_left = 0.0
+	close_btn.anchor_right = 0.0
+	close_btn.anchor_top = 1.0
+	close_btn.anchor_bottom = 1.0
+	close_btn.offset_left = 26.0
+	close_btn.offset_right = 180.0
+	close_btn.offset_top = -74.0
+	close_btn.offset_bottom = -26.0
+	close_btn.add_theme_font_size_override("font_size", 18)
+	close_btn.pressed.connect(func() -> void: _deck_overlay.visible = false)
+	_deck_overlay.add_child(close_btn)
+
+
+func _refresh_ui() -> void:
 	_hp_label.text = "生命 %d / %d" % [_hp, _max_hp]
 	_gold_label.text = "金币 %d G" % _gold
+	_deck_btn.text = "卡组 (%d)" % _deck_ids.size()
 
-	for child in _cards_hbox.get_children():
-		child.queue_free()
+	for c in _top_shelf_row.get_children():
+		c.queue_free()
+	for c in _bottom_shelf_row.get_children():
+		c.queue_free()
 
-	var c_scale: float = 1.06
-	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * c_scale + 12.0)
-	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * c_scale + 14.0)
+	# 上排：5 张商品大卡
+	for i in range(mini(5, _stock.size())):
+		_top_shelf_row.add_child(_build_shop_card_slot(i))
 
-	for i in range(_stock.size()):
-		var item: Dictionary = _stock[i]
-		var def: CardDefinition = item["def"]
-		var is_upg: bool = bool(item["upgraded"])
-		var price: int = int(item["price"])
-		var on_sale: bool = bool(item["on_sale"])
-		var sold: bool = bool(item["sold"])
+	# 下排：第 6 张商品大卡 + 右侧《杀戮尖塔》经典「卡牌移除服务」大卡
+	if _stock.size() > 5:
+		_bottom_shelf_row.add_child(_build_shop_card_slot(5))
+	_bottom_shelf_row.add_child(_build_purge_service_slot())
 
-		var col := VBoxContainer.new()
-		col.alignment = BoxContainer.ALIGNMENT_CENTER
-		col.add_theme_constant_override("separation", 6)
-		_cards_hbox.add_child(col)
 
-		var badge_lbl := Label.new()
-		badge_lbl.text = "特惠 7 折!" if on_sale else ("升级+" if is_upg else " ")
-		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		badge_lbl.add_theme_font_size_override("font_size", 13)
-		badge_lbl.add_theme_color_override("font_color", Color("#fb7185") if on_sale else Color("#4dff79"))
-		col.add_child(badge_lbl)
+func _build_shop_card_slot(idx: int) -> VBoxContainer:
+	var item: Dictionary = _stock[idx]
+	var sold: bool = bool(item.get("sold", false))
+	var price: int = int(item.get("price", 50))
+	var on_sale: bool = bool(item.get("on_sale", false))
+	var can_afford: bool = (_gold >= price)
+	var def: CardDefinition = item["def"]
+	var is_upg: bool = bool(item.get("upgraded", false))
 
-		var holder := Control.new()
-		holder.custom_minimum_size = Vector2(slot_w, slot_h)
-		col.add_child(holder)
+	var s: float = 0.86
+	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * s + 10.0)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * s + 10.0)
 
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 4)
+
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(slot_w, slot_h)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(holder)
+
+	if not sold:
 		var cv := CardView.new()
-		cv.show_keyword_tooltip_on_select = false
-		cv.enable_hover_zoom = not sold
 		cv.set_scroll_friendly(true)
+		cv.enable_hover_zoom = can_afford
 		cv.custom_minimum_size = CardView.DEFAULT_SIZE
 		cv.size = CardView.DEFAULT_SIZE
 		cv.pivot_offset = Vector2.ZERO
-		cv.scale = Vector2(c_scale, c_scale)
-		cv.position = Vector2(6.0, 7.0)
-		var cost_show: int = def.get_cost(is_upg)
-		var desc_show: String = DamageCalculator.format_card_description(def, null, null, null, null, is_upg)
-		cv.setup(def, _card_db, desc_show, -1, cost_show, def.name + ("+" if is_upg else ""), is_upg, is_upg and cost_show < def.cost)
-		if sold:
-			cv.modulate = Color(0.45, 0.45, 0.50, 0.42)
-		var captured_idx: int = i
-		cv.card_clicked.connect(func(_v: CardView) -> void: _buy_card(captured_idx))
+		cv.scale = Vector2(s, s)
+		cv.position = Vector2(5.0, 5.0)
+		cv.setup_static(def, is_upg)
+		if not can_afford:
+			cv.modulate = Color(0.70, 0.70, 0.75, 0.88)
+		else:
+			var cap_idx: int = idx
+			cv.card_clicked.connect(func(_v: CardView) -> void: _buy_card(cap_idx))
 		holder.add_child(cv)
 
-		var afford: bool = (_gold >= price)
-		var buy_btn := _make_btn(
-			"已售罄" if sold else ("%d G 购买" % price),
-			Vector2(150, 38),
-			Color("#334155") if sold else (Color("#b45309") if afford else Color("#3b1d28")),
-			Color("#64748b") if sold else (Color("#fde047") if afford else Color("#f87171"))
-		)
-		buy_btn.disabled = sold or not afford
-		buy_btn.pressed.connect(func() -> void: _buy_card(captured_idx))
-		col.add_child(buy_btn)
+		if on_sale:
+			var sale_badge := PanelContainer.new()
+			sale_badge.position = Vector2(slot_w - 54.0, 2.0)
+			sale_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var sb_st := StyleBoxFlat.new()
+			sb_st.bg_color = Color("#dc2626")
+			sb_st.border_color = Color("#fef08a")
+			sb_st.set_border_width_all(2)
+			sb_st.set_corner_radius_all(6)
+			sb_st.content_margin_left = 6
+			sb_st.content_margin_right = 6
+			sale_badge.add_theme_stylebox_override("panel", sb_st)
+			var slbl := Label.new()
+			slbl.text = "特价"
+			slbl.add_theme_font_size_override("font_size", 12)
+			slbl.add_theme_color_override("font_color", Color("#ffffff"))
+			sale_badge.add_child(slbl)
+			holder.add_child(sale_badge)
 
-	# 刷新删牌与疗伤服务状态
-	var can_remove: bool = (not _remove_used) and (_gold >= _remove_cost) and (_deck_ids.size() > 5)
-	_remove_btn.disabled = not can_remove
+	var price_lbl := Label.new()
+	price_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	price_lbl.add_theme_font_size_override("font_size", 16)
+	price_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+	price_lbl.add_theme_constant_override("outline_size", 3)
+	if sold:
+		price_lbl.text = ""
+	else:
+		price_lbl.text = "%d 金币" % price
+		price_lbl.add_theme_color_override("font_color", Color("#fef08a") if can_afford else Color("#f87171"))
+	col.add_child(price_lbl)
+	return col
+
+
+func _build_purge_service_slot() -> VBoxContainer:
+	var can_use: bool = (not _remove_used and _gold >= _remove_cost and _deck_ids.size() > 1)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 4)
+
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(170, 256)
+	btn.disabled = not can_use
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.18, 0.08, 0.14, 0.94) if not _remove_used else Color(0.10, 0.11, 0.14, 0.72)
+	st.border_color = Color("#f472b6") if can_use else Color("#475569")
+	st.set_border_width_all(3)
+	st.set_corner_radius_all(12)
+	var st_h := st.duplicate() as StyleBoxFlat
+	st_h.bg_color = Color(0.28, 0.11, 0.20, 0.98)
+	btn.add_theme_stylebox_override("normal", st)
+	btn.add_theme_stylebox_override("hover", st_h)
+	btn.add_theme_stylebox_override("pressed", st_h)
+	btn.add_theme_stylebox_override("disabled", st)
+	btn.pressed.connect(_open_remove_overlay)
+	col.add_child(btn)
+
+	var vb := VBoxContainer.new()
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 10)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(vb)
+
+	var tl := Label.new()
+	tl.text = "卡牌移除服务" if not _remove_used else "已售罄"
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.add_theme_font_size_override("font_size", 18)
+	tl.add_theme_color_override("font_color", Color("#fbcfe8") if not _remove_used else Color("#64748b"))
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(tl)
+
+	var dl := Label.new()
+	dl.text = "从你的牌组中\n永久移除 1 张牌" if not _remove_used else "本商店限用 1 次"
+	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dl.add_theme_font_size_override("font_size", 13)
+	dl.add_theme_color_override("font_color", Color("#e2e8f0") if not _remove_used else Color("#64748b"))
+	dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(dl)
+
+	var price_lbl := Label.new()
+	price_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	price_lbl.add_theme_font_size_override("font_size", 16)
+	price_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+	price_lbl.add_theme_constant_override("outline_size", 3)
 	if _remove_used:
-		_remove_btn.text = "卡组移除服务（本商店已用）"
-	elif _deck_ids.size() <= 5:
-		_remove_btn.text = "牌组已达下限 5 张（不可再删）"
+		price_lbl.text = ""
 	else:
-		_remove_btn.text = "移除 1 张卡牌（%d G）" % _remove_cost
-
-	var can_heal: bool = (not _heal_bought) and (_gold >= RunMapService.SHOP_HEAL_COST) and (_hp < _max_hp)
-	_heal_btn.disabled = not can_heal
-	if _heal_bought:
-		_heal_btn.text = "疗伤秘药（已售罄）"
-	elif _hp >= _max_hp:
-		_heal_btn.text = "生命已满（无需疗伤）"
-	else:
-		_heal_btn.text = "疗伤秘药：+%d HP（%d G）" % [RunMapService.SHOP_HEAL_AMOUNT, RunMapService.SHOP_HEAL_COST]
+		price_lbl.text = "%d 金币" % _remove_cost
+		price_lbl.add_theme_color_override("font_color", Color("#fef08a") if can_use else Color("#f87171"))
+	col.add_child(price_lbl)
+	return col
 
 
 func _buy_card(idx: int) -> void:
 	if idx < 0 or idx >= _stock.size():
 		return
 	var item: Dictionary = _stock[idx]
-	if bool(item["sold"]):
+	if bool(item.get("sold", false)):
 		return
-	var price: int = int(item["price"])
+	var price: int = int(item.get("price", 50))
 	if _gold < price:
-		_toast_label.text = "金币不足！需要 %d G，当前仅 %d G" % [price, _gold]
 		return
 	_gold -= price
 	item["sold"] = true
-	var entry_id: String = str(item["entry_id"])
-	_deck_ids.append(entry_id)
-	var def: CardDefinition = item["def"]
-	var dname: String = def.name + ("+" if bool(item["upgraded"]) else "")
-	_toast_label.text = "购买成功！已花费 %d G 将【%s】收入卡组（当前共 %d 张）" % [price, dname, _deck_ids.size()]
-	_rebuild_shelf()
-
-
-func _buy_heal_potion() -> void:
-	if _heal_bought or _gold < RunMapService.SHOP_HEAL_COST or _hp >= _max_hp:
-		return
-	_gold -= RunMapService.SHOP_HEAL_COST
-	_heal_bought = true
-	var before: int = _hp
-	_hp = mini(_max_hp, _hp + RunMapService.SHOP_HEAL_AMOUNT)
-	_toast_label.text = "饮下疗伤秘药！恢复 %d 点生命（当前 %d / %d）" % [_hp - before, _hp, _max_hp]
-	_rebuild_shelf()
+	_stock[idx] = item
+	_deck_ids.append(str(item["entry_id"]))
+	_refresh_ui()
 
 
 func _open_remove_overlay() -> void:
-	if _remove_used or _gold < _remove_cost or _deck_ids.size() <= 5:
+	if _remove_used or _gold < _remove_cost or _deck_ids.size() <= 1:
 		return
-	_remove_overlay.visible = true
-	for child in _remove_grid.get_children():
-		child.queue_free()
-
-	var vp_w: float = get_viewport_rect().size.x
-	var avail_w: float = maxf(vp_w - 64.0, 960.0)
-	var h_sep: float = 8.0
-	var cols: int = clampi(int(floor((avail_w + h_sep) / (196.0 + h_sep))), 5, 8)
-	_remove_grid.columns = cols
-	var slot_w: float = floor((avail_w - float(cols - 1) * h_sep) / float(cols))
-	var card_scale: float = clampf(slot_w / (CardView.DEFAULT_SIZE.x + 12.0), 0.98, 1.28)
-	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * card_scale + 16.0)
-	var pad_x: float = floor((slot_w - CardView.DEFAULT_SIZE.x * card_scale) * 0.5)
-
+	for c in _remove_grid.get_children():
+		c.queue_free()
+	var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1280.0
+	_remove_grid.columns = maxi(4, int((vp_w - 64.0) / 206.0))
 	for i in range(_deck_ids.size()):
-		var raw: String = _deck_ids[i]
-		var is_upg: bool = raw.ends_with("+")
-		var cid: String = raw.substr(0, raw.length() - 1) if is_upg else raw
-		var def: CardDefinition = _card_db.get_card(cid)
+		var raw_id: String = _deck_ids[i]
+		var is_upg: bool = raw_id.ends_with("+")
+		var clean_id: String = raw_id.substr(0, raw_id.length() - 1) if is_upg else raw_id
+		var def: CardDefinition = _card_db.get_card(clean_id)
 		if def == null:
 			continue
-		var slot := Control.new()
-		slot.custom_minimum_size = Vector2(slot_w, slot_h)
-		slot.size = Vector2(slot_w, slot_h)
-		slot.mouse_filter = Control.MOUSE_FILTER_PASS
-		_remove_grid.add_child(slot)
-
 		var cv := CardView.new()
-		cv.show_keyword_tooltip_on_select = false
-		cv.enable_hover_zoom = false
 		cv.set_scroll_friendly(true)
 		cv.custom_minimum_size = CardView.DEFAULT_SIZE
-		cv.size = CardView.DEFAULT_SIZE
-		cv.pivot_offset = Vector2.ZERO
-		cv.scale = Vector2(card_scale, card_scale)
-		cv.position = Vector2(pad_x, 10.0)
-		var c_show: int = def.get_cost(is_upg)
-		cv.setup(def, _card_db, DamageCalculator.format_card_description(def, null, null, null, null, is_upg), -1, c_show, def.name + ("+" if is_upg else ""), is_upg, is_upg and c_show < def.cost)
-		var captured_i: int = i
-		cv.card_clicked.connect(func(_v: CardView) -> void: _confirm_remove_card(captured_i))
-		slot.add_child(cv)
+		cv.setup_static(def, is_upg)
+		var cap_i: int = i
+		cv.card_clicked.connect(func(_v: CardView) -> void: _show_remove_confirm(cap_i))
+		_remove_grid.add_child(cv)
+	_remove_overlay.visible = true
+
+
+func _show_remove_confirm(deck_idx: int) -> void:
+	if deck_idx < 0 or deck_idx >= _deck_ids.size():
+		return
+	var raw_id: String = _deck_ids[deck_idx]
+	var is_upg: bool = raw_id.ends_with("+")
+	var clean_id: String = raw_id.substr(0, raw_id.length() - 1) if is_upg else raw_id
+	var def: CardDefinition = _card_db.get_card(clean_id)
+	if def == null:
+		return
+	_pending_remove_deck_idx = deck_idx
+	for c in _remove_confirm_holder.get_children():
+		c.queue_free()
+	var cv := CardView.new()
+	cv.setup_static(def, is_upg)
+	cv.scale = Vector2(1.12, 1.12)
+	cv.position = Vector2(4, 4)
+	_remove_confirm_holder.add_child(cv)
+	_remove_confirm_overlay.visible = true
 
 
 func _confirm_remove_card(deck_idx: int) -> void:
-	if _remove_used or deck_idx < 0 or deck_idx >= _deck_ids.size() or _gold < _remove_cost:
+	if _remove_used or _gold < _remove_cost or deck_idx < 0 or deck_idx >= _deck_ids.size():
 		return
-	var raw: String = _deck_ids[deck_idx]
-	var is_upg: bool = raw.ends_with("+")
-	var cid: String = raw.substr(0, raw.length() - 1) if is_upg else raw
-	var def: CardDefinition = _card_db.get_card(cid)
-	var dname: String = (def.name + ("+" if is_upg else "")) if def != null else raw
-	_deck_ids.remove_at(deck_idx)
 	_gold -= _remove_cost
 	_remove_used = true
+	_deck_ids.remove_at(deck_idx)
+	_pending_remove_deck_idx = -1
+	_remove_confirm_overlay.visible = false
 	_remove_overlay.visible = false
-	_toast_label.text = "卡组提纯完成！已花费 %d G 永久移除【%s】（剩余 %d 张）" % [_remove_cost, dname, _deck_ids.size()]
-	_rebuild_shelf()
+	_refresh_ui()
+
+
+func _open_deck_modal() -> void:
+	for c in _deck_grid.get_children():
+		c.queue_free()
+	var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1280.0
+	_deck_grid.columns = maxi(4, int((vp_w - 64.0) / 206.0))
+	for raw_id in _deck_ids:
+		var is_upg: bool = raw_id.ends_with("+")
+		var clean_id: String = raw_id.substr(0, raw_id.length() - 1) if is_upg else raw_id
+		var def: CardDefinition = _card_db.get_card(clean_id)
+		if def == null:
+			continue
+		var cv := CardView.new()
+		cv.set_scroll_friendly(true)
+		cv.custom_minimum_size = CardView.DEFAULT_SIZE
+		cv.setup_static(def, is_upg)
+		_deck_grid.add_child(cv)
+	_deck_overlay.visible = true
 
 
 func _on_fullscreen_pressed() -> void:
-	if OS.has_feature("web"):
-		call_deferred("_refresh_fullscreen_btn_text")
-		return
 	FullscreenHelper.toggle_fullscreen()
-	call_deferred("_refresh_fullscreen_btn_text")
+	_refresh_fullscreen_btn_text()
 
 
 func _refresh_fullscreen_btn_text() -> void:
 	if _fullscreen_btn != null:
 		_fullscreen_btn.text = "退出全屏" if FullscreenHelper.is_fullscreen() else "全屏"
-	var has_modal: bool = (_remove_overlay != null and _remove_overlay.visible)
-	FullscreenHelper.sync_web_button_hotspot("shop", _fullscreen_btn, visible and not has_modal)
 
 
-func _make_stat_pill(txt: String, bg: Color, border: Color, font_col: Color, parent: Control) -> Label:
-	var p := PanelContainer.new()
+func _make_pill(txt: String, bg_c: Color, rim_c: Color, txt_c: Color, parent: Control) -> Label:
+	var box := PanelContainer.new()
 	var st := StyleBoxFlat.new()
-	st.bg_color = bg
-	st.border_color = border
+	st.bg_color = bg_c
+	st.border_color = rim_c
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(8)
 	st.content_margin_left = 10
 	st.content_margin_right = 10
-	st.content_margin_top = 4
-	st.content_margin_bottom = 4
-	p.add_theme_stylebox_override("panel", st)
-	parent.add_child(p)
+	st.content_margin_top = 3
+	st.content_margin_bottom = 3
+	box.add_theme_stylebox_override("panel", st)
 	var lbl := Label.new()
 	lbl.text = txt
-	lbl.add_theme_font_size_override("font_size", 15)
-	lbl.add_theme_color_override("font_color", font_col)
-	p.add_child(lbl)
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", txt_c)
+	box.add_child(lbl)
+	parent.add_child(box)
 	return lbl
 
 
-func _make_btn(text_str: String, min_sz: Vector2, bg_col: Color, border_col: Color) -> Button:
+func _make_btn(txt: String, min_sz: Vector2, bg_c: Color, rim_c: Color) -> Button:
 	var btn := Button.new()
-	btn.text = text_str
+	btn.text = txt
 	btn.custom_minimum_size = min_sz
+	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_color_override("font_color", Color("#f8fafc"))
 	var st := StyleBoxFlat.new()
-	st.bg_color = bg_col
-	st.border_color = border_col
+	st.bg_color = bg_c
+	st.border_color = rim_c
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(9)
-	btn.add_theme_stylebox_override("normal", st)
 	var st_h := st.duplicate() as StyleBoxFlat
-	st_h.bg_color = bg_col.lightened(0.14)
+	st_h.bg_color = bg_c.lightened(0.14)
+	btn.add_theme_stylebox_override("normal", st)
 	btn.add_theme_stylebox_override("hover", st_h)
-	btn.add_theme_stylebox_override("pressed", st_h)
-	btn.add_theme_color_override("font_color", Color("#ffffff"))
-	btn.add_theme_font_size_override("font_size", 15)
+	btn.add_theme_stylebox_override("pressed", st)
 	return btn

@@ -234,12 +234,12 @@ static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_val
 	var normal_cursor: int = 0
 	var elite_cursor: int = 0
 
-	# 8 列分支槽位蓝图（每列内部随机洗牌行位，增加多周目新鲜感）
+	# 8 列分支槽位蓝图（仅保留《杀戮尖塔》经典战斗 / 精英 / 商店 / 休息处 / 守关 BOSS，不含问号事件与宝箱）
 	var col_specs: Array = [
 		["weak", "weak", "weak"],               # Col 0: 起步发育弱怪
 		["normal", "weak", "shop"],             # Col 1: 早期战斗或早逛商店
-		["rest", "elite", "normal"],            # Col 2: 首次营火 / 精英成长 / 强怪
-		["treasure", "normal", "elite"],        # Col 3: 奇遇宝箱 / 强怪 / 精英成长
+		["rest", "elite", "normal"],            # Col 2: 首次营火 / 精英 / 普通强怪
+		["normal", "rest", "elite"],            # Col 3: 普通强怪 / 营火 / 精英
 		["shop", "rest", "normal"],             # Col 4: 中盘商店删牌 / 营火锻造 / 强怪
 		["elite", "normal", "normal"],          # Col 5: 终盘精英 / 强怪试炼
 		["rest", "rest"],                       # Col 6: Boss 前必经营火休整

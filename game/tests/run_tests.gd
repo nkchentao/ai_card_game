@@ -1447,17 +1447,12 @@ func _test_linear_run_map_and_sts_reward_flow() -> void:
 	_assert_true(cv._reward_section.visible and not cv._loot_section.visible, "点击卡牌奖励条后应切换至全屏无框 5 选 1 选牌界面")
 	_assert_eq(cv._reward_card_views.size(), 5, "奖励选牌界面应展示 5 张大高卡")
 
-	# 单击第 1 张卡：先高亮预览不立刻领走
+	# 1:1 《杀戮尖塔》交互：单击任意奖励牌直接收入卡组并返回战利品界面（不自动跳关！）
 	var claimed_ids: Array[String] = []
 	cv.reward_card_chosen.connect(func(eid: String) -> void: claimed_ids.append(eid))
 	cv._on_reward_card_clicked(0)
-	_assert_eq(claimed_ids.size(), 0, "首次单击奖励牌应先高亮预览并亮出确认按钮，防手机误点")
-	_assert_true(not cv._reward_confirm_btn.disabled, "选中 1 张奖励牌后底部【收入卡组】确认按钮应启用")
-
-	# 再次点击确认收入卡组 -> 触发 reward_card_chosen 并返回战利品界面（不自动跳关！）
-	cv._on_reward_card_clicked(0)
-	_assert_eq(claimed_ids.size(), 1, "再次点击已选奖励牌必须发出 reward_card_chosen 收入卡组")
-	_assert_true(cv._loot_section.visible and not cv._reward_section.visible, "领完牌后应优雅返回战利品界面，等待玩家点击【前进】去地图")
+	_assert_eq(claimed_ids.size(), 1, "单击奖励牌必须直接发出 reward_card_chosen 收入卡组")
+	_assert_true(cv._loot_section.visible and not cv._reward_section.visible, "领完牌后应优雅返回战利品界面，等待玩家点击右下角【前进】去地图")
 
 	var proceeded: Array[bool] = [false]
 	cv.proceed_to_map_requested.connect(func() -> void: proceeded[0] = true)
@@ -1586,15 +1581,13 @@ func _test_rest_site_and_shop_nodes() -> void:
 	_assert_true(bool(sv._stock[0]["sold"]), "已购卡牌应标记为已售罄不可重复购买")
 
 	var gold_before_rm: int = sv._gold
+	sv._show_remove_confirm(0)
+	_assert_true(sv._remove_confirm_overlay.visible, "点击待删卡牌后应弹出《杀戮尖塔》风格放大确认屏")
 	sv._confirm_remove_card(0)
 	_assert_eq(sv._gold, gold_before_rm - 75, "卡组移除服务应精确扣除 75 金币")
 	_assert_eq(sv._deck_ids.size(), deck_n0, "移除 1 张卡牌后卡组数量应减 1")
 	_assert_true(sv._remove_used, "本商店移除服务使用后应标记已用")
-
-	var gold_before_heal: int = sv._gold
-	sv._buy_heal_potion()
-	_assert_eq(sv._gold, gold_before_heal - RunMapService.SHOP_HEAL_COST, "购买疗伤秘药应精确扣除 45 金币")
-	_assert_eq(sv._hp, 70, "饮用疗伤秘药应精确恢复 20 点生命（50 -> 70）")
+	_assert_true(not sv._remove_confirm_overlay.visible, "确认移除后确认屏应关闭并回到商店地毯")
 	sv.free()
 
 
