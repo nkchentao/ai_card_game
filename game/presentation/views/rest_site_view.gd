@@ -432,7 +432,7 @@ func _show_upgrade_preview(deck_idx: int) -> void:
 	cv2.position = Vector2(8.0, 8.0)
 	var u_cost: int = def.get_cost(true)
 	cv2.setup(def, _card_db, DamageCalculator.format_card_description(def, null, null, null, null, true), -1, u_cost, def.name + "+", true, u_cost < def.cost)
-	cv2.set_bonus_highlighted(true)
+	cv2.set_card_state(true, true, "锻造升级后", false, false, true)
 	h2.add_child(cv2)
 	_smith_compare_cards.add_child(h2)
 

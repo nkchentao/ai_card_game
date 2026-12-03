@@ -2071,8 +2071,7 @@ func _on_reward_card_clicked(card_idx: int) -> void:
 		if not is_instance_valid(cv):
 			continue
 		var sel: bool = (i == card_idx)
-		cv.set_card_state(sel, true, "再次点击收入卡组" if sel else "")
-		cv.set_bonus_highlighted(sel)
+		cv.set_card_state(sel, true, "再次点击收入卡组" if sel else "", false, false, sel)
 	var item: Dictionary = rewards[card_idx]
 	var def: CardDefinition = item["def"]
 	var disp_name: String = def.name + ("+" if bool(item["upgraded"]) else "")
