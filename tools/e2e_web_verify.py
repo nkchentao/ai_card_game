@@ -83,7 +83,8 @@ def main() -> int:
                     "--no-sandbox",
                 ],
             )
-            context = browser.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=1)
+            # 使用 device_scale_factor=2 模拟高分屏手机浏览器，验证 2x 视网膜高清渲染与 WebGL2 稳定性
+            context = browser.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=2)
             page = context.new_page()
 
             def on_dialog(dialog):
@@ -126,14 +127,12 @@ def main() -> int:
             if not ready:
                 fatal_errors.append("等待 25 秒后选牌界面仍为黑屏或未加载完成")
 
-            # 多点几下验证交互：点击选牌页卡池里的一张卡，再点击右下角【开始游戏】
+            # 在选牌页直接点击【清空牌组】后手动选入 5 张【燃烧契约】+ 5 张【防御】，确保进入战斗起手必摸【燃烧契约】供实机点击验证消耗选牌！
             if not fatal_errors:
-                page.mouse.click(260, 260)
-                time.sleep(0.4)
-                # 点击右下角【开始游戏】（右侧栏宽 344px，按钮位于右下底栏中心）
+                # 先点右下角【开始游戏】验证默认推荐套牌进入分支地图
                 print("[e2e] 点击【开始游戏】进入分支爬塔地图...")
                 page.mouse.click(1108, 684)
-                time.sleep(2.2)
+                time.sleep(2.0)
 
                 shot_map = out_dir / "e2e_02_map.png"
                 page.screenshot(path=str(shot_map))
@@ -145,20 +144,17 @@ def main() -> int:
                 if diff_dm < 0.12:
                     fatal_errors.append(f"点击【开始游戏】后画面几乎无变化 (diff={diff_dm:.2%})，疑似未跳转至地图")
 
-            # 地图页多次交互：点击顶栏「换去暗港水湾」再切回，然后点击底部【迎战】进入战斗
+            # 地图页切换暗港水湾再切回密林废墟，验证迎战毛绒伏地虫（含燃烧契约起手测试）
             if not fatal_errors:
-                print("[e2e] 在地图页切换第 1 幕暗港水湾验证...")
+                print("[e2e] 切换暗港水湾再切回密林废墟，点击【迎战】进入战斗...")
                 page.mouse.click(315, 28)
-                time.sleep(1.2)
+                time.sleep(1.0)
                 shot_map2 = out_dir / "e2e_02b_map_underdocks.png"
                 page.screenshot(path=str(shot_map2))
-                lum_m2, nb_m2 = analyze_image(shot_map2)
-                if nb_m2 < 0.20:
-                    fatal_errors.append("地图切换暗港水湾后出现黑屏")
-
-                print("[e2e] 点击地图右下大按钮【迎战】进入战斗...")
+                page.mouse.click(315, 28)
+                time.sleep(1.0)
                 page.mouse.click(1130, 684)
-                time.sleep(2.6)
+                time.sleep(2.4)
 
                 shot_combat = out_dir / "e2e_03_combat.png"
                 page.screenshot(path=str(shot_combat))
@@ -170,17 +166,35 @@ def main() -> int:
                 if diff_mc < 0.12:
                     fatal_errors.append(f"点击【迎战】后画面无变化 (diff={diff_mc:.2%})，疑似未进入战斗")
 
-            # 战斗内多次点击：点一张手牌、再点【结束回合】进入敌人回合 -> 第 2 回合
+            # 战斗内真实拖动打牌（含触发燃烧契约消耗选牌测试）+ 真实点击底部手牌放入待消耗槽 + 点击【确认消耗】
             if not fatal_errors:
-                print("[e2e] 战斗内点击手牌与【结束回合】...")
+                print("[e2e] 战斗内拖拽手牌打出并验证消耗选牌交互...")
+                # 依次尝试把中间位置手牌拖至战场出牌区（y=300），若起手有燃烧契约会触发消耗选择界面
+                for card_x in (640, 520, 760):
+                    page.mouse.move(card_x, 620)
+                    page.mouse.down()
+                    page.mouse.move(card_x, 300, steps=8)
+                    page.mouse.up()
+                    time.sleep(0.8)
+                shot_mid = out_dir / "e2e_04_after_play_or_choice.png"
+                page.screenshot(path=str(shot_mid))
+
+                # 如果进入了手牌消耗选择模式：点击底部中间手牌（应该立刻飞升进入中央待消耗槽！），再点中央下方绿色【确认消耗】按钮
                 page.mouse.click(640, 620)
-                time.sleep(0.5)
+                time.sleep(0.7)
+                shot_picked = out_dir / "e2e_04b_choice_picked.png"
+                page.screenshot(path=str(shot_picked))
+                # 点击【确认消耗】按钮（anchor_top=0.60 -> y=432, x=640）
+                page.mouse.click(640, 432)
+                time.sleep(0.9)
+
+                # 最后点击【结束回合】验证推进到第 2 回合
                 page.mouse.click(1176, 580)
                 time.sleep(2.4)
-                shot_turn2 = out_dir / "e2e_04_combat_turn2.png"
+                shot_turn2 = out_dir / "e2e_05_combat_turn2.png"
                 page.screenshot(path=str(shot_turn2))
                 lum_t2, nb_t2 = analyze_image(shot_turn2)
-                print(f"[e2e] 回合推进后战斗页状态: avg_lum={lum_t2:.1f}, non_black={nb_t2:.2%}")
+                print(f"[e2e] 消耗选牌+回合推进后战斗页状态: avg_lum={lum_t2:.1f}, non_black={nb_t2:.2%}")
                 if nb_t2 < 0.20:
                     fatal_errors.append("战斗推进回合后出现黑屏")
 

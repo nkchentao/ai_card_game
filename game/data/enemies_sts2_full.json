@@ -135,8 +135,8 @@
       "description": "《杀戮尖塔 2》劫掠者斧手（Swing 1 → Swing 2 → 大力挥舞 → repeat）",
       "innate_statuses": {},
       "moves": [
-        {"id": "swing_1", "name": "Swing 1", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 5, "hits": 1}, {"type": "block", "amount": 5}]},
-        {"id": "swing_2", "name": "Swing 2", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 5, "hits": 1}, {"type": "block", "amount": 5}]},
+        {"id": "swing_1", "name": "横扫", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 5, "hits": 1}, {"type": "block", "amount": 5}]},
+        {"id": "swing_2", "name": "重挥", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 5, "hits": 1}, {"type": "block", "amount": 5}]},
         {"id": "big_swing", "name": "大力挥舞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 12, "hits": 1}]}
       ],
       "pattern_opening": [],
@@ -189,7 +189,7 @@
       "moves": [
         {"id": "thrash", "name": "撕扯", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 1}]},
         {"id": "buff", "name": "强化", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 6}]},
-        {"id": "thrash2", "name": "Thrash2", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 1}]}
+        {"id": "thrash2", "name": "狂乱痛击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 1}]}
       ],
       "pattern_opening": [],
       "pattern_loop": ["thrash", "buff", "thrash2"]
@@ -292,7 +292,7 @@
       "moves": [
         {"id": "stamp", "name": "跺地", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
         {"id": "plow", "name": "横冲直撞", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 18, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
-        {"id": "stun", "name": "Stun", "intent_type": "stun", "actions": []},
+        {"id": "stun", "name": "眩晕", "intent_type": "stun", "actions": []},
         {"id": "beast_cry", "name": "野兽咆哮", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 2}]},
         {"id": "stomp", "name": "踩踏", "intent_type": "attack", "actions": [{"type": "damage", "amount": 15, "hits": 1}]},
         {"id": "crush", "name": "碾碎", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 17, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]}
@@ -543,8 +543,8 @@
       "moves": [
         {"id": "illusion", "name": "虚幻孢子", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]},
         {"id": "swipe", "name": "重击", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]},
-        {"id": "swipe_random", "name": "Swipe Random", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]},
-        {"id": "headbutt", "name": "Headbutt", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]}
+        {"id": "swipe_random", "name": "乱爪猛击", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]},
+        {"id": "headbutt", "name": "头槌", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]}
       ],
       "pattern_opening": [],
       "pattern_loop": ["illusion", "swipe", "swipe_random", "headbutt"]
@@ -597,7 +597,7 @@
       "description": "《杀戮尖塔 2》毛绒伏地虫（Always uses First Acid Goop）",
       "innate_statuses": {},
       "moves": [
-        {"id": "first_acid_goop", "name": "First Acid Goop", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 1}]},
+        {"id": "first_acid_goop", "name": "酸液喷吐", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 1}]},
         {"id": "acid_goop", "name": "酸液黏球", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 1}]},
         {"id": "inhale", "name": "吸入", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 6}]}
       ],
@@ -633,7 +633,7 @@
       "moves": [
         {"id": "thunder_strike", "name": "生成闪电", "intent_type": "attack", "actions": [{"type": "damage", "amount": 6, "hits": 3}]},
         {"id": "shocking_slap", "name": "电击掌", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 13, "hits": 1}, {"type": "apply_status", "target": "player", "status": "frail", "amount": 2}]},
-        {"id": "galvanic_burst", "name": "Galvanic Burst", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 16, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+        {"id": "galvanic_burst", "name": "电弧爆裂", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 16, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
       ],
       "pattern_opening": [],
       "pattern_loop": ["shocking_slap", "thunder_strike", "galvanic_burst"]
@@ -798,7 +798,7 @@
       "moves": [
         {"id": "sleep", "name": "沉睡", "intent_type": "sleep", "actions": []},
         {"id": "slash", "name": "斩击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 19, "hits": 1}]},
-        {"id": "slash2", "name": "Slash2", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 12, "hits": 1}, {"type": "block", "amount": 12}]},
+        {"id": "slash2", "name": "二连斩", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 12, "hits": 1}, {"type": "block", "amount": 12}]},
         {"id": "disembowel", "name": "开膛破肚", "intent_type": "attack", "actions": [{"type": "damage", "amount": 9, "hits": 2}]},
         {"id": "soul_siphon", "name": "灵魂汲取", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 2}]}
       ],
@@ -959,7 +959,7 @@
       "innate_statuses": {},
       "moves": [
         {"id": "butt", "name": "顶撞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 12, "hits": 1}]},
-        {"id": "slice", "name": "Slice", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 6, "hits": 1}, {"type": "block", "amount": 5}]},
+        {"id": "slice", "name": "切割", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 6, "hits": 1}, {"type": "block", "amount": 5}]},
         {"id": "hiss", "name": "哈气", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
       ],
       "pattern_opening": [],
@@ -1084,12 +1084,12 @@
       "description": "《杀戮尖塔 2》女王（Starts: Puppet Strings → 你是我的了; then conditional: 为我尽力燃烧吧 (if does not have amalgam died) / 将头砍下 (if has amalgam died); then conditional: 为我尽力燃烧吧 (if does not have amalgam died) / 将头砍下 (if has amalgam died)）",
       "innate_statuses": {},
       "moves": [
-        {"id": "puppet_strings", "name": "Puppet Strings", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "weak", "amount": 3}]},
+        {"id": "puppet_strings", "name": "傀儡丝线", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "weak", "amount": 3}]},
         {"id": "you_are_mine", "name": "你是我的了", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "frail", "amount": 3}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 3}, {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 3}]},
         {"id": "burn_bright_for_me", "name": "为我尽力燃烧吧", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 20}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
         {"id": "off_with_your_head", "name": "将头砍下", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 5}]},
         {"id": "execution", "name": "处决", "intent_type": "attack", "actions": [{"type": "damage", "amount": 15, "hits": 1}]},
-        {"id": "enrage", "name": "Enrage", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+        {"id": "enrage", "name": "激怒", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
       ],
       "pattern_opening": [],
       "pattern_loop": ["puppet_strings", "you_are_mine", "burn_bright_for_me", "off_with_your_head", "execution", "enrage"]
@@ -1199,7 +1199,7 @@
       "moves": [
         {"id": "vomit_ichor", "name": "喷吐脓水", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "burn", "pile": "discard", "amount": 1}]},
         {"id": "leeching_hug", "name": "汲取之拥", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "weak", "amount": 3}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
-        {"id": "smother", "name": "Smother", "intent_type": "attack", "actions": [{"type": "damage", "amount": 30, "hits": 1}]},
+        {"id": "smother", "name": "窒息缠绕", "intent_type": "attack", "actions": [{"type": "damage", "amount": 30, "hits": 1}]},
         {"id": "furious_pummeling", "name": "狂怒连击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 4}]}
       ],
       "pattern_opening": [],
@@ -1360,7 +1360,7 @@
       "moves": [
         {"id": "crash", "name": "撞击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 16, "hits": 1}]},
         {"id": "thrash", "name": "撕扯", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 3, "hits": 3}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 6}]},
-        {"id": "stun", "name": "Stun", "intent_type": "stun", "actions": []},
+        {"id": "stun", "name": "眩晕", "intent_type": "stun", "actions": []},
         {"id": "terror", "name": "恐吓", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 3}]}
       ],
       "pattern_opening": [],
@@ -1489,10 +1489,10 @@
       "innate_statuses": {},
       "moves": [
         {"id": "strong_tackle", "name": "强力冲撞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 26, "hits": 1}]},
-        {"id": "tackle_2", "name": "Tackle 2", "intent_type": "attack", "actions": [{"type": "damage", "amount": 26, "hits": 1}]},
+        {"id": "tackle_2", "name": "冲撞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 26, "hits": 1}]},
         {"id": "beam", "name": "光束", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 3}]},
-        {"id": "tackle_3", "name": "Tackle 3", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
-        {"id": "tackle_4", "name": "Tackle 4", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]}
+        {"id": "tackle_3", "name": "猛烈冲撞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
+        {"id": "tackle_4", "name": "狂暴冲撞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]}
       ],
       "pattern_opening": [],
       "pattern_loop": ["strong_tackle", "tackle_2", "beam", "tackle_3", "tackle_4"]

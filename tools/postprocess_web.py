@@ -90,9 +90,18 @@ def patch_index_html(web_dir: Path, wasm_size: int, pck_size: int) -> None:
     # 2. 注入移动端 WebGL2 稳定性保护（禁用高耗显存 MSAA，防 WebGL context lost）+ Service Worker 注册
     if "sw.js" not in html:
         if "<head>" in html:
-            # 将 getContext 保护提前到 Godot engine script 之前生效
+            # 将 DPR 温和封顶到 2.0（保持视网膜级锐利高清，同时比 3x 省 55% 显存）+ WebGL2 关闭 MSAA 防丢上下文
             gl_guard = """<script>
 (function () {
+  try {
+    var rawDpr = window.devicePixelRatio || 1;
+    if (rawDpr > 2.0) {
+      Object.defineProperty(window, 'devicePixelRatio', {
+        get: function () { return 2.0; },
+        configurable: true
+      });
+    }
+  } catch (e) {}
   var origGetContext = HTMLCanvasElement.prototype.getContext;
   if (origGetContext) {
     HTMLCanvasElement.prototype.getContext = function (type, attrs) {

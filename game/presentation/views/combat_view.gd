@@ -475,10 +475,11 @@ func _build_ui() -> void:
 
 
 func _build_overlays() -> void:
-	# 1. 《杀戮尖塔》无弹窗原位手牌选择确认层（暗幕位于手牌之下，底部原手牌直接点击飞升至中央待确认槽）
+	# 1. 《杀戮尖塔》无弹窗原位手牌选择确认层（暗幕必须 MOUSE_FILTER_IGNORE，绝不阻挡底部手牌与中央飞升牌点击！）
 	_choice_overlay = ColorRect.new()
 	_choice_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_choice_overlay.color = Color(0.02, 0.04, 0.09, 0.72)
+	_choice_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_choice_overlay.z_index = 220
 	_choice_overlay.visible = false
 	add_child(_choice_overlay)

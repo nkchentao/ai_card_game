@@ -1503,6 +1503,7 @@ func _test_hp_persistence_and_inline_hand_selection() -> void:
 	cv._controller.play_card(hd.uid, 0)
 	cv._refresh_all()
 	_assert_eq(cv._controller.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "隐秘匕首应进入待选手牌阶段")
+	_assert_eq(cv._choice_overlay.mouse_filter, Control.MOUSE_FILTER_IGNORE, "手牌选择暗幕必须为 MOUSE_FILTER_IGNORE，绝不可吞掉底部手牌点击")
 	_assert_true(cv._hand_arc.is_in_selection_mode(), "应直接激活 HandArcLayout 原位手牌选择模式（无居中手牌弹窗）")
 	_assert_eq(cv._choice_required_count, 2, "隐秘匕首应一次性要求从手牌选择 2 张丢弃")
 	_assert_true(cv._choice_confirm_btn.disabled, "未选满 2 张前【确认】按钮必须禁用")
