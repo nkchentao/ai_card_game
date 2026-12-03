@@ -312,6 +312,10 @@ func is_card_bonus_ready(card: CardInstance, target_enemy_index: int = -1) -> bo
 	if not can_play_card(card.uid):
 		return false
 
+	# 0. 若卡牌带有特殊出牌前置条件（如华丽收场：抽牌堆为空）且当前已满足可打出，亮金黄边框提示最佳时机
+	if not card.definition.play_conditions.is_empty():
+		return true
+
 	# 1. 扫描卡牌自身 ECA conditional 条件（如邪眼：本回合消耗过牌；怨恨：本回合失血；契约终结：消耗堆>=3；拆卸：目标有易伤）
 	var effs: Array[Dictionary] = card.get_active_effects(state)
 	for act in effs:
@@ -675,8 +679,6 @@ func _execute_card_play_pipeline(
 	) -> void:
 	if card.definition.type == "attack":
 		state.attacks_played_this_turn += 1
-		if card.definition.name.contains("小刀"):
-			state.shivs_played_this_turn += 1
 	elif card.definition.type == "skill":
 		state.skills_played_this_turn += 1
 
@@ -698,6 +700,9 @@ func _execute_card_play_pipeline(
 		"x_paid": x_paid
 	}
 	var suspended: bool = ActionExecutor.execute_actions(card.get_active_effects(state), self, ctx, events)
+	# 首张小刀伤害结算后再递增 shivs_played_this_turn，确保幻影之刃首刀增伤与预览 100% 同源
+	if card.definition.type == "attack" and card.definition.name.contains("小刀"):
+		state.shivs_played_this_turn += 1
 
 	# 通用敌人被动响应：旧日雕像「缓慢」(Slow)、三头蜥蜴「激怒」(Enrage)、紧勒「strangle」出牌失血
 	for e in state.enemies:
@@ -714,7 +719,7 @@ func _execute_card_play_pipeline(
 			e.hp = maxi(0, e.hp - strangle_v)
 			events.append({
 				"type": "damage_dealt",
-				"source_id": state.player.id,
+				"source_id": "strangle",
 				"target_id": e.id,
 				"raw_amount": strangle_v,
 				"blocked": 0,
@@ -1004,14 +1009,12 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 			continue
 
 		enemy.block = 0
-		# 中毒（Poison）：敌方回合开始失去等同层数生命，若玩家持有触媒(Accelerant)则额外触发多次
+		# 中毒（Poison）：敌方回合开始失去等同层数生命并衰减 1 层；若玩家持有触媒(Accelerant)则按官方规则额外触发对应次数
 		if enemy.get_status("poison") > 0 and enemy.is_alive():
-			var extra_ticks: int = state.player.get_status("accelerant")
-			for _et in range(extra_ticks):
+			var total_ticks: int = 1 + state.player.get_status("accelerant")
+			for _et in range(total_ticks):
 				if enemy.is_alive() and enemy.get_status("poison") > 0:
-					trigger_enemy_poison_once(enemy, false, events)
-			if enemy.is_alive() and enemy.get_status("poison") > 0:
-				trigger_enemy_poison_once(enemy, true, events)
+					trigger_enemy_poison_once(enemy, true, events)
 			if not enemy.is_alive():
 				continue
 		var intent: Dictionary = enemy.current_intent

@@ -1352,7 +1352,9 @@ func _test_silent_sts2_full_pack_and_mechanics() -> void:
 
 	# 6. 精确机制校验 D：STS2 新机制「奇巧（Sly）」被丢弃时免费自动打出 + 爆发(Burst) + 华丽收场(Grand Finale) + 余像(Afterimage) + 幽魂形态(Wraith Form)
 	var c_sly := CombatController.new(card_db, enemy_db)
-	c_sly.start_combat(["prepared", "tactician", "burst", "defend_silent", "grand_finale", "afterimage", "wraith_form"], ["bygone_effigy"], 7004)
+	c_sly.start_combat(["prepared", "tactician", "burst", "defend_silent", "grand_finale", "afterimage", "wraith_form"], ["ironmaw_sentinel"], 7004)
+	c_sly.state.enemies[0].max_hp = 200
+	c_sly.state.enemies[0].hp = 200
 	c_sly.state.energy = 2
 	c_sly.state.hand.clear()
 	c_sly.state.draw_pile.clear()
