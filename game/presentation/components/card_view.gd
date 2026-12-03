@@ -352,12 +352,21 @@ func setup(
 	var tag_names: Array[String] = []
 	for tid in def.mechanic_tags:
 		if tid != "common":
-			tag_names.append("#" + card_db.get_tag_name(tid))
+			tag_names.append("#" + (card_db.get_tag_name(tid) if card_db != null else tid))
 	_tags_label.text = " ".join(tag_names)
 	_tags_label.visible = not tag_names.is_empty()
 
 	_keyword_label.text = _build_keyword_text(def)
 	_refresh_visual_state()
+
+
+func setup_static(def: CardDefinition, p_upgraded: bool = false, card_db: CardDatabase = null) -> void:
+	## 静态展示卡牌快捷入口（用于商店、休息处锻造、卡组查看、奖励页等非战斗场景）
+	if def == null:
+		return
+	var cost_show: int = def.get_cost(p_upgraded)
+	var desc_show: String = DamageCalculator.format_card_description(def, null, null, null, null, p_upgraded)
+	setup(def, card_db, desc_show, -1, cost_show, def.name + ("+" if p_upgraded else ""), p_upgraded, p_upgraded and cost_show < def.cost)
 
 
 func _set_desc_bbcode(raw_text: String) -> void:
