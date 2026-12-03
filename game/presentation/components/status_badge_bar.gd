@@ -31,7 +31,8 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 		"vicious", "rupture", "demon_form", "juggernaut", "feel_no_pain", "dark_embrace",
 		"inferno", "crimson_mantle", "pyre", "flame_barrier", "rage", "one_two_punch",
 		"cruelty", "unmovable", "colossus", "hellraiser", "aggression", "stampede", "juggling",
-		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex"
+		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex",
+		"ritual", "metallicize", "artifact", "frail"
 	]
 	for sid in statuses.keys():
 		if str(sid) in ["temp_strength", "temp_dexterity", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]:
@@ -256,6 +257,14 @@ class _StatusIconItem extends HBoxContainer:
 				return "抑制"
 			"hex":
 				return "恶咒"
+			"ritual":
+				return "仪式"
+			"metallicize":
+				return "金属化"
+			"artifact":
+				return "人工制品"
+			"frail":
+				return "脆弱"
 			_:
 				var dyn_name: String = str(meta.get("name", ""))
 				return dyn_name if not dyn_name.is_empty() else status_id
@@ -266,6 +275,14 @@ class _StatusIconItem extends HBoxContainer:
 				return "受到的攻击伤害提高 50%（×1.5），每回合结束减少 1 层。"
 			"weak":
 				return "造成的攻击伤害降低 25%（×0.75），每回合结束减少 1 层。"
+			"frail":
+				return "从卡牌获得的格挡降低 25%（×0.75），每回合结束减少 1 层。"
+			"ritual":
+				return "每回合结束时，获得 %d 点力量。" % value
+			"metallicize":
+				return "每回合结束时，获得 %d 点格挡。" % value
+			"artifact":
+				return "抵挡下 %d 次负面状态施加。" % value
 			"strength":
 				return "每次攻击造成的伤害提高 %d 点。" % value
 			"dexterity":

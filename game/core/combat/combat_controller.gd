@@ -29,7 +29,8 @@ func start_combat(
 		hero_title: String = "无名旅者",
 		difficulty_level: int = 3,
 		initial_hp: int = -1,
-		initial_max_hp: int = -1
+		initial_max_hp: int = -1,
+		run_bonuses: Dictionary = {}
 	) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	rng = SeededRNG.new(seed_value)
@@ -44,8 +45,9 @@ func start_combat(
 
 	state = CombatState.new()
 	state.turn_number = 0
-	state.max_energy = 3
-	state.energy = 3
+	state.max_energy = maxi(3, int(run_bonuses.get("max_energy", 3)))
+	state.energy = state.max_energy
+	state.base_turn_draw = CombatState.DEFAULT_HAND_DRAW + maxi(0, int(run_bonuses.get("bonus_draw", 0)))
 
 	var hero := UnitState.new()
 	hero.id = "player"
@@ -55,6 +57,12 @@ func start_combat(
 	hero.hp = clampi(initial_hp, 1, hero.max_hp) if initial_hp > 0 else hero.max_hp
 	hero.block = 0
 	hero.portrait_path = "res://assets/art/hero_wanderer_body.jpg"
+	var start_str: int = int(run_bonuses.get("start_strength", 0))
+	if start_str != 0:
+		hero.set_status("strength", start_str)
+	var start_dex: int = int(run_bonuses.get("start_dexterity", 0))
+	if start_dex != 0:
+		hero.set_status("dexterity", start_dex)
 	state.player = hero
 
 	for i in range(enemy_ids.size()):
@@ -509,6 +517,24 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 			var env: int = attacker.get_status("envenom")
 			if env > 0:
 				apply_status_to_unit(defender, "poison", env, "envenom", events)
+		# 敌人荆棘（thorns）：玩家攻击命中带荆棘的敌人时受到反伤（直接扣护甲/血量，避免与玩家荆棘互弹死循环）
+		if attacker != null and attacker.is_player:
+			var e_thorns: int = defender.get_status("thorns")
+			if e_thorns > 0 and attacker.is_alive():
+				var t_blk: int = mini(attacker.block, e_thorns)
+				attacker.block -= t_blk
+				var t_hp: int = e_thorns - t_blk
+				attacker.hp = maxi(0, attacker.hp - t_hp)
+				events.append({
+					"type": "damage_dealt",
+					"source_id": defender.id,
+					"target_id": attacker.id,
+					"raw_amount": e_thorns,
+					"blocked": t_blk,
+					"hp_damage": t_hp,
+					"target_hp": attacker.hp,
+					"target_block": attacker.block
+				})
 		# 敌人血量归 0：触发千足虫接续休眠 / Boss 三形态进化重生 / 骑士光环解除
 		if defender.hp <= 0:
 			_handle_enemy_zero_hp(defender, events)
@@ -887,7 +913,7 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 		if extra_draw > 0:
 			state.player.set_status("next_turn_draw", 0)
 		_is_initial_turn_draw = true
-		draw_cards(CombatState.DEFAULT_HAND_DRAW + extra_draw, events)
+		draw_cards(state.base_turn_draw + extra_draw, events)
 		_is_initial_turn_draw = false
 
 
@@ -1112,6 +1138,18 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 							"amount": blk,
 							"total_block": enemy.block
 						})
+					"heal_self":
+						var h_amt: int = maxi(1, int(act.get("amount", 0)))
+						var before_hp: int = enemy.hp
+						enemy.hp = mini(enemy.max_hp, enemy.hp + h_amt)
+						var healed: int = enemy.hp - before_hp
+						if healed > 0:
+							events.append({
+								"type": "hp_healed",
+								"unit_id": enemy.id,
+								"amount": healed,
+								"unit_hp": enemy.hp
+							})
 					"apply_status":
 						var sid: String = str(act.get("status", ""))
 						var amt: int = int(act.get("amount", 0))
@@ -1119,13 +1157,23 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 						apply_status_to_unit(target_unit, sid, amt, "enemy_action", events)
 					"add_status_card":
 						var scid: String = str(act.get("card_id", "burn"))
-						var scnt: int = maxi(1, int(act.get("count", 1)))
+						var scnt: int = maxi(1, int(act.get("count", act.get("amount", 1))))
 						var spile: String = str(act.get("pile", "discard"))
 						var scdef: CardDefinition = card_db.get_card(scid)
 						if scdef != null:
 							for _k in range(scnt):
 								create_card_into_pile(scdef, spile, false, events)
 							events.append({"type": "status_card_added", "card_id": scid, "card_name": scdef.name, "count": scnt})
+
+		# 敌人回合末通用被动：金属化（metallicize）加格挡、仪式（ritual）加力量
+		if enemy.is_alive():
+			var e_met: int = enemy.get_status("metallicize")
+			if e_met > 0:
+				enemy.block += e_met
+				events.append({"type": "block_gained", "unit_id": enemy.id, "amount": e_met, "total_block": enemy.block})
+			var e_rit: int = enemy.get_status("ritual")
+			if e_rit > 0:
+				apply_status_to_unit(enemy, "strength", e_rit, "ritual", events)
 
 		var decayed: Dictionary = enemy.decrement_end_of_turn_statuses()
 		for sid in decayed.keys():

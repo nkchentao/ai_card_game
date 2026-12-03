@@ -36,6 +36,8 @@ func _init() -> void:
 	_run_test("25_单线尖塔地图与杀戮尖塔两段式奖励推进闭环校验", _test_linear_run_map_and_sts_reward_flow)
 	_run_test("26_跨关血量持久化继承与原位手牌多选确认校验", _test_hp_persistence_and_inline_hand_selection)
 	_run_test("27_单线8节点商店与休息处回血锻造升级全链路校验", _test_rest_site_and_shop_nodes)
+	_run_test("28_STS2三幕四版81场全遭遇与99只全量怪物立绘及战斗冒烟校验", _test_all_sts2_acts_monsters_and_arts)
+	_run_test("29_三幕四版分支DAG爬塔地图连通性与跨幕成长祝福校验", _test_branch_dag_map_and_growth_bonuses)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -1592,3 +1594,151 @@ func _test_rest_site_and_shop_nodes() -> void:
 	_assert_eq(sv._gold, gold_before_heal - RunMapService.SHOP_HEAL_COST, "购买疗伤秘药应精确扣除 45 金币")
 	_assert_eq(sv._hp, 70, "饮用疗伤秘药应精确恢复 20 点生命（50 -> 70）")
 	sv.free()
+
+
+func _test_all_sts2_acts_monsters_and_arts() -> void:
+	## 校验 Phase 4.0《杀戮尖塔 2》三幕四版地图全量 81 场官方遭遇、99 只怪物、独立 SVG 立绘与实机敌人回合冒烟
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	var errs: Array[String] = enemy_db.validate_all()
+	_assert_eq(errs.size(), 0, "全量怪物与四版地图遭遇校验必须 0 错误: %s" % str(errs))
+
+	var acts: Array[Dictionary] = enemy_db.get_acts()
+	_assert_eq(acts.size(), 4, "应完整加载 4 版官方地图（overgrowth / underdocks / hive / glory）")
+	var all_act_encs: Array[Dictionary] = enemy_db.get_act_encounters()
+	_assert_true(all_act_encs.size() >= 80, "四大地图总官方遭遇数应不少于 80 场（实际=%d）" % all_act_encs.size())
+
+	for aid in ["overgrowth", "underdocks", "hive", "glory"]:
+		var weaks: Array[Dictionary] = enemy_db.get_act_encounters(aid, "normal", 1)
+		var norms: Array[Dictionary] = enemy_db.get_act_encounters(aid, "normal", 0)
+		var elites: Array[Dictionary] = enemy_db.get_act_encounters(aid, "elite", -1)
+		var bosses: Array[Dictionary] = enemy_db.get_act_encounters(aid, "boss", -1)
+		_assert_true(weaks.size() >= 3, "%s 弱怪发育池应至少 3 场（实际=%d）" % [aid, weaks.size()])
+		_assert_true(norms.size() >= 9, "%s 普通强怪池应至少 9 场（实际=%d）" % [aid, norms.size()])
+		_assert_eq(elites.size(), 3, "%s 精英池应完整包含 3 场官方精英" % aid)
+		_assert_eq(bosses.size(), 3, "%s Boss 池应完整包含 3 个官方守关 Boss" % aid)
+
+	# 校验全部 99 只怪物的 SVG 立绘 100% 存在且加载为合法 Texture2D
+	var all_enemies: Array[EnemyDefinition] = enemy_db.get_all_enemies()
+	_assert_true(all_enemies.size() >= 95, "全量怪物总数应 >= 95 只（实际=%d）" % all_enemies.size())
+	var missing_art: int = 0
+	for ed in all_enemies:
+		if ed.portrait_path.is_empty() or not ResourceLoader.exists(ed.portrait_path):
+			missing_art += 1
+			printerr("  缺失怪物立绘: %s -> %s" % [ed.id, ed.portrait_path])
+		else:
+			var tex: Variant = load(ed.portrait_path)
+			if not (tex is Texture2D):
+				missing_art += 1
+	_assert_eq(missing_art, 0, "全部 99 只怪物立绘必须 100% 加载为有效 Texture2D")
+
+	# 实机抽样跨四幕战斗冒烟（覆盖密林仪式兽 / 暗港瀑布巨兽回血 / 虫巢帝皇蟹双体 / 荣耀永世沙漏）
+	var sample_ids: Array[Array] = [
+		["ceremonial_beast"],
+		["waterfall_giant"],
+		["crusher", "rocket"],
+		["aeonglass"],
+		["kin_follower", "kin_follower", "kin_priest"],
+		["queen", "torch_head_amalgam"]
+	]
+	for s_idx in range(sample_ids.size()):
+		var e_arr: Array[String] = []
+		for sid in sample_ids[s_idx]:
+			e_arr.append(str(sid))
+		var ctrl := CombatController.new(card_db, enemy_db)
+		ctrl.start_combat(["strike", "strike", "defend", "defend", "bash"], e_arr, 5000 + s_idx, "测试旅者", 3, 200, 200)
+		_assert_eq(ctrl.state.enemies.size(), e_arr.size(), "遭遇 %s 敌人生成数量应匹配" % str(e_arr))
+		# 连续跑 2 个敌人回合零异常
+		ctrl.end_player_turn()
+		if not ctrl.state.is_combat_over():
+			ctrl.end_player_turn()
+		_assert_true(ctrl.state.turn_number >= 2, "遭遇 %s 应顺利推进敌人行动循环" % str(e_arr))
+
+	# 专项校验敌人 heal_self 动作精确生效
+	var hctrl := CombatController.new(card_db, enemy_db)
+	hctrl.start_combat(["strike", "strike", "defend", "defend", "bash"], ["waterfall_giant"], 7771, "旅者", 3, 200, 200)
+	var wg: UnitState = hctrl.state.enemies[0]
+	wg.hp = wg.max_hp - 40
+	wg.current_intent = {"id": "siphon", "name": "虹吸", "intent_type": "buff", "actions": [{"type": "heal_self", "amount": 25}]}
+	hctrl.end_player_turn()
+	_assert_eq(wg.hp, wg.max_hp - 15, "敌人 heal_self 动作应精确恢复 25 点生命")
+
+
+func _test_branch_dag_map_and_growth_bonuses() -> void:
+	## 校验三幕四版分支 DAG 爬塔地图结构连通性、视图零报错渲染，以及跨幕成长祝福实机生效
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 四版地图逐一生成 DAG 并用 BFS 校验起点 -> 守关 Boss 100% 可达
+	for aid in ["overgrowth", "underdocks", "hive", "glory"]:
+		var g: Dictionary = RunMapService.generate_act_graph(aid, enemy_db, 20261203)
+		var nodes: Array = g.get("nodes", [])
+		var starts: Array = g.get("start_ids", [])
+		var boss_id: int = int(g.get("boss_node_id", -1))
+		_assert_eq(int(g.get("cols", 0)), 8, "%s 分支图必须包含 8 层列" % aid)
+		_assert_eq(starts.size(), 3, "%s 第 0 层必须提供 3 条弱怪发育起点" % aid)
+		_assert_true(boss_id >= 0 and boss_id < nodes.size(), "%s 必须拥有合法守关 Boss 节点" % aid)
+		_assert_eq(str((nodes[boss_id] as Dictionary).get("tier", "")), "boss", "%s 终点节点必须为 Boss" % aid)
+
+		# 校验第 6 列全为营火休息处
+		var col6_rest: int = 0
+		for rn in nodes:
+			var nd: Dictionary = rn
+			if int(nd["col"]) == 6:
+				_assert_eq(str(nd["kind"]), "rest", "%s Boss 前第 6 列必须全部为营火休息处" % aid)
+				col6_rest += 1
+		_assert_eq(col6_rest, 2, "%s 第 6 列应包含 2 个Boss前营火" % aid)
+
+		# BFS 校验所有起点都可达 Boss
+		for sid in starts:
+			var q: Array[int] = [int(sid)]
+			var seen: Dictionary = {int(sid): true}
+			var reached_boss: bool = false
+			while not q.is_empty():
+				var cur: int = q.pop_front()
+				if cur == boss_id:
+					reached_boss = true
+					break
+				for nxt in (nodes[cur] as Dictionary).get("next_ids", []):
+					var ni: int = int(nxt)
+					if not seen.has(ni):
+						seen[ni] = true
+						q.append(ni)
+			_assert_true(reached_boss, "%s 起点节点 %d 必须存在通往终极 Boss 的完整路径" % [aid, int(sid)])
+
+	# 2. 校验过幕 75% 已损生命恢复公式
+	_assert_eq(RunMapService.calc_act_transition_heal(40, 80), 30, "40/80 过幕休整应恢复 75% 已损生命（30 点）")
+	_assert_eq(RunMapService.get_next_act_id("overgrowth"), "hive", "密林废墟通关后应进入第 2 幕虫巢蜂窝")
+	_assert_eq(RunMapService.get_next_act_id("underdocks"), "hive", "暗港水湾通关后应进入第 2 幕虫巢蜂窝")
+	_assert_eq(RunMapService.get_next_act_id("hive"), "glory", "虫巢蜂窝通关后应进入第 3 幕荣耀之殿")
+	_assert_eq(RunMapService.get_next_act_id("glory"), "", "荣耀之殿通关后即为全征程终点")
+
+	# 3. 校验成长祝福（能量+1、力敏+2、起手抽牌+1）带入 CombatController 精确生效
+	var ctrl := CombatController.new(card_db, enemy_db)
+	var deck: Array[String] = ["strike", "strike", "strike", "defend", "defend", "defend", "bash", "rupture"]
+	var bonuses: Dictionary = {
+		"max_energy": 4,
+		"start_strength": 2,
+		"start_dexterity": 2,
+		"bonus_draw": 1
+	}
+	ctrl.start_combat(deck, ["seapunk"], 8899, "强化旅者", 3, 75, 95, bonuses)
+	_assert_eq(ctrl.state.max_energy, 4, "尖塔核能祝福应使最大能量提升至 4")
+	_assert_eq(ctrl.state.energy, 4, "首回合当前能量应直接为 4")
+	_assert_eq(ctrl.state.player.get_status("strength"), 2, "战神印记祝福应使开局自带 2 点力量")
+	_assert_eq(ctrl.state.player.get_status("dexterity"), 2, "战神印记祝福应使开局自带 2 点敏捷")
+	_assert_eq(ctrl.state.hand.size(), 6, "秘法典籍祝福应使每回合起手抽满 6 张牌")
+
+	# 4. 校验 RunMapView 分支图、宝箱与成长三选一覆盖层零报错构建
+	var mv := RunMapView.new()
+	mv.setup(card_db, enemy_db)
+	var g_over: Dictionary = RunMapService.generate_act_graph("overgrowth", enemy_db, 101)
+	mv.show_branch_map(g_over, [], -1, deck, "测试旅者", 3, 70, 80, 99, bonuses, false, false)
+	mv.open_growth_choice_overlay("Boss 祝福", "测试副标题", RunMapService.get_boss_blessings(), true)
+	_assert_true(mv._growth_overlay.visible, "成长祝福三选一覆盖层应正常显示")
+	mv.open_treasure_overlay(55, 2026)
+	_assert_true(mv._treasure_overlay.visible, "奇遇宝箱覆盖层应正常显示")
+	mv.free()

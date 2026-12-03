@@ -1,14 +1,21 @@
 class_name EnemyDatabase
 extends RefCounted
 
-## 敌人、5 关官方连战遭遇与 5 级难度配置仓库 + 数据校验器。
+## 敌人、全量三幕四版官方遭遇与 5 级难度配置仓库 + 数据校验器。
 var _enemies_by_id: Dictionary = {}
 var _encounters: Array[Dictionary] = []
+var _acts: Array[Dictionary] = []
+var _act_encounters: Array[Dictionary] = []
 var _difficulty_levels: Array[Dictionary] = []
 
 
 func load_default_data() -> bool:
-	return load_from_json("res://data/enemies_starter.json")
+	var ok: bool = load_from_json("res://data/enemies_starter.json")
+	if not ok:
+		return false
+	if FileAccess.file_exists("res://data/enemies_sts2_full.json"):
+		merge_from_json("res://data/enemies_sts2_full.json")
+	return true
 
 
 func load_from_json(path: String) -> bool:
@@ -27,6 +34,8 @@ func load_from_json(path: String) -> bool:
 	var data: Dictionary = json.data
 	_enemies_by_id.clear()
 	_encounters.clear()
+	_acts.clear()
+	_act_encounters.clear()
 	_difficulty_levels.clear()
 
 	var raw_diffs: Variant = data.get("difficulty_levels", [])
@@ -61,10 +70,80 @@ func load_from_json(path: String) -> bool:
 	return not _enemies_by_id.is_empty()
 
 
+func merge_from_json(path: String) -> bool:
+	## 合并加载扩展怪物包与三幕四版官方遭遇库（若怪物 ID 已在 starter 精调库存在，保留精调版）
+	if not FileAccess.file_exists(path):
+		return false
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return false
+	var text: String = file.get_as_text()
+	file.close()
+	var json := JSON.new()
+	if json.parse(text) != OK or not (json.data is Dictionary):
+		return false
+	var data: Dictionary = json.data
+
+	var raw_acts: Variant = data.get("acts", [])
+	if raw_acts is Array:
+		for a in raw_acts:
+			if a is Dictionary:
+				_acts.append((a as Dictionary).duplicate(true))
+
+	var raw_enemies: Variant = data.get("enemies", [])
+	if raw_enemies is Array:
+		for item in raw_enemies:
+			if item is Dictionary:
+				var def: EnemyDefinition = EnemyDefinition.from_dict(item)
+				if not def.id.is_empty() and not _enemies_by_id.has(def.id):
+					_enemies_by_id[def.id] = def
+
+	var raw_act_encs: Variant = data.get("act_encounters", [])
+	if raw_act_encs is Array:
+		for enc in raw_act_encs:
+			if enc is Dictionary:
+				_act_encounters.append((enc as Dictionary).duplicate(true))
+	return true
+
+
 func get_enemy(enemy_id: String) -> EnemyDefinition:
 	if _enemies_by_id.has(enemy_id):
 		return _enemies_by_id[enemy_id]
 	return null
+
+
+func get_all_enemies() -> Array[EnemyDefinition]:
+	var out: Array[EnemyDefinition] = []
+	for eid in _enemies_by_id.keys():
+		out.append(_enemies_by_id[eid])
+	return out
+
+
+func get_acts() -> Array[Dictionary]:
+	return _acts.duplicate(true)
+
+
+func get_act_info(act_id: String) -> Dictionary:
+	for a in _acts:
+		if str(a.get("id", "")) == act_id:
+			return a.duplicate(true)
+	return {"id": act_id, "act_num": 1, "name": "未知区域", "theme_color": "#eab308", "desc": ""}
+
+
+func get_act_encounters(act_id: String = "", tier_filter: String = "", weak_filter: int = -1) -> Array[Dictionary]:
+	## weak_filter: -1=全部, 0=仅非弱池强怪, 1=仅弱池怪
+	var out: Array[Dictionary] = []
+	for enc in _act_encounters:
+		if not act_id.is_empty() and str(enc.get("act", "")) != act_id:
+			continue
+		if not tier_filter.is_empty() and str(enc.get("tier", "")) != tier_filter:
+			continue
+		if weak_filter == 1 and not bool(enc.get("is_weak", false)):
+			continue
+		if weak_filter == 0 and bool(enc.get("is_weak", false)):
+			continue
+		out.append(enc.duplicate(true))
+	return out
 
 
 func get_encounters() -> Array[Dictionary]:
@@ -126,4 +205,12 @@ func validate_all() -> Array[String]:
 			for eid in raw_ids:
 				if not _enemies_by_id.has(str(eid)):
 					errors.append("遭遇 %s 引用了不存在的敌人: %s" % [str(enc.get("id", "")), str(eid)])
+	for aenc in _act_encounters:
+		var raw_aids: Variant = aenc.get("enemy_ids", [])
+		if not (raw_aids is Array) or (raw_aids as Array).is_empty():
+			errors.append("分幕遭遇 %s 缺少 enemy_ids" % str(aenc.get("id", "")))
+		else:
+			for eid in raw_aids:
+				if not _enemies_by_id.has(str(eid)):
+					errors.append("分幕遭遇 %s 引用了不存在的敌人: %s" % [str(aenc.get("id", "")), str(eid)])
 	return errors

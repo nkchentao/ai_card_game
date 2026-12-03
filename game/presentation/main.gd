@@ -1,7 +1,8 @@
 extends Control
 
-## Phase 3.3 顶层全节点流程路由器：
-## 自由选牌（DeckDraftView）→ 单线 8 节点地图（RunMapView：战斗 / 营火休息处 / 神秘商店 / BOSS）→ 各节点视图 → 返回地图选择下一节点！
+## Phase 4.0 三幕四版分支爬塔顶层总路由器：
+## 自由选牌（DeckDraftView）→ 第 1 幕分支地图（密林废墟 / 暗港水湾双版任选）→ 战斗/精英历练/营火/商店/奇遇宝箱 → 第 1 幕 BOSS
+## → 幕间休整（回 75% 已损生命）+ Boss 成长祝福三选一 → 第 2 幕虫巢蜂窝 → 第 2 幕 BOSS → 祝福三选一 → 第 3 幕荣耀之殿 → 终极 BOSS 通关！
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 
@@ -11,19 +12,24 @@ var _combat_view: CombatView = null
 var _rest_view: RestSiteView = null
 var _shop_view: ShopView = null
 
-var _run_nodes: Array[Dictionary] = []
+var _current_act_id: String = "overgrowth"
+var _act_graph: Dictionary = {}
+var _visited_node_ids: Array[int] = []
+var _last_cleared_node_id: int = -1
+var _active_node_id: int = -1
+var _is_run_victory: bool = false
+
 var _last_deck_ids: Array[String] = []
 var _last_hero_title: String = "无名旅者"
-var _current_node_index: int = 0
-var _cleared_node_count: int = 0
 var _difficulty_level: int = 3
 var _run_hp: int = 80
 var _run_max_hp: int = 80
 var _run_gold: int = RunMapService.STARTING_GOLD
 var _card_remove_cost: int = RunMapService.BASE_CARD_REMOVE_COST
+var _run_bonuses: Dictionary = {}
 var _stage_start_hp: int = 80
 var _stage_start_max_hp: int = 80
-var _battle_seed_counter: int = 20261202
+var _battle_seed_counter: int = 20261203
 
 
 func _ready() -> void:
@@ -67,7 +73,10 @@ func _ready() -> void:
 
 	_map_view = RunMapView.new()
 	_map_view.setup(_card_db, _enemy_db)
-	_map_view.enter_stage_requested.connect(_on_enter_node_from_map)
+	_map_view.enter_graph_node_requested.connect(_on_enter_graph_node)
+	_map_view.switch_act1_variant_requested.connect(_on_switch_act1_variant)
+	_map_view.growth_option_chosen.connect(_on_growth_option_chosen)
+	_map_view.treasure_resolved.connect(_on_treasure_resolved)
 	_map_view.return_to_draft_requested.connect(_on_return_to_draft_requested)
 	_map_view.close_peek_requested.connect(_on_close_combat_peek_map)
 	_map_view.visible = false
@@ -105,23 +114,45 @@ func _hide_all_views() -> void:
 	_map_view.visible = false
 
 
-func _on_start_battle_requested(deck_ids: Array, hero_title: String, start_stage_idx: int = 0, difficulty_level: int = 3) -> void:
+func _on_start_battle_requested(deck_ids: Array, hero_title: String, _start_stage_idx: int = 0, difficulty_level: int = 3) -> void:
 	_last_deck_ids.clear()
 	for cid in deck_ids:
 		_last_deck_ids.append(str(cid))
 	_last_hero_title = hero_title
-	_run_nodes = RunMapService.build_linear_nodes(_enemy_db)
-	_current_node_index = clampi(start_stage_idx, 0, maxi(0, _run_nodes.size() - 1))
-	_cleared_node_count = _current_node_index
 	_difficulty_level = clampi(difficulty_level, 1, 5)
 	_run_hp = 80
 	_run_max_hp = 80
 	_run_gold = RunMapService.STARTING_GOLD
 	_card_remove_cost = RunMapService.BASE_CARD_REMOVE_COST
+	_run_bonuses = {
+		"max_energy": 3,
+		"start_strength": 0,
+		"start_dexterity": 0,
+		"bonus_draw": 0
+	}
 	_stage_start_hp = 80
 	_stage_start_max_hp = 80
+	_is_run_victory = false
+	_current_act_id = "overgrowth"
+	_init_act_graph(_current_act_id)
+	_show_run_map(false)
 
-	# 开局先进入横屏单线地图选择界面（点击高亮节点开打）
+
+func _init_act_graph(act_id: String) -> void:
+	_current_act_id = act_id
+	_battle_seed_counter += 137
+	_act_graph = RunMapService.generate_act_graph(act_id, _enemy_db, _battle_seed_counter)
+	_visited_node_ids.clear()
+	_last_cleared_node_id = -1
+	_active_node_id = -1
+
+
+func _on_switch_act1_variant(target_act_id: String) -> void:
+	if not _visited_node_ids.is_empty():
+		return
+	if target_act_id != "overgrowth" and target_act_id != "underdocks":
+		return
+	_init_act_graph(target_act_id)
 	_show_run_map(false)
 
 
@@ -131,27 +162,41 @@ func _show_run_map(peek_mode: bool) -> void:
 	_map_view.visible = true
 	var hp_show: int = _combat_view.get_player_hp() if peek_mode else _run_hp
 	var mhp_show: int = _combat_view.get_player_max_hp() if peek_mode else _run_max_hp
-	_map_view.show_map(
+	_map_view.show_branch_map(
+		_act_graph,
+		_visited_node_ids,
+		_last_cleared_node_id,
 		_last_deck_ids,
 		_last_hero_title,
 		_difficulty_level,
-		_current_node_index,
-		_cleared_node_count,
-		peek_mode,
 		hp_show,
 		mhp_show,
 		_run_gold,
-		_run_nodes
+		_run_bonuses,
+		peek_mode,
+		_is_run_victory
 	)
 
 
-func _on_enter_node_from_map(node_idx: int) -> void:
-	if node_idx < 0 or node_idx >= _run_nodes.size():
+func _get_graph_node(node_id: int) -> Dictionary:
+	var nodes: Array = _act_graph.get("nodes", [])
+	if node_id >= 0 and node_id < nodes.size():
+		return nodes[node_id]
+	return {}
+
+
+func _on_enter_graph_node(node_id: int) -> void:
+	var node: Dictionary = _get_graph_node(node_id)
+	if node.is_empty():
 		_on_return_to_draft_requested()
 		return
-	_current_node_index = node_idx
-	var node: Dictionary = _run_nodes[node_idx]
+	_active_node_id = node_id
 	var kind: String = str(node.get("kind", "combat"))
+
+	if kind == "treasure":
+		_battle_seed_counter += 19
+		_map_view.open_treasure_overlay(55, _battle_seed_counter * 31 + node_id * 17)
+		return
 
 	_hide_all_views()
 	if kind == "rest":
@@ -160,7 +205,7 @@ func _on_enter_node_from_map(node_idx: int) -> void:
 	elif kind == "shop":
 		_battle_seed_counter += 1
 		_shop_view.visible = true
-		_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, _battle_seed_counter * 17 + node_idx * 53, _difficulty_level)
+		_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, _battle_seed_counter * 17 + node_id * 53, _difficulty_level)
 	else:
 		_stage_start_hp = _run_hp
 		_stage_start_max_hp = _run_max_hp
@@ -172,7 +217,8 @@ func _on_rest_completed(new_hp: int, new_deck_ids: Array[String]) -> void:
 	_run_hp = clampi(new_hp, 1, _run_max_hp)
 	_last_deck_ids = new_deck_ids.duplicate()
 	_refresh_hero_title()
-	_advance_node_and_open_map()
+	_mark_active_node_cleared()
+	_show_run_map(false)
 
 
 func _on_shop_closed(new_gold: int, new_hp: int, new_deck_ids: Array[String], remove_used: bool) -> void:
@@ -182,7 +228,21 @@ func _on_shop_closed(new_gold: int, new_hp: int, new_deck_ids: Array[String], re
 	if remove_used:
 		_card_remove_cost += RunMapService.CARD_REMOVE_STEP_COST
 	_refresh_hero_title()
-	_advance_node_and_open_map()
+	_mark_active_node_cleared()
+	_show_run_map(false)
+
+
+func _on_treasure_resolved(gold_gain: int, heal_amount: int, max_hp_bonus: int, picked_card_id: String) -> void:
+	_run_gold += maxi(0, gold_gain)
+	if max_hp_bonus > 0:
+		_run_max_hp += max_hp_bonus
+	if heal_amount > 0:
+		_run_hp = mini(_run_max_hp, _run_hp + heal_amount)
+	if not picked_card_id.is_empty():
+		_last_deck_ids.append(picked_card_id)
+		_refresh_hero_title()
+	_mark_active_node_cleared()
+	_show_run_map(false)
 
 
 func _on_open_combat_peek_map() -> void:
@@ -200,8 +260,9 @@ func _on_retry_battle_requested() -> void:
 	_run_max_hp = _stage_start_max_hp
 	_hide_all_views()
 	_combat_view.visible = true
-	if _current_node_index >= 0 and _current_node_index < _run_nodes.size():
-		_launch_combat_for_node(_run_nodes[_current_node_index])
+	var node: Dictionary = _get_graph_node(_active_node_id)
+	if not node.is_empty():
+		_launch_combat_for_node(node)
 
 
 func _on_gold_reward_claimed(amount: int) -> void:
@@ -215,17 +276,68 @@ func _on_reward_card_chosen(entry_id: String) -> void:
 
 
 func _on_proceed_to_map_requested() -> void:
-	# 继承战后剩余血量（每关不回满！）并回到地图选择下一节点
+	# 继承战后剩余血量（普通关不回满！）
 	_run_max_hp = maxi(1, _combat_view.get_player_max_hp())
 	_run_hp = clampi(_combat_view.get_player_hp(), 1, _run_max_hp)
-	_advance_node_and_open_map()
+	var cleared_node: Dictionary = _get_graph_node(_active_node_id)
+	var tier: String = str(cleared_node.get("tier", "normal"))
+	_mark_active_node_cleared()
+
+	if tier == "boss":
+		var next_act: String = RunMapService.get_next_act_id(_current_act_id)
+		if next_act.is_empty():
+			# 第 3 幕终极 Boss 通关！
+			_is_run_victory = true
+			_show_run_map(false)
+			return
+		# 第 1 / 2 幕过幕：自动恢复 75% 已损生命 + 弹出 Boss 成长祝福三选一！
+		var heal_amt: int = RunMapService.calc_act_transition_heal(_run_hp, _run_max_hp)
+		_run_hp = mini(_run_max_hp, _run_hp + heal_amt)
+		_show_run_map(false)
+		var next_info: Dictionary = _enemy_db.get_act_info(next_act)
+		var sub: String = "幕间休整已恢复 +%d 生命（当前 %d/%d）！挑选 1 项永久核心成长，踏入【%s】：" % [
+			heal_amt, _run_hp, _run_max_hp, str(next_info.get("name", next_act))
+		]
+		_map_view.open_growth_choice_overlay("✦ 守关 BOSS 凯旋 · 跨幕成长祝福 ✦", sub, RunMapService.get_boss_blessings(), true)
+	elif tier == "elite":
+		_show_run_map(false)
+		_map_view.open_growth_choice_overlay(
+			"☠ 精英讨伐成功 · 精英历练成长",
+			"击败强敌淬炼你的构筑与体魄！任选 1 项永久战力强化：",
+			RunMapService.get_elite_growth_options(),
+			false
+		)
+	else:
+		_show_run_map(false)
 
 
-func _advance_node_and_open_map() -> void:
-	var total: int = _run_nodes.size()
-	_cleared_node_count = maxi(_cleared_node_count, mini(total, _current_node_index + 1))
-	_current_node_index = mini(total, _current_node_index + 1)
+func _on_growth_option_chosen(option: Dictionary, is_boss_transition: bool) -> void:
+	var delta: Variant = option.get("delta", {})
+	if delta is Dictionary:
+		var d: Dictionary = delta
+		_run_bonuses["max_energy"] = int(_run_bonuses.get("max_energy", 3)) + int(d.get("max_energy", 0))
+		_run_bonuses["start_strength"] = int(_run_bonuses.get("start_strength", 0)) + int(d.get("start_strength", 0))
+		_run_bonuses["start_dexterity"] = int(_run_bonuses.get("start_dexterity", 0)) + int(d.get("start_dexterity", 0))
+		_run_bonuses["bonus_draw"] = int(_run_bonuses.get("bonus_draw", 0)) + int(d.get("bonus_draw", 0))
+		var mhp_inc: int = int(d.get("max_hp", 0))
+		if mhp_inc > 0:
+			_run_max_hp += mhp_inc
+		var heal_inc: int = int(d.get("heal", 0))
+		if heal_inc > 0:
+			_run_hp = mini(_run_max_hp, _run_hp + heal_inc)
+
+	if is_boss_transition:
+		var next_act: String = RunMapService.get_next_act_id(_current_act_id)
+		if not next_act.is_empty():
+			_init_act_graph(next_act)
 	_show_run_map(false)
+
+
+func _mark_active_node_cleared() -> void:
+	if _active_node_id >= 0:
+		if not _visited_node_ids.has(_active_node_id):
+			_visited_node_ids.append(_active_node_id)
+		_last_cleared_node_id = _active_node_id
 
 
 func _on_return_to_draft_requested() -> void:
@@ -240,14 +352,35 @@ func _refresh_hero_title() -> void:
 
 func _launch_combat_for_node(node: Dictionary) -> void:
 	_battle_seed_counter += 1
-	var enc_idx: int = int(node.get("encounter_index", 0))
-	var encs: Array[Dictionary] = _enemy_db.get_encounters()
-	if encs.is_empty() or enc_idx < 0 or enc_idx >= encs.size():
-		_combat_view.start_encounter(_last_deck_ids, ["seapunk"], _battle_seed_counter, _last_hero_title, "第 1 关 · 海洋混混", false, "", _difficulty_level, 0, _run_hp, _run_max_hp)
-		return
-	var enc: Dictionary = encs[enc_idx]
-	var enemy_ids: Array[String] = _enemy_db.get_encounter_enemy_ids(enc_idx)
-	var stage_title: String = str(enc.get("title", "第 %d 关" % (enc_idx + 1)))
-	var has_next: bool = (_current_node_index + 1 < _run_nodes.size())
-	var next_title: String = str(_run_nodes[_current_node_index + 1].get("title", "")) if has_next else ""
-	_combat_view.start_encounter(_last_deck_ids, enemy_ids, _battle_seed_counter, _last_hero_title, stage_title, has_next, next_title, _difficulty_level, enc_idx, _run_hp, _run_max_hp)
+	var enemy_ids: Array[String] = []
+	var raw_eids: Variant = node.get("enemy_ids", [])
+	if raw_eids is Array:
+		for eid in raw_eids:
+			enemy_ids.append(str(eid))
+	if enemy_ids.is_empty():
+		enemy_ids.append("seapunk")
+
+	var act_info: Dictionary = _act_graph.get("act_info", {})
+	var act_num: int = int(act_info.get("act_num", 1))
+	var col: int = int(node.get("col", 0))
+	var tier: String = str(node.get("tier", "normal"))
+	var stage_title: String = "第%d幕·L%d %s" % [act_num, col + 1, str(node.get("title", "遭遇战"))]
+	var is_final_boss: bool = (tier == "boss" and RunMapService.get_next_act_id(_current_act_id).is_empty())
+	var has_next: bool = not is_final_boss
+	# 奖励稀有度阶梯随幕数与精英/Boss 自动成长（Act1→0~1, Act2→2~3, Act3→3~4）
+	var reward_stage_rank: int = (act_num - 1) * 2 + (1 if (tier == "elite" or tier == "boss") else 0)
+	_combat_view.start_encounter(
+		_last_deck_ids,
+		enemy_ids,
+		_battle_seed_counter,
+		_last_hero_title,
+		stage_title,
+		has_next,
+		"进入下一节点" if has_next else "",
+		_difficulty_level,
+		reward_stage_rank,
+		_run_hp,
+		_run_max_hp,
+		_run_bonuses,
+		tier
+	)

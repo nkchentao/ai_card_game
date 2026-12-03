@@ -1,0 +1,1702 @@
+{
+  "schema_version": "3.0",
+  "acts": [
+    {"id": "overgrowth", "act_num": 1, "name": "第 1 幕 · 密林废墟", "en_name": "Act 1 - Overgrowth", "theme_color": "#2ecc71", "desc": "蔓生藤蔓与寄生真菌笼罩的古老林冠（23 场原版遭遇 · 3 大守关 Boss）"},
+    {"id": "underdocks", "act_num": 1, "name": "第 1 幕 · 暗港水湾", "en_name": "Act 1 - Underdocks", "theme_color": "#38bdf8", "desc": "幽潮雾气与沉船水怪蛰伏的深水旧港（20 场原版遭遇 · 3 大守关 Boss）"},
+    {"id": "hive", "act_num": 2, "name": "第 2 幕 · 虫巢蜂窝", "en_name": "Act 2 - Hive", "theme_color": "#f59e0b", "desc": "甲壳嗡鸣与酸液巢穴交织的巨型母巢（20 场原版遭遇 · 3 大守关 Boss）"},
+    {"id": "glory", "act_num": 3, "name": "第 3 幕 · 荣耀之殿", "en_name": "Act 3 - Glory", "theme_color": "#e879f9", "desc": "圣殿骑士、发条构装体与实验终焉之塔（18 场原版遭遇 · 3 大终极 Boss）"}
+  ],
+  "act_encounters": [
+    {"id": "aeonglass_boss", "act": "glory", "act_num": 3, "tier": "boss", "is_weak": false, "title": "永世沙漏", "enemy_ids": ["aeonglass"]},
+    {"id": "axebots_normal", "act": "glory", "act_num": 3, "tier": "normal", "is_weak": false, "title": "巨斧机器人", "enemy_ids": ["axebot", "axebot"]},
+    {"id": "bowlbugs_normal", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": false, "title": "盛碗虫群", "enemy_ids": ["bowlbug_egg", "bowlbug_rock", "bowlbug_silk"]},
+    {"id": "bowlbugs_weak", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": true, "title": "盛碗虫", "enemy_ids": ["bowlbug_egg", "bowlbug_nectar"]},
+    {"id": "bygone_effigy_elite", "act": "overgrowth", "act_num": 1, "tier": "elite", "is_weak": false, "title": "旧日雕像", "enemy_ids": ["bygone_effigy"]},
+    {"id": "byrdonis_elite", "act": "overgrowth", "act_num": 1, "tier": "elite", "is_weak": false, "title": "多尼斯异鸟", "enemy_ids": ["byrdonis"]},
+    {"id": "ceremonial_beast_boss", "act": "overgrowth", "act_num": 1, "tier": "boss", "is_weak": false, "title": "仪式兽", "enemy_ids": ["ceremonial_beast"]},
+    {"id": "chompers_normal", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": false, "title": "一对自动机械", "enemy_ids": ["chomper", "chomper"]},
+    {"id": "construct_menagerie_normal", "act": "glory", "act_num": 3, "tier": "normal", "is_weak": false, "title": "一些构装体", "enemy_ids": ["cubex_construct", "punch_construct"]},
+    {"id": "corpse_slugs_normal", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": false, "title": "许多噬尸蛞蝓", "enemy_ids": ["corpse_slug", "corpse_slug", "corpse_slug"]},
+    {"id": "corpse_slugs_weak", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": true, "title": "一些噬尸蛞蝓", "enemy_ids": ["corpse_slug", "corpse_slug"]},
+    {"id": "cubex_construct_normal", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "方柱构装体", "enemy_ids": ["cubex_construct"]},
+    {"id": "cultists_normal", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": false, "title": "邪教徒们", "enemy_ids": ["calcified_cultist", "damp_cultist"]},
+    {"id": "decimillipede_elite", "act": "hive", "act_num": 2, "tier": "elite", "is_weak": false, "title": "残杀千足虫", "enemy_ids": ["decimillipede_front", "decimillipede_middle", "decimillipede_back"]},
+    {"id": "devoted_sculptor_weak", "act": "glory", "act_num": 3, "tier": "normal", "is_weak": true, "title": "虔诚雕刻师", "enemy_ids": ["devoted_sculptor"]},
+    {"id": "entomancer_elite", "act": "hive", "act_num": 2, "tier": "elite", "is_weak": false, "title": "蜂群术士", "enemy_ids": ["entomancer"]},
+    {"id": "exoskeletons_normal", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": false, "title": "许多外骨骼虫", "enemy_ids": ["exoskeleton", "exoskeleton", "exoskeleton"]},
+    {"id": "exoskeletons_weak", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": true, "title": "外骨骼虫", "enemy_ids": ["exoskeleton", "exoskeleton"]},
+    {"id": "fabricator_normal", "act": "glory", "act_num": 3, "tier": "normal", "is_weak": false, "title": "组装师", "enemy_ids": ["fabricator"]},
+    {"id": "flyconid_normal", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "真菌与史莱姆", "enemy_ids": ["flyconid", "leaf_slime_m"]},
+    {"id": "fogmog_normal", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "雾菇", "enemy_ids": ["eye_with_teeth", "fogmog"]},
+    {"id": "fossil_stalker_normal", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": false, "title": "化石追踪者", "enemy_ids": ["fossil_stalker"]},
+    {"id": "frog_knight_normal", "act": "glory", "act_num": 3, "tier": "normal", "is_weak": false, "title": "青蛙骑士", "enemy_ids": ["frog_knight"]},
+    {"id": "fuzzy_wurm_crawler_weak", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": true, "title": "毛绒伏地虫", "enemy_ids": ["fuzzy_wurm_crawler"]},
+    {"id": "globe_head_normal", "act": "glory", "act_num": 3, "tier": "normal", "is_weak": false, "title": "一个孤单的电球头", "enemy_ids": ["globe_head"]},
+    {"id": "gremlin_merc_normal", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": false, "title": "穿着一件大衣的两只地精", "enemy_ids": ["gremlin_merc", "fat_gremlin", "sneaky_gremlin"]},
+    {"id": "haunted_ship_normal", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": false, "title": "幽灵船", "enemy_ids": ["haunted_ship"]},
+    {"id": "hunter_killer_normal", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": false, "title": "猎人杀手", "enemy_ids": ["hunter_killer"]},
+    {"id": "infested_prisms_elite", "act": "hive", "act_num": 2, "tier": "elite", "is_weak": false, "title": "感染棱柱", "enemy_ids": ["infested_prism"]},
+    {"id": "inklets_normal", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "墨宝", "enemy_ids": ["inklet", "inklet"]},
+    {"id": "kaiser_crab_boss", "act": "hive", "act_num": 2, "tier": "boss", "is_weak": false, "title": "帝皇蟹", "enemy_ids": ["crusher", "rocket"]},
+    {"id": "knights_elite", "act": "glory", "act_num": 3, "tier": "elite", "is_weak": false, "title": "骑士团伙", "enemy_ids": ["flail_knight", "magi_knight", "spectral_knight"]},
+    {"id": "knowledge_demon_boss", "act": "hive", "act_num": 2, "tier": "boss", "is_weak": false, "title": "知识恶魔", "enemy_ids": ["knowledge_demon"]},
+    {"id": "lagavulin_matriarch_boss", "act": "underdocks", "act_num": 1, "tier": "boss", "is_weak": false, "title": "乐加维林族母", "enemy_ids": ["lagavulin_matriarch"]},
+    {"id": "living_fog_normal", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": false, "title": "邪恶气体", "enemy_ids": ["gas_bomb", "living_fog"]},
+    {"id": "louse_progenitor_normal", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": false, "title": "虱虫之祖", "enemy_ids": ["louse_progenitor"]},
+    {"id": "mawler_normal", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "蛮兽", "enemy_ids": ["mawler"]},
+    {"id": "mecha_knight_elite", "act": "glory", "act_num": 3, "tier": "elite", "is_weak": false, "title": "机甲骑士", "enemy_ids": ["mecha_knight"]},
+    {"id": "mytes_normal", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": false, "title": "一群异螨", "enemy_ids": ["myte", "myte", "myte"]},
+    {"id": "nibbits_normal", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "两只小啃兽", "enemy_ids": ["nibbit", "nibbit"]},
+    {"id": "nibbits_weak", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": true, "title": "一只落单的小啃兽", "enemy_ids": ["nibbit"]},
+    {"id": "overgrowth_crawlers", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "密林爬虫", "enemy_ids": ["fuzzy_wurm_crawler", "shrinker_beetle"]},
+    {"id": "ovicopter_normal", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": false, "title": "直飞产卵虫", "enemy_ids": ["ovicopter", "tough_egg"]},
+    {"id": "owl_magistrate_normal", "act": "glory", "act_num": 3, "tier": "normal", "is_weak": false, "title": "猫头鹰法官", "enemy_ids": ["owl_magistrate"]},
+    {"id": "phantasmal_gardeners_elite", "act": "underdocks", "act_num": 1, "tier": "elite", "is_weak": false, "title": "花园幽灵鳗", "enemy_ids": ["phantasmal_gardener", "phantasmal_gardener", "phantasmal_gardener"]},
+    {"id": "phrog_parasite_elite", "act": "overgrowth", "act_num": 1, "tier": "elite", "is_weak": false, "title": "异蛙寄生虫", "enemy_ids": ["phrog_parasite", "wriggler"]},
+    {"id": "punch_construct_normal", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": false, "title": "拳击构装体", "enemy_ids": ["punch_construct"]},
+    {"id": "queen_boss", "act": "glory", "act_num": 3, "tier": "boss", "is_weak": false, "title": "女王", "enemy_ids": ["queen", "torch_head_amalgam"]},
+    {"id": "ruby_raiders_normal", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "红宝石劫掠者", "enemy_ids": ["assassin_ruby_raider", "axe_ruby_raider", "crossbow_ruby_raider"]},
+    {"id": "scrolls_of_biting_normal", "act": "glory", "act_num": 3, "tier": "normal", "is_weak": false, "title": "许多咬人卷轴", "enemy_ids": ["scroll_of_biting", "scroll_of_biting", "scroll_of_biting"]},
+    {"id": "scrolls_of_biting_weak", "act": "glory", "act_num": 3, "tier": "normal", "is_weak": true, "title": "咬人卷轴", "enemy_ids": ["scroll_of_biting", "scroll_of_biting"]},
+    {"id": "seapunk_normal", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": false, "title": "暗港野生动物", "enemy_ids": ["calcified_cultist", "seapunk"]},
+    {"id": "seapunk_weak", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": true, "title": "海洋混混", "enemy_ids": ["seapunk"]},
+    {"id": "sewer_clam_normal", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": false, "title": "下水道蚌", "enemy_ids": ["sewer_clam"]},
+    {"id": "shrinker_beetle_weak", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": true, "title": "缩小甲虫", "enemy_ids": ["shrinker_beetle"]},
+    {"id": "skulking_colony_elite", "act": "underdocks", "act_num": 1, "tier": "elite", "is_weak": false, "title": "鬼祟珊瑚群", "enemy_ids": ["skulking_colony"]},
+    {"id": "slimed_berserker_normal", "act": "glory", "act_num": 3, "tier": "normal", "is_weak": false, "title": "史莱姆狂战士", "enemy_ids": ["slimed_berserker"]},
+    {"id": "slimes_normal", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "一大群史莱姆", "enemy_ids": ["leaf_slime_m", "twig_slime_m", "leaf_slime_s"]},
+    {"id": "slimes_weak", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": true, "title": "一群史莱姆", "enemy_ids": ["leaf_slime_m", "twig_slime_s"]},
+    {"id": "slithering_strangler_normal", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "扼杀者与伙伴", "enemy_ids": ["slithering_strangler", "snapping_jaxfruit", "twig_slime_s"]},
+    {"id": "sludge_spinner_weak", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": true, "title": "淤泥旋螺", "enemy_ids": ["sludge_spinner"]},
+    {"id": "slumbering_beetle_normal", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": false, "title": "熟睡派对", "enemy_ids": ["bowlbug_rock", "bowlbug_silk", "slumbering_beetle"]},
+    {"id": "snapping_jaxfruit_normal", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "密林植物", "enemy_ids": ["flyconid", "snapping_jaxfruit"]},
+    {"id": "soul_fysh_boss", "act": "underdocks", "act_num": 1, "tier": "boss", "is_weak": false, "title": "灵魂异鱼", "enemy_ids": ["soul_fysh"]},
+    {"id": "soul_nexus_elite", "act": "glory", "act_num": 3, "tier": "elite", "is_weak": false, "title": "灵魂枢纽", "enemy_ids": ["soul_nexus"]},
+    {"id": "spiny_toad_normal", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": false, "title": "棘刺蟾蜍", "enemy_ids": ["spiny_toad"]},
+    {"id": "terror_eel_elite", "act": "underdocks", "act_num": 1, "tier": "elite", "is_weak": false, "title": "骇鳗", "enemy_ids": ["terror_eel"]},
+    {"id": "test_subject_boss", "act": "glory", "act_num": 3, "tier": "boss", "is_weak": false, "title": "实验体", "enemy_ids": ["test_subject"]},
+    {"id": "the_insatiable_boss", "act": "hive", "act_num": 2, "tier": "boss", "is_weak": false, "title": "无厌沙虫", "enemy_ids": ["the_insatiable"]},
+    {"id": "the_kin_boss", "act": "overgrowth", "act_num": 1, "tier": "boss", "is_weak": false, "title": "同族小队", "enemy_ids": ["kin_follower", "kin_follower", "kin_priest"]},
+    {"id": "the_lost_and_forgotten_normal", "act": "glory", "act_num": 3, "tier": "normal", "is_weak": false, "title": "失落与遗忘之物", "enemy_ids": ["the_forgotten", "the_lost"]},
+    {"id": "the_obscura_normal", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": false, "title": "胧光怪", "enemy_ids": ["parafright", "the_obscura"]},
+    {"id": "thieving_hopper_weak", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": true, "title": "偷窃草蜢", "enemy_ids": ["thieving_hopper"]},
+    {"id": "toadpoles_weak", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": true, "title": "蟾蜍蝌蚪", "enemy_ids": ["toadpole"]},
+    {"id": "tunneler_weak", "act": "hive", "act_num": 2, "tier": "normal", "is_weak": true, "title": "地道虫", "enemy_ids": ["tunneler"]},
+    {"id": "turret_operator_weak", "act": "glory", "act_num": 3, "tier": "normal", "is_weak": true, "title": "高塔炮手", "enemy_ids": ["living_shield", "turret_operator"]},
+    {"id": "two_tailed_rats_normal", "act": "underdocks", "act_num": 1, "tier": "normal", "is_weak": false, "title": "双尾鼠", "enemy_ids": ["two_tailed_rat", "two_tailed_rat"]},
+    {"id": "vantom_boss", "act": "overgrowth", "act_num": 1, "tier": "boss", "is_weak": false, "title": "墨影幻灵", "enemy_ids": ["vantom"]},
+    {"id": "vine_shambler_normal", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "藤蔓蹒跚者", "enemy_ids": ["vine_shambler"]},
+    {"id": "waterfall_giant_boss", "act": "underdocks", "act_num": 1, "tier": "boss", "is_weak": false, "title": "瀑布巨兽", "enemy_ids": ["waterfall_giant"]},
+    {"id": "ruby_raiders_heavy_normal", "act": "overgrowth", "act_num": 1, "tier": "normal", "is_weak": false, "title": "红宝石劫掠者（重装队）", "enemy_ids": ["brute_ruby_raider", "tracker_ruby_raider"]}
+  ],
+  "enemies": [
+    {
+      "id": "aeonglass",
+      "name": "永世沙漏",
+      "tier": "boss",
+      "act": "glory",
+      "max_hp": 512,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/aeonglass.svg",
+      "description": "《杀戮尖塔 2》永世沙漏（消退 → 眼部激光 → 加大力度 → repeat）",
+      "innate_statuses": {"artifact": 3},
+      "moves": [
+        {"id": "ebb", "name": "消退", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 22, "hits": 1}, {"type": "block", "amount": 33}]},
+        {"id": "eye_lasers", "name": "眼部激光", "intent_type": "attack", "actions": [{"type": "damage", "amount": 11, "hits": 2}]},
+        {"id": "increasing_intensity", "name": "加大力度", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "burn", "pile": "discard", "amount": 2}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["ebb", "eye_lasers", "increasing_intensity"]
+    },
+    {
+      "id": "assassin_ruby_raider",
+      "name": "劫掠者刺客",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 21,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/assassin_ruby_raider.svg",
+      "description": "《杀戮尖塔 2》劫掠者刺客（Always uses 致命射击）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "killshot", "name": "致命射击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 10, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["killshot"]
+    },
+    {
+      "id": "axe_ruby_raider",
+      "name": "劫掠者斧手",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 21,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/axe_ruby_raider.svg",
+      "description": "《杀戮尖塔 2》劫掠者斧手（Swing 1 → Swing 2 → 大力挥舞 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "swing_1", "name": "Swing 1", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 5, "hits": 1}, {"type": "block", "amount": 5}]},
+        {"id": "swing_2", "name": "Swing 2", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 5, "hits": 1}, {"type": "block", "amount": 5}]},
+        {"id": "big_swing", "name": "大力挥舞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 12, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["swing_1", "swing_2", "big_swing"]
+    },
+    {
+      "id": "axebot",
+      "name": "巨斧机器人",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 74,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/axebot.svg",
+      "description": "《杀戮尖塔 2》巨斧机器人（Always uses 启动）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "boot_up", "name": "启动", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 10}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
+        {"id": "one_two", "name": "两连击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 10, "hits": 2}]},
+        {"id": "hammer_uppercut", "name": "上勾锤击", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 14, "hits": 1}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 2}, {"type": "apply_status", "target": "player", "status": "frail", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["boot_up", "one_two", "hammer_uppercut"]
+    },
+    {
+      "id": "bowlbug_egg",
+      "name": "盛碗虫（卵）",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 22,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/bowlbug_egg.svg",
+      "description": "《杀戮尖塔 2》盛碗虫（卵）（Always uses 啃咬）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "bite", "name": "啃咬", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 7, "hits": 1}, {"type": "block", "amount": 7}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["bite"]
+    },
+    {
+      "id": "bowlbug_nectar",
+      "name": "盛碗虫（蜜）",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 37,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/bowlbug_nectar.svg",
+      "description": "《杀戮尖塔 2》盛碗虫（蜜）（撕扯 → 强化 → Thrash2 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "thrash", "name": "撕扯", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 1}]},
+        {"id": "buff", "name": "强化", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 6}]},
+        {"id": "thrash2", "name": "Thrash2", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["thrash", "buff", "thrash2"]
+    },
+    {
+      "id": "bowlbug_rock",
+      "name": "盛碗虫（石）",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 47,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/bowlbug_rock.svg",
+      "description": "《杀戮尖塔 2》盛碗虫（石）（Starts with 头槌）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "headbutt", "name": "头槌", "intent_type": "attack", "actions": [{"type": "damage", "amount": 15, "hits": 1}]},
+        {"id": "dizzy", "name": "昏头转向", "intent_type": "stun", "actions": []}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["headbutt", "dizzy"]
+    },
+    {
+      "id": "bowlbug_silk",
+      "name": "盛碗虫（丝）",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 42,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/bowlbug_silk.svg",
+      "description": "《杀戮尖塔 2》盛碗虫（丝）（原版行动循环）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "thrash", "name": "撕扯", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 2}]},
+        {"id": "toxic_spit", "name": "毒性喷吐", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "weak", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["thrash", "toxic_spit"]
+    },
+    {
+      "id": "brute_ruby_raider",
+      "name": "劫掠者暴徒",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 32,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/brute_ruby_raider.svg",
+      "description": "《杀戮尖塔 2》劫掠者暴徒（Always uses 殴打）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "beat", "name": "殴打", "intent_type": "attack", "actions": [{"type": "damage", "amount": 7, "hits": 1}]},
+        {"id": "roar", "name": "怒吼", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["beat", "roar"]
+    },
+    {
+      "id": "byrdonis",
+      "name": "多尼斯异鸟",
+      "tier": "elite",
+      "act": "overgrowth",
+      "max_hp": 83,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/byrdonis.svg",
+      "description": "《杀戮尖塔 2》多尼斯异鸟（飞扑 → 啄击 → repeat）",
+      "innate_statuses": {"ritual": 1},
+      "moves": [
+        {"id": "peck", "name": "啄击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 3}]},
+        {"id": "swoop", "name": "飞扑", "intent_type": "attack", "actions": [{"type": "damage", "amount": 17, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["swoop", "peck"]
+    },
+    {
+      "id": "calcified_cultist",
+      "name": "钙化邪教徒",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 40,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/calcified_cultist.svg",
+      "description": "《杀戮尖塔 2》钙化邪教徒（Always uses 念咒）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "incantation", "name": "念咒", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "ritual", "amount": 2}]},
+        {"id": "dark_strike", "name": "黑暗打击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 9, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["incantation", "dark_strike"]
+    },
+    {
+      "id": "ceremonial_beast",
+      "name": "仪式兽",
+      "tier": "boss",
+      "act": "overgrowth",
+      "max_hp": 252,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/ceremonial_beast.svg",
+      "description": "《杀戮尖塔 2》仪式兽（跺地 → 横冲直撞 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "stamp", "name": "跺地", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
+        {"id": "plow", "name": "横冲直撞", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 18, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "stun", "name": "Stun", "intent_type": "stun", "actions": []},
+        {"id": "beast_cry", "name": "野兽咆哮", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 2}]},
+        {"id": "stomp", "name": "踩踏", "intent_type": "attack", "actions": [{"type": "damage", "amount": 15, "hits": 1}]},
+        {"id": "crush", "name": "碾碎", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 17, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["stamp", "plow", "stun", "beast_cry", "stomp", "crush"]
+    },
+    {
+      "id": "chomper",
+      "name": "啃咬机",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 62,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/chomper.svg",
+      "description": "《杀戮尖塔 2》啃咬机（原版行动循环）",
+      "innate_statuses": {"artifact": 2},
+      "moves": [
+        {"id": "clamp", "name": "猛夹", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 2}]},
+        {"id": "screech", "name": "尖锐鸣叫", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "burn", "pile": "discard", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["clamp", "screech"]
+    },
+    {
+      "id": "corpse_slug",
+      "name": "噬尸蛞蝓",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 26,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/corpse_slug.svg",
+      "description": "《杀戮尖塔 2》噬尸蛞蝓（原版行动循环）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "whip_slap", "name": "鞭打", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 2}]},
+        {"id": "glomp", "name": "扑上", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 1}]},
+        {"id": "goop", "name": "黏液", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "frail", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["whip_slap", "glomp", "goop"]
+    },
+    {
+      "id": "crossbow_ruby_raider",
+      "name": "劫掠者弩手",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 20,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/crossbow_ruby_raider.svg",
+      "description": "《杀戮尖塔 2》劫掠者弩手（原版行动循环）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "fire", "name": "射击！", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
+        {"id": "reload", "name": "装填", "intent_type": "defend", "actions": [{"type": "block", "amount": 3}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["fire", "reload"]
+    },
+    {
+      "id": "crusher",
+      "name": "碾碎爪",
+      "tier": "boss",
+      "act": "hive",
+      "max_hp": 209,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/crusher.svg",
+      "description": "《杀戮尖塔 2》碾碎爪（撕扯 → 巨化打击 → 虫蛰 → 适应 → 戒备打击 → repeat）",
+      "innate_statuses": {"enrage": 1},
+      "moves": [
+        {"id": "thrash", "name": "撕扯", "intent_type": "attack", "actions": [{"type": "damage", "amount": 12, "hits": 1}]},
+        {"id": "enlarging_strike", "name": "巨化打击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 1}]},
+        {"id": "bug_sting", "name": "虫蛰", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 6, "hits": 2}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 2}, {"type": "apply_status", "target": "player", "status": "frail", "amount": 2}]},
+        {"id": "adapt", "name": "适应", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "guarded_strike", "name": "戒备打击", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 12, "hits": 1}, {"type": "block", "amount": 18}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["thrash", "enlarging_strike", "bug_sting", "adapt", "guarded_strike"]
+    },
+    {
+      "id": "cubex_construct",
+      "name": "方柱构装体",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 65,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/cubex_construct.svg",
+      "description": "《杀戮尖塔 2》方柱构装体（蓄能 → 重复轰击 → 重复轰击 → 排出 → repeat）",
+      "innate_statuses": {"artifact": 1},
+      "moves": [
+        {"id": "charge_up", "name": "蓄能", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "repeater_blast", "name": "重复轰击", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 7, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "repeater_blast_move_2", "name": "重复轰击", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 7, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "expel", "name": "排出", "intent_type": "attack", "actions": [{"type": "damage", "amount": 5, "hits": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["charge_up", "repeater_blast", "repeater_blast_move_2", "expel"]
+    },
+    {
+      "id": "damp_cultist",
+      "name": "潮湿邪教徒",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 52,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/damp_cultist.svg",
+      "description": "《杀戮尖塔 2》潮湿邪教徒（Always uses 念咒）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "incantation", "name": "念咒", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "ritual", "amount": 5}]},
+        {"id": "dark_strike", "name": "黑暗打击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 1, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["incantation", "dark_strike"]
+    },
+    {
+      "id": "devoted_sculptor",
+      "name": "虔诚雕刻师",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 162,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/devoted_sculptor.svg",
+      "description": "《杀戮尖塔 2》虔诚雕刻师（Always uses 禁忌唱诵）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "forbidden_incantation", "name": "禁忌唱诵", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "savage", "name": "猛烈攻击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 12, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["forbidden_incantation", "savage"]
+    },
+    {
+      "id": "entomancer",
+      "name": "蜂群术士",
+      "tier": "elite",
+      "act": "hive",
+      "max_hp": 145,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/entomancer.svg",
+      "description": "《杀戮尖塔 2》蜂群术士（Always uses 蜜——蜂——！）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "pheromone_spit", "name": "喷射信息素", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]},
+        {"id": "bees", "name": "蜜——蜂——！", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 7}]},
+        {"id": "spear", "name": "矛击！", "intent_type": "attack", "actions": [{"type": "damage", "amount": 18, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["bees", "pheromone_spit", "spear"]
+    },
+    {
+      "id": "exoskeleton",
+      "name": "外骨骼虫",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 26,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/exoskeleton.svg",
+      "description": "《杀戮尖塔 2》外骨骼虫（then random: 忙乱 (no repeat), 啃食 (no repeat); then conditional: 忙乱 (if in first slot) / 啃食 (if in second slot) / 激怒 (if in third slot) / Rand (if in fourth slot)）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "skitter", "name": "忙乱", "intent_type": "attack", "actions": [{"type": "damage", "amount": 1, "hits": 3}]},
+        {"id": "mandibles", "name": "啃食", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 1}]},
+        {"id": "enrage", "name": "激怒", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["skitter", "mandibles", "enrage"]
+    },
+    {
+      "id": "eye_with_teeth",
+      "name": "利齿之眼",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 20,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/eye_with_teeth.svg",
+      "description": "《杀戮尖塔 2》利齿之眼（Always uses 牵制）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "distract", "name": "牵制", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["distract"]
+    },
+    {
+      "id": "fabricator",
+      "name": "组装师",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 150,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/fabricator.svg",
+      "description": "《杀戮尖塔 2》组装师（then random: 组装, 组装打击; then conditional: Rand (if can fabricate) / 瓦解 (if cannot fabricate)）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "fabricate", "name": "组装", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "fabricating_strike", "name": "组装打击", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 18, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "disintegrate", "name": "瓦解", "intent_type": "attack", "actions": [{"type": "damage", "amount": 11, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["fabricate", "fabricating_strike", "disintegrate"]
+    },
+    {
+      "id": "fat_gremlin",
+      "name": "胖地精",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 15,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/fat_gremlin.svg",
+      "description": "《杀戮尖塔 2》胖地精（Always uses 醒来）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "spawned", "name": "醒来", "intent_type": "stun", "actions": []},
+        {"id": "flee", "name": "逃跑", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 6}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["spawned", "flee"]
+    },
+    {
+      "id": "flyconid",
+      "name": "飞蝇菌子",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 48,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/flyconid.svg",
+      "description": "《杀戮尖塔 2》飞蝇菌子（原版行动循环）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "vulnerable_spores", "name": "易伤孢子", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 2}]},
+        {"id": "frail_spores", "name": "脆弱孢子", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "player", "status": "frail", "amount": 2}]},
+        {"id": "smash", "name": "猛砸", "intent_type": "attack", "actions": [{"type": "damage", "amount": 11, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["vulnerable_spores", "frail_spores", "smash"]
+    },
+    {
+      "id": "fogmog",
+      "name": "雾菇",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 74,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/fogmog.svg",
+      "description": "《杀戮尖塔 2》雾菇（Opens with 虚幻孢子. Every turn after that it picks Swipe Random 40 percent of the time or Headbutt 60 percent of the time. An attack never repeats back to back.）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "illusion", "name": "虚幻孢子", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]},
+        {"id": "swipe", "name": "重击", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]},
+        {"id": "swipe_random", "name": "Swipe Random", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]},
+        {"id": "headbutt", "name": "Headbutt", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["illusion", "swipe", "swipe_random", "headbutt"]
+    },
+    {
+      "id": "fossil_stalker",
+      "name": "化石追踪者",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 52,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/fossil_stalker.svg",
+      "description": "《杀戮尖塔 2》化石追踪者（Starts with 缠上）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "tackle", "name": "冲撞", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 9, "hits": 1}, {"type": "apply_status", "target": "player", "status": "frail", "amount": 1}]},
+        {"id": "latch", "name": "缠上", "intent_type": "attack", "actions": [{"type": "damage", "amount": 12, "hits": 1}]},
+        {"id": "lash", "name": "甩动", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["latch", "tackle", "lash"]
+    },
+    {
+      "id": "frog_knight",
+      "name": "青蛙骑士",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 191,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/frog_knight.svg",
+      "description": "《杀戮尖塔 2》青蛙骑士（Starts: 吐舌 → 惩恶一击 → 为了女王; then conditional: 吐舌 (if HasBeetleCharged || CurrentHp >= MaxHp / 2) / 甲虫冲锋 (if !HasBeetleCharged && CurrentHp < MaxHp / 2)）",
+      "innate_statuses": {"metallicize": 15},
+      "moves": [
+        {"id": "for_the_queen", "name": "为了女王", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 5}]},
+        {"id": "strike_down_evil", "name": "惩恶一击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 21, "hits": 1}]},
+        {"id": "tongue_lash", "name": "吐舌", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 13, "hits": 1}, {"type": "apply_status", "target": "player", "status": "frail", "amount": 2}]},
+        {"id": "beetle_charge", "name": "甲虫冲锋", "intent_type": "attack", "actions": [{"type": "damage", "amount": 35, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["tongue_lash", "for_the_queen", "strike_down_evil", "beetle_charge"]
+    },
+    {
+      "id": "fuzzy_wurm_crawler",
+      "name": "毛绒伏地虫",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 56,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/fuzzy_wurm_crawler.svg",
+      "description": "《杀戮尖塔 2》毛绒伏地虫（Always uses First Acid Goop）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "first_acid_goop", "name": "First Acid Goop", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 1}]},
+        {"id": "acid_goop", "name": "酸液黏球", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 1}]},
+        {"id": "inhale", "name": "吸入", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 6}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["first_acid_goop", "acid_goop", "inhale"]
+    },
+    {
+      "id": "gas_bomb",
+      "name": "气态炸弹",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 20,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/gas_bomb.svg",
+      "description": "《杀戮尖塔 2》气态炸弹（Always uses 爆炸）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "explode", "name": "爆炸", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["explode"]
+    },
+    {
+      "id": "globe_head",
+      "name": "电球头",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 148,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/globe_head.svg",
+      "description": "《杀戮尖塔 2》电球头（电击掌 → 生成闪电 → Galvanic Burst → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "thunder_strike", "name": "生成闪电", "intent_type": "attack", "actions": [{"type": "damage", "amount": 6, "hits": 3}]},
+        {"id": "shocking_slap", "name": "电击掌", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 13, "hits": 1}, {"type": "apply_status", "target": "player", "status": "frail", "amount": 2}]},
+        {"id": "galvanic_burst", "name": "Galvanic Burst", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 16, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["shocking_slap", "thunder_strike", "galvanic_burst"]
+    },
+    {
+      "id": "gremlin_merc",
+      "name": "地精佣兵",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 48,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/gremlin_merc.svg",
+      "description": "《杀戮尖塔 2》地精佣兵（拿来 → 双重猛击 → 嘿嘿 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "gimme", "name": "拿来", "intent_type": "attack", "actions": [{"type": "damage", "amount": 7, "hits": 2}]},
+        {"id": "double_smash", "name": "双重猛击", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 6, "hits": 2}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 2}]},
+        {"id": "hehe", "name": "嘿嘿", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["gimme", "double_smash", "hehe"]
+    },
+    {
+      "id": "haunted_ship",
+      "name": "幽灵船",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 63,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/haunted_ship.svg",
+      "description": "《杀戮尖塔 2》幽灵船（纠缠 → 扫击 → 践踏 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "swipe", "name": "扫击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 13, "hits": 1}]},
+        {"id": "stomp", "name": "践踏", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 3}]},
+        {"id": "haunt", "name": "纠缠", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "weak", "amount": 3}, {"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["haunt", "swipe", "stomp"]
+    },
+    {
+      "id": "hunter_killer",
+      "name": "猎人杀手",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 121,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/hunter_killer.svg",
+      "description": "《杀戮尖塔 2》猎人杀手（Starts with 嫩化黏液）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "tenderizing_goop", "name": "嫩化黏液", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 1}]},
+        {"id": "bite", "name": "啃咬", "intent_type": "attack", "actions": [{"type": "damage", "amount": 17, "hits": 1}]},
+        {"id": "puncture", "name": "刺穿", "intent_type": "attack", "actions": [{"type": "damage", "amount": 7, "hits": 3}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["tenderizing_goop", "bite", "puncture"]
+    },
+    {
+      "id": "infested_prism",
+      "name": "感染棱柱",
+      "tier": "elite",
+      "act": "hive",
+      "max_hp": 161,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/infested_prism.svg",
+      "description": "《杀戮尖塔 2》感染棱柱（刺击 → 辐射 → 旋风 → 脉动 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "jab", "name": "刺击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 15, "hits": 1}]},
+        {"id": "radiate", "name": "辐射", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 11, "hits": 1}, {"type": "block", "amount": 11}]},
+        {"id": "whirlwind", "name": "旋风", "intent_type": "attack", "actions": [{"type": "damage", "amount": 5, "hits": 3}]},
+        {"id": "pulsate", "name": "脉动", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "block", "amount": 20}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["jab", "radiate", "whirlwind", "pulsate"]
+    },
+    {
+      "id": "inklet",
+      "name": "墨宝",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 14,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/inklet.svg",
+      "description": "《杀戮尖塔 2》墨宝（Starts: 旋风 → 刺击; then random: 刺击, 旋风 (no repeat); then random: 锐利凝视 (no repeat), 旋风 (no repeat)）",
+      "innate_statuses": {"intangible": 1},
+      "moves": [
+        {"id": "jab", "name": "刺击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 1}]},
+        {"id": "whirlwind", "name": "旋风", "intent_type": "attack", "actions": [{"type": "damage", "amount": 2, "hits": 3}]},
+        {"id": "piercing_gaze", "name": "锐利凝视", "intent_type": "attack", "actions": [{"type": "damage", "amount": 10, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["whirlwind", "jab", "piercing_gaze"]
+    },
+    {
+      "id": "kin_follower",
+      "name": "同族信徒",
+      "tier": "boss",
+      "act": "overgrowth",
+      "max_hp": 59,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/kin_follower.svg",
+      "description": "《杀戮尖塔 2》同族信徒（力量之舞 → 快斩 → 回旋镖 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "quick_slash", "name": "快斩", "intent_type": "attack", "actions": [{"type": "damage", "amount": 5, "hits": 1}]},
+        {"id": "boomerang", "name": "回旋镖", "intent_type": "attack", "actions": [{"type": "damage", "amount": 2, "hits": 2}]},
+        {"id": "power_dance", "name": "力量之舞", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["power_dance", "quick_slash", "boomerang"]
+    },
+    {
+      "id": "kin_priest",
+      "name": "同族神官",
+      "tier": "boss",
+      "act": "overgrowth",
+      "max_hp": 190,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/kin_priest.svg",
+      "description": "《杀戮尖塔 2》同族神官（脆弱法球 → 虚弱法球 → 灵魂光束 → 黑暗仪式 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "orb_of_frailty", "name": "脆弱法球", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "player", "status": "frail", "amount": 1}]},
+        {"id": "orb_of_weakness", "name": "虚弱法球", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 1}]},
+        {"id": "beam", "name": "灵魂光束", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 3}]},
+        {"id": "ritual", "name": "黑暗仪式", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["orb_of_frailty", "orb_of_weakness", "beam", "ritual"]
+    },
+    {
+      "id": "knowledge_demon",
+      "name": "知识恶魔",
+      "tier": "boss",
+      "act": "hive",
+      "max_hp": 379,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/knowledge_demon.svg",
+      "description": "《杀戮尖塔 2》知识恶魔（Starts: 知识的诅咒 → 抽打 → 知识过载 → 思考; then conditional: 知识的诅咒 (if curse of knowledge counter < 3) / 抽打 (if curse of knowledge counter >= 3)）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "curse_of_knowledge", "name": "知识的诅咒", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "weak", "amount": 2}]},
+        {"id": "slap", "name": "抽打", "intent_type": "attack", "actions": [{"type": "damage", "amount": 17, "hits": 1}]},
+        {"id": "knowledge_overwhelming", "name": "知识过载", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 3}]},
+        {"id": "ponder", "name": "思考", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 11, "hits": 1}, {"type": "heal_self", "amount": 30}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["curse_of_knowledge", "slap", "knowledge_overwhelming", "ponder"]
+    },
+    {
+      "id": "lagavulin_matriarch",
+      "name": "乐加维林族母",
+      "tier": "boss",
+      "act": "underdocks",
+      "max_hp": 222,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/lagavulin_matriarch.svg",
+      "description": "《杀戮尖塔 2》乐加维林族母（Starts with 沉睡）",
+      "innate_statuses": {"metallicize": 12},
+      "moves": [
+        {"id": "sleep", "name": "沉睡", "intent_type": "sleep", "actions": []},
+        {"id": "slash", "name": "斩击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 19, "hits": 1}]},
+        {"id": "slash2", "name": "Slash2", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 12, "hits": 1}, {"type": "block", "amount": 12}]},
+        {"id": "disembowel", "name": "开膛破肚", "intent_type": "attack", "actions": [{"type": "damage", "amount": 9, "hits": 2}]},
+        {"id": "soul_siphon", "name": "灵魂汲取", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["sleep", "slash", "slash2", "disembowel", "soul_siphon"]
+    },
+    {
+      "id": "leaf_slime_m",
+      "name": "树叶史莱姆（中）",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 34,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/leaf_slime_m.svg",
+      "description": "《杀戮尖塔 2》树叶史莱姆（中）（黏糊射击 → 团块射击 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "clump_shot", "name": "团块射击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 1}]},
+        {"id": "sticky_shot", "name": "黏糊射击", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["sticky_shot", "clump_shot"]
+    },
+    {
+      "id": "leaf_slime_s",
+      "name": "树叶史莱姆（小）",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 13,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/leaf_slime_s.svg",
+      "description": "《杀戮尖塔 2》树叶史莱姆（小）（原版行动循环）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "tackle", "name": "冲撞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 1}]},
+        {"id": "goop", "name": "黏液", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["tackle", "goop"]
+    },
+    {
+      "id": "living_fog",
+      "name": "活雾",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 80,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/living_fog.svg",
+      "description": "《杀戮尖塔 2》活雾（先进毒气 → 膨胀 → 超级毒气爆炸 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "advanced_gas", "name": "先进毒气", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "player", "status": "poison", "amount": 1}]},
+        {"id": "bloat", "name": "膨胀", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 5, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]},
+        {"id": "super_gas_blast", "name": "超级毒气爆炸", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["advanced_gas", "bloat", "super_gas_blast"]
+    },
+    {
+      "id": "living_shield",
+      "name": "活体盾",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 55,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/living_shield.svg",
+      "description": "《杀戮尖塔 2》活体盾（Starts with 盾击; then conditional: 盾击 (if has allies) / 砸击 (if no allies)）",
+      "innate_statuses": {"metallicize": 18},
+      "moves": [
+        {"id": "shield_slam", "name": "盾击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 6, "hits": 1}]},
+        {"id": "smash", "name": "砸击", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 16, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["shield_slam", "smash"]
+    },
+    {
+      "id": "louse_progenitor",
+      "name": "虱虫之祖",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 135,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/louse_progenitor.svg",
+      "description": "《杀戮尖塔 2》虱虫之祖（Always uses 吐网炮）",
+      "innate_statuses": {"metallicize": 14},
+      "moves": [
+        {"id": "web_cannon", "name": "吐网炮", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 9, "hits": 1}, {"type": "apply_status", "target": "player", "status": "frail", "amount": 2}]},
+        {"id": "pounce", "name": "猛扑", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
+        {"id": "curl_and_grow", "name": "蜷身成长", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 14}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 5}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["web_cannon", "pounce", "curl_and_grow"]
+    },
+    {
+      "id": "mawler",
+      "name": "蛮兽",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 72,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/mawler.svg",
+      "description": "《杀戮尖塔 2》蛮兽（Starts with 爪击; then random: 狂乱撕扯 (no repeat), 怒吼 (once), 爪击 (no repeat)）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "rip_and_tear", "name": "狂乱撕扯", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
+        {"id": "roar", "name": "怒吼", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 3}]},
+        {"id": "claw", "name": "爪击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["claw", "rip_and_tear", "roar"]
+    },
+    {
+      "id": "mecha_knight",
+      "name": "机甲骑士",
+      "tier": "elite",
+      "act": "glory",
+      "max_hp": 300,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/mecha_knight.svg",
+      "description": "《杀戮尖塔 2》机甲骑士（冲锋 → 喷火器 → 举起蓄力 → 重斩 → repeat）",
+      "innate_statuses": {"artifact": 3},
+      "moves": [
+        {"id": "charge", "name": "冲锋", "intent_type": "attack", "actions": [{"type": "damage", "amount": 25, "hits": 1}]},
+        {"id": "flamethrower", "name": "喷火器", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "add_status_card", "card_id": "burn", "pile": "discard", "amount": 1}]},
+        {"id": "windup", "name": "举起蓄力", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 15}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 5}]},
+        {"id": "heavy_cleave", "name": "重斩", "intent_type": "attack", "actions": [{"type": "damage", "amount": 35, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["charge", "flamethrower", "windup", "heavy_cleave"]
+    },
+    {
+      "id": "myte",
+      "name": "异螨",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 64,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/myte.svg",
+      "description": "《杀戮尖塔 2》异螨（then conditional: 浓毒 (if in first slot) / 吸吮 (if in second slot)）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "toxic", "name": "浓毒", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "burn", "pile": "discard", "amount": 1}]},
+        {"id": "bite", "name": "啃咬", "intent_type": "attack", "actions": [{"type": "damage", "amount": 13, "hits": 1}]},
+        {"id": "suck", "name": "吸吮", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 4, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["toxic", "bite", "suck"]
+    },
+    {
+      "id": "nibbit",
+      "name": "小啃兽",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 44,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/nibbit.svg",
+      "description": "《杀戮尖塔 2》小啃兽（then conditional: 顶撞 (if alone) / 哈气 (if not in front) / Slice (if in front)）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "butt", "name": "顶撞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 12, "hits": 1}]},
+        {"id": "slice", "name": "Slice", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 6, "hits": 1}, {"type": "block", "amount": 5}]},
+        {"id": "hiss", "name": "哈气", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["butt", "slice", "hiss"]
+    },
+    {
+      "id": "ovicopter",
+      "name": "直飞产卵虫",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 127,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/ovicopter.svg",
+      "description": "《杀戮尖塔 2》直飞产卵虫（Starts: 产卵 → 猛砸 → 嫩化; then conditional: 产卵 (if can lay) / 高营养糊糊 (if cannot lay)）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "lay_eggs", "name": "产卵", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "smash", "name": "猛砸", "intent_type": "attack", "actions": [{"type": "damage", "amount": 16, "hits": 1}]},
+        {"id": "tenderizer", "name": "嫩化", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 7, "hits": 1}, {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 2}]},
+        {"id": "nutritional_paste", "name": "高营养糊糊", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["lay_eggs", "smash", "tenderizer", "nutritional_paste"]
+    },
+    {
+      "id": "owl_magistrate",
+      "name": "猫头鹰法官",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 231,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/owl_magistrate.svg",
+      "description": "《杀戮尖塔 2》猫头鹰法官（法官审查 → 猛啄袭击 → 飞法行为 → 裁决 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "magistrate_scrutiny", "name": "法官审查", "intent_type": "attack", "actions": [{"type": "damage", "amount": 16, "hits": 1}]},
+        {"id": "peck_assault", "name": "猛啄袭击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 6}]},
+        {"id": "judicial_flight", "name": "飞法行为", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "verdict", "name": "裁决", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 33, "hits": 1}, {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 3}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["magistrate_scrutiny", "peck_assault", "judicial_flight", "verdict"]
+    },
+    {
+      "id": "parafright",
+      "name": "寄生惧魔",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 21,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/parafright.svg",
+      "description": "《杀戮尖塔 2》寄生惧魔（Always uses 砸击）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "slam", "name": "砸击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 16, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["slam"]
+    },
+    {
+      "id": "phantasmal_gardener",
+      "name": "花园幽灵鳗",
+      "tier": "elite",
+      "act": "underdocks",
+      "max_hp": 29,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/phantasmal_gardener.svg",
+      "description": "《杀戮尖塔 2》花园幽灵鳗（then conditional: 猛晃 (if in first slot) / 啃咬 (if in second slot) / 甩动 (if in third slot) / 变大 (if in fourth slot)）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "bite", "name": "啃咬", "intent_type": "attack", "actions": [{"type": "damage", "amount": 5, "hits": 1}]},
+        {"id": "lash", "name": "甩动", "intent_type": "attack", "actions": [{"type": "damage", "amount": 7, "hits": 1}]},
+        {"id": "flail", "name": "猛晃", "intent_type": "attack", "actions": [{"type": "damage", "amount": 1, "hits": 3}]},
+        {"id": "enlarge", "name": "变大", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["bite", "lash", "flail", "enlarge"]
+    },
+    {
+      "id": "phrog_parasite",
+      "name": "异蛙寄生虫",
+      "tier": "elite",
+      "act": "overgrowth",
+      "max_hp": 63,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/phrog_parasite.svg",
+      "description": "《杀戮尖塔 2》异蛙寄生虫（Starts: 感染 → 甩动）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "infect", "name": "感染", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 1}]},
+        {"id": "lash", "name": "甩动", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 4}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["infect", "lash"]
+    },
+    {
+      "id": "punch_construct",
+      "name": "拳击构装体",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 55,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/punch_construct.svg",
+      "description": "《杀戮尖塔 2》拳击构装体（原版行动循环）",
+      "innate_statuses": {"artifact": 1},
+      "moves": [
+        {"id": "ready", "name": "准备就绪", "intent_type": "defend", "actions": [{"type": "block", "amount": 10}]},
+        {"id": "strong_punch", "name": "强力拳", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
+        {"id": "fast_punch", "name": "快速拳", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 5, "hits": 2}, {"type": "apply_status", "target": "player", "status": "frail", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["ready", "strong_punch", "fast_punch"]
+    },
+    {
+      "id": "queen",
+      "name": "女王",
+      "tier": "boss",
+      "act": "glory",
+      "max_hp": 400,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/queen.svg",
+      "description": "《杀戮尖塔 2》女王（Starts: Puppet Strings → 你是我的了; then conditional: 为我尽力燃烧吧 (if does not have amalgam died) / 将头砍下 (if has amalgam died); then conditional: 为我尽力燃烧吧 (if does not have amalgam died) / 将头砍下 (if has amalgam died)）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "puppet_strings", "name": "Puppet Strings", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "weak", "amount": 3}]},
+        {"id": "you_are_mine", "name": "你是我的了", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "frail", "amount": 3}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 3}, {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 3}]},
+        {"id": "burn_bright_for_me", "name": "为我尽力燃烧吧", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 20}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
+        {"id": "off_with_your_head", "name": "将头砍下", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 5}]},
+        {"id": "execution", "name": "处决", "intent_type": "attack", "actions": [{"type": "damage", "amount": 15, "hits": 1}]},
+        {"id": "enrage", "name": "Enrage", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["puppet_strings", "you_are_mine", "burn_bright_for_me", "off_with_your_head", "execution", "enrage"]
+    },
+    {
+      "id": "rocket",
+      "name": "火箭",
+      "tier": "boss",
+      "act": "hive",
+      "max_hp": 199,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/rocket.svg",
+      "description": "《杀戮尖塔 2》火箭（瞄准十字 → 精准光束 → 蓄能 → 激光 → 重新充能 → repeat）",
+      "innate_statuses": {"enrage": 1},
+      "moves": [
+        {"id": "targeting_reticle", "name": "瞄准十字", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 1}]},
+        {"id": "precision_beam", "name": "精准光束", "intent_type": "attack", "actions": [{"type": "damage", "amount": 18, "hits": 1}]},
+        {"id": "charge_up", "name": "蓄能", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "laser", "name": "激光", "intent_type": "attack", "actions": [{"type": "damage", "amount": 31, "hits": 1}]},
+        {"id": "recharge", "name": "重新充能", "intent_type": "sleep", "actions": []}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["targeting_reticle", "precision_beam", "charge_up", "laser", "recharge"]
+    },
+    {
+      "id": "scroll_of_biting",
+      "name": "咬人卷轴",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 34,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/scroll_of_biting.svg",
+      "description": "《杀戮尖塔 2》咬人卷轴（原版行动循环）",
+      "innate_statuses": {"painful_stabs": 2},
+      "moves": [
+        {"id": "chomp", "name": "大啃", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
+        {"id": "chew", "name": "咀嚼", "intent_type": "attack", "actions": [{"type": "damage", "amount": 5, "hits": 2}]},
+        {"id": "more_teeth", "name": "更多牙齿", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["chomp", "chew", "more_teeth"]
+    },
+    {
+      "id": "sewer_clam",
+      "name": "下水道蚌",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 56,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/sewer_clam.svg",
+      "description": "《杀戮尖塔 2》下水道蚌（原版行动循环）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "pressurize", "name": "增压", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 4}]},
+        {"id": "jet", "name": "喷射", "intent_type": "attack", "actions": [{"type": "damage", "amount": 10, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["pressurize", "jet"]
+    },
+    {
+      "id": "shrinker_beetle",
+      "name": "缩小甲虫",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 39,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/shrinker_beetle.svg",
+      "description": "《杀戮尖塔 2》缩小甲虫（缩小 → 大啃 → 践踏 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "shrinker", "name": "缩小", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "weak", "amount": 1}]},
+        {"id": "chomp", "name": "大啃", "intent_type": "attack", "actions": [{"type": "damage", "amount": 7, "hits": 1}]},
+        {"id": "stomp", "name": "践踏", "intent_type": "attack", "actions": [{"type": "damage", "amount": 13, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["shrinker", "chomp", "stomp"]
+    },
+    {
+      "id": "skulking_colony",
+      "name": "鬼祟珊瑚群",
+      "tier": "elite",
+      "act": "underdocks",
+      "max_hp": 75,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/skulking_colony.svg",
+      "description": "《杀戮尖塔 2》鬼祟珊瑚群（猛冲 → 猛冲 → 惯性 → 穿刺戳击 → repeat）",
+      "innate_statuses": {"metallicize": 18},
+      "moves": [
+        {"id": "zoom", "name": "猛冲", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
+        {"id": "zoom_move_2", "name": "猛冲", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
+        {"id": "inertia", "name": "惯性", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 9, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "piercing_stabs", "name": "穿刺戳击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 7, "hits": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["zoom", "zoom_move_2", "inertia", "piercing_stabs"]
+    },
+    {
+      "id": "slimed_berserker",
+      "name": "史莱姆狂战士",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 261,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/slimed_berserker.svg",
+      "description": "《杀戮尖塔 2》史莱姆狂战士（Always uses 喷吐脓水）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "vomit_ichor", "name": "喷吐脓水", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "burn", "pile": "discard", "amount": 1}]},
+        {"id": "leeching_hug", "name": "汲取之拥", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "weak", "amount": 3}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
+        {"id": "smother", "name": "Smother", "intent_type": "attack", "actions": [{"type": "damage", "amount": 30, "hits": 1}]},
+        {"id": "furious_pummeling", "name": "狂怒连击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 4}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["vomit_ichor", "leeching_hug", "smother", "furious_pummeling"]
+    },
+    {
+      "id": "slithering_strangler",
+      "name": "蛇行扼杀者",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 54,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/slithering_strangler.svg",
+      "description": "《杀戮尖塔 2》蛇行扼杀者（Starts with 缠身）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "constrict", "name": "缠身", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "weak", "amount": 3}]},
+        {"id": "thwack", "name": "重击", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 7, "hits": 1}, {"type": "block", "amount": 5}]},
+        {"id": "lash", "name": "甩动", "intent_type": "attack", "actions": [{"type": "damage", "amount": 12, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["constrict", "thwack", "lash"]
+    },
+    {
+      "id": "sludge_spinner",
+      "name": "淤泥旋螺",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 38,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/sludge_spinner.svg",
+      "description": "《杀戮尖塔 2》淤泥旋螺（Starts with 喷油）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "oil_spray", "name": "喷油", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 1}]},
+        {"id": "slam", "name": "砸击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 11, "hits": 1}]},
+        {"id": "rage", "name": "狂怒", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 6, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["oil_spray", "slam", "rage"]
+    },
+    {
+      "id": "slumbering_beetle",
+      "name": "熟睡甲虫",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 86,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/slumbering_beetle.svg",
+      "description": "《杀戮尖塔 2》熟睡甲虫（Starts with 打鼾）",
+      "innate_statuses": {"metallicize": 15},
+      "moves": [
+        {"id": "snore", "name": "打鼾", "intent_type": "sleep", "actions": []},
+        {"id": "roll_out", "name": "出击", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 16, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["snore", "roll_out"]
+    },
+    {
+      "id": "snapping_jaxfruit",
+      "name": "闪光贾克斯果",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 32,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/snapping_jaxfruit.svg",
+      "description": "《杀戮尖塔 2》闪光贾克斯果（Always uses 能量球）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "energy_orb", "name": "能量球", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 3, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["energy_orb"]
+    },
+    {
+      "id": "sneaky_gremlin",
+      "name": "卑鄙地精",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 12,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/sneaky_gremlin.svg",
+      "description": "《杀戮尖塔 2》卑鄙地精（Always uses 醒来）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "spawned", "name": "醒来", "intent_type": "stun", "actions": []},
+        {"id": "tackle", "name": "冲撞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 9, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["spawned", "tackle"]
+    },
+    {
+      "id": "soul_fysh",
+      "name": "灵魂异鱼",
+      "tier": "boss",
+      "act": "underdocks",
+      "max_hp": 211,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/soul_fysh.svg",
+      "description": "《杀戮尖塔 2》灵魂异鱼（呼唤 → 排气 → 凝视 → 消逝 → 尖叫 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "beckon", "name": "呼唤", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 2}]},
+        {"id": "de_gas", "name": "排气", "intent_type": "attack", "actions": [{"type": "damage", "amount": 16, "hits": 1}]},
+        {"id": "gaze", "name": "凝视", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 7, "hits": 1}, {"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 2}]},
+        {"id": "fade", "name": "消逝", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "intangible", "amount": 2}]},
+        {"id": "scream", "name": "尖叫", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 13, "hits": 1}, {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 3}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["beckon", "de_gas", "gaze", "fade", "scream"]
+    },
+    {
+      "id": "soul_nexus",
+      "name": "灵魂枢纽",
+      "tier": "elite",
+      "act": "glory",
+      "max_hp": 234,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/soul_nexus.svg",
+      "description": "《杀戮尖塔 2》灵魂枢纽（Starts with 灵魂灼烧; then random: 灵魂灼烧 (no repeat), 大漩涡 (no repeat), 汲取生命 (no repeat)）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "soul_burn", "name": "灵魂灼烧", "intent_type": "attack", "actions": [{"type": "damage", "amount": 29, "hits": 1}]},
+        {"id": "maelstrom", "name": "大漩涡", "intent_type": "attack", "actions": [{"type": "damage", "amount": 6, "hits": 4}]},
+        {"id": "drain_life", "name": "汲取生命", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 18, "hits": 1}, {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 2}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["soul_burn", "maelstrom", "drain_life"]
+    },
+    {
+      "id": "spiny_toad",
+      "name": "棘刺蟾蜍",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 118,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/spiny_toad.svg",
+      "description": "《杀戮尖塔 2》棘刺蟾蜍（伸出尖刺 → 尖刺爆破 → 吐舌 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "protruding_spikes", "name": "伸出尖刺", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "thorns", "amount": 5}]},
+        {"id": "spike_explosion", "name": "尖刺爆破", "intent_type": "attack", "actions": [{"type": "damage", "amount": 23, "hits": 1}]},
+        {"id": "tongue_lash", "name": "吐舌", "intent_type": "attack", "actions": [{"type": "damage", "amount": 17, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["protruding_spikes", "spike_explosion", "tongue_lash"]
+    },
+    {
+      "id": "terror_eel",
+      "name": "骇鳗",
+      "tier": "elite",
+      "act": "underdocks",
+      "max_hp": 140,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/terror_eel.svg",
+      "description": "《杀戮尖塔 2》骇鳗（撞击 → 撕扯 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "crash", "name": "撞击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 16, "hits": 1}]},
+        {"id": "thrash", "name": "撕扯", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 3, "hits": 3}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 6}]},
+        {"id": "stun", "name": "Stun", "intent_type": "stun", "actions": []},
+        {"id": "terror", "name": "恐吓", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 3}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["crash", "thrash", "stun", "terror"]
+    },
+    {
+      "id": "the_forgotten",
+      "name": "遗忘之物",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 106,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/the_forgotten.svg",
+      "description": "《杀戮尖塔 2》遗忘之物（Always uses 瘴气）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "miasma", "name": "瘴气", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 8}, {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 2}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 2}]},
+        {"id": "dread", "name": "恐惧", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["miasma", "dread"]
+    },
+    {
+      "id": "the_insatiable",
+      "name": "无厌沙虫",
+      "tier": "boss",
+      "act": "hive",
+      "max_hp": 321,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/the_insatiable.svg",
+      "description": "《杀戮尖塔 2》无厌沙虫（液化地面 → 撕扯 → 前扑啃咬 → 分泌唾液 → 撕扯 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "liquify_ground", "name": "液化地面", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "burn", "pile": "discard", "amount": 2}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
+        {"id": "thrash", "name": "撕扯", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 2}]},
+        {"id": "thrash_move_2", "name": "撕扯", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 2}]},
+        {"id": "lunging_bite", "name": "前扑啃咬", "intent_type": "attack", "actions": [{"type": "damage", "amount": 28, "hits": 1}]},
+        {"id": "salivate", "name": "分泌唾液", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["liquify_ground", "thrash", "thrash_move_2", "lunging_bite", "salivate"]
+    },
+    {
+      "id": "the_lost",
+      "name": "失落之物",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 93,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/the_lost.svg",
+      "description": "《杀戮尖塔 2》失落之物（Always uses 致残雾霾）",
+      "innate_statuses": {"ritual": 1},
+      "moves": [
+        {"id": "debilitating_smog", "name": "致残雾霾", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 2}]},
+        {"id": "eye_lasers", "name": "眼部激光", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["debilitating_smog", "eye_lasers"]
+    },
+    {
+      "id": "the_obscura",
+      "name": "胧光怪",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 123,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/the_obscura.svg",
+      "description": "《杀戮尖塔 2》胧光怪（Starts with 幻象）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "illusion", "name": "幻象", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "piercing_gaze", "name": "锐利凝视", "intent_type": "attack", "actions": [{"type": "damage", "amount": 10, "hits": 1}]},
+        {"id": "sail", "name": "起航", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "hardening_strike", "name": "硬化攻击", "intent_type": "attack_defend", "actions": [{"type": "damage", "amount": 6, "hits": 1}, {"type": "block", "amount": 6}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["illusion", "piercing_gaze", "sail", "hardening_strike"]
+    },
+    {
+      "id": "thieving_hopper",
+      "name": "偷窃草蜢",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 79,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/thieving_hopper.svg",
+      "description": "《杀戮尖塔 2》偷窃草蜢（偷盗 → 振翅 → 帽子戏法 → 抢夺 → 逃跑 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "thievery", "name": "偷盗", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 17, "hits": 1}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 1}]},
+        {"id": "nab", "name": "抢夺", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
+        {"id": "hat_trick", "name": "帽子戏法", "intent_type": "attack", "actions": [{"type": "damage", "amount": 21, "hits": 1}]},
+        {"id": "flutter", "name": "振翅", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "intangible", "amount": 5}]},
+        {"id": "escape", "name": "逃跑", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 8}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["thievery", "nab", "hat_trick", "flutter", "escape"]
+    },
+    {
+      "id": "toadpole",
+      "name": "蟾蜍蝌蚪",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 23,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/toadpole.svg",
+      "description": "《杀戮尖塔 2》蟾蜍蝌蚪（then conditional: 旋转 (if not in front) / 带刺 (if in front)）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "spike_spit", "name": "吐刺", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 3}]},
+        {"id": "whirl", "name": "旋转", "intent_type": "attack", "actions": [{"type": "damage", "amount": 7, "hits": 1}]},
+        {"id": "spiken", "name": "带刺", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "thorns", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["spike_spit", "whirl", "spiken"]
+    },
+    {
+      "id": "torch_head_amalgam",
+      "name": "火炬头聚合体",
+      "tier": "boss",
+      "act": "glory",
+      "max_hp": 199,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/torch_head_amalgam.svg",
+      "description": "《杀戮尖塔 2》火炬头聚合体（强力冲撞 → Tackle 2 → 光束 → Tackle 3 → Tackle 4 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "strong_tackle", "name": "强力冲撞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 26, "hits": 1}]},
+        {"id": "tackle_2", "name": "Tackle 2", "intent_type": "attack", "actions": [{"type": "damage", "amount": 26, "hits": 1}]},
+        {"id": "beam", "name": "光束", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 3}]},
+        {"id": "tackle_3", "name": "Tackle 3", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
+        {"id": "tackle_4", "name": "Tackle 4", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["strong_tackle", "tackle_2", "beam", "tackle_3", "tackle_4"]
+    },
+    {
+      "id": "tough_egg",
+      "name": "结实的卵",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 16,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/tough_egg.svg",
+      "description": "《杀戮尖塔 2》结实的卵（Always uses 孵化）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "hatch", "name": "孵化", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "nibble", "name": "啃咬", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["hatch", "nibble"]
+    },
+    {
+      "id": "tracker_ruby_raider",
+      "name": "劫掠者追踪手",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 23,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/tracker_ruby_raider.svg",
+      "description": "《杀戮尖塔 2》劫掠者追踪手（Always uses 追踪）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "track", "name": "追踪", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "frail", "amount": 2}]},
+        {"id": "hounds", "name": "放狗", "intent_type": "attack", "actions": [{"type": "damage", "amount": 1, "hits": 8}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["track", "hounds"]
+    },
+    {
+      "id": "tunneler",
+      "name": "地道虫",
+      "tier": "normal",
+      "act": "hive",
+      "max_hp": 87,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/tunneler.svg",
+      "description": "《杀戮尖塔 2》地道虫（啃咬 → 钻洞 → 下方攻击 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "bite", "name": "啃咬", "intent_type": "attack", "actions": [{"type": "damage", "amount": 13, "hits": 1}]},
+        {"id": "burrow", "name": "钻洞", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 32}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]},
+        {"id": "below", "name": "下方攻击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 23, "hits": 1}]},
+        {"id": "dizzy", "name": "昏头转向", "intent_type": "stun", "actions": []}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["bite", "burrow", "below", "dizzy"]
+    },
+    {
+      "id": "turret_operator",
+      "name": "高塔炮手",
+      "tier": "normal",
+      "act": "glory",
+      "max_hp": 41,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/turret_operator.svg",
+      "description": "《杀戮尖塔 2》高塔炮手（弹雨！ → 弹雨！ → 装弹 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "unload", "name": "弹雨！", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 5}]},
+        {"id": "unload_move_2", "name": "弹雨！", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 5}]},
+        {"id": "reload", "name": "装弹", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["unload", "unload_move_2", "reload"]
+    },
+    {
+      "id": "twig_slime_m",
+      "name": "树枝史莱姆（中）",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 27,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/twig_slime_m.svg",
+      "description": "《杀戮尖塔 2》树枝史莱姆（中）（Starts with 黏糊射击）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "pokey_pounce", "name": "戳刺扑击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 11, "hits": 1}]},
+        {"id": "sticky_shot", "name": "黏糊射击", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["sticky_shot", "pokey_pounce"]
+    },
+    {
+      "id": "twig_slime_s",
+      "name": "树枝史莱姆（小）",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 9,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/twig_slime_s.svg",
+      "description": "《杀戮尖塔 2》树枝史莱姆（小）（Always uses 冲撞）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "tackle", "name": "冲撞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["tackle"]
+    },
+    {
+      "id": "two_tailed_rat",
+      "name": "双尾鼠",
+      "tier": "normal",
+      "act": "underdocks",
+      "max_hp": 19,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/two_tailed_rat.svg",
+      "description": "《杀戮尖塔 2》双尾鼠（原版行动循环）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "scratch", "name": "抓挠", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 1}]},
+        {"id": "disease_bite", "name": "疾病啃咬", "intent_type": "attack", "actions": [{"type": "damage", "amount": 6, "hits": 1}]},
+        {"id": "screech", "name": "尖声嘶吼", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "frail", "amount": 1}]},
+        {"id": "call_for_backup", "name": "呼唤后援", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["scratch", "disease_bite", "screech", "call_for_backup"]
+    },
+    {
+      "id": "vantom",
+      "name": "墨影幻灵",
+      "tier": "boss",
+      "act": "overgrowth",
+      "max_hp": 173,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/vantom.svg",
+      "description": "《杀戮尖塔 2》墨影幻灵（墨迹 → 墨水长枪 → 肢解 → 准备 → repeat）",
+      "innate_statuses": {"intangible": 2},
+      "moves": [
+        {"id": "ink_blot", "name": "墨迹", "intent_type": "attack", "actions": [{"type": "damage", "amount": 7, "hits": 1}]},
+        {"id": "inky_lance", "name": "墨水长枪", "intent_type": "attack", "actions": [{"type": "damage", "amount": 6, "hits": 2}]},
+        {"id": "dismember", "name": "肢解", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 26, "hits": 1}, {"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 2}]},
+        {"id": "prepare", "name": "准备", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["ink_blot", "inky_lance", "dismember", "prepare"]
+    },
+    {
+      "id": "vine_shambler",
+      "name": "藤蔓蹒跚者",
+      "tier": "normal",
+      "act": "overgrowth",
+      "max_hp": 61,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/vine_shambler.svg",
+      "description": "《杀戮尖塔 2》藤蔓蹒跚者（挥击 → 紧绕藤蔓 → 大啃 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "grasping_vines", "name": "紧绕藤蔓", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 8, "hits": 1}, {"type": "apply_status", "target": "player", "status": "frail", "amount": 1}]},
+        {"id": "swipe", "name": "挥击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 6, "hits": 2}]},
+        {"id": "chomp", "name": "大啃", "intent_type": "attack", "actions": [{"type": "damage", "amount": 16, "hits": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["swipe", "grasping_vines", "chomp"]
+    },
+    {
+      "id": "waterfall_giant",
+      "name": "瀑布巨兽",
+      "tier": "boss",
+      "act": "underdocks",
+      "max_hp": 240,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/waterfall_giant.svg",
+      "description": "《杀戮尖塔 2》瀑布巨兽（增压 → 践踏 → 撞击 → 虹吸 → 压力炮 → 增压 → repeat）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "pressurize", "name": "增压", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
+        {"id": "stomp", "name": "践踏", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 15, "hits": 1}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
+        {"id": "ram", "name": "撞击", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 10, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
+        {"id": "siphon", "name": "虹吸", "intent_type": "buff", "actions": [{"type": "heal_self", "amount": 28}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
+        {"id": "pressure_gun", "name": "压力炮", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 13, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
+        {"id": "pressure_up", "name": "增压", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 13, "hits": 1}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
+        {"id": "about_to_blow", "name": "即将爆发", "intent_type": "stun", "actions": []},
+        {"id": "explode", "name": "爆炸", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 6}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["pressurize", "stomp", "ram", "siphon", "pressure_gun", "pressure_up", "about_to_blow", "explode"]
+    },
+    {
+      "id": "wriggler",
+      "name": "扭动虫",
+      "tier": "elite",
+      "act": "overgrowth",
+      "max_hp": 19,
+      "strict_cycle": true,
+      "portrait_path": "res://assets/art/monsters/wriggler.svg",
+      "description": "《杀戮尖塔 2》扭动虫（原版行动循环）",
+      "innate_statuses": {},
+      "moves": [
+        {"id": "nasty_bite", "name": "污秽啃咬", "intent_type": "attack", "actions": [{"type": "damage", "amount": 6, "hits": 1}]},
+        {"id": "wriggle", "name": "扭动", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 2}, {"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 1}]},
+        {"id": "spawned", "name": "生成", "intent_type": "stun", "actions": []}
+      ],
+      "pattern_opening": [],
+      "pattern_loop": ["nasty_bite", "wriggle", "spawned"]
+    }
+  ]
+}

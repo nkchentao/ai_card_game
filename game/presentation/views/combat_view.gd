@@ -18,6 +18,7 @@ var _controller: CombatController = null
 
 var _stage_title: String = "第 1 关"
 var _next_stage_title: String = ""
+var _encounter_tier: String = ""
 var _has_next_stage: bool = false
 var _stage_index: int = 0
 var _battle_seed: int = 12345
@@ -158,12 +159,15 @@ func start_encounter(
 		difficulty_level: int = 3,
 		stage_index: int = 0,
 		initial_hp: int = -1,
-		initial_max_hp: int = -1
+		initial_max_hp: int = -1,
+		run_bonuses: Dictionary = {},
+		encounter_tier: String = ""
 	) -> void:
 	_stage_title = stage_title
 	_has_next_stage = has_next
 	_next_stage_title = next_title
 	_stage_index = stage_index
+	_encounter_tier = encounter_tier
 	_battle_seed = seed_value
 	_difficulty_level = clampi(difficulty_level, 1, 5)
 	var dcfg: Dictionary = _enemy_db.get_difficulty_config(_difficulty_level) if _enemy_db != null else {}
@@ -189,7 +193,7 @@ func start_encounter(
 	_play_zone_panel.visible = false
 	_status_toast_panel.visible = false
 	_refresh_fullscreen_btn_text()
-	_controller.start_combat(deck_ids, enemy_ids, seed_value, hero_title, _difficulty_level, initial_hp, initial_max_hp)
+	_controller.start_combat(deck_ids, enemy_ids, seed_value, hero_title, _difficulty_level, initial_hp, initial_max_hp, run_bonuses)
 	_rebuild_enemy_stages()
 	_refresh_all()
 
@@ -1145,9 +1149,16 @@ func _on_combat_events(events: Array) -> void:
 				_floating_text.spawn_text(hero_center + Vector2(0, -68), "-%d 生命" % amt, Color("#fb7185"), 26)
 			"hp_healed":
 				var heal: int = int(ev.get("amount", 0))
+				var heal_uid: String = str(ev.get("unit_id", "player"))
 				if heal > 0:
-					_push_log("回复 %d 点生命" % heal)
-					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -76), "+%d 生命" % heal, Color("#4ade80"), 26)
+					if heal_uid == "player" or heal_uid.is_empty():
+						_push_log("回复 %d 点生命" % heal)
+						_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -76), "+%d 生命" % heal, Color("#4ade80"), 26)
+					else:
+						var estg: UnitStageCard = _get_stage_by_unit_id(heal_uid)
+						_push_log("敌人回复 %d 点生命" % heal)
+						if estg != null:
+							_floating_text.spawn_text(estg.get_vfx_center_global() + Vector2(0, -76), "+%d 生命" % heal, Color("#4ade80"), 24)
 			"max_hp_gained":
 				var inc: int = int(ev.get("amount", 0))
 				_push_log("最大生命永久 +%d！" % inc)
@@ -1838,7 +1849,7 @@ func _show_result_modal() -> void:
 		_active_reward_pack_idx = -1
 		_selected_reward_idx = -1
 		var gold_rng := SeededRNG.new(_battle_seed * 29 + _stage_index * 61 + 3)
-		var enc_tier: String = "elite" if _stage_index >= 1 else "normal"
+		var enc_tier: String = _encounter_tier if not _encounter_tier.is_empty() else ("elite" if _stage_index >= 1 else "normal")
 		_gold_reward_amount = RunMapService.roll_combat_gold_reward(enc_tier, _difficulty_level, gold_rng)
 		_gold_reward_claimed = false
 		var hunt_bonus: int = st.player.get_status("bonus_card_reward") if st.player != null else 0
@@ -1862,7 +1873,7 @@ func _show_result_modal() -> void:
 		_next_stage_btn.text = "查看征程地图 →"
 		_retry_result_btn.visible = not is_final_win
 		_draft_result_btn.visible = true
-		_result_title_label.text = "【全 5 关通关荣耀！】" if is_final_win else "战斗失败"
+		_result_title_label.text = "【三幕全通 · 尖塔传奇！】" if is_final_win else "战斗失败"
 		_result_title_label.add_theme_color_override("font_color", Color("#fde047") if is_win else Color("#f87171"))
 		var box_style := StyleBoxFlat.new()
 		box_style.bg_color = Color(0.08, 0.11, 0.18, 0.96)

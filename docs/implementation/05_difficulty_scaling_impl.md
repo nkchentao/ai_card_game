@@ -1,6 +1,6 @@
 # 05 - 难度曲线、多怪同屏与《杀戮尖塔 2》五关连战敌人 AI 实现设计
 
-- **文档状态**：`Phase 2.6 已定稿（5 级难度血攻同源缩放 + 5 关官方怪物连战）`
+- **文档状态**：`Phase 4.0 已定稿（三幕四版全量 81 场官方遭遇 · 99 只怪物与独立 SVG 立绘 + 5 级难度缩放）`
 - **对应产品文档**：[05_difficulty_scaling.md](../design/05_difficulty_scaling.md)
 
 ---
@@ -31,3 +31,4 @@
 | 2026-12-02 | Phase 1 初始化铁颚守卫与基础意图循环 |
 | 2026-12-02 | Phase 2.5 完整落地《杀戮尖塔 2》5 关官方怪物连战、多怪同屏交互、伤口/灼伤状态牌与全部官方特性机制 |
 | 2026-12-02 | Phase 2.6 新增 1~5 级难度配置（`enemies_starter.json.difficulty_levels`：Lv.1 65%/65%、Lv.2 82%/82%、Lv.3 标准原版 100%/100%、Lv.4 125%/120%、Lv.5 155%/140%），在 `UnitState`/`DamageCalculator`/`CombatController` 全链路同源缩放怪物血量、重生/接续血量与意图/结算攻击力 |
+| 2026-12-03 | Phase 4.0 全量实装《杀戮尖塔 2》三幕四版地图全部官方怪物与遭遇战：`game/data/enemies_sts2_full.json` 覆盖 `Act 1 - Overgrowth`（密林废墟 23 场）、`Act 1 - Underdocks`（暗港水湾 20 场）、`Act 2 - Hive`（虫巢蜂窝 20 场）、`Act 3 - Glory`（荣耀之殿 18 场）共计 **81 场分幕遭遇、99 只完整怪物（保留 starter 9 只精调版覆盖优先级）**；生成 `game/assets/art/monsters/*.svg` 共 98 张轻量独立矢量立绘（总仅 400 KB）；`EnemyDatabase` 支持分幕/阶层/弱池查询与全量校验，`CombatController` 新增敌人 `heal_self` 治疗、敌方 `metallicize`/`ritual`/`thorns` 反伤与 `run_bonuses` 成长加成透传 |

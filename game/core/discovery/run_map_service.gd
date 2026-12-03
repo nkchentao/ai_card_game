@@ -137,3 +137,293 @@ static func roll_shop_cards(
 			"sold": false
 		})
 	return stock
+
+
+# === Phase 4.0：三幕四版分支爬塔地图（DAG）与跨幕成长祝福系统 ===
+
+static func get_act1_variants() -> Array[String]:
+	return ["overgrowth", "underdocks"]
+
+
+static func get_next_act_id(current_act_id: String) -> String:
+	if current_act_id == "overgrowth" or current_act_id == "underdocks":
+		return "hive"
+	if current_act_id == "hive":
+		return "glory"
+	return ""
+
+
+static func calc_act_transition_heal(current_hp: int, max_hp: int) -> int:
+	var missing: int = maxi(0, max_hp - current_hp)
+	return int(ceil(float(missing) * 0.75))
+
+
+static func get_boss_blessings() -> Array[Dictionary]:
+	return [
+		{
+			"id": "energy_core",
+			"title": "尖塔核能",
+			"badge": "能量 +1",
+			"desc": "永久提升每回合最大能量 +1（3 → 4 → 5），彻底释放高费爆发与过牌连击！",
+			"color": "#38bdf8",
+			"delta": {"max_energy": 1}
+		},
+		{
+			"id": "warlord_boon",
+			"title": "战神印记",
+			"badge": "力量 +2 · 敏捷 +2",
+			"desc": "每场战斗开局永久自带 +2 力量与 +2 敏捷，全面强化攻防基础数值！",
+			"color": "#f97316",
+			"delta": {"start_strength": 2, "start_dexterity": 2}
+		},
+		{
+			"id": "arcane_tome",
+			"title": "秘法典籍",
+			"badge": "起手抽牌 +1 · 血上限 +15",
+			"desc": "每回合起手抽牌 +1，且永久最大生命 +15 并立即恢复 15 点生命！",
+			"color": "#a855f7",
+			"delta": {"bonus_draw": 1, "max_hp": 15, "heal": 15}
+		}
+	]
+
+
+static func get_elite_growth_options() -> Array[Dictionary]:
+	return [
+		{
+			"id": "elite_str",
+			"title": "锐锋历练",
+			"badge": "开局力量 +1",
+			"desc": "每场战斗开局永久获得 +1 力量。",
+			"color": "#f87171",
+			"delta": {"start_strength": 1}
+		},
+		{
+			"id": "elite_dex",
+			"title": "灵巧历练",
+			"badge": "开局敏捷 +1",
+			"desc": "每场战斗开局永久获得 +1 敏捷。",
+			"color": "#34d399",
+			"delta": {"start_dexterity": 1}
+		},
+		{
+			"id": "elite_hp",
+			"title": "体魄历练",
+			"badge": "最大生命 +8",
+			"desc": "永久提升最大生命 +8 并立即恢复 8 点生命。",
+			"color": "#fbbf24",
+			"delta": {"max_hp": 8, "heal": 8}
+		}
+	]
+
+
+static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_value: int = 12345) -> Dictionary:
+	## 生成单幕 8 列 × 多轨横屏分支爬塔图（DAG），严格遵循前弱后强、补给交替、Boss前必经营火的成长节奏
+	var rng := SeededRNG.new(seed_value)
+	var act_info: Dictionary = enemy_db.get_act_info(act_id) if enemy_db != null else {"id": act_id, "act_num": 1, "name": act_id, "theme_color": "#eab308"}
+	var weak_pool: Array[Dictionary] = enemy_db.get_act_encounters(act_id, "normal", 1) if enemy_db != null else []
+	var normal_pool: Array[Dictionary] = enemy_db.get_act_encounters(act_id, "normal", 0) if enemy_db != null else []
+	var elite_pool: Array[Dictionary] = enemy_db.get_act_encounters(act_id, "elite", -1) if enemy_db != null else []
+	var boss_pool: Array[Dictionary] = enemy_db.get_act_encounters(act_id, "boss", -1) if enemy_db != null else []
+
+	rng.shuffle_array(weak_pool)
+	rng.shuffle_array(normal_pool)
+	rng.shuffle_array(elite_pool)
+	rng.shuffle_array(boss_pool)
+
+	var weak_cursor: int = 0
+	var normal_cursor: int = 0
+	var elite_cursor: int = 0
+
+	# 8 列分支槽位蓝图（每列内部随机洗牌行位，增加多周目新鲜感）
+	var col_specs: Array = [
+		["weak", "weak", "weak"],               # Col 0: 起步发育弱怪
+		["normal", "weak", "shop"],             # Col 1: 早期战斗或早逛商店
+		["rest", "elite", "normal"],            # Col 2: 首次营火 / 精英成长 / 强怪
+		["treasure", "normal", "elite"],        # Col 3: 奇遇宝箱 / 强怪 / 精英成长
+		["shop", "rest", "normal"],             # Col 4: 中盘商店删牌 / 营火锻造 / 强怪
+		["elite", "normal", "normal"],          # Col 5: 终盘精英 / 强怪试炼
+		["rest", "rest"],                       # Col 6: Boss 前必经营火休整
+		["boss"]                                # Col 7: 守关大 Boss
+	]
+
+	var nodes: Array[Dictionary] = []
+	var cols_ids: Array = []
+	var next_node_id: int = 0
+
+	for col_idx in range(col_specs.size()):
+		var spec_row: Array = (col_specs[col_idx] as Array).duplicate()
+		if col_idx >= 1 and col_idx <= 5:
+			rng.shuffle_array(spec_row)
+		var this_col_ids: Array[int] = []
+		var rcount: int = spec_row.size()
+		for row_idx in range(rcount):
+			var slot: String = str(spec_row[row_idx])
+			var node: Dictionary = {
+				"id": next_node_id,
+				"col": col_idx,
+				"row": row_idx,
+				"row_count": rcount,
+				"act_id": act_id,
+				"act_num": int(act_info.get("act_num", 1)),
+				"kind": "combat",
+				"tier": "normal",
+				"title": "",
+				"subtitle": "",
+				"enemy_ids": [],
+				"portrait_path": "",
+				"next_ids": []
+			}
+			if slot == "weak":
+				var enc: Dictionary = _pick_from_pool(weak_pool, weak_cursor, normal_pool)
+				weak_cursor += 1
+				_fill_combat_node(node, enc, "combat", "normal", enemy_db)
+			elif slot == "normal":
+				var enc: Dictionary = _pick_from_pool(normal_pool, normal_cursor, weak_pool)
+				normal_cursor += 1
+				_fill_combat_node(node, enc, "combat", "normal", enemy_db)
+			elif slot == "elite":
+				var enc: Dictionary = _pick_from_pool(elite_pool, elite_cursor, normal_pool)
+				elite_cursor += 1
+				_fill_combat_node(node, enc, "combat", "elite", enemy_db)
+			elif slot == "boss":
+				var enc: Dictionary = _pick_from_pool(boss_pool, 0, elite_pool)
+				_fill_combat_node(node, enc, "combat", "boss", enemy_db)
+			elif slot == "rest":
+				node["kind"] = "rest"
+				node["tier"] = "rest"
+				node["title"] = "决战前营火" if col_idx == 6 else "营火休息处"
+				node["subtitle"] = "恢复 30% 最大生命，或锻造升级 1 张卡牌"
+			elif slot == "shop":
+				node["kind"] = "shop"
+				node["tier"] = "shop"
+				node["title"] = "地精神秘商店"
+				node["subtitle"] = "购买强力卡牌、移除冗余基础牌或治疗回血"
+			elif slot == "treasure":
+				node["kind"] = "treasure"
+				node["tier"] = "treasure"
+				node["title"] = "奇遇宝箱"
+				node["subtitle"] = "开启遗迹秘宝：+55 金币并自选补给或免费蓝金卡"
+			nodes.append(node)
+			this_col_ids.append(next_node_id)
+			next_node_id += 1
+		cols_ids.append(this_col_ids)
+
+	# 构建有向边：保证无交叉冗余且每个节点必有入边与出边
+	for col_idx in range(cols_ids.size() - 1):
+		var cur_col: Array = cols_ids[col_idx]
+		var nxt_col: Array = cols_ids[col_idx + 1]
+		var cn: int = cur_col.size()
+		var nn: int = nxt_col.size()
+		for r in range(cn):
+			var nid: int = int(cur_col[r])
+			var outs: Array[int] = []
+			if nn == 1:
+				outs.append(int(nxt_col[0]))
+			elif cn == nn:
+				# 同轨必连 + 按奇偶与种子连接 1 条相邻斜轨，形成丰富的网状选择
+				outs.append(int(nxt_col[r]))
+				if r == 0:
+					if rng.randf() < 0.72:
+						outs.append(int(nxt_col[1]))
+				elif r == cn - 1:
+					if rng.randf() < 0.72:
+						outs.append(int(nxt_col[cn - 2]))
+				else:
+					if rng.randf() < 0.55:
+						outs.append(int(nxt_col[r - 1]))
+					if rng.randf() < 0.55:
+						outs.append(int(nxt_col[r + 1]))
+					if outs.size() == 1:
+						outs.append(int(nxt_col[r - 1 if rng.randf() < 0.5 else r + 1]))
+			elif cn == 3 and nn == 2:
+				if r == 0:
+					outs.append(int(nxt_col[0]))
+				elif r == 1:
+					outs.append(int(nxt_col[0]))
+					outs.append(int(nxt_col[1]))
+				else:
+					outs.append(int(nxt_col[1]))
+			else:
+				for nr in range(nn):
+					outs.append(int(nxt_col[nr]))
+			outs.sort()
+			nodes[nid]["next_ids"] = outs
+
+		# 兜底确保下一列所有节点至少拥有 1 条入边
+		for nr in range(nn):
+			var target_id: int = int(nxt_col[nr])
+			var has_in: bool = false
+			for r in range(cn):
+				var src_outs: Array = nodes[int(cur_col[r])]["next_ids"]
+				if src_outs.has(target_id):
+					has_in = true
+					break
+			if not has_in:
+				var fallback_src: int = int(cur_col[mini(nr, cn - 1)])
+				(nodes[fallback_src]["next_ids"] as Array).append(target_id)
+
+	var start_ids: Array[int] = []
+	for sid in cols_ids[0]:
+		start_ids.append(int(sid))
+	var boss_id: int = int((cols_ids[cols_ids.size() - 1] as Array)[0])
+
+	return {
+		"act_id": act_id,
+		"act_num": int(act_info.get("act_num", 1)),
+		"act_info": act_info,
+		"cols": col_specs.size(),
+		"nodes": nodes,
+		"start_ids": start_ids,
+		"boss_node_id": boss_id
+	}
+
+
+static func get_available_next_node_ids(graph: Dictionary, last_cleared_node_id: int) -> Array[int]:
+	if graph.is_empty():
+		return []
+	if last_cleared_node_id < 0:
+		var out_s: Array[int] = []
+		for sid in graph.get("start_ids", []):
+			out_s.append(int(sid))
+		return out_s
+	var nodes: Array = graph.get("nodes", [])
+	if last_cleared_node_id >= nodes.size():
+		return []
+	var out: Array[int] = []
+	for nid in (nodes[last_cleared_node_id] as Dictionary).get("next_ids", []):
+		out.append(int(nid))
+	return out
+
+
+static func _pick_from_pool(primary: Array[Dictionary], idx: int, fallback: Array[Dictionary]) -> Dictionary:
+	if not primary.is_empty():
+		return primary[idx % primary.size()]
+	if not fallback.is_empty():
+		return fallback[idx % fallback.size()]
+	return {"id": "fallback_seapunk", "title": "海洋混混", "tier": "normal", "enemy_ids": ["seapunk"]}
+
+
+static func _fill_combat_node(node: Dictionary, enc: Dictionary, kind: String, tier: String, enemy_db: EnemyDatabase) -> void:
+	node["kind"] = kind
+	node["tier"] = tier
+	node["encounter_id"] = str(enc.get("id", ""))
+	node["title"] = str(enc.get("title", "遭遇战"))
+	var e_ids: Array[String] = []
+	var raw_ids: Variant = enc.get("enemy_ids", [])
+	if raw_ids is Array:
+		for eid in raw_ids:
+			e_ids.append(str(eid))
+	if e_ids.is_empty():
+		e_ids.append("seapunk")
+	node["enemy_ids"] = e_ids
+	var names: Array[String] = []
+	var portrait: String = ""
+	for eid in e_ids:
+		var ed: EnemyDefinition = enemy_db.get_enemy(eid) if enemy_db != null else null
+		if ed != null:
+			if portrait.is_empty():
+				portrait = ed.portrait_path
+			names.append("%s(%d血)" % [ed.name, ed.max_hp])
+	node["portrait_path"] = portrait
+	var prefix: String = "弱怪发育 · " if bool(enc.get("is_weak", false)) else ("精英历练 · " if tier == "elite" else ("守关 BOSS · " if tier == "boss" else "普通战斗 · "))
+	node["subtitle"] = prefix + " / ".join(names)

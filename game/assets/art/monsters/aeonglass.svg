@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="48%" r="50%">
+      <stop offset="0%" stop-color="#e879f9" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#3b0764" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#3b0764" stop-opacity="0.98"/>
+    </linearGradient>
+  </defs>
+  <circle cx="110" cy="112" r="98" fill="url(#bg)"/>
+  <ellipse cx="110" cy="188" rx="64" ry="12" fill="#05070a" opacity="0.55"/>
+  <circle cx="110" cy="112" r="94" fill="none" stroke="#f472b6" stroke-width="3" stroke-dasharray="10 6" opacity="0.78"/>
+  <polygon points="110,12 122,34 110,28 98,34" fill="#f472b6" opacity="0.9"/>
+  <polygon points="110,32 168,68 162,158 110,186 58,158 52,68" fill="url(#g1)" stroke="#f472b6" stroke-width="3.2"/>
+  <rect x="74" y="76" width="72" height="44" rx="8" fill="#0f172a" stroke="#c084fc" stroke-width="2.5"/>
+  <circle cx="110" cy="98" r="15" fill="#ff3b30" opacity="0.92"/><circle cx="110" cy="98" r="7" fill="#ffffff" opacity="0.85"/>
+  <path d="M52,96 L28,118 L44,144 M168,96 L192,118 L176,144" fill="none" stroke="#c084fc" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="78" y1="140" x2="142" y2="140" stroke="#f472b6" stroke-width="3.5" stroke-dasharray="8 5"/>
+</svg>

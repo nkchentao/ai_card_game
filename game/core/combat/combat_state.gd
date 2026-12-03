@@ -18,6 +18,7 @@ var phase: Phase = Phase.NOT_STARTED
 var turn_number: int = 0
 var max_energy: int = 3
 var energy: int = 3
+var base_turn_draw: int = DEFAULT_HAND_DRAW
 
 var player: UnitState = null
 var enemies: Array[UnitState] = []
