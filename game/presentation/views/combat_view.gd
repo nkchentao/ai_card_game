@@ -1673,9 +1673,11 @@ func _on_hand_choice_confirmed() -> void:
 
 	var snaps: Dictionary = _hand_arc.snapshot_hand_transforms()
 	var choice_kind: String = _choice_current_kind
+	var fallback_center: Vector2 = (get_viewport_rect().size if is_inside_tree() else Vector2(1280, 720)) * Vector2(0.5, 0.36)
+	var discard_snaps: Array[Dictionary] = []
 	for uid in chosen_uids:
 		var snap: Dictionary = snaps.get(uid, {})
-		var center_pos: Vector2 = snap.get("center_global", get_viewport_rect().size * Vector2(0.5, 0.36))
+		var center_pos: Vector2 = snap.get("center_global", fallback_center)
 		var cdef: CardDefinition = snap.get("def", null)
 		var cdesc: String = str(snap.get("desc", ""))
 		if choice_kind == "exhaust" and cdef != null:
@@ -1692,18 +1694,22 @@ func _on_hand_choice_confirmed() -> void:
 				func() -> void: _pulse_pile_button(_exhaust_pile_btn)
 			)
 		elif choice_kind == "discard" and cdef != null:
-			_flight_layer.fly_to_discard(
-				cdef,
-				_card_db,
-				cdesc,
-				center_pos,
-				0.0,
-				Vector2(1.12, 1.12),
-				_get_pile_center(_discard_pile_btn),
-				func() -> void: _pulse_pile_button(_discard_pile_btn)
-			)
+			discard_snaps.append({
+				"def": cdef,
+				"desc": cdesc,
+				"center_global": center_pos,
+				"rotation_deg": 0.0,
+				"scale": Vector2(1.12, 1.12)
+			})
 		else:
 			_vfx_layer.play_power_surge(center_pos, false)
+	if not discard_snaps.is_empty():
+		_flight_layer.fly_discard_batch(
+			discard_snaps,
+			_card_db,
+			_get_pile_center(_discard_pile_btn),
+			func() -> void: _pulse_pile_button(_discard_pile_btn)
+		)
 
 	if not _pending_source_card_snap.is_empty():
 		_launch_played_card_flight(_pending_source_card_snap, false, false)

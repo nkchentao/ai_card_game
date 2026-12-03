@@ -43,8 +43,9 @@ static func build_linear_nodes(enemy_db: EnemyDatabase) -> Array[Dictionary]:
 			var e_ids: Array[String] = enemy_db.get_encounter_enemy_ids(enc_i)
 			var portrait: String = ""
 			if not e_ids.is_empty():
-				var ed: Dictionary = enemy_db.get_enemy(e_ids[0])
-				portrait = str(ed.get("portrait_path", ""))
+				var ed: EnemyDefinition = enemy_db.get_enemy(e_ids[0])
+				if ed != null:
+					portrait = ed.portrait_path
 			nodes.append({
 				"node_index": node_idx,
 				"kind": "combat",
