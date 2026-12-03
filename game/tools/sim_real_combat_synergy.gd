@@ -1,0 +1,741 @@
+extends SceneTree
+
+## Phase 5.1 Godot 4.3 真战斗引擎离线实战仿真器（支持多核分片并发）：
+## - 直接驱动游戏真实 CombatController + 四层懂流派战术出牌 AI；
+## - 每套测试卡组固定为：3 打击 + 3 防御 + 10 张非基础构筑牌 = 16 张，每回合基础仅抽 4 张牌（极致考验运转/消耗/加费/抗污染能力）；
+## - 每套卡组实打三大经典标杆战：
+##   1) 第三幕·三骑士（群怪 AOE / 多目标转火 / 降级与虚无压迫）
+##   2) 第三幕·永世沙漏（持续塞灼伤状态牌 / 3层人工制品 / 高甲抗压）
+##   3) 第一幕·仪式兽（每轮叠力量 + 易伤 / 极限速杀竞速）
+## - 统计每张牌及每对牌在三场真战中的真实存活胜率、剩余血量占比、通关回合数与 0~100 综合实战分。
+##
+## 运行方式：
+##   godot --headless --path game -s res://tools/sim_real_combat_synergy.gd -- --decks=1250 --seed=202601 --out=/tmp/shard_0.json
+
+const BASIC_IDS: Array[String] = ["strike", "defend", "strike_silent", "defend_silent"]
+const MAX_TURNS: int = 24
+const MAX_PLAYS_PER_TURN: int = 35
+const PLAYER_START_HP: int = 80
+const DECK_CONSTRUCTED_COUNT: int = 10
+const BASE_TURN_DRAW: int = 4
+
+const BENCHMARKS: Array[Dictionary] = [
+	{"id": "knights", "name": "第三幕·三骑士", "enemies": ["flail_knight", "magi_knight", "spectral_knight"]},
+	{"id": "aeonglass", "name": "第三幕·永世沙漏", "enemies": ["aeonglass"]},
+	{"id": "ceremonial_beast", "name": "第一幕·仪式兽", "enemies": ["ceremonial_beast"]}
+]
+
+var _card_db: CardDatabase = null
+var _enemy_db: EnemyDatabase = null
+var _pool_defs: Array[CardDefinition] = []
+var _pool_ids: Array[String] = []
+var _id_to_idx: Dictionary = {}
+var _tag_buckets: Dictionary = {} # tag -> Array[int]
+var _pool_buckets: Dictionary = {} # ironclad/silent -> Array[int]
+
+# 单卡与牌对统计累加器
+var _card_stats: Array[Dictionary] = []
+var _pair_n: Dictionary = {}
+var _pair_wins: Dictionary = {}
+var _pair_score: Dictionary = {}
+var _bench_totals: Dictionary = {}
+
+
+func _init() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var num_decks: int = 200
+	var seed_base: int = 20261203
+	var out_path: String = "/tmp/real_sim_shard.json"
+
+	for a in args:
+		if a.begins_with("--decks="):
+			num_decks = maxi(10, int(a.substr(8)))
+		elif a.begins_with("--seed="):
+			seed_base = int(a.substr(7))
+		elif a.begins_with("--out="):
+			out_path = a.substr(6)
+
+	var t0: int = Time.get_ticks_msec()
+	_card_db = CardDatabase.new()
+	if not _card_db.load_default_data():
+		printerr("[sim] 加载 CardDatabase 失败")
+		quit(1)
+		return
+	_enemy_db = EnemyDatabase.new()
+	if not _enemy_db.load_default_data():
+		printerr("[sim] 加载 EnemyDatabase 失败")
+		quit(1)
+		return
+
+	_init_pool()
+	_run_simulation(num_decks, seed_base)
+	_write_output(out_path, num_decks, seed_base, Time.get_ticks_msec() - t0)
+	quit(0)
+
+
+func _init_pool() -> void:
+	for def in _card_db.get_all_cards():
+		if def.unplayable:
+			continue
+		if def.rarity in ["starter", "basic", "status", "token"]:
+			continue
+		if def.id in BASIC_IDS:
+			continue
+		var idx: int = _pool_defs.size()
+		_pool_defs.append(def)
+		_pool_ids.append(def.id)
+		_id_to_idx[def.id] = idx
+		var cp: String = def.get_card_pool()
+		if not _pool_buckets.has(cp):
+			_pool_buckets[cp] = []
+		(_pool_buckets[cp] as Array).append(idx)
+		for tg in def.mechanic_tags:
+			if tg == "common":
+				continue
+			if not _tag_buckets.has(tg):
+				_tag_buckets[tg] = []
+			(_tag_buckets[tg] as Array).append(idx)
+		_card_stats.append({
+			"id": def.id,
+			"n": 0,
+			"wins": 0,
+			"score": 0.0,
+			"hp_pct": 0.0,
+			"win_turns": 0,
+			"b_wins": {"knights": 0, "aeonglass": 0, "ceremonial_beast": 0},
+			"b_score": {"knights": 0.0, "aeonglass": 0.0, "ceremonial_beast": 0.0},
+			"b_hp": {"knights": 0.0, "aeonglass": 0.0, "ceremonial_beast": 0.0},
+			"b_turns": {"knights": 0, "aeonglass": 0, "ceremonial_beast": 0}
+		})
+
+	for b in BENCHMARKS:
+		var bid: String = str(b["id"])
+		_bench_totals[bid] = {"n": 0, "wins": 0, "score": 0.0, "hp_pct": 0.0, "win_turns": 0}
+
+
+func _run_simulation(num_decks: int, seed_base: int) -> void:
+	var rng := SeededRNG.new(seed_base)
+	var ctrl := CombatController.new(_card_db, _enemy_db)
+	var total_cards: int = _pool_defs.size()
+
+	for d_i in range(num_decks):
+		# 采样 10 张不重复非基础构筑牌：
+		# 45% 全局自由均匀混搭（零偏见发现跨职业奇效）+ 55% 种子流派偏置（确保深流派高阶牌对有充足同场采样数）
+		var picked_idxs: Array[int] = _sample_10_cards(rng, total_cards)
+		var deck_ids: Array[String] = _build_16_card_deck(picked_idxs)
+
+		var deck_score_sum: float = 0.0
+		var deck_wins_sum: int = 0
+		var per_bench: Dictionary = {}
+
+		for b_idx in range(BENCHMARKS.size()):
+			var b: Dictionary = BENCHMARKS[b_idx]
+			var bid: String = str(b["id"])
+			var e_ids: Array[String] = []
+			for eid in b["enemies"]:
+				e_ids.append(str(eid))
+			var fight_seed: int = seed_base * 31 + d_i * 97 + b_idx * 13 + 7
+			var res: Dictionary = _simulate_single_battle(ctrl, deck_ids, e_ids, fight_seed)
+			per_bench[bid] = res
+			var w: int = 1 if bool(res["win"]) else 0
+			var sc: float = float(res["score"])
+			deck_wins_sum += w
+			deck_score_sum += sc
+
+			var bt: Dictionary = _bench_totals[bid]
+			bt["n"] = int(bt["n"]) + 1
+			bt["wins"] = int(bt["wins"]) + w
+			bt["score"] = float(bt["score"]) + sc
+			bt["hp_pct"] = float(bt["hp_pct"]) + float(res["hp_pct"])
+			if w == 1:
+				bt["win_turns"] = int(bt["win_turns"]) + int(res["turns"])
+
+		var avg_score: float = deck_score_sum / float(BENCHMARKS.size())
+		var avg_win: float = float(deck_wins_sum) / float(BENCHMARKS.size())
+
+		# 记录单卡三战明细与综合战绩
+		for u in picked_idxs:
+			var cs: Dictionary = _card_stats[u]
+			cs["n"] = int(cs["n"]) + 1
+			cs["wins"] = int(cs["wins"]) + deck_wins_sum
+			cs["score"] = float(cs["score"]) + avg_score
+			for b in BENCHMARKS:
+				var bid: String = str(b["id"])
+				var r: Dictionary = per_bench[bid]
+				var rw: int = 1 if bool(r["win"]) else 0
+				(cs["b_wins"] as Dictionary)[bid] = int((cs["b_wins"] as Dictionary)[bid]) + rw
+				(cs["b_score"] as Dictionary)[bid] = float((cs["b_score"] as Dictionary)[bid]) + float(r["score"])
+				(cs["b_hp"] as Dictionary)[bid] = float((cs["b_hp"] as Dictionary)[bid]) + float(r["hp_pct"])
+				if rw == 1:
+					(cs["b_turns"] as Dictionary)[bid] = int((cs["b_turns"] as Dictionary)[bid]) + int(r["turns"])
+					cs["win_turns"] = int(cs["win_turns"]) + int(r["turns"])
+				cs["hp_pct"] = float(cs["hp_pct"]) + float(r["hp_pct"])
+
+		# 记录 45 组牌对同场真实战绩
+		var m: int = picked_idxs.size()
+		for a in range(m):
+			var u: int = picked_idxs[a]
+			for b_i in range(a + 1, m):
+				var v: int = picked_idxs[b_i]
+				var key: String = "%d:%d" % [mini(u, v), maxi(u, v)]
+				_pair_n[key] = int(_pair_n.get(key, 0)) + 1
+				_pair_wins[key] = float(_pair_wins.get(key, 0.0)) + avg_win
+				_pair_score[key] = float(_pair_score.get(key, 0.0)) + avg_score
+
+		if (d_i + 1) % 250 == 0 or d_i == num_decks - 1:
+			print("[sim] seed=%d 进度 %d/%d 套牌（已实打 %d 场真战）" % [seed_base, d_i + 1, num_decks, (d_i + 1) * BENCHMARKS.size()])
+
+
+func _sample_10_cards(rng: SeededRNG, total_cards: int) -> Array[int]:
+	var picked: Array[int] = []
+	var used: Dictionary = {}
+	var mode_roll: float = rng.randf()
+
+	var focus_tag: String = ""
+	var focus_pool: String = ""
+	if mode_roll < 0.55:
+		# 种子牌引导流派：先均匀挑 1 张种子牌，让约一半位置偏好同标签或同职业，显著提升真实组合采样密度
+		var seed_idx: int = rng.randi_range(0, total_cards - 1)
+		picked.append(seed_idx)
+		used[seed_idx] = true
+		var sdef: CardDefinition = _pool_defs[seed_idx]
+		focus_pool = sdef.get_card_pool()
+		var non_common_tags: Array[String] = []
+		for tg in sdef.mechanic_tags:
+			if tg != "common" and _tag_buckets.has(tg):
+				non_common_tags.append(tg)
+		if not non_common_tags.is_empty():
+			focus_tag = non_common_tags[rng.randi_range(0, non_common_tags.size() - 1)]
+
+	var guard: int = 0
+	while picked.size() < DECK_CONSTRUCTED_COUNT and guard < 200:
+		guard += 1
+		var cand: int = -1
+		var r: float = rng.randf()
+		if not focus_tag.is_empty() and r < 0.34:
+			var tb: Array = _tag_buckets[focus_tag]
+			cand = int(tb[rng.randi_range(0, tb.size() - 1)])
+		elif not focus_pool.is_empty() and r < 0.58 and _pool_buckets.has(focus_pool):
+			var pb: Array = _pool_buckets[focus_pool]
+			cand = int(pb[rng.randi_range(0, pb.size() - 1)])
+		else:
+			cand = rng.randi_range(0, total_cards - 1)
+		if cand >= 0 and not used.has(cand):
+			used[cand] = true
+			picked.append(cand)
+
+	return picked
+
+
+func _build_16_card_deck(picked_idxs: Array[int]) -> Array[String]:
+	## 固定 3 张打击 + 3 张防御 + 10 张构筑牌 = 16 张真实实战牌组
+	var silent_cnt: int = 0
+	for idx in picked_idxs:
+		if _pool_defs[idx].get_card_pool() == "silent":
+			silent_cnt += 1
+	var s_id: String = "strike_silent" if silent_cnt > 5 else "strike"
+	var d_id: String = "defend_silent" if silent_cnt > 5 else "defend"
+	var deck: Array[String] = [s_id, s_id, s_id, d_id, d_id, d_id]
+	for idx in picked_idxs:
+		deck.append(_pool_ids[idx])
+	return deck
+
+
+# ============================================================================
+# 四层懂全流派实战战术 AI（严格调用真实 CombatController & DamageCalculator）
+# ============================================================================
+
+func _simulate_single_battle(ctrl: CombatController, deck_ids: Array[String], enemy_ids: Array[String], fight_seed: int) -> Dictionary:
+	var bonuses: Dictionary = {
+		"max_energy": 3,
+		"base_turn_draw_override": BASE_TURN_DRAW
+	}
+	ctrl.start_combat(deck_ids, enemy_ids, fight_seed, "仿真测试员", 3, PLAYER_START_HP, PLAYER_START_HP, bonuses)
+
+	var total_enemy_max_hp: int = 0
+	for e in ctrl.state.enemies:
+		total_enemy_max_hp += maxi(1, e.max_hp)
+
+	while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= MAX_TURNS:
+		_play_player_turn_ai(ctrl)
+		if ctrl.state.is_combat_over():
+			break
+		ctrl.end_player_turn()
+
+	var is_win: bool = (ctrl.state.phase == CombatState.Phase.VICTORY)
+	var turns: int = clampi(ctrl.state.turn_number, 1, MAX_TURNS)
+	var hp_pct: float = clampf(float(maxi(0, ctrl.state.player.hp)) / float(maxi(1, ctrl.state.player.max_hp)), 0.0, 1.0)
+
+	var score: float = 0.0
+	if is_win:
+		# 赢了：60 基础胜分 + 剩余血量占比 × 25 + 速杀回合加分 × 15（回合越少分越高）
+		var speed_ratio: float = clampf(1.0 - float(maxi(0, turns - 3)) / float(MAX_TURNS - 3), 0.0, 1.0)
+		score = 60.0 + hp_pct * 25.0 + speed_ratio * 15.0
+	else:
+		# 输了：按打掉敌人的总血量占比 × 40 给连续梯度分
+		var enemy_rem_hp: int = 0
+		for e in ctrl.state.enemies:
+			enemy_rem_hp += maxi(0, e.hp)
+		var dmg_ratio: float = clampf(1.0 - float(enemy_rem_hp) / float(maxi(1, total_enemy_max_hp)), 0.0, 1.0)
+		score = dmg_ratio * 40.0
+
+	return {
+		"win": is_win,
+		"turns": turns,
+		"hp_pct": hp_pct,
+		"score": score
+	}
+
+
+func _play_player_turn_ai(ctrl: CombatController) -> void:
+	var plays: int = 0
+	while not ctrl.state.is_combat_over() and plays < MAX_PLAYS_PER_TURN:
+		# 先处理任何待决的手牌选择（消耗选谁 / 弃牌选谁 / 锻造或复制选谁）
+		if ctrl.state.phase == CombatState.Phase.PENDING_HAND_CHOICE:
+			_resolve_hand_choice_ai(ctrl)
+			if ctrl.state.phase == CombatState.Phase.PENDING_HAND_CHOICE:
+				break
+			continue
+
+		if ctrl.state.phase != CombatState.Phase.PLAYER_TURN:
+			break
+
+		var incoming: int = _calc_incoming_damage(ctrl.state)
+		var needed_block: int = maxi(0, incoming - ctrl.state.player.block)
+		var alive_indices: Array[int] = _get_alive_enemy_indices(ctrl.state)
+		if alive_indices.is_empty():
+			break
+
+		var ctx_info: Dictionary = _scan_hand_context(ctrl)
+		var best_card: CardInstance = null
+		var best_target: int = alive_indices[0]
+		var best_score: float = -1.0
+
+		for card in ctrl.state.hand:
+			if not ctrl.can_play_card(card.uid):
+				continue
+			var eval_res: Dictionary = _evaluate_card_play(ctrl, card, incoming, needed_block, alive_indices, ctx_info)
+			var sc: float = float(eval_res["score"])
+			if sc > best_score:
+				best_score = sc
+				best_card = card
+				best_target = int(eval_res["target"])
+
+		if best_card == null or best_score <= 0.5:
+			break
+
+		ctrl.play_card(best_card.uid, best_target)
+		plays += 1
+
+		# 打完立刻解析可能触发的手牌选择
+		var choice_guard: int = 0
+		while ctrl.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and choice_guard < 8:
+			_resolve_hand_choice_ai(ctrl)
+			choice_guard += 1
+
+
+func _calc_incoming_damage(st: CombatState) -> int:
+	var total: int = 0
+	for e in st.enemies:
+		if not e.is_alive():
+			continue
+		var intent: Dictionary = e.current_intent
+		var actions: Variant = intent.get("actions", [])
+		if not (actions is Array):
+			continue
+		for act in actions:
+			if act is Dictionary and str((act as Dictionary).get("type", "")) == "damage":
+				var amt: int = int((act as Dictionary).get("amount", 0))
+				var hits: int = maxi(1, int((act as Dictionary).get("hits", 1)))
+				var one: int = DamageCalculator.calculate_attack_damage(amt, e, st.player, null, st)
+				total += one * hits
+	return total
+
+
+func _get_alive_enemy_indices(st: CombatState) -> Array[int]:
+	var out: Array[int] = []
+	for i in range(st.enemies.size()):
+		if st.enemies[i].is_alive() and st.enemies[i].is_targetable():
+			out.append(i)
+	return out
+
+
+func _scan_hand_context(ctrl: CombatController) -> Dictionary:
+	var playable_attacks: int = 0
+	var playable_skills: int = 0
+	var has_body_slam: bool = false
+	var has_multi_hit: bool = false
+	var has_block_card: bool = false
+	var junk_in_hand: int = 0
+	var discard_payoffs: int = 0
+
+	for c in ctrl.state.hand:
+		var cid: String = c.definition.id
+		if c.definition.unplayable or cid in ["burn", "wound", "slimed", "dazed"]:
+			junk_in_hand += 1
+		elif cid in BASIC_IDS:
+			junk_in_hand += 1
+		if cid in ["reflex", "tactician"] or c.definition.keywords.has("sly"):
+			discard_payoffs += 1
+		if not ctrl.can_play_card(c.uid):
+			continue
+		if c.definition.type == "attack":
+			playable_attacks += 1
+		elif c.definition.type == "skill":
+			playable_skills += 1
+		if cid == "body_slam":
+			has_body_slam = true
+		if c.definition.has_tag("block"):
+			has_block_card = true
+		for eff in c.definition.get_effects(c.is_effectively_upgraded(ctrl.state)):
+			if eff is Dictionary and int((eff as Dictionary).get("hits", 1)) >= 2:
+				has_multi_hit = true
+
+	var p: UnitState = ctrl.state.player
+	var block_synergy: bool = has_body_slam or p.get_status("barricade") > 0 or p.get_status("blur") > 0 or p.get_status("juggernaut") > 0
+	return {
+		"playable_attacks": playable_attacks,
+		"playable_skills": playable_skills,
+		"has_body_slam": has_body_slam,
+		"has_multi_hit": has_multi_hit,
+		"has_block_card": has_block_card,
+		"junk_in_hand": junk_in_hand,
+		"discard_payoffs": discard_payoffs,
+		"block_synergy": block_synergy
+	}
+
+
+func _evaluate_card_play(
+		ctrl: CombatController,
+		card: CardInstance,
+		incoming: int,
+		needed_block: int,
+		alive_indices: Array[int],
+		ctx_info: Dictionary
+	) -> Dictionary:
+	var st: CombatState = ctrl.state
+	var p: UnitState = st.player
+	var def: CardDefinition = card.definition
+	var is_upg: bool = card.is_effectively_upgraded(st)
+	var cost: int = card.get_effective_cost(st)
+	var eff_cost: float = float(st.energy if def.is_x_cost else cost)
+	var cid: String = def.id
+	var effects: Array = def.get_effects(is_upg)
+
+	# 1. 选择最佳目标敌人（优先秒杀，其次高威胁/血薄）
+	var best_target: int = alive_indices[0]
+	var best_target_dmg: int = 0
+	var kills_target: bool = false
+	var kills_all: bool = false
+
+	var est_single_dmg: int = 0
+	var est_aoe_dmg: int = 0
+	var est_block: int = 0
+	var est_draw: int = 0
+	var est_energy: int = 0
+	var est_poison: int = 0
+	var est_vuln: int = 0
+	var est_weak: int = 0
+	var est_str: int = 0
+	var est_dex: int = 0
+	var est_shivs: int = 0
+	var est_self_hp_loss: int = 0
+	var does_exhaust_hand: bool = false
+	var does_discard_hand: bool = false
+	var multiplies_poison: bool = false
+
+	# 预扫动作效果估算数值
+	var x_mult: int = maxi(1, st.energy) if def.is_x_cost else 1
+	for raw_e in effects:
+		if not (raw_e is Dictionary):
+			continue
+		var act: Dictionary = raw_e
+		var atype: String = str(act.get("type", ""))
+		match atype:
+			"damage", "damage_all", "damage_random":
+				var base_a: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, {"card": card, "target_enemy": st.enemies[alive_indices[0]]}))
+				if not (act.get("amount", 0) is Dictionary and str((act.get("amount", 0) as Dictionary).get("source", "")) == "card_bonus_damage"):
+					base_a += card.bonus_damage
+				var hits: int = maxi(1, int(act.get("hits", 1))) * (x_mult if def.is_x_cost and int(act.get("hits", 1)) == 1 else 1)
+				if atype == "damage_all" or def.target == "all_enemies":
+					est_aoe_dmg += maxi(0, base_a) * hits
+				else:
+					est_single_dmg += maxi(0, base_a) * hits
+			"block":
+				var b_amt: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, {"card": card}))
+				est_block += DamageCalculator.calculate_block_gain(b_amt, p) * (x_mult if def.is_x_cost else 1)
+			"draw":
+				est_draw += maxi(1, int(act.get("amount", 1)))
+			"gain_energy":
+				est_energy += maxi(1, int(act.get("amount", 1)))
+			"apply_status":
+				var st_id: String = str(act.get("status", ""))
+				var st_amt: int = int(act.get("amount", 1))
+				if st_id == "poison":
+					est_poison += st_amt * (alive_indices.size() if str(act.get("target", "")) == "all_enemies" else 1)
+				elif st_id == "vulnerable":
+					est_vuln += st_amt
+				elif st_id == "weak":
+					est_weak += st_amt
+				elif st_id == "strength":
+					est_str += st_amt
+				elif st_id == "dexterity":
+					est_dex += st_amt
+			"multiply_status":
+				if str(act.get("status", "")) == "poison":
+					multiplies_poison = true
+			"lose_hp":
+				est_self_hp_loss += int(act.get("amount", 0))
+			"create_card":
+				var c_cid: String = str(act.get("card_id", ""))
+				if c_cid == "shiv" or c_cid == "ink_shiv":
+					est_shivs += maxi(1, int(act.get("amount", 1)))
+			"exhaust_hand", "exhaust_random", "exhaust_all", "exhaust_non_attack":
+				does_exhaust_hand = true
+			"discard_hand", "discard_random":
+				does_discard_hand = true
+
+	# 若是单体攻击/单体技能，挑出真实最优目标
+	if def.needs_enemy_target():
+		var best_t_val: float = -9999.0
+		for ei in alive_indices:
+			var enemy: UnitState = st.enemies[ei]
+			var real_d: int = 0
+			if est_single_dmg > 0:
+				real_d = DamageCalculator.calculate_attack_damage(est_single_dmg, p, enemy, card, st)
+			var eff_hp: int = enemy.hp + enemy.block
+			var can_kill: bool = (real_d >= eff_hp and real_d > 0)
+			var t_val: float = float(real_d)
+			if can_kill:
+				t_val += 140.0
+			# 优先集火意图伤害高或魔法/幽灵骑士
+			var e_atk: int = _enemy_single_incoming(enemy, st)
+			t_val += float(e_atk) * 0.9
+			if enemy.id.begins_with("magi_knight") or enemy.id.begins_with("spectral_knight"):
+				t_val += 12.0
+			if multiplies_poison:
+				t_val += float(enemy.get_status("poison")) * 18.0
+			if est_poison > 0 and enemy.get_status("artifact") <= 0:
+				t_val += 8.0
+			if t_val > best_t_val:
+				best_t_val = t_val
+				best_target = ei
+				best_target_dmg = real_d
+				kills_target = can_kill
+
+	# 计算 AOE 真实总伤害与清场判断
+	var total_real_dmg: int = best_target_dmg
+	if est_aoe_dmg > 0:
+		var aoe_sum: int = 0
+		var killed_cnt: int = 0
+		for ei in alive_indices:
+			var enemy: UnitState = st.enemies[ei]
+			var rd: int = DamageCalculator.calculate_attack_damage(est_aoe_dmg, p, enemy, card, st)
+			aoe_sum += rd
+			if rd >= enemy.hp + enemy.block:
+				killed_cnt += 1
+		total_real_dmg += aoe_sum
+		if killed_cnt >= alive_indices.size():
+			kills_all = true
+		elif killed_cnt > 0:
+			kills_target = true
+	elif kills_target and alive_indices.size() == 1:
+		kills_all = true
+
+	# === 综合战术估值分 ===
+	var score: float = 0.0
+
+	# A. 斩杀优先（直接赢下战斗或让敌人减员）
+	if kills_all:
+		return {"score": 500.0 + float(total_real_dmg), "target": best_target}
+	if kills_target:
+		score += 125.0
+
+	# B. 特殊组合憋招与牌序控制（严禁傻瓜乱放）
+	if cid == "body_slam" and p.block <= 3:
+		return {"score": -10.0, "target": best_target}
+	if cid == "body_slam" and bool(ctx_info["has_block_card"]) and st.energy > cost:
+		score -= 22.0 # 先叠甲再撞击！
+	if cid == "double_tap" and int(ctx_info["playable_attacks"]) <= 0:
+		return {"score": -10.0, "target": best_target}
+	if cid == "burst" and int(ctx_info["playable_skills"]) <= 1:
+		return {"score": -10.0, "target": best_target}
+	if cid == "limit_break" and p.get_status("strength") <= 0:
+		return {"score": -10.0, "target": best_target}
+	if multiplies_poison:
+		var cur_p: int = st.enemies[best_target].get_status("poison")
+		if cur_p <= 1:
+			return {"score": -10.0, "target": best_target}
+		score += float(cur_p) * 14.0
+	if def.is_x_cost and st.energy <= 0:
+		return {"score": -10.0, "target": best_target}
+
+	# C. 产费与免费过牌（强前置打开本回合选择面）
+	if est_energy > 0:
+		var net_e: int = est_energy - cost
+		score += float(net_e) * 28.0 + 16.0
+		if cid == "bloodletting" and p.get_status("rupture") > 0:
+			score += 36.0 # 撕裂+放血黄金联动！
+	if est_draw > 0:
+		var draw_mult: float = 16.0 if st.hand.size() <= 5 else 8.0
+		score += float(est_draw) * draw_mult
+
+	# D. 能力牌（Power）尽早展开（在非致命危急时刻极高收益）
+	if def.type == "power":
+		var rem_turns_est: float = clampf(10.0 - float(st.turn_number) * 0.65, 2.0, 9.0)
+		score += 32.0 + rem_turns_est * 5.0
+		if needed_block >= p.hp:
+			score -= 60.0 # 本回合不叠甲要暴毙时，先保命！
+
+	# E. 精准按需格挡（挡致命/高伤高分，无铁壁联动时溢出格挡衰减）
+	if est_block > 0:
+		var useful_blk: int = mini(est_block, needed_block)
+		var overflow_blk: int = maxi(0, est_block - useful_blk)
+		var urgency: float = 3.2 if needed_block >= p.hp else (2.15 if needed_block > 0 else 0.35)
+		score += float(useful_blk) * urgency
+		if bool(ctx_info["block_synergy"]):
+			score += float(overflow_blk) * 1.45
+		else:
+			score += float(overflow_blk) * 0.12
+
+	# F. 伤害与持续输出（力量/小刀/剧毒/易伤/虚弱）
+	score += float(total_real_dmg) * 1.65
+	if est_poison > 0:
+		score += float(est_poison) * 5.2 # 剧毒每回合持续跳伤极强
+	if est_shivs > 0:
+		var shiv_unit: float = 4.0 + float(p.get_status("strength") + p.get_status("accuracy"))
+		score += float(est_shivs) * (shiv_unit * 1.7 + 3.0)
+	if est_str > 0:
+		score += float(est_str) * (16.0 if bool(ctx_info["has_multi_hit"]) else 11.5)
+	if est_dex > 0:
+		score += float(est_dex) * 11.0
+	if est_vuln > 0:
+		var v_bonus: float = 20.0 if int(ctx_info["playable_attacks"]) >= 1 else 9.0
+		score += v_bonus
+	if est_weak > 0:
+		score += 18.0 if incoming >= 12 else 7.0
+
+	# G. 消耗滤牌 & 弃牌联动估值（在 16 张含 6 废牌 + 抽 4 张下价值立显）
+	if does_exhaust_hand:
+		var exh_payoff: float = float(p.get_status("dark_embrace") * 12 + p.get_status("feel_no_pain") * 10)
+		if int(ctx_info["junk_in_hand"]) > 0:
+			score += 18.0 + exh_payoff
+		elif cid in ["fiend_fire", "sever_soul"]:
+			# 大烧手牌大招留到回合后半段，避免提前把好牌全烧光
+			score -= 10.0 if st.hand.size() >= 4 and st.energy > cost else 0.0
+	if does_discard_hand:
+		score += float(int(ctx_info["discard_payoffs"])) * 24.0 + (8.0 if int(ctx_info["junk_in_hand"]) > 0 else 0.0)
+
+	# H. 自伤防自杀保护（有撕裂时自伤反赚力量，但绝不自杀）
+	if est_self_hp_loss > 0:
+		if p.hp - est_self_hp_loss <= maxi(2, needed_block):
+			score -= 90.0
+		else:
+			score -= float(est_self_hp_loss) * 1.8
+			if p.get_status("rupture") > 0:
+				score += 24.0
+
+	# I. 0 费牌免费白嫖提权 & 费用效率归一化（保证 0 费前置、高费高质牌不吃亏）
+	if cost == 0 and not def.is_x_cost:
+		score += 14.0
+	elif eff_cost > 0.0:
+		score = score / pow(eff_cost, 0.35)
+
+	# 兜底：若牌本身合法且无负面效果，给基础正分防止空过能量
+	if score == 0.0 and est_self_hp_loss == 0:
+		score = 4.0
+
+	return {"score": score, "target": best_target}
+
+
+func _enemy_single_incoming(enemy: UnitState, st: CombatState) -> int:
+	var sum: int = 0
+	var actions: Variant = enemy.current_intent.get("actions", [])
+	if actions is Array:
+		for act in actions:
+			if act is Dictionary and str((act as Dictionary).get("type", "")) == "damage":
+				var amt: int = int((act as Dictionary).get("amount", 0))
+				var hits: int = maxi(1, int((act as Dictionary).get("hits", 1)))
+				sum += DamageCalculator.calculate_attack_damage(amt, enemy, st.player, null, st) * hits
+	return sum
+
+
+func _resolve_hand_choice_ai(ctrl: CombatController) -> void:
+	var pending: Dictionary = ctrl.state.pending_hand_choice
+	var kind: String = str(pending.get("kind", "discard"))
+	var need: int = maxi(1, int(pending.get("select_count", 1)))
+	var hand: Array[CardInstance] = ctrl.state.hand
+	if hand.is_empty():
+		ctrl.submit_hand_selections([])
+		return
+
+	var scored: Array[Dictionary] = []
+	for c in hand:
+		var cid: String = c.definition.id
+		var prio: float = 0.0
+		if kind == "exhaust":
+			# 消耗：最优先烧状态牌(灼伤/伤口) -> 哨卫(被消耗给2费) -> 打击/防御 -> 低价值普通牌
+			if c.definition.unplayable or cid in ["burn", "wound", "slimed", "dazed"]:
+				prio = 150.0
+			elif cid == "sentinel":
+				prio = 135.0
+			elif cid in BASIC_IDS:
+				prio = 65.0
+			elif c.definition.type == "power":
+				prio = -40.0
+			else:
+				prio = 10.0 - float(c.definition.cost) * 2.0
+		elif kind == "discard":
+			# 弃牌：最优先弃反射/战术大师/奇巧牌触发神级收益 -> 状态牌 -> 打击/防御
+			if cid == "reflex" or cid == "tactician":
+				prio = 165.0
+			elif c.definition.keywords.has("sly"):
+				prio = 145.0
+			elif c.definition.unplayable or cid in ["burn", "wound", "slimed", "dazed"]:
+				prio = 95.0
+			elif cid in BASIC_IDS:
+				prio = 48.0
+			else:
+				prio = 8.0
+		else:
+			# 升级 / 复制 / 留牌 / 放回牌顶：反向优先挑最贵最核心的非基础牌！
+			if cid in BASIC_IDS or c.definition.unplayable:
+				prio = -50.0
+			else:
+				prio = 30.0 + float(c.definition.cost) * 12.0 + (20.0 if c.definition.rarity in ["rare", "ancient"] else (10.0 if c.definition.rarity == "uncommon" else 0.0))
+		scored.append({"uid": c.uid, "prio": prio})
+
+	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["prio"]) > float(b["prio"])
+	)
+	var chosen: Array[int] = []
+	for i in range(mini(need, scored.size())):
+		chosen.append(int(scored[i]["uid"]))
+	ctrl.submit_hand_selections(chosen)
+
+
+func _write_output(out_path: String, num_decks: int, seed_base: int, elapsed_ms: int) -> void:
+	var payload: Dictionary = {
+		"meta": {
+			"decks_simulated": num_decks,
+			"battles_simulated": num_decks * BENCHMARKS.size(),
+			"deck_size": 6 + DECK_CONSTRUCTED_COUNT,
+			"constructed_cards_per_deck": DECK_CONSTRUCTED_COUNT,
+			"base_turn_draw": BASE_TURN_DRAW,
+			"seed_base": seed_base,
+			"elapsed_ms": elapsed_ms
+		},
+		"benchmarks": _bench_totals,
+		"pool_ids": _pool_ids,
+		"card_stats": _card_stats,
+		"pair_n": _pair_n,
+		"pair_wins": _pair_wins,
+		"pair_score": _pair_score
+	}
+	var f := FileAccess.open(out_path, FileAccess.WRITE)
+	if f == null:
+		printerr("[sim] 无法写出分片结果: %s" % out_path)
+		return
+	f.store_string(JSON.stringify(payload))
+	f.close()
+	print("[sim] 写出完成 -> %s (耗时 %.1fs, %d 套牌 / %d 场真战)" % [out_path, float(elapsed_ms) / 1000.0, num_decks, num_decks * BENCHMARKS.size()])

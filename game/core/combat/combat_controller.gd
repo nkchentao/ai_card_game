@@ -47,7 +47,11 @@ func start_combat(
 	state.turn_number = 0
 	state.max_energy = maxi(3, int(run_bonuses.get("max_energy", 3)))
 	state.energy = state.max_energy
-	state.base_turn_draw = CombatState.DEFAULT_HAND_DRAW + maxi(0, int(run_bonuses.get("bonus_draw", 0)))
+	var draw_override: int = int(run_bonuses.get("base_turn_draw_override", 0))
+	if draw_override > 0:
+		state.base_turn_draw = draw_override
+	else:
+		state.base_turn_draw = CombatState.DEFAULT_HAND_DRAW + maxi(0, int(run_bonuses.get("bonus_draw", 0)))
 
 	var hero := UnitState.new()
 	hero.id = "player"
