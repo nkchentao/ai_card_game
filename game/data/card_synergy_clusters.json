@@ -1,5 +1,5 @@
 {
-  "schema_version": "5.1",
+  "schema_version": "5.2",
   "simulation_meta": {
     "method": "godot_4_3_real_combat_engine_benchmark_simulation",
     "simulated_decks": 6000,
@@ -9,6 +9,7 @@
     "indexed_non_basic_cards": 165,
     "small_cluster_min_size": 10,
     "card_top_cluster_limit": 5,
+    "role_clustering_method": "unsupervised_newman_girvan_modularity_q_0.3975",
     "benchmarks": {
       "knights": {
         "name": "三骑士(群怪)",
@@ -38,165 +39,81 @@
   },
   "roles": [
     {
-      "id": "kane_blood",
-      "name": "绯红血怒 · 凯恩",
-      "title": "血怒狂战士",
-      "macro_cluster": "kane_blood",
-      "theme_color": "#ef4444",
-      "portrait_path": "res://assets/art/heroes/hero_kane.jpg",
-      "playstyle": "自伤血怒 · 力量爆发",
-      "description": "以鲜血点燃无尽怒火，将每一次失血化作毁灭性力量与横扫烈焰。",
-      "signature_cards": [
-        "breakthrough",
-        "blood_wall"
-      ],
-      "starter_deck": [
-        "strike",
-        "strike",
-        "strike",
-        "strike",
-        "defend",
-        "defend",
-        "defend",
-        "defend",
-        "breakthrough",
-        "blood_wall"
-      ]
-    },
-    {
-      "id": "vera_exhaust",
-      "name": "烬火祭司 · 维拉",
-      "title": "灰烬契约师",
-      "macro_cluster": "vera_exhaust",
+      "id": "cinder_breaker",
+      "name": "裂穹碎星 · 雷恩",
+      "title": "破甲处刑官",
+      "macro_cluster": "cinder_breaker",
       "theme_color": "#f97316",
-      "portrait_path": "res://assets/art/heroes/hero_vera.jpg",
-      "playstyle": "消耗循环 · 灰烬过牌",
-      "description": "焚尽冗余手牌提纯牌库，在灰烬中汲取源源不断的格挡、能量与爆发。",
-      "signature_cards": [
-        "true_grit",
-        "cinder"
-      ],
-      "starter_deck": [
-        "strike",
-        "strike",
-        "strike",
-        "strike",
-        "defend",
-        "defend",
-        "defend",
-        "defend",
-        "true_grit",
-        "cinder"
-      ]
+      "portrait_path": "res://assets/art/heroes/hero_raine.jpg",
+      "playstyle": "易伤破甲 · 熔岩暴杀",
+      "description": "源自真战「破击」高胜率社区：以易伤与弱化撕裂防线，凭借熔融之拳与突破雷霆暴杀全场。",
+      "signature_cards": ["molten_fist", "breakthrough"],
+      "starter_deck": ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "molten_fist", "breakthrough"]
     },
     {
-      "id": "bastion_block",
-      "name": "铁壁堡垒 · 巴斯顿",
-      "title": "圣殿重装骑",
-      "macro_cluster": "bastion_block",
-      "theme_color": "#38bdf8",
-      "portrait_path": "res://assets/art/heroes/hero_bastion.jpg",
-      "playstyle": "铁壁护甲 · 以守为攻",
-      "description": "叠起铜墙铁壁般的厚重护甲，用不动如山的防御反震击碎一切强敌。",
-      "signature_cards": [
-        "shrug_it_off",
-        "body_slam"
-      ],
-      "starter_deck": [
-        "strike",
-        "strike",
-        "strike",
-        "strike",
-        "defend",
-        "defend",
-        "defend",
-        "defend",
-        "shrug_it_off",
-        "body_slam"
-      ]
-    },
-    {
-      "id": "sera_poison",
-      "name": "蚀骨毒师 · 塞拉",
-      "title": "碧毒炼金客",
-      "macro_cluster": "sera_poison",
+      "id": "plague_alchemist",
+      "name": "幽冥毒主 · 墨菲斯",
+      "title": "墨毒瘟疫使",
+      "macro_cluster": "plague_alchemist",
       "theme_color": "#22c55e",
-      "portrait_path": "res://assets/art/heroes/hero_sera.jpg",
-      "playstyle": "剧毒侵蚀 · 瘟疫倍增",
-      "description": "以淬毒弯刃与致命炼金药剂层层叠毒，令再庞大的巨兽也在剧毒中融解。",
-      "signature_cards": [
-        "deadly_poison",
-        "poisoned_stab"
-      ],
-      "starter_deck": [
-        "strike_silent",
-        "strike_silent",
-        "strike_silent",
-        "strike_silent",
-        "defend_silent",
-        "defend_silent",
-        "defend_silent",
-        "defend_silent",
-        "deadly_poison",
-        "poisoned_stab"
-      ]
+      "portrait_path": "res://assets/art/heroes/hero_morpheus.jpg",
+      "playstyle": "墨毒炼金 · 催化毒爆",
+      "description": "源自真战「毒性爆发」高内聚社区：层层叠毒辅以触媒与毒雾，将一切强敌化为翡翠毒雾。",
+      "signature_cards": ["poisoned_stab", "deadly_poison"],
+      "starter_deck": ["strike_silent", "strike_silent", "strike_silent", "strike_silent", "defend_silent", "defend_silent", "defend_silent", "defend_silent", "poisoned_stab", "deadly_poison"]
     },
     {
-      "id": "zero_shiv",
-      "name": "千刃幽影 · 零",
-      "title": "幻刃暗影客",
-      "macro_cluster": "zero_shiv",
-      "theme_color": "#06b6d4",
-      "portrait_path": "res://assets/art/heroes/hero_zero.jpg",
-      "playstyle": "小刀风暴 · 零费连击",
-      "description": "瞬息凝结漫天寒光小刀，凭借疾风骤雨般的零费连斩撕裂全场。",
-      "signature_cards": [
-        "blade_dance",
-        "cloak_and_dagger"
-      ],
-      "starter_deck": [
-        "strike_silent",
-        "strike_silent",
-        "strike_silent",
-        "strike_silent",
-        "defend_silent",
-        "defend_silent",
-        "defend_silent",
-        "defend_silent",
-        "blade_dance",
-        "cloak_and_dagger"
-      ]
-    },
-    {
-      "id": "locke_discard",
-      "name": "诡牌赌徒 · 洛克",
-      "title": "奇巧诡术师",
-      "macro_cluster": "locke_discard",
+      "id": "serpent_reaper",
+      "name": "苍蛇影皇 · 凛夜",
+      "title": "群蛇破灭刃",
+      "macro_cluster": "serpent_reaper",
       "theme_color": "#a855f7",
-      "portrait_path": "res://assets/art/heroes/hero_locke.jpg",
-      "playstyle": "弃牌过牌 · 奇巧运转",
-      "description": "在高速抽牌与精准弃牌间玩弄命运，以行云流水的牌序运转掌控战局。",
-      "signature_cards": [
-        "dagger_throw",
-        "prepared"
-      ],
-      "starter_deck": [
-        "strike_silent",
-        "strike_silent",
-        "strike_silent",
-        "strike_silent",
-        "defend_silent",
-        "defend_silent",
-        "defend_silent",
-        "defend_silent",
-        "dagger_throw",
-        "prepared"
-      ]
+      "portrait_path": "res://assets/art/heroes/hero_rinya.jpg",
+      "playstyle": "蛇影压制 · 破灭狂袭",
+      "description": "源自真战「压制×群蛇形态」跨职业社区：以战栗震慑与破灭突袭打乱战局，织出致命连击风暴。",
+      "signature_cards": ["havoc", "tremble"],
+      "starter_deck": ["strike_silent", "strike_silent", "strike_silent", "strike_silent", "defend_silent", "defend_silent", "defend_silent", "defend_silent", "havoc", "tremble"]
+    },
+    {
+      "id": "aegis_phantom",
+      "name": "玄甲幻影 · 苍穹",
+      "title": "镜盾反震客",
+      "macro_cluster": "aegis_phantom",
+      "theme_color": "#38bdf8",
+      "portrait_path": "res://assets/art/heroes/hero_cangqiong.jpg",
+      "playstyle": "镜盾过牌 · 势不可当",
+      "description": "源自真战最惊艳的「势不可当×余像」跨职业社区：边过牌边叠盾，以攻守一体反震碾压群敌。",
+      "signature_cards": ["shrug_it_off", "predator"],
+      "starter_deck": ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "shrug_it_off", "predator"]
+    },
+    {
+      "id": "inferno_warden",
+      "name": "狱焰血壁 · 阿修罗",
+      "title": "绯血炼狱使",
+      "macro_cluster": "inferno_warden",
+      "theme_color": "#ef4444",
+      "portrait_path": "res://assets/art/heroes/hero_asura.jpg",
+      "playstyle": "血墙生盾 · 狱焰重撞",
+      "description": "源自真战「狱火×绯红披风」高胜率社区：以鲜血铸成铜墙铁壁，用全身撞击与炼狱之火反杀强敌。",
+      "signature_cards": ["blood_wall", "body_slam"],
+      "starter_deck": ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "blood_wall", "body_slam"]
+    },
+    {
+      "id": "demon_blademaster",
+      "name": "魔影剑尊 · 刹那",
+      "title": "御魔幻剑圣",
+      "macro_cluster": "demon_blademaster",
+      "theme_color": "#06b6d4",
+      "portrait_path": "res://assets/art/heroes/hero_setsuna.jpg",
+      "playstyle": "预判蓄势 · 恶魔千刃",
+      "description": "源自真战「恶魔形态×精准千刃」跨职业社区：以零费预判稳守前期，展开千刃风暴与魔力登神。",
+      "signature_cards": ["anticipate", "blade_dance"],
+      "starter_deck": ["strike_silent", "strike_silent", "strike_silent", "strike_silent", "defend_silent", "defend_silent", "defend_silent", "defend_silent", "anticipate", "blade_dance"]
     }
   ],
   "card_clusters": {
     "bloodletting": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0632,
       "battle_score": 15.53,
       "avg_hp_pct": 0.0124,
@@ -256,7 +173,7 @@
       ]
     },
     "rupture": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0872,
       "battle_score": 16.92,
       "avg_hp_pct": 0.0221,
@@ -316,7 +233,7 @@
       ]
     },
     "burning_pact": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0591,
       "battle_score": 14.76,
       "avg_hp_pct": 0.0153,
@@ -376,7 +293,7 @@
       ]
     },
     "pommel_strike": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.069,
       "battle_score": 16.26,
       "avg_hp_pct": 0.0145,
@@ -436,7 +353,7 @@
       ]
     },
     "limit_break": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0582,
       "battle_score": 14.94,
       "avg_hp_pct": 0.0144,
@@ -496,7 +413,7 @@
       ]
     },
     "uppercut": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0999,
       "battle_score": 18.57,
       "avg_hp_pct": 0.0226,
@@ -556,7 +473,7 @@
       ]
     },
     "fight_me": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.115,
       "battle_score": 20.2,
       "avg_hp_pct": 0.0241,
@@ -616,7 +533,7 @@
       ]
     },
     "dominate": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0111,
       "battle_score": 9.4,
       "avg_hp_pct": 0.0014,
@@ -676,7 +593,7 @@
       ]
     },
     "cinder": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0737,
       "battle_score": 16.95,
       "avg_hp_pct": 0.0163,
@@ -736,7 +653,7 @@
       ]
     },
     "cascade": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0733,
       "battle_score": 16.58,
       "avg_hp_pct": 0.0184,
@@ -796,7 +713,7 @@
       ]
     },
     "body_slam": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0836,
       "battle_score": 17.11,
       "avg_hp_pct": 0.0237,
@@ -856,7 +773,7 @@
       ]
     },
     "mangle": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0983,
       "battle_score": 18.81,
       "avg_hp_pct": 0.0221,
@@ -916,7 +833,7 @@
       ]
     },
     "vicious": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0596,
       "battle_score": 15.08,
       "avg_hp_pct": 0.0141,
@@ -976,7 +893,7 @@
       ]
     },
     "pillage": {
-      "macro_cluster": "vera_exhaust",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0747,
       "battle_score": 16.67,
       "avg_hp_pct": 0.0167,
@@ -1036,7 +953,7 @@
       ]
     },
     "juggernaut": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.116,
       "battle_score": 19.63,
       "avg_hp_pct": 0.0315,
@@ -1096,7 +1013,7 @@
       ]
     },
     "primal_force": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.106,
       "battle_score": 19.0,
       "avg_hp_pct": 0.0257,
@@ -1156,7 +1073,7 @@
       ]
     },
     "twin_strike": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0957,
       "battle_score": 18.61,
       "avg_hp_pct": 0.0213,
@@ -1216,7 +1133,7 @@
       ]
     },
     "infernal_blade": {
-      "macro_cluster": "vera_exhaust",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0622,
       "battle_score": 15.55,
       "avg_hp_pct": 0.0133,
@@ -1276,7 +1193,7 @@
       ]
     },
     "hellraiser": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0835,
       "battle_score": 16.94,
       "avg_hp_pct": 0.0215,
@@ -1336,7 +1253,7 @@
       ]
     },
     "unmovable": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.1067,
       "battle_score": 18.29,
       "avg_hp_pct": 0.0338,
@@ -1396,7 +1313,7 @@
       ]
     },
     "true_grit": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.067,
       "battle_score": 15.47,
       "avg_hp_pct": 0.0148,
@@ -1456,7 +1373,7 @@
       ]
     },
     "barricade": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.077,
       "battle_score": 15.45,
       "avg_hp_pct": 0.0249,
@@ -1516,7 +1433,7 @@
       ]
     },
     "headbutt": {
-      "macro_cluster": "vera_exhaust",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0755,
       "battle_score": 17.0,
       "avg_hp_pct": 0.0158,
@@ -1576,7 +1493,7 @@
       ]
     },
     "pacts_end": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0798,
       "battle_score": 17.76,
       "avg_hp_pct": 0.0163,
@@ -1636,7 +1553,7 @@
       ]
     },
     "aggression": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.1152,
       "battle_score": 18.69,
       "avg_hp_pct": 0.0285,
@@ -1696,7 +1613,7 @@
       ]
     },
     "perfected_strike": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0673,
       "battle_score": 16.11,
       "avg_hp_pct": 0.0139,
@@ -1756,7 +1673,7 @@
       ]
     },
     "stone_armor": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.08,
       "battle_score": 16.84,
       "avg_hp_pct": 0.0213,
@@ -1816,7 +1733,7 @@
       ]
     },
     "impervious": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0831,
       "battle_score": 16.97,
       "avg_hp_pct": 0.0219,
@@ -1876,7 +1793,7 @@
       ]
     },
     "colossus": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0604,
       "battle_score": 15.37,
       "avg_hp_pct": 0.0144,
@@ -1936,7 +1853,7 @@
       ]
     },
     "howl_from_beyond": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0694,
       "battle_score": 18.62,
       "avg_hp_pct": 0.0143,
@@ -1996,7 +1913,7 @@
       ]
     },
     "hemokinesis": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0691,
       "battle_score": 16.27,
       "avg_hp_pct": 0.0115,
@@ -2056,7 +1973,7 @@
       ]
     },
     "spite": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.074,
       "battle_score": 16.61,
       "avg_hp_pct": 0.0161,
@@ -2116,7 +2033,7 @@
       ]
     },
     "fiend_fire": {
-      "macro_cluster": "vera_exhaust",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0131,
       "battle_score": 9.5,
       "avg_hp_pct": 0.0021,
@@ -2176,7 +2093,7 @@
       ]
     },
     "demon_form": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.1402,
       "battle_score": 20.26,
       "avg_hp_pct": 0.0341,
@@ -2236,7 +2153,7 @@
       ]
     },
     "stampede": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0877,
       "battle_score": 18.26,
       "avg_hp_pct": 0.0219,
@@ -2296,7 +2213,7 @@
       ]
     },
     "anger": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0872,
       "battle_score": 17.89,
       "avg_hp_pct": 0.0185,
@@ -2356,7 +2273,7 @@
       ]
     },
     "battle_trance": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0891,
       "battle_score": 17.7,
       "avg_hp_pct": 0.0231,
@@ -2416,7 +2333,7 @@
       ]
     },
     "tremble": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0813,
       "battle_score": 17.44,
       "avg_hp_pct": 0.0185,
@@ -2476,7 +2393,7 @@
       ]
     },
     "drum_of_battle": {
-      "macro_cluster": "vera_exhaust",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0577,
       "battle_score": 14.9,
       "avg_hp_pct": 0.0119,
@@ -2536,7 +2453,7 @@
       ]
     },
     "tear_asunder": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0114,
       "battle_score": 9.49,
       "avg_hp_pct": 0.0017,
@@ -2596,7 +2513,7 @@
       ]
     },
     "dismantle": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0669,
       "battle_score": 16.31,
       "avg_hp_pct": 0.0166,
@@ -2656,7 +2573,7 @@
       ]
     },
     "taunt": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0775,
       "battle_score": 17.17,
       "avg_hp_pct": 0.0219,
@@ -2716,7 +2633,7 @@
       ]
     },
     "whirlwind": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0084,
       "battle_score": 8.79,
       "avg_hp_pct": 0.0016,
@@ -2776,7 +2693,7 @@
       ]
     },
     "unrelenting": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0723,
       "battle_score": 16.76,
       "avg_hp_pct": 0.0141,
@@ -2836,7 +2753,7 @@
       ]
     },
     "feel_no_pain": {
-      "macro_cluster": "vera_exhaust",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0701,
       "battle_score": 15.99,
       "avg_hp_pct": 0.0177,
@@ -2896,7 +2813,7 @@
       ]
     },
     "not_yet": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0758,
       "battle_score": 16.62,
       "avg_hp_pct": 0.0188,
@@ -2956,7 +2873,7 @@
       ]
     },
     "rampage": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.087,
       "battle_score": 17.65,
       "avg_hp_pct": 0.0178,
@@ -3016,7 +2933,7 @@
       ]
     },
     "juggling": {
-      "macro_cluster": "vera_exhaust",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0715,
       "battle_score": 15.74,
       "avg_hp_pct": 0.0173,
@@ -3076,7 +2993,7 @@
       ]
     },
     "bully": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0794,
       "battle_score": 16.91,
       "avg_hp_pct": 0.0194,
@@ -3136,7 +3053,7 @@
       ]
     },
     "armaments": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0667,
       "battle_score": 16.08,
       "avg_hp_pct": 0.0164,
@@ -3196,7 +3113,7 @@
       ]
     },
     "cruelty": {
-      "macro_cluster": "vera_exhaust",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0704,
       "battle_score": 16.1,
       "avg_hp_pct": 0.0176,
@@ -3256,7 +3173,7 @@
       ]
     },
     "stoke": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0524,
       "battle_score": 14.66,
       "avg_hp_pct": 0.0126,
@@ -3316,7 +3233,7 @@
       ]
     },
     "flame_barrier": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0807,
       "battle_score": 17.25,
       "avg_hp_pct": 0.0221,
@@ -3376,7 +3293,7 @@
       ]
     },
     "ashen_strike": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0787,
       "battle_score": 17.89,
       "avg_hp_pct": 0.019,
@@ -3436,7 +3353,7 @@
       ]
     },
     "brand": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0692,
       "battle_score": 16.44,
       "avg_hp_pct": 0.0145,
@@ -3496,7 +3413,7 @@
       ]
     },
     "conflagration": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0796,
       "battle_score": 17.57,
       "avg_hp_pct": 0.0155,
@@ -3556,7 +3473,7 @@
       ]
     },
     "molten_fist": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0867,
       "battle_score": 17.56,
       "avg_hp_pct": 0.0202,
@@ -3616,7 +3533,7 @@
       ]
     },
     "inflame": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0923,
       "battle_score": 17.57,
       "avg_hp_pct": 0.02,
@@ -3676,7 +3593,7 @@
       ]
     },
     "feed": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.072,
       "battle_score": 16.44,
       "avg_hp_pct": 0.016,
@@ -3736,7 +3653,7 @@
       ]
     },
     "rage": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0589,
       "battle_score": 15.35,
       "avg_hp_pct": 0.0155,
@@ -3796,7 +3713,7 @@
       ]
     },
     "inferno": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.1184,
       "battle_score": 21.17,
       "avg_hp_pct": 0.0248,
@@ -3856,7 +3773,7 @@
       ]
     },
     "thrash": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.1232,
       "battle_score": 19.0,
       "avg_hp_pct": 0.0292,
@@ -3916,7 +3833,7 @@
       ]
     },
     "break": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.1919,
       "battle_score": 26.15,
       "avg_hp_pct": 0.05,
@@ -3976,7 +3893,7 @@
       ]
     },
     "havoc": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0843,
       "battle_score": 16.92,
       "avg_hp_pct": 0.0205,
@@ -4036,7 +3953,7 @@
       ]
     },
     "offering": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0798,
       "battle_score": 17.26,
       "avg_hp_pct": 0.0207,
@@ -4096,7 +4013,7 @@
       ]
     },
     "breakthrough": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0838,
       "battle_score": 17.81,
       "avg_hp_pct": 0.0191,
@@ -4156,7 +4073,7 @@
       ]
     },
     "crimson_mantle": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.1279,
       "battle_score": 20.0,
       "avg_hp_pct": 0.0376,
@@ -4216,7 +4133,7 @@
       ]
     },
     "shrug_it_off": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0829,
       "battle_score": 16.43,
       "avg_hp_pct": 0.021,
@@ -4276,7 +4193,7 @@
       ]
     },
     "corruption": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0734,
       "battle_score": 16.05,
       "avg_hp_pct": 0.0198,
@@ -4336,7 +4253,7 @@
       ]
     },
     "pyre": {
-      "macro_cluster": "vera_exhaust",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.1003,
       "battle_score": 17.49,
       "avg_hp_pct": 0.0242,
@@ -4396,7 +4313,7 @@
       ]
     },
     "blood_wall": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.079,
       "battle_score": 16.46,
       "avg_hp_pct": 0.0224,
@@ -4456,7 +4373,7 @@
       ]
     },
     "forgotten_ritual": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0705,
       "battle_score": 16.12,
       "avg_hp_pct": 0.0158,
@@ -4516,7 +4433,7 @@
       ]
     },
     "expect_a_fight": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0784,
       "battle_score": 16.48,
       "avg_hp_pct": 0.022,
@@ -4576,7 +4493,7 @@
       ]
     },
     "stomp": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0613,
       "battle_score": 16.36,
       "avg_hp_pct": 0.0117,
@@ -4636,7 +4553,7 @@
       ]
     },
     "one_two_punch": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0649,
       "battle_score": 15.47,
       "avg_hp_pct": 0.0124,
@@ -4696,7 +4613,7 @@
       ]
     },
     "evil_eye": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0734,
       "battle_score": 16.2,
       "avg_hp_pct": 0.0202,
@@ -4756,7 +4673,7 @@
       ]
     },
     "second_wind": {
-      "macro_cluster": "vera_exhaust",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0605,
       "battle_score": 15.15,
       "avg_hp_pct": 0.0148,
@@ -4816,7 +4733,7 @@
       ]
     },
     "bludgeon": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0753,
       "battle_score": 17.83,
       "avg_hp_pct": 0.0139,
@@ -4876,7 +4793,7 @@
       ]
     },
     "iron_wave": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0796,
       "battle_score": 16.24,
       "avg_hp_pct": 0.0193,
@@ -4936,7 +4853,7 @@
       ]
     },
     "thunderclap": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0735,
       "battle_score": 16.83,
       "avg_hp_pct": 0.0162,
@@ -4996,7 +4913,7 @@
       ]
     },
     "setup_strike": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.078,
       "battle_score": 16.73,
       "avg_hp_pct": 0.016,
@@ -5056,7 +4973,7 @@
       ]
     },
     "sword_boomerang": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.071,
       "battle_score": 16.56,
       "avg_hp_pct": 0.0136,
@@ -5116,7 +5033,7 @@
       ]
     },
     "dark_embrace": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0548,
       "battle_score": 13.57,
       "avg_hp_pct": 0.0147,
@@ -5176,7 +5093,7 @@
       ]
     },
     "skewer": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0087,
       "battle_score": 8.77,
       "avg_hp_pct": 0.0012,
@@ -5236,7 +5153,7 @@
       ]
     },
     "afterimage": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.1082,
       "battle_score": 19.05,
       "avg_hp_pct": 0.0337,
@@ -5296,7 +5213,7 @@
       ]
     },
     "sidestep": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0732,
       "battle_score": 16.42,
       "avg_hp_pct": 0.0165,
@@ -5356,7 +5273,7 @@
       ]
     },
     "deflect": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0938,
       "battle_score": 17.47,
       "avg_hp_pct": 0.0267,
@@ -5416,7 +5333,7 @@
       ]
     },
     "leading_strike": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.089,
       "battle_score": 18.03,
       "avg_hp_pct": 0.0211,
@@ -5476,7 +5393,7 @@
       ]
     },
     "dash": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0862,
       "battle_score": 17.5,
       "avg_hp_pct": 0.0231,
@@ -5536,7 +5453,7 @@
       ]
     },
     "blade_dance": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0802,
       "battle_score": 17.03,
       "avg_hp_pct": 0.0162,
@@ -5596,7 +5513,7 @@
       ]
     },
     "knife_trap": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0669,
       "battle_score": 15.89,
       "avg_hp_pct": 0.0163,
@@ -5656,7 +5573,7 @@
       ]
     },
     "fan_of_knives": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.073,
       "battle_score": 18.08,
       "avg_hp_pct": 0.0153,
@@ -5716,7 +5633,7 @@
       ]
     },
     "slice": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0756,
       "battle_score": 17.06,
       "avg_hp_pct": 0.02,
@@ -5776,7 +5693,7 @@
       ]
     },
     "assassinate": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0838,
       "battle_score": 17.92,
       "avg_hp_pct": 0.0194,
@@ -5836,7 +5753,7 @@
       ]
     },
     "dagger_spray": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0662,
       "battle_score": 16.84,
       "avg_hp_pct": 0.0142,
@@ -5896,7 +5813,7 @@
       ]
     },
     "grand_finale": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0981,
       "battle_score": 19.08,
       "avg_hp_pct": 0.0249,
@@ -5956,7 +5873,7 @@
       ]
     },
     "suppress": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.1686,
       "battle_score": 24.27,
       "avg_hp_pct": 0.0558,
@@ -6016,7 +5933,7 @@
       ]
     },
     "backflip": {
-      "macro_cluster": "locke_discard",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0804,
       "battle_score": 16.6,
       "avg_hp_pct": 0.0211,
@@ -6076,7 +5993,7 @@
       ]
     },
     "bubble_bubble": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0876,
       "battle_score": 17.25,
       "avg_hp_pct": 0.0223,
@@ -6136,7 +6053,7 @@
       ]
     },
     "echoing_slash": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0763,
       "battle_score": 16.63,
       "avg_hp_pct": 0.018,
@@ -6196,7 +6113,7 @@
       ]
     },
     "blade_of_ink": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0935,
       "battle_score": 18.3,
       "avg_hp_pct": 0.0228,
@@ -6256,7 +6173,7 @@
       ]
     },
     "nightmare": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0565,
       "battle_score": 15.05,
       "avg_hp_pct": 0.0143,
@@ -6316,7 +6233,7 @@
       ]
     },
     "bullet_time": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0496,
       "battle_score": 14.68,
       "avg_hp_pct": 0.0124,
@@ -6376,7 +6293,7 @@
       ]
     },
     "piercing_wail": {
-      "macro_cluster": "vera_exhaust",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0836,
       "battle_score": 16.92,
       "avg_hp_pct": 0.0178,
@@ -6436,7 +6353,7 @@
       ]
     },
     "poisoned_stab": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.113,
       "battle_score": 19.62,
       "avg_hp_pct": 0.0233,
@@ -6496,7 +6413,7 @@
       ]
     },
     "phantom_blades": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0724,
       "battle_score": 15.98,
       "avg_hp_pct": 0.017,
@@ -6556,7 +6473,7 @@
       ]
     },
     "wraith_form": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0378,
       "battle_score": 13.31,
       "avg_hp_pct": 0.0084,
@@ -6616,7 +6533,7 @@
       ]
     },
     "bouncing_flask": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.1169,
       "battle_score": 19.82,
       "avg_hp_pct": 0.0263,
@@ -6676,7 +6593,7 @@
       ]
     },
     "tools_of_the_trade": {
-      "macro_cluster": "locke_discard",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0731,
       "battle_score": 16.23,
       "avg_hp_pct": 0.0178,
@@ -6736,7 +6653,7 @@
       ]
     },
     "tactician": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0631,
       "battle_score": 15.41,
       "avg_hp_pct": 0.016,
@@ -6796,7 +6713,7 @@
       ]
     },
     "hand_trick": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0733,
       "battle_score": 16.24,
       "avg_hp_pct": 0.0191,
@@ -6856,7 +6773,7 @@
       ]
     },
     "leg_sweep": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.1067,
       "battle_score": 18.36,
       "avg_hp_pct": 0.0355,
@@ -6916,7 +6833,7 @@
       ]
     },
     "dagger_throw": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0753,
       "battle_score": 16.7,
       "avg_hp_pct": 0.0169,
@@ -6976,7 +6893,7 @@
       ]
     },
     "cloak_and_dagger": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0851,
       "battle_score": 17.4,
       "avg_hp_pct": 0.0198,
@@ -7036,7 +6953,7 @@
       ]
     },
     "infinite_blades": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.116,
       "battle_score": 19.3,
       "avg_hp_pct": 0.0271,
@@ -7096,7 +7013,7 @@
       ]
     },
     "prepared": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.071,
       "battle_score": 16.26,
       "avg_hp_pct": 0.0168,
@@ -7156,7 +7073,7 @@
       ]
     },
     "shadow_step": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0633,
       "battle_score": 16.06,
       "avg_hp_pct": 0.0139,
@@ -7216,7 +7133,7 @@
       ]
     },
     "expose": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0863,
       "battle_score": 17.77,
       "avg_hp_pct": 0.0186,
@@ -7276,7 +7193,7 @@
       ]
     },
     "reflex": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0482,
       "battle_score": 13.79,
       "avg_hp_pct": 0.0089,
@@ -7336,7 +7253,7 @@
       ]
     },
     "acrobatics": {
-      "macro_cluster": "locke_discard",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0742,
       "battle_score": 16.0,
       "avg_hp_pct": 0.0171,
@@ -7396,7 +7313,7 @@
       ]
     },
     "blur": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0826,
       "battle_score": 16.76,
       "avg_hp_pct": 0.0245,
@@ -7456,7 +7373,7 @@
       ]
     },
     "outbreak": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.1268,
       "battle_score": 23.52,
       "avg_hp_pct": 0.0277,
@@ -7516,7 +7433,7 @@
       ]
     },
     "noxious_fumes": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.1267,
       "battle_score": 20.35,
       "avg_hp_pct": 0.0315,
@@ -7576,7 +7493,7 @@
       ]
     },
     "envenom": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.1154,
       "battle_score": 19.22,
       "avg_hp_pct": 0.0307,
@@ -7636,7 +7553,7 @@
       ]
     },
     "footwork": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.081,
       "battle_score": 16.34,
       "avg_hp_pct": 0.0254,
@@ -7696,7 +7613,7 @@
       ]
     },
     "burst": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0686,
       "battle_score": 15.56,
       "avg_hp_pct": 0.0138,
@@ -7756,7 +7673,7 @@
       ]
     },
     "the_hunt": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0694,
       "battle_score": 16.76,
       "avg_hp_pct": 0.0171,
@@ -7816,7 +7733,7 @@
       ]
     },
     "expertise": {
-      "macro_cluster": "locke_discard",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.07,
       "battle_score": 15.98,
       "avg_hp_pct": 0.0155,
@@ -7876,7 +7793,7 @@
       ]
     },
     "predator": {
-      "macro_cluster": "locke_discard",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0887,
       "battle_score": 17.65,
       "avg_hp_pct": 0.0186,
@@ -7936,7 +7853,7 @@
       ]
     },
     "pounce": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0773,
       "battle_score": 17.11,
       "avg_hp_pct": 0.0168,
@@ -7996,7 +7913,7 @@
       ]
     },
     "abrasive": {
-      "macro_cluster": "locke_discard",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0775,
       "battle_score": 17.34,
       "avg_hp_pct": 0.0163,
@@ -8056,7 +7973,7 @@
       ]
     },
     "sucker_punch": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.1013,
       "battle_score": 18.74,
       "avg_hp_pct": 0.0238,
@@ -8116,7 +8033,7 @@
       ]
     },
     "accuracy": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0833,
       "battle_score": 16.6,
       "avg_hp_pct": 0.0164,
@@ -8176,7 +8093,7 @@
       ]
     },
     "pinpoint": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0656,
       "battle_score": 15.65,
       "avg_hp_pct": 0.0134,
@@ -8236,7 +8153,7 @@
       ]
     },
     "precise_cut": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0874,
       "battle_score": 18.07,
       "avg_hp_pct": 0.0218,
@@ -8296,7 +8213,7 @@
       ]
     },
     "strangle": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0721,
       "battle_score": 16.65,
       "avg_hp_pct": 0.0145,
@@ -8356,7 +8273,7 @@
       ]
     },
     "finisher": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0135,
       "battle_score": 9.26,
       "avg_hp_pct": 0.0019,
@@ -8416,7 +8333,7 @@
       ]
     },
     "serpent_form": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.1281,
       "battle_score": 20.06,
       "avg_hp_pct": 0.0319,
@@ -8476,7 +8393,7 @@
       ]
     },
     "flick_flack": {
-      "macro_cluster": "locke_discard",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0658,
       "battle_score": 16.78,
       "avg_hp_pct": 0.0155,
@@ -8536,7 +8453,7 @@
       ]
     },
     "adrenaline": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0679,
       "battle_score": 16.59,
       "avg_hp_pct": 0.0185,
@@ -8596,7 +8513,7 @@
       ]
     },
     "backstab": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0785,
       "battle_score": 17.63,
       "avg_hp_pct": 0.0186,
@@ -8656,7 +8573,7 @@
       ]
     },
     "corrosive_wave": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.068,
       "battle_score": 16.05,
       "avg_hp_pct": 0.0156,
@@ -8716,7 +8633,7 @@
       ]
     },
     "deadly_poison": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.1103,
       "battle_score": 19.5,
       "avg_hp_pct": 0.024,
@@ -8776,7 +8693,7 @@
       ]
     },
     "malaise": {
-      "macro_cluster": "vera_exhaust",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.009,
       "battle_score": 9.46,
       "avg_hp_pct": 0.0016,
@@ -8836,7 +8753,7 @@
       ]
     },
     "snakebite": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.1003,
       "battle_score": 19.05,
       "avg_hp_pct": 0.0202,
@@ -8896,7 +8813,7 @@
       ]
     },
     "mirage": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0833,
       "battle_score": 17.03,
       "avg_hp_pct": 0.0211,
@@ -8956,7 +8873,7 @@
       ]
     },
     "shadowmeld": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.072,
       "battle_score": 15.93,
       "avg_hp_pct": 0.0199,
@@ -9016,7 +8933,7 @@
       ]
     },
     "up_my_sleeve": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0617,
       "battle_score": 16.12,
       "avg_hp_pct": 0.014,
@@ -9076,7 +8993,7 @@
       ]
     },
     "untouchable": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0687,
       "battle_score": 15.53,
       "avg_hp_pct": 0.0152,
@@ -9136,7 +9053,7 @@
       ]
     },
     "accelerant": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0925,
       "battle_score": 17.42,
       "avg_hp_pct": 0.0231,
@@ -9196,7 +9113,7 @@
       ]
     },
     "well_laid_plans": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.1099,
       "battle_score": 16.84,
       "avg_hp_pct": 0.0309,
@@ -9256,7 +9173,7 @@
       ]
     },
     "calculated_gamble": {
-      "macro_cluster": "locke_discard",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0084,
       "battle_score": 8.89,
       "avg_hp_pct": 0.0009,
@@ -9316,7 +9233,7 @@
       ]
     },
     "master_planner": {
-      "macro_cluster": "locke_discard",
+      "macro_cluster": "cinder_breaker",
       "win_rate": 0.0589,
       "battle_score": 14.69,
       "avg_hp_pct": 0.0117,
@@ -9376,7 +9293,7 @@
       ]
     },
     "murder": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0882,
       "battle_score": 17.33,
       "avg_hp_pct": 0.0204,
@@ -9436,7 +9353,7 @@
       ]
     },
     "tracking": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "aegis_phantom",
       "win_rate": 0.0531,
       "battle_score": 14.37,
       "avg_hp_pct": 0.012,
@@ -9496,7 +9413,7 @@
       ]
     },
     "ricochet": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "inferno_warden",
       "win_rate": 0.0679,
       "battle_score": 15.91,
       "avg_hp_pct": 0.0148,
@@ -9556,7 +9473,7 @@
       ]
     },
     "haze": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0899,
       "battle_score": 18.46,
       "avg_hp_pct": 0.0218,
@@ -9616,7 +9533,7 @@
       ]
     },
     "escape_plan": {
-      "macro_cluster": "bastion_block",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0707,
       "battle_score": 15.93,
       "avg_hp_pct": 0.0177,
@@ -9676,7 +9593,7 @@
       ]
     },
     "speedster": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0697,
       "battle_score": 16.05,
       "avg_hp_pct": 0.014,
@@ -9736,7 +9653,7 @@
       ]
     },
     "storm_of_steel": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "serpent_reaper",
       "win_rate": 0.0531,
       "battle_score": 15.5,
       "avg_hp_pct": 0.0136,
@@ -9796,7 +9713,7 @@
       ]
     },
     "memento_mori": {
-      "macro_cluster": "zero_shiv",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0633,
       "battle_score": 16.2,
       "avg_hp_pct": 0.0147,
@@ -9856,7 +9773,7 @@
       ]
     },
     "dodge_and_roll": {
-      "macro_cluster": "sera_poison",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0729,
       "battle_score": 16.23,
       "avg_hp_pct": 0.0173,
@@ -9916,7 +9833,7 @@
       ]
     },
     "hidden_daggers": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.0758,
       "battle_score": 16.97,
       "avg_hp_pct": 0.0182,
@@ -9976,7 +9893,7 @@
       ]
     },
     "anticipate": {
-      "macro_cluster": "kane_blood",
+      "macro_cluster": "demon_blademaster",
       "win_rate": 0.1081,
       "battle_score": 18.66,
       "avg_hp_pct": 0.0366,
@@ -10036,7 +9953,7 @@
       ]
     },
     "flechettes": {
-      "macro_cluster": "locke_discard",
+      "macro_cluster": "plague_alchemist",
       "win_rate": 0.0086,
       "battle_score": 9.2,
       "avg_hp_pct": 0.0008,

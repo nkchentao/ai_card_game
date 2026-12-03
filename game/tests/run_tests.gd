@@ -1823,7 +1823,7 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 		"defend_silent", "defend_silent", "defend_silent", "defend_silent",
 		"deadly_poison", "poisoned_stab", "bouncing_flask"
 	]
-	var tiers: Dictionary = svc.compute_tiered_clusters(poison_deck, card_db, "sera_poison")
+	var tiers: Dictionary = svc.compute_tiered_clusters(poison_deck, card_db, "plague_alchemist")
 	_assert_eq(int(tiers.get("non_basic_count", 0)), 3, "投票统计必须自动排除 8 张基础打击与防御，仅计入 3 张非基础牌")
 	var small_pool: Array = tiers.get("small", [])
 	var medium_pool: Array = tiers.get("medium", [])
@@ -1839,7 +1839,7 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 
 	# 4. 校验战后 5 张奖励：精确包含 1 小 + 1 中 + 1 大 + 2 全局，去重且无基础牌
 	var rng1 := SeededRNG.new(20260501)
-	var rewards: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng1, 0, 3, 5, poison_deck, svc, "sera_poison")
+	var rewards: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng1, 0, 3, 5, poison_deck, svc, "plague_alchemist")
 	_assert_eq(rewards.size(), 5, "战后奖励必须精确生成 5 张牌")
 	var r_tiers: Dictionary = {}
 	var r_ids: Dictionary = {}
@@ -1856,7 +1856,7 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 
 	# 5. 校验商店 6 张在售卡牌：精确包含 1 小 + 1 中 + 1 大（正好一半）+ 3 全局，去重
 	var rng2 := SeededRNG.new(20260502)
-	var shop_stock: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng2, 3, 6, poison_deck, svc, "sera_poison")
+	var shop_stock: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng2, 3, 6, poison_deck, svc, "plague_alchemist")
 	_assert_eq(shop_stock.size(), 6, "商店货架必须精确生成 6 张在售卡牌")
 	var s_tiers: Dictionary = {}
 	var s_ids: Dictionary = {}
@@ -1894,8 +1894,8 @@ func _test_home_character_select_and_dropdown() -> void:
 	var csel := CharacterSelectView.new()
 	csel.setup(card_db, svc)
 	_assert_eq(csel._role_card_panels.size(), 6, "选角页必须渲染全部 6 位角色立绘卡片")
-	csel._select_role(4) # 切换至千刃幽影·零
-	_assert_eq(csel.get_selected_role_id(), "zero_shiv", "切换选中角色后应正确同步至 zero_shiv")
+	csel._select_role(4) # 切换至第 5 位角色：狱焰血壁 · 阿修罗
+	_assert_eq(csel.get_selected_role_id(), "inferno_warden", "切换选中角色后应正确同步至 inferno_warden")
 	csel.free()
 
 	# 3. 套牌模式 DeckDraftView 推荐套牌下拉框（各角色初始卡牌）
@@ -1904,8 +1904,8 @@ func _test_home_character_select_and_dropdown() -> void:
 	var dd: OptionButton = draft.get_role_dropdown()
 	_assert_true(dd != null, "套牌模式必须包含角色初始套牌 OptionButton 下拉框")
 	_assert_eq(dd.item_count, 7, "角色初始套牌下拉框应包含 1 项提示标题 + 6 位角色共 7 项")
-	_assert_true(draft.apply_role_starter_preset(3), "下拉框选择第 4 位角色（蚀骨毒师·塞拉）应成功加载初始牌组")
+	_assert_true(draft.apply_role_starter_preset(1), "下拉框选择第 2 位角色（幽冥毒主·墨菲斯）应成功加载初始牌组")
 	var loaded_deck: Array[String] = draft.get_draft_deck_ids()
-	_assert_eq(loaded_deck.size(), 10, "套牌模式选中塞拉后购物车牌组应精确为 10 张")
-	_assert_true(loaded_deck.has("deadly_poison") and loaded_deck.has("poisoned_stab"), "塞拉初始牌组必须包含致命毒药与带毒刺击")
+	_assert_eq(loaded_deck.size(), 10, "套牌模式选中墨菲斯后购物车牌组应精确为 10 张")
+	_assert_true(loaded_deck.has("deadly_poison") and loaded_deck.has("poisoned_stab"), "墨菲斯初始牌组必须包含致命毒药与带毒刺击")
 	draft.free()

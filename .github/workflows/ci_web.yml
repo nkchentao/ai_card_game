@@ -89,6 +89,7 @@ jobs:
           mkdir -p build/web/art build/web/cards build/web/data
           /tmp/godot_bin/godot --headless --path game --export-release "Web" ../build/web/index.html
           python3 tools/postprocess_web.py build/web
+          python3 tools/merge_real_sim_results.py --refresh-reports
           cp tools/gallery.html build/web/gallery.html
           cp tools/synergy_report.html build/web/synergy_report.html
           cp -r game/assets/art/* build/web/art/

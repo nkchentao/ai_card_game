@@ -62,21 +62,28 @@ def load_card_meta(repo_root: Path) -> dict[str, dict]:
 
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
+    card_meta = load_card_meta(repo_root)
+    existing_cluster_path = repo_root / "game/data/card_synergy_clusters.json"
+    existing_data = json.loads(existing_cluster_path.read_text(encoding="utf-8"))
+    roles = existing_data.get("roles", [])
+    default_role_id = str(roles[0]["id"]) if roles else "cinder_breaker"
+    role_name_by_id = {str(r["id"]): str(r["name"]) for r in roles}
+
+    # 支持 --refresh-reports：直接基于现有 card_synergy_clusters.json 重新生成 MD / CSV / 交互 HTML 总表
+    if len(sys.argv) > 1 and sys.argv[1] == "--refresh-reports":
+        write_reports(repo_root, existing_data, card_meta, role_name_by_id)
+        return 0
+
     shard_pattern = sys.argv[1] if len(sys.argv) > 1 else "/tmp/sim_shard_*.json"
     shard_paths = sorted(glob.glob(shard_pattern))
     if not shard_paths:
         print(f"[merge] 未找到仿真分片文件: {shard_pattern}", file=sys.stderr)
         return 1
 
-    card_meta = load_card_meta(repo_root)
-    existing_cluster_path = repo_root / "game/data/card_synergy_clusters.json"
-    existing_data = json.loads(existing_cluster_path.read_text(encoding="utf-8"))
-    roles = existing_data.get("roles", [])
     existing_macro_map = {
-        cid: str(v.get("macro_cluster", "kane_blood"))
+        cid: str(v.get("macro_cluster", default_role_id))
         for cid, v in existing_data.get("card_clusters", {}).items()
     }
-    role_name_by_id = {str(r["id"]): str(r["name"]) for r in roles}
 
     # 聚合全部多核分片
     pool_ids: list[str] = []
@@ -256,7 +263,7 @@ def main() -> int:
 
         # 依据真实 Top-5 协同伙伴的宏观归属做社区投票细化（保留 6 位角色稳定映射，同时尊重真实实战社区）
         macro_votes: dict[str, float] = {}
-        orig_mc = existing_macro_map.get(cid, "kane_blood")
+        orig_mc = existing_macro_map.get(cid, default_role_id)
         macro_votes[orig_mc] = 1.6
         for item in top5:
             omc = existing_macro_map.get(item["id"], orig_mc)

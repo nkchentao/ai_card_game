@@ -19,12 +19,12 @@ RULES: list[tuple[str, int, int]] = [
     ("game/assets/cards/card_defend.jpg", 360, 80),
     ("game/assets/cards/card_bash.jpg", 360, 80),
     ("game/assets/cards/card_rupture.jpg", 360, 80),
-    ("game/assets/art/heroes/hero_kane.jpg", 420, 80),
-    ("game/assets/art/heroes/hero_vera.jpg", 420, 80),
-    ("game/assets/art/heroes/hero_bastion.jpg", 420, 80),
-    ("game/assets/art/heroes/hero_sera.jpg", 420, 80),
-    ("game/assets/art/heroes/hero_zero.jpg", 420, 80),
-    ("game/assets/art/heroes/hero_locke.jpg", 420, 80),
+    ("game/assets/art/heroes/hero_raine.jpg", 420, 80),
+    ("game/assets/art/heroes/hero_morpheus.jpg", 420, 80),
+    ("game/assets/art/heroes/hero_rinya.jpg", 420, 80),
+    ("game/assets/art/heroes/hero_cangqiong.jpg", 420, 80),
+    ("game/assets/art/heroes/hero_asura.jpg", 420, 80),
+    ("game/assets/art/heroes/hero_setsuna.jpg", 420, 80),
 ]
 
 
