@@ -20,8 +20,8 @@ var _character_tex: TextureRect = null
 var _standee_mat: ShaderMaterial = null
 var _name_label: Label = null
 
-# 双层缓冲血条与嵌入蓝盾护甲徽章
-var _hp_bar_frame: PanelContainer = null
+# 双层缓冲纤细血条（严格锁定 10px 高，不被文字或蓝盾撑粗）与嵌入蓝盾护甲徽章
+var _hp_bar_frame: Panel = null
 var _hp_bar_frame_style: StyleBoxFlat = null
 var _trail_hp_bar: ProgressBar = null
 var _main_hp_bar: ProgressBar = null
@@ -135,46 +135,53 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 	_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_name_label)
 
-	# 4. 双层缓冲扣血血条 + 左侧立体蓝盾护甲徽章
+	# 4. 真正的《杀戮尖塔》纤细双层缓冲血条（严格锁定 10px 高度，文字悬浮不撑粗）+ 左侧精巧蓝盾护甲徽章
 	var hp_row := HBoxContainer.new()
 	hp_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	hp_row.add_theme_constant_override("separation", 6)
+	hp_row.add_theme_constant_override("separation", 5)
 	hp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hp_row)
 
 	_block_badge = _ShieldBlockBadge.new()
+	_block_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_block_badge.visible = false
 	hp_row.add_child(_block_badge)
 
-	_hp_bar_frame = PanelContainer.new()
-	_hp_bar_frame.custom_minimum_size = Vector2(156.0 if compact_mode else 208.0, 16.0)
+	var bar_w: float = 148.0 if compact_mode else 196.0
+	var bar_h: float = 10.0
+	var hp_wrap := Control.new()
+	hp_wrap.custom_minimum_size = Vector2(bar_w, 16.0)
+	hp_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hp_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_row.add_child(hp_wrap)
+
+	_hp_bar_frame = Panel.new()
+	_hp_bar_frame.position = Vector2(0.0, 3.0)
+	_hp_bar_frame.size = Vector2(bar_w, bar_h)
+	_hp_bar_frame.custom_minimum_size = Vector2(bar_w, bar_h)
 	_hp_bar_frame_style = StyleBoxFlat.new()
 	_hp_bar_frame_style.bg_color = Color("#111827")
 	_hp_bar_frame_style.border_color = Color("#475569")
 	_hp_bar_frame_style.set_border_width_all(1)
-	_hp_bar_frame_style.set_corner_radius_all(5)
-	_hp_bar_frame_style.content_margin_left = 1
-	_hp_bar_frame_style.content_margin_right = 1
-	_hp_bar_frame_style.content_margin_top = 1
-	_hp_bar_frame_style.content_margin_bottom = 1
+	_hp_bar_frame_style.set_corner_radius_all(4)
 	_hp_bar_frame.add_theme_stylebox_override("panel", _hp_bar_frame_style)
 	_hp_bar_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hp_row.add_child(_hp_bar_frame)
-
-	var bar_stack := Control.new()
-	bar_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hp_bar_frame.add_child(bar_stack)
+	hp_wrap.add_child(_hp_bar_frame)
 
 	_trail_hp_bar = _make_bar(Color("#facc15"), Color("#1e293b"))
-	_trail_hp_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bar_stack.add_child(_trail_hp_bar)
+	_trail_hp_bar.position = Vector2(1.0, 1.0)
+	_trail_hp_bar.size = Vector2(bar_w - 2.0, bar_h - 2.0)
+	_hp_bar_frame.add_child(_trail_hp_bar)
 
 	_main_hp_bar = _make_bar(Color("#16a34a") if is_player_unit else Color("#dc2626"), Color(0, 0, 0, 0))
-	_main_hp_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bar_stack.add_child(_main_hp_bar)
+	_main_hp_bar.position = Vector2(1.0, 1.0)
+	_main_hp_bar.size = Vector2(bar_w - 2.0, bar_h - 2.0)
+	_hp_bar_frame.add_child(_main_hp_bar)
 
+	# 血量数字独立悬浮在纤细血条正中，绝不撑高血条一像素
 	_hp_text_label = Label.new()
-	_hp_text_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hp_text_label.position = Vector2(0.0, -1.0)
+	_hp_text_label.size = Vector2(bar_w, 17.0)
 	_hp_text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hp_text_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_hp_text_label.add_theme_font_size_override("font_size", 11)
@@ -182,7 +189,7 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 	_hp_text_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
 	_hp_text_label.add_theme_constant_override("outline_size", 3)
 	_hp_text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar_stack.add_child(_hp_text_label)
+	hp_wrap.add_child(_hp_text_label)
 
 	# 5. 血条下方高清矢量状态小图标栏（易伤 / 力量 / 撕裂 + 层数数字）
 	_status_bar = StatusBadgeBar.new()
@@ -342,10 +349,10 @@ func _make_bar(fill_color: Color, bg_color: Color) -> ProgressBar:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = bg_color
-	bg.set_corner_radius_all(6)
+	bg.set_corner_radius_all(3)
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = fill_color
-	fill.set_corner_radius_all(6)
+	fill.set_corner_radius_all(3)
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fill)
 	return bar
@@ -391,7 +398,7 @@ class _GroundShadow extends Control:
 		for i in range(29):
 			var a: float = (TAU / 28.0) * float(i)
 			pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
-		draw_polyline(pts, col, width, true)
+		draw_polyline(pts, col, width, false)
 
 
 class _TargetBrackets extends Control:
@@ -425,29 +432,29 @@ class _TargetBrackets extends Control:
 		var y1: float = size.y - inset - 10.0
 
 		# 四个锐利瞄准角括号
-		draw_polyline(PackedVector2Array([Vector2(x0, y0 + arm), Vector2(x0, y0), Vector2(x0 + arm, y0)]), col, w, true)
-		draw_polyline(PackedVector2Array([Vector2(x1 - arm, y0), Vector2(x1, y0), Vector2(x1, y0 + arm)]), col, w, true)
-		draw_polyline(PackedVector2Array([Vector2(x0, y1 - arm), Vector2(x0, y1), Vector2(x0 + arm, y1)]), col, w, true)
-		draw_polyline(PackedVector2Array([Vector2(x1 - arm, y1), Vector2(x1, y1), Vector2(x1, y1 - arm)]), col, w, true)
+		draw_polyline(PackedVector2Array([Vector2(x0, y0 + arm), Vector2(x0, y0), Vector2(x0 + arm, y0)]), col, w, false)
+		draw_polyline(PackedVector2Array([Vector2(x1 - arm, y0), Vector2(x1, y0), Vector2(x1, y0 + arm)]), col, w, false)
+		draw_polyline(PackedVector2Array([Vector2(x0, y1 - arm), Vector2(x0, y1), Vector2(x0 + arm, y1)]), col, w, false)
+		draw_polyline(PackedVector2Array([Vector2(x1 - arm, y1), Vector2(x1, y1), Vector2(x1, y1 - arm)]), col, w, false)
 
 
 class _ShieldBlockBadge extends Control:
 	var _lbl: Label = null
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(28, 30)
-		size = Vector2(28, 30)
-		pivot_offset = Vector2(14, 15)
+		custom_minimum_size = Vector2(22, 24)
+		size = Vector2(22, 24)
+		pivot_offset = Vector2(11, 12)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 		_lbl = Label.new()
 		_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_lbl.add_theme_font_size_override("font_size", 13)
+		_lbl.add_theme_font_size_override("font_size", 11)
 		_lbl.add_theme_color_override("font_color", Color("#ffffff"))
 		_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
-		_lbl.add_theme_constant_override("outline_size", 4)
+		_lbl.add_theme_constant_override("outline_size", 3)
 		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_lbl)
 
@@ -462,16 +469,16 @@ class _ShieldBlockBadge extends Control:
 		tw.tween_property(self, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	func _draw() -> void:
-		var c := Vector2(14, 15)
+		var c := Vector2(11, 12)
 		var poly := PackedVector2Array([
-			c + Vector2(0, -13),
-			c + Vector2(11, -8),
-			c + Vector2(9, 5),
-			c + Vector2(0, 14),
-			c + Vector2(-9, 5),
-			c + Vector2(-11, -8)
+			c + Vector2(0, -10),
+			c + Vector2(9, -6),
+			c + Vector2(7, 4),
+			c + Vector2(0, 11),
+			c + Vector2(-7, 4),
+			c + Vector2(-9, -6)
 		])
 		draw_colored_polygon(poly, Color("#0284c7"))
 		var outline := PackedVector2Array(poly)
 		outline.append(poly[0])
-		draw_polyline(outline, Color("#bae6fd"), 2.0, true)
+		draw_polyline(outline, Color("#bae6fd"), 1.8, false)

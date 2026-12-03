@@ -96,6 +96,19 @@ jobs:
           touch build/web/.nojekyll
           ls -lh build/web/
 
+      - name: 真实 Chromium 浏览器 E2E 多步点击与 WebGL2 非黑屏验收
+        run: |
+          pip3 install --quiet playwright
+          python3 -m playwright install chromium
+          python3 tools/e2e_web_verify.py build/web build/e2e_screenshots
+
+      - name: 上传 E2E 实机浏览器截图供视觉验收
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: build/e2e_screenshots
+
       - name: 上传 GitHub Pages 构建产物
         uses: actions/upload-pages-artifact@v3
         with:

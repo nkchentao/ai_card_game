@@ -38,6 +38,7 @@ func _init() -> void:
 	_run_test("27_单线8节点商店与休息处回血锻造升级全链路校验", _test_rest_site_and_shop_nodes)
 	_run_test("28_STS2三幕四版81场全遭遇与99只全量怪物立绘及战斗冒烟校验", _test_all_sts2_acts_monsters_and_arts)
 	_run_test("29_三幕四版分支DAG爬塔地图连通性与跨幕成长祝福校验", _test_branch_dag_map_and_growth_bonuses)
+	_run_test("30_英雄与怪物纤细10px血条物理高度锁定校验", _test_slim_hp_bar_geometry)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -1742,3 +1743,17 @@ func _test_branch_dag_map_and_growth_bonuses() -> void:
 	mv.open_treasure_overlay(55, 2026)
 	_assert_true(mv._treasure_overlay.visible, "奇遇宝箱覆盖层应正常显示")
 	mv.free()
+
+
+func _test_slim_hp_bar_geometry() -> void:
+	## 严格校验英雄与怪物血条物理高度锁定在 10px（绝不被文字或蓝盾撑粗）
+	var hero_stage := UnitStageCard.new()
+	hero_stage.setup(true, "res://assets/art/hero_wanderer_body.jpg", Color.WHITE, false)
+	var enemy_stage := UnitStageCard.new()
+	enemy_stage.setup(false, "res://assets/art/monsters/seapunk.svg", Color.WHITE, true)
+
+	_assert_true(hero_stage._hp_bar_frame.size.y <= 10.5, "英雄血条物理高度必须严格 <= 10.5px（实际=%.1f）" % hero_stage._hp_bar_frame.size.y)
+	_assert_true(enemy_stage._hp_bar_frame.size.y <= 10.5, "怪物血条物理高度必须严格 <= 10.5px（实际=%.1f）" % enemy_stage._hp_bar_frame.size.y)
+	_assert_eq(hero_stage._hp_bar_frame.size_flags_vertical, Control.SIZE_FILL, "Panel 内嵌在固定容器内按明确 size 锁定高度")
+	hero_stage.free()
+	enemy_stage.free()
