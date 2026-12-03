@@ -26,13 +26,14 @@ var _last_pool_layout_w: float = -1.0
 
 var _identity_title_label: Label = null
 var _pool_title_label: Label = null
-var _pool_scroll: ScrollContainer = null
+var _pool_scroll: TouchScrollContainer = null
 var _pool_grid: GridContainer = null
 var _pool_entries: Array[Dictionary] = [] # [{slot, cv, badge}]
 var _deck_count_label: Label = null
 var _deck_breakdown_label: Label = null
 var _pack_count_label: Label = null
 var _diff_info_label: Label = null
+var _deck_scroll: TouchScrollContainer = null
 var _deck_list_box: VBoxContainer = null
 var _start_button: Button = null
 var _upgrade_toggle_btn: Button = null
@@ -140,8 +141,10 @@ func _build_ui() -> void:
 	)
 	filter_row_1.add_child(_upgrade_toggle_btn)
 
-	# 筛选行 2：机制标签横向滚条
-	var tag_scroll := ScrollContainer.new()
+	# 筛选行 2：机制标签横向滚条（支持手指左右拖拽）
+	var tag_scroll := TouchScrollContainer.new()
+	tag_scroll.enable_vertical_drag = false
+	tag_scroll.enable_horizontal_drag = true
 	tag_scroll.custom_minimum_size = Vector2(0, 30)
 	tag_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left_vbox.add_child(tag_scroll)
@@ -172,7 +175,7 @@ func _build_ui() -> void:
 		tag_row.add_child(tbtn)
 		_tag_buttons[tag_id] = tbtn
 
-	_pool_scroll = ScrollContainer.new()
+	_pool_scroll = TouchScrollContainer.new()
 	_pool_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_pool_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pool_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -281,15 +284,17 @@ func _build_ui() -> void:
 	_pack_count_label.add_theme_color_override("font_color", Color("#86efac"))
 	cart_head.add_child(_pack_count_label)
 
-	var deck_scroll := ScrollContainer.new()
-	deck_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	deck_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right_vbox.add_child(deck_scroll)
+	_deck_scroll = TouchScrollContainer.new()
+	_deck_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_deck_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_deck_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right_vbox.add_child(_deck_scroll)
 
 	_deck_list_box = VBoxContainer.new()
 	_deck_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_deck_list_box.mouse_filter = Control.MOUSE_FILTER_PASS
 	_deck_list_box.add_theme_constant_override("separation", 5)
-	deck_scroll.add_child(_deck_list_box)
+	_deck_scroll.add_child(_deck_list_box)
 
 	# 唯一 1~5 级难度选择（大按钮，固定第 1 关海洋混混起打至三头蜥蜴）
 	_diff_info_label = Label.new()
@@ -556,6 +561,7 @@ func _build_cart_row(def: CardDefinition, is_upg: bool, entry_id: String, cnt: i
 	var accent: Color = Color("#ef4444") if def.type == "attack" else (Color("#38bdf8") if def.type == "skill" else Color("#fbbf24"))
 	var row := PanelContainer.new()
 	row.custom_minimum_size = Vector2(0, 42)
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.11, 0.20, 0.17, 0.96) if is_upg else Color(0.14, 0.19, 0.29, 0.96)
 	style.border_color = Color("#4ade80") if is_upg else accent.darkened(0.15)
@@ -571,6 +577,7 @@ func _build_cart_row(def: CardDefinition, is_upg: bool, entry_id: String, cnt: i
 	row.add_theme_stylebox_override("panel", style)
 
 	var hbox := HBoxContainer.new()
+	hbox.mouse_filter = Control.MOUSE_FILTER_PASS
 	hbox.add_theme_constant_override("separation", 5)
 	row.add_child(hbox)
 
@@ -613,9 +620,12 @@ func _build_cart_row(def: CardDefinition, is_upg: bool, entry_id: String, cnt: i
 		Color("#15803d") if is_upg else Color("#153226"),
 		Color("#86efac") if is_upg else Color("#4ade80")
 	)
+	upg_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	upg_btn.add_theme_font_size_override("font_size", 13)
 	upg_btn.tooltip_text = "点击还原为普通版" if is_upg else "点击升级其中 1 张为升级版(+)"
 	upg_btn.pressed.connect(func() -> void:
+		if _deck_scroll != null and _deck_scroll.is_currently_dragging():
+			return
 		var new_eid: String = _draft_service.toggle_upgrade_card(captured_eid)
 		if not new_eid.is_empty():
 			_last_added_entry_id = new_eid
@@ -625,16 +635,22 @@ func _build_cart_row(def: CardDefinition, is_upg: bool, entry_id: String, cnt: i
 
 	# 大号好按 - / + 按钮
 	var minus_btn := _make_styled_button("-", Vector2(32, 32), Color("#3b1d28"), Color("#f87171"))
+	minus_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	minus_btn.add_theme_font_size_override("font_size", 16)
 	minus_btn.pressed.connect(func() -> void:
+		if _deck_scroll != null and _deck_scroll.is_currently_dragging():
+			return
 		_draft_service.remove_card(captured_eid)
 		_refresh_all()
 	)
 	hbox.add_child(minus_btn)
 
 	var plus_btn := _make_styled_button("+", Vector2(32, 32), Color("#173a29"), Color("#4ade80"))
+	plus_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	plus_btn.add_theme_font_size_override("font_size", 16)
 	plus_btn.pressed.connect(func() -> void:
+		if _deck_scroll != null and _deck_scroll.is_currently_dragging():
+			return
 		if _draft_service.add_card(captured_eid):
 			_last_added_entry_id = captured_eid
 			_refresh_all()

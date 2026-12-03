@@ -519,7 +519,7 @@ func _build_overlays() -> void:
 	)
 	pile_header.add_child(close_pile_btn)
 
-	var pile_scroll := ScrollContainer.new()
+	var pile_scroll := TouchScrollContainer.new()
 	pile_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pile_vbox.add_child(pile_scroll)
 

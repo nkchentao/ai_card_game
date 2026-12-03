@@ -30,7 +30,8 @@
 | `ArenaAtmosphereLayer` | `game/presentation/components/arena_atmosphere_layer.gd` | 战场 2D 活态环境氛围层（斜射柔和尖塔天光光束 + 缓慢飘浮微金浮尘与余烬粒子） |
 | `TurnBannerOverlay` | `game/presentation/components/turn_banner_overlay.gd` | 《杀戮尖塔 2》风格非阻塞回合切换卷轴横幅（暖金玩家回合 / 深红敌方回合） |
 | `FloatingTextLayer` | `game/presentation/components/floating_text_layer.gd` | 战场物理抛物线弹跳飘字层（初速斜射 + 缩放冲击波 + 重力弧线淡出） |
-| `DeckDraftView` | `game/presentation/views/deck_draft_view.gd` | 纯横屏开放构筑选牌界面（左侧按真实横屏宽度动态铺满 4~6 列大尺寸清晰卡牌池 + 右侧固定 276px 极简窄版购物车栏，去除冗长描述，仅清晰展示费用、卡名、升级态标识与快捷 +/- 增减） |
+| `TouchScrollContainer` | `game/presentation/components/touch_scroll_container.gd` | 移动端 HTML5 触屏与鼠标拖拽丝滑惯性滚动容器：支持纵/横拖拽与惯性滑行，拖拽超 8px 自动拦截防误触，彻底解决右侧购物车、左侧卡牌池、机制横条与牌堆弹窗在手机浏览器上手指滑不动的问题 |
+| `DeckDraftView` | `game/presentation/views/deck_draft_view.gd` | 纯横屏无顶栏选牌界面（左侧全高极细间距大卡牌池 + 右侧上菜单区与下大字/大行高/大按钮可丝滑滚动购物车） |
 | `CombatView` | `game/presentation/views/combat_view.gd` | 单关战斗主界面与事件驱动演出编排：搭载暗金深石板顶栏（含右上角卡组图标与总张数角标）、成熟实体卡墙网格弹窗（完整牌组/抽牌堆/弃牌堆/消耗堆）、四角手绘风能量球与牌堆徽章、以及消费 `card_played.vfx_preset` / `card_exhausted` / `card_transformed` 触发配置化 VFX |
 | 美术素材资源 | `game/assets/art/` & `game/assets/cards/` | 战场背景、全身角色立绘与全部 87 张简洁《杀戮尖塔》风独立卡面插画（4 张手绘 `.jpg` + 83 张高清简洁 `.svg`） |
 | 简洁卡面生成器 | `tools/generate_card_arts.awk` | 可复用简洁《杀戮尖塔》风 256×192 SVG 卡牌插画批处理生成脚本 |
