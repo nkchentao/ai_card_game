@@ -62,6 +62,7 @@ var _action_hint_label: Label = null
 var _enter_btn: Button = null
 var _node_panels_by_id: Dictionary = {}
 var _node_centers_by_id: Dictionary = {}
+var _node_cards: Array[Control] = []
 
 # 全屏无框覆盖层：卡组查看 / 成长三选一（精英或Boss过幕）/ 奇遇宝箱
 var _deck_overlay: ColorRect = null
@@ -614,6 +615,7 @@ func _rebuild_branch_map() -> void:
 		c.queue_free()
 	_node_panels_by_id.clear()
 	_node_centers_by_id.clear()
+	_node_cards.clear()
 
 	var act_id: String = str(_graph.get("act_id", "overgrowth"))
 	var act_info: Dictionary = _graph.get("act_info", {})
@@ -631,7 +633,7 @@ func _rebuild_branch_map() -> void:
 	if can_switch_act1:
 		_act_switch_btn.text = "换去暗港水湾" if act_id == "overgrowth" else "换去密林废墟"
 
-	_hp_label.text = "生命 %d/%d" % [_player_hp, _player_max_hp]
+	_hp_label.text = "生命 %d / %d" % [_player_hp, _player_max_hp]
 	_gold_label.text = "金币 %dG" % _player_gold
 	var max_e: int = maxi(3, int(_run_bonuses.get("max_energy", 3)))
 	var draw_n: int = CombatState.DEFAULT_HAND_DRAW + maxi(0, int(_run_bonuses.get("bonus_draw", 0)))
@@ -674,6 +676,7 @@ func _rebuild_branch_map() -> void:
 		card.position = Vector2(x, y)
 		_nodes_layer.add_child(card)
 		_node_panels_by_id[nid] = card
+		_node_cards.append(card)
 
 	# 绘制底层有向连线
 	_branch_canvas.configure(nodes, _node_centers_by_id, _visited_ids, _last_cleared_id, _available_ids, theme_c)
