@@ -1,0 +1,26 @@
+{
+  "schema_version": "3.0",
+  "description": "插件式卡牌包注册清单：每个卡包可独立启用/禁用/热插拔，未来云端或 AI 自动生成的新卡包可直接按相同协议动态挂载。",
+  "packs": [
+    {
+      "pack_id": "core_ironclad",
+      "name": "核心战士卡包（STS2）",
+      "version": "2.6.0",
+      "author": "core",
+      "source": "builtin",
+      "enabled": true,
+      "cards_file": "res://data/cards_ironclad.json",
+      "description": "《杀戮尖塔 2》单人 86 张战士核心卡牌包（纯 JSON ECA 独立定义）"
+    },
+    {
+      "pack_id": "core_tokens",
+      "name": "衍生与状态卡包",
+      "version": "2.6.0",
+      "author": "core",
+      "source": "builtin",
+      "enabled": true,
+      "cards_file": "res://data/cards_tokens.json",
+      "description": "战斗中动态生成的巨石、伤口、灼伤等衍生/状态卡独立插件包"
+    }
+  ]
+}

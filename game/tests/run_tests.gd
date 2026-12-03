@@ -30,6 +30,7 @@ func _init() -> void:
 	_run_test("19_五级难度血攻同源缩放与右侧一键升级校验", _test_five_difficulty_levels_and_draft_upgrade)
 	_run_test("20_战后5张奖励卡牌稀有度权重与随机升级校验", _test_post_battle_five_card_rewards)
 	_run_test("21_条件触发金黄高亮与绿红动态数值指向刷新校验", _test_bonus_highlight_and_dynamic_colored_preview)
+	_run_test("22_插件式卡牌包热插拔、沙盒校验与AI单卡动态战斗校验", _test_plugin_card_pack_hot_swap)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -1069,3 +1070,95 @@ func _test_bonus_highlight_and_dynamic_colored_preview() -> void:
 	cv.set_card_state(false, true, "", false, false, true)
 	_assert_true(cv.is_bonus_highlighted, "CardView 应正确进入条件金黄高亮态")
 	cv.free()
+
+
+func _test_plugin_card_pack_hot_swap() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+	var vfx_db := VfxDatabase.new()
+	vfx_db.load_default_data()
+
+	# 1. 校验内置声明式卡包清单已成功独立挂载
+	var base_packs: Array[Dictionary] = card_db.get_loaded_packs()
+	_assert_true(base_packs.size() >= 2, "默认至少应加载 core_ironclad 与 core_tokens 两个独立卡牌包")
+	var base_total: int = card_db.get_all_cards(true).size()
+
+	# 2. 模拟云端 / AI 实时生成整包 JSON（自带自定义标签 + 自定义 VFX + 独立卡牌）
+	var ai_pack_json: String = JSON.stringify({
+		"pack_id": "ai_cloud_demo",
+		"name": "AI云端测试卡包",
+		"version": "1.0.0",
+		"author": "ai_generator",
+		"tags": [
+			{"id": "starlight", "name": "星辉", "color": "#a78bfa", "description": "云端动态扩展标签"}
+		],
+		"vfx_presets": {
+			"ai_star_burst": {
+				"id": "ai_star_burst",
+				"shake_intensity": 6.0,
+				"shake_duration": 0.15,
+				"layers": [
+					{"primitive": "shockwave_ring", "anchor": "target", "color": "#a78bfa", "radius": 80.0, "duration": 0.3}
+				]
+			}
+		},
+		"cards": [
+			{
+				"id": "ai_star_slash",
+				"name": "星辉斩",
+				"type": "attack",
+				"rarity": "rare",
+				"cost": 1,
+				"target": "enemy",
+				"vfx_preset": "ai_star_burst",
+				"mechanic_tags": ["starlight"],
+				"keywords": [],
+				"description_template": "造成 {damage} 点伤害，获得 {block} 点格挡。",
+				"effects": [
+					{"type": "damage", "amount": 12},
+					{"type": "block", "amount": 6}
+				],
+				"upgrade": {
+					"effects": [
+						{"type": "damage", "amount": 16},
+						{"type": "block", "amount": 9}
+					]
+				}
+			}
+		]
+	})
+
+	var mount_res: Dictionary = card_db.mount_pack_from_json_string(ai_pack_json, "ai_generated", vfx_db)
+	_assert_true(bool(mount_res.get("ok", false)), "合法 AI 云端卡包应成功热挂载: %s" % str(mount_res.get("errors", [])))
+	_assert_true(card_db.get_card("ai_star_slash") != null, "热挂载后应立即检索到新卡 ai_star_slash")
+	_assert_true(vfx_db.has_preset("ai_star_burst"), "卡包附带的自定义 VFX 预设应同步热注册")
+
+	# 3. 沙盒拦截非法 AI 单卡插件（包含未知动作类型）
+	var bad_res: Dictionary = card_db.register_card_plugin({
+		"id": "ai_broken_card",
+		"name": "非法卡",
+		"type": "attack",
+		"target": "enemy",
+		"cost": 1,
+		"mechanic_tags": ["common"],
+		"effects": [{"type": "hack_win_instantly"}]
+	})
+	_assert_true(not bool(bad_res.get("ok", true)), "含非法动作类型的单卡插件必须被沙盒拦截")
+	_assert_true(card_db.get_card("ai_broken_card") == null, "被拦截的非法卡不得污染主卡池")
+
+	# 4. 将 AI 热挂载卡牌直接带入真实战斗打出并结算
+	var ctrl := CombatController.new(card_db, enemy_db)
+	ctrl.start_combat(["ai_star_slash+", "strike", "strike", "defend", "defend"], ["seapunk"], 4455, "星辉旅者", 3)
+	var star_card: CardInstance = _find_card_in_hand(ctrl, "ai_star_slash")
+	_assert_true(star_card != null, "AI 热挂载升级卡应顺利进入起手手牌")
+	var hp_before: int = ctrl.state.enemies[0].hp
+	ctrl.play_card(star_card.uid, 0)
+	_assert_eq(hp_before - ctrl.state.enemies[0].hp, 16, "AI 生成升级卡星辉斩+ 必须精确造成 16 点伤害")
+	_assert_eq(ctrl.state.player.block, 9, "AI 生成升级卡星辉斩+ 必须精确获得 9 点格挡")
+
+	# 5. 热卸载 AI 卡包：卡牌与 VFX 干净移除，原有核心卡池不受任何影响
+	_assert_true(card_db.unload_pack("ai_cloud_demo", vfx_db), "应成功热卸载 ai_cloud_demo 卡包")
+	_assert_true(card_db.get_card("ai_star_slash") == null, "热卸载后包内卡牌应完全移除")
+	_assert_true(not vfx_db.has_preset("ai_star_burst"), "热卸载后包内自带 VFX 预设应同步清理")
+	_assert_eq(card_db.get_all_cards(true).size(), base_total, "热卸载后主卡池数量应 100% 恢复原状")

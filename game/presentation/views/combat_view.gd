@@ -548,10 +548,10 @@ func _build_overlays() -> void:
 	_pile_content_label.visible = false
 	scroll_body.add_child(_pile_content_label)
 
-	# 3. 战斗胜负结算 & 战后 5 选 1 奖励卡牌弹窗
+	# 3. 战斗胜负结算 & 《杀戮尖塔》无大框悬浮式 5 选 1 奖励卡牌页面
 	_result_overlay = ColorRect.new()
 	_result_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_result_overlay.color = Color(0.02, 0.04, 0.08, 0.84)
+	_result_overlay.color = Color(0.02, 0.04, 0.09, 0.82)
 	_result_overlay.z_index = 255
 	_result_overlay.visible = false
 	add_child(_result_overlay)
@@ -560,57 +560,64 @@ func _build_overlays() -> void:
 	res_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_result_overlay.add_child(res_center)
 
-	_result_panel = _make_panel(Color(0.08, 0.11, 0.18, 0.97), Color("#f59e0b"))
+	_result_panel = _make_panel(Color(0.08, 0.11, 0.18, 0.96), Color("#f59e0b"))
 	_result_panel.custom_minimum_size = Vector2(480, 270)
 	res_center.add_child(_result_panel)
 
 	var res_vbox := VBoxContainer.new()
 	res_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	res_vbox.add_theme_constant_override("separation", 10)
+	res_vbox.add_theme_constant_override("separation", 14)
 	_result_panel.add_child(res_vbox)
 
 	_result_title_label = Label.new()
 	_result_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_result_title_label.add_theme_font_size_override("font_size", 26)
+	_result_title_label.add_theme_font_size_override("font_size", 32)
+	_result_title_label.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.06, 1.0))
+	_result_title_label.add_theme_constant_override("outline_size", 6)
 	res_vbox.add_child(_result_title_label)
 
 	_result_detail_label = Label.new()
 	_result_detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_result_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_result_detail_label.add_theme_font_size_override("font_size", 14)
-	_result_detail_label.add_theme_color_override("font_color", Color("#cbd5e1"))
+	_result_detail_label.add_theme_font_size_override("font_size", 15)
+	_result_detail_label.add_theme_color_override("font_color", Color("#e2e8f0"))
+	_result_detail_label.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.06, 0.95))
+	_result_detail_label.add_theme_constant_override("outline_size", 3)
 	res_vbox.add_child(_result_detail_label)
 
-	# 战后 5 张奖励卡牌选择区（仅在胜利且还有下一关时展开）
+	# 战后 5 张奖励卡牌直接凌空悬浮展示（无外框盒子，统一高卡尺寸）
 	_reward_section = VBoxContainer.new()
 	_reward_section.alignment = BoxContainer.ALIGNMENT_CENTER
-	_reward_section.add_theme_constant_override("separation", 8)
+	_reward_section.add_theme_constant_override("separation", 10)
 	_reward_section.visible = false
 	res_vbox.add_child(_reward_section)
 
 	_reward_hint_label = Label.new()
-	_reward_hint_label.text = "战利品奖励：点击任意 1 张卡牌加入你的牌组（蓝/金高概率，含随机升级版+）"
+	_reward_hint_label.text = "点击任意 1 张卡牌收入牌组（蓝/金高概率，含随机升级版+）"
 	_reward_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_reward_hint_label.add_theme_font_size_override("font_size", 14)
+	_reward_hint_label.add_theme_font_size_override("font_size", 15)
 	_reward_hint_label.add_theme_color_override("font_color", Color("#fde68a"))
+	_reward_hint_label.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.06, 0.95))
+	_reward_hint_label.add_theme_constant_override("outline_size", 4)
 	_reward_section.add_child(_reward_hint_label)
 
 	_reward_cards_box = HBoxContainer.new()
 	_reward_cards_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_reward_cards_box.add_theme_constant_override("separation", 14)
+	_reward_cards_box.add_theme_constant_override("separation", 16)
 	_reward_section.add_child(_reward_cards_box)
 
 	var res_btns := HBoxContainer.new()
 	res_btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	res_btns.add_theme_constant_override("separation", 12)
+	res_btns.add_theme_constant_override("separation", 14)
 	res_vbox.add_child(res_btns)
 
 	_next_stage_btn = Button.new()
-	_next_stage_btn.text = "进入下一关 →"
-	_next_stage_btn.custom_minimum_size = Vector2(210, 40)
+	_next_stage_btn.text = "跳过选牌 →"
+	_next_stage_btn.custom_minimum_size = Vector2(220, 44)
+	_next_stage_btn.add_theme_font_size_override("font_size", 15)
 	var nxt_st := StyleBoxFlat.new()
-	nxt_st.bg_color = Color("#15803d")
-	nxt_st.border_color = Color("#86efac")
+	nxt_st.bg_color = Color("#1e293b")
+	nxt_st.border_color = Color("#f59e0b")
 	nxt_st.set_border_width_all(2)
 	nxt_st.set_corner_radius_all(8)
 	_next_stage_btn.add_theme_stylebox_override("normal", nxt_st)
@@ -619,19 +626,22 @@ func _build_overlays() -> void:
 
 	_reward_view_deck_btn = Button.new()
 	_reward_view_deck_btn.text = "查看当前牌组"
-	_reward_view_deck_btn.custom_minimum_size = Vector2(126, 40)
+	_reward_view_deck_btn.custom_minimum_size = Vector2(138, 44)
+	_reward_view_deck_btn.add_theme_font_size_override("font_size", 15)
 	_reward_view_deck_btn.pressed.connect(_show_full_deck_modal)
 	res_btns.add_child(_reward_view_deck_btn)
 
 	var retry_btn := Button.new()
 	retry_btn.text = "重打本关"
-	retry_btn.custom_minimum_size = Vector2(110, 40)
+	retry_btn.custom_minimum_size = Vector2(116, 44)
+	retry_btn.add_theme_font_size_override("font_size", 15)
 	retry_btn.pressed.connect(func() -> void: retry_battle_requested.emit())
 	res_btns.add_child(retry_btn)
 
 	var draft_btn := Button.new()
 	draft_btn.text = "返回选牌"
-	draft_btn.custom_minimum_size = Vector2(110, 40)
+	draft_btn.custom_minimum_size = Vector2(116, 44)
+	draft_btn.add_theme_font_size_override("font_size", 15)
 	draft_btn.pressed.connect(func() -> void: return_to_draft_requested.emit())
 	res_btns.add_child(draft_btn)
 
@@ -1458,8 +1468,8 @@ func _show_pile_modal(title: String, subtitle: String, pile: Array[CardInstance]
 		cv.show_keyword_tooltip_on_select = false
 		cv.enable_hover_zoom = true
 		cv.set_scroll_friendly(true)
-		cv.custom_minimum_size = Vector2(166, 238)
-		cv.size = Vector2(166, 238)
+		cv.custom_minimum_size = CardView.DEFAULT_SIZE
+		cv.size = CardView.DEFAULT_SIZE
 		var eff_cost: int = c.get_effective_cost(_controller.state)
 		var desc: String = _controller.preview_card_description(c, -1)
 		cv.setup(
@@ -1522,10 +1532,22 @@ func _show_result_modal() -> void:
 	_reward_view_deck_btn.visible = show_rewards
 	_next_stage_btn.visible = show_rewards
 	if show_rewards:
-		_result_panel.custom_minimum_size = Vector2(1040, 480)
+		# 《杀戮尖塔》无大框风格：完全移除外层面板框，让 5 张统一大高卡直接悬浮在通透暗幕正中
+		_result_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		_result_panel.custom_minimum_size = Vector2(1160, 520)
 		_next_stage_btn.text = "跳过选牌 → %s" % _next_stage_title
 		_populate_reward_cards()
 	else:
+		var box_style := StyleBoxFlat.new()
+		box_style.bg_color = Color(0.08, 0.11, 0.18, 0.96)
+		box_style.border_color = Color("#f59e0b")
+		box_style.set_border_width_all(2)
+		box_style.set_corner_radius_all(12)
+		box_style.content_margin_left = 20
+		box_style.content_margin_right = 20
+		box_style.content_margin_top = 18
+		box_style.content_margin_bottom = 18
+		_result_panel.add_theme_stylebox_override("panel", box_style)
 		_result_panel.custom_minimum_size = Vector2(480, 260)
 
 	_animate_modal_open(_result_panel)
@@ -1537,8 +1559,13 @@ func _populate_reward_cards() -> void:
 
 	var reward_rng := SeededRNG.new(_battle_seed * 13 + _stage_index * 97 + 7)
 	var rewards: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, reward_rng, _stage_index, _difficulty_level, 5)
+	# 与选牌界面统一采用拉高后的 CardView.DEFAULT_SIZE，并放大至 1.18x 让文字清晰易读
+	var r_scale: float = 1.18
+	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * r_scale + 16.0)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * r_scale + 22.0)
 
-	for item in rewards:
+	for idx in range(rewards.size()):
+		var item: Dictionary = rewards[idx]
 		var def: CardDefinition = item["def"]
 		var is_upg: bool = bool(item["upgraded"])
 		var entry_id: String = str(item["entry_id"])
@@ -1549,18 +1576,20 @@ func _populate_reward_cards() -> void:
 		col.add_theme_constant_override("separation", 6)
 		_reward_cards_box.add_child(col)
 
-		# 稀有度与升级标识小标签
+		# 极简悬浮稀有度彩字
 		var tag_lbl := Label.new()
 		var r_cn: String = "金色稀有" if (rarity == "rare" or rarity == "ancient") else ("蓝色罕见" if rarity == "uncommon" else "白色普通")
 		var r_col: Color = Color("#fde047") if (rarity == "rare" or rarity == "ancient") else (Color("#7dd3fc") if rarity == "uncommon" else Color("#cbd5e1"))
 		tag_lbl.text = r_cn + (" · 升级+" if is_upg else "")
 		tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tag_lbl.add_theme_font_size_override("font_size", 12)
+		tag_lbl.add_theme_font_size_override("font_size", 13)
 		tag_lbl.add_theme_color_override("font_color", Color("#4dff79") if is_upg else r_col)
+		tag_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+		tag_lbl.add_theme_constant_override("outline_size", 4)
 		col.add_child(tag_lbl)
 
 		var holder := Control.new()
-		holder.custom_minimum_size = Vector2(182, 268)
+		holder.custom_minimum_size = Vector2(slot_w, slot_h)
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(holder)
 
@@ -1569,7 +1598,9 @@ func _populate_reward_cards() -> void:
 		cv.enable_hover_zoom = true
 		cv.custom_minimum_size = CardView.DEFAULT_SIZE
 		cv.size = CardView.DEFAULT_SIZE
-		cv.position = Vector2(10, 12)
+		cv.pivot_offset = Vector2.ZERO
+		cv.scale = Vector2(r_scale, r_scale)
+		cv.position = Vector2(10.0, 12.0)
 		var cost_show: int = def.get_cost(is_upg)
 		var desc_show: String = DamageCalculator.format_card_description(def, null, null, null, null, is_upg)
 		cv.setup(def, _card_db, desc_show, -1, cost_show, def.name + ("+" if is_upg else ""), is_upg, is_upg and cost_show < def.cost)
@@ -1578,6 +1609,13 @@ func _populate_reward_cards() -> void:
 			reward_card_chosen.emit(captured_eid)
 		)
 		holder.add_child(cv)
+
+		# 错峰悬浮入场动效（纯正《杀戮尖塔》开卡仪式感）
+		if is_inside_tree():
+			col.modulate.a = 0.0
+			var tw: Tween = create_tween()
+			tw.tween_interval(float(idx) * 0.055)
+			tw.tween_property(col, "modulate:a", 1.0, 0.20)
 
 
 func _push_log(msg: String) -> void:

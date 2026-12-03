@@ -1,6 +1,6 @@
 # 02 - 千卡数据驱动与 ECA 规则引擎实现设计
 
-- **文档状态**：`Phase 2.0 已定稿（ECA 四层隔离架构，支持《杀戮尖塔 2》全量 90+ 张铁甲战士纯 JSON 卡表）`
+- **文档状态**：`Phase 3.0 已定稿（插件式卡牌包架构 CardPack + CardPackLoader + 热插拔沙盒校验 + ECA 四层隔离）`
 - **对应产品文档**：[02_mechanics_and_cards.md](../design/02_mechanics_and_cards.md)
 
 ---
@@ -24,7 +24,10 @@
 | 策划总表镜像 | `docs/data_tables/cards_master.csv` | 供 Google Sheets 导入维护的全量卡牌总表（默认冻结，仅按用户指令同步） |
 | `CardDefinition` | `game/core/cards/card_definition.gd` | 卡牌只读静态定义与 JSON 解析（含稀有度、`is_x_cost`、`cost_modifiers`、`effects`、`passive_rules`、`upgrade` 覆写字典与激活态查询方法） |
 | `CardInstance` | `game/core/cards/card_instance.gd` | 战斗内运行实例（含 `uid`、升级态 `upgraded`、按升级态自动路由费用/效果/被动/关键字/文案、本场动态成长伤害 `bonus_damage`、本回合临时免费 `free_this_turn`） |
-| `CardDatabase` | `game/core/cards/card_database.gd` | 统一加载多份 JSON 卡表并提供按 ID / 标签 / 类型 / 稀有度检索与 CI 全量结构校验 `validate_all()` |
+| 插件卡包清单 | `game/data/packs/packs_registry.json` | 声明式卡牌包注册表：定义内置与扩展卡包（支持单文件卡包与「一卡一独立 JSON 文件」目录），支持按包独立启用/禁用/热插拔 |
+| `CardPack` | `game/core/cards/card_pack.gd` | 可独立插拔的卡牌包插件数据载体（封装 `pack_id`/版本/来源/自带标签/自带 VFX 预设/包内独立卡牌列表，支持 JSON 字符串与文件解析，面向云端下发与 AI 自动生成） |
+| `CardPackLoader` | `game/core/cards/card_pack_loader.gd` | 声明式卡包加载器（解析 `packs_registry.json` 与逐卡独立目录 `cards_dir`） |
+| `CardDatabase` | `game/core/cards/card_database.gd` | 插件式卡牌包注册中心：提供 `mount_pack` / `mount_pack_from_json_string` / `register_card_plugin` / `unload_pack` / `set_pack_enabled` 与单卡沙盒校验 `validate_card_definition()`，非法 AI 数据安全拦截不污染主卡池 |
 | `ValueResolver` | `game/core/rules/value_resolver.gd` | **数值层**：求值常量及动态数值表达式（`self_block`、`x_cost`、`exhaust_pile_count`、`target_status`、`self_status`、`deck_name_contains`、`hp_loss_count_combat`、`card_bonus_damage`、`last_exhausted_count` 等） |
 | `ConditionEvaluator` | `game/core/rules/condition_evaluator.gd` | **条件层**：求值事件字段匹配、目标状态、本回合失血/消耗、消耗堆下限、本回合打出某类牌次数等通用条件 |
 | `RuleInstance` & `RuleEngine` | `game/core/rules/rule_engine.gd` | **触发层**：维护整场(`combat`)/单回合(`turn`)/跨敌方回合(`until_next_turn`)/单次(`next_play`)通用触发规则，响应 10+ 类标准事件并带防无限递归保护（`MAX_DEPTH = 12`） |
@@ -64,3 +67,4 @@
 | :--- | :--- |
 | 2026-12-02 | Phase 1 初始化千卡数据驱动骨架与首批 8 卡 |
 | 2026-12-02 | Phase 2.0 确立 ECA 四层隔离架构（Trigger × Condition × Action × ValueResolver），移除所有卡牌硬编码，支撑《杀戮尖塔 2》全量 90+ 张铁甲战士纯 JSON 配置 |
+| 2026-12-03 | Phase 3.0 升级为面向云端下发与 AI 自动生成的插件式卡牌包架构：新增 `CardPack`、`CardPackLoader`、`packs_registry.json` 及 `CardDatabase` 热挂载/热卸载/单卡沙盒校验体系，卡牌之间 100% 独立、卡包可自带标签与 VFX 预设 |

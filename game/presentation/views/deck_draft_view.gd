@@ -1,15 +1,15 @@
 class_name DeckDraftView
 extends Control
 
-## Phase 2.6 纯横屏开放构筑选牌界面：
-## - 左侧大卡紧排铺满（支持手指压在卡牌上顺滑上下滚动不卡顿，紧致间距 + 更大卡面清晰度）；
-## - 右侧精简窄版购物车（294px，无冗长描述，提供每张已选牌一键【升】级切换、快捷 +/-、5 级难度选择与 5 关快捷起始选关）。
+## Phase 3.0 纯横屏无顶栏选牌界面（只面向横屏设计）：
+## - 移除顶部通栏导航条，左侧全高铺满大尺寸高卡面卡牌池（极细牌间距、触屏在卡牌上丝滑滚动）；
+## - 右侧上方为独立菜单区（英雄演化形态 + 全屏按钮 + 卡组/卡包统计），右侧下方为大字体、大行高、大操作按钮的购物车与 1~5 级难度选择。
 signal start_battle_requested(deck_ids: Array, hero_title: String, start_stage_idx: int, difficulty_level: int)
 
-const RIGHT_CART_WIDTH: float = 294.0
-const MIN_POOL_SLOT_W: float = 216.0
-const POOL_GRID_H_SEP: int = 2
-const POOL_GRID_V_SEP: int = 4
+const RIGHT_SIDEBAR_WIDTH: float = 344.0
+const MIN_POOL_SLOT_W: float = 198.0
+const POOL_GRID_H_SEP: int = 0
+const POOL_GRID_V_SEP: int = 2
 
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
@@ -21,18 +21,17 @@ var _preview_upgraded: bool = false
 var _selected_difficulty: int = 3
 var _diff_buttons: Array[Button] = []
 var _last_added_entry_id: String = ""
-var _current_card_scale: float = 1.24
+var _current_card_scale: float = 1.18
 var _last_pool_layout_w: float = -1.0
 
 var _identity_title_label: Label = null
-var _identity_desc_label: Label = null
 var _pool_title_label: Label = null
 var _pool_scroll: ScrollContainer = null
 var _pool_grid: GridContainer = null
 var _pool_entries: Array[Dictionary] = [] # [{slot, cv, badge}]
 var _deck_count_label: Label = null
 var _deck_breakdown_label: Label = null
-var _tags_summary_label: Label = null
+var _pack_count_label: Label = null
 var _diff_info_label: Label = null
 var _deck_list_box: VBoxContainer = null
 var _start_button: Button = null
@@ -50,16 +49,24 @@ func setup(card_db: CardDatabase, enemy_db: EnemyDatabase = null) -> void:
 		_enemy_db = EnemyDatabase.new()
 		_enemy_db.load_default_data()
 	_draft_service = DeckDraftService.new(card_db)
+	if not _card_db.packs_changed.is_connected(_on_packs_changed):
+		_card_db.packs_changed.connect(_on_packs_changed)
 	_build_ui()
 	_rebuild_card_pool()
 	_refresh_all()
 	call_deferred("_relayout_pool_grid", true)
 
 
+func _on_packs_changed() -> void:
+	if _pool_grid != null:
+		_rebuild_card_pool()
+		_refresh_all()
+
+
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# 1. 明亮尖塔大厅背景 + 轻柔和石板暗调遮罩
+	# 1. 尖塔大厅背景 + 轻柔和石板暗调遮罩
 	var bg := TextureRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -75,85 +82,45 @@ func _build_ui() -> void:
 
 	var root_margin := MarginContainer.new()
 	root_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_margin.add_theme_constant_override("margin_left", 10)
-	root_margin.add_theme_constant_override("margin_right", 10)
-	root_margin.add_theme_constant_override("margin_top", 6)
-	root_margin.add_theme_constant_override("margin_bottom", 6)
+	root_margin.add_theme_constant_override("margin_left", 8)
+	root_margin.add_theme_constant_override("margin_right", 8)
+	root_margin.add_theme_constant_override("margin_top", 8)
+	root_margin.add_theme_constant_override("margin_bottom", 8)
 	add_child(root_margin)
 
-	var root_vbox := VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 6)
-	root_margin.add_child(root_vbox)
-
-	# 2. 顶部精简暗金英雄构筑条（压缩高度给下方大卡牌更多空间）
-	var top_panel := _make_panel(Color(0.08, 0.11, 0.18, 0.92), Color("#c6973f"), 10, 4)
-	root_vbox.add_child(top_panel)
-
-	var top_hbox := HBoxContainer.new()
-	top_hbox.add_theme_constant_override("separation", 10)
-	top_panel.add_child(top_hbox)
-
-	var avatar := TextureRect.new()
-	avatar.custom_minimum_size = Vector2(34, 34)
-	avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if ResourceLoader.exists("res://assets/art/hero_wanderer.jpg"):
-		avatar.texture = load("res://assets/art/hero_wanderer.jpg")
-	top_hbox.add_child(avatar)
-
-	var title_col := VBoxContainer.new()
-	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_col.add_theme_constant_override("separation", 0)
-	top_hbox.add_child(title_col)
-
-	_identity_title_label = Label.new()
-	_identity_title_label.add_theme_font_size_override("font_size", 15)
-	_identity_title_label.add_theme_color_override("font_color", Color("#fef3c7"))
-	title_col.add_child(_identity_title_label)
-
-	_identity_desc_label = Label.new()
-	_identity_desc_label.add_theme_font_size_override("font_size", 11)
-	_identity_desc_label.add_theme_color_override("font_color", Color("#cbd5e1"))
-	_identity_desc_label.clip_text = true
-	title_col.add_child(_identity_desc_label)
-
-	var fs_btn := _make_styled_button("全屏", Vector2(72, 28), Color("#1e293b"), Color("#64748b"))
-	fs_btn.pressed.connect(func() -> void:
-		var now_fs: bool = FullscreenHelper.toggle_fullscreen()
-		fs_btn.text = "退出全屏" if now_fs else "全屏"
-	)
-	top_hbox.add_child(fs_btn)
-
-	# 3. 纯横屏左右分屏：左侧紧排铺满大卡池（EXPAND_FILL） + 右侧精简窄版购物车（固定 294px）
+	# 2. 纯横屏无顶栏左右双分屏：左全高大卡牌池 + 右(上菜单区 + 下大字大按钮购物车)
 	var body_hbox := HBoxContainer.new()
 	body_hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_hbox.add_theme_constant_override("separation", 8)
-	root_vbox.add_child(body_hbox)
+	root_margin.add_child(body_hbox)
 
-	# === 左侧：铺满横屏主视野的大卡牌池 ===
+	# === 左侧：全高铺满大卡牌展示区 ===
 	var left_panel := _make_panel(Color(0.08, 0.11, 0.18, 0.88), Color("#4b6484"), 8, 6)
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_hbox.add_child(left_panel)
 
 	var left_vbox := VBoxContainer.new()
 	left_vbox.add_theme_constant_override("separation", 5)
 	left_panel.add_child(left_vbox)
 
-	# 筛选行 1：标题 + 类型筛选 + 升级版(+)开关
+	# 筛选行 1：标题 + 类型筛选 + 升级版(+)预览开关
 	var filter_row_1 := HBoxContainer.new()
 	filter_row_1.add_theme_constant_override("separation", 6)
 	left_vbox.add_child(filter_row_1)
 
 	_pool_title_label = Label.new()
-	_pool_title_label.text = "卡牌池（点卡即入右侧）"
+	_pool_title_label.text = "卡牌池（点卡加入右侧）"
 	_pool_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pool_title_label.add_theme_font_size_override("font_size", 14)
+	_pool_title_label.add_theme_font_size_override("font_size", 15)
 	_pool_title_label.add_theme_color_override("font_color", Color("#fef3c7"))
 	filter_row_1.add_child(_pool_title_label)
 
 	for pair in [["all", "全部"], ["attack", "攻击"], ["skill", "技能"], ["power", "能力"]]:
 		var tid: String = pair[0]
-		var btn := _make_styled_button(pair[1], Vector2(52, 26), Color("#182538"), Color("#4b6484"))
+		var btn := _make_styled_button(pair[1], Vector2(56, 30), Color("#182538"), Color("#4b6484"))
+		btn.add_theme_font_size_override("font_size", 13)
 		btn.pressed.connect(func() -> void:
 			_filter_type = tid
 			_rebuild_card_pool()
@@ -162,7 +129,8 @@ func _build_ui() -> void:
 		filter_row_1.add_child(btn)
 		_type_buttons[tid] = btn
 
-	_upgrade_toggle_btn = _make_styled_button("[+] 升级版", Vector2(102, 26), Color("#143624"), Color("#4ade80"))
+	_upgrade_toggle_btn = _make_styled_button("[+] 升级版", Vector2(108, 30), Color("#143624"), Color("#4ade80"))
+	_upgrade_toggle_btn.add_theme_font_size_override("font_size", 13)
 	_upgrade_toggle_btn.pressed.connect(func() -> void:
 		_preview_upgraded = not _preview_upgraded
 		_rebuild_card_pool()
@@ -172,7 +140,7 @@ func _build_ui() -> void:
 
 	# 筛选行 2：机制标签横向滚条
 	var tag_scroll := ScrollContainer.new()
-	tag_scroll.custom_minimum_size = Vector2(0, 28)
+	tag_scroll.custom_minimum_size = Vector2(0, 30)
 	tag_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left_vbox.add_child(tag_scroll)
 
@@ -180,7 +148,7 @@ func _build_ui() -> void:
 	tag_row.add_theme_constant_override("separation", 5)
 	tag_scroll.add_child(tag_row)
 
-	var all_tag_btn := _make_styled_button("全部机制", Vector2(70, 22), Color("#182538"), Color("#4b6484"))
+	var all_tag_btn := _make_styled_button("全部机制", Vector2(74, 24), Color("#182538"), Color("#4b6484"))
 	all_tag_btn.add_theme_font_size_override("font_size", 12)
 	all_tag_btn.pressed.connect(func() -> void:
 		_filter_tag = "all"
@@ -191,7 +159,7 @@ func _build_ui() -> void:
 	_tag_buttons["all"] = all_tag_btn
 
 	for tag_id in _card_db.get_all_tag_ids():
-		var tbtn := _make_styled_button(_card_db.get_tag_name(tag_id), Vector2(64, 22), Color("#182538"), Color("#4b6484"))
+		var tbtn := _make_styled_button(_card_db.get_tag_name(tag_id), Vector2(68, 24), Color("#182538"), Color("#4b6484"))
 		tbtn.add_theme_font_size_override("font_size", 12)
 		var captured_id: String = tag_id
 		tbtn.pressed.connect(func() -> void:
@@ -217,36 +185,100 @@ func _build_ui() -> void:
 	_pool_grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	_pool_scroll.add_child(_pool_grid)
 
-	# === 右侧：极简窄版购物车牌组栏（固定宽度，仅显示卡名/升级态/费用/一键升星/数量） ===
-	var right_panel := _make_panel(Color(0.09, 0.13, 0.21, 0.95), Color("#c6973f"), 7, 6)
-	right_panel.custom_minimum_size = Vector2(RIGHT_CART_WIDTH, 0)
-	right_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	body_hbox.add_child(right_panel)
+	# === 右侧竖栏：上方菜单区 + 下方大字大按钮购物车区 ===
+	var right_col := VBoxContainer.new()
+	right_col.custom_minimum_size = Vector2(RIGHT_SIDEBAR_WIDTH, 0)
+	right_col.size_flags_horizontal = Control.SIZE_SHRINK_END
+	right_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_col.add_theme_constant_override("separation", 6)
+	body_hbox.add_child(right_col)
+
+	# --- 右侧上方：菜单与英雄构筑状态区 ---
+	var menu_panel := _make_panel(Color(0.09, 0.13, 0.21, 0.96), Color("#c6973f"), 10, 8)
+	right_col.add_child(menu_panel)
+
+	var menu_vbox := VBoxContainer.new()
+	menu_vbox.add_theme_constant_override("separation", 6)
+	menu_panel.add_child(menu_vbox)
+
+	var menu_top_row := HBoxContainer.new()
+	menu_top_row.add_theme_constant_override("separation", 8)
+	menu_vbox.add_child(menu_top_row)
+
+	var avatar := TextureRect.new()
+	avatar.custom_minimum_size = Vector2(34, 34)
+	avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if ResourceLoader.exists("res://assets/art/hero_wanderer.jpg"):
+		avatar.texture = load("res://assets/art/hero_wanderer.jpg")
+	menu_top_row.add_child(avatar)
+
+	_identity_title_label = Label.new()
+	_identity_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_identity_title_label.clip_text = true
+	_identity_title_label.add_theme_font_size_override("font_size", 16)
+	_identity_title_label.add_theme_color_override("font_color", Color("#fef3c7"))
+	menu_top_row.add_child(_identity_title_label)
+
+	var fs_btn := _make_styled_button("全屏", Vector2(82, 32), Color("#1e293b"), Color("#94a3b8"))
+	fs_btn.add_theme_font_size_override("font_size", 13)
+	fs_btn.pressed.connect(func() -> void:
+		var now_fs: bool = FullscreenHelper.toggle_fullscreen()
+		fs_btn.text = "退出全屏" if now_fs else "全屏"
+	)
+	menu_top_row.add_child(fs_btn)
+
+	var tool_row := HBoxContainer.new()
+	tool_row.add_theme_constant_override("separation", 6)
+	menu_vbox.add_child(tool_row)
+
+	var preset_btn := _make_styled_button("推荐套牌", Vector2(0, 32), Color("#1e3450"), Color("#60a5fa"))
+	preset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preset_btn.add_theme_font_size_override("font_size", 13)
+	preset_btn.pressed.connect(func() -> void:
+		_last_added_entry_id = ""
+		_draft_service.apply_recommended_starter_deck()
+		_refresh_all()
+	)
+	tool_row.add_child(preset_btn)
+
+	var clear_btn := _make_styled_button("清空牌组", Vector2(96, 32), Color("#3b1d28"), Color("#f87171"))
+	clear_btn.add_theme_font_size_override("font_size", 13)
+	clear_btn.pressed.connect(func() -> void:
+		_last_added_entry_id = ""
+		_draft_service.clear_deck()
+		_refresh_all()
+	)
+	tool_row.add_child(clear_btn)
+
+	# --- 右侧下方：大字体大按钮购物车 + 难度选择 + 开战区 ---
+	var cart_panel := _make_panel(Color(0.09, 0.13, 0.21, 0.96), Color("#c6973f"), 8, 8)
+	cart_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_col.add_child(cart_panel)
 
 	var right_vbox := VBoxContainer.new()
-	right_vbox.add_theme_constant_override("separation", 5)
-	right_panel.add_child(right_vbox)
+	right_vbox.add_theme_constant_override("separation", 6)
+	cart_panel.add_child(right_vbox)
 
 	var cart_head := HBoxContainer.new()
-	cart_head.add_theme_constant_override("separation", 4)
+	cart_head.add_theme_constant_override("separation", 6)
 	right_vbox.add_child(cart_head)
 
 	_deck_count_label = Label.new()
 	_deck_count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_deck_count_label.add_theme_font_size_override("font_size", 15)
+	_deck_count_label.add_theme_font_size_override("font_size", 16)
 	_deck_count_label.add_theme_color_override("font_color", Color("#fef3c7"))
 	cart_head.add_child(_deck_count_label)
 
 	_deck_breakdown_label = Label.new()
-	_deck_breakdown_label.add_theme_font_size_override("font_size", 11)
+	_deck_breakdown_label.add_theme_font_size_override("font_size", 12)
 	_deck_breakdown_label.add_theme_color_override("font_color", Color("#bae6fd"))
 	cart_head.add_child(_deck_breakdown_label)
 
-	_tags_summary_label = Label.new()
-	_tags_summary_label.clip_text = true
-	_tags_summary_label.add_theme_font_size_override("font_size", 11)
-	_tags_summary_label.add_theme_color_override("font_color", Color("#93c5fd"))
-	right_vbox.add_child(_tags_summary_label)
+	_pack_count_label = Label.new()
+	_pack_count_label.add_theme_font_size_override("font_size", 11)
+	_pack_count_label.add_theme_color_override("font_color", Color("#86efac"))
+	cart_head.add_child(_pack_count_label)
 
 	var deck_scroll := ScrollContainer.new()
 	deck_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -255,47 +287,24 @@ func _build_ui() -> void:
 
 	_deck_list_box = VBoxContainer.new()
 	_deck_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_deck_list_box.add_theme_constant_override("separation", 3)
+	_deck_list_box.add_theme_constant_override("separation", 5)
 	deck_scroll.add_child(_deck_list_box)
 
-	var tool_row := HBoxContainer.new()
-	tool_row.add_theme_constant_override("separation", 5)
-	right_vbox.add_child(tool_row)
-
-	var preset_btn := _make_styled_button("推荐套牌", Vector2(0, 26), Color("#1e3450"), Color("#60a5fa"))
-	preset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preset_btn.add_theme_font_size_override("font_size", 12)
-	preset_btn.pressed.connect(func() -> void:
-		_last_added_entry_id = ""
-		_draft_service.apply_recommended_starter_deck()
-		_refresh_all()
-	)
-	tool_row.add_child(preset_btn)
-
-	var clear_btn := _make_styled_button("清空", Vector2(64, 26), Color("#3b1d28"), Color("#f87171"))
-	clear_btn.add_theme_font_size_override("font_size", 12)
-	clear_btn.pressed.connect(func() -> void:
-		_last_added_entry_id = ""
-		_draft_service.clear_deck()
-		_refresh_all()
-	)
-	tool_row.add_child(clear_btn)
-
-	# 5 级难度选择（唯一 1~5 按钮组，避免与关卡混淆；关卡固定从第 1 关海洋混混顺序挑战至 Boss 三头蜥蜴）
+	# 唯一 1~5 级难度选择（大按钮，固定第 1 关海洋混混起打至三头蜥蜴）
 	_diff_info_label = Label.new()
-	_diff_info_label.text = "选择难度：3级·标准（血100% / 攻100%）"
+	_diff_info_label.text = "难度：3级·标准（血100% / 攻100%）"
 	_diff_info_label.clip_text = true
-	_diff_info_label.add_theme_font_size_override("font_size", 12)
+	_diff_info_label.add_theme_font_size_override("font_size", 13)
 	_diff_info_label.add_theme_color_override("font_color", Color("#fde68a"))
 	right_vbox.add_child(_diff_info_label)
 
 	var diff_row := HBoxContainer.new()
-	diff_row.add_theme_constant_override("separation", 4)
+	diff_row.add_theme_constant_override("separation", 5)
 	right_vbox.add_child(diff_row)
 	for lvl in range(1, 6):
-		var db_btn := _make_styled_button("%d级" % lvl, Vector2(0, 28), Color("#261926"), Color("#9f5570"))
+		var db_btn := _make_styled_button("%d级" % lvl, Vector2(0, 32), Color("#261926"), Color("#9f5570"))
 		db_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		db_btn.add_theme_font_size_override("font_size", 12)
+		db_btn.add_theme_font_size_override("font_size", 13)
 		var captured_lvl: int = lvl
 		db_btn.pressed.connect(func() -> void:
 			_selected_difficulty = captured_lvl
@@ -304,31 +313,24 @@ func _build_ui() -> void:
 		diff_row.add_child(db_btn)
 		_diff_buttons.append(db_btn)
 
-	var route_lbl := Label.new()
-	route_lbl.text = "固定流程：海洋混混→雕像→千足虫→三骑士→三头蜥"
-	route_lbl.clip_text = true
-	route_lbl.add_theme_font_size_override("font_size", 10)
-	route_lbl.add_theme_color_override("font_color", Color("#94a3b8"))
-	right_vbox.add_child(route_lbl)
-
-	_start_button = _make_styled_button("开始挑战 →", Vector2(0, 40), Color("#b91c1c"), Color("#fde047"))
-	_start_button.add_theme_font_size_override("font_size", 14)
+	_start_button = _make_styled_button("开始挑战 →", Vector2(0, 44), Color("#b91c1c"), Color("#fde047"))
+	_start_button.add_theme_font_size_override("font_size", 16)
 	_start_button.pressed.connect(_on_start_battle_pressed)
 	right_vbox.add_child(_start_button)
 
 
 func _compute_pool_metrics() -> Dictionary:
-	## 紧排大卡铺满算法：大幅缩小牌间距并将剩余空间全数折算为更大的清晰卡面尺寸
-	var avail_w: float = 960.0
+	## 纯横屏极细间距铺满算法：统一使用拉高后的 CardView.DEFAULT_SIZE，最小化牌间缝隙并放大卡面清晰度
+	var avail_w: float = 920.0
 	if _pool_scroll != null and _pool_scroll.size.x > 120.0:
-		avail_w = _pool_scroll.size.x - 12.0
+		avail_w = _pool_scroll.size.x - 10.0
 	var cols: int = clampi(int(floor((avail_w + float(POOL_GRID_H_SEP)) / (MIN_POOL_SLOT_W + float(POOL_GRID_H_SEP)))), 4, 6)
 	var slot_w: float = floor((avail_w - float(cols - 1) * float(POOL_GRID_H_SEP)) / float(cols))
-	# 仅需给左上突出费用徽章留 ~10px*s，右侧留 3px*s，最大化卡面占比！
-	var card_scale: float = clampf(slot_w / (CardView.DEFAULT_SIZE.x + 13.0), 1.04, 1.48)
-	var pad_left: float = ceil(10.0 * card_scale)
-	var pad_top: float = ceil(10.0 * card_scale)
-	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * card_scale + pad_top + 6.0)
+	# 极细间距：仅给左上角费用徽章留 8px*s，右侧留 2px*s，让牌和牌紧密舒展排列
+	var card_scale: float = clampf(slot_w / (CardView.DEFAULT_SIZE.x + 10.0), 1.02, 1.44)
+	var pad_left: float = ceil(8.0 * card_scale)
+	var pad_top: float = ceil(9.0 * card_scale)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * card_scale + pad_top + 4.0)
 	return {
 		"cols": cols,
 		"slot_size": Vector2(slot_w, slot_h),
@@ -366,7 +368,7 @@ func _relayout_pool_grid(force: bool = false) -> void:
 		cv.scale = Vector2(s, s)
 		cv.position = card_pos
 		if is_instance_valid(badge):
-			badge.position = Vector2(card_pos.x + CardView.DEFAULT_SIZE.x * s - 44.0, card_pos.y + CardView.DEFAULT_SIZE.y * s - 28.0)
+			badge.position = Vector2(card_pos.x + CardView.DEFAULT_SIZE.x * s - 46.0, card_pos.y + CardView.DEFAULT_SIZE.y * s - 28.0)
 
 
 func _rebuild_card_pool() -> void:
@@ -423,8 +425,8 @@ func _rebuild_card_pool() -> void:
 
 		# 已选计数角标（>= 1 张时在卡面右下角清晰亮出 ×N）
 		var badge := PanelContainer.new()
-		badge.position = Vector2(card_pos.x + CardView.DEFAULT_SIZE.x * s - 44.0, card_pos.y + CardView.DEFAULT_SIZE.y * s - 28.0)
-		badge.custom_minimum_size = Vector2(40, 24)
+		badge.position = Vector2(card_pos.x + CardView.DEFAULT_SIZE.x * s - 46.0, card_pos.y + CardView.DEFAULT_SIZE.y * s - 28.0)
+		badge.custom_minimum_size = Vector2(42, 24)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.z_index = 25
 		var bstyle := StyleBoxFlat.new()
@@ -468,9 +470,9 @@ func _refresh_all() -> void:
 	var deck_ids: Array[String] = _draft_service.get_deck_ids()
 	var profile: BuildProfile = _draft_service.analyze_build()
 
-	_identity_title_label.text = "英雄当前演化形态：【%s】" % profile.identity_title
-	_identity_desc_label.text = profile.identity_summary
+	_identity_title_label.text = "【%s】" % profile.identity_title
 	_deck_count_label.text = "已选 %d/%d" % [deck_ids.size(), DeckDraftService.MAX_DECK_SIZE]
+	_pack_count_label.text = "卡包:%d" % _card_db.get_loaded_packs().size()
 
 	var atk_n: int = 0
 	var skl_n: int = 0
@@ -498,11 +500,6 @@ func _refresh_all() -> void:
 		var tb: Button = _tag_buttons[gid]
 		tb.modulate = Color("#7dd3fc") if str(gid) == _filter_tag else Color.WHITE
 
-	var tag_parts: Array[String] = []
-	for tid in profile.tag_counts.keys():
-		tag_parts.append("%s×%d" % [_card_db.get_tag_name(str(tid)), int(profile.tag_counts[tid])])
-	_tags_summary_label.text = "流派：" + (" ".join(tag_parts) if not tag_parts.is_empty() else "点左侧卡牌加入")
-
 	for eid in _card_badge_panels.keys():
 		var cnt: int = _draft_service.get_card_count(str(eid))
 		var panel: PanelContainer = _card_badge_panels[eid]
@@ -510,16 +507,16 @@ func _refresh_all() -> void:
 		panel.visible = (cnt > 0)
 		lbl.text = "×%d" % cnt
 
-	# 刷新右侧精简购物车列表
+	# 刷新右侧大字体大行高购物车列表
 	for child in _deck_list_box.get_children():
 		child.queue_free()
 
 	if deck_ids.is_empty():
 		var empty_lbl := Label.new()
-		empty_lbl.text = "尚未选牌\n点击左侧卡牌加入"
+		empty_lbl.text = "尚未选牌\n点击左侧任意卡牌即可加入"
 		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		empty_lbl.add_theme_font_size_override("font_size", 13)
-		empty_lbl.add_theme_color_override("font_color", Color("#64748b"))
+		empty_lbl.add_theme_font_size_override("font_size", 15)
+		empty_lbl.add_theme_color_override("font_color", Color("#94a3b8"))
 		_deck_list_box.add_child(empty_lbl)
 	else:
 		for def in _draft_service.get_available_cards():
@@ -535,7 +532,6 @@ func _refresh_all() -> void:
 					var tw: Tween = create_tween()
 					tw.tween_property(row_panel, "modulate", Color.WHITE, 0.26)
 
-	# 刷新 5 级难度按钮与倍率信息
 	for i in range(_diff_buttons.size()):
 		var is_cur: bool = (i + 1 == _selected_difficulty)
 		_diff_buttons[i].modulate = Color("#fde047") if is_cur else Color.WHITE
@@ -544,77 +540,79 @@ func _refresh_all() -> void:
 		var dname: String = str(dcfg.get("name", "标准"))
 		var hp_pct: int = int(round(float(dcfg.get("hp_mult", 1.0)) * 100.0))
 		var atk_pct: int = int(round(float(dcfg.get("atk_mult", 1.0)) * 100.0))
-		_diff_info_label.text = "选择难度：%d级·%s（血%d%% / 攻%d%%）" % [_selected_difficulty, dname, hp_pct, atk_pct]
+		_diff_info_label.text = "难度：%d级·%s（血%d%% / 攻%d%%）" % [_selected_difficulty, dname, hp_pct, atk_pct]
 
 	_last_added_entry_id = ""
 	_start_button.disabled = not _draft_service.can_start_battle()
 	if _draft_service.can_start_battle():
-		_start_button.text = "%d级难度 开战（第1关起·%d张）→" % [_selected_difficulty, deck_ids.size()]
+		_start_button.text = "%d级难度 开战（%d张）→" % [_selected_difficulty, deck_ids.size()]
 	else:
 		_start_button.text = "再选 %d 张牌开战" % (DeckDraftService.MIN_DECK_SIZE - deck_ids.size())
 
 
 func _build_cart_row(def: CardDefinition, is_upg: bool, entry_id: String, cnt: int) -> PanelContainer:
-	## 右侧精简购物车单行：费用 + 卡名(升级亮绿+) + ×数量 + 一键【升/已+】按钮 + 快捷 -/+
+	## 右侧高清晰大行高购物车单行（42px高、16px大字、32~40px 好按操作按钮）
 	var accent: Color = Color("#ef4444") if def.type == "attack" else (Color("#38bdf8") if def.type == "skill" else Color("#fbbf24"))
 	var row := PanelContainer.new()
+	row.custom_minimum_size = Vector2(0, 42)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.10, 0.19, 0.16, 0.96) if is_upg else Color(0.13, 0.18, 0.27, 0.94)
-	style.border_color = Color("#4ade80") if is_upg else accent.darkened(0.18)
-	style.border_width_left = 4
+	style.bg_color = Color(0.11, 0.20, 0.17, 0.96) if is_upg else Color(0.14, 0.19, 0.29, 0.96)
+	style.border_color = Color("#4ade80") if is_upg else accent.darkened(0.15)
+	style.border_width_left = 5
 	style.border_width_top = 1
 	style.border_width_right = 1
 	style.border_width_bottom = 1
-	style.set_corner_radius_all(6)
-	style.content_margin_left = 5
-	style.content_margin_right = 4
-	style.content_margin_top = 3
-	style.content_margin_bottom = 3
+	style.set_corner_radius_all(7)
+	style.content_margin_left = 7
+	style.content_margin_right = 5
+	style.content_margin_top = 4
+	style.content_margin_bottom = 4
 	row.add_theme_stylebox_override("panel", style)
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 3)
+	hbox.add_theme_constant_override("separation", 5)
 	row.add_child(hbox)
 
-	# 费用小标
+	# 大号清晰费用
 	var cost_val: int = def.get_cost(is_upg)
 	var cost_lbl := Label.new()
 	cost_lbl.text = "X" if def.is_x_cost else str(cost_val)
-	cost_lbl.custom_minimum_size = Vector2(16, 22)
+	cost_lbl.custom_minimum_size = Vector2(22, 32)
 	cost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cost_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cost_lbl.add_theme_font_size_override("font_size", 13)
+	cost_lbl.add_theme_font_size_override("font_size", 16)
 	cost_lbl.add_theme_color_override("font_color", Color("#4dff79") if (is_upg and cost_val < def.cost) else Color("#fde68a"))
 	hbox.add_child(cost_lbl)
 
-	# 卡名（升级版亮翠绿 + "+" 后缀）
+	# 大号清晰卡名（升级版亮翠绿 + "+"）
 	var name_lbl := Label.new()
 	name_lbl.text = def.name + ("+" if is_upg else "")
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_lbl.clip_text = true
-	name_lbl.add_theme_font_size_override("font_size", 13)
-	name_lbl.add_theme_color_override("font_color", Color("#4dff79") if is_upg else Color("#f8fafc"))
+	name_lbl.add_theme_font_size_override("font_size", 16)
+	name_lbl.add_theme_color_override("font_color", Color("#4dff79") if is_upg else Color("#ffffff"))
 	hbox.add_child(name_lbl)
 
-	# 数量显示
+	# 大号清晰数量
 	var cnt_lbl := Label.new()
 	cnt_lbl.text = "×%d" % cnt
-	cnt_lbl.custom_minimum_size = Vector2(22, 22)
+	cnt_lbl.custom_minimum_size = Vector2(28, 32)
 	cnt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cnt_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cnt_lbl.add_theme_font_size_override("font_size", 12)
+	cnt_lbl.add_theme_font_size_override("font_size", 15)
 	cnt_lbl.add_theme_color_override("font_color", Color("#fde047"))
 	hbox.add_child(cnt_lbl)
 
-	# 一键升级 / 还原按钮
+	# 好按的一键升级 / 还原按钮
 	var captured_eid: String = entry_id
 	var upg_btn := _make_styled_button(
 		"已+" if is_upg else "升",
-		Vector2(30, 23),
+		Vector2(40, 32),
 		Color("#15803d") if is_upg else Color("#153226"),
 		Color("#86efac") if is_upg else Color("#4ade80")
 	)
-	upg_btn.add_theme_font_size_override("font_size", 11)
+	upg_btn.add_theme_font_size_override("font_size", 13)
 	upg_btn.tooltip_text = "点击还原为普通版" if is_upg else "点击升级其中 1 张为升级版(+)"
 	upg_btn.pressed.connect(func() -> void:
 		var new_eid: String = _draft_service.toggle_upgrade_card(captured_eid)
@@ -624,17 +622,17 @@ func _build_cart_row(def: CardDefinition, is_upg: bool, entry_id: String, cnt: i
 	)
 	hbox.add_child(upg_btn)
 
-	# 紧凑 - / + 按钮
-	var minus_btn := _make_styled_button("-", Vector2(23, 23), Color("#3b1d28"), Color("#f87171"))
-	minus_btn.add_theme_font_size_override("font_size", 12)
+	# 大号好按 - / + 按钮
+	var minus_btn := _make_styled_button("-", Vector2(32, 32), Color("#3b1d28"), Color("#f87171"))
+	minus_btn.add_theme_font_size_override("font_size", 16)
 	minus_btn.pressed.connect(func() -> void:
 		_draft_service.remove_card(captured_eid)
 		_refresh_all()
 	)
 	hbox.add_child(minus_btn)
 
-	var plus_btn := _make_styled_button("+", Vector2(23, 23), Color("#173a29"), Color("#4ade80"))
-	plus_btn.add_theme_font_size_override("font_size", 12)
+	var plus_btn := _make_styled_button("+", Vector2(32, 32), Color("#173a29"), Color("#4ade80"))
+	plus_btn.add_theme_font_size_override("font_size", 16)
 	plus_btn.pressed.connect(func() -> void:
 		if _draft_service.add_card(captured_eid):
 			_last_added_entry_id = captured_eid
@@ -675,9 +673,9 @@ func _make_styled_button(txt: String, min_sz: Vector2, bg: Color, rim: Color) ->
 	st.bg_color = bg
 	st.border_color = rim
 	st.set_border_width_all(2)
-	st.set_corner_radius_all(6)
-	st.content_margin_left = 3
-	st.content_margin_right = 3
+	st.set_corner_radius_all(7)
+	st.content_margin_left = 4
+	st.content_margin_right = 4
 	btn.add_theme_stylebox_override("normal", st)
 	var hov: StyleBoxFlat = st.duplicate()
 	hov.bg_color = bg.lightened(0.14)

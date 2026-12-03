@@ -1,7 +1,12 @@
 class_name CardDatabase
 extends RefCounted
 
-## 千卡数据仓库与机制标签注册表，支持多 JSON 卡表加载与 CI 全量结构校验。
+## Phase 3.0 插件式卡牌包注册中心与机制标签仓库：
+## - 卡牌之间 100% 独立，支持按卡牌包（CardPack）或单张卡牌字典动态热插拔（mount_pack / unload_pack / register_card_plugin）；
+## - 面向云端下发与 AI 自动生成：内置严格单卡与整包沙盒校验（validate_card_definition），非法配置安全拦截不污染主卡池；
+## - 完全兼容原有 load_default_data() / get_card() / get_all_cards() / validate_all() 接口。
+signal packs_changed()
+
 const VALID_CARD_TYPES: Array[String] = ["attack", "skill", "power", "status"]
 const VALID_TARGETS: Array[String] = ["enemy", "all_enemies", "random_enemy", "self"]
 const VALID_EFFECT_TYPES: Array[String] = [
@@ -33,22 +38,37 @@ const VALID_EFFECT_TYPES: Array[String] = [
 	"repeat_triggered_card"
 ]
 
-var _cards_by_id: Dictionary = {}
+var _packs_by_id: Dictionary = {}        # pack_id -> CardPack
+var _pack_order: Array[String] = []      # 按挂载顺序排列，支持热卸载与重算索引
+var _cards_by_id: Dictionary = {}        # card_id -> CardDefinition（仅含已启用卡包中的活跃卡牌）
 var _card_order: Array[String] = []
-var _tags_by_id: Dictionary = {}
+var _base_tags_by_id: Dictionary = {}    # 基础标签表（mechanic_tags.json）
+var _base_compatibility: Dictionary = {}
+var _tags_by_id: Dictionary = {}         # 基础标签 + 已启用插件包自带标签
 var _compatibility: Dictionary = {}
 
 
-func load_default_data() -> bool:
+func load_default_data(vfx_db: VfxDatabase = null) -> bool:
 	var tags_ok: bool = load_tags_from_json("res://data/mechanic_tags.json")
-	var main_ok: bool = false
-	if FileAccess.file_exists("res://data/cards_ironclad.json"):
-		main_ok = load_cards_from_json("res://data/cards_ironclad.json")
-	elif FileAccess.file_exists("res://data/cards_starter.json"):
-		main_ok = load_cards_from_json("res://data/cards_starter.json")
-	if FileAccess.file_exists("res://data/cards_tokens.json"):
-		load_cards_from_json("res://data/cards_tokens.json")
-	return tags_ok and main_ok
+	_packs_by_id.clear()
+	_pack_order.clear()
+
+	var loaded_packs: Array[CardPack] = CardPackLoader.load_registered_packs()
+	if not loaded_packs.is_empty():
+		for pk in loaded_packs:
+			mount_pack(pk, vfx_db, false)
+	else:
+		# 兜底兼容：若清单缺失则直接按默认文件包装为内置卡包挂载
+		if FileAccess.file_exists("res://data/cards_ironclad.json"):
+			load_cards_from_json("res://data/cards_ironclad.json", "core_ironclad")
+		elif FileAccess.file_exists("res://data/cards_starter.json"):
+			load_cards_from_json("res://data/cards_starter.json", "core_starter")
+		if FileAccess.file_exists("res://data/cards_tokens.json"):
+			load_cards_from_json("res://data/cards_tokens.json", "core_tokens")
+
+	_rebuild_active_index()
+	packs_changed.emit()
+	return tags_ok and not _cards_by_id.is_empty()
 
 
 func load_tags_from_json(path: String) -> bool:
@@ -56,8 +76,8 @@ func load_tags_from_json(path: String) -> bool:
 	if not (parsed is Dictionary):
 		return false
 	var data: Dictionary = parsed
-	_tags_by_id.clear()
-	_compatibility.clear()
+	_base_tags_by_id.clear()
+	_base_compatibility.clear()
 
 	var raw_tags: Variant = data.get("tags", [])
 	if raw_tags is Array:
@@ -65,32 +85,171 @@ func load_tags_from_json(path: String) -> bool:
 			if item is Dictionary:
 				var tid: String = str(item.get("id", ""))
 				if not tid.is_empty():
-					_tags_by_id[tid] = item.duplicate(true)
+					_base_tags_by_id[tid] = item.duplicate(true)
 
 	var raw_compat: Variant = data.get("compatibility", {})
 	if raw_compat is Dictionary:
-		_compatibility = raw_compat.duplicate(true)
-	return not _tags_by_id.is_empty()
+		_base_compatibility = raw_compat.duplicate(true)
+	_rebuild_active_index()
+	return not _base_tags_by_id.is_empty()
 
 
-func load_cards_from_json(path: String) -> bool:
-	var parsed: Variant = _read_json_file(path)
-	if not (parsed is Dictionary):
+func load_cards_from_json(path: String, pack_id_override: String = "") -> bool:
+	var pack: CardPack = CardPack.from_json_file(path, pack_id_override, "local_file")
+	if pack == null:
 		return false
-	var data: Dictionary = parsed
-	var raw_cards: Variant = data.get("cards", [])
-	if not (raw_cards is Array):
+	var res: Dictionary = mount_pack(pack, null, false)
+	return bool(res.get("ok", false))
+
+
+# === 插件式卡包与单卡热插拔接口（面向云端下发与 AI 自动生成） ===
+
+func mount_pack(pack: CardPack, vfx_db: VfxDatabase = null, strict_sandbox: bool = true) -> Dictionary:
+	## 挂载一个独立卡牌包插件；开启 strict_sandbox 时先做沙盒全检，任何错误都会拦截不污染主卡池
+	if pack == null or pack.pack_id.is_empty():
+		return {"ok": false, "errors": ["卡包为空或缺少 pack_id"], "pack_id": "", "loaded_count": 0}
+
+	var errors: Array[String] = []
+	var temp_tags: Dictionary = _tags_by_id.duplicate(true)
+	for t in pack.tags:
+		var tid: String = str(t.get("id", ""))
+		if not tid.is_empty():
+			temp_tags[tid] = t
+
+	if strict_sandbox:
+		if pack.cards.is_empty():
+			errors.append("卡包 %s 不包含任何有效卡牌" % pack.pack_id)
+		for def in pack.cards:
+			_validate_single_card(def, temp_tags, vfx_db, pack.vfx_presets, errors)
+		if not errors.is_empty():
+			return {"ok": false, "errors": errors, "pack_id": pack.pack_id, "loaded_count": 0}
+
+	# 若卡包附带自定义 VFX 预设，同步热注册到 VfxDatabase
+	if vfx_db != null and not pack.vfx_presets.is_empty():
+		for pid in pack.vfx_presets.keys():
+			if pack.vfx_presets[pid] is Dictionary:
+				vfx_db.register_preset(str(pid), pack.vfx_presets[pid] as Dictionary)
+
+	if not _packs_by_id.has(pack.pack_id):
+		_pack_order.append(pack.pack_id)
+	_packs_by_id[pack.pack_id] = pack
+	_rebuild_active_index()
+	packs_changed.emit()
+	return {"ok": true, "errors": [], "pack_id": pack.pack_id, "loaded_count": pack.cards.size()}
+
+
+func mount_pack_from_json_string(json_text: String, source_tag: String = "cloud_json", vfx_db: VfxDatabase = null) -> Dictionary:
+	## 直接从云端 API 或 AI 生成的 JSON 字符串热加载一整个卡牌包插件
+	var pack: CardPack = CardPack.from_json_string(json_text, "cloud_pack_%d" % (_pack_order.size() + 1), source_tag)
+	if pack == null:
+		return {"ok": false, "errors": ["JSON 解析失败或根节点非字典"], "pack_id": "", "loaded_count": 0}
+	return mount_pack(pack, vfx_db, true)
+
+
+func register_card_plugin(card_dict: Dictionary, pack_id: String = "runtime_plugins", vfx_db: VfxDatabase = null) -> Dictionary:
+	## 热插拔单张完全独立的卡牌（AI 单卡生成后一行即刻注入游戏，先校验后生效）
+	var def: CardDefinition = CardDefinition.from_dict(card_dict)
+	if def.id.is_empty():
+		return {"ok": false, "errors": ["单卡插件缺少 id"], "card_id": ""}
+	def.pack_id = pack_id
+	var errs: Array[String] = validate_card_definition(def, vfx_db)
+	if not errs.is_empty():
+		return {"ok": false, "errors": errs, "card_id": def.id}
+
+	var pack: CardPack = _packs_by_id.get(pack_id, null)
+	if pack == null:
+		pack = CardPack.new()
+		pack.pack_id = pack_id
+		pack.name = "运行时插件卡包"
+		pack.source = "runtime_plugin"
+		pack.author = def.author
+		_packs_by_id[pack_id] = pack
+		_pack_order.append(pack_id)
+
+	var replaced: bool = false
+	for i in range(pack.cards.size()):
+		if pack.cards[i].id == def.id:
+			pack.cards[i] = def
+			replaced = true
+			break
+	if not replaced:
+		pack.cards.append(def)
+
+	_rebuild_active_index()
+	packs_changed.emit()
+	return {"ok": true, "errors": [], "card_id": def.id, "pack_id": pack_id}
+
+
+func unload_pack(pack_id: String, vfx_db: VfxDatabase = null) -> bool:
+	## 热卸载整个卡牌包（原子移除该包全部卡牌、自带标签与自带 VFX 预设，不影响其他任何卡牌）
+	if not _packs_by_id.has(pack_id):
 		return false
+	var pk: CardPack = _packs_by_id[pack_id]
+	if vfx_db != null and not pk.vfx_presets.is_empty():
+		for pid in pk.vfx_presets.keys():
+			vfx_db.unregister_preset(str(pid))
+	_packs_by_id.erase(pack_id)
+	_pack_order.erase(pack_id)
+	_rebuild_active_index()
+	packs_changed.emit()
+	return true
 
-	for item in raw_cards:
-		if item is Dictionary:
-			var def: CardDefinition = CardDefinition.from_dict(item)
-			if not def.id.is_empty():
-				if not _cards_by_id.has(def.id):
-					_card_order.append(def.id)
-				_cards_by_id[def.id] = def
-	return not _cards_by_id.is_empty()
 
+func set_pack_enabled(pack_id: String, enabled: bool) -> bool:
+	if not _packs_by_id.has(pack_id):
+		return false
+	var pk: CardPack = _packs_by_id[pack_id]
+	pk.enabled = enabled
+	_rebuild_active_index()
+	packs_changed.emit()
+	return true
+
+
+func get_loaded_packs() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for pid in _pack_order:
+		var pk: CardPack = _packs_by_id[pid]
+		out.append(pk.to_summary_dict())
+	return out
+
+
+func get_cards_by_pack(pack_id: String, include_tokens: bool = true) -> Array[CardDefinition]:
+	var result: Array[CardDefinition] = []
+	for cid in _card_order:
+		var def: CardDefinition = _cards_by_id[cid]
+		if def.pack_id != pack_id:
+			continue
+		if not include_tokens and def.rarity == "token":
+			continue
+		result.append(def)
+	return result
+
+
+func _rebuild_active_index() -> void:
+	_cards_by_id.clear()
+	_card_order.clear()
+	_tags_by_id = _base_tags_by_id.duplicate(true)
+	_compatibility = _base_compatibility.duplicate(true)
+
+	for pid in _pack_order:
+		var pk: CardPack = _packs_by_id[pid]
+		if not pk.enabled:
+			continue
+		for t in pk.tags:
+			var tid: String = str(t.get("id", ""))
+			if not tid.is_empty():
+				_tags_by_id[tid] = t.duplicate(true)
+		for ck in pk.tag_compatibility.keys():
+			_compatibility[ck] = pk.tag_compatibility[ck]
+		for def in pk.cards:
+			if def.id.is_empty():
+				continue
+			if not _cards_by_id.has(def.id):
+				_card_order.append(def.id)
+			_cards_by_id[def.id] = def
+
+
+# === 标准只读查询接口 ===
 
 func get_card(card_id: String) -> CardDefinition:
 	if _cards_by_id.has(card_id):
@@ -141,6 +300,19 @@ func get_compatible_tags(tag_id: String) -> Array[String]:
 	return result
 
 
+# === 单卡与全量沙盒校验器（供 CI 与 AI 生成管线共用） ===
+
+func validate_card_dict(raw: Dictionary, vfx_db: VfxDatabase = null) -> Array[String]:
+	var def: CardDefinition = CardDefinition.from_dict(raw)
+	return validate_card_definition(def, vfx_db)
+
+
+func validate_card_definition(def: CardDefinition, vfx_db: VfxDatabase = null) -> Array[String]:
+	var errors: Array[String] = []
+	_validate_single_card(def, _tags_by_id, vfx_db, {}, errors)
+	return errors
+
+
 func validate_all(vfx_db: VfxDatabase = null) -> Array[String]:
 	var errors: Array[String] = []
 	if _tags_by_id.is_empty():
@@ -150,34 +322,49 @@ func validate_all(vfx_db: VfxDatabase = null) -> Array[String]:
 
 	for cid in _card_order:
 		var def: CardDefinition = _cards_by_id[cid]
-		if def.name.is_empty():
-			errors.append("卡牌 %s 缺少名称" % cid)
-		if not VALID_CARD_TYPES.has(def.type):
-			errors.append("卡牌 %s 存在非法类型: %s" % [cid, def.type])
-		if not VALID_TARGETS.has(def.target):
-			errors.append("卡牌 %s 存在非法目标: %s" % [cid, def.target])
-		if not def.is_x_cost and def.cost < 0:
-			errors.append("卡牌 %s 非 X 费牌费用不能为负" % cid)
-		if vfx_db != null and not def.vfx_preset.is_empty() and not vfx_db.has_preset(def.vfx_preset):
-			errors.append("卡牌 %s 引用了未注册特效预设: %s" % [cid, def.vfx_preset])
-		if def.mechanic_tags.is_empty():
-			errors.append("卡牌 %s 未配置任何机制标签" % cid)
-		for tag_id in def.mechanic_tags:
-			if not _tags_by_id.has(tag_id):
-				errors.append("卡牌 %s 引用了未注册机制标签: %s" % [cid, tag_id])
-		if not def.unplayable and def.effects.is_empty() and def.passive_rules.is_empty():
-			errors.append("卡牌 %s 没有任何原子效果或被动规则" % cid)
-		_validate_action_list(cid, def.effects, errors)
-		for pr in def.passive_rules:
-			_validate_action_list(cid, pr.get("actions", []), errors)
-		if def.has_upgrade():
-			if def.upgrade.has("effects"):
-				_validate_action_list(cid + "+", def.upgrade["effects"], errors)
-			if def.upgrade.has("passive_rules") and def.upgrade["passive_rules"] is Array:
-				for upr in def.upgrade["passive_rules"]:
-					if upr is Dictionary:
-						_validate_action_list(cid + "+", (upr as Dictionary).get("actions", []), errors)
+		_validate_single_card(def, _tags_by_id, vfx_db, {}, errors)
 	return errors
+
+
+func _validate_single_card(
+		def: CardDefinition,
+		known_tags: Dictionary,
+		vfx_db: VfxDatabase,
+		pack_vfx_presets: Dictionary,
+		errors: Array[String]
+	) -> void:
+	var cid: String = def.id
+	if cid.is_empty():
+		errors.append("存在缺少 id 的卡牌插件")
+		return
+	if def.name.is_empty():
+		errors.append("卡牌 %s 缺少名称" % cid)
+	if not VALID_CARD_TYPES.has(def.type):
+		errors.append("卡牌 %s 存在非法类型: %s" % [cid, def.type])
+	if not VALID_TARGETS.has(def.target):
+		errors.append("卡牌 %s 存在非法目标: %s" % [cid, def.target])
+	if not def.is_x_cost and def.cost < 0:
+		errors.append("卡牌 %s 非 X 费牌费用不能为负" % cid)
+	if vfx_db != null and not def.vfx_preset.is_empty():
+		if not vfx_db.has_preset(def.vfx_preset) and not pack_vfx_presets.has(def.vfx_preset):
+			errors.append("卡牌 %s 引用了未注册特效预设: %s" % [cid, def.vfx_preset])
+	if def.mechanic_tags.is_empty():
+		errors.append("卡牌 %s 未配置任何机制标签" % cid)
+	for tag_id in def.mechanic_tags:
+		if not known_tags.has(tag_id):
+			errors.append("卡牌 %s 引用了未注册机制标签: %s" % [cid, tag_id])
+	if not def.unplayable and def.effects.is_empty() and def.passive_rules.is_empty():
+		errors.append("卡牌 %s 没有任何原子效果或被动规则" % cid)
+	_validate_action_list(cid, def.effects, errors)
+	for pr in def.passive_rules:
+		_validate_action_list(cid, pr.get("actions", []), errors)
+	if def.has_upgrade():
+		if def.upgrade.has("effects"):
+			_validate_action_list(cid + "+", def.upgrade["effects"], errors)
+		if def.upgrade.has("passive_rules") and def.upgrade["passive_rules"] is Array:
+			for upr in def.upgrade["passive_rules"]:
+				if upr is Dictionary:
+					_validate_action_list(cid + "+", (upr as Dictionary).get("actions", []), errors)
 
 
 func _validate_action_list(cid: String, actions: Variant, errors: Array[String]) -> void:

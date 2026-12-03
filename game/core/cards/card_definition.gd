@@ -1,11 +1,14 @@
 class_name CardDefinition
 extends RefCounted
 
-## 卡牌只读静态配置（纯数据：触发条件 × 前提条件 × 原子动作 × 动态数值，零代码逻辑绑定）。
+## 卡牌只读静态配置（纯数据独立插件单元：零代码逻辑绑定、卡牌之间 100% 独立，支持云端/AI 动态热加载）。
 var id: String = ""
+var pack_id: String = ""
+var schema_version: String = "3.0"
+var author: String = "core"
 var name: String = ""
-var type: String = "attack" # attack | skill | power
-var rarity: String = "common" # basic | common | uncommon | rare | ancient | token
+var type: String = "attack" # attack | skill | power | status
+var rarity: String = "common" # starter | common | uncommon | rare | ancient | token | status
 var cost: int = 1
 var is_x_cost: bool = false
 var target: String = "enemy" # enemy | all_enemies | random_enemy | self
@@ -16,6 +19,7 @@ var unplayable: bool = false
 var end_turn_damage: int = 0
 var multiplayer_only: bool = false
 var art_path: String = ""
+var art_svg_inline: String = "" # 预留：支持云端 / AI 随单卡 JSON 直接下发内联矢量插画
 var vfx_preset: String = ""
 var mechanic_tags: Array[String] = []
 var keywords: Array[String] = []
@@ -30,6 +34,9 @@ var upgrade: Dictionary = {}
 static func from_dict(raw: Dictionary) -> CardDefinition:
 	var def := CardDefinition.new()
 	def.id = str(raw.get("id", ""))
+	def.pack_id = str(raw.get("pack_id", ""))
+	def.schema_version = str(raw.get("schema_version", "3.0"))
+	def.author = str(raw.get("author", "core"))
 	def.name = str(raw.get("name", ""))
 	def.type = str(raw.get("type", "attack"))
 	def.rarity = str(raw.get("rarity", "common"))
@@ -43,6 +50,7 @@ static func from_dict(raw: Dictionary) -> CardDefinition:
 	def.end_turn_damage = int(raw.get("end_turn_damage", 0))
 	def.multiplayer_only = bool(raw.get("multiplayer_only", false))
 	def.art_path = str(raw.get("art_path", ""))
+	def.art_svg_inline = str(raw.get("art_svg_inline", ""))
 	def.vfx_preset = str(raw.get("vfx_preset", ""))
 	def.description_template = str(raw.get("description_template", ""))
 

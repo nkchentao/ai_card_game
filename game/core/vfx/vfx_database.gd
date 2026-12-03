@@ -68,6 +68,23 @@ func has_preset(preset_id: String) -> bool:
 	return _presets_by_id.has(preset_id)
 
 
+func register_preset(preset_id: String, preset_dict: Dictionary) -> void:
+	## 支持插件式卡牌包运行时热注册自定义特效预设
+	if preset_id.is_empty():
+		return
+	var copy_dict: Dictionary = preset_dict.duplicate(true)
+	copy_dict["id"] = preset_id
+	if not _presets_by_id.has(preset_id):
+		_preset_order.append(preset_id)
+	_presets_by_id[preset_id] = copy_dict
+
+
+func unregister_preset(preset_id: String) -> void:
+	if _presets_by_id.has(preset_id):
+		_presets_by_id.erase(preset_id)
+		_preset_order.erase(preset_id)
+
+
 func get_preset(preset_id: String) -> Dictionary:
 	if _presets_by_id.has(preset_id):
 		return _presets_by_id[preset_id]
