@@ -166,6 +166,18 @@ def main() -> int:
                 if diff_mc < 0.12:
                     fatal_errors.append(f"点击【迎战】后画面无变化 (diff={diff_mc:.2%})，疑似未进入战斗")
 
+                # 实机点击怪物 -> 校验弹出《杀戮尖塔》风格怪物名称/意图/正负面状态详情卡；再点击英雄 -> 切换英雄详情卡
+                print("[e2e] 点击怪物与英雄验证《杀戮尖塔》详情浮卡...")
+                page.mouse.click(960, 290)
+                time.sleep(0.6)
+                page.screenshot(path=str(out_dir / "e2e_03b_inspect_enemy.png"))
+                page.mouse.click(210, 280)
+                time.sleep(0.6)
+                page.screenshot(path=str(out_dir / "e2e_03c_inspect_hero.png"))
+                # 点击空白处关闭浮卡
+                page.mouse.click(640, 140)
+                time.sleep(0.3)
+
             # 战斗内真实拖动打牌（含触发燃烧契约消耗选牌测试）+ 真实点击底部手牌放入待消耗槽 + 点击【确认消耗】
             if not fatal_errors:
                 print("[e2e] 战斗内拖拽手牌打出并验证消耗选牌交互...")

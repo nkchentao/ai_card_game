@@ -46,52 +46,31 @@ func setup(p_is_player: bool, body_tex_path: String, _accent_color: Color = Colo
 
 
 func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
-	# 1. 怪物头顶明牌意图徽章（玩家留等高空白保持双雄立足同一地平线）
-	var top_center := CenterContainer.new()
-	top_center.custom_minimum_size = Vector2(0, 52)
-	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top_center)
-
-	if not is_player_unit:
-		_intent_badge = IntentBadge.new()
-		top_center.add_child(_intent_badge)
-
-	_reticle_hint_label = Label.new()
-	_reticle_hint_label.text = ""
-	_reticle_hint_label.custom_minimum_size = Vector2(0, 18)
-	_reticle_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_reticle_hint_label.add_theme_font_size_override("font_size", 14)
-	_reticle_hint_label.add_theme_color_override("font_color", Color("#fde68a"))
-	_reticle_hint_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-	_reticle_hint_label.add_theme_constant_override("outline_size", 4)
-	_reticle_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_reticle_hint_label)
-
-	# 2. 无相框透明全身角色站立舞台
+	# 1. 无相框透明全身角色站立舞台（英雄与怪物均支持点击弹出《杀戮尖塔》同款详情浮卡）
 	var stage_center := CenterContainer.new()
 	stage_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(stage_center)
 
-	var box_w: float = 178.0 if compact_mode else 268.0
-	var box_h: float = 204.0 if compact_mode else 252.0
+	var box_w: float = 178.0 if compact_mode else 264.0
+	var box_h: float = 204.0 if compact_mode else 248.0
 	_stage_box = Control.new()
 	_stage_box.custom_minimum_size = Vector2(box_w, box_h)
-	_stage_box.mouse_filter = Control.MOUSE_FILTER_STOP if not is_player_unit else Control.MOUSE_FILTER_IGNORE
-	if not is_player_unit:
-		_stage_box.gui_input.connect(_on_stage_gui_input)
+	_stage_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	_stage_box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_stage_box.gui_input.connect(_on_stage_gui_input)
 	stage_center.add_child(_stage_box)
 
 	# 脚底柔和地面投影 + 敌人瞄准地面光阵
 	_ground_shadow = _GroundShadow.new()
-	_ground_shadow.position = Vector2(box_w * 0.13, box_h - 36.0)
-	_ground_shadow.custom_minimum_size = Vector2(box_w * 0.74, 34.0)
-	_ground_shadow.size = Vector2(box_w * 0.74, 34.0)
+	_ground_shadow.position = Vector2(box_w * 0.13, box_h - 34.0)
+	_ground_shadow.custom_minimum_size = Vector2(box_w * 0.74, 32.0)
+	_ground_shadow.size = Vector2(box_w * 0.74, 32.0)
 	_stage_box.add_child(_ground_shadow)
 
 	# 可动枢纽节点（承载攻击前冲、受击击退震动）
 	_visual_pivot = Control.new()
-	_visual_pivot.size = Vector2(box_w - 12.0, box_h - 6.0)
-	_visual_pivot.position = Vector2(6, 0)
+	_visual_pivot.size = Vector2(box_w - 12.0, box_h - 8.0)
+	_visual_pivot.position = Vector2(6, 4)
 	_visual_pivot.pivot_offset = Vector2((box_w - 12.0) * 0.5, box_h - 18.0)
 	_visual_pivot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage_box.add_child(_visual_pivot)
@@ -120,18 +99,46 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 			_character_tex.material = _standee_mat
 	_visual_pivot.add_child(_character_tex)
 
+	# 怪物头顶明牌意图徽章：直接紧贴怪物头顶悬浮，杜绝高高飘在远处
+	if not is_player_unit:
+		var intent_wrap := CenterContainer.new()
+		intent_wrap.anchor_left = 0.0
+		intent_wrap.anchor_right = 1.0
+		intent_wrap.anchor_top = 0.0
+		intent_wrap.anchor_bottom = 0.0
+		intent_wrap.offset_top = -14.0 if compact_mode else -6.0
+		intent_wrap.offset_bottom = 34.0 if compact_mode else 42.0
+		intent_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		intent_wrap.z_index = 12
+		_stage_box.add_child(intent_wrap)
+
+		_intent_badge = IntentBadge.new()
+		intent_wrap.add_child(_intent_badge)
+
+	# 瞄准攻击牌提示字（悬浮在舞台顶部不占平时垂直空间）
+	_reticle_hint_label = Label.new()
+	_reticle_hint_label.text = ""
+	_reticle_hint_label.anchor_left = 0.0
+	_reticle_hint_label.anchor_right = 1.0
+	_reticle_hint_label.offset_top = -32.0
+	_reticle_hint_label.offset_bottom = -12.0
+	_reticle_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_reticle_hint_label.add_theme_font_size_override("font_size", 14)
+	_reticle_hint_label.add_theme_color_override("font_color", Color("#fde68a"))
+	_reticle_hint_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+	_reticle_hint_label.add_theme_constant_override("outline_size", 4)
+	_reticle_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reticle_hint_label.z_index = 14
+	_stage_box.add_child(_reticle_hint_label)
+
 	# 锐利红色四角瞄准准星（无方形背景底，平时隐藏）
 	_target_brackets = _TargetBrackets.new()
 	_target_brackets.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage_box.add_child(_target_brackets)
 
-	# 3. 单位名称
+	# 2. 单位名称不在战场常驻显示（保留隐藏节点兼容旧接口，改为点击英雄/怪物弹出《杀戮尖塔》详情卡查看）
 	_name_label = Label.new()
-	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name_label.add_theme_font_size_override("font_size", 16)
-	_name_label.add_theme_color_override("font_color", Color("#f8fafc") if is_player_unit else Color("#fecaca"))
-	_name_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-	_name_label.add_theme_constant_override("outline_size", 4)
+	_name_label.visible = false
 	_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_name_label)
 

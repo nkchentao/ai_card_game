@@ -57,6 +57,9 @@ var _play_zone_panel: PanelContainer = null
 var _play_zone_label: Label = null
 var _status_toast_panel: PanelContainer = null
 var _status_toast_label: Label = null
+var _unit_inspect_panel: PanelContainer = null
+var _unit_inspect_vbox: VBoxContainer = null
+var _inspected_unit_id: String = ""
 var _toast_tween: Tween = null
 
 # 英雄与多敌人舞台组件
@@ -192,6 +195,7 @@ func start_encounter(
 	_result_overlay.visible = false
 	_play_zone_panel.visible = false
 	_status_toast_panel.visible = false
+	_hide_unit_inspect()
 	_refresh_fullscreen_btn_text()
 	_controller.start_combat(deck_ids, enemy_ids, seed_value, hero_title, _difficulty_level, initial_hp, initial_max_hp, run_bonuses)
 	_rebuild_enemy_stages()
@@ -323,10 +327,11 @@ func _build_ui() -> void:
 	arena_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shake_root.add_child(arena_stage)
 
-	# 左侧英雄舞台（全身去背景形象）
+	# 左侧英雄舞台（全身去背景形象，支持点击查看名号与全部正负面状态解释）
 	_hero_stage = UnitStageCard.new()
 	_hero_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hero_stage.setup(true, "res://assets/art/hero_wanderer_body.jpg", Color("#d97706"))
+	_hero_stage.unit_clicked.connect(_on_hero_stage_clicked)
 	_hero_stage.status_tapped.connect(_show_status_toast)
 	arena_stage.add_child(_hero_stage)
 
@@ -470,7 +475,8 @@ func _build_ui() -> void:
 	_turn_banner = TurnBannerOverlay.new()
 	add_child(_turn_banner)
 
-	# 9. 弹出遮罩
+	# 9. 弹出遮罩与《杀戮尖塔》风格英雄/怪物点击详情浮卡
+	_build_unit_inspect_panel()
 	_build_overlays()
 
 
@@ -922,18 +928,266 @@ func _on_arena_background_input(event: InputEvent) -> void:
 	var sel: Dictionary = _hand_arc.get_selected_entry()
 	if not sel.is_empty() and bool(sel["playable"]) and str(sel["target_type"]) != "enemy":
 		if mb.global_position.y < get_viewport_rect().size.y * HandArcLayout.PLAY_LINE_RATIO:
+			_hide_unit_inspect()
 			_hand_arc.try_play_selected_non_target()
 			return
+	_hide_unit_inspect()
 	_hand_arc.clear_selection()
 
 
+func _on_hero_stage_clicked() -> void:
+	if _controller == null or _controller.state == null or _controller.state.player == null:
+		return
+	if _controller.state.phase == CombatState.Phase.PENDING_HAND_CHOICE:
+		return
+	var hero: UnitState = _controller.state.player
+	if _unit_inspect_panel != null and _unit_inspect_panel.visible and _inspected_unit_id == hero.id:
+		_hide_unit_inspect()
+		return
+	_show_unit_inspect(hero, true)
+
+
 func _on_enemy_stage_clicked(enemy_idx: int) -> void:
-	if enemy_idx >= 0 and enemy_idx < _controller.state.enemies.size() and _controller.state.enemies[enemy_idx].is_targetable():
-		_last_targeted_enemy_idx = enemy_idx
-		_hand_arc.try_play_selected_on_enemy(enemy_idx)
+	if enemy_idx < 0 or enemy_idx >= _controller.state.enemies.size():
+		return
+	var enemy: UnitState = _controller.state.enemies[enemy_idx]
+	if _controller.state.phase == CombatState.Phase.PLAYER_TURN and enemy.is_targetable():
+		var sel: Dictionary = _hand_arc.get_selected_entry()
+		if not sel.is_empty() and bool(sel["playable"]) and str(sel["target_type"]) == "enemy":
+			_hide_unit_inspect()
+			_last_targeted_enemy_idx = enemy_idx
+			_hand_arc.try_play_selected_on_enemy(enemy_idx)
+			return
+	if _controller.state.phase == CombatState.Phase.PENDING_HAND_CHOICE:
+		return
+	if _unit_inspect_panel != null and _unit_inspect_panel.visible and _inspected_unit_id == enemy.id:
+		_hide_unit_inspect()
+		return
+	_show_unit_inspect(enemy, false)
+
+
+func _build_unit_inspect_panel() -> void:
+	## 参考《杀戮尖塔》侧边情报卡：点击英雄或怪物时浮现，展示名称、生命/护甲、意图解释及全部正面/负面状态详解
+	_unit_inspect_panel = PanelContainer.new()
+	_unit_inspect_panel.visible = false
+	_unit_inspect_panel.z_index = 215
+	_unit_inspect_panel.custom_minimum_size = Vector2(332, 0)
+	_unit_inspect_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.06, 0.08, 0.13, 0.95)
+	st.border_color = Color("#eab308")
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(12)
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	st.content_margin_top = 10
+	st.content_margin_bottom = 10
+	_unit_inspect_panel.add_theme_stylebox_override("panel", st)
+	add_child(_unit_inspect_panel)
+
+	var scroll := TouchScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(308, 0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_unit_inspect_panel.add_child(scroll)
+
+	_unit_inspect_vbox = VBoxContainer.new()
+	_unit_inspect_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_unit_inspect_vbox.add_theme_constant_override("separation", 8)
+	scroll.add_child(_unit_inspect_vbox)
+
+
+func _hide_unit_inspect() -> void:
+	_inspected_unit_id = ""
+	if _unit_inspect_panel != null:
+		_unit_inspect_panel.visible = false
+
+
+func _show_unit_inspect(unit: UnitState, is_hero: bool) -> void:
+	if unit == null or _unit_inspect_panel == null or _unit_inspect_vbox == null:
+		return
+	_inspected_unit_id = unit.id
+	for c in _unit_inspect_vbox.get_children():
+		c.queue_free()
+
+	# 1. 头部：单位名称 + 血量/护甲 + 关闭按钮
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 8)
+	_unit_inspect_vbox.add_child(header)
+
+	var name_lbl := Label.new()
+	name_lbl.text = unit.name
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.add_theme_font_size_override("font_size", 18)
+	name_lbl.add_theme_color_override("font_color", Color("#fef3c7") if is_hero else Color("#fecaca"))
+	header.add_child(name_lbl)
+
+	var hp_txt: String = "%d/%d" % [unit.hp, unit.max_hp]
+	if unit.block > 0:
+		hp_txt += " · 甲%d" % unit.block
+	var hp_lbl := Label.new()
+	hp_lbl.text = hp_txt
+	hp_lbl.add_theme_font_size_override("font_size", 13)
+	hp_lbl.add_theme_color_override("font_color", Color("#86efac") if is_hero else Color("#fca5a5"))
+	header.add_child(hp_lbl)
+
+	var close_btn := Button.new()
+	close_btn.text = "关闭"
+	close_btn.custom_minimum_size = Vector2(46, 24)
+	close_btn.add_theme_font_size_override("font_size", 12)
+	var cst := StyleBoxFlat.new()
+	cst.bg_color = Color(0.18, 0.22, 0.30, 0.9)
+	cst.border_color = Color("#64748b")
+	cst.set_border_width_all(1)
+	cst.set_corner_radius_all(6)
+	close_btn.add_theme_stylebox_override("normal", cst)
+	close_btn.add_theme_stylebox_override("hover", cst)
+	close_btn.add_theme_color_override("font_color", Color("#e2e8f0"))
+	close_btn.pressed.connect(_hide_unit_inspect)
+	header.add_child(close_btn)
+
+	# 2. 若是怪物，附带《杀戮尖塔》原味当前意图详述卡
+	if not is_hero and unit.is_still_in_fight():
+		var intent_desc: String = _describe_enemy_intent(unit)
+		if not intent_desc.is_empty():
+			var icard := _make_inspect_item_card("当前意图 · %s" % str(unit.current_intent.get("name", "行动")), intent_desc, Color("#fbbf24"), Color(0.18, 0.14, 0.06, 0.90))
+			_unit_inspect_vbox.add_child(icard)
+
+	# 3. 同源拉取正面状态与负面状态列表并分区逐条解释
+	var grouped: Dictionary = StatusBadgeBar.collect_unit_status_entries(unit.statuses, unit.status_meta)
+	var buffs: Array = grouped.get("buffs", [])
+	var debuffs: Array = grouped.get("debuffs", [])
+
+	if not buffs.is_empty():
+		var b_hdr := Label.new()
+		b_hdr.text = "正面状态（%d）" % buffs.size()
+		b_hdr.add_theme_font_size_override("font_size", 13)
+		b_hdr.add_theme_color_override("font_color", Color("#4ade80"))
+		_unit_inspect_vbox.add_child(b_hdr)
+		for b in buffs:
+			var bd: Dictionary = b
+			var title_s: String = "%s（%d）" % [str(bd["name"]), int(bd["value"])]
+			_unit_inspect_vbox.add_child(_make_inspect_item_card(title_s, str(bd["desc"]), Color("#4ade80"), Color(0.06, 0.16, 0.11, 0.92)))
+
+	if not debuffs.is_empty():
+		var d_hdr := Label.new()
+		d_hdr.text = "负面状态（%d）" % debuffs.size()
+		d_hdr.add_theme_font_size_override("font_size", 13)
+		d_hdr.add_theme_color_override("font_color", Color("#fb7185"))
+		_unit_inspect_vbox.add_child(d_hdr)
+		for d in debuffs:
+			var dd: Dictionary = d
+			var title_s: String = "%s（%d）" % [str(dd["name"]), int(dd["value"])]
+			_unit_inspect_vbox.add_child(_make_inspect_item_card(title_s, str(dd["desc"]), Color("#fb7185"), Color(0.20, 0.07, 0.10, 0.92)))
+
+	if buffs.is_empty() and debuffs.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "当前暂无正面或负面状态。"
+		empty_lbl.add_theme_font_size_override("font_size", 13)
+		empty_lbl.add_theme_color_override("font_color", Color("#94a3b8"))
+		_unit_inspect_vbox.add_child(empty_lbl)
+
+	# 4. 智能侧边定位：点英雄靠中左展示，点怪物靠中右偏左展示，绝不挡住角色本体与底部手牌
+	var vp: Vector2 = get_viewport_rect().size if is_inside_tree() else Vector2(1280, 720)
+	var item_cnt: int = buffs.size() + debuffs.size() + (1 if not is_hero else 0)
+	var est_h: float = clampf(78.0 + float(item_cnt) * 66.0, 126.0, minf(410.0, vp.y - 256.0))
+	var panel_w: float = 336.0
+	var px: float = clampf(vp.x * 0.30, 290.0, vp.x - panel_w - 24.0) if is_hero else clampf(vp.x * 0.50 - panel_w * 0.52, 260.0, vp.x * 0.56 - panel_w * 0.5)
+	var py: float = 64.0
+	_unit_inspect_panel.position = Vector2(px, py)
+	_unit_inspect_panel.size = Vector2(panel_w, est_h)
+	_unit_inspect_panel.visible = true
+
+
+func _make_inspect_item_card(title: String, desc: String, accent: Color, bg_c: Color) -> PanelContainer:
+	var card := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg_c
+	st.border_color = accent
+	st.border_width_left = 4
+	st.border_width_top = 1
+	st.border_width_right = 1
+	st.border_width_bottom = 1
+	st.set_corner_radius_all(8)
+	st.content_margin_left = 10
+	st.content_margin_right = 8
+	st.content_margin_top = 6
+	st.content_margin_bottom = 6
+	card.add_theme_stylebox_override("panel", st)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	card.add_child(vb)
+
+	var tl := Label.new()
+	tl.text = title
+	tl.add_theme_font_size_override("font_size", 14)
+	tl.add_theme_color_override("font_color", accent.lightened(0.25))
+	vb.add_child(tl)
+
+	var dl := Label.new()
+	dl.text = desc
+	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dl.add_theme_font_size_override("font_size", 12)
+	dl.add_theme_color_override("font_color", Color("#e2e8f0"))
+	vb.add_child(dl)
+	return card
+
+
+func _describe_enemy_intent(enemy: UnitState) -> String:
+	var intent: Dictionary = enemy.current_intent
+	if intent.is_empty():
+		return ""
+	var actions: Variant = intent.get("actions", [])
+	var parts: Array[String] = []
+	if actions is Array:
+		for raw_a in actions:
+			if not (raw_a is Dictionary):
+				continue
+			var a: Dictionary = raw_a
+			var at: String = str(a.get("type", ""))
+			match at:
+				"damage":
+					var dmg: int = DamageCalculator.calculate_attack_damage(int(a.get("amount", 0)), enemy, _controller.state.player)
+					var hits: int = maxi(1, int(a.get("hits", 1)))
+					if bool(a.get("scaling_hits", false)):
+						hits += enemy.multi_claw_uses
+					parts.append("造成 %d×%d 点伤害" % [dmg, hits] if hits > 1 else "造成 %d 点伤害" % dmg)
+				"block":
+					parts.append("获得 %d 点格挡" % int(a.get("amount", 0)))
+				"heal_self":
+					parts.append("回复 %d 点生命" % int(a.get("amount", 0)))
+				"apply_status":
+					var tgt_s: String = "自身获得" if str(a.get("target", "self")) == "self" else "对你施加"
+					var tmp_g: Dictionary = StatusBadgeBar.collect_unit_status_entries({str(a.get("status", "")): int(a.get("amount", 1))})
+					var st_name: String = str(a.get("status", ""))
+					var all_l: Array = []
+					all_l.append_array(tmp_g.get("buffs", []))
+					all_l.append_array(tmp_g.get("debuffs", []))
+					if not all_l.is_empty():
+						st_name = str((all_l[0] as Dictionary).get("name", st_name))
+					parts.append("%s %d 层【%s】" % [tgt_s, int(a.get("amount", 1)), st_name])
+				"add_status_card":
+					parts.append("向你的牌堆塞入状态牌")
+				"boss_respawn":
+					parts.append("即将进化重生进入下一形态")
+				"reattach_revive":
+					parts.append("即将接续复活")
+				"dormant_wait":
+					parts.append("正在休眠蓄力")
+	if parts.is_empty():
+		var itype: String = str(intent.get("intent_type", ""))
+		if itype == "sleep":
+			return "本回合处于沉睡状态，不会采取攻击。"
+		if itype == "stun":
+			return "本回合处于眩晕/蓄力状态。"
+		return "准备执行特殊行动。"
+	return "下回合将：" + "，并".join(parts) + "。"
 
 
 func _on_hand_card_selected(card_uid: int) -> void:
+	_hide_unit_inspect()
 	var sel: Dictionary = _hand_arc.get_selected_entry()
 	if sel.is_empty():
 		_refresh_target_reticle(false, false)

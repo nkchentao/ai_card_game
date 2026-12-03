@@ -1755,6 +1755,26 @@ func _test_slim_hp_bar_geometry() -> void:
 
 	_assert_true(hero_stage._hp_bar_frame.size.y <= 10.5, "英雄血条物理高度必须严格 <= 10.5px（实际=%.1f）" % hero_stage._hp_bar_frame.size.y)
 	_assert_true(enemy_stage._hp_bar_frame.size.y <= 10.5, "怪物血条物理高度必须严格 <= 10.5px（实际=%.1f）" % enemy_stage._hp_bar_frame.size.y)
+	_assert_true(not hero_stage._name_label.visible and not enemy_stage._name_label.visible, "英雄与怪物名字平时不应常驻显示")
 	_assert_eq(hero_stage._hp_bar_frame.size_flags_vertical, Control.SIZE_FILL, "Panel 内嵌在固定容器内按明确 size 锁定高度")
 	hero_stage.free()
 	enemy_stage.free()
+
+	# 校验正负面状态分类与点击英雄/怪物弹出《杀戮尖塔》详情浮卡
+	var grouped: Dictionary = StatusBadgeBar.collect_unit_status_entries({"strength": 3, "rupture": 1, "vulnerable": 2, "weak": 1})
+	_assert_eq((grouped["buffs"] as Array).size(), 2, "力量与撕裂应归类为正面状态")
+	_assert_eq((grouped["debuffs"] as Array).size(), 2, "易伤与虚弱应归类为负面状态")
+
+	var dbs: Dictionary = _load_dbs()
+	var cv := CombatView.new()
+	cv.setup(dbs["card_db"], dbs["enemy_db"])
+	cv.start_encounter(["strike", "defend", "bash", "rupture", "bloodletting"], ["bygone_effigy"], 1122, "血怒觉醒者", "测试战")
+	cv._controller.state.player.set_status("strength", 2)
+	cv._controller.state.enemies[0].set_status("vulnerable", 2)
+	cv._on_enemy_stage_clicked(0)
+	_assert_true(cv._unit_inspect_panel.visible and cv._inspected_unit_id == cv._controller.state.enemies[0].id, "点击怪物应弹出该怪物详情浮卡")
+	cv._on_hero_stage_clicked()
+	_assert_true(cv._unit_inspect_panel.visible and cv._inspected_unit_id == "player", "点击英雄应切换为英雄详情浮卡")
+	cv._on_hero_stage_clicked()
+	_assert_true(not cv._unit_inspect_panel.visible, "再次点击同一单位应自动收起详情浮卡")
+	cv.free()

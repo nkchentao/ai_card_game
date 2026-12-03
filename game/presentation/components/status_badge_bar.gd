@@ -59,6 +59,61 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 	_prev_values = statuses.duplicate(true)
 
 
+static func is_hidden_status(sid: String) -> bool:
+	return sid in ["temp_strength", "temp_dexterity", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]
+
+
+static func is_debuff_status(sid: String, val: int) -> bool:
+	if (sid == "strength" or sid == "dexterity") and val < 0:
+		return true
+	return sid in ["vulnerable", "weak", "frail", "poison", "strangle", "no_draw", "slow", "dampen", "hex", "wraith_form"]
+
+
+static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dictionary = {}) -> Dictionary:
+	## 同源收集单位全部正面状态（buffs）与负面状态（debuffs），供点击英雄/怪物弹出的《杀戮尖塔》详情卡直接渲染
+	var buffs: Array[Dictionary] = []
+	var debuffs: Array[Dictionary] = []
+	var order: Array[String] = [
+		"strength", "dexterity", "poison", "vulnerable", "weak", "frail", "thorns", "blur", "plating", "metallicize",
+		"ritual", "artifact", "barricade", "corruption",
+		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "tracking", "strangle",
+		"afterimage", "noxious_fumes", "infinite_blades", "tools_of_the_trade", "serpent_form", "speedster",
+		"corrosive_wave", "burst", "master_planner", "wraith_form",
+		"next_turn_block", "next_turn_draw", "next_turn_energy", "next_turn_double_damage", "double_damage", "double_block_turn", "next_skill_free",
+		"vicious", "rupture", "demon_form", "juggernaut", "feel_no_pain", "dark_embrace",
+		"inferno", "crimson_mantle", "pyre", "flame_barrier", "rage", "one_two_punch",
+		"cruelty", "unmovable", "colossus", "hellraiser", "aggression", "stampede", "juggling",
+		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex"
+	]
+	for raw_k in statuses.keys():
+		var sk: String = str(raw_k)
+		if is_hidden_status(sk):
+			continue
+		if not order.has(sk):
+			order.append(sk)
+	for sid in order:
+		if not statuses.has(sid):
+			continue
+		var val: int = int(statuses[sid])
+		if val == 0:
+			continue
+		var meta: Dictionary = status_meta.get(sid, {}) if status_meta.has(sid) else {}
+		var tmp := _StatusIconItem.new(sid, val, meta)
+		var entry: Dictionary = {
+			"id": sid,
+			"name": tmp._cn_name(),
+			"value": tmp._display_value(),
+			"desc": tmp._desc(),
+			"is_debuff": is_debuff_status(sid, val)
+		}
+		tmp.free()
+		if bool(entry["is_debuff"]):
+			debuffs.append(entry)
+		else:
+			buffs.append(entry)
+	return {"buffs": buffs, "debuffs": debuffs}
+
+
 class _StatusIconItem extends HBoxContainer:
 	signal tapped(title: String, detail: String)
 
