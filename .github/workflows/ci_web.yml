@@ -90,6 +90,7 @@ jobs:
           /tmp/godot_bin/godot --headless --path game --export-release "Web" ../build/web/index.html
           python3 tools/postprocess_web.py build/web
           cp tools/gallery.html build/web/gallery.html
+          cp tools/synergy_report.html build/web/synergy_report.html
           cp -r game/assets/art/* build/web/art/
           cp game/assets/cards/* build/web/cards/
           cp game/data/cards_ironclad.json game/data/cards_silent.json game/data/cards_tokens.json build/web/data/

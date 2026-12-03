@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>尖塔构筑者 · 卡牌胜率相关性与聚类总表</title>
+<style>
+body{margin:0;background:#0b1120;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;line-height:1.5;}
+.wrap{max-width:1280px;margin:0 auto;padding:16px 14px 48px;}
+h1{color:#fef3c7;margin:6px 0 6px;font-size:24px;} h2{color:#fde68a;font-size:18px;margin:22px 0 10px;border-left:4px solid #eab308;padding-left:10px;}
+.note{background:#111c33;border:1px solid #334155;border-radius:10px;padding:12px 14px;color:#cbd5e1;font-size:13px;margin-bottom:16px;}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:18px;}
+.rcard{background:#111c33;border:2px solid #334155;border-radius:10px;padding:10px 12px;cursor:pointer;transition:.15s;}
+.rcard:hover,.rcard.active{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.45);}
+.rtitle{font-weight:700;color:#fef3c7;font-size:15px;} .rsub{font-size:12px;margin:2px 0 4px;} .rsig{font-size:12px;color:#94a3b8;}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center;}
+input,select,button{background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px 11px;font-size:13px;}
+input{flex:1;min-width:180px;} button{cursor:pointer;font-weight:600;} button.primary{background:#b91c1c;border-color:#fde047;}
+button.blue{background:#0369a1;border-color:#38bdf8;} button:hover{filter:brightness(1.15);}
+.tbl-wrap{overflow-x:auto;border:1px solid #334155;border-radius:10px;background:#0f172a;}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:780px;}
+th,td{padding:9px 10px;border-bottom:1px solid #1e293b;text-align:left;vertical-align:middle;}
+th{background:#1e293b;color:#fef3c7;position:sticky;top:0;cursor:pointer;user-select:none;white-space:nowrap;}
+tr:hover td{background:#162238;}
+.tag{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600;}
+.r-common{background:#334155;color:#f1f5f9;} .r-uncommon{background:#1d4ed8;color:#dbeafe;} .r-rare,.r-ancient{background:#a16207;color:#fef08a;}
+.wr{font-weight:700;color:#4ade80;white-space:nowrap;} .syn{color:#cbd5e1;font-size:12.5px;}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#15803d;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;display:none;z-index:99;}
+</style></head><body><div class="wrap">
+<h1>尖塔构筑者 · 全牌池胜率相关性与双层聚类总表</h1>
+<div class="note"><b>当前线上版本（v1 代理蒙特卡洛 25,000 局）：</b>覆盖铁甲战士 86 张 + 静默猎手 86 张，排除 4 张基础打击/防御后共 <b>168 张</b>非基础卡牌。点击上方任意角色卡可一键筛选该宏观流派；支持实时搜索、按胜率排序、一键下载 CSV（可直导 Google Sheets / Excel）或一键复制整张表格（直接粘贴进 Google Docs 自动生成原生表格）。</div>
+<h2>一、6 大宏观胜率聚类角色（点击可筛选下方卡牌）</h2><div class="roles" id="rolesBox">
+<div class="rcard" style="border-color:#ef4444" data-mc="kane_blood" onclick="filterRole('kane_blood', this)"><div class="rtitle">绯红血怒 · 凯恩（48张）</div><div class="rsub" style="color:#ef4444">自伤血怒 · 力量爆发</div><div class="rsig">初始牌：4打击 + 4防御 + <b>突破</b>(白) + <b>血墙</b>(白)</div></div>
+<div class="rcard" style="border-color:#f97316" data-mc="vera_exhaust" onclick="filterRole('vera_exhaust', this)"><div class="rtitle">烬火祭司 · 维拉（30张）</div><div class="rsub" style="color:#f97316">消耗循环 · 灰烬过牌</div><div class="rsig">初始牌：4打击 + 4防御 + <b>坚毅</b>(白) + <b>余烬</b>(白)</div></div>
+<div class="rcard" style="border-color:#38bdf8" data-mc="bastion_block" onclick="filterRole('bastion_block', this)"><div class="rtitle">铁壁堡垒 · 巴斯顿（27张）</div><div class="rsub" style="color:#38bdf8">铁壁护甲 · 以守为攻</div><div class="rsig">初始牌：4打击 + 4防御 + <b>耸肩无视</b>(白) + <b>全身撞击</b>(白)</div></div>
+<div class="rcard" style="border-color:#22c55e" data-mc="sera_poison" onclick="filterRole('sera_poison', this)"><div class="rtitle">蚀骨毒师 · 塞拉（14张）</div><div class="rsub" style="color:#22c55e">剧毒侵蚀 · 瘟疫倍增</div><div class="rsig">初始牌：4打击 + 4防御 + <b>致命毒药</b>(白) + <b>带毒刺击</b>(白)</div></div>
+<div class="rcard" style="border-color:#06b6d4" data-mc="zero_shiv" onclick="filterRole('zero_shiv', this)"><div class="rtitle">千刃幽影 · 零（21张）</div><div class="rsub" style="color:#06b6d4">小刀风暴 · 零费连击</div><div class="rsig">初始牌：4打击 + 4防御 + <b>刀刃之舞</b>(白) + <b>斗篷与匕首</b>(白)</div></div>
+<div class="rcard" style="border-color:#a855f7" data-mc="locke_discard" onclick="filterRole('locke_discard', this)"><div class="rtitle">诡牌赌徒 · 洛克（28张）</div><div class="rsub" style="color:#a855f7">弃牌过牌 · 奇巧运转</div><div class="rsig">初始牌：4打击 + 4防御 + <b>投掷匕首</b>(白) + <b>早有准备</b>(白)</div></div>
+</div>
+<h2>二、全 168 张卡牌胜率与 Top-5 核心协同聚类表</h2>
+<div class="bar">
+<input id="q" placeholder="搜索卡牌名 / 协同伙伴名（如：撕裂、剧毒、小刀、消耗）..." oninput="render()">
+<select id="fRole" onchange="render()"><option value="">全部 6 大角色</option>
+<option value="kane_blood">绯红血怒 · 凯恩</option>
+<option value="vera_exhaust">烬火祭司 · 维拉</option>
+<option value="bastion_block">铁壁堡垒 · 巴斯顿</option>
+<option value="sera_poison">蚀骨毒师 · 塞拉</option>
+<option value="zero_shiv">千刃幽影 · 零</option>
+<option value="locke_discard">诡牌赌徒 · 洛克</option>
+</select>
+<select id="fPool" onchange="render()"><option value="">全部职业</option><option value="铁甲战士">铁甲战士</option><option value="静默猎手">静默猎手</option></select>
+<select id="fRar" onchange="render()"><option value="">全部稀有度</option><option value="common">白卡</option><option value="uncommon">蓝卡</option><option value="rare">金卡</option></select>
+<button class="blue" onclick="copyTableForDocs()">一键复制（粘贴到 Google Doc 成表格）</button>
+<button class="primary" onclick="downloadCSV()">下载 CSV（直导 Sheets/Excel）</button>
+</div>
+<div class="tbl-wrap"><table id="tbl"><thead><tr>
+<th onclick="sortBy('idx')">#</th><th onclick="sortBy('name')">卡牌名称 ↕</th><th onclick="sortBy('pool')">职业 ↕</th><th>类型</th><th onclick="sortBy('rar')">稀有度 ↕</th><th onclick="sortBy('mc')">归属宏观角色 ↕</th><th onclick="sortBy('wr')">模拟胜率 ↕</th><th>Top-5 最高胜率协同聚类（综合协同分）</th>
+</tr></thead><tbody id="tbody"></tbody></table></div></div><div class="toast" id="toast"></div>
+<script>const DATA = [
+{idx:1,id:"flame_barrier",name:"火焰屏障",pool:"铁甲战士",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:99.9,top:"偏折(1.05) / 挑衅(0.96) / 耸肩无视(0.88) / 预判(0.86) / 幽魂形态(0.86)"},
+{idx:2,id:"body_slam",name:"全身撞击",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:99.7,top:"耸肩无视(0.89) / 计划妥当(0.87) / 武装(0.83) / 灵动步法(0.76) / 岩石铠甲(0.75)"},
+{idx:3,id:"barricade",name:"壁垒",pool:"铁甲战士",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:94.7,top:"计划妥当(0.93) / 预判(0.92) / 跃跃欲试(0.92) / 幽魂形态(0.92) / 武装(0.90)"},
+{idx:4,id:"blur",name:"残影",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:93.8,top:"耸肩无视(0.96) / 计划妥当(0.94) / 武装(0.91) / 岩石铠甲(0.83) / 坚定不移(0.80)"},
+{idx:5,id:"rage",name:"狂怒",pool:"铁甲战士",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:93.3,top:"夜魇(0.95) / 耸肩无视(0.89) / 岿然不动(0.82) / 幽魂形态(0.79) / 倾泻(0.79)"},
+{idx:6,id:"unmovable",name:"坚定不移",pool:"铁甲战士",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:92.2,top:"耸肩无视(0.98) / 预判(0.96) / 跃跃欲试(0.95) / 武装(0.94) / 巨像(0.90)"},
+{idx:7,id:"juggernaut",name:"势不可当",pool:"铁甲战士",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:91.6,top:"偏折(1.15) / 挑衅(1.06) / 耸肩无视(0.98) / 预判(0.96) / 跃跃欲试(0.95)"},
+{idx:8,id:"escape_plan",name:"逃脱计划",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:90.8,top:"猎杀者(1.07) / 夜魇(0.99) / 耸肩无视(0.92) / 偏折(0.92) / 谋杀(0.90)"},
+{idx:9,id:"dash",name:"冲刺",pool:"静默猎手",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:89.9,top:"头槌(0.87) / 烙印(0.80) / 熔融之拳(0.72) / 岿然不动(0.70) / 预判(0.68)"},
+{idx:10,id:"dodge_and_roll",name:"闪躲翻滚",pool:"静默猎手",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:89.8,top:"幽魂形态(0.98) / 岿然不动(0.93) / 坚定不移(0.84) / 猎杀者(0.78) / 火焰屏障(0.75)"},
+{idx:11,id:"footwork",name:"灵动步法",pool:"静默猎手",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:89.5,top:"偏折(1.02) / 耸肩无视(1.02) / 铁斩波(0.92) / 融入暗影(0.86) / 猎杀者(0.79)"},
+{idx:12,id:"leg_sweep",name:"扫腿",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:88.4,top:"偏折(0.97) / 残酷(0.84) / 耸肩无视(0.81) / 刺杀(0.80) / 暴露(0.75)"},
+{idx:13,id:"impervious",name:"岿然不动",pool:"铁甲战士",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:85.6,top:"预判(1.05) / 武装(1.02) / 巨像(0.99) / 铁斩波(0.94) / 闪躲翻滚(0.93)"},
+{idx:14,id:"colossus",name:"巨像",pool:"铁甲战士",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:82.2,top:"回响斩击(1.12) / 岿然不动(0.99) / 坚定不移(0.90) / 偏折(0.90) / 耸肩无视(0.88)"},
+{idx:15,id:"shrug_it_off",name:"耸肩无视",pool:"铁甲战士",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:79.2,top:"偏折(1.28) / 预判(1.10) / 头槌(1.04) / 灵动步法(1.02) / 融入暗影(1.01)"},
+{idx:16,id:"deflect",name:"偏折",pool:"静默猎手",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:78.7,top:"耸肩无视(1.28) / 幽魂形态(1.27) / 势不可当(1.15) / 武装(1.09) / 火焰屏障(1.05)"},
+{idx:17,id:"anticipate",name:"预判",pool:"静默猎手",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:76.3,top:"猎杀者(1.25) / 耸肩无视(1.10) / 岿然不动(1.05) / 跃跃欲试(1.02) / 地狱狂徒(0.97)"},
+{idx:18,id:"shadowmeld",name:"融入暗影",pool:"静默猎手",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:73.3,top:"头槌(1.11) / 偏折(1.01) / 耸肩无视(1.01) / 岿然不动(0.91) / 计划妥当(0.90)"},
+{idx:19,id:"stone_armor",name:"岩石铠甲",pool:"铁甲战士",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:72.1,top:"耸肩无视(1.01) / 猎杀者(1.00) / 突然一拳(0.96) / 咕嘟冒泡(0.94) / 跃跃欲试(0.91)"},
+{idx:20,id:"iron_wave",name:"铁斩波",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:70.0,top:"头槌(1.16) / 偏折(1.04) / 剑柄打击(1.03) / 岿然不动(0.94) / 灵动步法(0.92)"},
+{idx:21,id:"taunt",name:"挑衅",pool:"铁甲战士",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:69.5,top:"凌虐(1.08) / 势不可当(1.06) / 偏折(1.04) / 火焰屏障(0.96) / 地狱狂徒(0.93)"},
+{idx:22,id:"armaments",name:"武装",pool:"铁甲战士",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:65.5,top:"偏折(1.09) / 岿然不动(1.02) / 坚定不移(0.94) / 势不可当(0.93) / 残影(0.91)"},
+{idx:23,id:"tracking",name:"跟踪",pool:"静默猎手",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:65.0,top:"头槌(1.22) / 中和(1.21) / 拆卸(1.09) / 计划妥当(0.97) / 痛击(0.95)"},
+{idx:24,id:"wraith_form",name:"幽魂形态",pool:"静默猎手",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:63.8,top:"偏折(1.27) / 中和(1.19) / 闪躲翻滚(0.98) / 势不可当(0.92) / 壁垒(0.92)"},
+{idx:25,id:"expect_a_fight",name:"跃跃欲试",pool:"铁甲战士",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:63.7,top:"旋风斩(1.32) / 凌虐(1.15) / 主宰(1.10) / 双重打击(1.06) / 咕嘟冒泡(1.02)"},
+{idx:26,id:"well_laid_plans",name:"计划妥当",pool:"静默猎手",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:62.4,top:"中和(1.39) / 烙印(1.26) / 地狱之刃(1.24) / 早有准备(1.06) / 杂耍(1.05)"},
+{idx:27,id:"sucker_punch",name:"突然一拳",pool:"静默猎手",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"bastion_block",mc:"铁壁堡垒 · 巴斯顿",wr:58.9,top:"无情猛攻(1.00) / 残酷(0.99) / 岩石铠甲(0.96) / 耸肩无视(0.89) / 恶魔形态(0.86)"},
+{idx:28,id:"spite",name:"怨恨",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:99.9,top:"杂耍(1.24) / 地狱狂徒(1.20) / 烙印(1.03) / 主宰(0.97) / 惊逃(0.96)"},
+{idx:29,id:"hemokinesis",name:"御血术",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:94.8,top:"撕裂(0.91) / 狱火(0.86) / 绯红披风(0.81) / 祭品(0.76) / 杂耍(0.74)"},
+{idx:30,id:"sword_boomerang",name:"飞剑回旋镖",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:93.6,top:"烙印(1.10) / 拆卸(1.07) / 地狱狂徒(0.97) / 跃跃欲试(0.95) / 预备打击(0.91)"},
+{idx:31,id:"thrash",name:"痛殴",pool:"铁甲战士",type:"攻击",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:93.3,top:"凌虐(1.12) / 烙印(1.11) / 地狱狂徒(0.99) / 连环拳(0.94) / 预备打击(0.92)"},
+{idx:32,id:"breakthrough",name:"突破",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:92.3,top:"撕裂(1.18) / 烙印(1.07) / 杂耍(1.01) / 扯碎(0.96) / 凌虐(0.96)"},
+{idx:33,id:"stomp",name:"踩踏",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:91.2,top:"烙印(1.12) / 主宰(0.91) / 中和(0.89) / 残酷(0.87) / 头槌(0.85)"},
+{idx:34,id:"fight_me",name:"与我一战！",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:91.2,top:"杂耍(1.22) / 旋风斩(1.07) / 地狱狂徒(1.00) / 萎靡(0.98) / 跃跃欲试(0.98)"},
+{idx:35,id:"offering",name:"祭品",pool:"铁甲战士",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:91.0,top:"烙印(1.34) / 撕裂(0.94) / 计划妥当(0.88) / 绯红披风(0.86) / 倾泻(0.80)"},
+{idx:36,id:"bloodletting",name:"放血",pool:"铁甲战士",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:90.6,top:"头槌(1.04) / 扯碎(0.91) / 凌虐(0.90) / 回响斩击(0.90) / 地狱狂徒(0.89)"},
+{idx:37,id:"conflagration",name:"焚烧",pool:"铁甲战士",type:"攻击",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:90.5,top:"杂耍(1.22) / 拆卸(1.11) / 主宰(1.09) / 地狱狂徒(1.01) / 恶魔形态(0.99)"},
+{idx:38,id:"pacts_end",name:"契约终结",pool:"铁甲战士",type:"攻击",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:90.4,top:"地狱狂徒(1.14) / 头槌(1.04) / 夜魇(0.99) / 跃跃欲试(0.97) / 烙印(0.96)"},
+{idx:39,id:"tremble",name:"战栗",pool:"铁甲战士",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:88.3,top:"无情猛攻(0.95) / 夜魇(0.90) / 剑柄打击(0.81) / 群蛇形态(0.81) / 地狱狂徒(0.80)"},
+{idx:40,id:"crimson_mantle",name:"绯红披风",pool:"铁甲战士",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:86.8,top:"血墙(0.96) / 狱火(0.95) / 回响斩击(0.93) / 祭品(0.86) / 完美打击(0.85)"},
+{idx:41,id:"anger",name:"愤怒",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:86.7,top:"速行者(1.04) / 跃跃欲试(0.96) / 与我一战！(0.95) / 恶魔形态(0.95) / 彼岸咆哮(0.88)"},
+{idx:42,id:"bully",name:"欺凌",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:85.6,top:"猎杀者(1.31) / 凌虐(1.16) / 群蛇形态(1.02) / 杂耍(1.00) / 恶魔形态(0.97)"},
+{idx:43,id:"tear_asunder",name:"扯碎",pool:"铁甲战士",type:"攻击",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:85.1,top:"烙印(1.46) / 完美打击(1.08) / 狱火(1.07) / 杂耍(1.04) / 残酷(0.98)"},
+{idx:44,id:"twin_strike",name:"双重打击",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:84.7,top:"完美打击(1.33) / 杂耍(1.29) / 跃跃欲试(1.06) / 恶魔形态(1.06) / 连环拳(1.04)"},
+{idx:45,id:"uppercut",name:"上勾拳",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:84.5,top:"完美打击(1.09) / 倾泻(0.89) / 剑柄打击(0.86) / 地狱狂徒(0.85) / 地狱之刃(0.83)"},
+{idx:46,id:"inferno",name:"狱火",pool:"铁甲战士",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:83.4,top:"烙印(1.52) / 撕裂(1.29) / 完美打击(1.17) / 扯碎(1.07) / 凌虐(1.07)"},
+{idx:47,id:"blood_wall",name:"血墙",pool:"铁甲战士",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:83.3,top:"残酷(1.00) / 狱火(0.99) / 绯红披风(0.96) / 中和(0.95) / 烙印(0.92)"},
+{idx:48,id:"ashen_strike",name:"灰烬打击",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:83.2,top:"猎杀者(0.86) / 凌虐(0.83) / 残酷(0.79) / 咕嘟冒泡(0.78) / 撕裂(0.70)"},
+{idx:49,id:"thunderclap",name:"闪电霹雳",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:83.2,top:"凌虐(1.25) / 残酷(1.00) / 主宰(1.00) / 无情猛攻(0.98) / 连环拳(0.88)"},
+{idx:50,id:"howl_from_beyond",name:"彼岸咆哮",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:83.0,top:"杂耍(1.13) / 残酷(1.00) / 中和(0.99) / 拆卸(0.96) / 头槌(0.96)"},
+{idx:51,id:"rampage",name:"暴走",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:81.9,top:"回响斩击(1.23) / 完美打击(1.05) / 凌虐(0.99) / 双重打击(0.94) / 中和(0.84)"},
+{idx:52,id:"aggression",name:"好勇斗狠",pool:"铁甲战士",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:81.3,top:"旋风斩(1.18) / 原始力量(0.95) / 地狱狂徒(0.89) / 焚烧(0.87) / 与我一战！(0.86)"},
+{idx:53,id:"break",name:"破击",pool:"铁甲战士",type:"攻击",rar:"ancient",rar_cn:"远古金",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:80.1,top:"猎杀者(1.08) / 时候未到(1.01) / 重锤(0.90) / 恶魔形态(0.88) / 剑柄打击(0.88)"},
+{idx:54,id:"vicious",name:"凶恶",pool:"铁甲战士",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:78.4,top:"旋风斩(0.99) / 烙印(0.97) / 群蛇形态(0.93) / 恶魔形态(0.90) / 跟踪(0.88)"},
+{idx:55,id:"dominate",name:"主宰",pool:"铁甲战士",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:78.2,top:"回响斩击(1.45) / 跃跃欲试(1.10) / 焚烧(1.09) / 闪电霹雳(1.00) / 狱火(1.00)"},
+{idx:56,id:"inflame",name:"燃烧",pool:"铁甲战士",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:77.7,top:"杂耍(1.14) / 双重打击(1.00) / 焚烧(0.92) / 恶魔形态(0.92) / 与我一战！(0.92)"},
+{idx:57,id:"stampede",name:"惊逃",pool:"铁甲战士",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:77.6,top:"双重打击(0.99) / 怨恨(0.96) / 撕裂(0.95) / 地狱狂徒(0.93) / 猎杀者(0.93)"},
+{idx:58,id:"whirlwind",name:"旋风斩",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:77.1,top:"完美打击(1.58) / 地狱狂徒(1.48) / 恶魔形态(1.33) / 跃跃欲试(1.32) / 头槌(1.21)"},
+{idx:59,id:"primal_force",name:"原始力量",pool:"铁甲战士",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:76.4,top:"回响斩击(1.32) / 凌虐(1.25) / 头槌(1.22) / 夜魇(1.17) / 速行者(1.14)"},
+{idx:60,id:"setup_strike",name:"预备打击",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:75.1,top:"拆卸(1.12) / 猎杀者(0.99) / 焚烧(0.96) / 恶魔形态(0.95) / 跃跃欲试(0.94)"},
+{idx:61,id:"bash",name:"痛击",pool:"铁甲战士",type:"攻击",rar:"basic",rar_cn:"basic",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:73.4,top:"拆卸(1.08) / 群蛇形态(1.01) / 地狱狂徒(1.00) / 地狱之刃(0.97) / 精密瞄准(0.96)"},
+{idx:62,id:"one_two_punch",name:"连环拳",pool:"铁甲战士",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:73.1,top:"双重打击(1.04) / 剑柄打击(1.00) / 撕裂(0.97) / 痛殴(0.94) / 咕嘟冒泡(0.91)"},
+{idx:63,id:"demon_form",name:"恶魔形态",pool:"铁甲战士",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:72.1,top:"旋风斩(1.33) / 原始力量(1.08) / 双重打击(1.06) / 焚烧(0.99) / 地狱之刃(0.98)"},
+{idx:64,id:"bludgeon",name:"重锤",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:70.3,top:"回响斩击(1.13) / 拆卸(1.12) / 咕嘟冒泡(0.96) / 熔融之拳(0.96) / 夜魇(0.94)"},
+{idx:65,id:"hellraiser",name:"地狱狂徒",pool:"铁甲战士",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:70.0,top:"旋风斩(1.48) / 拆卸(1.39) / 怨恨(1.20) / 头槌(1.16) / 地狱之刃(1.15)"},
+{idx:66,id:"rupture",name:"撕裂",pool:"铁甲战士",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:68.5,top:"狱火(1.29) / 拆卸(1.23) / 突破(1.18) / 地狱狂徒(1.05) / 无情猛攻(1.02)"},
+{idx:67,id:"feed",name:"狂宴",pool:"铁甲战士",type:"攻击",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:64.1,top:"杂耍(1.13) / 谋杀(0.92) / 恶魔形态(0.89) / 原始力量(0.84) / 主宰(0.83)"},
+{idx:68,id:"dismantle",name:"拆卸",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:62.0,top:"地狱狂徒(1.39) / 撕裂(1.23) / 突破极限(1.15) / 预备打击(1.12) / 重锤(1.12)"},
+{idx:69,id:"not_yet",name:"时候未到",pool:"铁甲战士",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:60.8,top:"破击(1.01) / 谋杀(0.96) / 子弹时间(0.96) / 预判(0.94) / 猛扑(0.94)"},
+{idx:70,id:"brand",name:"烙印",pool:"铁甲战士",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:60.1,top:"狱火(1.52) / 扯碎(1.46) / 祭品(1.34) / 计划妥当(1.26) / 黑暗之拥(1.25)"},
+{idx:71,id:"cruelty",name:"残酷",pool:"铁甲战士",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:58.7,top:"猎杀者(1.35) / 旋风斩(1.08) / 撕裂(1.01) / 闪电霹雳(1.00) / 彼岸咆哮(1.00)"},
+{idx:72,id:"mangle",name:"凌虐",pool:"铁甲战士",type:"攻击",rar:"rare",rar_cn:"金卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:58.1,top:"原始力量(1.25) / 闪电霹雳(1.25) / 猎杀者(1.18) / 欺凌(1.16) / 跃跃欲试(1.15)"},
+{idx:73,id:"unrelenting",name:"无情猛攻",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:57.4,top:"暴露(1.13) / 咕嘟冒泡(1.10) / 撕裂(1.02) / 突然一拳(1.00) / 跃跃欲试(1.00)"},
+{idx:74,id:"juggling",name:"杂耍",pool:"铁甲战士",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:53.4,top:"双重打击(1.29) / 怨恨(1.24) / 与我一战！(1.22) / 焚烧(1.22) / 萎靡(1.21)"},
+{idx:75,id:"perfected_strike",name:"完美打击",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"kane_blood",mc:"绯红血怒 · 凯恩",wr:50.1,top:"旋风斩(1.58) / 双重打击(1.33) / 剑柄打击(1.28) / 地狱之刃(1.25) / 暴露(1.22)"},
+{idx:76,id:"tools_of_the_trade",name:"必备工具",pool:"静默猎手",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:99.9,top:"精确切击(0.98) / 速行者(0.98) / 磨蚀(0.94) / 连续反弹(0.92) / 战术大师(0.85)"},
+{idx:77,id:"master_planner",name:"谋划专家",pool:"静默猎手",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:99.9,top:"早有准备(1.10) / 精确切击(1.00) / 速行者(0.98) / 磨蚀(0.94) / 暗影步(0.91)"},
+{idx:78,id:"tactician",name:"战术大师",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:95.0,top:"速行者(1.35) / 早有准备(1.30) / 群蛇形态(1.25) / 本能反应(1.17) / 连续反弹(1.14)"},
+{idx:79,id:"grand_finale",name:"华丽收场",pool:"静默猎手",type:"攻击",rar:"rare",rar_cn:"金卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:94.1,top:"磨蚀(1.18) / 连续反弹(1.16) / 触不可及(1.08) / 速行者(1.05) / 头槌(0.99)"},
+{idx:80,id:"acrobatics",name:"杂技",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:93.7,top:"精确切击(1.06) / 连续反弹(1.00) / 隐秘匕首(0.94) / 战术大师(0.93) / 生存者(0.92)"},
+{idx:81,id:"memento_mori",name:"铭记死亡",pool:"静默猎手",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:93.1,top:"速行者(1.07) / 磨蚀(1.02) / 早有准备(1.02) / 连续反弹(1.01) / 暗影步(0.99)"},
+{idx:82,id:"calculated_gamble",name:"计算下注",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:92.1,top:"群蛇形态(1.28) / 本能反应(1.21) / 磨蚀(1.20) / 早有准备(1.18) / 猎杀者(1.15)"},
+{idx:83,id:"hand_trick",name:"手上技法",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:90.8,top:"速行者(1.09) / 磨蚀(1.06) / 早有准备(1.06) / 连续反弹(1.04) / 暗影步(1.03)"},
+{idx:84,id:"dagger_throw",name:"投掷匕首",pool:"静默猎手",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:90.4,top:"早有准备(1.21) / 群蛇形态(1.16) / 速行者(1.11) / 磨蚀(1.07) / 连续反弹(1.04)"},
+{idx:85,id:"flechettes",name:"飞镖",pool:"静默猎手",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:87.3,top:"谋杀(0.73) / 倾泻(0.70) / 早有准备(0.69) / 猛扑(0.68) / 时候未到(0.64)"},
+{idx:86,id:"reflex",name:"本能反应",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:86.7,top:"早有准备(1.41) / 精确切击(1.30) / 计算下注(1.21) / 战术大师(1.17) / 连续反弹(1.09)"},
+{idx:87,id:"backflip",name:"后空翻",pool:"静默猎手",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:85.6,top:"早有准备(1.08) / 精确切击(0.98) / 磨蚀(0.95) / 中和(0.94) / 连续反弹(0.93)"},
+{idx:88,id:"survivor",name:"生存者",pool:"静默猎手",type:"技能",rar:"basic",rar_cn:"basic",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:84.2,top:"磨蚀(1.14) / 连续反弹(1.12) / 翻越撑击(1.04) / 投掷匕首(0.97) / 铭记死亡(0.92)"},
+{idx:89,id:"precise_cut",name:"精确切击",pool:"静默猎手",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:84.2,top:"本能反应(1.30) / 连续反弹(1.29) / 触不可及(1.20) / 谋杀(1.07) / 战术大师(1.06)"},
+{idx:90,id:"flick_flack",name:"翻越撑击",pool:"静默猎手",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:83.4,top:"磨蚀(1.16) / 早有准备(1.15) / 暗影步(1.12) / 触不可及(1.05) / 精确切击(1.05)"},
+{idx:91,id:"untouchable",name:"触不可及",pool:"静默猎手",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:83.3,top:"早有准备(1.32) / 群蛇形态(1.23) / 精确切击(1.20) / 速行者(1.19) / 计算下注(1.11)"},
+{idx:92,id:"expertise",name:"独门技术",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:79.2,top:"谋杀(0.85) / 猛扑(0.79) / 侧步(0.79) / 倾泻(0.79) / 凌虐(0.78)"},
+{idx:93,id:"shadow_step",name:"暗影步",pool:"静默猎手",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:78.9,top:"磨蚀(1.21) / 早有准备(1.21) / 连续反弹(1.20) / 翻越撑击(1.12) / 触不可及(1.11)"},
+{idx:94,id:"sidestep",name:"侧步",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:77.6,top:"猎杀者(1.33) / 计划妥当(1.05) / 速行者(1.01) / 倾泻(0.97) / 无情猛攻(0.97)"},
+{idx:95,id:"ricochet",name:"连续反弹",pool:"静默猎手",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:77.4,top:"精确切击(1.29) / 暗影步(1.20) / 华丽收场(1.16) / 隐秘匕首(1.16) / 战术大师(1.14)"},
+{idx:96,id:"pinpoint",name:"精密瞄准",pool:"静默猎手",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:76.8,top:"头槌(1.21) / 谋杀(1.16) / 杂耍(1.01) / 凌虐(0.97) / 痛击(0.96)"},
+{idx:97,id:"pounce",name:"猛扑",pool:"静默猎手",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:76.4,top:"谋杀(1.17) / 早有准备(0.99) / 无情猛攻(0.98) / 凌虐(0.97) / 子弹时间(0.97)"},
+{idx:98,id:"prepared",name:"早有准备",pool:"静默猎手",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:76.1,top:"速行者(1.59) / 本能反应(1.41) / 磨蚀(1.39) / 触不可及(1.32) / 战术大师(1.30)"},
+{idx:99,id:"abrasive",name:"磨蚀",pool:"静默猎手",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:76.0,top:"早有准备(1.39) / 群蛇形态(1.32) / 暗影步(1.21) / 计算下注(1.20) / 隐秘匕首(1.19)"},
+{idx:100,id:"bullet_time",name:"子弹时间",pool:"静默猎手",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:74.9,top:"中和(1.23) / 刺杀(1.12) / 剑柄打击(1.12) / 暴露(1.07) / 计划妥当(1.04)"},
+{idx:101,id:"speedster",name:"速行者",pool:"静默猎手",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:72.7,top:"早有准备(1.59) / 战术大师(1.35) / 触不可及(1.19) / 萎靡(1.19) / 原始力量(1.14)"},
+{idx:102,id:"murder",name:"谋杀",pool:"静默猎手",type:"攻击",rar:"rare",rar_cn:"金卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:61.9,top:"早有准备(1.17) / 猛扑(1.17) / 精密瞄准(1.16) / 肾上腺素(1.14) / 精确切击(1.07)"},
+{idx:103,id:"predator",name:"猎杀者",pool:"静默猎手",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"locke_discard",mc:"诡牌赌徒 · 洛克",wr:47.4,top:"残酷(1.35) / 侧步(1.33) / 欺凌(1.31) / 预判(1.25) / 战斗专注(1.25)"},
+{idx:104,id:"envenom",name:"涂毒",pool:"静默猎手",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:99.9,top:"墨之刃(1.39) / 爆发(1.38) / 紧勒(1.10) / 群蛇形态(1.08) / 熔融之拳(1.07)"},
+{idx:105,id:"corrosive_wave",name:"腐蚀波",pool:"静默猎手",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:99.9,top:"弹跳药瓶(1.00) / 迷雾(0.89) / 致命毒药(0.88) / 烙印(0.88) / 毒性爆发(0.88)"},
+{idx:106,id:"accelerant",name:"触媒",pool:"静默猎手",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:91.4,top:"墨之刃(1.00) / 致命毒药(0.98) / 突破极限(0.93) / 迷雾(0.83) / 弹跳药瓶(0.82)"},
+{idx:107,id:"snakebite",name:"蛇咬",pool:"静默猎手",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:90.6,top:"弹跳药瓶(1.12) / 带毒刺击(1.03) / 蜃景(0.86) / 腐蚀波(0.84) / 毒雾(0.82)"},
+{idx:108,id:"outbreak",name:"毒性爆发",pool:"静默猎手",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:87.5,top:"弹跳药瓶(1.15) / 咕嘟冒泡(1.07) / 烙印(1.05) / 熔融之拳(0.96) / 回响斩击(0.92)"},
+{idx:109,id:"deadly_poison",name:"致命毒药",pool:"静默猎手",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:87.3,top:"弹跳药瓶(1.15) / 爆发(1.09) / 带毒刺击(1.07) / 墨之刃(1.05) / 触媒(0.98)"},
+{idx:110,id:"haze",name:"迷雾",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:86.7,top:"突破极限(1.23) / 毒雾(1.11) / 咕嘟冒泡(1.08) / 腐蚀波(0.89) / 涂毒(0.89)"},
+{idx:111,id:"blade_of_ink",name:"墨之刃",pool:"静默猎手",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:86.4,top:"涂毒(1.39) / 弹跳药瓶(1.18) / 带毒刺击(1.09) / 致命毒药(1.05) / 幻影之刃(1.02)"},
+{idx:112,id:"poisoned_stab",name:"带毒刺击",pool:"静默猎手",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:84.2,top:"咕嘟冒泡(1.45) / 爆发(1.14) / 熔融之拳(1.09) / 墨之刃(1.09) / 致命毒药(1.07)"},
+{idx:113,id:"burst",name:"爆发",pool:"静默猎手",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:82.5,top:"涂毒(1.38) / 隐秘匕首(1.18) / 带毒刺击(1.14) / 钢铁风暴(1.12) / 熔融之拳(1.11)"},
+{idx:114,id:"noxious_fumes",name:"毒雾",pool:"静默猎手",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:78.8,top:"咕嘟冒泡(1.58) / 熔融之拳(1.34) / 迷雾(1.11) / 蜃景(1.01) / 涂毒(0.99)"},
+{idx:115,id:"bouncing_flask",name:"弹跳药瓶",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:77.8,top:"突破极限(1.34) / 墨之刃(1.18) / 致命毒药(1.15) / 毒性爆发(1.15) / 蛇咬(1.12)"},
+{idx:116,id:"molten_fist",name:"熔融之拳",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:66.8,top:"毒雾(1.34) / 夜魇(1.17) / 爆发(1.11) / 带毒刺击(1.09) / 凌虐(1.08)"},
+{idx:117,id:"bubble_bubble",name:"咕嘟冒泡",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"sera_poison",mc:"蚀骨毒师 · 塞拉",wr:53.9,top:"毒雾(1.58) / 带毒刺击(1.45) / 剑柄打击(1.24) / 无情猛攻(1.10) / 迷雾(1.08)"},
+{idx:118,id:"fiend_fire",name:"恶魔之焰",pool:"铁甲战士",type:"攻击",rar:"rare",rar_cn:"金卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:100.0,top:"被遗忘的仪式(1.13) / 刺杀(1.09) / 萎靡(1.07) / 突破极限(1.07) / 暴露(1.04)"},
+{idx:119,id:"true_grit",name:"坚毅",pool:"铁甲战士",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:94.9,top:"夜魇(1.07) / 被遗忘的仪式(1.05) / 燃烧契约(0.97) / 无惧疼痛(0.93) / 破灭(0.90)"},
+{idx:120,id:"second_wind",name:"重振精神",pool:"铁甲战士",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:94.5,top:"被遗忘的仪式(1.04) / 地狱之刃(0.98) / 燃烧契约(0.98) / 头槌(0.95) / 无惧疼痛(0.93)"},
+{idx:121,id:"cinder",name:"余烬",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:94.3,top:"被遗忘的仪式(1.20) / 刺杀(1.17) / 暴露(1.11) / 腐化(1.07) / 烙印(1.07)"},
+{idx:122,id:"dark_embrace",name:"黑暗之拥",pool:"铁甲战士",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:91.2,top:"被遗忘的仪式(1.39) / 刺杀(1.34) / 暴露(1.29) / 烙印(1.25) / 腐化(1.25)"},
+{idx:123,id:"mirage",name:"蜃景",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:89.9,top:"弹跳药瓶(1.03) / 毒雾(1.01) / 熔融之拳(0.92) / 剑柄打击(0.91) / 致命毒药(0.90)"},
+{idx:124,id:"evil_eye",name:"邪眼",pool:"铁甲战士",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:89.4,top:"地狱之刃(1.05) / 头槌(1.03) / 燃烧契约(1.03) / 突破极限(1.01) / 烙印(0.97)"},
+{idx:125,id:"stoke",name:"添柴",pool:"铁甲战士",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:87.8,top:"被遗忘的仪式(1.06) / 头槌(1.03) / 中和(0.91) / 剑柄打击(0.90) / 地狱之刃(0.87)"},
+{idx:126,id:"corruption",name:"腐化",pool:"铁甲战士",type:"能力",rar:"ancient",rar_cn:"远古金",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:85.8,top:"被遗忘的仪式(1.31) / 刺杀(1.27) / 黑暗之拥(1.25) / 暴露(1.23) / 头槌(1.20)"},
+{idx:127,id:"havoc",name:"破灭",pool:"铁甲战士",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:85.8,top:"被遗忘的仪式(1.15) / 地狱之刃(1.09) / 烙印(1.01) / 腐化(1.01) / 剑柄打击(0.96)"},
+{idx:128,id:"piercing_wail",name:"尖啸",pool:"静默猎手",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:85.7,top:"完美打击(1.22) / 凌虐(1.14) / 恶魔之焰(1.04) / 撕裂(0.99) / 地狱狂徒(0.98)"},
+{idx:129,id:"the_hunt",name:"狩猎",pool:"静默猎手",type:"攻击",rar:"rare",rar_cn:"金卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:85.5,top:"头槌(1.03) / 无惧疼痛(0.83) / 腐化(0.80) / 完美打击(0.76) / 杂耍(0.76)"},
+{idx:130,id:"feel_no_pain",name:"无惧疼痛",pool:"铁甲战士",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:84.1,top:"夜魇(1.21) / 腐化(1.03) / 黑暗之拥(0.97) / 回响斩击(0.96) / 刺杀(0.95)"},
+{idx:131,id:"drum_of_battle",name:"战鼓",pool:"铁甲战士",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:81.7,top:"被遗忘的仪式(1.12) / 谋杀(1.00) / 地狱之刃(0.96) / 萎靡(0.92) / 无情猛攻(0.92)"},
+{idx:132,id:"pillage",name:"劫掠",pool:"铁甲战士",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:81.7,top:"地狱之刃(0.94) / 烙印(0.86) / 杂耍(0.81) / 刺杀(0.79) / 被遗忘的仪式(0.78)"},
+{idx:133,id:"burning_pact",name:"燃烧契约",pool:"铁甲战士",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:80.6,top:"地狱之刃(1.26) / 夜魇(1.25) / 烙印(1.22) / 肾上腺素(1.20) / 刺杀(1.13)"},
+{idx:134,id:"expose",name:"暴露",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:79.0,top:"夜魇(1.41) / 黑暗之拥(1.29) / 头槌(1.25) / 倾泻(1.23) / 腐化(1.23)"},
+{idx:135,id:"pyre",name:"薪火之源",pool:"铁甲战士",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:79.0,top:"完美打击(1.04) / 刺杀(1.01) / 无情猛攻(0.97) / 战斗专注(0.97) / 暴露(0.96)"},
+{idx:136,id:"backstab",name:"背刺",pool:"静默猎手",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:78.1,top:"猎杀者(1.23) / 剑柄打击(1.20) / 燃烧契约(1.09) / 谋杀(1.06) / 杂耍(1.01)"},
+{idx:137,id:"malaise",name:"萎靡",pool:"静默猎手",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:76.6,top:"夜魇(1.26) / 杂耍(1.21) / 被遗忘的仪式(1.20) / 速行者(1.19) / 黑暗之拥(1.14)"},
+{idx:138,id:"battle_trance",name:"战斗专注",pool:"铁甲战士",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:76.4,top:"猎杀者(1.25) / 谋杀(1.07) / 完美打击(1.04) / 杂耍(1.01) / 凌虐(0.97)"},
+{idx:139,id:"assassinate",name:"刺杀",pool:"静默猎手",type:"攻击",rar:"rare",rar_cn:"金卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:75.1,top:"黑暗之拥(1.34) / 腐化(1.27) / 剑柄打击(1.24) / 余烬(1.17) / 燃烧契约(1.13)"},
+{idx:140,id:"forgotten_ritual",name:"被遗忘的仪式",pool:"铁甲战士",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:74.9,top:"黑暗之拥(1.39) / 腐化(1.31) / 剑柄打击(1.24) / 肾上腺素(1.22) / 余烬(1.20)"},
+{idx:141,id:"adrenaline",name:"肾上腺素",pool:"静默猎手",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:70.7,top:"被遗忘的仪式(1.22) / 燃烧契约(1.20) / 谋杀(1.14) / 回响斩击(1.09) / 猛扑(0.96)"},
+{idx:142,id:"cascade",name:"倾泻",pool:"铁甲战士",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:68.6,top:"暴露(1.23) / 地狱之刃(1.19) / 凌虐(1.07) / 子弹时间(1.00) / 切割(0.97)"},
+{idx:143,id:"limit_break",name:"突破极限",pool:"铁甲战士",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:64.5,top:"弹跳药瓶(1.34) / 迷雾(1.23) / 完美打击(1.21) / 被遗忘的仪式(1.16) / 拆卸(1.15)"},
+{idx:144,id:"infernal_blade",name:"地狱之刃",pool:"铁甲战士",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:61.7,top:"燃烧契约(1.26) / 完美打击(1.25) / 计划妥当(1.24) / 倾泻(1.19) / 地狱狂徒(1.15)"},
+{idx:145,id:"nightmare",name:"夜魇",pool:"静默猎手",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:54.0,top:"暴露(1.41) / 萎靡(1.26) / 燃烧契约(1.25) / 无惧疼痛(1.21) / 原始力量(1.17)"},
+{idx:146,id:"pommel_strike",name:"剑柄打击",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:46.7,top:"完美打击(1.28) / 被遗忘的仪式(1.24) / 咕嘟冒泡(1.24) / 刺杀(1.24) / 背刺(1.20)"},
+{idx:147,id:"headbutt",name:"头槌",pool:"铁甲战士",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"vera_exhaust",mc:"烬火祭司 · 维拉",wr:37.0,top:"暴露(1.25) / 压制(1.24) / 跟踪(1.22) / 原始力量(1.22) / 精密瞄准(1.21)"},
+{idx:148,id:"afterimage",name:"余像",pool:"静默猎手",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:100.0,top:"磨蚀(1.14) / 斗篷与匕首(1.11) / 隐秘匕首(1.06) / 群蛇形态(1.01) / 爆发(1.00)"},
+{idx:149,id:"leading_strike",name:"先制打击",pool:"静默猎手",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:95.0,top:"刀刃陷阱(1.10) / 幻影之刃(1.02) / 无尽刀刃(0.97) / 刀扇(0.95) / 刀刃之舞(0.95)"},
+{idx:150,id:"finisher",name:"终结技",pool:"静默猎手",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:93.7,top:"群蛇形态(1.26) / 幻影之刃(1.03) / 回响斩击(0.94) / 精准(0.92) / 斗篷与匕首(0.89)"},
+{idx:151,id:"up_my_sleeve",name:"袖里乾坤",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:92.3,top:"刀扇(1.15) / 隐秘匕首(1.13) / 无尽刀刃(1.01) / 切割(1.00) / 刀刃之舞(0.99)"},
+{idx:152,id:"cloak_and_dagger",name:"斗篷与匕首",pool:"静默猎手",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:91.6,top:"紧勒(1.31) / 余像(1.11) / 幻影之刃(1.05) / 无尽刀刃(1.01) / 隐秘匕首(0.98)"},
+{idx:153,id:"storm_of_steel",name:"钢铁风暴",pool:"静默猎手",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:90.8,top:"群蛇形态(1.48) / 紧勒(1.31) / 隐秘匕首(1.17) / 爆发(1.12) / 刀扇(1.00)"},
+{idx:154,id:"accuracy",name:"精准",pool:"静默猎手",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:89.0,top:"紧勒(1.33) / 刀刃陷阱(1.17) / 幻影之刃(1.09) / 无尽刀刃(1.04) / 刀扇(1.03)"},
+{idx:155,id:"skewer",name:"串刺",pool:"静默猎手",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:87.5,top:"猎杀者(1.13) / 剑柄打击(0.96) / 计划妥当(0.92) / 凌虐(0.86) / 倾泻(0.84)"},
+{idx:156,id:"hidden_daggers",name:"隐秘匕首",pool:"静默猎手",type:"技能",rar:"uncommon",rar_cn:"蓝卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:85.7,top:"群蛇形态(1.70) / 刀刃陷阱(1.39) / 紧勒(1.37) / 刀扇(1.23) / 磨蚀(1.19)"},
+{idx:157,id:"blade_dance",name:"刀刃之舞",pool:"静默猎手",type:"技能",rar:"common",rar_cn:"白卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:84.7,top:"刀刃陷阱(1.23) / 幻影之刃(1.14) / 隐秘匕首(1.07) / 精准(1.03) / 紧勒(0.99)"},
+{idx:158,id:"fan_of_knives",name:"刀扇",pool:"静默猎手",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:84.6,top:"隐秘匕首(1.23) / 袖里乾坤(1.15) / 幻影之刃(1.14) / 切割(1.11) / 无尽刀刃(1.10)"},
+{idx:159,id:"infinite_blades",name:"无尽刀刃",pool:"静默猎手",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:83.4,top:"紧勒(1.42) / 群蛇形态(1.39) / 刀扇(1.10) / 隐秘匕首(1.08) / 精准(1.04)"},
+{idx:160,id:"phantom_blades",name:"幻影之刃",pool:"静默猎手",type:"能力",rar:"uncommon",rar_cn:"蓝卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:80.1,top:"刀刃陷阱(1.30) / 刀扇(1.14) / 刀刃之舞(1.14) / 精准(1.09) / 爆发(1.06)"},
+{idx:161,id:"dagger_spray",name:"匕首雨",pool:"静默猎手",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:80.1,top:"凌虐(1.01) / 烙印(0.98) / 残酷(0.94) / 主宰(0.94) / 猎杀者(0.90)"},
+{idx:162,id:"slice",name:"切割",pool:"静默猎手",type:"攻击",rar:"common",rar_cn:"白卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:78.4,top:"刀扇(1.11) / 计划妥当(1.04) / 袖里乾坤(1.00) / 倾泻(0.97) / 群蛇形态(0.95)"},
+{idx:163,id:"suppress",name:"压制",pool:"静默猎手",type:"攻击",rar:"rare",rar_cn:"金卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:74.6,top:"头槌(1.24) / 群蛇形态(1.06) / 中和(1.03) / 地狱狂徒(0.99) / 刀刃陷阱(0.91)"},
+{idx:164,id:"knife_trap",name:"刀刃陷阱",pool:"静默猎手",type:"技能",rar:"rare",rar_cn:"金卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:72.9,top:"隐秘匕首(1.39) / 幻影之刃(1.30) / 刀刃之舞(1.23) / 精准(1.17) / 被遗忘的仪式(1.15)"},
+{idx:165,id:"serpent_form",name:"群蛇形态",pool:"静默猎手",type:"能力",rar:"rare",rar_cn:"金卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:61.2,top:"隐秘匕首(1.70) / 钢铁风暴(1.48) / 无尽刀刃(1.39) / 磨蚀(1.32) / 计算下注(1.28)"},
+{idx:166,id:"strangle",name:"紧勒",pool:"静默猎手",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:60.2,top:"无尽刀刃(1.42) / 隐秘匕首(1.37) / 精准(1.33) / 斗篷与匕首(1.31) / 钢铁风暴(1.31)"},
+{idx:167,id:"neutralize",name:"中和",pool:"静默猎手",type:"攻击",rar:"basic",rar_cn:"basic",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:50.3,top:"回响斩击(1.48) / 计划妥当(1.39) / 子弹时间(1.23) / 跟踪(1.21) / 幽魂形态(1.19)"},
+{idx:168,id:"echoing_slash",name:"回响斩击",pool:"静默猎手",type:"攻击",rar:"uncommon",rar_cn:"蓝卡",mc_id:"zero_shiv",mc:"千刃幽影 · 零",wr:38.9,top:"中和(1.48) / 主宰(1.45) / 原始力量(1.32) / 暴走(1.23) / 重锤(1.13)"}
+];
+let sortKey='wr', sortAsc=false;
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400);}
+function filterRole(mc,el){const sel=document.getElementById('fRole');sel.value=(sel.value===mc?'':mc);document.querySelectorAll('.rcard').forEach(c=>c.classList.toggle('active',c.dataset.mc===sel.value));render();}
+function sortBy(k){if(sortKey===k)sortAsc=!sortAsc;else{sortKey=k;sortAsc=(k!=='wr');}render();}
+function getFiltered(){const q=document.getElementById('q').value.trim().toLowerCase(),fr=document.getElementById('fRole').value,fp=document.getElementById('fPool').value,fa=document.getElementById('fRar').value;
+let rows=DATA.filter(r=>(!fr||r.mc_id===fr)&&(!fp||r.pool===fp)&&(!fa||r.rar===fa||(fa==='rare'&&r.rar==='ancient'))&&(!q||r.name.toLowerCase().includes(q)||r.top.toLowerCase().includes(q)||r.mc.toLowerCase().includes(q)));
+rows.sort((a,b)=>{let va=a[sortKey],vb=b[sortKey];if(typeof va==='number')return sortAsc?va-vb:vb-va;return sortAsc?String(va).localeCompare(String(vb),'zh'):String(vb).localeCompare(String(va),'zh');});return rows;}
+function render(){const rows=getFiltered();const tb=document.getElementById('tbody');tb.innerHTML=rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${r.name}</b></td><td>${r.pool}</td><td>${r.type}</td><td><span class='tag r-${r.rar}'>${r.rar_cn}</span></td><td>${r.mc}</td><td class='wr'>${r.wr.toFixed(1)}%</td><td class='syn'>${r.top}</td></tr>`).join('');}
+function downloadCSV(){const rows=getFiltered();const hdr=['序号','卡牌ID','卡牌名称','职业','类型','稀有度','归属宏观角色','模拟胜率','Top5最高胜率协同聚类'];const lines=[hdr.join(',')].concat(rows.map((r,i)=>[i+1,r.id,r.name,r.pool,r.type,r.rar_cn,r.mc,r.wr.toFixed(1)+'%',r.top].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')));const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='card_synergy_report.csv';a.click();toast('已下载 CSV，可直接导入 Excel / Google Sheets');}
+function copyTableForDocs(){const tbl=document.getElementById('tbl');const range=document.createRange();range.selectNode(tbl);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);document.execCommand('copy');sel.removeAllRanges();toast('已复制整张表格！直接去 Google Docs 粘贴即可自动成表');}
+render();</script></body></html>
