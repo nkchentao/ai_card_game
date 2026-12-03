@@ -1,15 +1,18 @@
 extends Control
 
-## Phase 2.5 顶层流程路由器：支持《杀戮尖塔 2》5 关官方顺序连战（海洋混混 → 旧日雕像 → 残杀千足虫 → 三骑士 → 实验体 #C14 三头蜥蜴）。
+## Phase 3.2 顶层三阶段流程路由器：
+## 自由选牌（DeckDraftView）→ 单线尖塔地图（RunMapView）→ 战斗与《杀戮尖塔》两段式战利品/选牌（CombatView）→ 回到地图推进下一关！
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 
 var _draft_view: DeckDraftView = null
+var _map_view: RunMapView = null
 var _combat_view: CombatView = null
 
 var _last_deck_ids: Array[String] = []
 var _last_hero_title: String = "无名旅者"
 var _current_stage_index: int = 0
+var _cleared_stage_count: int = 0
 var _difficulty_level: int = 3
 var _battle_seed_counter: int = 20261202
 
@@ -33,10 +36,21 @@ func _ready() -> void:
 	_combat_view.setup(_card_db, _enemy_db)
 	_combat_view.return_to_draft_requested.connect(_on_return_to_draft_requested)
 	_combat_view.retry_battle_requested.connect(_on_retry_battle_requested)
-	_combat_view.next_stage_requested.connect(_on_next_stage_requested)
+	_combat_view.next_stage_requested.connect(_on_proceed_to_map_requested)
+	_combat_view.proceed_to_map_requested.connect(_on_proceed_to_map_requested)
 	_combat_view.reward_card_chosen.connect(_on_reward_card_chosen)
+	_combat_view.open_map_requested.connect(_on_open_combat_peek_map)
 	_combat_view.visible = false
 	add_child(_combat_view)
+
+	_map_view = RunMapView.new()
+	_map_view.setup(_card_db, _enemy_db)
+	_map_view.enter_stage_requested.connect(_on_enter_stage_from_map)
+	_map_view.return_to_draft_requested.connect(_on_return_to_draft_requested)
+	_map_view.close_peek_requested.connect(_on_close_combat_peek_map)
+	_map_view.visible = false
+	_map_view.z_index = 270
+	add_child(_map_view)
 
 
 func _apply_global_chinese_theme() -> void:
@@ -66,36 +80,69 @@ func _on_start_battle_requested(deck_ids: Array, hero_title: String, start_stage
 	for cid in deck_ids:
 		_last_deck_ids.append(str(cid))
 	_last_hero_title = hero_title
-	_current_stage_index = clampi(start_stage_idx, 0, maxi(0, _enemy_db.get_encounters().size() - 1))
+	var total: int = _enemy_db.get_encounters().size()
+	_current_stage_index = clampi(start_stage_idx, 0, maxi(0, total - 1))
+	_cleared_stage_count = _current_stage_index
 	_difficulty_level = clampi(difficulty_level, 1, 5)
+
+	# 与《杀戮尖塔》一致：选完卡组先呈现单线爬塔地图，点击第 1 关高亮节点进入首场战斗
+	_draft_view.visible = false
+	_combat_view.visible = false
+	_map_view.visible = true
+	_map_view.show_map(_last_deck_ids, _last_hero_title, _difficulty_level, _current_stage_index, _cleared_stage_count, false)
+
+
+func _on_enter_stage_from_map(stage_idx: int) -> void:
+	var total: int = _enemy_db.get_encounters().size()
+	if stage_idx < 0 or stage_idx >= total:
+		_on_return_to_draft_requested()
+		return
+	_current_stage_index = stage_idx
+	_map_view.visible = false
 	_draft_view.visible = false
 	_combat_view.visible = true
 	_launch_current_stage()
 
 
+func _on_open_combat_peek_map() -> void:
+	_combat_view.set_map_peek_open(true)
+	_map_view.visible = true
+	_map_view.show_map(_last_deck_ids, _last_hero_title, _difficulty_level, _current_stage_index, _cleared_stage_count, true)
+
+
+func _on_close_combat_peek_map() -> void:
+	_map_view.visible = false
+	_combat_view.set_map_peek_open(false)
+
+
 func _on_retry_battle_requested() -> void:
+	_map_view.visible = false
+	_combat_view.visible = true
 	_launch_current_stage()
 
 
 func _on_reward_card_chosen(entry_id: String) -> void:
+	## 领取奖励卡牌仅将新牌收入持久化卡组并更新英雄称号，留在战利品界面由玩家决定何时点【前进】进入地图
 	if not entry_id.is_empty():
 		_last_deck_ids.append(entry_id)
 		var profile: BuildProfile = BuildProfile.analyze(_last_deck_ids, _card_db)
 		_last_hero_title = profile.identity_title
-	_on_next_stage_requested()
 
 
-func _on_next_stage_requested() -> void:
+func _on_proceed_to_map_requested() -> void:
+	## 玩家在战利品页面点击【前进（进入地图）→】后，推进地图进度并展示单线地图供点击下一关
 	var total: int = _enemy_db.get_encounters().size()
-	if _current_stage_index + 1 < total:
-		_current_stage_index += 1
-		_launch_current_stage()
-	else:
-		_on_return_to_draft_requested()
+	_cleared_stage_count = maxi(_cleared_stage_count, mini(total, _current_stage_index + 1))
+	_current_stage_index = mini(total, _current_stage_index + 1)
+	_combat_view.visible = false
+	_draft_view.visible = false
+	_map_view.visible = true
+	_map_view.show_map(_last_deck_ids, _last_hero_title, _difficulty_level, _current_stage_index, _cleared_stage_count, false)
 
 
 func _on_return_to_draft_requested() -> void:
 	_combat_view.visible = false
+	_map_view.visible = false
 	_draft_view.visible = true
 
 

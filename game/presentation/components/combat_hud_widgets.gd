@@ -486,6 +486,14 @@ class TopIconButton extends Control:
 			"draft":
 				draw_polyline(PackedVector2Array([ic + Vector2(3, -6), ic + Vector2(-4, 0), ic + Vector2(3, 6)]), col, 2.2, true)
 				draw_line(ic + Vector2(-3, 0), ic + Vector2(6, 0), col, 2.0)
+			"map":
+				# 折页路线图矢量图标
+				draw_polyline(PackedVector2Array([
+					ic + Vector2(-7, -5), ic + Vector2(-2, -7), ic + Vector2(2, -5), ic + Vector2(7, -7),
+					ic + Vector2(7, 5), ic + Vector2(2, 7), ic + Vector2(-2, 5), ic + Vector2(-7, 7), ic + Vector2(-7, -5)
+				]), col, 1.7, true)
+				draw_line(ic + Vector2(-2, -7), ic + Vector2(-2, 5), col, 1.3)
+				draw_line(ic + Vector2(2, -5), ic + Vector2(2, 7), col, 1.3)
 			"fullscreen":
 				draw_polyline(PackedVector2Array([ic + Vector2(-6, -2), ic + Vector2(-6, -6), ic + Vector2(-2, -6)]), col, 1.8)
 				draw_polyline(PackedVector2Array([ic + Vector2(2, -6), ic + Vector2(6, -6), ic + Vector2(6, -2)]), col, 1.8)

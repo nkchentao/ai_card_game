@@ -7,6 +7,8 @@ signal return_to_draft_requested()
 signal retry_battle_requested()
 signal next_stage_requested()
 signal reward_card_chosen(entry_id: String)
+signal proceed_to_map_requested()
+signal open_map_requested()
 
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
@@ -41,6 +43,7 @@ var _turn_badge_label: Label = null
 var _deck_pile_btn: CombatHudWidgets.PileBadgeWidget = null
 var _fullscreen_btn: CombatHudWidgets.TopIconButton = null
 var _fs_poll_accum: float = 0.0
+var _map_peek_open: bool = false
 
 # 震屏包裹根节点
 var _shake_root: Control = null
@@ -93,12 +96,23 @@ var _result_overlay: ColorRect = null
 var _result_panel: PanelContainer = null
 var _result_title_label: Label = null
 var _result_detail_label: Label = null
+var _loot_section: VBoxContainer = null
+var _loot_list_box: VBoxContainer = null
+var _loot_claimed_label: Label = null
 var _reward_section: VBoxContainer = null
 var _reward_cards_box: HBoxContainer = null
 var _reward_hint_label: Label = null
+var _reward_confirm_btn: Button = null
+var _reward_skip_btn: Button = null
 var _reward_view_deck_btn: Button = null
 var _next_stage_btn: Button = null
+var _retry_result_btn: Button = null
+var _draft_result_btn: Button = null
 var _result_shown_for_this_battle: bool = false
+var _reward_packs: Array[Dictionary] = [] # [{id, label, cards, claimed, claimed_name}]
+var _active_reward_pack_idx: int = -1
+var _selected_reward_idx: int = -1
+var _reward_card_views: Array[CardView] = []
 
 
 func setup(card_db: CardDatabase, enemy_db: EnemyDatabase, vfx_db: VfxDatabase = null) -> void:
@@ -248,6 +262,10 @@ func _build_ui() -> void:
 	_deck_pile_btn = CombatHudWidgets.PileBadgeWidget.new("deck")
 	_deck_pile_btn.pressed.connect(_show_full_deck_modal)
 	top_hbox.add_child(_deck_pile_btn)
+
+	var map_btn := CombatHudWidgets.TopIconButton.new("map", "地图")
+	map_btn.pressed.connect(func() -> void: open_map_requested.emit())
+	top_hbox.add_child(map_btn)
 
 	var log_btn := CombatHudWidgets.TopIconButton.new("log", "战报")
 	log_btn.pressed.connect(_show_combat_log_modal)
@@ -567,10 +585,10 @@ func _build_overlays() -> void:
 	_pile_content_label.visible = false
 	scroll_body.add_child(_pile_content_label)
 
-	# 3. 战斗胜负结算 & 《杀戮尖塔》无大框悬浮式 5 选 1 奖励卡牌页面
+	# 3. 战斗胜负结算 & 《杀戮尖塔》两段式奖励界面（战利品条目页 <-> 全屏无大框 5 选 1 选牌页 -> 前进进入地图）
 	_result_overlay = ColorRect.new()
 	_result_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_result_overlay.color = Color(0.02, 0.04, 0.09, 0.82)
+	_result_overlay.color = Color(0.02, 0.04, 0.09, 0.84)
 	_result_overlay.z_index = 255
 	_result_overlay.visible = false
 	add_child(_result_overlay)
@@ -604,15 +622,36 @@ func _build_overlays() -> void:
 	_result_detail_label.add_theme_constant_override("outline_size", 3)
 	res_vbox.add_child(_result_detail_label)
 
-	# 战后 5 张奖励卡牌直接凌空悬浮展示（无外框盒子，统一高卡尺寸）
+	# 阶段 A：战利品列表区（与《杀戮尖塔》一致：点卡牌奖励打开 5 选 1，领完或跳过后点【前进】去地图）
+	_loot_section = VBoxContainer.new()
+	_loot_section.alignment = BoxContainer.ALIGNMENT_CENTER
+	_loot_section.add_theme_constant_override("separation", 10)
+	_loot_section.visible = false
+	res_vbox.add_child(_loot_section)
+
+	_loot_list_box = VBoxContainer.new()
+	_loot_list_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_loot_list_box.add_theme_constant_override("separation", 10)
+	_loot_section.add_child(_loot_list_box)
+
+	_loot_claimed_label = Label.new()
+	_loot_claimed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loot_claimed_label.add_theme_font_size_override("font_size", 15)
+	_loot_claimed_label.add_theme_color_override("font_color", Color("#4dff79"))
+	_loot_claimed_label.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.06, 0.95))
+	_loot_claimed_label.add_theme_constant_override("outline_size", 3)
+	_loot_claimed_label.visible = false
+	_loot_section.add_child(_loot_claimed_label)
+
+	# 阶段 B：全屏无大框 5 张奖励卡牌凌空悬浮选择区
 	_reward_section = VBoxContainer.new()
 	_reward_section.alignment = BoxContainer.ALIGNMENT_CENTER
-	_reward_section.add_theme_constant_override("separation", 10)
+	_reward_section.add_theme_constant_override("separation", 12)
 	_reward_section.visible = false
 	res_vbox.add_child(_reward_section)
 
 	_reward_hint_label = Label.new()
-	_reward_hint_label.text = "点击任意 1 张卡牌收入牌组（蓝/金高概率，含随机升级版+）"
+	_reward_hint_label.text = "点击任意卡牌选中预览，再次点击（或点下方确认）收入卡组"
 	_reward_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_reward_hint_label.add_theme_font_size_override("font_size", 15)
 	_reward_hint_label.add_theme_color_override("font_color", Color("#fde68a"))
@@ -625,51 +664,92 @@ func _build_overlays() -> void:
 	_reward_cards_box.add_theme_constant_override("separation", 16)
 	_reward_section.add_child(_reward_cards_box)
 
+	var pick_btns := HBoxContainer.new()
+	pick_btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	pick_btns.add_theme_constant_override("separation", 16)
+	_reward_section.add_child(pick_btns)
+
+	_reward_confirm_btn = Button.new()
+	_reward_confirm_btn.text = "请先点击 1 张卡牌"
+	_reward_confirm_btn.disabled = true
+	_reward_confirm_btn.custom_minimum_size = Vector2(236, 46)
+	_reward_confirm_btn.add_theme_font_size_override("font_size", 16)
+	var cf_st := StyleBoxFlat.new()
+	cf_st.bg_color = Color("#15803d")
+	cf_st.border_color = Color("#86efac")
+	cf_st.set_border_width_all(2)
+	cf_st.set_corner_radius_all(9)
+	_reward_confirm_btn.add_theme_stylebox_override("normal", cf_st)
+	_reward_confirm_btn.pressed.connect(_confirm_selected_reward_card)
+	pick_btns.add_child(_reward_confirm_btn)
+
+	_reward_skip_btn = Button.new()
+	_reward_skip_btn.text = "跳过卡牌（返回战利品）"
+	_reward_skip_btn.custom_minimum_size = Vector2(210, 46)
+	_reward_skip_btn.add_theme_font_size_override("font_size", 15)
+	var sk_st := StyleBoxFlat.new()
+	sk_st.bg_color = Color("#1e293b")
+	sk_st.border_color = Color("#94a3b8")
+	sk_st.set_border_width_all(2)
+	sk_st.set_corner_radius_all(9)
+	_reward_skip_btn.add_theme_stylebox_override("normal", sk_st)
+	_reward_skip_btn.pressed.connect(_show_loot_screen)
+	pick_btns.add_child(_reward_skip_btn)
+
 	var res_btns := HBoxContainer.new()
 	res_btns.alignment = BoxContainer.ALIGNMENT_CENTER
 	res_btns.add_theme_constant_override("separation", 14)
 	res_vbox.add_child(res_btns)
 
-	_next_stage_btn = Button.new()
-	_next_stage_btn.text = "跳过选牌 →"
-	_next_stage_btn.custom_minimum_size = Vector2(220, 44)
-	_next_stage_btn.add_theme_font_size_override("font_size", 15)
-	var nxt_st := StyleBoxFlat.new()
-	nxt_st.bg_color = Color("#1e293b")
-	nxt_st.border_color = Color("#f59e0b")
-	nxt_st.set_border_width_all(2)
-	nxt_st.set_corner_radius_all(8)
-	_next_stage_btn.add_theme_stylebox_override("normal", nxt_st)
-	_next_stage_btn.pressed.connect(func() -> void: next_stage_requested.emit())
-	res_btns.add_child(_next_stage_btn)
-
 	_reward_view_deck_btn = Button.new()
 	_reward_view_deck_btn.text = "查看当前牌组"
-	_reward_view_deck_btn.custom_minimum_size = Vector2(138, 44)
+	_reward_view_deck_btn.custom_minimum_size = Vector2(142, 46)
 	_reward_view_deck_btn.add_theme_font_size_override("font_size", 15)
 	_reward_view_deck_btn.pressed.connect(_show_full_deck_modal)
 	res_btns.add_child(_reward_view_deck_btn)
 
-	var retry_btn := Button.new()
-	retry_btn.text = "重打本关"
-	retry_btn.custom_minimum_size = Vector2(116, 44)
-	retry_btn.add_theme_font_size_override("font_size", 15)
-	retry_btn.pressed.connect(func() -> void: retry_battle_requested.emit())
-	res_btns.add_child(retry_btn)
+	_next_stage_btn = Button.new()
+	_next_stage_btn.text = "前进（进入地图）→"
+	_next_stage_btn.custom_minimum_size = Vector2(228, 46)
+	_next_stage_btn.add_theme_font_size_override("font_size", 16)
+	var nxt_st := StyleBoxFlat.new()
+	nxt_st.bg_color = Color("#15803d")
+	nxt_st.border_color = Color("#fde047")
+	nxt_st.set_border_width_all(2)
+	nxt_st.set_corner_radius_all(9)
+	_next_stage_btn.add_theme_stylebox_override("normal", nxt_st)
+	_next_stage_btn.pressed.connect(func() -> void: proceed_to_map_requested.emit())
+	res_btns.add_child(_next_stage_btn)
 
-	var draft_btn := Button.new()
-	draft_btn.text = "返回选牌"
-	draft_btn.custom_minimum_size = Vector2(116, 44)
-	draft_btn.add_theme_font_size_override("font_size", 15)
-	draft_btn.pressed.connect(func() -> void: return_to_draft_requested.emit())
-	res_btns.add_child(draft_btn)
+	_retry_result_btn = Button.new()
+	_retry_result_btn.text = "重打本关"
+	_retry_result_btn.custom_minimum_size = Vector2(118, 46)
+	_retry_result_btn.add_theme_font_size_override("font_size", 15)
+	_retry_result_btn.pressed.connect(func() -> void: retry_battle_requested.emit())
+	res_btns.add_child(_retry_result_btn)
+
+	_draft_result_btn = Button.new()
+	_draft_result_btn.text = "返回选牌"
+	_draft_result_btn.custom_minimum_size = Vector2(118, 46)
+	_draft_result_btn.add_theme_font_size_override("font_size", 15)
+	_draft_result_btn.pressed.connect(func() -> void: return_to_draft_requested.emit())
+	res_btns.add_child(_draft_result_btn)
 
 
 # === 全屏与交互处理 ===
 
+func set_map_peek_open(is_open: bool) -> void:
+	_map_peek_open = is_open
+	if is_open:
+		FullscreenHelper.sync_web_button_hotspot("combat", _fullscreen_btn, false)
+	else:
+		_refresh_fullscreen_btn_text()
+
+
 func _process(delta: float) -> void:
 	var has_modal: bool = (
-		(_choice_overlay != null and _choice_overlay.visible)
+		_map_peek_open
+		or (_choice_overlay != null and _choice_overlay.visible)
 		or (_pile_overlay != null and _pile_overlay.visible)
 		or (_result_overlay != null and _result_overlay.visible)
 	)
@@ -1606,14 +1686,6 @@ func _show_result_modal() -> void:
 	var is_final_win: bool = (is_win and not _has_next_stage)
 	var show_rewards: bool = (is_win and _has_next_stage)
 
-	if is_final_win:
-		_result_title_label.text = "【全 5 关通关荣耀！】"
-	elif is_win:
-		_result_title_label.text = "战斗胜利！选择 1 张奖励卡牌"
-	else:
-		_result_title_label.text = "战斗失败"
-	_result_title_label.add_theme_color_override("font_color", Color("#fde047") if is_win else Color("#f87171"))
-
 	_result_detail_label.text = "[难度%d·%s] %s  |  耗时 %d 回合  |  剩余生命 %d / %d" % [
 		_difficulty_level,
 		_difficulty_name,
@@ -1623,16 +1695,34 @@ func _show_result_modal() -> void:
 		st.player.max_hp
 	]
 
-	_reward_section.visible = show_rewards
-	_reward_view_deck_btn.visible = show_rewards
-	_next_stage_btn.visible = show_rewards
 	if show_rewards:
-		# 《杀戮尖塔》无大框风格：完全移除外层面板框，让 5 张统一大高卡直接悬浮在通透暗幕正中
-		_result_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		_result_panel.custom_minimum_size = Vector2(1160, 520)
-		_next_stage_btn.text = "跳过选牌 → %s" % _next_stage_title
-		_populate_reward_cards()
+		# 生成本场战利品包（默认 1 份 5 选 1 卡牌奖励；若触发「狩猎」斩杀则额外生成独立卡牌奖励包！）
+		_reward_packs.clear()
+		_active_reward_pack_idx = -1
+		_selected_reward_idx = -1
+		var hunt_bonus: int = st.player.get_status("bonus_card_reward") if st.player != null else 0
+		var pack_total: int = 1 + mini(2, hunt_bonus)
+		for pi in range(pack_total):
+			var reward_rng := SeededRNG.new(_battle_seed * 13 + _stage_index * 97 + pi * 31 + 7)
+			var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, reward_rng, _stage_index, _difficulty_level, 5)
+			var label_str: String = "卡牌奖励（5 选 1）" if pi == 0 else "狩猎额外卡牌奖励（5 选 1）"
+			_reward_packs.append({
+				"label": label_str,
+				"cards": rolled,
+				"claimed": false,
+				"claimed_name": ""
+			})
+		_show_loot_screen()
 	else:
+		_loot_section.visible = false
+		_reward_section.visible = false
+		_reward_view_deck_btn.visible = is_final_win
+		_next_stage_btn.visible = is_final_win
+		_next_stage_btn.text = "查看征程地图 →"
+		_retry_result_btn.visible = not is_final_win
+		_draft_result_btn.visible = true
+		_result_title_label.text = "【全 5 关通关荣耀！】" if is_final_win else "战斗失败"
+		_result_title_label.add_theme_color_override("font_color", Color("#fde047") if is_win else Color("#f87171"))
 		var box_style := StyleBoxFlat.new()
 		box_style.bg_color = Color(0.08, 0.11, 0.18, 0.96)
 		box_style.border_color = Color("#f59e0b")
@@ -1643,20 +1733,104 @@ func _show_result_modal() -> void:
 		box_style.content_margin_top = 18
 		box_style.content_margin_bottom = 18
 		_result_panel.add_theme_stylebox_override("panel", box_style)
-		_result_panel.custom_minimum_size = Vector2(480, 260)
+		_result_panel.custom_minimum_size = Vector2(520, 260)
 
 	_animate_modal_open(_result_panel)
 
 
-func _populate_reward_cards() -> void:
+func _show_loot_screen() -> void:
+	## 《杀戮尖塔》阶段 A：战利品界面（无大框悬浮战利品条目，玩家点击卡牌奖励选牌，完事后主动点【前进】进地图）
+	_active_reward_pack_idx = -1
+	_selected_reward_idx = -1
+	_result_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_result_panel.custom_minimum_size = Vector2(680, 380)
+	_result_title_label.text = "战斗胜利！战利品"
+	_result_title_label.add_theme_color_override("font_color", Color("#fde047"))
+
+	_loot_section.visible = true
+	_reward_section.visible = false
+	_reward_view_deck_btn.visible = true
+	_next_stage_btn.visible = true
+	_next_stage_btn.text = "前进（进入地图）→"
+	_retry_result_btn.visible = false
+	_draft_result_btn.visible = false
+
+	for child in _loot_list_box.get_children():
+		child.queue_free()
+
+	var claimed_names: Array[String] = []
+	var unclaimed_count: int = 0
+	for i in range(_reward_packs.size()):
+		var pk: Dictionary = _reward_packs[i]
+		if bool(pk.get("claimed", false)):
+			var cname: String = str(pk.get("claimed_name", ""))
+			if not cname.is_empty():
+				claimed_names.append(cname)
+			continue
+		unclaimed_count += 1
+		var loot_btn := Button.new()
+		loot_btn.text = "【%s】  点击挑选 1 张卡牌加入卡组  ›" % str(pk.get("label", "卡牌奖励"))
+		loot_btn.custom_minimum_size = Vector2(460, 56)
+		loot_btn.add_theme_font_size_override("font_size", 17)
+		loot_btn.add_theme_color_override("font_color", Color("#fef3c7"))
+		var lst := StyleBoxFlat.new()
+		lst.bg_color = Color(0.11, 0.17, 0.28, 0.94)
+		lst.border_color = Color("#facc15")
+		lst.set_border_width_all(2)
+		lst.set_corner_radius_all(10)
+		lst.content_margin_left = 18
+		lst.content_margin_right = 18
+		loot_btn.add_theme_stylebox_override("normal", lst)
+		var lst_h := lst.duplicate() as StyleBoxFlat
+		lst_h.bg_color = Color(0.18, 0.27, 0.42, 0.98)
+		loot_btn.add_theme_stylebox_override("hover", lst_h)
+		loot_btn.add_theme_stylebox_override("pressed", lst_h)
+		var captured_idx: int = i
+		loot_btn.pressed.connect(func() -> void: _open_reward_card_picker(captured_idx))
+		_loot_list_box.add_child(loot_btn)
+
+	if unclaimed_count == 0:
+		var done_lbl := Label.new()
+		done_lbl.text = "本场战利品已全部领取，点击下方【前进（进入地图）→】继续征程"
+		done_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		done_lbl.add_theme_font_size_override("font_size", 16)
+		done_lbl.add_theme_color_override("font_color", Color("#cbd5e1"))
+		_loot_list_box.add_child(done_lbl)
+
+	if not claimed_names.is_empty():
+		_loot_claimed_label.visible = true
+		_loot_claimed_label.text = "已收入卡组：%s" % "、".join(claimed_names)
+	else:
+		_loot_claimed_label.visible = false
+
+
+func _open_reward_card_picker(pack_idx: int) -> void:
+	## 《杀戮尖塔》阶段 B：全屏无大框 5 选 1 选牌页（单击高亮选中预览，再点或点下方确认收入卡组，也可跳过返回战利品）
+	if pack_idx < 0 or pack_idx >= _reward_packs.size():
+		return
+	_active_reward_pack_idx = pack_idx
+	_selected_reward_idx = -1
+	_reward_card_views.clear()
+
+	_result_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_result_panel.custom_minimum_size = Vector2(1160, 520)
+	_result_title_label.text = "选择 1 张卡牌加入你的卡组"
+	_result_title_label.add_theme_color_override("font_color", Color("#fef3c7"))
+
+	_loot_section.visible = false
+	_reward_section.visible = true
+	_reward_view_deck_btn.visible = true
+	_next_stage_btn.visible = false
+	_retry_result_btn.visible = false
+	_draft_result_btn.visible = false
+
+	_reward_confirm_btn.disabled = true
+	_reward_confirm_btn.text = "请先点击 1 张卡牌"
+
 	for child in _reward_cards_box.get_children():
 		child.queue_free()
 
-	var reward_rng := SeededRNG.new(_battle_seed * 13 + _stage_index * 97 + 7)
-	var hunt_bonus: int = _controller.state.player.get_status("bonus_card_reward") if (_controller != null and _controller.state != null and _controller.state.player != null) else 0
-	var reward_cnt: int = mini(7, 5 + hunt_bonus)
-	var rewards: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, reward_rng, _stage_index, _difficulty_level, reward_cnt)
-	# 与选牌界面统一采用拉高后的 CardView.DEFAULT_SIZE，并放大至 1.18x 让文字清晰易读
+	var rewards: Array = _reward_packs[pack_idx].get("cards", [])
 	var r_scale: float = 1.18
 	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * r_scale + 16.0)
 	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * r_scale + 22.0)
@@ -1665,7 +1839,6 @@ func _populate_reward_cards() -> void:
 		var item: Dictionary = rewards[idx]
 		var def: CardDefinition = item["def"]
 		var is_upg: bool = bool(item["upgraded"])
-		var entry_id: String = str(item["entry_id"])
 		var rarity: String = str(item["rarity"])
 
 		var col := VBoxContainer.new()
@@ -1673,7 +1846,6 @@ func _populate_reward_cards() -> void:
 		col.add_theme_constant_override("separation", 6)
 		_reward_cards_box.add_child(col)
 
-		# 极简悬浮稀有度彩字
 		var tag_lbl := Label.new()
 		var r_cn: String = "金色稀有" if (rarity == "rare" or rarity == "ancient") else ("蓝色罕见" if rarity == "uncommon" else "白色普通")
 		var r_col: Color = Color("#fde047") if (rarity == "rare" or rarity == "ancient") else (Color("#7dd3fc") if rarity == "uncommon" else Color("#cbd5e1"))
@@ -1691,7 +1863,7 @@ func _populate_reward_cards() -> void:
 		col.add_child(holder)
 
 		var cv := CardView.new()
-		cv.show_keyword_tooltip_on_select = false
+		cv.show_keyword_tooltip_on_select = true
 		cv.enable_hover_zoom = true
 		cv.custom_minimum_size = CardView.DEFAULT_SIZE
 		cv.size = CardView.DEFAULT_SIZE
@@ -1701,18 +1873,65 @@ func _populate_reward_cards() -> void:
 		var cost_show: int = def.get_cost(is_upg)
 		var desc_show: String = DamageCalculator.format_card_description(def, null, null, null, null, is_upg)
 		cv.setup(def, _card_db, desc_show, -1, cost_show, def.name + ("+" if is_upg else ""), is_upg, is_upg and cost_show < def.cost)
-		var captured_eid: String = entry_id
-		cv.card_clicked.connect(func(_v: CardView) -> void:
-			reward_card_chosen.emit(captured_eid)
-		)
+		var captured_idx: int = idx
+		cv.card_clicked.connect(func(_v: CardView) -> void: _on_reward_card_clicked(captured_idx))
 		holder.add_child(cv)
+		_reward_card_views.append(cv)
 
-		# 错峰悬浮入场动效（纯正《杀戮尖塔》开卡仪式感）
 		if is_inside_tree():
 			col.modulate.a = 0.0
 			var tw: Tween = create_tween()
-			tw.tween_interval(float(idx) * 0.055)
-			tw.tween_property(col, "modulate:a", 1.0, 0.20)
+			tw.tween_interval(float(idx) * 0.05)
+			tw.tween_property(col, "modulate:a", 1.0, 0.18)
+
+
+func _on_reward_card_clicked(card_idx: int) -> void:
+	if _active_reward_pack_idx < 0 or _active_reward_pack_idx >= _reward_packs.size():
+		return
+	var rewards: Array = _reward_packs[_active_reward_pack_idx].get("cards", [])
+	if card_idx < 0 or card_idx >= rewards.size():
+		return
+	# 再次点击已选中的同一张卡 -> 立即收入卡组；首次点击 -> 高亮选中预览并亮出底部确认按钮
+	if _selected_reward_idx == card_idx:
+		_confirm_selected_reward_card()
+		return
+	_selected_reward_idx = card_idx
+	for i in range(_reward_card_views.size()):
+		var cv: CardView = _reward_card_views[i]
+		if not is_instance_valid(cv):
+			continue
+		var sel: bool = (i == card_idx)
+		cv.set_card_state(sel, true, "再次点击收入卡组" if sel else "")
+		cv.set_bonus_highlighted(sel)
+	var item: Dictionary = rewards[card_idx]
+	var def: CardDefinition = item["def"]
+	var disp_name: String = def.name + ("+" if bool(item["upgraded"]) else "")
+	_reward_confirm_btn.disabled = false
+	_reward_confirm_btn.text = "收入卡组：%s" % disp_name
+
+
+func _confirm_selected_reward_card() -> void:
+	if _active_reward_pack_idx < 0 or _active_reward_pack_idx >= _reward_packs.size():
+		return
+	var rewards: Array = _reward_packs[_active_reward_pack_idx].get("cards", [])
+	if _selected_reward_idx < 0 or _selected_reward_idx >= rewards.size():
+		return
+	var item: Dictionary = rewards[_selected_reward_idx]
+	var def: CardDefinition = item["def"]
+	var is_upg: bool = bool(item["upgraded"])
+	var entry_id: String = str(item["entry_id"])
+	var disp_name: String = def.name + ("+" if is_upg else "")
+
+	# 1. 立即同步将新卡放入本场牌组展示池（点「查看当前牌组」立刻能看到刚收的牌！）
+	if _controller != null and _controller.state != null:
+		_controller.state.draw_pile.append(CardInstance.new(90000 + _active_reward_pack_idx * 10 + _selected_reward_idx, def, is_upg))
+		_deck_pile_btn.set_count(_controller.state.draw_pile.size() + _controller.state.hand.size() + _controller.state.discard_pile.size() + _controller.state.exhaust_pile.size())
+
+	# 2. 标记本条战利品已领取并通知 Main 加入持久化卡组（不强制跳关，回到战利品界面让玩家点击【前进】去地图！）
+	_reward_packs[_active_reward_pack_idx]["claimed"] = true
+	_reward_packs[_active_reward_pack_idx]["claimed_name"] = disp_name
+	reward_card_chosen.emit(entry_id)
+	_show_loot_screen()
 
 
 func _push_log(msg: String) -> void:

@@ -1,32 +1,39 @@
 # 04 - 关卡、地图与节点流转实现设计
 
-- **文档状态**：`Phase 1 单关流程已定稿`
+- **文档状态**：`Phase 3.2 单线爬塔地图与两段式战利品闭环已定稿`
 - **对应产品文档**：[04_level_and_map.md](../design/04_level_and_map.md)
 
 ---
 
 ## 1. 职责边界
-负责 Phase 1 顶层场景流转（战前选牌界面 <-> 单关战斗界面 <-> 战斗结算重开），保持流程状态集中管理，为后续扩展多节点爬塔地图状态机预留清晰切换点。
+负责顶层三阶段场景流转（战前选牌 `DeckDraftView` → 横屏单线爬塔地图 `RunMapView` → 战斗与《杀戮尖塔》两段式战利品/选牌 `CombatView` → 返回地图推进下一关），以及战斗内只读查看单线进度的能力。
 
 ---
 
-## 2. 子模块划分（Phase 1 精确落盘结构）
+## 2. 子模块划分（Phase 3.2 精确落盘结构）
 
 | 子模块 / 类名 | 文件路径 | 核心职责 |
 | :--- | :--- | :--- |
-| `Main`（流程主控） | `game/presentation/main.gd` & `game/presentation/main.tscn` | 初始化 `CardDatabase` 与 `EnemyDatabase`，统一管理 `DRAFT` 与 `COMBAT` 两阶段界面切换，保存当前选定卡组以支持“再战一次”或“重新选牌” |
+| `Main`（三阶段流程主控） | `game/presentation/main.gd` & `game/presentation/main.tscn` | 初始化 `CardDatabase` 与 `EnemyDatabase`，集中管理 `DRAFT` / `MAP` / `COMBAT` 三阶段切换、持久化玩家卡组（含战后奖励成长）、已通关关卡数与当前挑战节点 |
+| `RunMapView`（横屏单线地图） | `game/presentation/views/run_map_view.gd` | 纯数据读取 `EnemyDatabase.get_encounters()`，从左到右单线排布 5 关节点（普通→精英→精英→精英→Boss），绘制已走亮金实线与未走虚线星轨，区分「已击败 / 当前金黄呼吸高亮 / 待解锁」，支持点击节点迎战、随时全屏无框查看当前卡组及战斗中只读查看模式 |
 
 ---
 
 ## 3. 交互机制
-- `DeckDraftView` 发出 `start_battle_requested(deck_ids: Array[String])` -> `Main` 隐藏选牌页并启动 `CombatView.start_encounter(deck_ids, ["ironmaw_sentinel"], seed)`。
-- `CombatView` 发出 `retry_battle_requested()` 或 `return_to_draft_requested()` -> `Main` 统一调度重开战斗或切回选牌界面。
+- `DeckDraftView.start_battle_requested` → `Main` 保存初始卡组与难度并切入 `RunMapView`（第 1 关海洋混混呼吸高亮）。
+- `RunMapView.enter_stage_requested(stage_idx)` → `Main` 隐藏地图并启动 `CombatView.start_encounter(...)`。
+- `CombatView.open_map_requested` → `Main` 以只读覆盖模式打开 `RunMapView`，点【返回战斗】立刻恢复战局。
+- 战斗胜利 → `CombatView` 进入《杀戮尖塔》两段式战后界面：
+  1. **战利品页（`LOOT`）**：展示本场卡牌奖励条目（触发「狩猎」斩杀则额外生成独立卡牌奖励条）与右下角【前进（进入地图）→】按钮；
+  2. **选牌页（`PICK_CARD`）**：点击战利品条目展开全屏无大框 5 张大高卡；单击选中高亮预览，再次点击或点下方【收入卡组】触发 `reward_card_chosen`（仅加牌不跳关）并返回战利品页，也可点【跳过卡牌】返回战利品页；
+  3. 玩家点击【前进（进入地图）→】触发 `proceed_to_map_requested` → `Main` 推进 `_cleared_stage_count` 与 `_current_stage_index` 并切回 `RunMapView` 展示亮金进阶路径。
 
 ---
 
 ## 4. 实现原则
 1. **集中路由**：子界面严禁自行切换顶层场景树，全部通过信号通知 `Main` 路由。
 2. **数据只向下传递**：`CardDatabase` 与 `EnemyDatabase` 由 `Main` 统一初始化并注入给子界面与核心控制器。
+3. **纯数据关卡列表**：`RunMapView` 严格读取 `EnemyDatabase.get_encounters()` 动态生成节点与立绘，零关卡硬编码。
 
 ---
 
@@ -35,3 +42,4 @@
 | :--- | :--- |
 | 2026-12-02 | 初始化关卡、地图与节点流转实现设计骨架 |
 | 2026-12-02 | 细化 Phase 1 `Main` 顶层双阶段路由实现与信号契约 |
+| 2026-12-03 | Phase 3.2 升级为三阶段路由：新增 `RunMapView` 横屏单线 5 关爬塔地图（含只读战斗看图与无框卡组总览），并将 `CombatView` 战后奖励重塑为《杀戮尖塔》两段式（战利品条目页 ↔ 5 选 1 选牌页 → 主动点击【前进】进入地图推进下一关） |

@@ -33,6 +33,7 @@ func _init() -> void:
 	_run_test("22_插件式卡牌包热插拔、沙盒校验与AI单卡动态战斗校验", _test_plugin_card_pack_hot_swap)
 	_run_test("23_全能力牌血条下透明图标与核心数值叠加同步校验", _test_power_status_icons_and_stacking)
 	_run_test("24_STS2静默猎手86张全卡包与剧毒小刀奇巧精准校验", _test_silent_sts2_full_pack_and_mechanics)
+	_run_test("25_单线尖塔地图与杀戮尖塔两段式奖励推进闭环校验", _test_linear_run_map_and_sts_reward_flow)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -1399,3 +1400,62 @@ func _test_silent_sts2_full_pack_and_mechanics() -> void:
 	_assert_eq(c_sly.state.player.get_status("intangible"), 2, "幽魂形态应给予 2 层无实体")
 	c_sly.end_player_turn()
 	_assert_eq(c_sly.state.player.get_status("dexterity"), -1, "幽魂形态在下一回合开始时必须自动扣除 1 点敏捷")
+
+
+func _test_linear_run_map_and_sts_reward_flow() -> void:
+	## 校验横屏单线爬塔地图 RunMapView 与《杀戮尖塔》两段式战后奖励交互（领卡不跳关 -> 点前进回地图 -> 下一关）
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 验证 RunMapView 单线 5 关地图初始化、推进态与战斗中只读查看态
+	var map_view := RunMapView.new()
+	map_view.setup(card_db, enemy_db)
+	map_view.show_map(["strike", "defend", "bash", "rupture", "bloodletting"], "血怒觉醒者", 3, 1, 1, false)
+	_assert_eq(map_view._node_cards.size(), 5, "单线地图必须按顺序渲染全部 5 关节点")
+	_assert_true(map_view._active_node_panel != null, "当前可挑战的第 2 关节点必须高亮激活")
+
+	var entered_stage: Array[int] = [-1]
+	map_view.enter_stage_requested.connect(func(idx: int) -> void: entered_stage[0] = idx)
+	map_view._enter_btn.pressed.emit()
+	_assert_eq(entered_stage[0], 1, "点击地图迎战按钮必须进入当前高亮的第 2 关（index=1）")
+
+	map_view.show_map(["strike", "defend", "bash", "rupture", "bloodletting"], "血怒觉醒者", 3, 1, 1, true)
+	var peek_closed: Array[bool] = [false]
+	map_view.close_peek_requested.connect(func() -> void: peek_closed[0] = true)
+	map_view._enter_btn.pressed.emit()
+	_assert_true(peek_closed[0], "战斗中只读看图模式下点击返回按钮必须发出 close_peek_requested")
+	map_view.free()
+
+	# 2. 验证 CombatView 《杀戮尖塔》两段式战后奖励（战利品页 -> 5选1选牌页 -> 单击选中 -> 再点/确认收入卡组并回到战利品页 -> 点前进发出 proceed_to_map_requested）
+	var cv := CombatView.new()
+	cv.setup(card_db, enemy_db)
+	cv.start_encounter(["strike", "defend", "bash", "strike", "defend"], ["seapunk"], 9001, "旅者", "第 1 关 · 海洋混混", true, "第 2 关 · 旧日雕像", 3, 0)
+	cv._controller.state.phase = CombatState.Phase.VICTORY
+	cv._show_result_modal()
+
+	_assert_true(cv._loot_section.visible and not cv._reward_section.visible, "胜利后应首先呈现《杀戮尖塔》战利品界面而非直接强弹选牌")
+	_assert_eq(cv._reward_packs.size(), 1, "普通胜利应生成 1 份 5 选 1 卡牌奖励包")
+
+	# 打开 5 选 1 选牌页
+	cv._open_reward_card_picker(0)
+	_assert_true(cv._reward_section.visible and not cv._loot_section.visible, "点击卡牌奖励条后应切换至全屏无框 5 选 1 选牌界面")
+	_assert_eq(cv._reward_card_views.size(), 5, "奖励选牌界面应展示 5 张大高卡")
+
+	# 单击第 1 张卡：先高亮预览不立刻领走
+	var claimed_ids: Array[String] = []
+	cv.reward_card_chosen.connect(func(eid: String) -> void: claimed_ids.append(eid))
+	cv._on_reward_card_clicked(0)
+	_assert_eq(claimed_ids.size(), 0, "首次单击奖励牌应先高亮预览并亮出确认按钮，防手机误点")
+	_assert_true(not cv._reward_confirm_btn.disabled, "选中 1 张奖励牌后底部【收入卡组】确认按钮应启用")
+
+	# 再次点击确认收入卡组 -> 触发 reward_card_chosen 并返回战利品界面（不自动跳关！）
+	cv._on_reward_card_clicked(0)
+	_assert_eq(claimed_ids.size(), 1, "再次点击已选奖励牌必须发出 reward_card_chosen 收入卡组")
+	_assert_true(cv._loot_section.visible and not cv._reward_section.visible, "领完牌后应优雅返回战利品界面，等待玩家点击【前进】去地图")
+
+	var proceeded: Array[bool] = [false]
+	cv.proceed_to_map_requested.connect(func() -> void: proceeded[0] = true)
+	cv._next_stage_btn.pressed.emit()
+	_assert_true(proceeded[0], "点击战利品界面【前进（进入地图）】必须发出 proceed_to_map_requested")
+	cv.free()
