@@ -23,8 +23,16 @@ window/handheld/orientation=0
 pointing/emulate_touch_from_mouse=false
 pointing/emulate_mouse_from_touch=true
 
+[importer_defaults]
+
+texture={
+"compress/lossy_quality": 0.78,
+"compress/mode": 1,
+"mipmaps/generate": false
+}
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/import_etc2_astc=false

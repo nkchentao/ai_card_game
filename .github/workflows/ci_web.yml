@@ -48,18 +48,33 @@ jobs:
           mv /tmp/templates_unpack/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}/
           rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates_unpack
 
-      - name: 准备开源中文字体（防 HTML5 中文方块）
+      - name: 安装 Web 瘦身工具链（fonttools / pillow / binaryen）
         run: |
-          mkdir -p game/assets/fonts
           sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-wqy-zenhei fonts-wqy-microhei
-          if curl -fSL --retry 2 "https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf" -o game/assets/fonts/default_zh.ttf; then
-            echo "已下载 NotoSansSC 开源字体"
+          sudo apt-get install -y -qq fonts-wqy-microhei binaryen python3-fonttools python3-pil
+
+      - name: 准备并精准子集化中文字体（17MB -> ~400KB，防中文方块且极致省流量）
+        run: |
+          mkdir -p game/assets/fonts /tmp/font_raw
+          SRC_FONT=""
+          if curl -fSL --retry 2 "https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf" -o /tmp/font_raw/NotoSansSC.ttf; then
+            SRC_FONT="/tmp/font_raw/NotoSansSC.ttf"
+            echo "已下载 NotoSansSC 源字体"
           elif [ -f /usr/share/fonts/truetype/wqy/wqy-microhei.ttc ]; then
-            cp /usr/share/fonts/truetype/wqy/wqy-microhei.ttc game/assets/fonts/default_zh.ttf
-            echo "已回退使用文泉驿微米黑字体"
+            SRC_FONT="/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"
+            echo "已回退使用文泉驿微米黑源字体"
+          fi
+          if [ -n "$SRC_FONT" ] && python3 tools/subset_font.py "$SRC_FONT" game/assets/fonts/default_zh.ttf; then
+            echo "中文字体子集化成功"
+          elif [ -n "$SRC_FONT" ]; then
+            cp "$SRC_FONT" game/assets/fonts/default_zh.ttf
+            echo "子集化异常，安全回退至完整源字体"
           fi
           ls -lh game/assets/fonts/
+
+      - name: Web 贴图尺寸与质量优化（仅作用于构建工作区，不损仓库高清原图）
+        run: |
+          python3 tools/optimize_web_assets.py
 
       - name: Godot 4.3 资源导入与脚本语法检查
         run: |
@@ -69,10 +84,11 @@ jobs:
         run: |
           /tmp/godot_bin/godot --headless --path game -s res://tests/run_tests.gd
 
-      - name: 导出 HTML5（Web）试玩版本与美术画廊
+      - name: 导出 HTML5（Web）试玩版本、执行 wasm-opt 瘦身与双桶省流量缓存注入
         run: |
           mkdir -p build/web/art build/web/cards build/web/data
           /tmp/godot_bin/godot --headless --path game --export-release "Web" ../build/web/index.html
+          python3 tools/postprocess_web.py build/web
           cp tools/gallery.html build/web/gallery.html
           cp -r game/assets/art/* build/web/art/
           cp game/assets/cards/* build/web/cards/
