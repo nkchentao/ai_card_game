@@ -5,6 +5,7 @@ extends Control
 ## - 移除顶部通栏导航条，左侧全高铺满大尺寸高卡面卡牌池（极细牌间距、触屏在卡牌上丝滑滚动）；
 ## - 右侧上方为独立菜单区（英雄演化形态 + 全屏按钮 + 卡组/卡包统计），右侧下方为大字体、大行高、大操作按钮的购物车与 1~5 级难度选择。
 signal start_battle_requested(deck_ids: Array, hero_title: String, start_stage_idx: int, difficulty_level: int)
+signal back_to_home_requested()
 
 const RIGHT_SIDEBAR_WIDTH: float = 344.0
 const MIN_POOL_SLOT_W: float = 198.0
@@ -13,7 +14,10 @@ const POOL_GRID_V_SEP: int = 2
 
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
+var _synergy_svc: CardSynergyService = null
 var _draft_service: DeckDraftService = null
+var _role_preset_dropdown: OptionButton = null
+var _dropdown_roles: Array[Dictionary] = []
 
 var _filter_pool: String = "ironclad" # all | ironclad | silent（默认铁甲战士 86 张，首屏显存减半，可一键切换静默或全部）
 var _filter_type: String = "all" # all | attack | skill | power
@@ -48,12 +52,16 @@ var _type_buttons: Dictionary = {}
 var _tag_buttons: Dictionary = {}
 
 
-func setup(card_db: CardDatabase, enemy_db: EnemyDatabase = null) -> void:
+func setup(card_db: CardDatabase, enemy_db: EnemyDatabase = null, synergy_svc: CardSynergyService = null) -> void:
 	_card_db = card_db
 	_enemy_db = enemy_db
+	_synergy_svc = synergy_svc
 	if _enemy_db == null:
 		_enemy_db = EnemyDatabase.new()
 		_enemy_db.load_default_data()
+	if _synergy_svc == null:
+		_synergy_svc = CardSynergyService.new()
+		_synergy_svc.load_from_file()
 	_draft_service = DeckDraftService.new(card_db)
 	if not _card_db.packs_changed.is_connected(_on_packs_changed):
 		_card_db.packs_changed.connect(_on_packs_changed)
@@ -61,6 +69,33 @@ func setup(card_db: CardDatabase, enemy_db: EnemyDatabase = null) -> void:
 	_rebuild_card_pool()
 	_refresh_all()
 	call_deferred("_relayout_pool_grid", true)
+
+
+func apply_role_starter_preset(role_index: int) -> bool:
+	## 供套牌模式角色初始卡牌下拉框或测试调用：按角色索引一键加载对应角色的 10 张初始牌
+	if role_index < 0 or role_index >= _dropdown_roles.size():
+		return false
+	var role: Dictionary = _dropdown_roles[role_index]
+	var role_id: String = str(role.get("id", ""))
+	if _synergy_svc == null or role_id.is_empty():
+		return false
+	var starter: Array[String] = _synergy_svc.get_role_starter_deck(role_id)
+	if starter.is_empty():
+		return false
+	_last_added_entry_id = ""
+	_draft_service.set_deck_ids(starter)
+	if _role_preset_dropdown != null and (role_index + 1) < _role_preset_dropdown.item_count:
+		_role_preset_dropdown.select(role_index + 1)
+	_refresh_all()
+	return true
+
+
+func get_role_dropdown() -> OptionButton:
+	return _role_preset_dropdown
+
+
+func get_draft_deck_ids() -> Array[String]:
+	return _draft_service.get_deck_ids() if _draft_service != null else []
 
 
 func _on_packs_changed() -> void:
@@ -247,25 +282,22 @@ func _build_ui() -> void:
 	menu_panel.add_child(menu_vbox)
 
 	var menu_top_row := HBoxContainer.new()
-	menu_top_row.add_theme_constant_override("separation", 8)
+	menu_top_row.add_theme_constant_override("separation", 6)
 	menu_vbox.add_child(menu_top_row)
 
-	var avatar := TextureRect.new()
-	avatar.custom_minimum_size = Vector2(34, 34)
-	avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if ResourceLoader.exists("res://assets/art/hero_wanderer.jpg"):
-		avatar.texture = load("res://assets/art/hero_wanderer.jpg")
-	menu_top_row.add_child(avatar)
+	var home_btn := _make_styled_button("← 首页", Vector2(68, 32), Color("#1e293b"), Color("#64748b"))
+	home_btn.add_theme_font_size_override("font_size", 12)
+	home_btn.pressed.connect(func() -> void: back_to_home_requested.emit())
+	menu_top_row.add_child(home_btn)
 
 	_identity_title_label = Label.new()
 	_identity_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_identity_title_label.clip_text = true
-	_identity_title_label.add_theme_font_size_override("font_size", 16)
+	_identity_title_label.add_theme_font_size_override("font_size", 15)
 	_identity_title_label.add_theme_color_override("font_color", Color("#fef3c7"))
 	menu_top_row.add_child(_identity_title_label)
 
-	_fullscreen_btn = _make_styled_button("全屏", Vector2(82, 32), Color("#1e293b"), Color("#94a3b8"))
+	_fullscreen_btn = _make_styled_button("全屏", Vector2(74, 32), Color("#1e293b"), Color("#94a3b8"))
 	_fullscreen_btn.add_theme_font_size_override("font_size", 13)
 	_fullscreen_btn.button_down.connect(_on_fullscreen_pressed)
 	menu_top_row.add_child(_fullscreen_btn)
@@ -276,24 +308,52 @@ func _build_ui() -> void:
 	tool_row.add_theme_constant_override("separation", 6)
 	menu_vbox.add_child(tool_row)
 
-	var preset_btn := _make_styled_button("推荐套牌", Vector2(0, 32), Color("#1e3450"), Color("#60a5fa"))
-	preset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preset_btn.add_theme_font_size_override("font_size", 13)
-	preset_btn.pressed.connect(func() -> void:
-		_last_added_entry_id = ""
-		if _filter_pool == "silent":
-			_draft_service.apply_recommended_silent_deck()
-		else:
-			_draft_service.apply_recommended_starter_deck()
-		_refresh_all()
+	# 推荐卡牌下拉框：点开为各宏观聚类角色的初始卡牌（4打击+4防御+2张代表性白卡）
+	_role_preset_dropdown = OptionButton.new()
+	_role_preset_dropdown.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_role_preset_dropdown.custom_minimum_size = Vector2(0, 34)
+	_role_preset_dropdown.clip_text = true
+	_role_preset_dropdown.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_role_preset_dropdown.add_theme_font_size_override("font_size", 13)
+	_role_preset_dropdown.add_theme_color_override("font_color", Color("#fef3c7"))
+	var dd_st := StyleBoxFlat.new()
+	dd_st.bg_color = Color("#1e3450")
+	dd_st.border_color = Color("#60a5fa")
+	dd_st.set_border_width_all(2)
+	dd_st.set_corner_radius_all(7)
+	dd_st.content_margin_left = 10
+	dd_st.content_margin_right = 10
+	var dd_hover := dd_st.duplicate() as StyleBoxFlat
+	dd_hover.bg_color = Color("#27466b")
+	_role_preset_dropdown.add_theme_stylebox_override("normal", dd_st)
+	_role_preset_dropdown.add_theme_stylebox_override("hover", dd_hover)
+	_role_preset_dropdown.add_theme_stylebox_override("pressed", dd_hover)
+	_role_preset_dropdown.add_item("推荐套牌：选角色初始牌 ▾", 0)
+	_dropdown_roles = _synergy_svc.get_roles() if _synergy_svc != null else []
+	for ri in range(_dropdown_roles.size()):
+		var role: Dictionary = _dropdown_roles[ri]
+		var rname: String = str(role.get("name", "角色"))
+		var sigs: Array = role.get("signature_cards", [])
+		var s_names: Array[String] = []
+		for sid in sigs:
+			var sd: CardDefinition = _card_db.get_card(str(sid)) if _card_db != null else null
+			if sd != null:
+				s_names.append(sd.name)
+		var label_txt: String = "%s（%s）" % [rname, "+".join(s_names)] if not s_names.is_empty() else rname
+		_role_preset_dropdown.add_item(label_txt, ri + 1)
+	_role_preset_dropdown.item_selected.connect(func(sel_idx: int) -> void:
+		if sel_idx > 0:
+			apply_role_starter_preset(sel_idx - 1)
 	)
-	tool_row.add_child(preset_btn)
+	tool_row.add_child(_role_preset_dropdown)
 
-	var clear_btn := _make_styled_button("清空牌组", Vector2(96, 32), Color("#3b1d28"), Color("#f87171"))
+	var clear_btn := _make_styled_button("清空", Vector2(66, 34), Color("#3b1d28"), Color("#f87171"))
 	clear_btn.add_theme_font_size_override("font_size", 13)
 	clear_btn.pressed.connect(func() -> void:
 		_last_added_entry_id = ""
 		_draft_service.clear_deck()
+		if _role_preset_dropdown != null:
+			_role_preset_dropdown.select(0)
 		_refresh_all()
 	)
 	tool_row.add_child(clear_btn)

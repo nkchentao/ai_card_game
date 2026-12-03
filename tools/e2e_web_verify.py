@@ -113,50 +113,89 @@ def main() -> int:
             page.goto(url, wait_until="domcontentloaded", timeout=30000)
             page.wait_for_selector("#canvas", timeout=20000)
 
-            # 等待 Godot WebAssembly 启动并渲染出非黑屏选牌界面（最长 25 秒）
-            shot_draft = out_dir / "e2e_01_draft.png"
+            # 等待 Godot WebAssembly 启动并渲染出非黑屏首页（最长 25 秒）
+            shot_home = out_dir / "e2e_01_home.png"
             ready = False
             for sec in range(25):
                 time.sleep(1.0)
-                page.screenshot(path=str(shot_draft))
-                avg_lum, non_black = analyze_image(shot_draft)
+                page.screenshot(path=str(shot_home))
+                avg_lum, non_black = analyze_image(shot_home)
                 if non_black > 0.35 and avg_lum > 25.0:
-                    print(f"[e2e] 第 {sec+1}s 选牌页渲染就绪 (avg_lum={avg_lum:.1f}, non_black={non_black:.2%})")
+                    print(f"[e2e] 第 {sec+1}s 首页渲染就绪 (avg_lum={avg_lum:.1f}, non_black={non_black:.2%})")
                     ready = True
                     break
             if not ready:
-                fatal_errors.append("等待 25 秒后选牌界面仍为黑屏或未加载完成")
+                fatal_errors.append("等待 25 秒后首页仍为黑屏或未加载完成")
 
-            # 在选牌页直接点击【清空牌组】后手动选入 5 张【燃烧契约】+ 5 张【防御】，确保进入战斗起手必摸【燃烧契约】供实机点击验证消耗选牌！
+            # 1) 从首页点击右侧【进入自由套牌构筑 →】验证套牌模式与角色初始套牌下拉框
             if not fatal_errors:
-                # 先点右下角【开始游戏】验证默认推荐套牌进入分支地图
-                print("[e2e] 点击【开始游戏】进入分支爬塔地图...")
-                page.mouse.click(1108, 684)
+                print("[e2e] 从首页点击【套牌模式】验证自由构筑页与角色初始套牌下拉框...")
+                page.mouse.click(887, 565)
+                time.sleep(2.2)
+                shot_draft = out_dir / "e2e_02_deck_mode.png"
+                page.screenshot(path=str(shot_draft))
+                lum_d, nb_d = analyze_image(shot_draft)
+                diff_hd = image_diff_ratio(shot_home, shot_draft)
+                print(f"[e2e] 套牌模式状态: avg_lum={lum_d:.1f}, non_black={nb_d:.2%}, diff_vs_home={diff_hd:.2%}")
+                if nb_d < 0.20 or diff_hd < 0.12:
+                    fatal_errors.append(f"点击【套牌模式】后未正常切换 (lum={lum_d:.1f}, diff={diff_hd:.2%})")
+
+                # 点击下拉框展开查看各角色初始卡牌
+                page.mouse.click(1055, 72)
+                time.sleep(0.8)
+                page.screenshot(path=str(out_dir / "e2e_02b_deck_dropdown.png"))
+                # 点击关闭下拉并返回首页（先 ESC 再点左上【← 首页】）
+                page.keyboard.press("Escape")
+                time.sleep(0.4)
+                page.mouse.click(972, 34)
+                time.sleep(1.0)
+
+            # 2) 从首页点击左侧【标准模式 · 选择角色出发爬塔 →】验证 6 位酷帅英雄选角殿堂
+            if not fatal_errors:
+                print("[e2e] 点击【标准模式】进入 6 角色选角殿堂...")
+                page.mouse.click(393, 565)
+                time.sleep(1.4)
+                shot_char = out_dir / "e2e_03_char_select.png"
+                page.screenshot(path=str(shot_char))
+                lum_ch, nb_ch = analyze_image(shot_char)
+                diff_hc = image_diff_ratio(shot_home, shot_char)
+                print(f"[e2e] 标准选角页状态: avg_lum={lum_ch:.1f}, non_black={nb_ch:.2%}, diff_vs_home={diff_hc:.2%}")
+                if nb_ch < 0.20 or diff_hc < 0.10:
+                    fatal_errors.append(f"点击【标准模式】后未进入选角界面 (lum={lum_ch:.1f}, diff={diff_hc:.2%})")
+
+                # 点击第 2 行中列切换至【千刃幽影 · 零】查看立绘高亮与代表性白卡预览
+                page.mouse.click(363, 540)
+                time.sleep(0.8)
+                page.screenshot(path=str(out_dir / "e2e_03b_char_select_zero.png"))
+
+                # 点击右下金色【出发爬塔 →】进入三幕分支爬塔地图
+                print("[e2e] 确认角色点击【出发爬塔 →】进入分支爬塔地图...")
+                page.mouse.click(995, 668)
                 time.sleep(2.0)
 
-                shot_map = out_dir / "e2e_02_map.png"
+                shot_map = out_dir / "e2e_04_map.png"
                 page.screenshot(path=str(shot_map))
                 lum_m, nb_m = analyze_image(shot_map)
-                diff_dm = image_diff_ratio(shot_draft, shot_map)
-                print(f"[e2e] 地图页状态: avg_lum={lum_m:.1f}, non_black={nb_m:.2%}, diff_vs_draft={diff_dm:.2%}")
+                diff_cm = image_diff_ratio(shot_char, shot_map)
+                print(f"[e2e] 地图页状态: avg_lum={lum_m:.1f}, non_black={nb_m:.2%}, diff_vs_char={diff_cm:.2%}")
                 if nb_m < 0.20 or lum_m < 18.0:
-                    fatal_errors.append(f"点击【开始游戏】后出现黑屏 (lum={lum_m:.1f}, non_black={nb_m:.2%})")
-                if diff_dm < 0.12:
-                    fatal_errors.append(f"点击【开始游戏】后画面几乎无变化 (diff={diff_dm:.2%})，疑似未跳转至地图")
+                    fatal_errors.append(f"选角出发后出现黑屏 (lum={lum_m:.1f}, non_black={nb_m:.2%})")
+                if diff_cm < 0.12:
+                    fatal_errors.append(f"点击【出发爬塔】后画面几乎无变化 (diff={diff_cm:.2%})，疑似未跳转至地图")
 
-            # 地图页切换暗港水湾再切回密林废墟，验证迎战毛绒伏地虫（含燃烧契约起手测试）
+            # 3) 地图页切换暗港水湾再切回密林废墟，点击【迎战】进入战斗
             if not fatal_errors:
                 print("[e2e] 切换暗港水湾再切回密林废墟，点击【迎战】进入战斗...")
                 page.mouse.click(315, 28)
                 time.sleep(1.0)
-                shot_map2 = out_dir / "e2e_02b_map_underdocks.png"
+                shot_map2 = out_dir / "e2e_04b_map_underdocks.png"
                 page.screenshot(path=str(shot_map2))
                 page.mouse.click(315, 28)
                 time.sleep(1.0)
                 page.mouse.click(1130, 684)
                 time.sleep(2.4)
 
-                shot_combat = out_dir / "e2e_03_combat.png"
+                shot_combat = out_dir / "e2e_05_combat.png"
                 page.screenshot(path=str(shot_combat))
                 lum_c, nb_c = analyze_image(shot_combat)
                 diff_mc = image_diff_ratio(shot_map2, shot_combat)
@@ -166,47 +205,32 @@ def main() -> int:
                 if diff_mc < 0.12:
                     fatal_errors.append(f"点击【迎战】后画面无变化 (diff={diff_mc:.2%})，疑似未进入战斗")
 
-                # 实机点击怪物 -> 校验弹出《杀戮尖塔》风格怪物名称/意图/正负面状态详情卡；再点击英雄 -> 切换英雄详情卡
+                # 实机点击怪物与英雄校验《杀戮尖塔》风格详情浮卡
                 print("[e2e] 点击怪物与英雄验证《杀戮尖塔》详情浮卡...")
                 page.mouse.click(960, 290)
                 time.sleep(0.6)
-                page.screenshot(path=str(out_dir / "e2e_03b_inspect_enemy.png"))
+                page.screenshot(path=str(out_dir / "e2e_05b_inspect_enemy.png"))
                 page.mouse.click(210, 280)
                 time.sleep(0.6)
-                page.screenshot(path=str(out_dir / "e2e_03c_inspect_hero.png"))
-                # 点击空白处关闭浮卡
+                page.screenshot(path=str(out_dir / "e2e_05c_inspect_hero.png"))
                 page.mouse.click(640, 140)
                 time.sleep(0.3)
 
-            # 战斗内真实拖动打牌（含触发燃烧契约消耗选牌测试）+ 真实点击底部手牌放入待消耗槽 + 点击【确认消耗】
+            # 4) 战斗内拖拽打牌 + 推进回合验证稳定零报错
             if not fatal_errors:
-                print("[e2e] 战斗内拖拽手牌打出并验证消耗选牌交互...")
-                # 依次尝试把中间位置手牌拖至战场出牌区（y=300），若起手有燃烧契约会触发消耗选择界面
+                print("[e2e] 战斗内拖拽出牌并点击【结束回合】...")
                 for card_x in (640, 520, 760):
                     page.mouse.move(card_x, 620)
                     page.mouse.down()
                     page.mouse.move(card_x, 300, steps=8)
                     page.mouse.up()
-                    time.sleep(0.8)
-                shot_mid = out_dir / "e2e_04_after_play_or_choice.png"
-                page.screenshot(path=str(shot_mid))
-
-                # 如果进入了手牌消耗选择模式：点击底部中间手牌（应该立刻飞升进入中央待消耗槽！），再点中央下方绿色【确认消耗】按钮
-                page.mouse.click(640, 620)
-                time.sleep(0.7)
-                shot_picked = out_dir / "e2e_04b_choice_picked.png"
-                page.screenshot(path=str(shot_picked))
-                # 点击【确认消耗】按钮（anchor_top=0.60 -> y=432, x=640）
-                page.mouse.click(640, 432)
-                time.sleep(0.9)
-
-                # 最后点击【结束回合】验证推进到第 2 回合
+                    time.sleep(0.7)
                 page.mouse.click(1176, 580)
                 time.sleep(2.4)
-                shot_turn2 = out_dir / "e2e_05_combat_turn2.png"
+                shot_turn2 = out_dir / "e2e_06_combat_turn2.png"
                 page.screenshot(path=str(shot_turn2))
                 lum_t2, nb_t2 = analyze_image(shot_turn2)
-                print(f"[e2e] 消耗选牌+回合推进后战斗页状态: avg_lum={lum_t2:.1f}, non_black={nb_t2:.2%}")
+                print(f"[e2e] 回合推进后战斗页状态: avg_lum={lum_t2:.1f}, non_black={nb_t2:.2%}")
                 if nb_t2 < 0.20:
                     fatal_errors.append("战斗推进回合后出现黑屏")
 

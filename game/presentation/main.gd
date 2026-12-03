@@ -1,16 +1,22 @@
 extends Control
 
-## Phase 4.0 三幕四版分支爬塔顶层总路由器：
-## 自由选牌（DeckDraftView）→ 第 1 幕分支地图（密林废墟 / 暗港水湾双版任选）→ 战斗/精英历练/营火/商店/奇遇宝箱 → 第 1 幕 BOSS
-## → 幕间休整（回 75% 已损生命）+ Boss 成长祝福三选一 → 第 2 幕虫巢蜂窝 → 第 2 幕 BOSS → 祝福三选一 → 第 3 幕荣耀之殿 → 终极 BOSS 通关！
+## Phase 5.0 双模式总路由器：
+## 首页（HomeView）→【标准模式】6 大胜率聚类角色选择（CharacterSelectView）或【套牌模式】自由选牌（DeckDraftView，含角色初始套牌下拉框）
+## → 三幕四版分支爬塔地图（RunMapView）→ 战斗（三层聚类 5 选 1 奖励）/ 商店（三层聚类 3+3 上架）/ 营火休息处 → 通关！
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
+var _synergy_svc: CardSynergyService = null
 
+var _home_view: HomeView = null
+var _char_select_view: CharacterSelectView = null
 var _draft_view: DeckDraftView = null
 var _map_view: RunMapView = null
 var _combat_view: CombatView = null
 var _rest_view: RestSiteView = null
 var _shop_view: ShopView = null
+
+var _launch_mode: String = "standard" # standard | deck
+var _active_role_id: String = ""
 
 var _current_act_id: String = "overgrowth"
 var _act_graph: Dictionary = {}
@@ -42,13 +48,33 @@ func _ready() -> void:
 	_enemy_db = EnemyDatabase.new()
 	_enemy_db.load_default_data()
 
+	_synergy_svc = CardSynergyService.new()
+	_synergy_svc.load_from_file()
+
+	_home_view = HomeView.new()
+	_home_view.setup(_synergy_svc)
+	_home_view.standard_mode_requested.connect(_on_open_standard_mode)
+	_home_view.deck_mode_requested.connect(_on_open_deck_mode)
+	_home_view.visible = true
+	add_child(_home_view)
+
+	_char_select_view = CharacterSelectView.new()
+	_char_select_view.setup(_card_db, _synergy_svc)
+	_char_select_view.back_to_home_requested.connect(_on_return_to_home_requested)
+	_char_select_view.character_confirmed.connect(_on_character_confirmed)
+	_char_select_view.visible = false
+	add_child(_char_select_view)
+
 	_draft_view = DeckDraftView.new()
-	_draft_view.setup(_card_db, _enemy_db)
+	_draft_view.setup(_card_db, _enemy_db, _synergy_svc)
 	_draft_view.start_battle_requested.connect(_on_start_battle_requested)
+	_draft_view.back_to_home_requested.connect(_on_return_to_home_requested)
+	_draft_view.visible = false
+	_draft_view.release_pool_cards()
 	add_child(_draft_view)
 
 	_combat_view = CombatView.new()
-	_combat_view.setup(_card_db, _enemy_db)
+	_combat_view.setup(_card_db, _enemy_db, null, _synergy_svc)
 	_combat_view.return_to_draft_requested.connect(_on_return_to_draft_requested)
 	_combat_view.retry_battle_requested.connect(_on_retry_battle_requested)
 	_combat_view.next_stage_requested.connect(_on_proceed_to_map_requested)
@@ -66,7 +92,7 @@ func _ready() -> void:
 	add_child(_rest_view)
 
 	_shop_view = ShopView.new()
-	_shop_view.setup(_card_db)
+	_shop_view.setup(_card_db, _synergy_svc)
 	_shop_view.shop_closed.connect(_on_shop_closed)
 	_shop_view.visible = false
 	add_child(_shop_view)
@@ -113,6 +139,10 @@ func _apply_global_chinese_theme() -> void:
 
 
 func _hide_all_views() -> void:
+	if _home_view != null:
+		_home_view.visible = false
+	if _char_select_view != null:
+		_char_select_view.visible = false
 	_draft_view.visible = false
 	_combat_view.visible = false
 	_rest_view.visible = false
@@ -120,7 +150,40 @@ func _hide_all_views() -> void:
 	_map_view.visible = false
 
 
+func _on_open_standard_mode() -> void:
+	_launch_mode = "standard"
+	_hide_all_views()
+	_draft_view.release_pool_cards()
+	_char_select_view.visible = true
+
+
+func _on_open_deck_mode() -> void:
+	_launch_mode = "deck"
+	_active_role_id = ""
+	_hide_all_views()
+	_draft_view.visible = true
+	_draft_view.ensure_pool_built()
+
+
+func _on_return_to_home_requested() -> void:
+	_hide_all_views()
+	_draft_view.release_pool_cards()
+	_home_view.visible = true
+
+
+func _on_character_confirmed(role_id: String, deck_ids: Array, hero_title: String, difficulty_level: int) -> void:
+	_launch_mode = "standard"
+	_active_role_id = role_id
+	_begin_new_run(deck_ids, hero_title, difficulty_level)
+
+
 func _on_start_battle_requested(deck_ids: Array, hero_title: String, _start_stage_idx: int = 0, difficulty_level: int = 3) -> void:
+	_launch_mode = "deck"
+	_active_role_id = ""
+	_begin_new_run(deck_ids, hero_title, difficulty_level)
+
+
+func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int = 3) -> void:
 	_last_deck_ids.clear()
 	for cid in deck_ids:
 		_last_deck_ids.append(str(cid))
@@ -212,7 +275,7 @@ func _on_enter_graph_node(node_id: int) -> void:
 	elif kind == "shop":
 		_battle_seed_counter += 1
 		_shop_view.visible = true
-		_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, _battle_seed_counter * 17 + node_id * 53, _difficulty_level)
+		_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, _battle_seed_counter * 17 + node_id * 53, _difficulty_level, _active_role_id)
 	else:
 		_stage_start_hp = _run_hp
 		_stage_start_max_hp = _run_max_hp
@@ -342,11 +405,21 @@ func _mark_active_node_cleared() -> void:
 
 func _on_return_to_draft_requested() -> void:
 	_hide_all_views()
-	_draft_view.visible = true
-	_draft_view.ensure_pool_built()
+	if _launch_mode == "standard":
+		_draft_view.release_pool_cards()
+		_char_select_view.visible = true
+	else:
+		_draft_view.visible = true
+		_draft_view.ensure_pool_built()
 
 
 func _refresh_hero_title() -> void:
+	if _launch_mode == "standard" and not _active_role_id.is_empty() and _synergy_svc != null:
+		var role: Dictionary = _synergy_svc.get_role(_active_role_id)
+		var rname: String = str(role.get("name", ""))
+		if not rname.is_empty():
+			_last_hero_title = rname
+			return
 	var profile: BuildProfile = BuildProfile.analyze(_last_deck_ids, _card_db)
 	_last_hero_title = profile.identity_title
 
@@ -383,5 +456,6 @@ func _launch_combat_for_node(node: Dictionary) -> void:
 		_run_hp,
 		_run_max_hp,
 		_run_bonuses,
-		tier
+		tier,
+		_active_role_id
 	)

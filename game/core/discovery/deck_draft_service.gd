@@ -67,6 +67,16 @@ func clear_deck() -> void:
 	_deck_ids.clear()
 
 
+func set_deck_ids(ids: Array[String]) -> void:
+	_deck_ids.clear()
+	for raw_id in ids:
+		if _deck_ids.size() >= MAX_DECK_SIZE:
+			break
+		var clean_id: String = raw_id.substr(0, raw_id.length() - 1) if raw_id.ends_with("+") else raw_id
+		if _card_db != null and _card_db.get_card(clean_id) != null:
+			_deck_ids.append(raw_id)
+
+
 func apply_recommended_starter_deck() -> void:
 	## 铁甲战士推荐体验套牌（12 张）：包含自残+力量+消耗+易伤核心联动
 	_deck_ids = [

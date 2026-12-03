@@ -102,10 +102,15 @@ static func roll_shop_cards(
 		card_db: CardDatabase,
 		rng: SeededRNG,
 		difficulty_level: int = 3,
-		count: int = 6
+		count: int = 6,
+		deck_ids: Array[String] = [],
+		synergy_svc: CardSynergyService = null,
+		role_id: String = ""
 	) -> Array[Dictionary]:
-	## 生成商店 6 张在售卡牌（覆盖白/蓝/金，含概率特价或随机升级+，按稀有度合理定价）
-	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng, 2, difficulty_level, count)
+	## 生成商店 6 张在售卡牌：3 张来自当前牌组三层胜率聚类（小/中/大各 1 张）+ 3 张全局随机，均按稀有度概率加权与定价
+	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(
+		card_db, rng, 2, difficulty_level, count, deck_ids, synergy_svc, role_id
+	)
 	var stock: Array[Dictionary] = []
 	for i in range(rolled.size()):
 		var item: Dictionary = rolled[i]
@@ -132,6 +137,7 @@ static func roll_shop_cards(
 			"upgraded": is_upg,
 			"entry_id": str(item["entry_id"]),
 			"rarity": rarity,
+			"source_tier": str(item.get("source_tier", "global")),
 			"price": price,
 			"on_sale": on_sale,
 			"sold": false

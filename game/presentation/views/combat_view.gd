@@ -14,7 +14,10 @@ signal open_map_requested()
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _vfx_db: VfxDatabase = null
+var _synergy_svc: CardSynergyService = null
 var _controller: CombatController = null
+var _deck_ids_snapshot: Array[String] = []
+var _active_role_id: String = ""
 
 var _stage_title: String = "第 1 关"
 var _next_stage_title: String = ""
@@ -125,10 +128,11 @@ var _selected_reward_idx: int = -1
 var _reward_card_views: Array[CardView] = []
 
 
-func setup(card_db: CardDatabase, enemy_db: EnemyDatabase, vfx_db: VfxDatabase = null) -> void:
+func setup(card_db: CardDatabase, enemy_db: EnemyDatabase, vfx_db: VfxDatabase = null, synergy_svc: CardSynergyService = null) -> void:
 	_card_db = card_db
 	_enemy_db = enemy_db
 	_vfx_db = vfx_db
+	_synergy_svc = synergy_svc
 	if _vfx_db == null:
 		_vfx_db = VfxDatabase.new()
 		_vfx_db.load_default_data()
@@ -164,8 +168,11 @@ func start_encounter(
 		initial_hp: int = -1,
 		initial_max_hp: int = -1,
 		run_bonuses: Dictionary = {},
-		encounter_tier: String = ""
+		encounter_tier: String = "",
+		role_id: String = ""
 	) -> void:
+	_deck_ids_snapshot = deck_ids.duplicate()
+	_active_role_id = role_id
 	_stage_title = stage_title
 	_has_next_stage = has_next
 	_next_stage_title = next_title
@@ -2112,7 +2119,16 @@ func _show_result_modal() -> void:
 		var pack_total: int = 1 + mini(2, hunt_bonus)
 		for pi in range(pack_total):
 			var reward_rng := SeededRNG.new(_battle_seed * 13 + _stage_index * 97 + pi * 31 + 7)
-			var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, reward_rng, _stage_index, _difficulty_level, 5)
+			var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(
+				_card_db,
+				reward_rng,
+				_stage_index,
+				_difficulty_level,
+				5,
+				_deck_ids_snapshot,
+				_synergy_svc,
+				_active_role_id
+			)
 			var label_str: String = "卡牌奖励（5 选 1）" if pi == 0 else "狩猎额外卡牌奖励（5 选 1）"
 			_reward_packs.append({
 				"label": label_str,

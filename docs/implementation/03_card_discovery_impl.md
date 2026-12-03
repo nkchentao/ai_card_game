@@ -38,3 +38,4 @@
 | 2026-12-02 | 初始化卡牌探索与牌池收敛引擎实现设计骨架 |
 | 2026-12-02 | 细化 Phase 1 `BuildProfile` 动态构筑画像与 `DeckDraftService` 选牌服务路径与接口 |
 | 2026-12-02 | Phase 2.6.1 新增 `CardRewardService` 战后 5 张奖励卡牌采样服务（普通关白35%/蓝42%/金23%、精英关白22%/蓝43%/金35%，保底蓝金，随关/难度动态升级率）与 `DeckDraftService.toggle_upgrade_card()` |
+| 2026-12-03 | Phase 5.0 离线牌对胜率协同聚类与三层投票发牌：1) 新增离线蒙特卡洛仿真生成器 `tools/compute_card_synergy_clusters.awk`，对铁甲战士 86 张 + 静默猎手 86 张全牌池跑 25,000 局对局仿真输出 `game/data/card_synergy_clusters.json`（每张非基础牌 Top-5 胜率聚类 + 6 大宏观聚类涌现角色，严格校验 2 张专属初始牌 100% 为 `common` 白卡）；2) 新增纯逻辑服务 `CardSynergyService`（`game/core/discovery/card_synergy_service.gd`），排除 4 张基础打击/防御后对玩家当前牌组投票计算小聚类（硬约束 ≥10 张，默认 12 张）/ 中聚类（28 张）/ 大聚类（56 张）/ 全局四层；3) 升级 `CardRewardService.roll_reward_cards`（战后 5 张 = 1 小 + 1 中 + 1 大 + 2 全局）与 `RunMapService.roll_shop_cards`（商店 6 张 = 1 小 + 1 中 + 1 大 + 3 全局），全部结合白/蓝/金稀有度出现频率权重与去重；4) `DeckDraftService` 新增 `set_deck_ids()` 支持套牌模式一键载入各角色初始牌 |

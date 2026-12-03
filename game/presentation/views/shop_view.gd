@@ -9,6 +9,8 @@ extends Control
 signal shop_closed(new_gold: int, new_hp: int, new_deck_ids: Array[String], remove_used: bool)
 
 var _card_db: CardDatabase = null
+var _synergy_svc: CardSynergyService = null
+var _active_role_id: String = ""
 var _deck_ids: Array[String] = []
 var _gold: int = 99
 var _hp: int = 80
@@ -38,8 +40,9 @@ var _deck_overlay: ColorRect = null
 var _deck_grid: GridContainer = null
 
 
-func setup(card_db: CardDatabase) -> void:
+func setup(card_db: CardDatabase, synergy_svc: CardSynergyService = null) -> void:
 	_card_db = card_db
+	_synergy_svc = synergy_svc
 	_build_ui()
 
 
@@ -50,9 +53,11 @@ func open_shop(
 		max_hp: int,
 		remove_cost: int,
 		seed_value: int,
-		difficulty_level: int = 3
+		difficulty_level: int = 3,
+		role_id: String = ""
 	) -> void:
 	_deck_ids = deck_ids.duplicate()
+	_active_role_id = role_id
 	_gold = maxi(0, gold)
 	_max_hp = maxi(1, max_hp)
 	_hp = clampi(hp, 1, _max_hp)
@@ -60,7 +65,7 @@ func open_shop(
 	_remove_used = false
 	_pending_remove_deck_idx = -1
 	var rng := SeededRNG.new(seed_value)
-	_stock = RunMapService.roll_shop_cards(_card_db, rng, difficulty_level, 6)
+	_stock = RunMapService.roll_shop_cards(_card_db, rng, difficulty_level, 6, _deck_ids, _synergy_svc, _active_role_id)
 	_remove_overlay.visible = false
 	_remove_confirm_overlay.visible = false
 	_deck_overlay.visible = false

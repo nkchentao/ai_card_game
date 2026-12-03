@@ -39,6 +39,8 @@ func _init() -> void:
 	_run_test("28_STS2三幕四版81场全遭遇与99只全量怪物立绘及战斗冒烟校验", _test_all_sts2_acts_monsters_and_arts)
 	_run_test("29_三幕四版分支DAG爬塔地图连通性与跨幕成长祝福校验", _test_branch_dag_map_and_growth_bonuses)
 	_run_test("30_英雄与怪物纤细10px血条物理高度锁定校验", _test_slim_hp_bar_geometry)
+	_run_test("31_离线牌对胜率聚类与三层投票奖励商店发牌校验", _test_synergy_clusters_and_tiered_rewards)
+	_run_test("32_首页双模式与标准模式选角及套牌角色下拉框校验", _test_home_character_select_and_dropdown)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -1771,3 +1773,139 @@ func _test_slim_hp_bar_geometry() -> void:
 	cv._on_hero_stage_clicked()
 	_assert_true(not cv._unit_inspect_panel.visible, "再次点击同一单位应自动收起详情浮卡")
 	cv.free()
+
+
+func _test_synergy_clusters_and_tiered_rewards() -> void:
+	## Phase 5.0 核心校验：离线牌对胜率聚类、6 位角色白卡约束、排除打击防御投票三层聚类（小>=10张）、奖励5卡与商店6卡三层发牌及稀有度权重
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var svc := CardSynergyService.new()
+	_assert_true(svc.load_from_file(), "应成功加载离线胜率聚类数据 card_synergy_clusters.json")
+	_assert_true(svc.get_indexed_card_count() >= 165, "离线聚类应覆盖铁甲与静默全部非基础牌（>=165 张，实际=%d）" % svc.get_indexed_card_count())
+
+	# 1. 校验每张牌的最高胜率聚类不超过 5 张且全部有效
+	for def in card_db.get_all_cards():
+		if not CardSynergyService.is_eligible_pool_card(def):
+			continue
+		var top_list: Array[Dictionary] = svc.get_card_top_cluster(def.id)
+		_assert_true(top_list.size() >= 1 and top_list.size() <= 5, "卡牌 %s 的最高胜率聚类数量必须在 1~5 之间（实际=%d）" % [def.id, top_list.size()])
+
+	# 2. 校验 6 大宏观聚类涌现角色：立绘有效 + 初始牌组严格为 4 打击 + 4 防御 + 2 张 common 白卡（严禁蓝卡和金卡！）
+	var roles: Array[Dictionary] = svc.get_roles()
+	_assert_eq(roles.size(), 6, "宏观胜率聚类应产出 6 位原创角色")
+	for role in roles:
+		var rid: String = str(role.get("id", ""))
+		var p_path: String = str(role.get("portrait_path", ""))
+		_assert_true(not p_path.is_empty() and ResourceLoader.exists(p_path), "角色 %s 立绘必须存在: %s" % [rid, p_path])
+		var starter: Array[String] = svc.get_role_starter_deck(rid)
+		_assert_eq(starter.size(), 10, "角色 %s 初始牌组必须精确为 10 张" % rid)
+		var strike_cnt: int = 0
+		var defend_cnt: int = 0
+		var sig_cnt: int = 0
+		for cid in starter:
+			if cid == "strike" or cid == "strike_silent":
+				strike_cnt += 1
+			elif cid == "defend" or cid == "defend_silent":
+				defend_cnt += 1
+			else:
+				sig_cnt += 1
+				var sdef: CardDefinition = card_db.get_card(cid)
+				_assert_true(sdef != null, "角色 %s 初始代表卡 %s 必须存在" % [rid, cid])
+				if sdef != null:
+					_assert_eq(sdef.rarity, "common", "角色 %s 初始代表卡 %s 必须为 common 白卡，严禁蓝卡/金卡（实际=%s）" % [rid, cid, sdef.rarity])
+		_assert_eq(strike_cnt, 4, "角色 %s 必须恰好包含 4 张打击" % rid)
+		_assert_eq(defend_cnt, 4, "角色 %s 必须恰好包含 4 张防御" % rid)
+		_assert_eq(sig_cnt, 2, "角色 %s 必须恰好包含 2 张代表性白卡" % rid)
+
+	# 3. 校验排除基础打击防御后投票产生的三层聚类：小聚类数量严格 >= 10，且强相关流派卡进入小聚类
+	var poison_deck: Array[String] = [
+		"strike_silent", "strike_silent", "strike_silent", "strike_silent",
+		"defend_silent", "defend_silent", "defend_silent", "defend_silent",
+		"deadly_poison", "poisoned_stab", "bouncing_flask"
+	]
+	var tiers: Dictionary = svc.compute_tiered_clusters(poison_deck, card_db, "sera_poison")
+	_assert_eq(int(tiers.get("non_basic_count", 0)), 3, "投票统计必须自动排除 8 张基础打击与防御，仅计入 3 张非基础牌")
+	var small_pool: Array = tiers.get("small", [])
+	var medium_pool: Array = tiers.get("medium", [])
+	var large_pool: Array = tiers.get("large", [])
+	_assert_true(small_pool.size() >= 10, "小聚类卡牌数量硬约束：不得小于 10 张（实际=%d）" % small_pool.size())
+	_assert_true(medium_pool.size() >= 10 and large_pool.size() >= 10, "中/大聚类也应具备充足候选牌")
+	var poison_hits: int = 0
+	for cid in small_pool:
+		var cdef: CardDefinition = card_db.get_card(str(cid))
+		if cdef != null and cdef.has_tag("poison"):
+			poison_hits += 1
+	_assert_true(poison_hits >= 4, "剧毒牌组投票产生的小聚类中应聚集大量剧毒核心卡（实际命中=%d）" % poison_hits)
+
+	# 4. 校验战后 5 张奖励：精确包含 1 小 + 1 中 + 1 大 + 2 全局，去重且无基础牌
+	var rng1 := SeededRNG.new(20260501)
+	var rewards: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng1, 0, 3, 5, poison_deck, svc, "sera_poison")
+	_assert_eq(rewards.size(), 5, "战后奖励必须精确生成 5 张牌")
+	var r_tiers: Dictionary = {}
+	var r_ids: Dictionary = {}
+	for item in rewards:
+		var st: String = str(item.get("source_tier", ""))
+		r_tiers[st] = int(r_tiers.get(st, 0)) + 1
+		var did: String = (item["def"] as CardDefinition).id
+		_assert_true(not r_ids.has(did), "战后 5 张奖励不得重复: %s" % did)
+		r_ids[did] = true
+	_assert_eq(int(r_tiers.get("small", 0)), 1, "战后 5 选 1 必须恰好有 1 张来自小聚类")
+	_assert_eq(int(r_tiers.get("medium", 0)), 1, "战后 5 选 1 必须恰好有 1 张来自中聚类")
+	_assert_eq(int(r_tiers.get("large", 0)), 1, "战后 5 选 1 必须恰好有 1 张来自大聚类")
+	_assert_eq(int(r_tiers.get("global", 0)), 2, "战后 5 选 1 必须恰好有 2 张来自全局随机")
+
+	# 5. 校验商店 6 张在售卡牌：精确包含 1 小 + 1 中 + 1 大（正好一半）+ 3 全局，去重
+	var rng2 := SeededRNG.new(20260502)
+	var shop_stock: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng2, 3, 6, poison_deck, svc, "sera_poison")
+	_assert_eq(shop_stock.size(), 6, "商店货架必须精确生成 6 张在售卡牌")
+	var s_tiers: Dictionary = {}
+	var s_ids: Dictionary = {}
+	for sitem in shop_stock:
+		var st: String = str(sitem.get("source_tier", ""))
+		s_tiers[st] = int(s_tiers.get(st, 0)) + 1
+		var did: String = (sitem["def"] as CardDefinition).id
+		_assert_true(not s_ids.has(did), "商店 6 张在售卡不得重复: %s" % did)
+		s_ids[did] = true
+	_assert_eq(int(s_tiers.get("small", 0)), 1, "商店 6 张卡应有 1 张来自小聚类")
+	_assert_eq(int(s_tiers.get("medium", 0)), 1, "商店 6 张卡应有 1 张来自中聚类")
+	_assert_eq(int(s_tiers.get("large", 0)), 1, "商店 6 张卡应有 1 张来自大聚类")
+	_assert_eq(int(s_tiers.get("global", 0)), 3, "商店 6 张卡应有 3 张来自全局随机")
+
+	# 6. 校验稀有度权重频率差异：普通战白卡/蓝卡权重高于金卡，且精英战金卡权重明显高于普通战
+	_assert_true(CardSynergyService.calc_rarity_card_weight("common", 0, 3) > CardSynergyService.calc_rarity_card_weight("rare", 0, 3), "普通战白卡出现频率权重应高于金卡")
+	_assert_true(CardSynergyService.calc_rarity_card_weight("rare", 2, 3) > CardSynergyService.calc_rarity_card_weight("rare", 0, 3), "高幕/精英战金卡出现频率权重应高于首关普通战")
+
+
+func _test_home_character_select_and_dropdown() -> void:
+	## Phase 5.0 UI 视图冒烟校验：首页双模式、标准模式选角、套牌模式角色初始牌下拉框
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+	var svc := CardSynergyService.new()
+	_assert_true(svc.load_from_file(), "UI 测试应成功加载聚类服务")
+
+	# 1. 首页 HomeView
+	var home := HomeView.new()
+	home.setup(svc)
+	_assert_true(home._standard_btn != null and home._deck_btn != null, "首页必须同时提供标准模式与套牌模式两大入口按钮")
+	home.free()
+
+	# 2. 标准模式选角 CharacterSelectView
+	var csel := CharacterSelectView.new()
+	csel.setup(card_db, svc)
+	_assert_eq(csel._role_card_panels.size(), 6, "选角页必须渲染全部 6 位角色立绘卡片")
+	csel._select_role(4) # 切换至千刃幽影·零
+	_assert_eq(csel.get_selected_role_id(), "zero_shiv", "切换选中角色后应正确同步至 zero_shiv")
+	csel.free()
+
+	# 3. 套牌模式 DeckDraftView 推荐套牌下拉框（各角色初始卡牌）
+	var draft := DeckDraftView.new()
+	draft.setup(card_db, enemy_db, svc)
+	var dd: OptionButton = draft.get_role_dropdown()
+	_assert_true(dd != null, "套牌模式必须包含角色初始套牌 OptionButton 下拉框")
+	_assert_eq(dd.item_count, 7, "角色初始套牌下拉框应包含 1 项提示标题 + 6 位角色共 7 项")
+	_assert_true(draft.apply_role_starter_preset(3), "下拉框选择第 4 位角色（蚀骨毒师·塞拉）应成功加载初始牌组")
+	var loaded_deck: Array[String] = draft.get_draft_deck_ids()
+	_assert_eq(loaded_deck.size(), 10, "套牌模式选中塞拉后购物车牌组应精确为 10 张")
+	_assert_true(loaded_deck.has("deadly_poison") and loaded_deck.has("poisoned_stab"), "塞拉初始牌组必须包含致命毒药与带毒刺击")
+	draft.free()
