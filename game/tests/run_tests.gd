@@ -35,6 +35,7 @@ func _init() -> void:
 	_run_test("24_STS2静默猎手86张全卡包与剧毒小刀奇巧精准校验", _test_silent_sts2_full_pack_and_mechanics)
 	_run_test("25_单线尖塔地图与杀戮尖塔两段式奖励推进闭环校验", _test_linear_run_map_and_sts_reward_flow)
 	_run_test("26_跨关血量持久化继承与原位手牌多选确认校验", _test_hp_persistence_and_inline_hand_selection)
+	_run_test("27_单线8节点商店与休息处回血锻造升级全链路校验", _test_rest_site_and_shop_nodes)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -1413,7 +1414,7 @@ func _test_linear_run_map_and_sts_reward_flow() -> void:
 	var map_view := RunMapView.new()
 	map_view.setup(card_db, enemy_db)
 	map_view.show_map(["strike", "defend", "bash", "rupture", "bloodletting"], "血怒觉醒者", 3, 1, 1, false)
-	_assert_eq(map_view._node_cards.size(), 5, "单线地图必须按顺序渲染全部 5 关节点")
+	_assert_eq(map_view._node_cards.size(), 8, "单线地图必须按顺序渲染全部 8 个节点（5战+2休息处+1商店）")
 	_assert_true(map_view._active_node_panel != null, "当前可挑战的第 2 关节点必须高亮激活")
 
 	var entered_stage: Array[int] = [-1]
@@ -1525,3 +1526,69 @@ func _test_hp_persistence_and_inline_hand_selection() -> void:
 			shiv_cnt += 1
 	_assert_eq(shiv_cnt, 2, "确认丢弃 2 张牌后隐秘匕首必须将 2 张小刀加入手牌")
 	cv.free()
+
+
+func _test_rest_site_and_shop_nodes() -> void:
+	## 校验 Phase 3.3 单线 8 节点路线（含休息处与商店）、休息处回血/锻造升级、以及商店购牌/删牌/疗伤与金币系统
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 校验单线 8 节点编排：普通战 -> 精英战 -> 休息处 -> 精英战 -> 商店 -> 精英战 -> 休息处 -> Boss
+	var nodes: Array[Dictionary] = RunMapService.build_linear_nodes(enemy_db)
+	_assert_eq(nodes.size(), 8, "单线路线应包含 8 个完整节点")
+	_assert_eq(str(nodes[0]["kind"]), "combat", "节点 1 应为战斗")
+	_assert_eq(str(nodes[2]["kind"]), "rest", "节点 3 应为营火休息处")
+	_assert_eq(str(nodes[4]["kind"]), "shop", "节点 5 应为神秘商店")
+	_assert_eq(str(nodes[6]["kind"]), "rest", "节点 7 应为 Boss 前休息处")
+	_assert_eq(str(nodes[7]["tier"]), "boss", "节点 8 应为终极 Boss")
+
+	# 2. 校验休息处分支 A：营火休息恢复 30% 最大生命（80*0.3=24 -> 40+24=64）
+	var rv1 := RestSiteView.new()
+	rv1.setup(card_db)
+	rv1.open_rest_site("营火休息处", ["strike", "defend", "bash", "rupture", "bloodletting"], 40, 80, 99)
+	rv1._do_rest_heal()
+	_assert_eq(rv1._hp, 64, "营火休息应恢复 30% 最大生命（40 + 24 = 64）")
+	_assert_true(rv1._action_done and rv1._done_box.visible, "休息后应显示完成提示与【前进（返回地图）】按钮")
+	var out_hp: Array[int] = [0]
+	rv1.rest_completed.connect(func(nhp: int, _ndeck: Array[String]) -> void: out_hp[0] = nhp)
+	rv1._proceed_btn.pressed.emit()
+	_assert_eq(out_hp[0], 64, "点击前进必须将恢复后的 64 HP 传回 Main")
+	rv1.free()
+
+	# 3. 校验休息处分支 B：铁砧锻造永久升级指定卡牌为 +
+	var rv2 := RestSiteView.new()
+	rv2.setup(card_db)
+	rv2.open_rest_site("决战前休息处", ["strike", "defend+", "bash", "rupture", "bloodletting"], 55, 80, 120)
+	rv2._open_smith_overlay()
+	rv2._show_upgrade_preview(2) # 选择 bash（索引 2）
+	rv2._confirm_smith_upgrade()
+	_assert_eq(rv2._deck_ids[2], "bash+", "铁砧锻造确认后应将卡组中对应卡牌永久升级为 bash+")
+	_assert_eq(rv2._hp, 55, "选择锻造升级不应顺带回血，仍保持 55 HP")
+	rv2.free()
+
+	# 4. 校验神秘商店：6 张在售卡（含特惠7折）、买卡扣金币入卡组、删牌服务与疗伤秘药
+	var sv := ShopView.new()
+	sv.setup(card_db)
+	sv.open_shop(["strike", "strike", "defend", "defend", "bash", "rupture"], 300, 50, 80, 75, 9201, 3)
+	_assert_eq(sv._stock.size(), 6, "商店货架应展示 6 张在售卡牌")
+	_assert_true(bool(sv._stock[0]["on_sale"]), "商店第 1 张卡牌应为特惠 7 折商品")
+
+	var first_price: int = int(sv._stock[0]["price"])
+	var deck_n0: int = sv._deck_ids.size()
+	sv._buy_card(0)
+	_assert_eq(sv._gold, 300 - first_price, "购买商品卡后应精确扣除对应金币")
+	_assert_eq(sv._deck_ids.size(), deck_n0 + 1, "购买商品卡后卡组数量应 +1")
+	_assert_true(bool(sv._stock[0]["sold"]), "已购卡牌应标记为已售罄不可重复购买")
+
+	var gold_before_rm: int = sv._gold
+	sv._confirm_remove_card(0)
+	_assert_eq(sv._gold, gold_before_rm - 75, "卡组移除服务应精确扣除 75 金币")
+	_assert_eq(sv._deck_ids.size(), deck_n0, "移除 1 张卡牌后卡组数量应减 1")
+	_assert_true(sv._remove_used, "本商店移除服务使用后应标记已用")
+
+	var gold_before_heal: int = sv._gold
+	sv._buy_heal_potion()
+	_assert_eq(sv._gold, gold_before_heal - RunMapService.SHOP_HEAL_COST, "购买疗伤秘药应精确扣除 45 金币")
+	_assert_eq(sv._hp, 70, "饮用疗伤秘药应精确恢复 20 点生命（50 -> 70）")
+	sv.free()

@@ -7,6 +7,7 @@ signal return_to_draft_requested()
 signal retry_battle_requested()
 signal next_stage_requested()
 signal reward_card_chosen(entry_id: String)
+signal gold_reward_claimed(amount: int)
 signal proceed_to_map_requested()
 signal open_map_requested()
 
@@ -113,6 +114,8 @@ var _retry_result_btn: Button = null
 var _draft_result_btn: Button = null
 var _result_shown_for_this_battle: bool = false
 var _reward_packs: Array[Dictionary] = [] # [{id, label, cards, claimed, claimed_name}]
+var _gold_reward_amount: int = 0
+var _gold_reward_claimed: bool = false
 var _active_reward_pack_idx: int = -1
 var _selected_reward_idx: int = -1
 var _reward_card_views: Array[CardView] = []
@@ -1824,10 +1827,14 @@ func _show_result_modal() -> void:
 	]
 
 	if show_rewards:
-		# 生成本场战利品包（默认 1 份 5 选 1 卡牌奖励；若触发「狩猎」斩杀则额外生成独立卡牌奖励包！）
+		# 生成本场战利品包：金币奖励 + 1 份 5 选 1 卡牌奖励（若触发「狩猎」斩杀则额外生成独立卡牌奖励包）
 		_reward_packs.clear()
 		_active_reward_pack_idx = -1
 		_selected_reward_idx = -1
+		var gold_rng := SeededRNG.new(_battle_seed * 29 + _stage_index * 61 + 3)
+		var enc_tier: String = "elite" if _stage_index >= 1 else "normal"
+		_gold_reward_amount = RunMapService.roll_combat_gold_reward(enc_tier, _difficulty_level, gold_rng)
+		_gold_reward_claimed = false
 		var hunt_bonus: int = st.player.get_status("bonus_card_reward") if st.player != null else 0
 		var pack_total: int = 1 + mini(2, hunt_bonus)
 		for pi in range(pack_total):
@@ -1888,6 +1895,35 @@ func _show_loot_screen() -> void:
 
 	var claimed_names: Array[String] = []
 	var unclaimed_count: int = 0
+
+	# 第一条战利品：金币奖励（与《杀戮尖塔》一致，点击立即入账）
+	if _gold_reward_amount > 0:
+		if not _gold_reward_claimed:
+			unclaimed_count += 1
+			var gold_btn := Button.new()
+			gold_btn.text = "【金币奖励】  +%d 金币（点击领取）" % _gold_reward_amount
+			gold_btn.custom_minimum_size = Vector2(460, 52)
+			gold_btn.add_theme_font_size_override("font_size", 17)
+			gold_btn.add_theme_color_override("font_color", Color("#fef08a"))
+			var gst := StyleBoxFlat.new()
+			gst.bg_color = Color(0.22, 0.16, 0.05, 0.94)
+			gst.border_color = Color("#facc15")
+			gst.set_border_width_all(2)
+			gst.set_corner_radius_all(10)
+			gold_btn.add_theme_stylebox_override("normal", gst)
+			var gst_h := gst.duplicate() as StyleBoxFlat
+			gst_h.bg_color = Color(0.30, 0.22, 0.07, 0.98)
+			gold_btn.add_theme_stylebox_override("hover", gst_h)
+			gold_btn.add_theme_stylebox_override("pressed", gst_h)
+			gold_btn.pressed.connect(func() -> void:
+				_gold_reward_claimed = true
+				gold_reward_claimed.emit(_gold_reward_amount)
+				_show_loot_screen()
+			)
+			_loot_list_box.add_child(gold_btn)
+		else:
+			claimed_names.append("+%d 金币" % _gold_reward_amount)
+
 	for i in range(_reward_packs.size()):
 		var pk: Dictionary = _reward_packs[i]
 		if bool(pk.get("claimed", false)):
