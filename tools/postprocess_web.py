@@ -69,7 +69,7 @@ def optimize_wasm(wasm_path: Path) -> None:
         print("[postprocess_web] wasm-opt 未进一步缩小，保留原始 wasm")
 
 
-def patch_index_html(web_dir: Path, wasm_size: int, pck_size: int) -> None:
+def patch_index_html(web_dir: Path, wasm_size: int, pck_size: int, pck_hash: str) -> None:
     html_path = web_dir / "index.html"
     if not html_path.exists():
         return
@@ -109,12 +109,33 @@ def patch_index_html(web_dir: Path, wasm_size: int, pck_size: int) -> None:
 })();
 </script>"""
             html = html.replace("<head>", "<head>\n" + gl_guard, 1)
-        sw_only = """<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
-  });
-}
+        sw_only = f"""<script>
+(function () {{
+  var PCK_VER = '{pck_hash}';
+  if ('serviceWorker' in navigator) {{
+    var reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {{
+      if (reloaded) return;
+      if (sessionStorage.getItem('ai_card_sw_reloaded') === PCK_VER) return;
+      reloaded = true;
+      sessionStorage.setItem('ai_card_sw_reloaded', PCK_VER);
+      window.location.reload();
+    }});
+    window.addEventListener('load', function () {{
+      navigator.serviceWorker.register('./sw.js', {{ updateViaCache: 'none' }}).then(function (reg) {{
+        if (reg && reg.update) reg.update().catch(function () {{}});
+      }}).catch(function () {{}});
+    }});
+  }}
+  if ('caches' in window) {{
+    caches.keys().then(function (keys) {{
+      var stale = keys.filter(function (k) {{ return k.indexOf('ai-card-pck-') === 0 && k !== 'ai-card-pck-' + PCK_VER; }});
+      if (stale.length > 0) {{
+        Promise.all(stale.map(function (k) {{ return caches.delete(k); }})).catch(function () {{}});
+      }}
+    }}).catch(function () {{}});
+  }}
+}})();
 </script>"""
         if "</body>" in html:
             html = html.replace("</body>", sw_only + "\n</body>", 1)
@@ -223,7 +244,7 @@ def main() -> int:
     wasm_hash = sha256_short(wasm_path)
     pck_hash = sha256_short(pck_path)
 
-    patch_index_html(web_dir, wasm_size, pck_size)
+    patch_index_html(web_dir, wasm_size, pck_size, pck_hash)
     write_service_worker(web_dir, wasm_hash, pck_hash)
 
     # 输出预估 gzip 传输体积日志，便于在 CI 直接对比瘦身成效

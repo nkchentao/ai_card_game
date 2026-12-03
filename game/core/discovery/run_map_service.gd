@@ -193,35 +193,6 @@ static func get_boss_blessings() -> Array[Dictionary]:
 	]
 
 
-static func get_elite_growth_options() -> Array[Dictionary]:
-	return [
-		{
-			"id": "elite_str",
-			"title": "锐锋历练",
-			"badge": "开局力量 +1",
-			"desc": "每场战斗开局永久获得 +1 力量。",
-			"color": "#f87171",
-			"delta": {"start_strength": 1}
-		},
-		{
-			"id": "elite_dex",
-			"title": "灵巧历练",
-			"badge": "开局敏捷 +1",
-			"desc": "每场战斗开局永久获得 +1 敏捷。",
-			"color": "#34d399",
-			"delta": {"start_dexterity": 1}
-		},
-		{
-			"id": "elite_hp",
-			"title": "体魄历练",
-			"badge": "最大生命 +8",
-			"desc": "永久提升最大生命 +8 并立即恢复 8 点生命。",
-			"color": "#fbbf24",
-			"delta": {"max_hp": 8, "heal": 8}
-		}
-	]
-
-
 static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_value: int = 12345) -> Dictionary:
 	## 生成单幕 8 列 × 多轨横屏分支爬塔图（DAG），严格遵循前弱后强、补给交替、Boss前必经营火的成长节奏
 	var rng := SeededRNG.new(seed_value)
@@ -431,5 +402,5 @@ static func _fill_combat_node(node: Dictionary, enc: Dictionary, kind: String, t
 				portrait = ed.portrait_path
 			names.append("%s(%d血)" % [ed.name, ed.max_hp])
 	node["portrait_path"] = portrait
-	var prefix: String = "弱怪发育 · " if bool(enc.get("is_weak", false)) else ("精英历练 · " if tier == "elite" else ("守关 BOSS · " if tier == "boss" else "普通战斗 · "))
+	var prefix: String = "弱怪发育 · " if bool(enc.get("is_weak", false)) else ("精英战斗 · " if tier == "elite" else ("守关 BOSS · " if tier == "boss" else "普通战斗 · "))
 	node["subtitle"] = prefix + " / ".join(names)

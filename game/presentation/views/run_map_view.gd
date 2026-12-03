@@ -4,7 +4,7 @@ extends Control
 ## Phase 4.0 横屏三幕四版分支爬塔地图视图（纯横屏设计，支持手指左右滑动）：
 ## - 支持《杀戮尖塔 2》全部 3 幕 4 版官方地图（第 1 幕密林废墟 / 暗港水湾双版任选 → 第 2 幕虫巢蜂窝 → 第 3 幕荣耀之殿）；
 ## - 8 列 × 多轨真实有向无环图（DAG）分叉路线，动态绘制已走路线/可选分支/未来轨迹，含普通/精英/营火/商店/宝箱/守关 BOSS；
-## - 内置奇遇宝箱领奖、精英历练三选一、过幕 Boss 祝福三选一与全通凯旋覆盖层，同时保持旧 show_map 兼容。
+## - 内置过幕 Boss 祝福三选一与全通凯旋覆盖层，同时保持旧 show_map 兼容。
 signal enter_stage_requested(node_index: int)
 signal enter_graph_node_requested(node_id: int)
 signal switch_act1_variant_requested(act_id: String)
@@ -706,7 +706,7 @@ func _build_graph_node_card(node: Dictionary, w: float, h: float, theme_c: Color
 			if tier == "boss":
 				accent = Color("#ef4444"); tag_text = "守关 BOSS"
 			elif tier == "elite":
-				accent = Color("#f59e0b"); tag_text = "精英历练"
+				accent = Color("#f59e0b"); tag_text = "精英战斗"
 			else:
 				accent = theme_c; tag_text = "弱怪发育" if col == 0 else "普通战斗"
 
