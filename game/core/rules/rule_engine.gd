@@ -51,7 +51,8 @@ func register_rule(spec: Dictionary) -> Dictionary:
 		"stacks": add_stacks,
 		"trigger_per_stack": bool(spec.get("trigger_per_stack", true)),
 		"max_triggers_per_turn": int(spec.get("max_triggers_per_turn", 0)),
-		"triggers_this_turn": 0
+		"triggers_this_turn": 0,
+		"created_by_card_uid": int(spec.get("created_by_card_uid", -1))
 	}
 	_next_rule_uid += 1
 	_rules.append(rule)
@@ -143,6 +144,11 @@ func dispatch(trigger_name: String, event_payload: Dictionary, controller: Comba
 			break
 		if str(rule["trigger"]) != trigger_name:
 			continue
+		# 刚由某张牌注册的 on_card_played 规则不触发该注册源卡牌本身（如爆发、余像、群蛇形态）
+		if trigger_name == "on_card_played":
+			var src_uid: int = int(rule.get("created_by_card_uid", -1))
+			if src_uid != -1 and src_uid == int(event_payload.get("card_uid", -2)):
+				continue
 		var max_per_turn: int = int(rule["max_triggers_per_turn"])
 		if max_per_turn > 0 and int(rule["triggers_this_turn"]) >= max_per_turn:
 			continue

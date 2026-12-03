@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="192" viewBox="0 0 256 192">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#134e4a"/>
+      <stop offset="100%" stop-color="#071e1c"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="192" fill="url(#bg)"/>
+  <circle cx="128" cy="96" r="72" fill="#34d399" opacity="0.24"/>
+  <path d="M 44 136 Q 128 24 212 136" fill="none" stroke="#facc15" stroke-width="8" stroke-linecap="round" opacity="0.55"/>
+  <g transform="rotate(-38 128 134)"><polygon points="128,26 138,60 134,118 122,118 118,60" fill="#a7f3d0" stroke="#0d1a14" stroke-width="4"/><rect x="114" y="116" width="28" height="9" rx="3" fill="#facc15" stroke="#0d1a14" stroke-width="3.5"/></g>
+  <g transform="rotate(0 128 134)"><polygon points="128,20 139,56 135,118 121,118 117,56" fill="#facc15" stroke="#0d1a14" stroke-width="4.5"/><rect x="112" y="116" width="32" height="10" rx="3" fill="#a7f3d0" stroke="#0d1a14" stroke-width="3.5"/></g>
+  <g transform="rotate(38 128 134)"><polygon points="128,26 138,60 134,118 122,118 118,60" fill="#a7f3d0" stroke="#0d1a14" stroke-width="4"/><rect x="114" y="116" width="28" height="9" rx="3" fill="#facc15" stroke="#0d1a14" stroke-width="3.5"/></g>
+</svg>
+

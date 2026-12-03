@@ -4,6 +4,7 @@ extends RefCounted
 ## 卡牌只读静态配置（纯数据独立插件单元：零代码逻辑绑定、卡牌之间 100% 独立，支持云端/AI 动态热加载）。
 var id: String = ""
 var pack_id: String = ""
+var card_pool: String = "" # ironclad | silent | neutral | token（空则由 pack_id 自动推断）
 var schema_version: String = "3.0"
 var author: String = "core"
 var name: String = ""
@@ -15,6 +16,8 @@ var target: String = "enemy" # enemy | all_enemies | random_enemy | self
 var exhaust_self: bool = false
 var ethereal: bool = false
 var innate: bool = false
+var retain: bool = false
+var sly: bool = false
 var unplayable: bool = false
 var end_turn_damage: int = 0
 var multiplayer_only: bool = false
@@ -35,6 +38,7 @@ static func from_dict(raw: Dictionary) -> CardDefinition:
 	var def := CardDefinition.new()
 	def.id = str(raw.get("id", ""))
 	def.pack_id = str(raw.get("pack_id", ""))
+	def.card_pool = str(raw.get("card_pool", ""))
 	def.schema_version = str(raw.get("schema_version", "3.0"))
 	def.author = str(raw.get("author", "core"))
 	def.name = str(raw.get("name", ""))
@@ -46,6 +50,8 @@ static func from_dict(raw: Dictionary) -> CardDefinition:
 	def.exhaust_self = bool(raw.get("exhaust_self", false))
 	def.ethereal = bool(raw.get("ethereal", false))
 	def.innate = bool(raw.get("innate", false))
+	def.retain = bool(raw.get("retain", false))
+	def.sly = bool(raw.get("sly", false))
 	def.unplayable = bool(raw.get("unplayable", false))
 	def.end_turn_damage = int(raw.get("end_turn_damage", 0))
 	def.multiplayer_only = bool(raw.get("multiplayer_only", false))
@@ -105,6 +111,30 @@ func is_ethereal(upgraded: bool = false) -> bool:
 	if upgraded and upgrade.has("ethereal"):
 		return bool(upgrade["ethereal"])
 	return ethereal
+
+
+func is_retain(upgraded: bool = false) -> bool:
+	if upgraded and upgrade.has("retain"):
+		return bool(upgrade["retain"])
+	return retain
+
+
+func is_sly(upgraded: bool = false) -> bool:
+	if upgraded and upgrade.has("sly"):
+		return bool(upgrade["sly"])
+	return sly
+
+
+func get_card_pool() -> String:
+	if not card_pool.is_empty():
+		return card_pool
+	if pack_id.contains("silent"):
+		return "silent"
+	if pack_id.contains("ironclad"):
+		return "ironclad"
+	if rarity == "token" or rarity == "status":
+		return "token"
+	return "ironclad"
 
 
 func get_description_template(upgraded: bool = false) -> String:

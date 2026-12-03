@@ -46,6 +46,26 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 			dynamic_count = card.bonus_damage if card != null else 0
 		"last_exhausted_count":
 			dynamic_count = int(ctx.get("last_exhausted_count", 0))
+		"last_discarded_count":
+			dynamic_count = int(ctx.get("last_discarded_count", 0))
+		"discards_this_turn":
+			dynamic_count = state.discards_this_turn if state != null else 0
+		"attacks_played_this_turn":
+			dynamic_count = state.attacks_played_this_turn if state != null else 0
+		"cards_drawn_this_combat":
+			dynamic_count = state.cards_drawn_this_combat if state != null else 0
+		"hand_size":
+			dynamic_count = state.hand.size() if state != null else 0
+		"hand_skill_count":
+			if state != null:
+				for h in state.hand:
+					if h.definition.type == "skill":
+						dynamic_count += 1
+		"all_enemies_poison_sum":
+			if state != null:
+				for e in state.enemies:
+					if e.is_alive():
+						dynamic_count += e.get_status("poison")
 		"event_value":
 			var key: String = str(d.get("key", "amount"))
 			var ev: Dictionary = ctx.get("event", {})
@@ -56,6 +76,8 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 	var total: int = base_val + dynamic_count * mult
 	if bool(d.get("add_card_bonus", false)) and card != null:
 		total += card.bonus_damage
+	if bool(d.get("allow_negative", false)):
+		return total
 	return maxi(0, total)
 
 

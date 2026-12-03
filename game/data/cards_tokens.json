@@ -5,6 +5,7 @@
       "name": "巨石",
       "type": "attack",
       "rarity": "token",
+      "card_pool": "token",
       "cost": 1,
       "target": "enemy",
       "exhaust_self": false,
@@ -23,10 +24,59 @@
       }
     },
     {
+      "id": "shiv",
+      "name": "小刀",
+      "type": "attack",
+      "rarity": "token",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_shiv.svg",
+      "mechanic_tags": ["shiv", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "造成 {damage} 点伤害。\n消耗。",
+      "effects": [
+        {"type": "damage", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n消耗。",
+        "effects": [
+          {"type": "damage", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "ink_shiv",
+      "name": "墨影小刀",
+      "type": "attack",
+      "rarity": "token",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_ink_shiv.svg",
+      "mechanic_tags": ["shiv", "poison", "exhaust"],
+      "keywords": ["poison", "exhaust"],
+      "description_template": "造成 {damage} 点伤害。\n给予 2 层中毒。\n消耗。",
+      "effects": [
+        {"type": "damage", "amount": 6},
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n给予 3 层中毒。\n消耗。",
+        "effects": [
+          {"type": "damage", "amount": 8},
+          {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
+        ]
+      }
+    },
+    {
       "id": "wound",
       "name": "伤口",
       "type": "status",
       "rarity": "token",
+      "card_pool": "token",
       "cost": 0,
       "target": "self",
       "unplayable": true,
@@ -42,6 +92,7 @@
       "name": "灼伤",
       "type": "status",
       "rarity": "token",
+      "card_pool": "token",
       "cost": 0,
       "target": "self",
       "unplayable": true,

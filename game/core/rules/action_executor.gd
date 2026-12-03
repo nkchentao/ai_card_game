@@ -36,6 +36,9 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					base_amt += card.bonus_damage
 			var hits: int = maxi(0, ValueResolver.resolve_int(eff.get("hits", 1), st, ctx))
 			var tgt_mode: String = str(eff.get("target", "enemy"))
+			# 刀扇（fan_of_knives）：小刀目标动态切换为全体敌人
+			if card != null and card.get_effective_target(st) == "all_enemies" and tgt_mode == "enemy":
+				tgt_mode = "all_enemies"
 			var on_kill: Array = eff.get("on_kill_actions", [])
 
 			for _h in range(hits):
@@ -46,7 +49,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					if not victim.is_alive():
 						continue
 					var was_alive: bool = victim.is_alive()
-					var final_dmg: int = DamageCalculator.calculate_attack_damage(base_amt, st.player, victim)
+					var final_dmg: int = DamageCalculator.calculate_attack_damage(base_amt, st.player, victim, card, st)
 					controller.apply_attack_damage(st.player, victim, final_dmg, events)
 					if was_alive and not victim.is_alive():
 						if not on_kill.is_empty():
@@ -89,6 +92,12 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				for e in st.enemies:
 					if e.is_alive():
 						controller.apply_status_to_unit(e, sid, amt, str(ctx.get("rule_id", "")), events)
+			elif tgt_str == "random_enemy":
+				var reps: int = maxi(1, ValueResolver.resolve_int(eff.get("hits", 1), st, ctx))
+				for _r in range(reps):
+					var rnd_e: UnitState = controller._pick_random_alive_enemy()
+					if rnd_e != null and rnd_e.is_alive():
+						controller.apply_status_to_unit(rnd_e, sid, amt, str(ctx.get("rule_id", "")), events)
 			else:
 				if target_enemy != null and target_enemy.is_alive():
 					controller.apply_status_to_unit(target_enemy, sid, amt, str(ctx.get("rule_id", "")), events)
@@ -285,7 +294,10 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				card.bonus_damage += ValueResolver.resolve_int(eff.get("amount", 5), st, ctx)
 
 		"register_rule":
-			controller.rule_engine.register_rule(eff)
+			var reg_spec: Dictionary = eff.duplicate(true)
+			if card != null:
+				reg_spec["created_by_card_uid"] = card.uid
+			controller.rule_engine.register_rule(reg_spec)
 			controller.sync_rule_status_icons(events)
 
 		"conditional":
@@ -322,9 +334,197 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					"x_paid": int(ev_data.get("x_paid", 0)),
 					"is_repeat": true
 				}
-				execute_actions(trig_card.get_active_effects(), controller, rep_ctx, events)
+				execute_actions(trig_card.get_active_effects(st), controller, rep_ctx, events)
+
+		"discard_hand":
+			var d_mode: String = str(eff.get("mode", "choose")) # choose | random | all
+			var d_cnt: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
+			return _handle_discard_hand(d_mode, d_cnt, remaining_actions, controller, ctx, events)
+
+		"add_named_card_to_hand":
+			var cid_add: String = str(eff.get("card_id", "shiv"))
+			var cnt_add: int = maxi(0, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
+			var upg_add: bool = bool(eff.get("upgraded", false))
+			var add_def: CardDefinition = controller.card_db.get_card(cid_add)
+			if add_def != null:
+				for _a in range(cnt_add):
+					controller.create_card_into_pile(add_def, "hand", false, events, upg_add)
+
+		"trigger_poison":
+			var p_tgt: String = str(eff.get("target", "all_enemies"))
+			if p_tgt == "all_enemies":
+				for e in st.enemies:
+					if e.is_alive() and e.get_status("poison") > 0:
+						controller.trigger_enemy_poison_once(e, false, events)
+			elif target_enemy != null and target_enemy.is_alive() and target_enemy.get_status("poison") > 0:
+				controller.trigger_enemy_poison_once(target_enemy, false, events)
+
+		"strip_block":
+			if target_enemy != null and target_enemy.is_alive():
+				target_enemy.block = 0
+
+		"make_hand_free_turn":
+			for hc in st.hand:
+				hc.free_this_turn = true
+
+		"play_exhausted_by_name":
+			var kw_name: String = str(eff.get("keyword", "小刀"))
+			var do_upg: bool = bool(eff.get("upgrade_first", false))
+			var matches: Array[CardInstance] = []
+			for ec in st.exhaust_pile:
+				if ec.definition.name.contains(kw_name):
+					matches.append(ec)
+			for mc in matches:
+				if st.is_combat_over() or target_enemy == null or not target_enemy.is_alive():
+					break
+				if do_upg:
+					mc.upgrade_in_combat()
+				var mctx: Dictionary = {"card": mc, "target_enemy": target_enemy, "x_paid": 0}
+				execute_actions(mc.get_active_effects(st), controller, mctx, events)
+
+		"draw_and_retain":
+			var dr_cnt: int = maxi(0, ValueResolver.resolve_int(eff.get("amount", 1), st, ctx))
+			for _di in range(dr_cnt):
+				var drawn_c: CardInstance = controller.draw_single_card(events)
+				if drawn_c != null:
+					drawn_c.retain_this_turn = true
+
+		"draw_and_if_type":
+			var want_type: String = str(eff.get("card_type", "skill"))
+			var drawn_one: CardInstance = controller.draw_single_card(events)
+			if drawn_one != null and drawn_one.definition.type == want_type:
+				execute_actions(eff.get("then_actions", []), controller, ctx, events)
+
+		"modify_self_cost":
+			if card != null:
+				card.combat_cost_modifier += int(eff.get("delta", -1))
+
+		"grant_hand_sly":
+			var want_t: String = str(eff.get("card_type", "skill"))
+			var cands: Array[CardInstance] = []
+			for hc in st.hand:
+				if (want_t == "any" or hc.definition.type == want_t) and not hc.is_sly(st):
+					cands.append(hc)
+			if cands.size() == 1:
+				cands[0].sly_this_turn = true
+			elif cands.size() > 1:
+				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
+				st.pending_hand_choice = {
+					"choice_kind": "grant_sly",
+					"source_card": card,
+					"remaining_actions": remaining_actions.duplicate(true),
+					"ctx": ctx.duplicate(false),
+					"prompt": "请选择 1 张手牌在本回合赋予【奇巧】"
+				}
+				events.append({"type": "hand_choice_required", "choice_kind": "grant_sly"})
+				return true
+
+		"grant_triggered_card_sly":
+			var ev_d: Dictionary = ctx.get("event", {})
+			var tc: CardInstance = ev_d.get("card_instance", null)
+			if tc != null:
+				tc.sly_combat = true
+
+		"schedule_copy_next_turn":
+			var copy_cnt: int = maxi(1, int(eff.get("count", 3)))
+			if st.hand.is_empty():
+				return false
+			if st.hand.size() == 1:
+				var only_c: CardInstance = st.hand[0]
+				st.next_turn_pending_cards.append({"card_id": only_c.definition.id, "upgraded": only_c.upgraded, "count": copy_cnt})
+			else:
+				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
+				st.pending_hand_choice = {
+					"choice_kind": "nightmare",
+					"copy_count": copy_cnt,
+					"source_card": card,
+					"remaining_actions": remaining_actions.duplicate(true),
+					"ctx": ctx.duplicate(false),
+					"prompt": "请选择 1 张手牌：下回合将 %d 张复制品加入手牌" % copy_cnt
+				}
+				events.append({"type": "hand_choice_required", "choice_kind": "nightmare"})
+				return true
+
+		"echo_on_kill":
+			var e_amt: int = ValueResolver.resolve_int(eff.get("amount", 10), st, ctx)
+			if card != null:
+				e_amt += card.bonus_damage
+			var wave_guard: int = 0
+			var pending_waves: int = 1
+			while pending_waves > 0 and wave_guard < 8 and not st.is_combat_over():
+				pending_waves -= 1
+				wave_guard += 1
+				var kills_this_wave: int = 0
+				for v in st.enemies:
+					if not v.is_alive():
+						continue
+					var fd: int = DamageCalculator.calculate_attack_damage(e_amt, st.player, v, card, st)
+					controller.apply_attack_damage(st.player, v, fd, events)
+					if not v.is_alive():
+						kills_this_wave += 1
+				pending_waves += kills_this_wave
 
 	return false
+
+
+static func _handle_discard_hand(
+		mode: String,
+		count: int,
+		remaining_actions: Array,
+		controller: CombatController,
+		ctx: Dictionary,
+		events: Array[Dictionary]
+	) -> bool:
+	var st: CombatState = controller.state
+	var source_card: CardInstance = ctx.get("card", null)
+	if st.hand.is_empty():
+		ctx["last_discarded_count"] = 0
+		return false
+
+	if mode == "all":
+		var snap: Array[CardInstance] = st.hand.duplicate()
+		ctx["last_discarded_count"] = snap.size()
+		for c in snap:
+			if st.hand.has(c):
+				controller.discard_card_from_hand(c, events)
+		return false
+
+	if mode == "random":
+		var disc_n: int = 0
+		for _i in range(count):
+			if st.hand.is_empty():
+				break
+			var idx: int = controller.rng.randi_range(0, st.hand.size() - 1)
+			controller.discard_card_from_hand(st.hand[idx], events)
+			disc_n += 1
+		ctx["last_discarded_count"] = disc_n
+		return false
+
+	# mode == "choose"：若剩余手牌数 <= 需丢弃张数，直接全部丢弃；否则弹窗选择
+	if st.hand.size() <= count:
+		var snap2: Array[CardInstance] = st.hand.duplicate()
+		ctx["last_discarded_count"] = snap2.size()
+		for c in snap2:
+			if st.hand.has(c):
+				controller.discard_card_from_hand(c, events)
+		return false
+
+	var followup: Array = remaining_actions.duplicate(true)
+	if count > 1:
+		var next_disc: Array = [{"type": "discard_hand", "mode": "choose", "count": count - 1}]
+		next_disc.append_array(followup)
+		followup = next_disc
+
+	st.phase = CombatState.Phase.PENDING_HAND_CHOICE
+	st.pending_hand_choice = {
+		"choice_kind": "discard",
+		"source_card": source_card,
+		"remaining_actions": followup,
+		"ctx": ctx.duplicate(false),
+		"prompt": "请选择 1 张手牌丢弃（还需丢弃 %d 张）" % count
+	}
+	events.append({"type": "hand_choice_required", "choice_kind": "discard"})
+	return true
 
 
 static func _handle_exhaust_hand(

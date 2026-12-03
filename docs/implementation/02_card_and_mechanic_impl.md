@@ -69,3 +69,4 @@
 | 2026-12-02 | Phase 2.0 确立 ECA 四层隔离架构（Trigger × Condition × Action × ValueResolver），移除所有卡牌硬编码，支撑《杀戮尖塔 2》全量 90+ 张铁甲战士纯 JSON 配置 |
 | 2026-12-03 | Phase 3.0 升级为面向云端下发与 AI 自动生成的插件式卡牌包架构：新增 `CardPack`、`CardPackLoader`、`packs_registry.json` 及 `CardDatabase` 热挂载/热卸载/单卡沙盒校验体系，卡牌之间 100% 独立、卡包可自带标签与 VFX 预设 |
 | 2026-12-03 | Phase 3.0.2 `RuleEngine` 支持同 `rule_id` 不同数值精确叠加共存（如凶恶 1 + 凶恶+ 2 = 3、两张凶恶+ = 4），新增 `get_status_icon_summary()` 与 `CombatController.sync_rule_status_icons()`，所有能力牌（含未来 AI 插件能力）打出后自动同步图标与叠加核心数值至血条下状态栏，到期/耗尽自动移除 |
+| 2026-12-03 | Phase 3.1 完整接入《杀戮尖塔 2》静默猎手独立插件卡包 `core_silent`（`game/data/cards_silent.json`：86 张单人卡 + 全部 86 张升级版 + `poison`/`shiv`/`discard` 自带标签 + `venom_nova`/`dagger_storm`/`phantom_shroud` 自带 VFX 预设 + 88 张独立 SVG 卡图，并在 `cards_tokens.json` 补充 `shiv`/`ink_shiv`）。ECA 引擎新增 13 项通用原语、中毒/敏捷/荆棘/残影/保留/奇巧(Sly)/刀扇群攻/幻影之刃/触媒/紧勒/涂毒/夜魇等全部通用规则支持，以及 `CardDatabase.sync_pack_vfx_to()` 插件 VFX 同步接口 |

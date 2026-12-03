@@ -34,9 +34,13 @@ var hp_loss_count_combat: int = 0
 var exhaust_count_turn: int = 0
 var attacks_played_this_turn: int = 0
 var skills_played_this_turn: int = 0
+var discards_this_turn: int = 0
+var shivs_played_this_turn: int = 0
+var cards_drawn_this_combat: int = 0
 var first_card_block_used_this_turn: bool = false
+var next_turn_pending_cards: Array[Dictionary] = [] # [{card_id, upgraded, count}]
 
-## 挂起的手牌选择上下文（通用：支持消耗 / 升级等交互）
+## 挂起的手牌选择上下文（通用：支持消耗 / 升级 / 弃牌 / 夜魇复制 / 赋予奇巧等交互）
 var pending_hand_choice: Dictionary = {}
 
 
@@ -45,6 +49,8 @@ func reset_turn_counters() -> void:
 	exhaust_count_turn = 0
 	attacks_played_this_turn = 0
 	skills_played_this_turn = 0
+	discards_this_turn = 0
+	shivs_played_this_turn = 0
 	first_card_block_used_this_turn = false
 
 

@@ -15,6 +15,7 @@ var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _draft_service: DeckDraftService = null
 
+var _filter_pool: String = "all" # all | ironclad | silent
 var _filter_type: String = "all" # all | attack | skill | power
 var _filter_tag: String = "all"
 var _preview_upgraded: bool = false
@@ -41,6 +42,7 @@ var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
 var _card_badge_panels: Dictionary = {} # entry_id -> PanelContainer
 var _card_badge_labels: Dictionary = {} # entry_id -> Label
+var _pool_buttons: Dictionary = {}
 var _type_buttons: Dictionary = {}
 var _tag_buttons: Dictionary = {}
 
@@ -108,21 +110,38 @@ func _build_ui() -> void:
 	left_vbox.add_theme_constant_override("separation", 5)
 	left_panel.add_child(left_vbox)
 
-	# 筛选行 1：标题 + 类型筛选 + 升级版(+)预览开关
+	# 筛选行 1：角色筛选（全部/铁甲战士/静默猎手）+ 类型筛选 + 升级版(+)预览开关
 	var filter_row_1 := HBoxContainer.new()
-	filter_row_1.add_theme_constant_override("separation", 6)
+	filter_row_1.add_theme_constant_override("separation", 5)
 	left_vbox.add_child(filter_row_1)
 
+	for rpair in [
+		["all", "全部角色", Color("#1e293b"), Color("#94a3b8")],
+		["ironclad", "铁甲战士", Color("#3b1a1c"), Color("#f87171")],
+		["silent", "静默猎手", Color("#11382c"), Color("#34d399")]
+	]:
+		var pid: String = rpair[0]
+		var rbtn := _make_styled_button(rpair[1], Vector2(78, 30), rpair[2], rpair[3])
+		rbtn.add_theme_font_size_override("font_size", 13)
+		rbtn.pressed.connect(func() -> void:
+			_filter_pool = pid
+			_rebuild_card_pool()
+			_refresh_all()
+		)
+		filter_row_1.add_child(rbtn)
+		_pool_buttons[pid] = rbtn
+
 	_pool_title_label = Label.new()
-	_pool_title_label.text = "卡牌池（点卡加入右侧）"
+	_pool_title_label.text = "卡牌池"
 	_pool_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pool_title_label.add_theme_font_size_override("font_size", 15)
+	_pool_title_label.clip_text = true
+	_pool_title_label.add_theme_font_size_override("font_size", 13)
 	_pool_title_label.add_theme_color_override("font_color", Color("#fef3c7"))
 	filter_row_1.add_child(_pool_title_label)
 
 	for pair in [["all", "全部"], ["attack", "攻击"], ["skill", "技能"], ["power", "能力"]]:
 		var tid: String = pair[0]
-		var btn := _make_styled_button(pair[1], Vector2(56, 30), Color("#182538"), Color("#4b6484"))
+		var btn := _make_styled_button(pair[1], Vector2(52, 30), Color("#182538"), Color("#4b6484"))
 		btn.add_theme_font_size_override("font_size", 13)
 		btn.pressed.connect(func() -> void:
 			_filter_type = tid
@@ -132,7 +151,7 @@ func _build_ui() -> void:
 		filter_row_1.add_child(btn)
 		_type_buttons[tid] = btn
 
-	_upgrade_toggle_btn = _make_styled_button("[+] 升级版", Vector2(108, 30), Color("#143624"), Color("#4ade80"))
+	_upgrade_toggle_btn = _make_styled_button("[+] 升级版", Vector2(100, 30), Color("#143624"), Color("#4ade80"))
 	_upgrade_toggle_btn.add_theme_font_size_override("font_size", 13)
 	_upgrade_toggle_btn.pressed.connect(func() -> void:
 		_preview_upgraded = not _preview_upgraded
@@ -241,7 +260,10 @@ func _build_ui() -> void:
 	preset_btn.add_theme_font_size_override("font_size", 13)
 	preset_btn.pressed.connect(func() -> void:
 		_last_added_entry_id = ""
-		_draft_service.apply_recommended_starter_deck()
+		if _filter_pool == "silent":
+			_draft_service.apply_recommended_silent_deck()
+		else:
+			_draft_service.apply_recommended_starter_deck()
 		_refresh_all()
 	)
 	tool_row.add_child(preset_btn)
@@ -394,6 +416,8 @@ func _rebuild_card_pool() -> void:
 	var all_cards: Array[CardDefinition] = _draft_service.get_available_cards()
 	var shown: int = 0
 	for def in all_cards:
+		if _filter_pool != "all" and def.get_card_pool() != _filter_pool:
+			continue
 		if _filter_type != "all" and def.type != _filter_type:
 			continue
 		if _filter_tag != "all" and not def.has_tag(_filter_tag):
@@ -458,7 +482,7 @@ func _rebuild_card_pool() -> void:
 		_card_badge_panels[entry_id] = badge
 		_card_badge_labels[entry_id] = blbl
 
-	_pool_title_label.text = "卡牌池%s（%d/%d · 滑动浏览 · 点卡加入）" % ["【升级版+】" if _preview_upgraded else "", shown, all_cards.size()]
+	_pool_title_label.text = "%s%d/%d" % ["[+] " if _preview_upgraded else "", shown, all_cards.size()]
 	call_deferred("_relayout_pool_grid", true)
 
 
@@ -496,6 +520,13 @@ func _refresh_all() -> void:
 			pwr_n += 1
 	_deck_breakdown_label.text = "攻%d 技%d 能%d" % [atk_n, skl_n, pwr_n]
 
+	for pid in _pool_buttons.keys():
+		var pb: Button = _pool_buttons[pid]
+		var is_cur_p: bool = (str(pid) == _filter_pool)
+		if is_cur_p:
+			pb.modulate = Color("#4dff79") if str(pid) == "silent" else (Color("#fca5a5") if str(pid) == "ironclad" else Color("#fde047"))
+		else:
+			pb.modulate = Color(0.84, 0.88, 0.94, 0.92)
 	for tid in _type_buttons.keys():
 		var b: Button = _type_buttons[tid]
 		b.modulate = Color("#fde047") if str(tid) == _filter_type else Color.WHITE

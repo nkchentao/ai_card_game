@@ -44,6 +44,10 @@ static func evaluate_one(cond: Dictionary, state: CombatState, ctx: Dictionary =
 			return state != null and state.exhaust_count_turn > 0
 		"exhaust_pile_gte":
 			return state != null and state.exhaust_pile.size() >= int(cond.get("min", 1))
+		"draw_pile_empty":
+			return state != null and state.draw_pile.is_empty()
+		"hand_has_card":
+			return state != null and not state.hand.is_empty()
 		"is_player_turn":
 			return state != null and (state.phase == CombatState.Phase.PLAYER_TURN or state.phase == CombatState.Phase.PENDING_HAND_CHOICE)
 		"enemy_intent_is_attack":

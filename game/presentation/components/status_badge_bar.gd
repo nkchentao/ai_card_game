@@ -23,14 +23,18 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 		child.queue_free()
 
 	var order: Array[String] = [
-		"strength", "vulnerable", "weak", "plating", "barricade", "corruption",
+		"strength", "dexterity", "poison", "vulnerable", "weak", "thorns", "blur", "plating", "barricade", "corruption",
+		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "tracking", "strangle",
+		"afterimage", "noxious_fumes", "infinite_blades", "tools_of_the_trade", "serpent_form", "speedster",
+		"corrosive_wave", "burst", "master_planner", "wraith_form",
+		"next_turn_block", "next_turn_draw", "next_turn_energy", "next_turn_double_damage", "double_damage", "double_block_turn", "next_skill_free",
 		"vicious", "rupture", "demon_form", "juggernaut", "feel_no_pain", "dark_embrace",
 		"inferno", "crimson_mantle", "pyre", "flame_barrier", "rage", "one_two_punch",
 		"cruelty", "unmovable", "colossus", "hellraiser", "aggression", "stampede", "juggling",
 		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex"
 	]
 	for sid in statuses.keys():
-		if str(sid) in ["temp_strength", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]:
+		if str(sid) in ["temp_strength", "temp_dexterity", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]:
 			continue
 		if not order.has(str(sid)):
 			order.append(str(sid))
@@ -101,7 +105,11 @@ class _StatusIconItem extends HBoxContainer:
 
 	func _should_show_number() -> bool:
 		# 纯开关型且层数为 1 时可不标冗余的 1；其余全部在右侧展示清晰叠加数字
-		if value == 1 and status_id in ["barricade", "corruption", "painful_stabs", "dampen", "hex", "no_draw", "colossus", "unmovable", "hellraiser"]:
+		if value == 1 and status_id in [
+			"barricade", "corruption", "painful_stabs", "dampen", "hex", "no_draw", "colossus",
+			"unmovable", "hellraiser", "fan_of_knives", "well_laid_plans", "tracking",
+			"master_planner", "double_damage", "next_turn_double_damage", "double_block_turn"
+		]:
 			return false
 		return true
 
@@ -122,6 +130,66 @@ class _StatusIconItem extends HBoxContainer:
 				return "虚弱"
 			"strength":
 				return "力量"
+			"dexterity":
+				return "敏捷"
+			"poison":
+				return "中毒"
+			"thorns":
+				return "荆棘"
+			"blur":
+				return "残影"
+			"accuracy":
+				return "精准"
+			"fan_of_knives":
+				return "刀扇"
+			"phantom_blades":
+				return "幻影之刃"
+			"accelerant":
+				return "触媒"
+			"envenom":
+				return "涂毒"
+			"well_laid_plans":
+				return "计划妥当"
+			"tracking":
+				return "跟踪"
+			"strangle":
+				return "紧勒"
+			"afterimage":
+				return "余像"
+			"noxious_fumes":
+				return "毒雾"
+			"infinite_blades":
+				return "无尽刀刃"
+			"tools_of_the_trade":
+				return "必备工具"
+			"serpent_form":
+				return "群蛇形态"
+			"speedster":
+				return "速行者"
+			"corrosive_wave":
+				return "腐蚀波"
+			"burst":
+				return "爆发"
+			"master_planner":
+				return "谋划专家"
+			"wraith_form":
+				return "幽魂形态"
+			"next_turn_block":
+				return "下回合护甲"
+			"next_turn_draw":
+				return "下回合抽牌"
+			"next_turn_energy":
+				return "下回合能量"
+			"next_turn_double_damage":
+				return "暗影蓄势"
+			"double_damage":
+				return "暗影翻倍"
+			"double_block_turn":
+				return "格挡翻倍"
+			"next_skill_free":
+				return "下张技能0费"
+			"bonus_card_reward":
+				return "狩猎战利品"
 			"plating":
 				return "覆甲"
 			"barricade":
@@ -200,6 +268,66 @@ class _StatusIconItem extends HBoxContainer:
 				return "造成的攻击伤害降低 25%（×0.75），每回合结束减少 1 层。"
 			"strength":
 				return "每次攻击造成的伤害提高 %d 点。" % value
+			"dexterity":
+				return "从卡牌获得的格挡值调整 %+d 点。" % value
+			"poison":
+				return "回合开始时无视格挡失去 %d 点生命，随后层数减 1。" % value
+			"thorns":
+				return "每受到 1 次攻击，对攻击者反击造成 %d 点伤害。" % value
+			"blur":
+				return "下 %d 个回合开始时，你的格挡不会消失。" % value
+			"accuracy":
+				return "所有小刀额外造成 %d 点伤害。" % value
+			"fan_of_knives":
+				return "所有小刀改为攻击全体敌人。"
+			"phantom_blades":
+				return "所有小刀获得保留；每回合首张小刀额外造成 %d 点伤害。" % value
+			"accelerant":
+				return "敌方中毒每回合额外触发 %d 次。" % value
+			"envenom":
+				return "每次攻击造成未被格挡的伤害时，给予 %d 层中毒。" % value
+			"well_laid_plans":
+				return "回合结束时，不再自动丢弃手牌。"
+			"tracking":
+				return "处于虚弱状态的敌人受到的攻击伤害提高 50%。"
+			"strangle":
+				return "本回合你每打出 1 张牌，该敌人失去 %d 点生命。" % value
+			"afterimage":
+				return "你每打出 1 张牌，获得 %d 点格挡。" % value
+			"noxious_fumes":
+				return "回合开始时，给予所有敌人 %d 层中毒。" % value
+			"infinite_blades":
+				return "回合开始时，将 %d 张小刀加入手牌。" % value
+			"tools_of_the_trade":
+				return "回合开始时，抽 %d 张牌并丢弃 %d 张牌。" % [value, value]
+			"serpent_form":
+				return "你每打出 1 张牌，对随机敌人造成 %d 点伤害。" % value
+			"speedster":
+				return "回合进行中每抽到 1 张牌，对所有敌人造成 %d 点伤害。" % value
+			"corrosive_wave":
+				return "本回合每抽到 1 张牌，给予所有敌人 %d 层中毒。" % value
+			"burst":
+				return "本回合你打出的下 %d 张技能牌会被额外打出一次。" % value
+			"master_planner":
+				return "你打出的技能牌在本场战斗获得奇巧。"
+			"wraith_form":
+				return "每回合开始时，失去 %d 点敏捷。" % value
+			"next_turn_block":
+				return "下回合开始时获得 %d 点格挡。" % value
+			"next_turn_draw":
+				return "下回合开始时额外抽 %d 张牌。" % value
+			"next_turn_energy":
+				return "下回合开始时额外获得 %d 点能量。" % value
+			"next_turn_double_damage":
+				return "下回合你造成的所有攻击伤害翻倍。"
+			"double_damage":
+				return "本回合你造成的所有攻击伤害翻倍。"
+			"double_block_turn":
+				return "本回合你从卡牌获得的格挡值翻倍。"
+			"next_skill_free":
+				return "本回合下 %d 张技能牌耗能变为 0。" % value
+			"bonus_card_reward":
+				return "狩猎斩杀生效：战后额外增加 %d 张奖励备选卡。" % value
 			"plating":
 				return "回合结束时获得 %d 点格挡；回合开始时减少 1 层。" % value
 			"barricade":
@@ -465,6 +593,70 @@ class _TransparentGlyph extends Control:
 				draw_circle(c, 8.2, Color("#dc2626"))
 				draw_line(c + Vector2(-4.5, -4.5), c + Vector2(4.5, 4.5), Color("#ffffff"), 2.4, true)
 				draw_line(c + Vector2(4.5, -4.5), c + Vector2(-4.5, 4.5), Color("#ffffff"), 2.4, true)
+			"poison", "noxious_fumes", "envenom", "accelerant", "corrosive_wave":
+				# 翠绿剧毒水滴/毒雾徽记
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(7, 1), c + Vector2(6, 7),
+					c + Vector2(0, 10), c + Vector2(-6, 7), c + Vector2(-7, 1)
+				]), Color("#22c55e"))
+				draw_circle(c + Vector2(-2, 2), 2.5, Color("#bef264"))
+				draw_circle(c + Vector2(3, 5), 1.6, Color("#ecfccb"))
+			"dexterity":
+				# 敏捷：青翠疾风上升/下降翼箭
+				var dneg: bool = value < 0
+				var dsy: float = -1.0 if dneg else 1.0
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10 * dsy), c + Vector2(9, 1), c + Vector2(3, 0),
+					c + Vector2(3, 9 * dsy), c + Vector2(-3, 9 * dsy), c + Vector2(-3, 0), c + Vector2(-9, 1)
+				]), Color("#f87171") if dneg else Color("#2dd4bf"))
+				draw_circle(c, 2.2, Color("#ecfdf5"))
+			"thorns":
+				# 荆棘：亮翠金尖刺星环
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(3, -3), c + Vector2(10, -4), c + Vector2(4, 2),
+					c + Vector2(7, 9), c + Vector2(0, 5), c + Vector2(-7, 9), c + Vector2(-4, 2),
+					c + Vector2(-10, -4), c + Vector2(-3, -3)
+				]), Color("#84cc16"))
+				draw_circle(c, 3.0, Color("#ecfccb"))
+			"accuracy", "fan_of_knives", "phantom_blades", "infinite_blades":
+				# 小刀强化系能力：亮翠交错飞刀
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(3.5, -2), c + Vector2(2, 9), c + Vector2(-2, 9), c + Vector2(-3.5, -2)
+				]), Color("#6ee7b7"))
+				draw_line(c + Vector2(-7, 4), c + Vector2(7, -6), Color("#10b981"), 2.4, true)
+				draw_line(c + Vector2(-5, 3), c + Vector2(5, 3), Color("#fef08a"), 2.2, true)
+			"blur", "afterimage", "double_block_turn", "next_turn_block":
+				# 残影/余像/暗影护盾：青蓝半透双盾
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(8, -5), c + Vector2(6, 5),
+					c + Vector2(0, 10), c + Vector2(-6, 5), c + Vector2(-8, -5)
+				]), Color("#14b8a6"))
+				draw_arc(c, 5.0, 0.0, TAU, 16, Color("#ccfbf1"), 2.0, true)
+			"serpent_form", "strangle":
+				# 群蛇形态/紧勒：翡翠毒蛇 S 纹
+				draw_arc(c + Vector2(0, -4), 5.0, PI, TAU, 12, Color("#4ade80"), 3.2, true)
+				draw_arc(c + Vector2(0, 4), 5.0, 0.0, PI, 12, Color("#22c55e"), 3.2, true)
+				draw_circle(c + Vector2(4, -5), 2.2, Color("#fef08a"))
+			"burst", "next_skill_free", "next_turn_energy", "double_damage", "next_turn_double_damage":
+				# 爆发/能量/伤害翻倍：亮青金闪电
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(2, -10), c + Vector2(-7, 1), c + Vector2(-1, 1),
+					c + Vector2(-3, 10), c + Vector2(7, -1), c + Vector2(1, -1)
+				]), Color("#34d399"))
+				draw_circle(c, 2.5, Color("#fef08a"))
+			"well_laid_plans", "tools_of_the_trade", "master_planner", "next_turn_draw", "speedster":
+				# 保留/滤牌/过牌能力：青色双叠卡牌
+				draw_rect(Rect2(c + Vector2(-7, -7), Vector2(10, 13)), Color("#0d9488"), true)
+				draw_rect(Rect2(c + Vector2(-3, -5), Vector2(10, 13)), Color("#5eead4"), true)
+			"tracking", "bonus_card_reward":
+				# 跟踪/狩猎：翠金锁敌准星
+				draw_arc(c, 7.5, 0.0, TAU, 18, Color("#4ade80"), 2.4, true)
+				draw_circle(c, 2.6, Color("#fde047"))
+			"wraith_form":
+				# 幽魂形态降敏标记：苍青幽灵颅
+				draw_circle(c, 7.5, Color("#99f6e4"))
+				draw_circle(c + Vector2(-2.6, -1), 1.8, Color("#0f172a"))
+				draw_circle(c + Vector2(2.6, -1), 1.8, Color("#0f172a"))
 			_:
 				# 未来 AI 生成新能力牌默认透明金星徽记
 				draw_colored_polygon(PackedVector2Array([

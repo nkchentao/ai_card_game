@@ -46,9 +46,13 @@ func add_status(status_id: String, delta: int) -> int:
 	var new_val: int = get_status(status_id) + delta
 	if status_id in [
 		"vulnerable", "weak", "plating", "barricade", "corruption", "unmovable",
-		"colossus", "no_draw", "next_attack_free", "cruelty", "tank_vuln", "rupture",
+		"colossus", "no_draw", "next_attack_free", "next_skill_free", "cruelty", "tank_vuln", "rupture",
 		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis",
-		"intangible", "dampen", "dampen_aura", "hex", "hex_aura"
+		"intangible", "dampen", "dampen_aura", "hex", "hex_aura",
+		"poison", "thorns", "blur", "next_turn_block", "next_turn_draw", "next_turn_energy",
+		"next_turn_double_damage", "double_damage", "double_block_turn", "accuracy",
+		"fan_of_knives", "phantom_blades", "accelerant", "well_laid_plans", "tracking", "strangle", "envenom",
+		"bonus_card_reward"
 	]:
 		new_val = maxi(0, new_val)
 	if new_val == 0:
@@ -80,14 +84,20 @@ func decrement_end_of_turn_statuses() -> Dictionary:
 		set_status("temp_strength", 0)
 		changed["strength"] = add_status("strength", -tmp_str)
 
-	# 敌人本回合失去力量（如凌虐）在敌人回合结束恢复
+	# 临时敏捷（如预判）回合结束扣除
+	var tmp_dex: int = get_status("temp_dexterity")
+	if tmp_dex != 0:
+		set_status("temp_dexterity", 0)
+		changed["dexterity"] = add_status("dexterity", -tmp_dex)
+
+	# 敌人本回合失去力量（如凌虐/尖啸）在敌人回合结束恢复
 	var tmp_down: int = get_status("enemy_temp_strength_down")
 	if tmp_down != 0:
 		set_status("enemy_temp_strength_down", 0)
 		changed["strength"] = add_status("strength", tmp_down)
 
-	# 玩家行动阶段结束即清空的状态
-	for one_turn in ["no_draw", "next_attack_free"]:
+	# 玩家行动阶段结束即清空的单回合状态
+	for one_turn in ["no_draw", "next_attack_free", "next_skill_free", "double_damage", "double_block_turn", "strangle"]:
 		if get_status(one_turn) > 0:
 			set_status(one_turn, 0)
 			changed[one_turn] = 0

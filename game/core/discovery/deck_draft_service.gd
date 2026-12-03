@@ -68,7 +68,7 @@ func clear_deck() -> void:
 
 
 func apply_recommended_starter_deck() -> void:
-	## 推荐体验套牌（12 张）：包含全部 8 种首批卡牌，起手稳定体验“放血+撕裂+突破+燃烧契约+痛击+剑柄打击”联动
+	## 铁甲战士推荐体验套牌（12 张）：包含自残+力量+消耗+易伤核心联动
 	_deck_ids = [
 		"strike",
 		"strike",
@@ -82,6 +82,24 @@ func apply_recommended_starter_deck() -> void:
 		"burning_pact",
 		"limit_break",
 		"pommel_strike"
+	]
+
+
+func apply_recommended_silent_deck() -> void:
+	## 静默猎手推荐体验套牌（12 张）：融合剧毒、小刀、敏捷格挡与奇巧弃牌联动
+	_deck_ids = [
+		"neutralize",
+		"survivor",
+		"blade_dance",
+		"cloak_and_dagger",
+		"accuracy",
+		"deadly_poison",
+		"bouncing_flask",
+		"accelerant",
+		"acrobatics",
+		"tactician",
+		"reflex",
+		"footwork"
 	]
 
 

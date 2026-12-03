@@ -14,6 +14,7 @@ var rng: SeededRNG = SeededRNG.new(12345)
 var _enemy_defs: Dictionary = {}
 var _synced_rule_status_keys: Dictionary = {}
 var _next_card_uid: int = 1
+var _is_initial_turn_draw: bool = false
 
 
 func _init(p_card_db: CardDatabase, p_enemy_db: EnemyDatabase) -> void:
@@ -139,9 +140,11 @@ func play_card(card_uid: int, target_enemy_index: int = 0) -> Array[Dictionary]:
 		state.energy = 0
 	else:
 		cost = card.get_effective_cost(state)
-		# 若消耗了“下一张攻击牌免费”状态，在此扣减 1 层
+		# 若消耗了“下一张攻击牌免费”或“下一张技能牌免费”状态，在此扣减 1 层
 		if card.definition.type == "attack" and not card.free_this_turn and state.player.get_status("next_attack_free") > 0:
 			state.player.add_status("next_attack_free", -1)
+		elif card.definition.type == "skill" and not card.free_this_turn and state.player.get_status("next_skill_free") > 0:
+			state.player.add_status("next_skill_free", -1)
 		state.energy = maxi(0, state.energy - cost)
 
 	state.hand.erase(card)
@@ -191,6 +194,18 @@ func submit_hand_selection(selected_card_uid: int) -> Array[Dictionary]:
 			"card_uid": selected.uid,
 			"card_name": selected.get_display_name()
 		})
+	elif choice_kind == "discard":
+		discard_card_from_hand(selected, events)
+		ctx["last_discarded_count"] = int(ctx.get("last_discarded_count", 0)) + 1
+	elif choice_kind == "grant_sly":
+		selected.sly_this_turn = true
+	elif choice_kind == "nightmare":
+		var c_cnt: int = maxi(1, int(pending.get("copy_count", 3)))
+		state.next_turn_pending_cards.append({
+			"card_id": selected.definition.id,
+			"upgraded": selected.upgraded,
+			"count": c_cnt
+		})
 	else:
 		exhaust_card_from_hand(selected, "hand_choice", events)
 		ctx["last_exhausted_count"] = 1
@@ -234,17 +249,25 @@ func end_player_turn() -> Array[Dictionary]:
 		events_emitted.emit(events)
 		return events
 
-	# 4. 剩余手牌处理（灼伤回合末扣血、虚无/恶咒牌消耗，其余进弃牌堆）
+	# 4. 剩余手牌处理（灼伤回合末扣血、虚无/恶咒牌消耗、保留/计划妥当留手，其余进弃牌堆）
+	var keep_all: bool = (state.player.get_status("well_laid_plans") > 0)
+	var retained_hand: Array[CardInstance] = []
 	while not state.hand.is_empty():
 		var c: CardInstance = state.hand.pop_back()
 		c.free_this_turn = false
+		c.sly_this_turn = false
 		if c.definition.end_turn_damage > 0 and state.player.is_alive():
 			var burn_dmg: int = c.definition.end_turn_damage
 			apply_attack_damage(state.player, state.player, burn_dmg, events)
 		if c.is_ethereal(state):
 			_move_card_to_exhaust(c, "ethereal", events)
+		elif keep_all or c.is_retain(state):
+			c.retain_this_turn = false
+			retained_hand.append(c)
 		else:
 			state.discard_pile.append(c)
+	retained_hand.reverse()
+	state.hand.append_array(retained_hand)
 
 	# 5. 玩家回合结束状态与单回合规则衰减
 	var player_decayed: Dictionary = state.player.decrement_end_of_turn_statuses()
@@ -406,17 +429,83 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 				"from_card": false,
 				"is_player_turn": state.phase == CombatState.Phase.PLAYER_TURN
 			}, events)
-		# 触发玩家受击规则（如火焰屏障反伤）
+		# 触发玩家受击规则（如火焰屏障反伤）与荆棘反伤
 		if attacker != null and not attacker.is_player:
+			var thorns: int = defender.get_status("thorns")
+			if thorns > 0 and attacker.is_alive():
+				apply_attack_damage(defender, attacker, thorns, events)
 			dispatch_trigger("on_attacked", {
 				"attacker_id": attacker.id,
 				"raw_amount": amount,
 				"hp_damage": hp_damage
 			}, events)
 	else:
+		# 涂毒（envenom）：玩家攻击造成未被格挡的伤害时，给予目标中毒
+		if attacker != null and attacker.is_player and hp_damage > 0 and defender.is_alive():
+			var env: int = attacker.get_status("envenom")
+			if env > 0:
+				apply_status_to_unit(defender, "poison", env, "envenom", events)
 		# 敌人血量归 0：触发千足虫接续休眠 / Boss 三形态进化重生 / 骑士光环解除
 		if defender.hp <= 0:
 			_handle_enemy_zero_hp(defender, events)
+
+
+func discard_card_from_hand(card: CardInstance, events: Array[Dictionary]) -> void:
+	## 通用手牌弃置原语：支持《杀戮尖塔 2》「奇巧(Sly)」被丢弃时免费自动打出！
+	if card == null or not state.hand.has(card):
+		return
+	var trigger_sly: bool = card.is_sly(state) and state.phase == CombatState.Phase.PLAYER_TURN
+	state.hand.erase(card)
+	state.discards_this_turn += 1
+	events.append({
+		"type": "card_discarded",
+		"card_id": card.definition.id,
+		"card_name": card.get_display_name(),
+		"card_uid": card.uid,
+		"sly_triggered": trigger_sly
+	})
+	dispatch_trigger("on_card_discarded", {
+		"card_id": card.definition.id,
+		"card_uid": card.uid,
+		"card_type": card.definition.type
+	}, events)
+	if trigger_sly and not state.is_combat_over():
+		var tgt: UnitState = _pick_random_alive_enemy()
+		_execute_card_play_pipeline(card, tgt, 0, state.energy if card.definition.is_x_cost else 0, false, events)
+	else:
+		state.discard_pile.append(card)
+
+
+func trigger_enemy_poison_once(enemy: UnitState, decay: bool, events: Array[Dictionary]) -> void:
+	if enemy == null or not enemy.is_alive():
+		return
+	var p_val: int = enemy.get_status("poison")
+	if p_val <= 0:
+		return
+	enemy.hp = maxi(0, enemy.hp - p_val)
+	events.append({
+		"type": "damage_dealt",
+		"source_id": "poison",
+		"target_id": enemy.id,
+		"raw_amount": p_val,
+		"blocked": 0,
+		"hp_damage": p_val,
+		"target_hp": enemy.hp,
+		"target_block": enemy.block
+	})
+	if enemy.hp <= 0:
+		_handle_enemy_zero_hp(enemy, events)
+		return
+	if decay:
+		var next_p: int = enemy.add_status("poison", -1)
+		events.append({
+			"type": "status_changed",
+			"unit_id": enemy.id,
+			"status": "poison",
+			"delta": -1,
+			"value": next_p,
+			"trigger": "poison_tick"
+		})
 
 
 func apply_direct_hp_loss(unit: UnitState, amount: int, from_card: bool, events: Array[Dictionary]) -> void:
@@ -474,6 +563,19 @@ func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigge
 		})
 		return
 
+	if status_id == "temp_dexterity":
+		var next_d: int = unit.add_status("dexterity", delta)
+		unit.add_status("temp_dexterity", delta)
+		events.append({
+			"type": "status_changed",
+			"unit_id": unit.id,
+			"status": "dexterity",
+			"delta": delta,
+			"value": next_d,
+			"trigger": trigger_tag
+		})
+		return
+
 	var new_val: int = unit.add_status(status_id, delta)
 	events.append({
 		"type": "status_changed",
@@ -510,19 +612,21 @@ func draw_single_card(events: Array[Dictionary]) -> CardInstance:
 	if drawn == null:
 		return null
 	state.hand.append(drawn)
+	state.cards_drawn_this_combat += 1
 	events.append({
 		"type": "card_drawn",
 		"card_id": drawn.definition.id,
 		"card_name": drawn.get_display_name(),
 		"card_uid": drawn.uid
 	})
-	# 派发抽牌触发（如地狱狂徒抽到含“打击”牌自动打出）
+	# 派发抽牌触发（如地狱狂徒抽到含“打击”牌自动打出、速行者回合进行中抽牌群伤、腐蚀波抽牌上毒）
 	dispatch_trigger("on_card_drawn", {
 		"card_id": drawn.definition.id,
 		"card_uid": drawn.uid,
 		"card_type": drawn.definition.type,
 		"card_name": drawn.definition.name,
-		"card_instance": drawn
+		"card_instance": drawn,
+		"during_turn": not _is_initial_turn_draw
 	}, events)
 	return drawn
 
@@ -571,6 +675,8 @@ func _execute_card_play_pipeline(
 	) -> void:
 	if card.definition.type == "attack":
 		state.attacks_played_this_turn += 1
+		if card.definition.name.contains("小刀"):
+			state.shivs_played_this_turn += 1
 	elif card.definition.type == "skill":
 		state.skills_played_this_turn += 1
 
@@ -593,7 +699,7 @@ func _execute_card_play_pipeline(
 	}
 	var suspended: bool = ActionExecutor.execute_actions(card.get_active_effects(state), self, ctx, events)
 
-	# 通用敌人被动响应：旧日雕像「缓慢」(Slow) 每次出牌增伤 +10%；三头蜥蜴「激怒」(Enrage) 打技能牌 +力量
+	# 通用敌人被动响应：旧日雕像「缓慢」(Slow)、三头蜥蜴「激怒」(Enrage)、紧勒「strangle」出牌失血
 	for e in state.enemies:
 		if not e.is_targetable():
 			continue
@@ -603,6 +709,21 @@ func _execute_card_play_pipeline(
 		if card.definition.type == "skill" and e.get_status("enrage") > 0:
 			var enr: int = e.get_status("enrage")
 			apply_status_to_unit(e, "strength", enr, "enrage", events)
+		var strangle_v: int = e.get_status("strangle")
+		if strangle_v > 0 and e.is_alive():
+			e.hp = maxi(0, e.hp - strangle_v)
+			events.append({
+				"type": "damage_dealt",
+				"source_id": state.player.id,
+				"target_id": e.id,
+				"raw_amount": strangle_v,
+				"blocked": 0,
+				"hp_damage": strangle_v,
+				"target_hp": e.hp,
+				"target_block": e.block
+			})
+			if e.hp <= 0:
+				_handle_enemy_zero_hp(e, events)
 
 	# 派发通用 on_card_played 事件（支持狂怒、杂耍、连环拳等纯配置规则！）
 	if not state.is_combat_over():
@@ -630,11 +751,27 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 	rule_engine.on_turn_started()
 	sync_rule_status_icons(events)
 
-	# 壁垒（Barricade）生效时护甲不消失；覆盖敌人回合的巨像状态在下回合开始清理
-	if state.player.get_status("barricade") <= 0:
+	# 壁垒（Barricade）或残影（Blur）生效时护甲不消失；覆盖敌人回合的巨像状态在下回合开始清理
+	var keep_block: bool = (state.player.get_status("barricade") > 0 or state.player.get_status("blur") > 0)
+	if state.player.get_status("blur") > 0:
+		state.player.add_status("blur", -1)
+	if not keep_block:
 		state.player.block = 0
 	if state.player.get_status("colossus") > 0:
 		state.player.set_status("colossus", 0)
+
+	# 闪躲翻滚（next_turn_block）：下回合开始获得格挡
+	var nt_blk: int = state.player.get_status("next_turn_block")
+	if nt_blk > 0:
+		state.player.set_status("next_turn_block", 0)
+		state.player.block += nt_blk
+		events.append({"type": "block_gained", "unit_id": state.player.id, "amount": nt_blk, "total_block": state.player.block})
+
+	# 暗影步（next_turn_double_damage）：下回合转化为本回合双倍攻击伤害
+	var nt_dd: int = state.player.get_status("next_turn_double_damage")
+	if nt_dd > 0:
+		state.player.set_status("next_turn_double_damage", 0)
+		state.player.set_status("double_damage", 1)
 
 	# 覆甲（Plating）在回合开始时减少 1 层
 	if state.player.get_status("plating") > 0:
@@ -648,6 +785,13 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 		})
 
 	state.energy = state.max_energy
+	# 侧步（next_turn_energy）：下回合开始额外加能量
+	var nt_en: int = state.player.get_status("next_turn_energy")
+	if nt_en > 0:
+		state.player.set_status("next_turn_energy", 0)
+		state.energy += nt_en
+		events.append({"type": "energy_changed", "delta": nt_en, "energy": state.energy})
+
 	# 重置所有敌人的「缓慢」(Slow) 本回合出牌计数
 	for e in state.enemies:
 		e.slow_plays_this_turn = 0
@@ -659,10 +803,27 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 		"energy": state.energy
 	})
 
-	# 回合开始通用触发（恶魔形态、绯红披风、狱火、薪火之源、好勇斗狠等）
+	# 夜魇（next_turn_pending_cards）：下回合将指定复制品加入手牌
+	if not state.next_turn_pending_cards.is_empty():
+		var pending_copy: Array[Dictionary] = state.next_turn_pending_cards.duplicate(true)
+		state.next_turn_pending_cards.clear()
+		for item in pending_copy:
+			var pdef: CardDefinition = card_db.get_card(str(item.get("card_id", "")))
+			var pupg: bool = bool(item.get("upgraded", false))
+			var pcnt: int = int(item.get("count", 1))
+			if pdef != null:
+				for _pc in range(pcnt):
+					create_card_into_pile(pdef, "hand", false, events, pupg)
+
+	# 回合开始通用触发（恶魔形态、绯红披风、狱火、薪火之源、毒雾、无尽刀刃、必备工具、幽魂形态降敏等）
 	dispatch_trigger("on_turn_start", {"turn": state.turn_number}, events)
 	if not state.is_combat_over():
-		draw_cards(CombatState.DEFAULT_HAND_DRAW, events)
+		var extra_draw: int = state.player.get_status("next_turn_draw")
+		if extra_draw > 0:
+			state.player.set_status("next_turn_draw", 0)
+		_is_initial_turn_draw = true
+		draw_cards(CombatState.DEFAULT_HAND_DRAW + extra_draw, events)
+		_is_initial_turn_draw = false
 
 
 func _finalize_played_card_destination(card: CardInstance, force_exhaust: bool, events: Array[Dictionary]) -> void:
@@ -843,6 +1004,16 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 			continue
 
 		enemy.block = 0
+		# 中毒（Poison）：敌方回合开始失去等同层数生命，若玩家持有触媒(Accelerant)则额外触发多次
+		if enemy.get_status("poison") > 0 and enemy.is_alive():
+			var extra_ticks: int = state.player.get_status("accelerant")
+			for _et in range(extra_ticks):
+				if enemy.is_alive() and enemy.get_status("poison") > 0:
+					trigger_enemy_poison_once(enemy, false, events)
+			if enemy.is_alive() and enemy.get_status("poison") > 0:
+				trigger_enemy_poison_once(enemy, true, events)
+			if not enemy.is_alive():
+				continue
 		var intent: Dictionary = enemy.current_intent
 		events.append({
 			"type": "enemy_action_started",

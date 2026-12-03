@@ -32,6 +32,7 @@ func _init() -> void:
 	_run_test("21_条件触发金黄高亮与绿红动态数值指向刷新校验", _test_bonus_highlight_and_dynamic_colored_preview)
 	_run_test("22_插件式卡牌包热插拔、沙盒校验与AI单卡动态战斗校验", _test_plugin_card_pack_hot_swap)
 	_run_test("23_全能力牌血条下透明图标与核心数值叠加同步校验", _test_power_status_icons_and_stacking)
+	_run_test("24_STS2静默猎手86张全卡包与剧毒小刀奇巧精准校验", _test_silent_sts2_full_pack_and_mechanics)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -530,10 +531,10 @@ func _test_sts2_advanced_mechanics() -> void:
 
 
 func _test_all_ironclad_cards_playable() -> void:
-	## 全量冒烟检验：确保 JSON 中的全部 86 张单人铁甲战士卡牌（不含多人联机卡）都能真实加载并无报错打出！
+	## 全量冒烟检验：确保铁甲战士卡包中的全部 86 张单人卡牌（不含多人联机卡）都能真实加载并无报错打出！
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
-	var all_cards: Array[CardDefinition] = card_db.get_all_cards(false)
+	var all_cards: Array[CardDefinition] = card_db.get_cards_by_pack("core_ironclad", false)
 	_assert_eq(all_cards.size(), 86, "删除 5 张多人卡后，单人铁甲战士卡池应正好包含 86 张牌（实际=%d）" % all_cards.size())
 	for mp_id in ["midnight", "demonic_shield", "blaze", "outrage", "tank"]:
 		_assert_true(card_db.get_card(mp_id) == null, "多人联机卡牌 %s 必须已从单人卡池中移除" % mp_id)
@@ -566,6 +567,7 @@ func _test_configurable_vfx_presets() -> void:
 
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
+	card_db.sync_pack_vfx_to(vfx_db)
 	var card_errors: Array[String] = card_db.validate_all(vfx_db)
 	_assert_eq(card_errors.size(), 0, "全卡表联检 VFX 引用必须 0 报错: %s" % str(card_errors))
 
@@ -630,11 +632,11 @@ func _test_configurable_vfx_presets() -> void:
 
 
 func _test_all_card_art_loaded() -> void:
-	## 校验全部 87 张单人卡牌（86 主卡 + 1 衍生卡巨石）都配置了独立图片且可被 Godot 4.3 加载为合法 Texture2D
+	## 校验全部 177 张单人卡牌（86 铁甲 + 86 静默 + 5 衍生/状态牌）都配置了独立图片且可被 Godot 4.3 加载为合法 Texture2D
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
-	_assert_eq(all_with_tokens.size(), 89, "含巨石/伤口/灼伤在内的全部单人卡牌总数应为 89 张（实际=%d）" % all_with_tokens.size())
+	_assert_eq(all_with_tokens.size(), 177, "含铁甲86+静默86+衍生5在内的全部单人卡牌总数应为 177 张（实际=%d）" % all_with_tokens.size())
 
 	var loaded_ok: int = 0
 	for def in all_with_tokens:
@@ -710,19 +712,23 @@ func _test_all_card_upgrades_and_hud() -> void:
 	ctrl.play_card(8108, 0)
 	_assert_eq(hp_before - enemy.hp, 42, "重锤+ 应精确造成 42 点伤害")
 
-	# 3. 逐张实机打出全部 86 张升级版(+)主卡冒烟测试
+	# 3. 逐张实机打出全部 172 张升级版(+)主卡冒烟测试（铁甲 86 + 静默 86）
 	var all_main: Array[CardDefinition] = card_db.get_all_cards(false)
 	var upg_ok: int = 0
 	for def in all_main:
 		var c2 := CombatController.new(card_db, dbs["enemy_db"])
 		c2.start_combat(["strike", "defend", "bash", "strike", "defend", "pommel_strike"], ["ironmaw_sentinel"], 2000 + upg_ok)
 		c2.state.energy = 15
+		if def.id == "grand_finale":
+			c2.state.draw_pile.clear()
 		var u_inst := CardInstance.new(8888, def, true)
 		c2.state.hand.append(u_inst)
 		if c2.can_play_card(u_inst.uid):
 			c2.play_card(u_inst.uid, 0)
-			if c2.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and not c2.state.hand.is_empty():
+			var guard: int = 0
+			while c2.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and not c2.state.hand.is_empty() and guard < 6:
 				c2.submit_hand_selection(c2.state.hand[0].uid)
+				guard += 1
 			upg_ok += 1
 		else:
 			_assert_true(false, "升级版卡牌 %s+ 无法打出" % def.id)
@@ -1238,3 +1244,156 @@ func _test_power_status_icons_and_stacking() -> void:
 	bar.update_statuses(ctrl2.state.player.statuses, ctrl2.state.player.status_meta)
 	_assert_true(bar.get_child_count() >= 4, "状态栏应正确渲染多个透明无黑框能力图标与右侧核心数值")
 	bar.free()
+
+
+func _test_silent_sts2_full_pack_and_mechanics() -> void:
+	## 校验《杀戮尖塔 2》静默猎手 86 张独立插件卡包、全部普通/升级版实机打出与全部核心机制精确数值
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 精确校验 core_silent 插件卡包 86 张单人静默猎手卡 + 0 张多人卡 + 小刀/墨影小刀衍生卡
+	var silent_cards: Array[CardDefinition] = card_db.get_cards_by_pack("core_silent", false)
+	_assert_eq(silent_cards.size(), 86, "core_silent 插件卡包应精确包含 86 张单人静默猎手卡牌（实际=%d）" % silent_cards.size())
+	for mp_id in ["blade_symphony", "flanking", "fade", "concoct", "sneaky"]:
+		_assert_true(card_db.get_card(mp_id) == null, "静默猎手多人联机卡 %s 不应出现在单人卡池中" % mp_id)
+	_assert_true(card_db.get_card("shiv") != null and card_db.get_card("ink_shiv") != null, "衍生卡包必须包含小刀与墨影小刀")
+
+	# 2. 逐张实机打出全部 86 张静默猎手普通版卡牌零报错
+	var played_ok: int = 0
+	for def in silent_cards:
+		_assert_eq(def.get_card_pool(), "silent", "静默猎手卡牌 %s 必须归属 silent 角色卡池" % def.id)
+		var ctrl := CombatController.new(card_db, enemy_db)
+		ctrl.start_combat(["strike_silent", "defend_silent", "neutralize", "survivor", "slice", "deflect"], ["ironmaw_sentinel"], 5000 + played_ok)
+		ctrl.state.energy = 15
+		if def.id == "grand_finale":
+			ctrl.state.draw_pile.clear()
+		var test_inst := CardInstance.new(9500, def, false)
+		ctrl.state.hand.append(test_inst)
+		if ctrl.can_play_card(test_inst.uid):
+			ctrl.play_card(test_inst.uid, 0)
+			var guard: int = 0
+			while ctrl.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and not ctrl.state.hand.is_empty() and guard < 6:
+				ctrl.submit_hand_selection(ctrl.state.hand[0].uid)
+				guard += 1
+			played_ok += 1
+		else:
+			_assert_true(false, "静默猎手卡牌 %s (%s) 在 15 能量满条件下无法打出" % [def.id, def.name])
+	_assert_eq(played_ok, 86, "全部 86 张静默猎手普通版卡牌均应 100%% 无报错打出")
+
+	# 3. 精确机制校验 A：剧毒 + 触媒双触发（5毒 + 触媒1 -> 敌方回合初扣 5 + 4 = 9 血，余 3 层毒）
+	var c_poison := CombatController.new(card_db, enemy_db)
+	c_poison.start_combat(["deadly_poison", "accelerant", "defend_silent", "defend_silent", "defend_silent"], ["bygone_effigy"], 7001)
+	c_poison.state.energy = 10
+	c_poison.state.hand.clear()
+	c_poison.state.hand.append(CardInstance.new(7101, card_db.get_card("deadly_poison")))
+	c_poison.state.hand.append(CardInstance.new(7102, card_db.get_card("accelerant")))
+	var pe: UnitState = c_poison.state.enemies[0]
+	var hp0: int = pe.hp
+	c_poison.play_card(7101, 0)
+	c_poison.play_card(7102, 0)
+	_assert_eq(pe.get_status("poison"), 5, "致命毒药应给予 5 层中毒")
+	_assert_eq(c_poison.state.player.get_status("accelerant"), 1, "触媒应给予 1 层 accelerant")
+	c_poison.end_player_turn()
+	_assert_eq(hp0 - pe.hp, 9, "5 层中毒配合 1 层触媒应触发 2 次毒伤（5+4=9 点）")
+	_assert_eq(pe.get_status("poison"), 3, "触发 2 次中毒后层数应衰减至 3 层")
+
+	# 4. 精确机制校验 B：敏捷 + 融入暗影翻倍格挡 + 残影下回合不掉甲
+	var c_def := CombatController.new(card_db, enemy_db)
+	c_def.start_combat(["footwork", "shadowmeld", "blur", "defend_silent", "defend_silent"], ["seapunk"], 7002)
+	c_def.state.energy = 10
+	c_def.state.hand.clear()
+	c_def.state.hand.append(CardInstance.new(7201, card_db.get_card("footwork")))
+	c_def.state.hand.append(CardInstance.new(7202, card_db.get_card("shadowmeld")))
+	c_def.state.hand.append(CardInstance.new(7203, card_db.get_card("blur")))
+	c_def.play_card(7201, 0) # +2 敏捷
+	c_def.play_card(7202, 0) # 本回合格挡翻倍
+	c_def.play_card(7203, 0) # 残影基础 5 甲 + 2 敏捷 = 7，翻倍 = 14 甲，且下回合留甲
+	_assert_eq(c_def.state.player.block, 14, "敏捷(+2) + 融入暗影(×2) + 残影(5) 必须精确获得 14 点格挡")
+	# 让敌人本回合无攻击意图以精确校验残影留甲
+	c_def.state.enemies[0].current_intent = {"actions": []}
+	c_def.end_player_turn()
+	_assert_eq(c_def.state.player.block, 14, "残影生效时，下一回合开始 14 点格挡必须完整保留")
+
+	# 5. 精确机制校验 C：精准(+4) + 刀扇(群攻+4小刀) + 幻影之刃(首刀+9且保留)
+	var c_shiv := CombatController.new(card_db, enemy_db)
+	c_shiv.start_combat(["accuracy", "fan_of_knives", "phantom_blades", "defend_silent", "defend_silent"], ["reptomancer_minion_a", "reptomancer_minion_b"], 7003)
+	# 若不存在该怪 ID，直接用双海洋混混精确双目标测试
+	if c_shiv.state.enemies.size() < 2:
+		c_shiv.start_combat(["accuracy", "fan_of_knives", "phantom_blades", "defend_silent", "defend_silent"], ["seapunk", "seapunk"], 7003)
+	c_shiv.state.energy = 15
+	c_shiv.state.hand.clear()
+	c_shiv.state.hand.append(CardInstance.new(7301, card_db.get_card("accuracy")))
+	c_shiv.state.hand.append(CardInstance.new(7302, card_db.get_card("phantom_blades")))
+	c_shiv.state.hand.append(CardInstance.new(7303, card_db.get_card("fan_of_knives")))
+	c_shiv.play_card(7301, 0)
+	c_shiv.play_card(7302, 0)
+	c_shiv.play_card(7303, 0)
+	_assert_eq(c_shiv.state.hand.size(), 4, "刀扇应添加 4 张小刀到手牌")
+	var e0_hp: int = c_shiv.state.enemies[0].hp
+	var e1_hp: int = c_shiv.state.enemies[1].hp
+	var first_shiv: CardInstance = c_shiv.state.hand[0]
+	c_shiv.play_card(first_shiv.uid, 0)
+	# 首张小刀基础 4 + 精准 4 + 幻影首刀 9 = 17，且刀扇使其攻击全体敌人！
+	_assert_eq(e0_hp - c_shiv.state.enemies[0].hp, 17, "刀扇+精准+幻影之刃首张小刀必须对敌人 1 精确造成 17 点伤害")
+	_assert_eq(e1_hp - c_shiv.state.enemies[1].hp, 17, "刀扇必须使小刀同步群体命中敌人 2 造成 17 点伤害")
+	var e0_hp2: int = c_shiv.state.enemies[0].hp
+	var second_shiv: CardInstance = c_shiv.state.hand[0]
+	c_shiv.play_card(second_shiv.uid, 0)
+	_assert_eq(e0_hp2 - c_shiv.state.enemies[0].hp, 8, "本回合第二张小刀不再享首刀+9，应精确造成 4+4=8 点伤害")
+	# 回合结束，剩余 2 张小刀受幻影之刃「保留」庇护留在手牌不进弃牌堆
+	c_shiv.state.draw_pile.clear()
+	c_shiv.end_player_turn()
+	var retained_shivs: int = 0
+	for hc in c_shiv.state.hand:
+		if hc.definition.id == "shiv":
+			retained_shivs += 1
+	_assert_eq(retained_shivs, 2, "幻影之刃必须令回合末剩余的 2 张小刀保留在手牌中")
+
+	# 6. 精确机制校验 D：STS2 新机制「奇巧（Sly）」被丢弃时免费自动打出 + 爆发(Burst) + 华丽收场(Grand Finale) + 余像(Afterimage) + 幽魂形态(Wraith Form)
+	var c_sly := CombatController.new(card_db, enemy_db)
+	c_sly.start_combat(["prepared", "tactician", "burst", "defend_silent", "grand_finale", "afterimage", "wraith_form"], ["bygone_effigy"], 7004)
+	c_sly.state.energy = 2
+	c_sly.state.hand.clear()
+	c_sly.state.draw_pile.clear()
+	c_sly.state.draw_pile.append(CardInstance.new(7499, card_db.get_card("slice")))
+	var inst_prep := CardInstance.new(7401, card_db.get_card("prepared"))
+	var inst_tac := CardInstance.new(7402, card_db.get_card("tactician")) # 3费奇巧：获得 1 能量
+	var inst_gf := CardInstance.new(7403, card_db.get_card("grand_finale"))
+	c_sly.state.hand.append(inst_prep)
+	c_sly.state.hand.append(inst_tac)
+	c_sly.state.hand.append(inst_gf)
+	_assert_true(not c_sly.can_play_card(inst_gf.uid), "抽牌堆非空时华丽收场必须不可打出")
+	# 打出早有准备（0费抽1弃1）-> 抽空抽牌堆，然后选择丢弃战术大师 -> 奇巧免费触发 +1 能量！
+	c_sly.play_card(inst_prep.uid, 0)
+	_assert_eq(c_sly.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "早有准备多张手牌时应进入弃牌选择态")
+	c_sly.submit_hand_selection(inst_tac.uid)
+	_assert_eq(c_sly.state.energy, 3, "奇巧(Sly)战术大师被丢弃时必须自动免费打出使能量从 2 升至 3")
+	_assert_true(c_sly.can_play_card(inst_gf.uid), "抽牌堆为空时华丽收场必须可打出")
+	_assert_true(c_sly.is_card_bonus_ready(inst_gf, 0), "抽牌堆为空时华丽收场必须触发条件高亮")
+	var gf_hp_before: int = c_sly.state.enemies[0].hp
+	c_sly.play_card(inst_gf.uid, 0)
+	_assert_eq(gf_hp_before - c_sly.state.enemies[0].hp, 60, "华丽收场必须精确造成 60 点全体伤害")
+
+	# 爆发 + 余像 + 幽魂形态
+	c_sly.state.energy = 10
+	c_sly.state.player.block = 0
+	c_sly.state.hand.clear()
+	var inst_ai := CardInstance.new(7410, card_db.get_card("afterimage"))
+	var inst_bu := CardInstance.new(7411, card_db.get_card("burst"))
+	var inst_df := CardInstance.new(7412, card_db.get_card("defend_silent"))
+	var inst_wf := CardInstance.new(7413, card_db.get_card("wraith_form"))
+	c_sly.state.hand.append(inst_ai)
+	c_sly.state.hand.append(inst_bu)
+	c_sly.state.hand.append(inst_df)
+	c_sly.state.hand.append(inst_wf)
+	c_sly.play_card(inst_ai.uid, 0) # 余像打出自身不触发自己
+	_assert_eq(c_sly.state.player.get_status("afterimage"), 1, "余像能力图标核心数值应为 1")
+	c_sly.play_card(inst_bu.uid, 0) # 爆发自身不消耗自己，触发余像 +1 甲
+	_assert_eq(c_sly.state.player.get_status("burst"), 1, "爆发打出后不得自消耗，应保留 1 层等待下张技能牌")
+	c_sly.play_card(inst_df.uid, 0) # 防御(5)被爆发双打=10甲，余像+1甲 -> 合计 1+10+1=12 甲
+	_assert_eq(c_sly.state.player.block, 12, "余像 + 爆发双打防御应精确累计 12 点格挡")
+	c_sly.play_card(inst_wf.uid, 0)
+	_assert_eq(c_sly.state.player.get_status("intangible"), 2, "幽魂形态应给予 2 层无实体")
+	c_sly.end_player_turn()
+	_assert_eq(c_sly.state.player.get_status("dexterity"), -1, "幽魂形态在下一回合开始时必须自动扣除 1 点敏捷")

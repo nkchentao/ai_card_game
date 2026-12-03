@@ -4,23 +4,33 @@
   "packs": [
     {
       "pack_id": "core_ironclad",
-      "name": "核心战士卡包（STS2）",
+      "name": "铁甲战士卡包（STS2）",
       "version": "2.6.0",
       "author": "core",
       "source": "builtin",
       "enabled": true,
       "cards_file": "res://data/cards_ironclad.json",
-      "description": "《杀戮尖塔 2》单人 86 张战士核心卡牌包（纯 JSON ECA 独立定义）"
+      "description": "《杀戮尖塔 2》单人 86 张铁甲战士核心卡牌包（纯 JSON ECA 独立定义）"
+    },
+    {
+      "pack_id": "core_silent",
+      "name": "静默猎手卡包（STS2）",
+      "version": "3.0.0",
+      "author": "core",
+      "source": "builtin",
+      "enabled": true,
+      "cards_file": "res://data/cards_silent.json",
+      "description": "《杀戮尖塔 2》单人 86 张静默猎手完整卡牌包（含剧毒/小刀/弃牌奇巧机制标签与专属 VFX 预设，纯 JSON ECA 独立插件）"
     },
     {
       "pack_id": "core_tokens",
       "name": "衍生与状态卡包",
-      "version": "2.6.0",
+      "version": "3.0.0",
       "author": "core",
       "source": "builtin",
       "enabled": true,
       "cards_file": "res://data/cards_tokens.json",
-      "description": "战斗中动态生成的巨石、伤口、灼伤等衍生/状态卡独立插件包"
+      "description": "战斗中动态生成的巨石、小刀、墨影小刀、伤口、灼伤等衍生/状态卡独立插件包"
     }
   ]
 }

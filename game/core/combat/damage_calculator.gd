@@ -6,19 +6,28 @@ extends RefCounted
 ## 缓慢（Slow：本回合每打 1 张牌受伤 +10%）、无实体（Intangible：伤害强制降为 1）及多段意图预览。
 
 
-static func calculate_attack_damage(base_damage: int, attacker: UnitState, defender: UnitState) -> int:
+static func calculate_attack_damage(base_damage: int, attacker: UnitState, defender: UnitState, card_inst: CardInstance = null, state: CombatState = null) -> int:
 	var eff_base: int = base_damage
 	# 敌人难度攻击倍率（与意图显示 & 战斗结算 100% 同源）
 	if attacker != null and not attacker.is_player and eff_base > 0 and not is_equal_approx(attacker.attack_scale, 1.0):
 		eff_base = maxi(1, int(round(float(eff_base) * attacker.attack_scale)))
 	var strength: int = attacker.get_status("strength") if attacker != null else 0
-	var raw_damage: float = float(eff_base + strength)
+	var shiv_bonus: int = 0
+	if attacker != null and attacker.is_player and card_inst != null and card_inst.definition.name.contains("小刀"):
+		shiv_bonus += attacker.get_status("accuracy")
+		if attacker.get_status("phantom_blades") > 0 and (state == null or state.shivs_played_this_turn == 0):
+			shiv_bonus += attacker.get_status("phantom_blades")
+	var raw_damage: float = float(eff_base + strength + shiv_bonus)
 	if raw_damage < 0.0:
 		raw_damage = 0.0
 
 	# 攻击者虚弱：造成伤害降低 25%
 	if attacker != null and attacker.get_status("weak") > 0:
 		raw_damage *= 0.75
+
+	# 攻击者暗影步（double_damage）：本回合所有攻击伤害翻倍
+	if attacker != null and attacker.get_status("double_damage") > 0:
+		raw_damage *= 2.0
 
 	# 防御者巨像：易伤状态的敌人对玩家造成的伤害降低 50%
 	if attacker != null and defender != null and defender.is_player:
@@ -36,19 +45,29 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 			vuln_mult += 0.25 * float(attacker.get_status("cruelty"))
 		raw_damage *= vuln_mult
 
+	# 跟踪（tracking）：处于虚弱状态的敌人受到的攻击伤害 +50%
+	if attacker != null and attacker.is_player and attacker.get_status("tracking") > 0 and defender != null and defender.get_status("weak") > 0:
+		raw_damage *= 1.5
+
 	# 防御者肉盾状态
 	if defender != null and defender.is_player and defender.get_status("tank_vuln") > 0:
 		raw_damage *= 1.5
 
 	var final_dmg: int = maxi(0, int(floor(raw_damage)))
-	# 防御者无实体（天罚三头蜥蜴特性）：所有大于 1 的伤害降为 1
+	# 防御者无实体（天罚三头蜥蜴 / 幽魂形态特性）：所有大于 1 的伤害降为 1
 	if defender != null and defender.get_status("intangible") > 0 and final_dmg > 1:
 		final_dmg = 1
 	return final_dmg
 
 
-static func calculate_block_gain(base_block: int, _unit: UnitState) -> int:
-	return maxi(0, base_block)
+static func calculate_block_gain(base_block: int, unit: UnitState) -> int:
+	if base_block <= 0:
+		return 0
+	var dex: int = unit.get_status("dexterity") if unit != null else 0
+	var val: int = maxi(0, base_block + dex)
+	if unit != null and unit.get_status("double_block_turn") > 0:
+		val *= 2
+	return val
 
 
 static func format_card_description(
@@ -78,7 +97,7 @@ static func format_card_description(
 		if card_inst != null:
 			if not (spec is Dictionary and str((spec as Dictionary).get("source", "")) == "card_bonus_damage"):
 				base_dmg += card_inst.bonus_damage
-		var final_dmg: int = calculate_attack_damage(base_dmg, attacker, defender)
+		var final_dmg: int = calculate_attack_damage(base_dmg, attacker, defender, card_inst, state)
 		var dmg_str: String = _format_dynamic_number(final_dmg, base_static, attacker != null and use_bbcode)
 		text = text.replace("{damage}", dmg_str)
 	if text.contains("{block}"):

@@ -7,7 +7,11 @@ var definition: CardDefinition = null
 var upgraded: bool = false
 var bonus_damage: int = 0
 var temp_cost_modifier: int = 0
+var combat_cost_modifier: int = 0
 var free_this_turn: bool = false
+var retain_this_turn: bool = false
+var sly_this_turn: bool = false
+var sly_combat: bool = false
 
 
 func _init(p_uid: int, p_definition: CardDefinition, p_upgraded: bool = false) -> void:
@@ -55,6 +59,26 @@ func is_ethereal(state: CombatState = null) -> bool:
 	return false
 
 
+func is_retain(state: CombatState = null) -> bool:
+	if retain_this_turn or definition.is_retain(is_effectively_upgraded(state)):
+		return true
+	# 幻影之刃（phantom_blades）：所有小刀获得保留
+	if state != null and state.player != null and state.player.get_status("phantom_blades") > 0 and definition.name.contains("小刀"):
+		return true
+	return false
+
+
+func is_sly(state: CombatState = null) -> bool:
+	return sly_this_turn or sly_combat or definition.is_sly(is_effectively_upgraded(state))
+
+
+func get_effective_target(state: CombatState = null) -> String:
+	# 刀扇（fan_of_knives）：所有小刀改为攻击全体敌人
+	if state != null and state.player != null and state.player.get_status("fan_of_knives") > 0 and definition.name.contains("小刀"):
+		return "all_enemies"
+	return definition.target
+
+
 func get_active_effects(state: CombatState = null) -> Array[Dictionary]:
 	return definition.get_effects(is_effectively_upgraded(state))
 
@@ -77,8 +101,11 @@ func get_effective_cost(state: CombatState = null) -> int:
 		# 下一张攻击牌免费（如无情猛攻）
 		if definition.type == "attack" and state.player.get_status("next_attack_free") > 0:
 			return 0
+		# 下一张技能牌免费（如猛扑）
+		if definition.type == "skill" and state.player.get_status("next_skill_free") > 0:
+			return 0
 
-	var cost_val: int = get_base_cost(state) + temp_cost_modifier
+	var cost_val: int = get_base_cost(state) + temp_cost_modifier + combat_cost_modifier
 	if state != null and not definition.cost_modifiers.is_empty():
 		for mod in definition.cost_modifiers:
 			var src: String = str(mod.get("source", ""))
@@ -86,6 +113,8 @@ func get_effective_cost(state: CombatState = null) -> int:
 			match src:
 				"attacks_played_this_turn":
 					cost_val += state.attacks_played_this_turn * per_unit
+				"skills_played_this_turn":
+					cost_val += state.skills_played_this_turn * per_unit
 				"exhaust_pile_count":
 					cost_val += state.exhaust_pile.size() * per_unit
 				"hp_loss_count_combat":

@@ -514,6 +514,17 @@ func _type_short_cn(t: String) -> String:
 
 
 func _type_palette(t: String) -> Dictionary:
+	var is_silent: bool = (card_def != null and card_def.get_card_pool() == "silent")
+	if is_silent:
+		match t:
+			"attack":
+				return {"body": Color("#19523b"), "banner": Color("#247c56"), "border": Color("#6ee7b7")}
+			"skill":
+				return {"body": Color("#134b52"), "banner": Color("#1d727c"), "border": Color("#5eead4")}
+			"power":
+				return {"body": Color("#28542a"), "banner": Color("#3f823c"), "border": Color("#bef264")}
+			_:
+				return {"body": Color("#334155"), "banner": Color("#475569"), "border": Color("#cbd5e1")}
 	match t:
 		"attack":
 			return {"body": Color("#8b3022"), "banner": Color("#bd4a32"), "border": Color("#f2a679")}
@@ -535,6 +546,20 @@ func _build_keyword_text(def: CardDefinition) -> String:
 				lines.append("【虚弱】造成的攻击伤害降低 25%，每回合结束减少 1 层。")
 			"strength":
 				lines.append("【力量】每次攻击造成的伤害永久增加对应数值。")
+			"dexterity":
+				lines.append("【敏捷】从卡牌获得的格挡永久增加对应数值。")
+			"poison":
+				lines.append("【中毒】回合开始时无视格挡失去等量生命，随后层数减 1。")
+			"shiv":
+				lines.append("【小刀】0 费 4 点伤害的消耗攻击衍生牌。")
+			"retain":
+				lines.append("【保留】回合结束时不会被自动弃置，留在手牌中。")
+			"sly":
+				lines.append("【奇巧】在你的回合内从手牌被丢弃时，自动免费打出。")
+			"thorns":
+				lines.append("【荆棘】受到敌人攻击时，对攻击者反击造成等量伤害。")
+			"innate":
+				lines.append("【固有】每场战斗开局必定出现在你的起始手牌中。")
 			"exhaust":
 				lines.append("【消耗】移出本场战斗的牌堆循环，进入消耗堆。")
 			"power":

@@ -76,7 +76,7 @@ jobs:
           cp tools/gallery.html build/web/gallery.html
           cp -r game/assets/art/* build/web/art/
           cp game/assets/cards/* build/web/cards/
-          cp game/data/cards_ironclad.json game/data/cards_tokens.json build/web/data/
+          cp game/data/cards_ironclad.json game/data/cards_silent.json game/data/cards_tokens.json build/web/data/
           touch build/web/.nojekyll
           ls -lh build/web/
 

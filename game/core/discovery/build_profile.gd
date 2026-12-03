@@ -40,10 +40,22 @@ static func analyze(deck_ids: Array[String], card_db: CardDatabase) -> BuildProf
 	var exhaust: int = int(profile.tag_counts.get("exhaust", 0))
 	var draw_cnt: int = int(profile.tag_counts.get("draw", 0))
 	var vuln: int = int(profile.tag_counts.get("vulnerable", 0))
+	var poison: int = int(profile.tag_counts.get("poison", 0))
+	var shiv: int = int(profile.tag_counts.get("shiv", 0))
+	var discard: int = int(profile.tag_counts.get("discard", 0))
 
 	if profile.total_cards == 0:
 		profile.identity_title = "空白旅者"
 		profile.identity_summary = "还没有选牌，点击下方卡牌池开始构筑你的第一套牌组。"
+	elif poison >= 2:
+		profile.identity_title = "幽毒暗杀者"
+		profile.identity_summary = "以【剧毒侵蚀】为核心：叠加高额中毒并配合触媒与毒性爆发融化强敌。"
+	elif shiv >= 2:
+		profile.identity_title = "疾风刃舞者"
+		profile.identity_summary = "以【小刀连击】为核心：高频生成 0 费小刀，叠加精准与刀扇倾泻狂风连斩。"
+	elif discard >= 3:
+		profile.identity_title = "奇巧诡术师"
+		profile.identity_summary = "以【弃牌奇巧】为核心：高速滤牌丢弃，触发奇巧免费出牌实现无限运转。"
 	elif self_dmg >= 2 and strength >= 2:
 		profile.identity_title = "血怒觉醒者"
 		profile.identity_summary = "已初具【放血自残 × 力量翻倍】体系雏形：通过撕裂与放血叠加力量，再以突破引爆输出。"

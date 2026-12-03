@@ -27,7 +27,7 @@ static func roll_reward_cards(
 	for def in card_db.get_all_cards():
 		if def.unplayable:
 			continue
-		if def.rarity == "starter" or def.rarity == "status":
+		if def.rarity in ["starter", "basic", "status", "token"]:
 			continue
 		match def.rarity:
 			"common":

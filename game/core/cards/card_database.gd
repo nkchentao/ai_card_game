@@ -35,7 +35,20 @@ const VALID_EFFECT_TYPES: Array[String] = [
 	"play_random_hand_attack",
 	"play_self_from_exhaust",
 	"play_triggered_card",
-	"repeat_triggered_card"
+	"repeat_triggered_card",
+	"discard_hand",
+	"add_named_card_to_hand",
+	"trigger_poison",
+	"strip_block",
+	"make_hand_free_turn",
+	"play_exhausted_by_name",
+	"draw_and_retain",
+	"draw_and_if_type",
+	"modify_self_cost",
+	"grant_hand_sly",
+	"grant_triggered_card_sly",
+	"schedule_copy_next_turn",
+	"echo_on_kill"
 ]
 
 var _packs_by_id: Dictionary = {}        # pack_id -> CardPack
@@ -211,6 +224,19 @@ func get_loaded_packs() -> Array[Dictionary]:
 		var pk: CardPack = _packs_by_id[pid]
 		out.append(pk.to_summary_dict())
 	return out
+
+
+func sync_pack_vfx_to(vfx_db: VfxDatabase) -> void:
+	## 将所有已启用插件卡包自带的 VFX 预设同步注册到 VfxDatabase
+	if vfx_db == null:
+		return
+	for pid in _pack_order:
+		var pk: CardPack = _packs_by_id[pid]
+		if not pk.enabled or pk.vfx_presets.is_empty():
+			continue
+		for vid in pk.vfx_presets.keys():
+			if pk.vfx_presets[vid] is Dictionary:
+				vfx_db.register_preset(str(vid), pk.vfx_presets[vid] as Dictionary)
 
 
 func get_cards_by_pack(pack_id: String, include_tokens: bool = true) -> Array[CardDefinition]:

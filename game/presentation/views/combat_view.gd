@@ -108,6 +108,8 @@ func setup(card_db: CardDatabase, enemy_db: EnemyDatabase, vfx_db: VfxDatabase =
 	if _vfx_db == null:
 		_vfx_db = VfxDatabase.new()
 		_vfx_db.load_default_data()
+	if _card_db != null:
+		_card_db.sync_pack_vfx_to(_vfx_db)
 	_controller = CombatController.new(card_db, enemy_db)
 	_controller.events_emitted.connect(_on_combat_events)
 	_build_ui()
@@ -465,23 +467,31 @@ func _build_overlays() -> void:
 	_choice_cards_box.add_theme_constant_override("separation", 12)
 	choice_scroll.add_child(_choice_cards_box)
 
-	# 2. 成熟《杀戮尖塔 2》风格牌堆实体卡墙 / 战报查看弹窗
+	# 2. 《杀戮尖塔》全屏无大框牌堆实体卡墙 / 战报查看界面（100% 利用横屏空间）
 	_pile_overlay = ColorRect.new()
 	_pile_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pile_overlay.color = Color(0.02, 0.04, 0.08, 0.82)
+	_pile_overlay.color = Color(0.02, 0.04, 0.08, 0.88)
 	_pile_overlay.z_index = 260
 	_pile_overlay.visible = false
 	add_child(_pile_overlay)
 
-	var pile_center := CenterContainer.new()
-	pile_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pile_overlay.add_child(pile_center)
+	var pile_margin := MarginContainer.new()
+	pile_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pile_margin.add_theme_constant_override("margin_left", 24)
+	pile_margin.add_theme_constant_override("margin_right", 24)
+	pile_margin.add_theme_constant_override("margin_top", 16)
+	pile_margin.add_theme_constant_override("margin_bottom", 14)
+	_pile_overlay.add_child(pile_margin)
 
-	_pile_panel = _make_panel(Color(0.08, 0.11, 0.18, 0.97), Color("#c6973f"))
-	_pile_panel.custom_minimum_size = Vector2(980, 540)
-	pile_center.add_child(_pile_panel)
+	_pile_panel = PanelContainer.new()
+	_pile_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pile_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pile_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	pile_margin.add_child(_pile_panel)
 
 	var pile_vbox := VBoxContainer.new()
+	pile_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pile_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pile_vbox.add_theme_constant_override("separation", 12)
 	_pile_panel.add_child(pile_vbox)
 
@@ -495,21 +505,24 @@ func _build_overlays() -> void:
 	pile_header.add_child(title_box)
 
 	_pile_title_label = Label.new()
-	_pile_title_label.add_theme_font_size_override("font_size", 22)
+	_pile_title_label.add_theme_font_size_override("font_size", 26)
 	_pile_title_label.add_theme_color_override("font_color", Color("#fef3c7"))
+	_pile_title_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	_pile_title_label.add_theme_constant_override("outline_size", 5)
 	title_box.add_child(_pile_title_label)
 
 	_pile_subtitle_label = Label.new()
-	_pile_subtitle_label.add_theme_font_size_override("font_size", 13)
-	_pile_subtitle_label.add_theme_color_override("font_color", Color("#94a3b8"))
+	_pile_subtitle_label.add_theme_font_size_override("font_size", 14)
+	_pile_subtitle_label.add_theme_color_override("font_color", Color("#cbd5e1"))
 	title_box.add_child(_pile_subtitle_label)
 
 	var close_pile_btn := Button.new()
-	close_pile_btn.text = "✕ 返回战场"
-	close_pile_btn.custom_minimum_size = Vector2(124, 38)
+	close_pile_btn.text = "返回战场"
+	close_pile_btn.custom_minimum_size = Vector2(128, 42)
+	close_pile_btn.add_theme_font_size_override("font_size", 16)
 	var close_style := StyleBoxFlat.new()
-	close_style.bg_color = Color("#7f1d1d")
-	close_style.border_color = Color("#fca5a5")
+	close_style.bg_color = Color("#991b1b")
+	close_style.border_color = Color("#fde047")
 	close_style.set_border_width_all(2)
 	close_style.set_corner_radius_all(8)
 	close_pile_btn.add_theme_stylebox_override("normal", close_style)
@@ -521,18 +534,22 @@ func _build_overlays() -> void:
 
 	var pile_scroll := TouchScrollContainer.new()
 	pile_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pile_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pile_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	pile_vbox.add_child(pile_scroll)
 
 	var scroll_body := VBoxContainer.new()
 	scroll_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_body.mouse_filter = Control.MOUSE_FILTER_PASS
 	scroll_body.add_theme_constant_override("separation", 12)
 	pile_scroll.add_child(scroll_body)
 
 	_pile_cards_grid = GridContainer.new()
-	_pile_cards_grid.columns = 5
+	_pile_cards_grid.columns = 6
 	_pile_cards_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pile_cards_grid.add_theme_constant_override("h_separation", 16)
-	_pile_cards_grid.add_theme_constant_override("v_separation", 18)
+	_pile_cards_grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	_pile_cards_grid.add_theme_constant_override("h_separation", 8)
+	_pile_cards_grid.add_theme_constant_override("v_separation", 10)
 	scroll_body.add_child(_pile_cards_grid)
 
 	_pile_empty_label = Label.new()
@@ -1187,12 +1204,19 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 	var def_center: Vector2 = defender_stage.get_vfx_center_global()
 	var jitter := Vector2(randf_range(-24.0, 24.0), randf_range(-10.0, 10.0))
 
-	# 1. 攻击方猛扑前冲（灼伤自伤不前冲）
-	if src_id != tgt_id:
+	var is_poison_dmg: bool = (src_id == "poison")
+	var is_indirect_dmg: bool = is_poison_dmg or (src_id == "thorns") or (src_id == "strangle")
+
+	# 1. 攻击方猛扑前冲（灼伤自伤、中毒、荆棘与紧勒不前冲）
+	if src_id != tgt_id and not is_indirect_dmg:
 		attacker_stage.play_attack_lunge(lunge_dir)
 
-	# 2. 按护盾/破盾/穿甲扣血播放专属特效、英雄猩红受击动效与微震屏
-	if hp_dmg == 0 and blocked > 0:
+	# 2. 按中毒/护盾/破盾/穿甲扣血播放专属特效、英雄猩红受击动效与微震屏
+	if is_poison_dmg:
+		defender_stage.play_hit_shake(false, Color(0.32, 0.96, 0.45, 1.0))
+		_shake_screen(5.0, 0.12)
+		_floating_text.spawn_text(def_center + Vector2(jitter.x, -70 + jitter.y), "毒 -%d" % hp_dmg, Color("#4ade80"), 28)
+	elif hp_dmg == 0 and blocked > 0:
 		# 完美格挡
 		_vfx_layer.play_block_deflect(def_center + jitter * 0.4)
 		defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0))
@@ -1411,7 +1435,17 @@ func _show_hand_choice_modal() -> void:
 			card_inst.upgraded,
 			(not card_inst.definition.is_x_cost) and (eff_c < card_inst.definition.cost)
 		)
-		cv.set_card_state(false, true, "点击升级此牌" if choice_kind == "upgrade" else "点击消耗此牌")
+		var hint_txt: String = "点击消耗此牌"
+		match choice_kind:
+			"upgrade":
+				hint_txt = "点击升级此牌"
+			"discard":
+				hint_txt = "点击丢弃此牌"
+			"nightmare":
+				hint_txt = "点击复制此牌"
+			"grant_sly":
+				hint_txt = "点击赋予奇巧"
+		cv.set_card_state(false, true, hint_txt)
 		cv.card_clicked.connect(func(clicked: CardView) -> void:
 			var click_rect: Rect2 = clicked.get_global_rect()
 			var click_center: Vector2 = click_rect.position + click_rect.size * 0.5
@@ -1427,6 +1461,17 @@ func _show_hand_choice_modal() -> void:
 					Vector2.ONE,
 					_get_pile_center(_exhaust_pile_btn),
 					func() -> void: _pulse_pile_button(_exhaust_pile_btn)
+				)
+			elif choice_kind == "discard":
+				_flight_layer.fly_to_discard(
+					clicked.card_def,
+					_card_db,
+					desc,
+					click_center,
+					0.0,
+					Vector2.ONE,
+					_get_pile_center(_discard_pile_btn),
+					func() -> void: _pulse_pile_button(_discard_pile_btn)
 				)
 			else:
 				_vfx_layer.play_power_surge(click_center, false)
@@ -1474,13 +1519,33 @@ func _show_pile_modal(title: String, subtitle: String, pile: Array[CardInstance]
 		return
 	_pile_empty_label.visible = false
 
+	# 按横屏实际视口宽度动态铺满 6~7 列大高卡，100% 充分利用全屏视野
+	var vp_w: float = get_viewport_rect().size.x
+	var avail_w: float = maxf(vp_w - 64.0, 960.0)
+	var h_sep: float = 8.0
+	var cols: int = clampi(int(floor((avail_w + h_sep) / (196.0 + h_sep))), 5, 8)
+	_pile_cards_grid.columns = cols
+	var slot_w: float = floor((avail_w - float(cols - 1) * h_sep) / float(cols))
+	var card_scale: float = clampf(slot_w / (CardView.DEFAULT_SIZE.x + 12.0), 0.98, 1.32)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * card_scale + 16.0)
+	var pad_x: float = floor((slot_w - CardView.DEFAULT_SIZE.x * card_scale) * 0.5)
+
 	for c in pile:
+		var slot := Control.new()
+		slot.custom_minimum_size = Vector2(slot_w, slot_h)
+		slot.size = Vector2(slot_w, slot_h)
+		slot.mouse_filter = Control.MOUSE_FILTER_PASS
+		_pile_cards_grid.add_child(slot)
+
 		var cv := CardView.new()
 		cv.show_keyword_tooltip_on_select = false
-		cv.enable_hover_zoom = true
+		cv.enable_hover_zoom = false
 		cv.set_scroll_friendly(true)
 		cv.custom_minimum_size = CardView.DEFAULT_SIZE
 		cv.size = CardView.DEFAULT_SIZE
+		cv.pivot_offset = Vector2.ZERO
+		cv.scale = Vector2(card_scale, card_scale)
+		cv.position = Vector2(pad_x, 10.0)
 		var eff_cost: int = c.get_effective_cost(_controller.state)
 		var desc: String = _controller.preview_card_description(c, -1)
 		cv.setup(
@@ -1494,7 +1559,7 @@ func _show_pile_modal(title: String, subtitle: String, pile: Array[CardInstance]
 			(not c.definition.is_x_cost) and (eff_cost < c.definition.cost)
 		)
 		cv.set_card_state(false, true)
-		_pile_cards_grid.add_child(cv)
+		slot.add_child(cv)
 
 
 func _show_combat_log_modal() -> void:
@@ -1569,7 +1634,9 @@ func _populate_reward_cards() -> void:
 		child.queue_free()
 
 	var reward_rng := SeededRNG.new(_battle_seed * 13 + _stage_index * 97 + 7)
-	var rewards: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, reward_rng, _stage_index, _difficulty_level, 5)
+	var hunt_bonus: int = _controller.state.player.get_status("bonus_card_reward") if (_controller != null and _controller.state != null and _controller.state.player != null) else 0
+	var reward_cnt: int = mini(7, 5 + hunt_bonus)
+	var rewards: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, reward_rng, _stage_index, _difficulty_level, reward_cnt)
 	# 与选牌界面统一采用拉高后的 CardView.DEFAULT_SIZE，并放大至 1.18x 让文字清晰易读
 	var r_scale: float = 1.18
 	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * r_scale + 16.0)

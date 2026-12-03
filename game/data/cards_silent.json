@@ -1,0 +1,2426 @@
+{
+  "schema_version": "3.0",
+  "pack_id": "core_silent",
+  "name": "静默猎手卡包（STS2）",
+  "version": "3.0.0",
+  "author": "core",
+  "source": "builtin",
+  "pool_name": "silent_sts2_complete",
+  "description": "《杀戮尖塔 2》单人 86 张静默猎手完整独立卡包，自包含剧毒/小刀/弃牌奇巧标签与绿色专属 VFX 预设。",
+  "tags": [
+    {
+      "id": "poison",
+      "name": "剧毒侵蚀",
+      "color": "#22c55e",
+      "description": "持续叠加中毒层数，无视格挡每回合造成剧毒伤害并可引爆倍增"
+    },
+    {
+      "id": "shiv",
+      "name": "小刀连击",
+      "color": "#34d399",
+      "description": "高频生成 0 费小刀与墨影小刀，配合精准、刀扇与幻影之刃打出狂风连斩"
+    },
+    {
+      "id": "discard",
+      "name": "弃牌奇巧",
+      "color": "#14b8a6",
+      "description": "高频滤牌丢弃，触发奇巧（Sly）免费自动出牌与弃牌增益联动"
+    }
+  ],
+  "compatibility": {
+    "poison": ["weak", "block", "draw", "discard"],
+    "shiv": ["draw", "exhaust", "discard", "energy"],
+    "discard": ["draw", "shiv", "energy", "poison"]
+  },
+  "vfx_presets": {
+    "venom_nova": {
+      "id": "venom_nova",
+      "name": "剧毒酸雾爆裂",
+      "screen_shake": {"intensity": 11.0, "duration": 0.28},
+      "screen_flash": {"color": "#22c55e", "alpha": 0.18, "duration": 0.24},
+      "layers": [
+        {
+          "primitive": "blood_vortex",
+          "anchor": "target",
+          "delay": 0.0,
+          "duration": 0.66,
+          "radius": 132.0,
+          "count": 6,
+          "color": "#16a34a",
+          "accent_color": "#86efac"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "target_feet",
+          "delay": 0.05,
+          "duration": 0.54,
+          "radius": 185.0,
+          "flatten_y": 0.45,
+          "rings": 2,
+          "color": "#22c55e",
+          "accent_color": "#bef264"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.03,
+          "duration": 0.68,
+          "radius": 155.0,
+          "count": 28,
+          "mode": "rise",
+          "color": "#4ade80",
+          "accent_color": "#d9f99d"
+        }
+      ]
+    },
+    "dagger_storm": {
+      "id": "dagger_storm",
+      "name": "翠刃飞刀风暴",
+      "screen_shake": {"intensity": 13.0, "duration": 0.30},
+      "screen_flash": {"color": "#6ee7b7", "alpha": 0.16, "duration": 0.20},
+      "layers": [
+        {
+          "primitive": "cyclone_blades",
+          "anchor": "target",
+          "delay": 0.0,
+          "duration": 0.60,
+          "radius": 165.0,
+          "count": 6,
+          "color": "#10b981",
+          "accent_color": "#ecfdf5"
+        },
+        {
+          "primitive": "slash_flurry",
+          "anchor": "target",
+          "delay": 0.04,
+          "duration": 0.50,
+          "radius": 140.0,
+          "count": 4,
+          "color": "#34d399",
+          "accent_color": "#ffffff"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.04,
+          "duration": 0.52,
+          "radius": 150.0,
+          "count": 22,
+          "mode": "burst",
+          "color": "#6ee7b7",
+          "accent_color": "#fef08a"
+        }
+      ]
+    },
+    "phantom_shroud": {
+      "id": "phantom_shroud",
+      "name": "幽影潜行迷雾",
+      "screen_shake": {"intensity": 8.0, "duration": 0.24},
+      "screen_flash": {"color": "#14b8a6", "alpha": 0.16, "duration": 0.24},
+      "layers": [
+        {
+          "primitive": "demonic_sigil",
+          "anchor": "self",
+          "delay": 0.0,
+          "duration": 0.80,
+          "radius": 140.0,
+          "flatten_y": 1.0,
+          "color": "#0d9488",
+          "accent_color": "#99f6e4"
+        },
+        {
+          "primitive": "fortress_dome",
+          "anchor": "self",
+          "delay": 0.05,
+          "duration": 0.68,
+          "radius": 128.0,
+          "color": "#14b8a6",
+          "accent_color": "#ccfbf1"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "self",
+          "delay": 0.04,
+          "duration": 0.72,
+          "radius": 135.0,
+          "count": 24,
+          "mode": "rise",
+          "color": "#2dd4bf",
+          "accent_color": "#bef264"
+        }
+      ]
+    }
+  },
+  "cards": [
+    {
+      "id": "strike_silent",
+      "name": "打击",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_strike_silent.svg",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [{"type": "damage", "amount": 9}]
+      }
+    },
+    {
+      "id": "defend_silent",
+      "name": "防御",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_defend_silent.svg",
+      "mechanic_tags": ["common", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [{"type": "block", "amount": 8}]
+      }
+    },
+    {
+      "id": "neutralize",
+      "name": "中和",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_neutralize.svg",
+      "mechanic_tags": ["weak", "common"],
+      "keywords": ["weak"],
+      "description_template": "造成 {damage} 点伤害。\n给予 1 层虚弱。",
+      "effects": [
+        {"type": "damage", "amount": 3},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n给予 2 层虚弱。",
+        "effects": [
+          {"type": "damage", "amount": 4},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "survivor",
+      "name": "生存者",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_survivor.svg",
+      "mechanic_tags": ["block", "discard"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n丢弃 1 张牌。",
+      "effects": [
+        {"type": "block", "amount": 8},
+        {"type": "discard_hand", "mode": "choose", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n丢弃 1 张牌。",
+        "effects": [
+          {"type": "block", "amount": 11},
+          {"type": "discard_hand", "mode": "choose", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "skewer",
+      "name": "串刺",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 0,
+      "is_x_cost": true,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_skewer.svg",
+      "mechanic_tags": ["energy", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害 X 次。",
+      "effects": [
+        {"type": "damage", "amount": 8, "hits": {"source": "x_cost"}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害 X 次。",
+        "effects": [
+          {"type": "damage", "amount": 11, "hits": {"source": "x_cost"}}
+        ]
+      }
+    },
+    {
+      "id": "afterimage",
+      "name": "余像",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_afterimage.svg",
+      "mechanic_tags": ["block", "shiv", "discard"],
+      "keywords": ["power", "block"],
+      "description_template": "你每打出一张牌，都获得 1 点格挡。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "afterimage",
+          "display_name": "余像",
+          "status_icon": "afterimage",
+          "trigger": "on_card_played",
+          "conditions": [],
+          "actions": [{"type": "block", "amount": 1}],
+          "duration": "combat"
+        }
+      ],
+      "upgrade": {
+        "innate": true,
+        "keywords": ["power", "block", "innate"],
+        "description_template": "固有。\n你每打出一张牌，都获得 1 点格挡。"
+      }
+    },
+    {
+      "id": "sidestep",
+      "name": "侧步",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "battle_focus",
+      "art_path": "res://assets/cards/card_sidestep.svg",
+      "mechanic_tags": ["energy", "common"],
+      "keywords": [],
+      "description_template": "下回合，获得 1 点能量。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "下回合，获得 2 点能量。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "deflect",
+      "name": "偏折",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_deflect.svg",
+      "mechanic_tags": ["block", "common"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [{"type": "block", "amount": 7}]
+      }
+    },
+    {
+      "id": "leading_strike",
+      "name": "先制打击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_leading_strike.svg",
+      "mechanic_tags": ["shiv"],
+      "keywords": ["shiv"],
+      "description_template": "造成 {damage} 点伤害。\n将 2 张小刀加入你的手牌。",
+      "effects": [
+        {"type": "damage", "amount": 3},
+        {"type": "add_named_card_to_hand", "card_id": "shiv", "count": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n将 2 张小刀加入你的手牌。",
+        "effects": [
+          {"type": "damage", "amount": 6},
+          {"type": "add_named_card_to_hand", "card_id": "shiv", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "dash",
+      "name": "冲刺",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_dash.svg",
+      "mechanic_tags": ["block", "common"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "block", "amount": 10},
+        {"type": "damage", "amount": 10}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "block", "amount": 13},
+          {"type": "damage", "amount": 13}
+        ]
+      }
+    },
+    {
+      "id": "blade_dance",
+      "name": "刀刃之舞",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_blade_dance.svg",
+      "mechanic_tags": ["shiv", "exhaust"],
+      "keywords": ["shiv", "exhaust"],
+      "description_template": "添加 3 张小刀到你的手牌。\n消耗。",
+      "effects": [
+        {"type": "add_named_card_to_hand", "card_id": "shiv", "count": 3}
+      ],
+      "upgrade": {
+        "description_template": "添加 4 张小刀到你的手牌。\n消耗。",
+        "effects": [
+          {"type": "add_named_card_to_hand", "card_id": "shiv", "count": 4}
+        ]
+      }
+    },
+    {
+      "id": "knife_trap",
+      "name": "刀刃陷阱",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_knife_trap.svg",
+      "mechanic_tags": ["shiv", "exhaust"],
+      "keywords": ["shiv"],
+      "description_template": "将你消耗牌堆中的所有小刀对一名敌人打出。",
+      "effects": [
+        {"type": "play_exhausted_by_name", "keyword": "小刀", "upgrade_first": false}
+      ],
+      "upgrade": {
+        "description_template": "将你消耗牌堆中的所有小刀升级，然后对一名敌人打出。",
+        "effects": [
+          {"type": "play_exhausted_by_name", "keyword": "小刀", "upgrade_first": true}
+        ]
+      }
+    },
+    {
+      "id": "fan_of_knives",
+      "name": "刀扇",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_fan_of_knives.svg",
+      "mechanic_tags": ["shiv"],
+      "keywords": ["power", "shiv"],
+      "description_template": "小刀现在会攻击所有敌人。\n将 4 张小刀添加到你的手牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "fan_of_knives", "amount": 1},
+        {"type": "add_named_card_to_hand", "card_id": "shiv", "count": 4}
+      ],
+      "upgrade": {
+        "description_template": "小刀现在会攻击所有敌人。\n将 5 张小刀添加到你的手牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "fan_of_knives", "amount": 1},
+          {"type": "add_named_card_to_hand", "card_id": "shiv", "count": 5}
+        ]
+      }
+    },
+    {
+      "id": "slice",
+      "name": "切割",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_slice.svg",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [{"type": "damage", "amount": 9}]
+      }
+    },
+    {
+      "id": "assassinate",
+      "name": "刺杀",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": true,
+      "innate": true,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_assassinate.svg",
+      "mechanic_tags": ["vulnerable", "exhaust"],
+      "keywords": ["vulnerable", "innate", "exhaust"],
+      "description_template": "固有。\n造成 {damage} 点伤害。\n给予 1 层易伤。\n消耗。",
+      "effects": [
+        {"type": "damage", "amount": 10},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "固有。\n造成 {damage} 点伤害。\n给予 2 层易伤。\n消耗。",
+        "effects": [
+          {"type": "damage", "amount": 13},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "dagger_spray",
+      "name": "匕首雨",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_dagger_spray.svg",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害两次。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 4, "hits": 2}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害两次。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 6, "hits": 2}
+        ]
+      }
+    },
+    {
+      "id": "grand_finale",
+      "name": "华丽收场",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_grand_finale.svg",
+      "mechanic_tags": ["draw", "discard"],
+      "keywords": [],
+      "play_conditions": [{"type": "draw_pile_empty"}],
+      "description_template": "只有当你的抽牌堆中没有牌时才能打出。\n对所有敌人造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 60}
+      ],
+      "upgrade": {
+        "description_template": "只有当你的抽牌堆中没有牌时才能打出。\n对所有敌人造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 75}
+        ]
+      }
+    },
+    {
+      "id": "suppress",
+      "name": "压制",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "innate": true,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_suppress.svg",
+      "mechanic_tags": ["weak"],
+      "keywords": ["weak", "innate"],
+      "description_template": "固有。\n造成 {damage} 点伤害。\n给予 3 层虚弱。",
+      "effects": [
+        {"type": "damage", "amount": 11},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "固有。\n造成 {damage} 点伤害。\n给予 5 层虚弱。",
+        "effects": [
+          {"type": "damage", "amount": 17},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "backflip",
+      "name": "后空翻",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_backflip.svg",
+      "mechanic_tags": ["block", "draw"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n抽 2 张牌。",
+      "effects": [
+        {"type": "block", "amount": 5},
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n抽 2 张牌。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "bubble_bubble",
+      "name": "咕嘟冒泡",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_bubble_bubble.svg",
+      "mechanic_tags": ["poison"],
+      "keywords": ["poison"],
+      "description_template": "如果敌方拥有中毒，则给予 9 层中毒。",
+      "effects": [
+        {
+          "type": "conditional",
+          "conditions": [{"type": "target_has_status", "status": "poison", "min": 1}],
+          "then_actions": [
+            {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 9}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "如果敌方拥有中毒，则给予 12 层中毒。",
+        "effects": [
+          {
+            "type": "conditional",
+            "conditions": [{"type": "target_has_status", "status": "poison", "min": 1}],
+            "then_actions": [
+              {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 12}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "echoing_slash",
+      "name": "回响斩击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_echoing_slash.svg",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 10 点伤害。\n每有一名敌人被击杀，就重复此效果。",
+      "effects": [
+        {"type": "echo_on_kill", "amount": 10}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 13 点伤害。\n每有一名敌人被击杀，就重复此效果。",
+        "effects": [
+          {"type": "echo_on_kill", "amount": 13}
+        ]
+      }
+    },
+    {
+      "id": "blade_of_ink",
+      "name": "墨之刃",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_blade_of_ink.svg",
+      "mechanic_tags": ["shiv", "poison"],
+      "keywords": ["shiv", "poison"],
+      "description_template": "添加 2 张墨影小刀到你的手牌。",
+      "effects": [
+        {"type": "add_named_card_to_hand", "card_id": "ink_shiv", "count": 2}
+      ],
+      "upgrade": {
+        "description_template": "添加 3 张墨影小刀到你的手牌。",
+        "effects": [
+          {"type": "add_named_card_to_hand", "card_id": "ink_shiv", "count": 3}
+        ]
+      }
+    },
+    {
+      "id": "nightmare",
+      "name": "夜魇",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_nightmare.svg",
+      "mechanic_tags": ["draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "选择一张牌。\n在下个回合将这张牌的 3 张复制品加入你的手牌。\n消耗。",
+      "effects": [
+        {"type": "schedule_copy_next_turn", "count": 3}
+      ],
+      "upgrade": {
+        "cost": 2
+      }
+    },
+    {
+      "id": "bullet_time",
+      "name": "子弹时间",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_bullet_time.svg",
+      "mechanic_tags": ["energy", "draw"],
+      "keywords": [],
+      "description_template": "你在本回合内不能再抽牌。\n你手牌中的所有牌在本回合免费打出。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "no_draw", "amount": 1},
+        {"type": "make_hand_free_turn"}
+      ],
+      "upgrade": {
+        "cost": 2
+      }
+    },
+    {
+      "id": "piercing_wail",
+      "name": "尖啸",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": true,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_piercing_wail.svg",
+      "mechanic_tags": ["weak", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "所有敌人在本回合失去 6 点力量。\n消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "all_enemies", "status": "strength", "amount": -6},
+        {"type": "apply_status", "target": "all_enemies", "status": "enemy_temp_strength_down", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "所有敌人在本回合失去 8 点力量。\n消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "strength", "amount": -8},
+          {"type": "apply_status", "target": "all_enemies", "status": "enemy_temp_strength_down", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "poisoned_stab",
+      "name": "带毒刺击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_poisoned_stab.svg",
+      "mechanic_tags": ["poison"],
+      "keywords": ["poison"],
+      "description_template": "造成 {damage} 点伤害。\n给予 3 层中毒。",
+      "effects": [
+        {"type": "damage", "amount": 6},
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n给予 4 层中毒。",
+        "effects": [
+          {"type": "damage", "amount": 8},
+          {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "phantom_blades",
+      "name": "幻影之刃",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_phantom_blades.svg",
+      "mechanic_tags": ["shiv"],
+      "keywords": ["power", "shiv", "retain"],
+      "description_template": "小刀获得保留。\n你在每回合打出的第一张小刀额外造成 9 点伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "phantom_blades", "amount": 9}
+      ],
+      "upgrade": {
+        "description_template": "小刀获得保留。\n你在每回合打出的第一张小刀额外造成 12 点伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "phantom_blades", "amount": 12}
+        ]
+      }
+    },
+    {
+      "id": "wraith_form",
+      "name": "幽魂形态",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_wraith_form.svg",
+      "mechanic_tags": ["block"],
+      "keywords": ["power", "dexterity"],
+      "description_template": "获得 2 层无实体。\n在你的回合开始时，失去 1 点敏捷。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "intangible", "amount": 2},
+        {
+          "type": "register_rule",
+          "rule_id": "wraith_form",
+          "display_name": "幽魂形态",
+          "status_icon": "wraith_form",
+          "trigger": "on_turn_start",
+          "conditions": [],
+          "actions": [{"type": "apply_status", "target": "self", "status": "dexterity", "amount": -1}],
+          "duration": "combat"
+        }
+      ],
+      "upgrade": {
+        "description_template": "获得 3 层无实体。\n在你的回合开始时，失去 1 点敏捷。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "intangible", "amount": 3},
+          {
+            "type": "register_rule",
+            "rule_id": "wraith_form",
+            "display_name": "幽魂形态+",
+            "status_icon": "wraith_form",
+            "trigger": "on_turn_start",
+            "conditions": [],
+            "actions": [{"type": "apply_status", "target": "self", "status": "dexterity", "amount": -1}],
+            "duration": "combat"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bouncing_flask",
+      "name": "弹跳药瓶",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "random_enemy",
+      "exhaust_self": false,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_bouncing_flask.svg",
+      "mechanic_tags": ["poison"],
+      "keywords": ["poison"],
+      "description_template": "随机给予敌人 3 层中毒 3 次。",
+      "effects": [
+        {"type": "apply_status", "target": "random_enemy", "status": "poison", "amount": 3, "hits": 3}
+      ],
+      "upgrade": {
+        "description_template": "随机给予敌人 3 层中毒 4 次。",
+        "effects": [
+          {"type": "apply_status", "target": "random_enemy", "status": "poison", "amount": 3, "hits": 4}
+        ]
+      }
+    },
+    {
+      "id": "tools_of_the_trade",
+      "name": "必备工具",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "battle_focus",
+      "art_path": "res://assets/cards/card_tools_of_the_trade.svg",
+      "mechanic_tags": ["draw", "discard"],
+      "keywords": ["power"],
+      "description_template": "在你的回合开始时，抽 1 张牌，丢弃 1 张牌。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "tools_of_the_trade",
+          "display_name": "必备工具",
+          "status_icon": "tools_of_the_trade",
+          "trigger": "on_turn_start",
+          "conditions": [],
+          "actions": [
+            {"type": "draw", "amount": 1},
+            {"type": "discard_hand", "mode": "choose", "count": 1}
+          ],
+          "duration": "combat"
+        }
+      ],
+      "upgrade": {
+        "cost": 0
+      }
+    },
+    {
+      "id": "tactician",
+      "name": "战术大师",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "sly": true,
+      "vfx_preset": "battle_focus",
+      "art_path": "res://assets/cards/card_tactician.svg",
+      "mechanic_tags": ["discard", "energy"],
+      "keywords": ["sly"],
+      "description_template": "奇巧。\n获得 1 点能量。",
+      "effects": [
+        {"type": "gain_energy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。\n获得 2 点能量。",
+        "effects": [
+          {"type": "gain_energy", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "hand_trick",
+      "name": "手上技法",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_hand_trick.svg",
+      "mechanic_tags": ["block", "discard"],
+      "keywords": ["block", "sly"],
+      "description_template": "获得 {block} 点格挡。\n在本回合给你手牌中的一张技能牌添加奇巧。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "grant_hand_sly", "card_type": "skill"}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n在本回合给你手牌中的一张技能牌添加奇巧。",
+        "effects": [
+          {"type": "block", "amount": 10},
+          {"type": "grant_hand_sly", "card_type": "skill"}
+        ]
+      }
+    },
+    {
+      "id": "leg_sweep",
+      "name": "扫腿",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_leg_sweep.svg",
+      "mechanic_tags": ["weak", "block"],
+      "keywords": ["weak", "block"],
+      "description_template": "给予 2 层虚弱。\n获得 {block} 点格挡。",
+      "effects": [
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2},
+        {"type": "block", "amount": 11}
+      ],
+      "upgrade": {
+        "description_template": "给予 3 层虚弱。\n获得 {block} 点格挡。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 3},
+          {"type": "block", "amount": 14}
+        ]
+      }
+    },
+    {
+      "id": "dagger_throw",
+      "name": "投掷匕首",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_dagger_throw.svg",
+      "mechanic_tags": ["draw", "discard"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n抽 1 张牌。\n丢弃 1 张牌。",
+      "effects": [
+        {"type": "damage", "amount": 9},
+        {"type": "draw", "amount": 1},
+        {"type": "discard_hand", "mode": "choose", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n抽 1 张牌。\n丢弃 1 张牌。",
+        "effects": [
+          {"type": "damage", "amount": 12},
+          {"type": "draw", "amount": 1},
+          {"type": "discard_hand", "mode": "choose", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "cloak_and_dagger",
+      "name": "斗篷与匕首",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_cloak_and_dagger.svg",
+      "mechanic_tags": ["block", "shiv"],
+      "keywords": ["block", "shiv"],
+      "description_template": "获得 {block} 点格挡。\n将 1 张小刀添加到你的手牌。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "add_named_card_to_hand", "card_id": "shiv", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n将 2 张小刀添加到你的手牌。",
+        "effects": [
+          {"type": "block", "amount": 6},
+          {"type": "add_named_card_to_hand", "card_id": "shiv", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "infinite_blades",
+      "name": "无尽刀刃",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_infinite_blades.svg",
+      "mechanic_tags": ["shiv"],
+      "keywords": ["power", "shiv"],
+      "description_template": "在你的回合开始时，在你的手牌中加入 1 张小刀。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "infinite_blades",
+          "display_name": "无尽刀刃",
+          "status_icon": "infinite_blades",
+          "trigger": "on_turn_start",
+          "conditions": [],
+          "actions": [{"type": "add_named_card_to_hand", "card_id": "shiv", "count": 1}],
+          "duration": "combat"
+        }
+      ],
+      "upgrade": {
+        "innate": true,
+        "keywords": ["power", "shiv", "innate"],
+        "description_template": "固有。\n在你的回合开始时，在你的手牌中加入 1 张小刀。"
+      }
+    },
+    {
+      "id": "prepared",
+      "name": "早有准备",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prepared.svg",
+      "mechanic_tags": ["draw", "discard"],
+      "keywords": [],
+      "description_template": "抽 1 张牌。\n丢弃 1 张牌。",
+      "effects": [
+        {"type": "draw", "amount": 1},
+        {"type": "discard_hand", "mode": "choose", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "抽 2 张牌。\n丢弃 2 张牌。",
+        "effects": [
+          {"type": "draw", "amount": 2},
+          {"type": "discard_hand", "mode": "choose", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "shadow_step",
+      "name": "暗影步",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_shadow_step.svg",
+      "mechanic_tags": ["discard"],
+      "keywords": [],
+      "description_template": "丢弃所有手牌。\n在下个回合，你所有的攻击伤害翻倍。",
+      "effects": [
+        {"type": "discard_hand", "mode": "all"},
+        {"type": "apply_status", "target": "self", "status": "next_turn_double_damage", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 0
+      }
+    },
+    {
+      "id": "expose",
+      "name": "暴露",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": true,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_expose.svg",
+      "mechanic_tags": ["vulnerable", "exhaust"],
+      "keywords": ["vulnerable", "exhaust"],
+      "description_template": "去除敌人身上的所有格挡值。\n并给予 2 层易伤。\n消耗。",
+      "effects": [
+        {"type": "strip_block"},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "去除敌人身上的所有格挡值。\n并给予 3 层易伤。\n消耗。",
+        "effects": [
+          {"type": "strip_block"},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "reflex",
+      "name": "本能反应",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "sly": true,
+      "vfx_preset": "battle_focus",
+      "art_path": "res://assets/cards/card_reflex.svg",
+      "mechanic_tags": ["discard", "draw"],
+      "keywords": ["sly"],
+      "description_template": "奇巧。\n抽 2 张牌。",
+      "effects": [
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。\n抽 3 张牌。",
+        "effects": [
+          {"type": "draw", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "acrobatics",
+      "name": "杂技",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "battle_focus",
+      "art_path": "res://assets/cards/card_acrobatics.svg",
+      "mechanic_tags": ["draw", "discard"],
+      "keywords": [],
+      "description_template": "抽 3 张牌。\n丢弃 1 张牌。",
+      "effects": [
+        {"type": "draw", "amount": 3},
+        {"type": "discard_hand", "mode": "choose", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "抽 4 张牌。\n丢弃 1 张牌。",
+        "effects": [
+          {"type": "draw", "amount": 4},
+          {"type": "discard_hand", "mode": "choose", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "blur",
+      "name": "残影",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_blur.svg",
+      "mechanic_tags": ["block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n你的下一回合开始时格挡不会消失。",
+      "effects": [
+        {"type": "block", "amount": 5},
+        {"type": "apply_status", "target": "self", "status": "blur", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n你的下一回合开始时格挡不会消失。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "apply_status", "target": "self", "status": "blur", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "outbreak",
+      "name": "毒性爆发",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 3,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_outbreak.svg",
+      "mechanic_tags": ["poison"],
+      "keywords": ["poison"],
+      "description_template": "给予所有敌人 9 层中毒。\n立即触发所有敌人的中毒。",
+      "effects": [
+        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 9},
+        {"type": "trigger_poison", "target": "all_enemies"}
+      ],
+      "upgrade": {
+        "description_template": "给予所有敌人 12 层中毒。\n立即触发所有敌人的中毒。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 12},
+          {"type": "trigger_poison", "target": "all_enemies"}
+        ]
+      }
+    },
+    {
+      "id": "noxious_fumes",
+      "name": "毒雾",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_noxious_fumes.svg",
+      "mechanic_tags": ["poison"],
+      "keywords": ["power", "poison"],
+      "description_template": "在你的回合开始时，给予所有敌人 2 层中毒。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "noxious_fumes",
+          "display_name": "毒雾",
+          "status_icon": "noxious_fumes",
+          "trigger": "on_turn_start",
+          "conditions": [],
+          "actions": [{"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 2}],
+          "duration": "combat"
+        }
+      ],
+      "upgrade": {
+        "description_template": "在你的回合开始时，给予所有敌人 3 层中毒。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "noxious_fumes",
+            "display_name": "毒雾+",
+            "status_icon": "noxious_fumes",
+            "trigger": "on_turn_start",
+            "conditions": [],
+            "actions": [{"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 3}],
+            "duration": "combat"
+          }
+        ]
+      }
+    },
+    {
+      "id": "envenom",
+      "name": "涂毒",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_envenom.svg",
+      "mechanic_tags": ["poison", "shiv"],
+      "keywords": ["power", "poison"],
+      "description_template": "每有一次攻击造成未被格挡的伤害，就给予 1 层中毒。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "envenom", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "每有一次攻击造成未被格挡的伤害，就给予 2 层中毒。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "envenom", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "footwork",
+      "name": "灵动步法",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_footwork.svg",
+      "mechanic_tags": ["block"],
+      "keywords": ["power", "dexterity"],
+      "description_template": "获得 2 点敏捷。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 点敏捷。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "burst",
+      "name": "爆发",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "battle_focus",
+      "art_path": "res://assets/cards/card_burst.svg",
+      "mechanic_tags": ["poison", "shiv", "discard"],
+      "keywords": [],
+      "description_template": "在这个回合，你打出的下一张技能牌会被额外打出一次。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "burst",
+          "display_name": "爆发",
+          "status_icon": "burst",
+          "trigger": "on_card_played",
+          "conditions": [
+            {"type": "event_equals", "key": "card_type", "value": "skill"},
+            {"type": "event_equals", "key": "is_repeat", "value": false}
+          ],
+          "actions": [{"type": "repeat_triggered_card"}],
+          "duration": "next_play",
+          "stacks": 1
+        }
+      ],
+      "upgrade": {
+        "description_template": "在这个回合，你打出的下 2 张技能牌会被额外打出一次。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "burst",
+            "display_name": "爆发+",
+            "status_icon": "burst",
+            "trigger": "on_card_played",
+            "conditions": [
+              {"type": "event_equals", "key": "card_type", "value": "skill"},
+              {"type": "event_equals", "key": "is_repeat", "value": false}
+            ],
+            "actions": [{"type": "repeat_triggered_card"}],
+            "duration": "next_play",
+            "stacks": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "the_hunt",
+      "name": "狩猎",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": true,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_the_hunt.svg",
+      "mechanic_tags": ["exhaust", "common"],
+      "keywords": ["exhaust"],
+      "description_template": "造成 {damage} 点伤害。\n斩杀时，战后额外获得一次卡牌奖励。\n消耗。",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 10,
+          "on_kill_actions": [
+            {"type": "apply_status", "target": "self", "status": "bonus_card_reward", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n斩杀时，战后额外获得一次卡牌奖励。\n消耗。",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 15,
+            "on_kill_actions": [
+              {"type": "apply_status", "target": "self", "status": "bonus_card_reward", "amount": 1}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "expertise",
+      "name": "独门技术",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "battle_focus",
+      "art_path": "res://assets/cards/card_expertise.svg",
+      "mechanic_tags": ["draw"],
+      "keywords": ["retain"],
+      "description_template": "抽 2 张牌。\n这些牌在本回合获得保留。",
+      "effects": [
+        {"type": "draw_and_retain", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "抽 3 张牌。\n这些牌在本回合获得保留。",
+        "effects": [
+          {"type": "draw_and_retain", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "predator",
+      "name": "猎杀者",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_predator.svg",
+      "mechanic_tags": ["draw", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n在下个回合抽 2 张牌。",
+      "effects": [
+        {"type": "damage", "amount": 15},
+        {"type": "apply_status", "target": "self", "status": "next_turn_draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n在下个回合抽 2 张牌。",
+        "effects": [
+          {"type": "damage", "amount": 20},
+          {"type": "apply_status", "target": "self", "status": "next_turn_draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "pounce",
+      "name": "猛扑",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_pounce.svg",
+      "mechanic_tags": ["energy", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n你的下一张技能牌耗能变为 0。",
+      "effects": [
+        {"type": "damage", "amount": 14},
+        {"type": "apply_status", "target": "self", "status": "next_skill_free", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你的下一张技能牌耗能变为 0。",
+        "effects": [
+          {"type": "damage", "amount": 20},
+          {"type": "apply_status", "target": "self", "status": "next_skill_free", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "abrasive",
+      "name": "磨蚀",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "sly": true,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_abrasive.svg",
+      "mechanic_tags": ["block", "discard"],
+      "keywords": ["power", "sly", "dexterity", "thorns"],
+      "description_template": "奇巧。\n获得 1 点敏捷。\n获得 4 层荆棘。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 1},
+        {"type": "apply_status", "target": "self", "status": "thorns", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。\n获得 1 点敏捷。\n获得 6 层荆棘。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 1},
+          {"type": "apply_status", "target": "self", "status": "thorns", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "sucker_punch",
+      "name": "突然一拳",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_sucker_punch.svg",
+      "mechanic_tags": ["weak", "common"],
+      "keywords": ["weak"],
+      "description_template": "造成 {damage} 点伤害。\n给予 1 层虚弱。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n给予 2 层虚弱。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "accuracy",
+      "name": "精准",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_accuracy.svg",
+      "mechanic_tags": ["shiv"],
+      "keywords": ["power", "shiv"],
+      "description_template": "小刀额外造成 4 点伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "accuracy", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "小刀额外造成 6 点伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "accuracy", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "pinpoint",
+      "name": "精密瞄准",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 3,
+      "target": "enemy",
+      "exhaust_self": false,
+      "cost_modifiers": [
+        {"source": "skills_played_this_turn", "per_unit": -1}
+      ],
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_pinpoint.svg",
+      "mechanic_tags": ["energy", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n你在本回合中每打出过一张技能牌，其耗能减少 1。",
+      "effects": [
+        {"type": "damage", "amount": 15}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你在本回合中每打出过一张技能牌，其耗能减少 1。",
+        "effects": [
+          {"type": "damage", "amount": 19}
+        ]
+      }
+    },
+    {
+      "id": "precise_cut",
+      "name": "精确切击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_precise_cut.svg",
+      "mechanic_tags": ["discard", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n你的手牌中每有一张牌，此牌的伤害就降低 2 点。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "hand_size", "base": 13, "mult": -2}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你的手牌中每有一张牌，此牌的伤害就降低 2 点。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "hand_size", "base": 16, "mult": -2}}
+        ]
+      }
+    },
+    {
+      "id": "strangle",
+      "name": "紧勒",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_strangle.svg",
+      "mechanic_tags": ["shiv", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n你在这个回合内每出一张牌，该名敌人都会失去 2 点生命。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "apply_status", "target": "enemy", "status": "strangle", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你在这个回合内每出一张牌，该名敌人都会失去 3 点生命。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "apply_status", "target": "enemy", "status": "strangle", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "finisher",
+      "name": "终结技",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_finisher.svg",
+      "mechanic_tags": ["shiv"],
+      "keywords": [],
+      "description_template": "在这个回合内每打出过一张攻击牌，就造成 {damage} 点伤害一次。",
+      "effects": [
+        {"type": "damage", "amount": 6, "hits": {"source": "attacks_played_this_turn"}}
+      ],
+      "upgrade": {
+        "description_template": "在这个回合内每打出过一张攻击牌，就造成 {damage} 点伤害一次。",
+        "effects": [
+          {"type": "damage", "amount": 8, "hits": {"source": "attacks_played_this_turn"}}
+        ]
+      }
+    },
+    {
+      "id": "serpent_form",
+      "name": "群蛇形态",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_serpent_form.svg",
+      "mechanic_tags": ["shiv", "discard"],
+      "keywords": ["power"],
+      "description_template": "你每打出一张牌，就对随机一名敌人造成 4 点伤害。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "serpent_form",
+          "display_name": "群蛇形态",
+          "status_icon": "serpent_form",
+          "trigger": "on_card_played",
+          "conditions": [],
+          "actions": [{"type": "damage", "target": "random_enemy", "amount": 4}],
+          "duration": "combat"
+        }
+      ],
+      "upgrade": {
+        "description_template": "你每打出一张牌，就对随机一名敌人造成 6 点伤害。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "serpent_form",
+            "display_name": "群蛇形态+",
+            "status_icon": "serpent_form",
+            "trigger": "on_card_played",
+            "conditions": [],
+            "actions": [{"type": "damage", "target": "random_enemy", "amount": 6}],
+            "duration": "combat"
+          }
+        ]
+      }
+    },
+    {
+      "id": "flick_flack",
+      "name": "翻越撑击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "sly": true,
+      "art_path": "res://assets/cards/card_flick_flack.svg",
+      "mechanic_tags": ["discard", "common"],
+      "keywords": ["sly"],
+      "description_template": "奇巧。\n对所有敌人造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 7}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。\n对所有敌人造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "adrenaline",
+      "name": "肾上腺素",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "battle_focus",
+      "art_path": "res://assets/cards/card_adrenaline.svg",
+      "mechanic_tags": ["energy", "draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "获得 1 点能量。\n抽 2 张牌。\n消耗。",
+      "effects": [
+        {"type": "gain_energy", "amount": 1},
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 2 点能量。\n抽 2 张牌。\n消耗。",
+        "effects": [
+          {"type": "gain_energy", "amount": 2},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "backstab",
+      "name": "背刺",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": true,
+      "innate": true,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_backstab.svg",
+      "mechanic_tags": ["exhaust", "common"],
+      "keywords": ["innate", "exhaust"],
+      "description_template": "固有。\n造成 {damage} 点伤害。\n消耗。",
+      "effects": [
+        {"type": "damage", "amount": 11}
+      ],
+      "upgrade": {
+        "description_template": "固有。\n造成 {damage} 点伤害。\n消耗。",
+        "effects": [
+          {"type": "damage", "amount": 15}
+        ]
+      }
+    },
+    {
+      "id": "corrosive_wave",
+      "name": "腐蚀波",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_corrosive_wave.svg",
+      "mechanic_tags": ["poison", "draw"],
+      "keywords": ["poison"],
+      "description_template": "打出此牌后，你在本回合每抽到一张牌，就给予所有敌人 2 层中毒。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "corrosive_wave",
+          "display_name": "腐蚀波",
+          "status_icon": "corrosive_wave",
+          "trigger": "on_card_drawn",
+          "conditions": [],
+          "actions": [{"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 2}],
+          "duration": "turn"
+        }
+      ],
+      "upgrade": {
+        "description_template": "打出此牌后，你在本回合每抽到一张牌，就给予所有敌人 3 层中毒。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "corrosive_wave",
+            "display_name": "腐蚀波+",
+            "status_icon": "corrosive_wave",
+            "trigger": "on_card_drawn",
+            "conditions": [],
+            "actions": [{"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 3}],
+            "duration": "turn"
+          }
+        ]
+      }
+    },
+    {
+      "id": "deadly_poison",
+      "name": "致命毒药",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_deadly_poison.svg",
+      "mechanic_tags": ["poison"],
+      "keywords": ["poison"],
+      "description_template": "给予 5 层中毒。",
+      "effects": [
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "给予 7 层中毒。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 7}
+        ]
+      }
+    },
+    {
+      "id": "malaise",
+      "name": "萎靡",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 0,
+      "is_x_cost": true,
+      "target": "enemy",
+      "exhaust_self": true,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_malaise.svg",
+      "mechanic_tags": ["weak", "energy", "exhaust"],
+      "keywords": ["weak", "exhaust"],
+      "description_template": "敌人失去 X 点力量。\n给予 X 层虚弱。\n消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "enemy", "status": "strength", "amount": {"source": "x_cost", "mult": -1, "allow_negative": true}},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": {"source": "x_cost"}}
+      ],
+      "upgrade": {
+        "description_template": "敌人失去 X+1 点力量。\n给予 X+1 层虚弱。\n消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "strength", "amount": {"source": "x_cost", "base": -1, "mult": -1, "allow_negative": true}},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": {"source": "x_cost", "base": 1, "mult": 1}}
+        ]
+      }
+    },
+    {
+      "id": "snakebite",
+      "name": "蛇咬",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": true,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_snakebite.svg",
+      "mechanic_tags": ["poison"],
+      "keywords": ["poison", "retain"],
+      "description_template": "保留。\n给予 7 层中毒。",
+      "effects": [
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 7}
+      ],
+      "upgrade": {
+        "description_template": "保留。\n给予 10 层中毒。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 10}
+        ]
+      }
+    },
+    {
+      "id": "mirage",
+      "name": "蜃景",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_mirage.svg",
+      "mechanic_tags": ["poison", "block", "exhaust"],
+      "keywords": ["poison", "block", "exhaust"],
+      "description_template": "获得等量于所有敌人中毒层数总和的格挡（当前 {block}）。\n消耗。",
+      "effects": [
+        {"type": "block", "amount": {"source": "all_enemies_poison_sum"}}
+      ],
+      "upgrade": {
+        "exhaust_self": false,
+        "keywords": ["poison", "block"],
+        "description_template": "获得等量于所有敌人中毒层数总和的格挡（当前 {block}）。"
+      }
+    },
+    {
+      "id": "shadowmeld",
+      "name": "融入暗影",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_shadowmeld.svg",
+      "mechanic_tags": ["block"],
+      "keywords": ["block"],
+      "description_template": "本回合你获得的格挡值翻倍。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "double_block_turn", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 0
+      }
+    },
+    {
+      "id": "up_my_sleeve",
+      "name": "袖里乾坤",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_up_my_sleeve.svg",
+      "mechanic_tags": ["shiv", "energy"],
+      "keywords": ["shiv"],
+      "description_template": "将 3 张小刀加入你的手牌。\n本场战斗中这张牌的耗能减少 1。",
+      "effects": [
+        {"type": "add_named_card_to_hand", "card_id": "shiv", "count": 3},
+        {"type": "modify_self_cost", "delta": -1}
+      ],
+      "upgrade": {
+        "description_template": "将 4 张小刀加入你的手牌。\n本场战斗中这张牌的耗能减少 1。",
+        "effects": [
+          {"type": "add_named_card_to_hand", "card_id": "shiv", "count": 4},
+          {"type": "modify_self_cost", "delta": -1}
+        ]
+      }
+    },
+    {
+      "id": "untouchable",
+      "name": "触不可及",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "sly": true,
+      "art_path": "res://assets/cards/card_untouchable.svg",
+      "mechanic_tags": ["block", "discard"],
+      "keywords": ["block", "sly"],
+      "description_template": "奇巧。\n获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。\n获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "accelerant",
+      "name": "触媒",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_accelerant.svg",
+      "mechanic_tags": ["poison"],
+      "keywords": ["power", "poison"],
+      "description_template": "中毒会额外触发 1 次。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "accelerant", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "中毒会额外触发 2 次。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "accelerant", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "well_laid_plans",
+      "name": "计划妥当",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "battle_focus",
+      "art_path": "res://assets/cards/card_well_laid_plans.svg",
+      "mechanic_tags": ["draw", "block"],
+      "keywords": ["power", "retain"],
+      "description_template": "在你的回合结束时，你不再丢弃你的手牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "well_laid_plans", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "calculated_gamble",
+      "name": "计算下注",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "battle_focus",
+      "art_path": "res://assets/cards/card_calculated_gamble.svg",
+      "mechanic_tags": ["discard", "draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "丢弃你的所有手牌，然后抽相同数量的牌。\n消耗。",
+      "effects": [
+        {"type": "discard_hand", "mode": "all"},
+        {"type": "draw", "amount": {"source": "last_discarded_count"}}
+      ],
+      "upgrade": {
+        "retain": true,
+        "keywords": ["retain", "exhaust"],
+        "description_template": "保留。\n丢弃你的所有手牌，然后抽相同数量的牌。\n消耗。"
+      }
+    },
+    {
+      "id": "master_planner",
+      "name": "谋划专家",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_master_planner.svg",
+      "mechanic_tags": ["discard"],
+      "keywords": ["power", "sly"],
+      "description_template": "当你打出技能牌时，该牌在本场战斗获得奇巧。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "master_planner",
+          "display_name": "谋划专家",
+          "status_icon": "master_planner",
+          "trigger": "on_card_played",
+          "conditions": [{"type": "event_equals", "key": "card_type", "value": "skill"}],
+          "actions": [{"type": "grant_triggered_card_sly"}],
+          "duration": "combat"
+        }
+      ],
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "murder",
+      "name": "谋杀",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 3,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_murder.svg",
+      "mechanic_tags": ["draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n你在本场战斗中每抽过一张牌，此牌就额外造成 1 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "cards_drawn_this_combat", "base": 1, "mult": 1}}
+      ],
+      "upgrade": {
+        "cost": 2
+      }
+    },
+    {
+      "id": "tracking",
+      "name": "跟踪",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "phantom_shroud",
+      "art_path": "res://assets/cards/card_tracking.svg",
+      "mechanic_tags": ["weak"],
+      "keywords": ["power", "weak"],
+      "description_template": "处于虚弱状态的敌人受到的攻击伤害增加 50%。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "tracking", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "ricochet",
+      "name": "连续反弹",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "random_enemy",
+      "exhaust_self": false,
+      "sly": true,
+      "art_path": "res://assets/cards/card_ricochet.svg",
+      "mechanic_tags": ["discard", "common"],
+      "keywords": ["sly"],
+      "description_template": "奇巧。\n随机对敌人造成 {damage} 点伤害 4 次。",
+      "effects": [
+        {"type": "damage", "target": "random_enemy", "amount": 3, "hits": 4}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。\n随机对敌人造成 {damage} 点伤害 5 次。",
+        "effects": [
+          {"type": "damage", "target": "random_enemy", "amount": 3, "hits": 5}
+        ]
+      }
+    },
+    {
+      "id": "haze",
+      "name": "迷雾",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "vfx_preset": "venom_nova",
+      "art_path": "res://assets/cards/card_haze.svg",
+      "mechanic_tags": ["poison", "weak"],
+      "keywords": ["poison", "weak"],
+      "description_template": "给予所有敌人 4 层中毒和 1 层虚弱。",
+      "effects": [
+        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 4},
+        {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "给予所有敌人 6 层中毒和 2 层虚弱。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 6},
+          {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "escape_plan",
+      "name": "逃脱计划",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "battle_focus",
+      "art_path": "res://assets/cards/card_escape_plan.svg",
+      "mechanic_tags": ["draw", "block"],
+      "keywords": ["block"],
+      "description_template": "抽 1 张牌。\n如果抽到的是技能牌，则获得 3 点格挡。",
+      "effects": [
+        {
+          "type": "draw_and_if_type",
+          "card_type": "skill",
+          "then_actions": [{"type": "block", "amount": 3}]
+        }
+      ],
+      "upgrade": {
+        "description_template": "抽 1 张牌。\n如果抽到的是技能牌，则获得 5 点格挡。",
+        "effects": [
+          {
+            "type": "draw_and_if_type",
+            "card_type": "skill",
+            "then_actions": [{"type": "block", "amount": 5}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "speedster",
+      "name": "速行者",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_speedster.svg",
+      "mechanic_tags": ["draw", "discard"],
+      "keywords": ["power"],
+      "description_template": "每当你在回合进行中抽到一张牌时，对所有敌人造成 2 点伤害。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "speedster",
+          "display_name": "速行者",
+          "status_icon": "speedster",
+          "trigger": "on_card_drawn",
+          "conditions": [{"type": "event_equals", "key": "during_turn", "value": true}],
+          "actions": [{"type": "damage", "target": "all_enemies", "amount": 2}],
+          "duration": "combat"
+        }
+      ],
+      "upgrade": {
+        "innate": true,
+        "keywords": ["power", "innate"],
+        "description_template": "固有。\n每当你在回合进行中抽到一张牌时，对所有敌人造成 2 点伤害。"
+      }
+    },
+    {
+      "id": "storm_of_steel",
+      "name": "钢铁风暴",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_storm_of_steel.svg",
+      "mechanic_tags": ["shiv", "discard"],
+      "keywords": ["shiv"],
+      "description_template": "丢弃所有手牌。\n每丢弃一张牌，就将一张小刀添加至你的手牌。",
+      "effects": [
+        {"type": "discard_hand", "mode": "all"},
+        {"type": "add_named_card_to_hand", "card_id": "shiv", "count": {"source": "last_discarded_count"}, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "丢弃所有手牌。\n每丢弃一张牌，就将一张小刀+添加至你的手牌。",
+        "effects": [
+          {"type": "discard_hand", "mode": "all"},
+          {"type": "add_named_card_to_hand", "card_id": "shiv", "count": {"source": "last_discarded_count"}, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "memento_mori",
+      "name": "铭记死亡",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_memento_mori.svg",
+      "mechanic_tags": ["discard"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n本回合每丢弃过一张牌，则增加 4 点额外伤害。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "discards_this_turn", "base": 9, "mult": 4}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n本回合每丢弃过一张牌，则增加 5 点额外伤害。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "discards_this_turn", "base": 11, "mult": 5}}
+        ]
+      }
+    },
+    {
+      "id": "dodge_and_roll",
+      "name": "闪躲翻滚",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_dodge_and_roll.svg",
+      "mechanic_tags": ["block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n在下个回合，获得 4 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 4},
+        {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n在下个回合，获得 6 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 6},
+          {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "hidden_daggers",
+      "name": "隐秘匕首",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_hidden_daggers.svg",
+      "mechanic_tags": ["shiv", "discard"],
+      "keywords": ["shiv"],
+      "description_template": "丢弃 2 张牌。\n将 2 张小刀加入你的手牌。",
+      "effects": [
+        {"type": "discard_hand", "mode": "choose", "count": 2},
+        {"type": "add_named_card_to_hand", "card_id": "shiv", "count": 2, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "丢弃 2 张牌。\n将 2 张小刀+加入你的手牌。",
+        "effects": [
+          {"type": "discard_hand", "mode": "choose", "count": 2},
+          {"type": "add_named_card_to_hand", "card_id": "shiv", "count": 2, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "anticipate",
+      "name": "预判",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "silent",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_anticipate.svg",
+      "mechanic_tags": ["block"],
+      "keywords": ["dexterity"],
+      "description_template": "在本回合获得 2 点敏捷。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "temp_dexterity", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "在本回合获得 4 点敏捷。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 4},
+          {"type": "apply_status", "target": "self", "status": "temp_dexterity", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "flechettes",
+      "name": "飞镖",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "silent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "dagger_storm",
+      "art_path": "res://assets/cards/card_flechettes.svg",
+      "mechanic_tags": ["common", "draw"],
+      "keywords": [],
+      "description_template": "手牌中每有一张技能牌，造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 5, "hits": {"source": "hand_skill_count"}}
+      ],
+      "upgrade": {
+        "description_template": "手牌中每有一张技能牌，造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 7, "hits": {"source": "hand_skill_count"}}
+        ]
+      }
+    }
+  ]
+}
