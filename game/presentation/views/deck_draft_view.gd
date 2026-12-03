@@ -693,14 +693,20 @@ func _build_cart_row(def: CardDefinition, is_upg: bool, entry_id: String, cnt: i
 
 func _process(delta: float) -> void:
 	if not visible:
+		FullscreenHelper.sync_web_button_hotspot("draft", _fullscreen_btn, false)
 		return
+	FullscreenHelper.sync_web_button_hotspot("draft", _fullscreen_btn, true)
 	_fs_poll_accum += delta
-	if _fs_poll_accum >= 0.25:
+	if _fs_poll_accum >= 0.20:
 		_fs_poll_accum = 0.0
 		_refresh_fullscreen_btn_text()
 
 
 func _on_fullscreen_pressed() -> void:
+	# Web 端由原生 DOM 透明热区同步触发，防止重复切换；桌面/原生 App 走 DisplayServer
+	if OS.has_feature("web"):
+		call_deferred("_refresh_fullscreen_btn_text")
+		return
 	FullscreenHelper.toggle_fullscreen()
 	call_deferred("_refresh_fullscreen_btn_text")
 
@@ -708,6 +714,7 @@ func _on_fullscreen_pressed() -> void:
 func _refresh_fullscreen_btn_text() -> void:
 	if _fullscreen_btn != null:
 		_fullscreen_btn.text = "退出全屏" if FullscreenHelper.is_fullscreen() else "全屏"
+	FullscreenHelper.sync_web_button_hotspot("draft", _fullscreen_btn, visible)
 
 
 func _on_start_battle_pressed() -> void:

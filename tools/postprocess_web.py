@@ -42,6 +42,8 @@ def optimize_wasm(wasm_path: Path) -> None:
         "--enable-nontrapping-float-to-int",
         "--enable-simd",
         "--enable-reference-types",
+        "--enable-exception-handling",
+        "--enable-multivalue",
         str(wasm_path),
         "-o",
         str(tmp_out),
