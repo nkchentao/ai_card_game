@@ -31,6 +31,7 @@ func _init() -> void:
 	_run_test("20_战后5张奖励卡牌稀有度权重与随机升级校验", _test_post_battle_five_card_rewards)
 	_run_test("21_条件触发金黄高亮与绿红动态数值指向刷新校验", _test_bonus_highlight_and_dynamic_colored_preview)
 	_run_test("22_插件式卡牌包热插拔、沙盒校验与AI单卡动态战斗校验", _test_plugin_card_pack_hot_swap)
+	_run_test("23_全能力牌血条下透明图标与核心数值叠加同步校验", _test_power_status_icons_and_stacking)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -1162,3 +1163,78 @@ func _test_plugin_card_pack_hot_swap() -> void:
 	_assert_true(card_db.get_card("ai_star_slash") == null, "热卸载后包内卡牌应完全移除")
 	_assert_true(not vfx_db.has_preset("ai_star_burst"), "热卸载后包内自带 VFX 预设应同步清理")
 	_assert_eq(card_db.get_all_cards(true).size(), base_total, "热卸载后主卡池数量应 100% 恢复原状")
+
+
+func _test_power_status_icons_and_stacking() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 凶恶+ (2) + 凶恶+ (2) -> 4；再加普通凶恶 (1) -> 5，且触发易伤实机抽满 5 张！
+	var deck: Array[String] = [
+		"vicious+", "vicious+", "vicious", "bash", "strike",
+		"defend", "defend", "defend", "defend", "defend", "defend"
+	]
+	var ctrl := CombatController.new(card_db, enemy_db)
+	ctrl.start_combat(deck, ["bygone_effigy"], 6688, "旅者", 3)
+	ctrl.state.energy = 20
+	# 把全部凶恶和痛击塞入手牌便于精确验证
+	var all_piles: Array[CardInstance] = []
+	all_piles.append_array(ctrl.state.draw_pile)
+	all_piles.append_array(ctrl.state.hand)
+	ctrl.state.hand.clear()
+	ctrl.state.draw_pile.clear()
+	for ci in all_piles:
+		if ci.definition.id in ["vicious", "bash"]:
+			ctrl.state.hand.append(ci)
+		else:
+			ctrl.state.draw_pile.append(ci)
+
+	var v_upg_cards: Array[CardInstance] = []
+	var v_norm: CardInstance = null
+	var bash_c: CardInstance = null
+	for c in ctrl.state.hand:
+		if c.definition.id == "vicious" and c.upgraded:
+			v_upg_cards.append(c)
+		elif c.definition.id == "vicious" and not c.upgraded:
+			v_norm = c
+		elif c.definition.id == "bash":
+			bash_c = c
+	_assert_eq(v_upg_cards.size(), 2, "应有 2 张凶恶+")
+	_assert_true(v_norm != null and bash_c != null, "应有普通凶恶与痛击")
+
+	ctrl.play_card(v_upg_cards[0].uid, 0)
+	_assert_eq(ctrl.state.player.get_status("vicious"), 2, "打出 1 张凶恶+ 后状态栏核心数值必须为 2")
+	ctrl.play_card(v_upg_cards[1].uid, 0)
+	_assert_eq(ctrl.state.player.get_status("vicious"), 4, "叠加第 2 张凶恶+ 后状态栏核心数值必须为 4")
+	ctrl.play_card(v_norm.uid, 0)
+	_assert_eq(ctrl.state.player.get_status("vicious"), 5, "再叠加 1 张普通凶恶后状态栏核心数值必须精确为 5")
+
+	var hand_before_bash: int = ctrl.state.hand.size()
+	ctrl.play_card(bash_c.uid, 0)
+	# 打出痛击（-1 张手牌），触发凶恶叠加抽 5 张 -> 净 +4 张手牌
+	_assert_eq(ctrl.state.hand.size(), hand_before_bash - 1 + 5, "叠加凶恶(5)后打痛击易伤必须实际抽 5 张牌")
+
+	# 2. 其他多种能力牌自动亮状态栏核心数值 + 回合结束自动清除临时能力
+	var ctrl2 := CombatController.new(card_db, enemy_db)
+	ctrl2.start_combat(["demon_form+", "juggernaut+", "feel_no_pain+", "inferno+", "rage+"], ["bygone_effigy"], 6699, "旅者", 3)
+	ctrl2.state.energy = 30
+	var to_play: Array[CardInstance] = ctrl2.state.hand.duplicate()
+	for c in to_play:
+		ctrl2.play_card(c.uid, 0)
+	_assert_eq(ctrl2.state.player.get_status("demon_form"), 4, "恶魔形态+ 应自动在状态栏显示核心数值 4")
+	_assert_eq(ctrl2.state.player.get_status("juggernaut"), 8, "势不可当+ 应自动在状态栏显示核心数值 8")
+	_assert_eq(ctrl2.state.player.get_status("feel_no_pain"), 4, "无惧疼痛+ 应自动在状态栏显示核心数值 4")
+	_assert_eq(ctrl2.state.player.get_status("inferno"), 9, "狱火+ 应自动在状态栏合并显示核心数值 9")
+	_assert_eq(ctrl2.state.player.get_status("inferno_tick"), 0, "狱火副规则不得多余显示第二个状态图标")
+	_assert_eq(ctrl2.state.player.get_status("rage"), 5, "狂怒+ 本回合应显示核心数值 5")
+
+	ctrl2.end_player_turn()
+	_assert_eq(ctrl2.state.player.get_status("rage"), 0, "狂怒(单回合能力)在回合结束后必须自动从状态栏清除")
+	_assert_eq(ctrl2.state.player.get_status("demon_form"), 4, "恶魔形态(整场能力)在回合结束后必须继续保留显示 4")
+
+	# 3. 验证新版透明无黑框且数字右置的 StatusBadgeBar 实例化渲染零报错
+	var bar := StatusBadgeBar.new()
+	bar.update_statuses(ctrl2.state.player.statuses, ctrl2.state.player.status_meta)
+	_assert_true(bar.get_child_count() >= 4, "状态栏应正确渲染多个透明无黑框能力图标与右侧核心数值")
+	bar.free()

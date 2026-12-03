@@ -68,3 +68,4 @@
 | 2026-12-02 | Phase 1 初始化千卡数据驱动骨架与首批 8 卡 |
 | 2026-12-02 | Phase 2.0 确立 ECA 四层隔离架构（Trigger × Condition × Action × ValueResolver），移除所有卡牌硬编码，支撑《杀戮尖塔 2》全量 90+ 张铁甲战士纯 JSON 配置 |
 | 2026-12-03 | Phase 3.0 升级为面向云端下发与 AI 自动生成的插件式卡牌包架构：新增 `CardPack`、`CardPackLoader`、`packs_registry.json` 及 `CardDatabase` 热挂载/热卸载/单卡沙盒校验体系，卡牌之间 100% 独立、卡包可自带标签与 VFX 预设 |
+| 2026-12-03 | Phase 3.0.2 `RuleEngine` 支持同 `rule_id` 不同数值精确叠加共存（如凶恶 1 + 凶恶+ 2 = 3、两张凶恶+ = 4），新增 `get_status_icon_summary()` 与 `CombatController.sync_rule_status_icons()`，所有能力牌（含未来 AI 插件能力）打出后自动同步图标与叠加核心数值至血条下状态栏，到期/耗尽自动移除 |

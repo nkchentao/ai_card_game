@@ -229,7 +229,7 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
 		_block_badge.pulse()
 	_last_block = unit.block
 
-	_status_bar.update_statuses(unit.statuses)
+	_status_bar.update_statuses(unit.statuses, unit.status_meta)
 
 	if _intent_badge != null:
 		_intent_badge.visible = unit.is_still_in_fight()

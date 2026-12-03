@@ -1,29 +1,33 @@
 class_name StatusBadgeBar
-extends HBoxContainer
+extends HFlowContainer
 
-## 单位血条下方的无框高清矢量状态/能力图标栏（参考《杀戮尖塔 2》无方框悬浮样式）：
-## - 彻底去除矩形底框与外边框，直接绘制带深暗轮廓投影的纯矢量图标；
-## - 右下角层数数字采用大号纯白粗黑描边，紧贴图标右下方外缘，彻底杜绝数字与框线重叠模糊。
+## Phase 3.0.2 单位血条下方状态与能力图标栏：
+## - 100% 透明背景，彻底去除任何黑框、底板与黑阴影圈；
+## - 层数/核心叠加数值统一显示在图标【右侧】（如 [凶恶图标] 2 -> 叠加变 4），绝不遮挡图标；
+## - 全自动支持所有能力牌（含未来 AI 插件动态注册的能力规则），支持多行自动排布与点击说明。
 signal status_tapped(title: String, detail: String)
 
 var _prev_values: Dictionary = {}
 
 
 func _init() -> void:
-	alignment = BoxContainer.ALIGNMENT_CENTER
-	add_theme_constant_override("separation", 8)
-	custom_minimum_size = Vector2(0, 36)
+	alignment = FlowContainer.ALIGNMENT_CENTER
+	add_theme_constant_override("h_separation", 10)
+	add_theme_constant_override("v_separation", 4)
+	custom_minimum_size = Vector2(208, 30)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func update_statuses(statuses: Dictionary) -> void:
+func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void:
 	for child in get_children():
 		child.queue_free()
 
 	var order: Array[String] = [
 		"strength", "vulnerable", "weak", "plating", "barricade", "corruption",
-		"rupture", "cruelty", "unmovable", "colossus", "slow", "reattach",
-		"adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex"
+		"vicious", "rupture", "demon_form", "juggernaut", "feel_no_pain", "dark_embrace",
+		"inferno", "crimson_mantle", "pyre", "flame_barrier", "rage", "one_two_punch",
+		"cruelty", "unmovable", "colossus", "hellraiser", "aggression", "stampede", "juggling",
+		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex"
 	]
 	for sid in statuses.keys():
 		if str(sid) in ["temp_strength", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]:
@@ -37,56 +41,58 @@ func update_statuses(statuses: Dictionary) -> void:
 		var val: int = int(statuses[sid])
 		if val == 0:
 			continue
-		var badge := _StatusIconItem.new(sid, val)
+		var meta: Dictionary = status_meta.get(sid, {}) if status_meta.has(sid) else {}
+		var badge := _StatusIconItem.new(sid, val, meta)
 		badge.tapped.connect(func(t: String, d: String) -> void: status_tapped.emit(t, d))
 		add_child(badge)
 
-		# 若层数新增或上涨，播放弹性脉冲动效
 		if val > int(_prev_values.get(sid, 0)) and is_inside_tree():
-			badge.scale = Vector2(1.42, 1.42)
+			badge.scale = Vector2(1.36, 1.36)
 			var tw: Tween = badge.create_tween()
-			tw.tween_property(badge, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(badge, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	_prev_values = statuses.duplicate(true)
 
 
-class _StatusIconItem extends Control:
+class _StatusIconItem extends HBoxContainer:
 	signal tapped(title: String, detail: String)
 
 	var status_id: String = ""
 	var value: int = 0
+	var meta: Dictionary = {}
 
-	func _init(p_status_id: String, p_value: int) -> void:
+	func _init(p_status_id: String, p_value: int, p_meta: Dictionary = {}) -> void:
 		status_id = p_status_id
 		value = p_value
-		custom_minimum_size = Vector2(36, 34)
-		size = Vector2(36, 34)
-		pivot_offset = Vector2(18, 17)
+		meta = p_meta
+		alignment = BoxContainer.ALIGNMENT_CENTER
+		add_theme_constant_override("separation", 3)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
 		var disp_val: int = _display_value()
-		tooltip_text = "%s（%d 层）：%s" % [_cn_name(), disp_val, _desc()]
+		tooltip_text = "%s（%d）：%s" % [_cn_name(), disp_val, _desc()]
 
-		# 无框清晰大号右下角层数数字（纯白/红字 + 厚实纯黑描边与微投影）
+		# 左侧：100% 透明无黑框矢量图标
+		var glyph := _TransparentGlyph.new(status_id, value)
+		add_child(glyph)
+
+		# 右侧：清晰大号核心叠加数值（显示在图标正右侧，绝不重叠遮挡）
 		if _should_show_number():
 			var num := Label.new()
 			num.text = str(disp_val)
-			num.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-			num.offset_left = -28
-			num.offset_top = -21
-			num.offset_right = 2
-			num.offset_bottom = 3
-			num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			num.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-			num.add_theme_font_size_override("font_size", 15)
+			num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			num.add_theme_font_size_override("font_size", 16)
 			num.add_theme_color_override("font_color", Color("#fca5a5") if disp_val < 0 else Color("#ffffff"))
-			num.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
-			num.add_theme_constant_override("outline_size", 4)
-			num.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.90))
+			num.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.72))
 			num.add_theme_constant_override("shadow_offset_x", 1)
-			num.add_theme_constant_override("shadow_offset_y", 2)
+			num.add_theme_constant_override("shadow_offset_y", 1)
 			num.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			add_child(num)
+
+		call_deferred("_sync_pivot")
+
+	func _sync_pivot() -> void:
+		pivot_offset = size * 0.5
 
 	func _display_value() -> int:
 		if status_id == "slow":
@@ -94,8 +100,8 @@ class _StatusIconItem extends Control:
 		return value
 
 	func _should_show_number() -> bool:
-		# 纯开关型能力且层数为 1 时无需冗余数字，其余一律清晰显示层数
-		if value == 1 and status_id in ["barricade", "corruption", "painful_stabs", "dampen", "hex", "no_draw", "colossus", "unmovable"]:
+		# 纯开关型且层数为 1 时可不标冗余的 1；其余全部在右侧展示清晰叠加数字
+		if value == 1 and status_id in ["barricade", "corruption", "painful_stabs", "dampen", "hex", "no_draw", "colossus", "unmovable", "hellraiser"]:
 			return false
 		return true
 
@@ -104,202 +110,9 @@ class _StatusIconItem extends Control:
 			var mb: InputEventMouseButton = event
 			if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 				var dv: int = _display_value()
-				var head: String = "%s（%d 层）" % [_cn_name(), dv] if _should_show_number() else _cn_name()
+				var head: String = "%s（%d）" % [_cn_name(), dv] if _should_show_number() else _cn_name()
 				tapped.emit(head, _desc())
 				accept_event()
-
-	func _draw_poly_with_outline(pts: PackedVector2Array, fill_col: Color, outline_col: Color = Color(0.03, 0.04, 0.07, 0.96), width: float = 2.6) -> void:
-		if pts.size() < 3:
-			return
-		var closed := PackedVector2Array(pts)
-		closed.append(pts[0])
-		draw_colored_polygon(pts, fill_col)
-		draw_polyline(closed, outline_col, width, true)
-
-	func _draw_circle_with_outline(center: Vector2, radius: float, fill_col: Color, outline_col: Color = Color(0.03, 0.04, 0.07, 0.96), width: float = 2.6) -> void:
-		draw_circle(center, radius + width * 0.55, outline_col)
-		draw_circle(center, radius, fill_col)
-
-	func _draw() -> void:
-		# 图标主体稍偏左上，为右下角清晰数字留出完全干净的视觉空间（无任何方框或底板）
-		var c := Vector2(15, 14)
-		# 极柔和的图标轮廓投影（非方框），确保在任何战场石板背景下都醒目立体
-		draw_circle(c + Vector2(0, 1.5), 11.5, Color(0.0, 0.0, 0.0, 0.28))
-
-		match status_id:
-			"vulnerable":
-				# 经典洋红碎裂盾心 + 白色闪电裂纹
-				var left_half := PackedVector2Array([
-					c + Vector2(-10, -9),
-					c + Vector2(-1, -9),
-					c + Vector2(-3, -1),
-					c + Vector2(-1, 3),
-					c + Vector2(-2, 10),
-					c + Vector2(-9, 4)
-				])
-				var right_half := PackedVector2Array([
-					c + Vector2(2, -9),
-					c + Vector2(10, -9),
-					c + Vector2(9, 4),
-					c + Vector2(2, 10),
-					c + Vector2(3, 2),
-					c + Vector2(1, -2)
-				])
-				_draw_poly_with_outline(left_half, Color("#f0abfc"))
-				_draw_poly_with_outline(right_half, Color("#c026d3"))
-				draw_polyline(PackedVector2Array([
-					c + Vector2(0, -10),
-					c + Vector2(-2, -2),
-					c + Vector2(2, 2),
-					c + Vector2(0, 10)
-				]), Color("#ffffff"), 2.2, true)
-			"strength":
-				# 炽金上指力量战矢（负力量为暗红下指）
-				var neg: bool = value < 0
-				var sign_y: float = -1.0 if neg else 1.0
-				var arrow := PackedVector2Array([
-					c + Vector2(0, -11 * sign_y),
-					c + Vector2(9, 0),
-					c + Vector2(4, 0),
-					c + Vector2(4, 10 * sign_y),
-					c + Vector2(-4, 10 * sign_y),
-					c + Vector2(-4, 0),
-					c + Vector2(-9, 0)
-				])
-				_draw_poly_with_outline(arrow, Color("#f87171") if neg else Color("#fbbf24"))
-				draw_polyline(PackedVector2Array([
-					c + Vector2(-6, -2 * sign_y),
-					c + Vector2(0, -9 * sign_y),
-					c + Vector2(6, -2 * sign_y)
-				]), Color("#fecaca") if neg else Color("#fef9c3"), 1.8, true)
-			"weak":
-				# 翠绿折断之剑（虚弱）
-				var seg1 := PackedVector2Array([c + Vector2(-9, -9), c + Vector2(-4, -9), c + Vector2(2, -1), c + Vector2(-3, 2)])
-				var seg2 := PackedVector2Array([c + Vector2(1, 2), c + Vector2(6, 0), c + Vector2(10, 9), c + Vector2(5, 10)])
-				_draw_poly_with_outline(seg1, Color("#34d399"))
-				_draw_poly_with_outline(seg2, Color("#10b981"))
-				draw_line(c + Vector2(6, -7), c + Vector2(-6, 7), Color("#d1fae5"), 2.2, true)
-			"rupture":
-				# 绯红滴血裂心
-				_draw_circle_with_outline(c, 9.5, Color("#e11d48"))
-				draw_polyline(PackedVector2Array([
-					c + Vector2(-7, -5), c + Vector2(-1, -1), c + Vector2(3, -4), c + Vector2(7, 6)
-				]), Color("#ffe4e6"), 2.4, true)
-			"plating":
-				# 青蓝叠层石盾
-				var sh := PackedVector2Array([
-					c + Vector2(0, -11), c + Vector2(10, -6), c + Vector2(8, 6),
-					c + Vector2(0, 11), c + Vector2(-8, 6), c + Vector2(-10, -6)
-				])
-				_draw_poly_with_outline(sh, Color("#38bdf8"))
-				draw_line(c + Vector2(-6, -2), c + Vector2(6, -2), Color("#e0f2fe"), 2.2, true)
-				draw_line(c + Vector2(-5, 3), c + Vector2(5, 3), Color("#bae6fd"), 2.0, true)
-			"barricade":
-				# 金蓝堡垒城垛
-				var wall := PackedVector2Array([
-					c + Vector2(-10, -10), c + Vector2(-4, -10), c + Vector2(-4, -5),
-					c + Vector2(-2, -5), c + Vector2(-2, -10), c + Vector2(2, -10),
-					c + Vector2(2, -5), c + Vector2(4, -5), c + Vector2(4, -10),
-					c + Vector2(10, -10), c + Vector2(10, 9), c + Vector2(-10, 9)
-				])
-				_draw_poly_with_outline(wall, Color("#60a5fa"))
-				draw_line(c + Vector2(-7, 2), c + Vector2(7, 2), Color("#fde047"), 2.0, true)
-			"corruption":
-				# 暗紫邪焰宝珠
-				_draw_circle_with_outline(c, 9.8, Color("#7e22ce"))
-				draw_circle(c + Vector2(0, -2), 4.6, Color("#f0abfc"))
-				draw_circle(c + Vector2(0, -2), 2.0, Color("#ffffff"))
-			"cruelty":
-				# 猩红锯齿利刃
-				var fang := PackedVector2Array([
-					c + Vector2(-9, -8), c + Vector2(0, -10), c + Vector2(9, -8),
-					c + Vector2(6, 9), c + Vector2(2, 1), c + Vector2(0, 10),
-					c + Vector2(-2, 1), c + Vector2(-6, 9)
-				])
-				_draw_poly_with_outline(fang, Color("#ef4444"))
-			"unmovable", "colossus":
-				# 钢蓝重盾徽记
-				var heavy := PackedVector2Array([
-					c + Vector2(-9, -10), c + Vector2(9, -10), c + Vector2(9, 2),
-					c + Vector2(0, 11), c + Vector2(-9, 2)
-				])
-				_draw_poly_with_outline(heavy, Color("#0284c7"))
-				draw_line(c + Vector2(0, -7), c + Vector2(0, 7), Color("#e0f2fe"), 2.4, true)
-				draw_line(c + Vector2(-6, -2), c + Vector2(6, -2), Color("#e0f2fe"), 2.4, true)
-			"slow":
-				# 古铜沙漏（缓慢）
-				var top_g := PackedVector2Array([c + Vector2(-8, -10), c + Vector2(8, -10), c + Vector2(0, 0)])
-				var bot_g := PackedVector2Array([c + Vector2(0, 0), c + Vector2(8, 10), c + Vector2(-8, 10)])
-				_draw_poly_with_outline(top_g, Color("#f59e0b"))
-				_draw_poly_with_outline(bot_g, Color("#d97706"))
-				draw_line(c + Vector2(-9, -10), c + Vector2(9, -10), Color("#fef3c7"), 2.2, true)
-				draw_line(c + Vector2(-9, 10), c + Vector2(9, 10), Color("#fef3c7"), 2.2, true)
-			"reattach":
-				# 翠绿双弧再生环（接续）
-				draw_arc(c, 9.5, 0.2, PI - 0.2, 16, Color(0.03, 0.04, 0.07, 0.95), 5.6, true)
-				draw_arc(c, 9.5, PI + 0.2, TAU - 0.2, 16, Color(0.03, 0.04, 0.07, 0.95), 5.6, true)
-				draw_arc(c, 9.5, 0.25, PI - 0.25, 16, Color("#4ade80"), 3.2, true)
-				draw_arc(c, 9.5, PI + 0.25, TAU - 0.25, 16, Color("#22c55e"), 3.2, true)
-				draw_circle(c, 3.2, Color("#bbf7d0"))
-			"adaptable":
-				# 绿金进化菱星（适者生存）
-				var evo := PackedVector2Array([
-					c + Vector2(0, -11), c + Vector2(4, -4), c + Vector2(11, 0), c + Vector2(4, 4),
-					c + Vector2(0, 11), c + Vector2(-4, 4), c + Vector2(-11, 0), c + Vector2(-4, -4)
-				])
-				_draw_poly_with_outline(evo, Color("#4ade80"))
-				draw_circle(c, 3.4, Color("#fef08a"))
-			"enrage":
-				# 炽红燃烧怒焰（激怒）
-				var flame := PackedVector2Array([
-					c + Vector2(0, -11), c + Vector2(7, -3), c + Vector2(9, 5),
-					c + Vector2(3, 10), c + Vector2(-3, 10), c + Vector2(-9, 5), c + Vector2(-7, -3)
-				])
-				_draw_poly_with_outline(flame, Color("#ef4444"))
-				draw_circle(c + Vector2(0, 3), 4.2, Color("#fde047"))
-			"painful_stabs":
-				# 鲜红三叉毒刺（疼痛戳刺）
-				var spk := PackedVector2Array([
-					c + Vector2(-8, -9), c + Vector2(-3, 1), c + Vector2(0, -11),
-					c + Vector2(3, 1), c + Vector2(8, -9), c + Vector2(6, 9), c + Vector2(-6, 9)
-				])
-				_draw_poly_with_outline(spk, Color("#fb7185"))
-			"nemesis", "intangible":
-				# 苍白幽灵斗篷（天罚 / 无实体）
-				var ghost := PackedVector2Array([
-					c + Vector2(0, -11), c + Vector2(8, -5), c + Vector2(9, 8),
-					c + Vector2(4, 5), c + Vector2(0, 10), c + Vector2(-4, 5),
-					c + Vector2(-9, 8), c + Vector2(-8, -5)
-				])
-				_draw_poly_with_outline(ghost, Color("#e2e8f0") if status_id == "intangible" else Color("#c4b5fd"))
-				draw_circle(c + Vector2(-3, -2), 1.8, Color("#0f172a"))
-				draw_circle(c + Vector2(3, -2), 1.8, Color("#0f172a"))
-			"dampen":
-				# 青紫下压魔印（抑制）
-				var down := PackedVector2Array([
-					c + Vector2(-9, -6), c + Vector2(9, -6), c + Vector2(0, 10)
-				])
-				_draw_poly_with_outline(down, Color("#818cf8"))
-				draw_line(c + Vector2(-8, -10), c + Vector2(8, -10), Color("#c7d2fe"), 2.4, true)
-			"hex":
-				# 幽紫鬼火（恶咒）
-				var hx := PackedVector2Array([
-					c + Vector2(0, -11), c + Vector2(9, 0), c + Vector2(0, 11), c + Vector2(-9, 0)
-				])
-				_draw_poly_with_outline(hx, Color("#a855f7"))
-				draw_circle(c, 3.6, Color("#fae8ff"))
-			"next_attack_free":
-				var bolt := PackedVector2Array([
-					c + Vector2(2, -11), c + Vector2(-7, 1), c + Vector2(-1, 1),
-					c + Vector2(-3, 11), c + Vector2(7, -1), c + Vector2(1, -1)
-				])
-				_draw_poly_with_outline(bolt, Color("#fde047"))
-			"no_draw":
-				_draw_circle_with_outline(c, 9.0, Color("#7f1d1d"))
-				draw_line(c + Vector2(-5, -5), c + Vector2(5, 5), Color("#fecaca"), 2.6, true)
-				draw_line(c + Vector2(5, -5), c + Vector2(-5, 5), Color("#fecaca"), 2.6, true)
-			_:
-				_draw_circle_with_outline(c, 8.5, Color("#94a3b8"))
 
 	func _cn_name() -> String:
 		match status_id:
@@ -327,6 +140,36 @@ class _StatusIconItem extends Control:
 				return "禁抽"
 			"rupture":
 				return "撕裂"
+			"vicious":
+				return "凶恶"
+			"juggernaut":
+				return "势不可当"
+			"demon_form":
+				return "恶魔形态"
+			"feel_no_pain":
+				return "无惧疼痛"
+			"dark_embrace":
+				return "黑暗之拥"
+			"flame_barrier":
+				return "火焰屏障"
+			"rage":
+				return "狂怒"
+			"inferno":
+				return "狱火"
+			"crimson_mantle":
+				return "绯红披风"
+			"pyre":
+				return "薪火之源"
+			"one_two_punch":
+				return "连环拳"
+			"hellraiser":
+				return "地狱狂徒"
+			"aggression":
+				return "好勇斗狠"
+			"stampede":
+				return "惊逃"
+			"juggling":
+				return "杂耍"
 			"slow":
 				return "缓慢"
 			"reattach":
@@ -346,7 +189,8 @@ class _StatusIconItem extends Control:
 			"hex":
 				return "恶咒"
 			_:
-				return status_id
+				var dyn_name: String = str(meta.get("name", ""))
+				return dyn_name if not dyn_name.is_empty() else status_id
 
 	func _desc() -> String:
 		match status_id:
@@ -374,6 +218,36 @@ class _StatusIconItem extends Control:
 				return "本回合内不能再抽任何牌。"
 			"rupture":
 				return "每当你在你的回合失去生命时，获得 %d 点力量。" % value
+			"vicious":
+				return "每当你给予敌人易伤时，抽 %d 张牌。" % value
+			"juggernaut":
+				return "每当你获得格挡时，对随机敌人造成 %d 点伤害。" % value
+			"demon_form":
+				return "在你的回合开始时，获得 %d 点力量。" % value
+			"feel_no_pain":
+				return "每当有 1 张牌被消耗时，获得 %d 点格挡。" % value
+			"dark_embrace":
+				return "每当有 1 张牌被消耗时，抽 %d 张牌。" % value
+			"flame_barrier":
+				return "本回合每受到 1 次攻击，对攻击者反伤 %d 点。" % value
+			"rage":
+				return "本回合每打出 1 张攻击牌，获得 %d 点格挡。" % value
+			"inferno":
+				return "回合开始失 1 血；回合内每次失血对所有敌人造成 %d 点伤害。" % value
+			"crimson_mantle":
+				return "在你的回合开始时，失去生命并获得 %d 点格挡。" % value
+			"pyre":
+				return "在你的回合开始时，获得 %d 点能量。" % value
+			"one_two_punch":
+				return "本回合你打出的下 %d 张攻击牌会被额外打出一次。" % value
+			"hellraiser":
+				return "每当你抽到名字含「打击」的牌时，自动免费打出。"
+			"aggression":
+				return "回合开始时，从弃牌堆取 %d 张随机攻击牌入手并升级。" % value
+			"stampede":
+				return "回合结束时，随机打出你手牌中的 %d 张攻击牌。" % value
+			"juggling":
+				return "每回合打出的第 3 张攻击牌会复制 %d 张加入手牌。" % value
 			"slow":
 				return "本回合你每打过 1 张牌，该敌人本回合受到攻击伤害 +10%%（当前 +%d%%）。" % (maxi(0, value - 1) * 10)
 			"reattach":
@@ -393,4 +267,208 @@ class _StatusIconItem extends Control:
 			"hex":
 				return "幽灵骑士存活期间，你所有手牌附带虚无（回合末未使用则消耗）。"
 			_:
-				return "战斗状态效果。"
+				return "持续生效的战斗能力（当前数值：%d）。" % value
+
+
+class _TransparentGlyph extends Control:
+	## 100% 透明背景、无黑框、无黑底板的纯净矢量能力/状态图标
+	var status_id: String = ""
+	var value: int = 0
+
+	func _init(p_status_id: String, p_value: int) -> void:
+		status_id = p_status_id
+		value = p_value
+		custom_minimum_size = Vector2(24, 24)
+		size = Vector2(24, 24)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := Vector2(12, 12)
+		match status_id:
+			"vulnerable":
+				# 洋红碎心裂盾 + 亮白裂纹
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-9, -8), c + Vector2(-1, -8), c + Vector2(-3, -1),
+					c + Vector2(-1, 3), c + Vector2(-2, 9), c + Vector2(-8, 4)
+				]), Color("#f0abfc"))
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(2, -8), c + Vector2(9, -8), c + Vector2(8, 4),
+					c + Vector2(2, 9), c + Vector2(3, 2), c + Vector2(1, -2)
+				]), Color("#c026d3"))
+				draw_polyline(PackedVector2Array([
+					c + Vector2(0, -9), c + Vector2(-2, -2), c + Vector2(2, 2), c + Vector2(0, 9)
+				]), Color("#ffffff"), 2.0, true)
+			"strength":
+				var neg: bool = value < 0
+				var sy: float = -1.0 if neg else 1.0
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10 * sy), c + Vector2(8, 0), c + Vector2(3.5, 0),
+					c + Vector2(3.5, 9 * sy), c + Vector2(-3.5, 9 * sy), c + Vector2(-3.5, 0), c + Vector2(-8, 0)
+				]), Color("#f87171") if neg else Color("#fbbf24"))
+				draw_polyline(PackedVector2Array([
+					c + Vector2(-5.5, -2 * sy), c + Vector2(0, -8.5 * sy), c + Vector2(5.5, -2 * sy)
+				]), Color("#fecaca") if neg else Color("#fef9c3"), 1.8, true)
+			"weak":
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-8, -8), c + Vector2(-3, -8), c + Vector2(2, -1), c + Vector2(-3, 2)]), Color("#34d399"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(1, 2), c + Vector2(6, 0), c + Vector2(9, 8), c + Vector2(4, 9)]), Color("#10b981"))
+				draw_line(c + Vector2(5, -6), c + Vector2(-5, 6), Color("#d1fae5"), 2.0, true)
+			"vicious":
+				# 凶恶：赤紫三道撕裂尖爪（对应易伤抽牌）
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-8, -9), c + Vector2(-4, -9), c + Vector2(-1, 9), c + Vector2(-5, 5)]), Color("#f43f5e"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-2, -10), c + Vector2(2, -10), c + Vector2(5, 10), c + Vector2(1, 6)]), Color("#fb7185"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(4, -8), c + Vector2(8, -8), c + Vector2(10, 7), c + Vector2(6, 4)]), Color("#e879f9"))
+			"rupture":
+				draw_circle(c, 8.5, Color("#e11d48"))
+				draw_polyline(PackedVector2Array([
+					c + Vector2(-6, -4), c + Vector2(-1, -1), c + Vector2(3, -3), c + Vector2(6, 5)
+				]), Color("#ffe4e6"), 2.2, true)
+			"demon_form":
+				# 恶魔形态：赤红恶魔双角与金眼
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-9, -10), c + Vector2(-3, -3), c + Vector2(-7, 2)]), Color("#ef4444"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(9, -10), c + Vector2(3, -3), c + Vector2(7, 2)]), Color("#ef4444"))
+				draw_circle(c + Vector2(0, 2), 7.0, Color("#dc2626"))
+				draw_circle(c + Vector2(-2.6, 1), 1.6, Color("#fde047"))
+				draw_circle(c + Vector2(2.6, 1), 1.6, Color("#fde047"))
+			"juggernaut":
+				# 势不可当：天蓝重盾叠加金色战锤星芒
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(9, -5), c + Vector2(7, 5),
+					c + Vector2(0, 10), c + Vector2(-7, 5), c + Vector2(-9, -5)
+				]), Color("#38bdf8"))
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-4, -5), c + Vector2(4, -5), c + Vector2(4, 0),
+					c + Vector2(1.5, 0), c + Vector2(1.5, 7), c + Vector2(-1.5, 7),
+					c + Vector2(-1.5, 0), c + Vector2(-4, 0)
+				]), Color("#fde047"))
+			"feel_no_pain":
+				# 无惧疼痛：亮银蓝心盾
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(9, -5), c + Vector2(7, 5),
+					c + Vector2(0, 10), c + Vector2(-7, 5), c + Vector2(-9, -5)
+				]), Color("#60a5fa"))
+				draw_circle(c, 4.0, Color("#e0f2fe"))
+			"dark_embrace":
+				# 黑暗之拥：亮紫暗影羽翼
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -5), c + Vector2(-2, -1), c + Vector2(-5, 8), c + Vector2(-9, 3)]), Color("#a855f7"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(10, -5), c + Vector2(2, -1), c + Vector2(5, 8), c + Vector2(9, 3)]), Color("#c084fc"))
+				draw_circle(c, 3.6, Color("#fae8ff"))
+			"flame_barrier":
+				# 火焰屏障：炽橙烈焰双环
+				draw_arc(c, 8.5, 0.0, TAU, 20, Color("#fb923c"), 3.2, true)
+				draw_circle(c, 4.0, Color("#fde047"))
+			"rage":
+				# 狂怒：猩红金刃战斧
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-8, -7), c + Vector2(0, -4), c + Vector2(8, -7), c + Vector2(6, 4), c + Vector2(0, 1), c + Vector2(-6, 4)]), Color("#f97316"))
+				draw_line(c + Vector2(0, -8), c + Vector2(0, 10), Color("#fde68a"), 2.4, true)
+			"inferno":
+				# 狱火：炽红金芯双焰
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(7, -2), c + Vector2(8, 6), c + Vector2(0, 10), c + Vector2(-8, 6), c + Vector2(-7, -2)]), Color("#ef4444"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(4, 2), c + Vector2(0, 7), c + Vector2(-4, 2)]), Color("#fde047"))
+			"crimson_mantle":
+				# 绯红披风
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -9), c + Vector2(4, -9), c + Vector2(9, 9), c + Vector2(0, 6), c + Vector2(-9, 9)]), Color("#e11d48"))
+				draw_line(c + Vector2(-4, -8), c + Vector2(4, -8), Color("#fde047"), 2.2, true)
+			"pyre":
+				# 薪火之源：金橙能量火苗
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(7, 1), c + Vector2(4, 9), c + Vector2(-4, 9), c + Vector2(-7, 1)]), Color("#f59e0b"))
+				draw_circle(c + Vector2(0, 2), 3.6, Color("#fef9c3"))
+			"one_two_punch":
+				# 连环拳：金色冲击双星
+				draw_circle(c + Vector2(-4, 2), 5.0, Color("#facc15"))
+				draw_circle(c + Vector2(4, -2), 5.0, Color("#fb923c"))
+			"hellraiser", "aggression", "stampede":
+				# 剑刃爆发类能力：亮橙金交锋双剑
+				draw_line(c + Vector2(-8, 8), c + Vector2(8, -8), Color("#fb923c"), 3.0, true)
+				draw_line(c + Vector2(-8, -8), c + Vector2(8, 8), Color("#fde047"), 3.0, true)
+			"juggling":
+				# 杂耍：三色飞环
+				draw_circle(c + Vector2(0, -5), 4.0, Color("#38bdf8"))
+				draw_circle(c + Vector2(-5, 4), 4.0, Color("#fbbf24"))
+				draw_circle(c + Vector2(5, 4), 4.0, Color("#f472b6"))
+			"plating":
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(9, -5), c + Vector2(7, 5),
+					c + Vector2(0, 10), c + Vector2(-7, 5), c + Vector2(-9, -5)
+				]), Color("#38bdf8"))
+				draw_line(c + Vector2(-5, -2), c + Vector2(5, -2), Color("#e0f2fe"), 2.0, true)
+				draw_line(c + Vector2(-4, 3), c + Vector2(4, 3), Color("#bae6fd"), 1.8, true)
+			"barricade":
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-9, -9), c + Vector2(-4, -9), c + Vector2(-4, -4),
+					c + Vector2(-2, -4), c + Vector2(-2, -9), c + Vector2(2, -9),
+					c + Vector2(2, -4), c + Vector2(4, -4), c + Vector2(4, -9),
+					c + Vector2(9, -9), c + Vector2(9, 8), c + Vector2(-9, 8)
+				]), Color("#60a5fa"))
+				draw_line(c + Vector2(-6, 2), c + Vector2(6, 2), Color("#fde047"), 2.0, true)
+			"corruption":
+				draw_circle(c, 8.8, Color("#9333ea"))
+				draw_circle(c + Vector2(0, -2), 4.2, Color("#f0abfc"))
+			"cruelty":
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-8, -7), c + Vector2(0, -9), c + Vector2(8, -7),
+					c + Vector2(5, 8), c + Vector2(2, 1), c + Vector2(0, 9),
+					c + Vector2(-2, 1), c + Vector2(-5, 8)
+				]), Color("#ef4444"))
+			"unmovable", "colossus":
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-8, -9), c + Vector2(8, -9), c + Vector2(8, 2),
+					c + Vector2(0, 10), c + Vector2(-8, 2)
+				]), Color("#0ea5e9"))
+				draw_line(c + Vector2(0, -6), c + Vector2(0, 6), Color("#e0f2fe"), 2.2, true)
+				draw_line(c + Vector2(-5, -1), c + Vector2(5, -1), Color("#e0f2fe"), 2.2, true)
+			"slow":
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -9), c + Vector2(7, -9), c + Vector2(0, 0)]), Color("#f59e0b"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, 0), c + Vector2(7, 9), c + Vector2(-7, 9)]), Color("#d97706"))
+				draw_line(c + Vector2(-8, -9), c + Vector2(8, -9), Color("#fef3c7"), 2.0, true)
+				draw_line(c + Vector2(-8, 9), c + Vector2(8, 9), Color("#fef3c7"), 2.0, true)
+			"reattach":
+				draw_arc(c, 8.5, 0.25, PI - 0.25, 16, Color("#4ade80"), 3.0, true)
+				draw_arc(c, 8.5, PI + 0.25, TAU - 0.25, 16, Color("#22c55e"), 3.0, true)
+				draw_circle(c, 3.0, Color("#bbf7d0"))
+			"adaptable":
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(3.5, -3.5), c + Vector2(10, 0), c + Vector2(3.5, 3.5),
+					c + Vector2(0, 10), c + Vector2(-3.5, 3.5), c + Vector2(-10, 0), c + Vector2(-3.5, -3.5)
+				]), Color("#4ade80"))
+				draw_circle(c, 3.2, Color("#fef08a"))
+			"enrage":
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(6, -3), c + Vector2(8, 5),
+					c + Vector2(3, 9), c + Vector2(-3, 9), c + Vector2(-8, 5), c + Vector2(-6, -3)
+				]), Color("#ef4444"))
+				draw_circle(c + Vector2(0, 3), 3.8, Color("#fde047"))
+			"painful_stabs":
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-7, -8), c + Vector2(-2.5, 1), c + Vector2(0, -10),
+					c + Vector2(2.5, 1), c + Vector2(7, -8), c + Vector2(5, 8), c + Vector2(-5, 8)
+				]), Color("#fb7185"))
+			"nemesis", "intangible":
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(7, -4), c + Vector2(8, 7),
+					c + Vector2(3.5, 4.5), c + Vector2(0, 9), c + Vector2(-3.5, 4.5),
+					c + Vector2(-8, 7), c + Vector2(-7, -4)
+				]), Color("#e2e8f0") if status_id == "intangible" else Color("#c4b5fd"))
+				draw_circle(c + Vector2(-2.5, -2), 1.6, Color("#334155"))
+				draw_circle(c + Vector2(2.5, -2), 1.6, Color("#334155"))
+			"dampen":
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-8, -5), c + Vector2(8, -5), c + Vector2(0, 9)]), Color("#818cf8"))
+				draw_line(c + Vector2(-7, -9), c + Vector2(7, -9), Color("#c7d2fe"), 2.2, true)
+			"hex":
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(8, 0), c + Vector2(0, 10), c + Vector2(-8, 0)]), Color("#a855f7"))
+				draw_circle(c, 3.4, Color("#fae8ff"))
+			"next_attack_free":
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(2, -10), c + Vector2(-6, 1), c + Vector2(-1, 1),
+					c + Vector2(-3, 10), c + Vector2(6, -1), c + Vector2(1, -1)
+				]), Color("#fde047"))
+			"no_draw":
+				draw_circle(c, 8.2, Color("#dc2626"))
+				draw_line(c + Vector2(-4.5, -4.5), c + Vector2(4.5, 4.5), Color("#ffffff"), 2.4, true)
+				draw_line(c + Vector2(4.5, -4.5), c + Vector2(-4.5, 4.5), Color("#ffffff"), 2.4, true)
+			_:
+				# 未来 AI 生成新能力牌默认透明金星徽记
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(3, -3), c + Vector2(10, 0), c + Vector2(3, 3),
+					c + Vector2(0, 10), c + Vector2(-3, 3), c + Vector2(-10, 0), c + Vector2(-3, -3)
+				]), Color("#fbbf24"))
+				draw_circle(c, 3.0, Color("#fef9c3"))

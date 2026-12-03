@@ -12,6 +12,7 @@ var rule_engine: RuleEngine = RuleEngine.new()
 var rng: SeededRNG = SeededRNG.new(12345)
 
 var _enemy_defs: Dictionary = {}
+var _synced_rule_status_keys: Dictionary = {}
 var _next_card_uid: int = 1
 
 
@@ -25,6 +26,7 @@ func start_combat(deck_ids: Array[String], enemy_ids: Array[String], seed_value:
 	rng = SeededRNG.new(seed_value)
 	_next_card_uid = 1
 	_enemy_defs.clear()
+	_synced_rule_status_keys.clear()
 	rule_engine.clear()
 
 	var diff_cfg: Dictionary = enemy_db.get_difficulty_config(difficulty_level) if enemy_db != null else {"level": 3, "hp_mult": 1.0, "atk_mult": 1.0}
@@ -254,6 +256,7 @@ func end_player_turn() -> Array[Dictionary]:
 			"value": int(player_decayed[sid])
 		})
 	rule_engine.on_turn_ended()
+	sync_rule_status_icons(events)
 
 	# 6. 敌人回合
 	state.phase = CombatState.Phase.ENEMY_TURN
@@ -332,6 +335,44 @@ func is_card_bonus_ready(card: CardInstance, target_enemy_index: int = -1) -> bo
 
 func dispatch_trigger(trigger_name: String, payload: Dictionary, events: Array[Dictionary]) -> void:
 	rule_engine.dispatch(trigger_name, payload, self, events)
+	sync_rule_status_icons(events)
+
+
+func sync_rule_status_icons(events: Array[Dictionary] = []) -> void:
+	## 将 RuleEngine 中所有活跃能力规则实时同步到英雄血条下方状态栏（核心数值自动累加，到期/耗尽自动移除）
+	if state == null or state.player == null:
+		return
+	var summary: Dictionary = rule_engine.get_status_icon_summary()
+	var prev_keys: Array = _synced_rule_status_keys.keys()
+	for old_sid in prev_keys:
+		if not summary.has(old_sid):
+			state.player.set_status(str(old_sid), 0)
+			state.player.status_meta.erase(str(old_sid))
+			_synced_rule_status_keys.erase(old_sid)
+			events.append({
+				"type": "status_changed",
+				"unit_id": state.player.id,
+				"status": str(old_sid),
+				"delta": 0,
+				"value": 0,
+				"trigger": "rule_expired"
+			})
+	for sid in summary.keys():
+		var info: Dictionary = summary[sid]
+		var new_val: int = int(info["value"])
+		var old_val: int = state.player.get_status(str(sid))
+		state.player.status_meta[str(sid)] = {"name": str(info["name"])}
+		_synced_rule_status_keys[str(sid)] = true
+		if new_val != old_val:
+			state.player.set_status(str(sid), new_val)
+			events.append({
+				"type": "status_changed",
+				"unit_id": state.player.id,
+				"status": str(sid),
+				"delta": new_val - old_val,
+				"value": new_val,
+				"trigger": "rule"
+			})
 
 
 func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, events: Array[Dictionary]) -> void:
@@ -587,6 +628,7 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 	state.phase = CombatState.Phase.PLAYER_TURN
 	state.reset_turn_counters()
 	rule_engine.on_turn_started()
+	sync_rule_status_icons(events)
 
 	# 壁垒（Barricade）生效时护甲不消失；覆盖敌人回合的巨像状态在下回合开始清理
 	if state.player.get_status("barricade") <= 0:

@@ -17,25 +17,36 @@ func clear() -> void:
 
 
 func register_rule(spec: Dictionary) -> Dictionary:
-	## 若已有同 rule_id +同 duration 且允许叠加（默认 stackable = true），合并层数；否则新增规则
+	## 若已有同 rule_id + duration + 完全一致的 actions 且允许叠加（默认 stackable = true），合并层数；
+	## 若动作数值不同（例如普通凶恶 draw 1 与凶恶+ draw 2 同时存在），则作为独立条目共存，保证叠加数值 100% 精确！
 	var rid: String = str(spec.get("rule_id", "rule_%d" % _next_rule_uid))
-	var duration: String = str(spec.get("duration", "combat")) # combat | turn | next_play
+	var duration: String = str(spec.get("duration", "combat")) # combat | turn | until_next_turn | next_play
 	var stackable: bool = bool(spec.get("stackable", true))
 	var add_stacks: int = maxi(1, int(spec.get("stacks", 1)))
+	var new_actions: Array = (spec.get("actions", []) as Array).duplicate(true)
+	var act_sig: String = JSON.stringify(new_actions)
 
 	if stackable:
 		for existing in _rules:
-			if str(existing["rule_id"]) == rid and str(existing["duration"]) == duration:
+			if str(existing["rule_id"]) == rid and str(existing["duration"]) == duration and str(existing.get("action_sig", "")) == act_sig:
 				existing["stacks"] = int(existing["stacks"]) + add_stacks
 				return existing
+
+	var icon_id: String = str(spec.get("status_icon", ""))
+	if icon_id.is_empty() and not bool(spec.get("hide_status_icon", false)):
+		icon_id = rid
 
 	var rule: Dictionary = {
 		"uid": _next_rule_uid,
 		"rule_id": rid,
+		"status_icon": icon_id,
+		"hide_status_icon": bool(spec.get("hide_status_icon", false)),
+		"status_value": int(spec.get("status_value", 0)),
 		"display_name": str(spec.get("display_name", rid)),
 		"trigger": str(spec.get("trigger", "")),
 		"conditions": (spec.get("conditions", []) as Array).duplicate(true),
-		"actions": (spec.get("actions", []) as Array).duplicate(true),
+		"actions": new_actions,
+		"action_sig": act_sig,
 		"duration": duration,
 		"stacks": add_stacks,
 		"trigger_per_stack": bool(spec.get("trigger_per_stack", true)),
@@ -45,6 +56,46 @@ func register_rule(spec: Dictionary) -> Dictionary:
 	_next_rule_uid += 1
 	_rules.append(rule)
 	return rule
+
+
+func get_status_icon_summary() -> Dictionary:
+	## 纯通用汇总所有活跃能力规则的状态栏图标与核心叠加数值：
+	## 返回 { icon_id: { "value": int, "name": String } }，自动支持同能力叠加与不同升级态精准累加（如 1+2=3、2+2=4）。
+	var out: Dictionary = {}
+	for r in _rules:
+		if bool(r.get("hide_status_icon", false)):
+			continue
+		var icon_id: String = str(r.get("status_icon", ""))
+		if icon_id.is_empty():
+			continue
+		var unit_val: int = _extract_rule_core_value(r)
+		var total_add: int = unit_val * maxi(1, int(r.get("stacks", 1)))
+		if not out.has(icon_id):
+			var clean_name: String = str(r.get("display_name", icon_id)).replace("+", "")
+			out[icon_id] = {"value": total_add, "name": clean_name}
+		else:
+			out[icon_id]["value"] = int(out[icon_id]["value"]) + total_add
+	return out
+
+
+static func _extract_rule_core_value(rule: Dictionary) -> int:
+	var explicit_v: int = int(rule.get("status_value", 0))
+	if explicit_v > 0:
+		return explicit_v
+	var actions: Variant = rule.get("actions", [])
+	if actions is Array:
+		# 优先提取核心正向数值动作（跳过附带自残 lose_hp，例如绯红披风取格挡 7/10 而非自残 1）
+		for act in actions:
+			if not (act is Dictionary):
+				continue
+			var at: String = str((act as Dictionary).get("type", ""))
+			if at in ["draw", "damage", "block", "apply_status", "gain_energy", "heal_hp"]:
+				var amt: Variant = (act as Dictionary).get("amount", 0)
+				if amt is int or amt is float:
+					var iv: int = int(amt)
+					if iv != 0:
+						return absi(iv)
+	return 1
 
 
 func get_active_rules() -> Array[Dictionary]:

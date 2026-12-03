@@ -286,9 +286,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 
 		"register_rule":
 			controller.rule_engine.register_rule(eff)
-			var status_mirror: String = str(eff.get("status_icon", ""))
-			if not status_mirror.is_empty():
-				controller.apply_status_to_unit(st.player, status_mirror, maxi(1, int(eff.get("stacks", 1))), "rule", events)
+			controller.sync_rule_status_icons(events)
 
 		"conditional":
 			var conds: Array = eff.get("conditions", [])

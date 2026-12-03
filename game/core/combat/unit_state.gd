@@ -9,6 +9,7 @@ var max_hp: int = 80
 var hp: int = 80
 var block: int = 0
 var statuses: Dictionary = {}
+var status_meta: Dictionary = {}     # 动态能力元信息：status_id -> {"name": String, "desc": String}
 var current_intent: Dictionary = {}
 var enemy_action_index: int = 0
 var portrait_path: String = ""
