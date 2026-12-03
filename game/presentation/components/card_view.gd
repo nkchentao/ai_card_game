@@ -475,6 +475,8 @@ func _refresh_visual_state() -> void:
 func set_scroll_friendly(enabled: bool) -> void:
 	scroll_friendly_click = enabled
 	mouse_filter = Control.MOUSE_FILTER_PASS if enabled else Control.MOUSE_FILTER_STOP
+	if enabled and _frame_style != null:
+		_frame_style.shadow_size = 0
 
 
 func _gui_input(event: InputEvent) -> void:

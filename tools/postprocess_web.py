@@ -87,19 +87,40 @@ def patch_index_html(web_dir: Path, wasm_size: int, pck_size: int) -> None:
         html,
     )
 
-    # 2. 注入极简 Service Worker 注册代码（防重复注入）
-    sw_snippet = """<script>
+    # 2. 注入移动端 WebGL2 稳定性保护（禁用高耗显存 MSAA，防 WebGL context lost）+ Service Worker 注册
+    if "sw.js" not in html:
+        if "<head>" in html:
+            # 将 getContext 保护提前到 Godot engine script 之前生效
+            gl_guard = """<script>
+(function () {
+  var origGetContext = HTMLCanvasElement.prototype.getContext;
+  if (origGetContext) {
+    HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+      if (type === 'webgl2' || type === 'webgl') {
+        var opt = Object.assign({}, attrs || {}, {
+          antialias: false,
+          powerPreference: 'default',
+          preserveDrawingBuffer: false
+        });
+        return origGetContext.call(this, type, opt);
+      }
+      return origGetContext.call(this, type, attrs);
+    };
+  }
+})();
+</script>"""
+            html = html.replace("<head>", "<head>\n" + gl_guard, 1)
+        sw_only = """<script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
   });
 }
 </script>"""
-    if "sw.js" not in html:
         if "</body>" in html:
-            html = html.replace("</body>", sw_snippet + "\n</body>", 1)
+            html = html.replace("</body>", sw_only + "\n</body>", 1)
         else:
-            html += "\n" + sw_snippet
+            html += "\n" + sw_only
 
     html_path.write_text(html, encoding="utf-8")
     print(f"[postprocess_web] 已更新 index.html（fileSizes: wasm={wasm_size}, pck={pck_size}）并注入 SW 注册")

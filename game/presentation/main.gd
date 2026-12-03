@@ -134,6 +134,7 @@ func _on_start_battle_requested(deck_ids: Array, hero_title: String, _start_stag
 	_stage_start_max_hp = 80
 	_is_run_victory = false
 	_current_act_id = "overgrowth"
+	_draft_view.release_pool_cards()
 	_init_act_graph(_current_act_id)
 	_show_run_map(false)
 
@@ -343,6 +344,7 @@ func _mark_active_node_cleared() -> void:
 func _on_return_to_draft_requested() -> void:
 	_hide_all_views()
 	_draft_view.visible = true
+	_draft_view.ensure_pool_built()
 
 
 func _refresh_hero_title() -> void:

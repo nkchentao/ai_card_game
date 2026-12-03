@@ -15,10 +15,11 @@ var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _draft_service: DeckDraftService = null
 
-var _filter_pool: String = "all" # all | ironclad | silent
+var _filter_pool: String = "ironclad" # all | ironclad | silent（默认铁甲战士 86 张，首屏显存减半，可一键切换静默或全部）
 var _filter_type: String = "all" # all | attack | skill | power
 var _filter_tag: String = "all"
 var _preview_upgraded: bool = false
+var _pool_released: bool = false
 var _selected_difficulty: int = 3
 var _diff_buttons: Array[Button] = []
 var _last_added_entry_id: String = ""
@@ -63,7 +64,27 @@ func setup(card_db: CardDatabase, enemy_db: EnemyDatabase = null) -> void:
 
 
 func _on_packs_changed() -> void:
-	if _pool_grid != null:
+	if _pool_grid != null and not _pool_released:
+		_rebuild_card_pool()
+		_refresh_all()
+
+
+func release_pool_cards() -> void:
+	## 离开选牌页进入地图/战斗时释放卡池大批量预览 CardView，显著降低移动端 WebGL2 显存压力
+	if _pool_released or _pool_grid == null:
+		return
+	_pool_released = true
+	for child in _pool_grid.get_children():
+		child.queue_free()
+	_pool_entries.clear()
+	_card_badge_panels.clear()
+	_card_badge_labels.clear()
+
+
+func ensure_pool_built() -> void:
+	## 返回选牌页时按需恢复卡池预览
+	if _pool_released and _pool_grid != null:
+		_pool_released = false
 		_rebuild_card_pool()
 		_refresh_all()
 

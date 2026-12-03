@@ -51,6 +51,8 @@ var _back_btn: Button = null
 var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
 var _pulse_t: float = 0.0
+var _pulse_accum: float = 0.0
+var _monster_tex_cache: Dictionary = {}
 
 var _map_scroll: TouchScrollContainer = null
 var _map_content: Control = null
@@ -352,18 +354,19 @@ func _process(delta: float) -> void:
 		_refresh_fullscreen_btn_text()
 
 	if not _peek_mode and not _available_ids.is_empty():
-		_pulse_t += delta * 4.2
-		var glow: float = 0.5 + 0.5 * sin(_pulse_t)
-		for aid in _available_ids:
-			var p: PanelContainer = _node_panels_by_id.get(aid, null)
-			if p != null and is_instance_valid(p):
-				var st: StyleBoxFlat = p.get_theme_stylebox("panel") as StyleBoxFlat
-				if st != null:
-					var is_sel: bool = (aid == _selected_node_id)
-					var base_c: Color = Color("#facc15") if is_sel else Color("#fbbf24")
-					st.border_color = base_c.lerp(Color("#ffffff"), glow * (0.72 if is_sel else 0.38))
-					st.shadow_size = int(round(lerpf(10.0 if is_sel else 6.0, 22.0 if is_sel else 13.0, glow)))
-					st.shadow_color = Color(1.0, 0.85, 0.22, lerpf(0.40, 0.88 if is_sel else 0.55, glow))
+		_pulse_t += delta * 4.0
+		_pulse_accum += delta
+		if _pulse_accum >= 0.06:
+			_pulse_accum = 0.0
+			var glow: float = 0.5 + 0.5 * sin(_pulse_t)
+			for aid in _available_ids:
+				var p: PanelContainer = _node_panels_by_id.get(aid, null)
+				if p != null and is_instance_valid(p):
+					var st: StyleBoxFlat = p.get_theme_stylebox("panel") as StyleBoxFlat
+					if st != null:
+						var is_sel: bool = (aid == _selected_node_id)
+						var base_c: Color = Color("#facc15") if is_sel else Color("#f59e0b")
+						st.border_color = base_c.lerp(Color("#ffffff"), glow * (0.72 if is_sel else 0.35))
 
 
 func _build_ui() -> void:
@@ -746,7 +749,9 @@ func _build_graph_node_card(node: Dictionary, w: float, h: float, theme_c: Color
 		tex.custom_minimum_size = Vector2(56 if tier == "boss" else 42, 56 if tier == "boss" else 42)
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tex.texture = load(p_path)
+		if not _monster_tex_cache.has(p_path):
+			_monster_tex_cache[p_path] = load(p_path)
+		tex.texture = _monster_tex_cache[p_path]
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(tex)
 	else:
@@ -996,10 +1001,10 @@ class _BranchMapCanvas extends Control:
 				elif is_active_edge:
 					col = Color("#facc15")
 					width = 4.4
-				# 用贝塞尔控制点画出丝滑的尖塔路线曲线
+				# 用贝塞尔控制点画出丝滑的尖塔路线曲线（WebGL2 移动端禁用 antialiased=true 防驱动丢上下文）
 				var mid_x: float = (p1.x + p2.x) * 0.5
 				var pts := PackedVector2Array()
-				var segs: int = 12
+				var segs: int = 8
 				for s in range(segs + 1):
 					var t: float = float(s) / float(segs)
 					var u: float = 1.0 - t
@@ -1007,4 +1012,4 @@ class _BranchMapCanvas extends Control:
 					var c2 := Vector2(mid_x, p2.y)
 					var pt: Vector2 = (u * u * u) * p1 + (3.0 * u * u * t) * c1 + (3.0 * u * t * t) * c2 + (t * t * t) * p2
 					pts.append(pt)
-				draw_polyline(pts, col, width, true)
+				draw_polyline(pts, col, width, false)
