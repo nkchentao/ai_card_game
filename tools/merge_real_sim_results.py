@@ -370,8 +370,8 @@ def write_reports(repo_root: Path, data: dict, card_meta: dict[str, dict], role_
         "",
         "## 三、全 168 张卡牌真实战绩与 Top-5 胜率协同总表（按综合实战分降序）",
         "",
-        "| # | 卡牌名称 | 职业 | 稀有度 | 归属角色 | 综合分 | 三战胜率 | 三骑士胜率 | 沙漏胜率 | 仪式兽胜率 | 均残血 | 均回合 | Top-5 真战协同伙伴（实战Lift） |",
-        "| :---: | :--- | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
+        "| # | 卡牌名称 | Top-5 关联胜率最高卡牌（实战Lift） | 归属角色 | 综合分 | 三战胜率 | 仪式兽 | 三骑士 | 沙漏 | 均残血 | 均回合 |",
+        "| :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
 
     # 2. CSV 报告
@@ -399,9 +399,9 @@ def write_reports(repo_root: Path, data: dict, card_meta: dict[str, dict], role_
             turns_str = f"{cv['avg_win_turns']:.1f}" if cv["avg_win_turns"] > 0 else "-"
 
             md_lines.append(
-                f"| {rank} | **{nm}** | {pl} | {rr_cn} | {mc_nm} | **{cv['battle_score']:.1f}** | "
-                f"{cv['win_rate']*100:.1f}% | {bs['knights']['wr']*100:.1f}% | {bs['aeonglass']['wr']*100:.1f}% | "
-                f"{bs['ceremonial_beast']['wr']*100:.1f}% | {cv['avg_hp_pct']*100:.1f}% | {turns_str} | {top_txt} |"
+                f"| {rank} | **{nm}** ({rr_cn}) | {top_txt} | {mc_nm} | **{cv['battle_score']:.1f}** | "
+                f"{cv['win_rate']*100:.1f}% | {bs['ceremonial_beast']['wr']*100:.1f}% | {bs['knights']['wr']*100:.1f}% | "
+                f"{bs['aeonglass']['wr']*100:.1f}% | {cv['avg_hp_pct']*100:.1f}% | {turns_str} |"
             )
             writer.writerow([
                 rank, cid, nm, pl, tp, rr_cn, mc_nm,
@@ -464,13 +464,18 @@ input,select,button{{background:#1e293b;color:#f8fafc;border:1px solid #475569;b
 input{{flex:1;min-width:180px;}} button{{cursor:pointer;font-weight:600;}} button.primary{{background:#b91c1c;border-color:#fde047;}}
 button.blue{{background:#0369a1;border-color:#38bdf8;}} button:hover{{filter:brightness(1.15);}}
 .tbl-wrap{{overflow-x:auto;border:1px solid #334155;border-radius:10px;background:#0f172a;}}
-table{{width:100%;border-collapse:collapse;font-size:12.5px;min-width:1080px;}}
-th,td{{padding:8px 8px;border-bottom:1px solid #1e293b;text-align:left;vertical-align:middle;}}
+table{{width:100%;border-collapse:collapse;font-size:13px;}}
+th,td{{padding:9px 8px;border-bottom:1px solid #1e293b;text-align:left;vertical-align:top;}}
 th{{background:#1e293b;color:#fef3c7;position:sticky;top:0;cursor:pointer;user-select:none;white-space:nowrap;}}
 tr:hover td{{background:#162238;}}
-.tag{{display:inline-block;padding:2px 6px;border-radius:999px;font-size:11px;font-weight:600;}}
+.cname{{font-weight:700;color:#fffbeb;font-size:14px;white-space:nowrap;}}
+.cmeta{{font-size:11px;color:#94a3b8;margin-top:3px;white-space:nowrap;}}
+.tag{{display:inline-block;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:600;margin-right:4px;}}
 .r-common{{background:#334155;color:#f1f5f9;}} .r-uncommon{{background:#1d4ed8;color:#dbeafe;}} .r-rare,.r-ancient{{background:#a16207;color:#fef08a;}}
-.sc{{font-weight:700;color:#fde047;white-space:nowrap;}} .wr{{font-weight:700;color:#4ade80;white-space:nowrap;}} .subv{{color:#93c5fd;white-space:nowrap;}} .syn{{color:#cbd5e1;font-size:12px;}}
+.syn-wrap{{display:flex;flex-wrap:wrap;gap:5px;min-width:210px;}}
+.syn-pill{{display:inline-block;background:#172554;border:1px solid #3b82f6;color:#e0f2fe;padding:2px 7px;border-radius:6px;font-size:12px;white-space:nowrap;}}
+.syn-pill b{{color:#fde047;margin-left:3px;font-weight:600;}}
+.sc{{font-weight:700;color:#fde047;white-space:nowrap;}} .wr{{font-weight:700;color:#4ade80;white-space:nowrap;}} .subv{{color:#93c5fd;white-space:nowrap;}}
 .toast{{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#15803d;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;display:none;z-index:99;}}
 </style></head><body><div class="wrap">
 <h1>尖塔构筑者 · Godot 4.3 真战斗引擎实战胜率相关性总表</h1>
@@ -493,19 +498,15 @@ tr:hover td{{background:#162238;}}
   <button class="primary" onclick="downloadCSV()">下载 CSV（直导 Sheets/Excel）</button>
 </div>
 <div class="tbl-wrap"><table id="tbl"><thead><tr>
-  <th onclick="sortBy('idx')">#</th>
-  <th onclick="sortBy('name')">卡牌名称 ↕</th>
-  <th onclick="sortBy('pool')">职业 ↕</th>
-  <th onclick="sortBy('rar')">稀有度 ↕</th>
-  <th onclick="sortBy('mc')">归属角色 ↕</th>
+  <th onclick="sortBy('name')">卡牌 ↕</th>
+  <th>关联胜率最高的 5 张卡（Top-5 胜率协同聚类）</th>
   <th onclick="sortBy('score')">综合分 ↕</th>
-  <th onclick="sortBy('wr')">三战胜率 ↕</th>
+  <th onclick="sortBy('wr')">总胜率 ↕</th>
+  <th onclick="sortBy('wr_c')">仪式兽 ↕</th>
   <th onclick="sortBy('wr_k')">三骑士 ↕</th>
   <th onclick="sortBy('wr_a')">沙漏 ↕</th>
-  <th onclick="sortBy('wr_c')">仪式兽 ↕</th>
-  <th onclick="sortBy('hp')">均残血 ↕</th>
-  <th onclick="sortBy('turns')">均回合 ↕</th>
-  <th>Top-5 真战协同伙伴（实战 Lift）</th>
+  <th onclick="sortBy('hp')">残血 ↕</th>
+  <th onclick="sortBy('turns')">回合 ↕</th>
 </tr></thead><tbody id="tbody"></tbody></table></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -520,9 +521,15 @@ function getFiltered(){{
   rows.sort((a,b)=>{{let va=a[sortKey],vb=b[sortKey];if(typeof va==='number')return sortAsc?va-vb:vb-va;return sortAsc?String(va).localeCompare(String(vb),'zh'):String(vb).localeCompare(String(va),'zh');}});
   return rows;
 }}
+function fmtPills(topStr){{
+  return topStr.split(' / ').map(s=>{{
+    const m=s.match(/^(.+?)\(([^)]+)\)$/);
+    return m ? `<span class="syn-pill">${{m[1]}}<b>${{m[2]}}</b></span>` : `<span class="syn-pill">${{s}}</span>`;
+  }}).join('');
+}}
 function render(){{
   const rows=getFiltered();
-  document.getElementById('tbody').innerHTML=rows.map((r,i)=>`<tr><td>${{i+1}}</td><td><b>${{r.name}}</b></td><td>${{r.pool}}</td><td><span class='tag r-${{r.rar}}'>${{r.rar_cn}}</span></td><td>${{r.mc}}</td><td class='sc'>${{r.score.toFixed(1)}}</td><td class='wr'>${{r.wr.toFixed(1)}}%</td><td class='subv'>${{r.wr_k.toFixed(1)}}%</td><td class='subv'>${{r.wr_a.toFixed(1)}}%</td><td class='subv'>${{r.wr_c.toFixed(1)}}%</td><td>${{r.hp.toFixed(1)}}%</td><td>${{r.turns>0?r.turns.toFixed(1):'-'}}</td><td class='syn'>${{r.top}}</td></tr>`).join('');
+  document.getElementById('tbody').innerHTML=rows.map((r,i)=>`<tr><td><div class="cname">${{i+1}}. ${{r.name}}</div><div class="cmeta"><span class="tag r-${{r.rar}}">${{r.rar_cn}}</span>${{r.mc}}</div></td><td><div class="syn-wrap">${{fmtPills(r.top)}}</div></td><td class='sc'>${{r.score.toFixed(1)}}</td><td class='wr'>${{r.wr.toFixed(1)}}%</td><td class='subv'>${{r.wr_c.toFixed(1)}}%</td><td class='subv'>${{r.wr_k.toFixed(1)}}%</td><td class='subv'>${{r.wr_a.toFixed(1)}}%</td><td>${{r.hp.toFixed(1)}}%</td><td>${{r.turns>0?r.turns.toFixed(1):'-'}}</td></tr>`).join('');
 }}
 function downloadCSV(){{
   const rows=getFiltered();
