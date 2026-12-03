@@ -90,6 +90,12 @@ func _apply_global_chinese_theme() -> void:
 	if ResourceLoader.exists(font_path):
 		var font_res: Font = load(font_path)
 		if font_res != null:
+			if font_res is FontFile:
+				var ff: FontFile = font_res as FontFile
+				ff.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+				ff.hinting = TextServer.HINTING_NORMAL
+				ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
+				ff.oversampling = 2.5
 			app_theme.default_font = font_res
 	else:
 		var sys_font := SystemFont.new()

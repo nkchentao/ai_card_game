@@ -79,7 +79,7 @@ def subset_font(input_path: Path, output_path: Path, repo_root: Path) -> None:
             font = instancer.instantiateVariableFont(font, {"wght": target_wght}, inplace=True)
 
     options = Options()
-    options.hinting = False
+    options.hinting = True
     options.desubroutinize = False
     options.layout_features = ["kern", "liga"]
     options.name_IDs = [1, 2, 4, 6]

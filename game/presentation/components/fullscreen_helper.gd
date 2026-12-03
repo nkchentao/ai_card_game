@@ -222,9 +222,28 @@ static func _ensure_web_bridge() -> void:
 			layoutHotspot();
 		};
 
+		var forceResizeSync = function() {
+			try {
+				var canvas = document.getElementById('canvas') || document.querySelector('canvas');
+				if (canvas) {
+					canvas.style.width = '100%';
+					canvas.style.height = '100%';
+				}
+				window.dispatchEvent(new Event('resize'));
+			} catch (e) {}
+			layoutHotspot();
+		};
+
+		var scheduleResizeSync = function() {
+			setTimeout(forceResizeSync, 60);
+			setTimeout(forceResizeSync, 220);
+			setTimeout(forceResizeSync, 520);
+		};
+
 		window.addEventListener('resize', layoutHotspot);
-		window.addEventListener('orientationchange', function() { setTimeout(layoutHotspot, 120); });
-		document.addEventListener('fullscreenchange', function() { setTimeout(layoutHotspot, 80); });
+		window.addEventListener('orientationchange', scheduleResizeSync);
+		document.addEventListener('fullscreenchange', scheduleResizeSync);
+		document.addEventListener('webkitfullscreenchange', scheduleResizeSync);
 		document.addEventListener('webkitfullscreenchange', function() { setTimeout(layoutHotspot, 80); });
 	})()
 	"""
