@@ -299,11 +299,11 @@ func _on_proceed_to_map_requested() -> void:
 		var sub: String = "幕间休整已恢复 +%d 生命（当前 %d/%d）！挑选 1 项永久核心成长，踏入【%s】：" % [
 			heal_amt, _run_hp, _run_max_hp, str(next_info.get("name", next_act))
 		]
-		_map_view.open_growth_choice_overlay("✦ 守关 BOSS 凯旋 · 跨幕成长祝福 ✦", sub, RunMapService.get_boss_blessings(), true)
+		_map_view.open_growth_choice_overlay("【守关 BOSS 凯旋 · 跨幕成长祝福】", sub, RunMapService.get_boss_blessings(), true)
 	elif tier == "elite":
 		_show_run_map(false)
 		_map_view.open_growth_choice_overlay(
-			"☠ 精英讨伐成功 · 精英历练成长",
+			"【精英讨伐成功 · 精英历练成长】",
 			"击败强敌淬炼你的构筑与体魄！任选 1 项永久战力强化：",
 			RunMapService.get_elite_growth_options(),
 			false

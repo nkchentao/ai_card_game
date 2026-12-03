@@ -420,7 +420,7 @@ func _build_ui() -> void:
 
 	_hp_label = _make_stat_pill("生命 80/80", Color(0.24, 0.08, 0.11, 0.92), Color("#f87171"), Color("#fecaca"), top_bar)
 	_gold_label = _make_stat_pill("金币 99G", Color(0.24, 0.18, 0.06, 0.92), Color("#facc15"), Color("#fef08a"), top_bar)
-	_bonus_label = _make_stat_pill("⚡3费 · 5抽", Color(0.11, 0.18, 0.30, 0.92), Color("#60a5fa"), Color("#dbeafe"), top_bar)
+	_bonus_label = _make_stat_pill("能量3 · 抽牌5", Color(0.11, 0.18, 0.30, 0.92), Color("#60a5fa"), Color("#dbeafe"), top_bar)
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -592,7 +592,7 @@ func _build_treasure_overlay() -> void:
 	center.add_child(vb)
 
 	var tl := Label.new()
-	tl.text = "✦ 遗迹奇遇宝箱 ✦"
+	tl.text = "【遗迹奇遇宝箱】"
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tl.add_theme_font_size_override("font_size", 28)
 	tl.add_theme_color_override("font_color", Color("#facc15"))
@@ -639,11 +639,11 @@ func _rebuild_branch_map() -> void:
 	var draw_n: int = CombatState.DEFAULT_HAND_DRAW + maxi(0, int(_run_bonuses.get("bonus_draw", 0)))
 	var st_str: int = int(_run_bonuses.get("start_strength", 0))
 	var st_dex: int = int(_run_bonuses.get("start_dexterity", 0))
-	var bonus_parts: Array[String] = ["⚡%d费" % max_e, "🃏%d抽" % draw_n]
+	var bonus_parts: Array[String] = ["能量%d" % max_e, "抽牌%d" % draw_n]
 	if st_str > 0:
-		bonus_parts.append("⚔+%d力" % st_str)
+		bonus_parts.append("力+%d" % st_str)
 	if st_dex > 0:
-		bonus_parts.append("🛡+%d敏" % st_dex)
+		bonus_parts.append("敏+%d" % st_dex)
 	_bonus_label.text = " · ".join(bonus_parts)
 
 	_deck_btn.text = "卡组 (%d)" % _deck_ids.size()
@@ -695,21 +695,20 @@ func _build_graph_node_card(node: Dictionary, w: float, h: float, theme_c: Color
 
 	var accent: Color = Color("#94a3b8")
 	var tag_text: String = "战斗"
-	var icon_glyph: String = "⚔"
 	match kind:
 		"rest":
-			accent = Color("#4ade80"); tag_text = "营火休息"; icon_glyph = "🔥"
+			accent = Color("#4ade80"); tag_text = "营火休息"
 		"shop":
-			accent = Color("#facc15"); tag_text = "神秘商店"; icon_glyph = "💰"
+			accent = Color("#facc15"); tag_text = "神秘商店"
 		"treasure":
-			accent = Color("#38bdf8"); tag_text = "奇遇宝箱"; icon_glyph = "✦"
+			accent = Color("#38bdf8"); tag_text = "奇遇宝箱"
 		_:
 			if tier == "boss":
-				accent = Color("#ef4444"); tag_text = "守关 BOSS"; icon_glyph = "👑"
+				accent = Color("#ef4444"); tag_text = "守关 BOSS"
 			elif tier == "elite":
-				accent = Color("#f59e0b"); tag_text = "精英历练"; icon_glyph = "☠"
+				accent = Color("#f59e0b"); tag_text = "精英历练"
 			else:
-				accent = theme_c; tag_text = "弱怪发育" if col == 0 else "普通战斗"; icon_glyph = "⚔"
+				accent = theme_c; tag_text = "弱怪发育" if col == 0 else "普通战斗"
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(w, h)
@@ -758,14 +757,7 @@ func _build_graph_node_card(node: Dictionary, w: float, h: float, theme_c: Color
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(tex)
 	else:
-		var glyph := Label.new()
-		glyph.custom_minimum_size = Vector2(36, 40)
-		glyph.text = icon_glyph
-		glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		glyph.add_theme_font_size_override("font_size", 24)
-		glyph.add_theme_color_override("font_color", accent)
-		glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var glyph := _NodeGlyphIcon.new(kind, accent)
 		hb.add_child(glyph)
 
 	var vb := VBoxContainer.new()
@@ -776,7 +768,7 @@ func _build_graph_node_card(node: Dictionary, w: float, h: float, theme_c: Color
 	hb.add_child(vb)
 
 	var top_tag := Label.new()
-	top_tag.text = "✓ 已通过" if is_visited else ("%s · L%d" % [tag_text, col + 1])
+	top_tag.text = "[已通过]" if is_visited else ("%s · L%d" % [tag_text, col + 1])
 	top_tag.add_theme_font_size_override("font_size", 11)
 	top_tag.add_theme_color_override("font_color", Color("#4ade80") if is_visited else (Color("#fde047") if is_avail else accent))
 	top_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1016,3 +1008,49 @@ class _BranchMapCanvas extends Control:
 					var pt: Vector2 = (u * u * u) * p1 + (3.0 * u * u * t) * c1 + (3.0 * u * t * t) * c2 + (t * t * t) * p2
 					pts.append(pt)
 				draw_polyline(pts, col, width, false)
+
+
+class _NodeGlyphIcon extends Control:
+	## 地图非战斗节点（营火/商店/宝箱）纯矢量图标，彻底杜绝中文字体缺少 Emoji 出现豆腐块
+	var _kind: String = "rest"
+	var _accent: Color = Color("#4ade80")
+
+	func _init(p_kind: String, p_accent: Color) -> void:
+		_kind = p_kind
+		_accent = p_accent
+		custom_minimum_size = Vector2(40, 42)
+		size = Vector2(40, 42)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := Vector2(size.x * 0.5, size.y * 0.5)
+		if _kind == "rest":
+			# 温暖营火：双交叉木柴 + 外橙内黄火焰
+			draw_line(c + Vector2(-12, 12), c + Vector2(12, 6), Color("#92400e"), 4.0, false)
+			draw_line(c + Vector2(-12, 6), c + Vector2(12, 12), Color("#b45309"), 4.0, false)
+			var outer := PackedVector2Array([
+				c + Vector2(0, -15), c + Vector2(10, -2), c + Vector2(8, 8),
+				c + Vector2(0, 10), c + Vector2(-8, 8), c + Vector2(-10, -2)
+			])
+			draw_colored_polygon(outer, Color("#f97316"))
+			var inner := PackedVector2Array([
+				c + Vector2(0, -8), c + Vector2(5, 1), c + Vector2(0, 8), c + Vector2(-5, 1)
+			])
+			draw_colored_polygon(inner, Color("#fef08a"))
+		elif _kind == "shop":
+			# 神秘商店：金色双枚钱币 + 耀眼光环
+			draw_circle(c + Vector2(-4, 2), 11.0, Color("#ca8a04"))
+			draw_circle(c + Vector2(4, -2), 12.0, Color("#facc15"))
+			draw_circle(c + Vector2(4, -2), 7.5, Color("#fef08a"))
+			draw_rect(Rect2(c + Vector2(2, -6), Vector2(4, 8)), Color("#b45309"), true)
+		elif _kind == "treasure":
+			# 奇遇宝箱：海蓝鎏金宝箱 + 菱形秘宝锁扣
+			draw_rect(Rect2(c + Vector2(-13, -7), Vector2(26, 18)), Color("#0369a1"), true)
+			draw_rect(Rect2(c + Vector2(-13, -11), Vector2(26, 7)), Color("#38bdf8"), true)
+			draw_rect(Rect2(c + Vector2(-13, -11), Vector2(26, 22)), Color("#fde047"), false, 2.0)
+			var gem := PackedVector2Array([
+				c + Vector2(0, -6), c + Vector2(5, -1), c + Vector2(0, 5), c + Vector2(-5, -1)
+			])
+			draw_colored_polygon(gem, Color("#fef08a"))
+		else:
+			draw_circle(c, 11.0, _accent)

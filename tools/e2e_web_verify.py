@@ -175,8 +175,8 @@ def main() -> int:
                 print("[e2e] 战斗内点击手牌与【结束回合】...")
                 page.mouse.click(640, 620)
                 time.sleep(0.5)
-                page.mouse.click(1176, 540)
-                time.sleep(2.2)
+                page.mouse.click(1176, 580)
+                time.sleep(2.4)
                 shot_turn2 = out_dir / "e2e_04_combat_turn2.png"
                 page.screenshot(path=str(shot_turn2))
                 lum_t2, nb_t2 = analyze_image(shot_turn2)
