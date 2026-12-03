@@ -26,6 +26,10 @@ static func is_fullscreen() -> bool:
 	return mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
 
 
+static func get_button_text() -> String:
+	return "退出全屏" if is_fullscreen() else "全屏"
+
+
 static func toggle_fullscreen() -> bool:
 	## 非 Web 原生端直接切换；Web 端主要由原生 DOM 同步热区触发，此方法作为键盘/兜底入口
 	if OS.has_feature("web"):

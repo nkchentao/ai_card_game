@@ -919,7 +919,7 @@ func _on_fullscreen_pressed() -> void:
 
 func _refresh_fullscreen_btn_text() -> void:
 	if _fullscreen_btn != null:
-		_fullscreen_btn.text = FullscreenHelper.get_button_text()
+		_fullscreen_btn.text = "退出全屏" if FullscreenHelper.is_fullscreen() else "全屏"
 
 
 func _make_stat_pill(text: String, bg_c: Color, border_c: Color, text_c: Color, parent: Control) -> Label:
