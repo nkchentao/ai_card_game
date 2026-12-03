@@ -2145,6 +2145,7 @@ func _show_result_modal() -> void:
 		_next_stage_btn.text = "查看征程地图 →"
 		_retry_result_btn.visible = not is_final_win
 		_draft_result_btn.visible = true
+		_result_title_label.visible = true
 		_result_title_label.text = "【三幕全通 · 尖塔传奇！】" if is_final_win else "战斗失败"
 		_result_title_label.add_theme_color_override("font_color", Color("#fde047") if is_win else Color("#f87171"))
 		var box_style := StyleBoxFlat.new()
@@ -2177,6 +2178,7 @@ func _show_loot_screen() -> void:
 	loot_box_st.content_margin_bottom = 22
 	_result_panel.add_theme_stylebox_override("panel", loot_box_st)
 	_result_panel.custom_minimum_size = Vector2(430, 320)
+	_result_title_label.visible = true
 	_result_title_label.text = "战利品！"
 	_result_title_label.add_theme_color_override("font_color", Color("#fde047"))
 	_result_detail_label.visible = false
@@ -2265,9 +2267,9 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 	_reward_card_views.clear()
 
 	_result_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	_result_panel.custom_minimum_size = Vector2(1180, 480)
-	_result_title_label.text = "选择一张牌"
-	_result_title_label.add_theme_color_override("font_color", Color("#fef3c7"))
+	_result_panel.custom_minimum_size = Vector2(1200, 480)
+	# 彻底移除选牌页上方多余的标题与提示文字，将全部垂直空间让给 5 张大卡牌
+	_result_title_label.visible = false
 	_result_detail_label.visible = false
 
 	_loot_section.visible = false
@@ -2281,8 +2283,8 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 		child.queue_free()
 
 	var rewards: Array = _reward_packs[pack_idx].get("cards", [])
-	var r_scale: float = 1.06
-	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * r_scale + 12.0)
+	var r_scale: float = 1.15
+	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * r_scale + 10.0)
 	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * r_scale + 16.0)
 
 	for idx in range(rewards.size()):

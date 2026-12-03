@@ -328,7 +328,7 @@ func _build_ui() -> void:
 	_role_preset_dropdown.add_theme_stylebox_override("normal", dd_st)
 	_role_preset_dropdown.add_theme_stylebox_override("hover", dd_hover)
 	_role_preset_dropdown.add_theme_stylebox_override("pressed", dd_hover)
-	_role_preset_dropdown.add_item("推荐套牌：选角色初始牌 ▾", 0)
+	_role_preset_dropdown.add_item("推荐套牌：选角色初始牌", 0)
 	_dropdown_roles = _synergy_svc.get_roles() if _synergy_svc != null else []
 	for ri in range(_dropdown_roles.size()):
 		var role: Dictionary = _dropdown_roles[ri]

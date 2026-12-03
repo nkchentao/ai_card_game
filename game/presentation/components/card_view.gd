@@ -186,10 +186,10 @@ func _build_ui() -> void:
 	desc_style.border_color = Color(0.55, 0.45, 0.40, 0.45)
 	desc_style.set_border_width_all(1)
 	desc_style.set_corner_radius_all(7)
-	desc_style.content_margin_left = 6
-	desc_style.content_margin_right = 6
+	desc_style.content_margin_left = 5
+	desc_style.content_margin_right = 5
 	desc_style.content_margin_top = 8
-	desc_style.content_margin_bottom = 4
+	desc_style.content_margin_bottom = 5
 	desc_panel.add_theme_stylebox_override("panel", desc_style)
 	vbox.add_child(desc_panel)
 
@@ -210,19 +210,17 @@ func _build_ui() -> void:
 	_desc_label.scroll_active = false
 	_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_desc_label.add_theme_font_size_override("normal_font_size", 14)
+	_desc_label.add_theme_font_size_override("normal_font_size", 15)
 	_desc_label.add_theme_color_override("default_color", Color("#ffffff"))
 	_desc_label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.06, 0.90))
 	_desc_label.add_theme_constant_override("outline_size", 2)
 	_desc_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	desc_center_wrap.add_child(_desc_label)
 
+	# 精简卡面空间：底部不再展示多余的黄色 #标签文字，全部空间留给卡图与效果正文
 	_tags_label = Label.new()
 	_tags_label.text = ""
-	_tags_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tags_label.clip_text = true
-	_tags_label.add_theme_font_size_override("font_size", 10)
-	_tags_label.add_theme_color_override("font_color", Color("#fbbf24"))
+	_tags_label.visible = false
 	_tags_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	desc_vbox.add_child(_tags_label)
 
@@ -349,12 +347,8 @@ func setup(
 		raw_desc = DamageCalculator.format_card_description(def, null, null, null, null, is_upgraded)
 	_set_desc_bbcode(raw_desc)
 
-	var tag_names: Array[String] = []
-	for tid in def.mechanic_tags:
-		if tid != "common":
-			tag_names.append("#" + (card_db.get_tag_name(tid) if card_db != null else tid))
-	_tags_label.text = " ".join(tag_names)
-	_tags_label.visible = not tag_names.is_empty()
+	_tags_label.text = ""
+	_tags_label.visible = false
 
 	_keyword_label.text = _build_keyword_text(def)
 	_refresh_visual_state()
