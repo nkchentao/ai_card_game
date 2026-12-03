@@ -36,6 +36,8 @@ var _diff_info_label: Label = null
 var _deck_list_box: VBoxContainer = null
 var _start_button: Button = null
 var _upgrade_toggle_btn: Button = null
+var _fullscreen_btn: Button = null
+var _fs_poll_accum: float = 0.0
 var _card_badge_panels: Dictionary = {} # entry_id -> PanelContainer
 var _card_badge_labels: Dictionary = {} # entry_id -> Label
 var _type_buttons: Dictionary = {}
@@ -220,13 +222,12 @@ func _build_ui() -> void:
 	_identity_title_label.add_theme_color_override("font_color", Color("#fef3c7"))
 	menu_top_row.add_child(_identity_title_label)
 
-	var fs_btn := _make_styled_button("全屏", Vector2(82, 32), Color("#1e293b"), Color("#94a3b8"))
-	fs_btn.add_theme_font_size_override("font_size", 13)
-	fs_btn.pressed.connect(func() -> void:
-		var now_fs: bool = FullscreenHelper.toggle_fullscreen()
-		fs_btn.text = "退出全屏" if now_fs else "全屏"
-	)
-	menu_top_row.add_child(fs_btn)
+	_fullscreen_btn = _make_styled_button("全屏", Vector2(82, 32), Color("#1e293b"), Color("#94a3b8"))
+	_fullscreen_btn.add_theme_font_size_override("font_size", 13)
+	_fullscreen_btn.button_down.connect(_on_fullscreen_pressed)
+	menu_top_row.add_child(_fullscreen_btn)
+	visibility_changed.connect(_refresh_fullscreen_btn_text)
+	_refresh_fullscreen_btn_text()
 
 	var tool_row := HBoxContainer.new()
 	tool_row.add_theme_constant_override("separation", 6)
@@ -641,6 +642,25 @@ func _build_cart_row(def: CardDefinition, is_upg: bool, entry_id: String, cnt: i
 	hbox.add_child(plus_btn)
 
 	return row
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_fs_poll_accum += delta
+	if _fs_poll_accum >= 0.25:
+		_fs_poll_accum = 0.0
+		_refresh_fullscreen_btn_text()
+
+
+func _on_fullscreen_pressed() -> void:
+	FullscreenHelper.toggle_fullscreen()
+	call_deferred("_refresh_fullscreen_btn_text")
+
+
+func _refresh_fullscreen_btn_text() -> void:
+	if _fullscreen_btn != null:
+		_fullscreen_btn.text = "退出全屏" if FullscreenHelper.is_fullscreen() else "全屏"
 
 
 func _on_start_battle_pressed() -> void:

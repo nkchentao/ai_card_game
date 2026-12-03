@@ -417,6 +417,7 @@ class EndTurnMetalButton extends Control:
 class TopIconButton extends Control:
 	## 顶部暗金石板栏精致图标按钮（支持 log / retry / draft / fullscreen）
 	signal pressed()
+	signal pressed_down()
 
 	var icon_kind: String = "log"
 	var label_text: String = ""
@@ -455,6 +456,7 @@ class TopIconButton extends Control:
 			if mb.pressed:
 				_pressed_down = true
 				queue_redraw()
+				pressed_down.emit()
 			else:
 				var was_down: bool = _pressed_down
 				_pressed_down = false

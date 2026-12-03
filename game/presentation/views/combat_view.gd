@@ -40,6 +40,7 @@ var _last_hero_hp_hud: int = -1
 var _turn_badge_label: Label = null
 var _deck_pile_btn: CombatHudWidgets.PileBadgeWidget = null
 var _fullscreen_btn: CombatHudWidgets.TopIconButton = null
+var _fs_poll_accum: float = 0.0
 
 # 震屏包裹根节点
 var _shake_root: Control = null
@@ -259,8 +260,9 @@ func _build_ui() -> void:
 	top_hbox.add_child(back_btn)
 
 	_fullscreen_btn = CombatHudWidgets.TopIconButton.new("fullscreen", "全屏")
-	_fullscreen_btn.pressed.connect(_on_fullscreen_pressed)
+	_fullscreen_btn.pressed_down.connect(_on_fullscreen_pressed)
 	top_hbox.add_child(_fullscreen_btn)
+	visibility_changed.connect(_refresh_fullscreen_btn_text)
 
 	# 4. 中央战场双雄对峙舞台（无相框全身角色直接站立尖塔地板）
 	var arena_stage := HBoxContainer.new()
@@ -648,9 +650,18 @@ func _build_overlays() -> void:
 
 # === 全屏与交互处理 ===
 
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_fs_poll_accum += delta
+	if _fs_poll_accum >= 0.25:
+		_fs_poll_accum = 0.0
+		_refresh_fullscreen_btn_text()
+
+
 func _on_fullscreen_pressed() -> void:
-	var now_fs: bool = FullscreenHelper.toggle_fullscreen()
-	_fullscreen_btn.set_label("退出" if now_fs else "全屏")
+	FullscreenHelper.toggle_fullscreen()
+	call_deferred("_refresh_fullscreen_btn_text")
 
 
 func _refresh_fullscreen_btn_text() -> void:
