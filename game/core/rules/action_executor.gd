@@ -281,10 +281,12 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					st.phase = CombatState.Phase.PENDING_HAND_CHOICE
 					st.pending_hand_choice = {
 						"choice_kind": "upgrade",
+						"select_count": 1,
+						"filter_upgradable": true,
 						"source_card": card,
 						"remaining_actions": remaining_actions.duplicate(true),
 						"ctx": ctx.duplicate(false),
-						"prompt": "请选择 1 张手牌进行本场升级（伤害/护甲提升）"
+						"prompt": "请从手牌中选择 1 张进行本场升级"
 					}
 					events.append({"type": "hand_choice_required", "choice_kind": "upgrade"})
 					return true
@@ -411,10 +413,12 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
 				st.pending_hand_choice = {
 					"choice_kind": "grant_sly",
+					"select_count": 1,
+					"filter_type": want_t,
 					"source_card": card,
 					"remaining_actions": remaining_actions.duplicate(true),
 					"ctx": ctx.duplicate(false),
-					"prompt": "请选择 1 张手牌在本回合赋予【奇巧】"
+					"prompt": "请从手牌中选择 1 张技能牌在本回合赋予【奇巧】"
 				}
 				events.append({"type": "hand_choice_required", "choice_kind": "grant_sly"})
 				return true
@@ -436,11 +440,12 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
 				st.pending_hand_choice = {
 					"choice_kind": "nightmare",
+					"select_count": 1,
 					"copy_count": copy_cnt,
 					"source_card": card,
 					"remaining_actions": remaining_actions.duplicate(true),
 					"ctx": ctx.duplicate(false),
-					"prompt": "请选择 1 张手牌：下回合将 %d 张复制品加入手牌" % copy_cnt
+					"prompt": "请从手牌中选择 1 张：下回合将 %d 张复制品加入手牌" % copy_cnt
 				}
 				events.append({"type": "hand_choice_required", "choice_kind": "nightmare"})
 				return true
@@ -500,7 +505,7 @@ static func _handle_discard_hand(
 		ctx["last_discarded_count"] = disc_n
 		return false
 
-	# mode == "choose"：若剩余手牌数 <= 需丢弃张数，直接全部丢弃；否则弹窗选择
+	# mode == "choose"：若剩余手牌数 <= 需丢弃张数，直接全部丢弃；否则在原位手牌一次选满 count 张并确认
 	if st.hand.size() <= count:
 		var snap2: Array[CardInstance] = st.hand.duplicate()
 		ctx["last_discarded_count"] = snap2.size()
@@ -509,21 +514,16 @@ static func _handle_discard_hand(
 				controller.discard_card_from_hand(c, events)
 		return false
 
-	var followup: Array = remaining_actions.duplicate(true)
-	if count > 1:
-		var next_disc: Array = [{"type": "discard_hand", "mode": "choose", "count": count - 1}]
-		next_disc.append_array(followup)
-		followup = next_disc
-
 	st.phase = CombatState.Phase.PENDING_HAND_CHOICE
 	st.pending_hand_choice = {
 		"choice_kind": "discard",
+		"select_count": count,
 		"source_card": source_card,
-		"remaining_actions": followup,
+		"remaining_actions": remaining_actions.duplicate(true),
 		"ctx": ctx.duplicate(false),
-		"prompt": "请选择 1 张手牌丢弃（还需丢弃 %d 张）" % count
+		"prompt": "请从手牌中选择 %d 张牌丢弃" % count
 	}
-	events.append({"type": "hand_choice_required", "choice_kind": "discard"})
+	events.append({"type": "hand_choice_required", "choice_kind": "discard", "select_count": count})
 	return true
 
 
@@ -543,13 +543,15 @@ static func _handle_exhaust_hand(
 		if st.hand.is_empty():
 			ctx["last_exhausted_count"] = 0
 			return false
+		var need_ex: int = mini(maxi(1, count), st.hand.size())
 		st.phase = CombatState.Phase.PENDING_HAND_CHOICE
 		st.pending_hand_choice = {
 			"choice_kind": "exhaust",
+			"select_count": need_ex,
 			"source_card": source_card,
 			"remaining_actions": remaining_actions.duplicate(true),
 			"ctx": ctx.duplicate(false),
-			"prompt": "请选择 1 张手牌进行消耗"
+			"prompt": "请从手牌中选择 %d 张牌消耗" % need_ex
 		}
 		events.append({
 			"type": "hand_choice_required",

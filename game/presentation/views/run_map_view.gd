@@ -19,8 +19,11 @@ var _difficulty_level: int = 3
 var _current_stage_index: int = 0
 var _cleared_count: int = 0
 var _peek_mode: bool = false
+var _player_hp: int = 80
+var _player_max_hp: int = 80
 
 var _title_label: Label = null
+var _hp_label: Label = null
 var _progress_label: Label = null
 var _deck_btn: Button = null
 var _back_btn: Button = null
@@ -52,7 +55,9 @@ func show_map(
 		difficulty_level: int,
 		current_stage_index: int,
 		cleared_count: int,
-		peek_mode: bool = false
+		peek_mode: bool = false,
+		player_hp: int = 80,
+		player_max_hp: int = 80
 	) -> void:
 	_deck_ids = deck_ids.duplicate()
 	_hero_title = hero_title
@@ -60,6 +65,8 @@ func show_map(
 	_current_stage_index = current_stage_index
 	_cleared_count = cleared_count
 	_peek_mode = peek_mode
+	_player_max_hp = maxi(1, player_max_hp)
+	_player_hp = clampi(player_hp, 0, _player_max_hp)
 	_deck_overlay.visible = false
 	_rebuild_map()
 	_refresh_fullscreen_btn_text()
@@ -133,6 +140,25 @@ func _build_ui() -> void:
 	_title_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
 	_title_label.add_theme_constant_override("outline_size", 4)
 	top_bar.add_child(_title_label)
+
+	var hp_pill := PanelContainer.new()
+	var hp_st := StyleBoxFlat.new()
+	hp_st.bg_color = Color(0.24, 0.08, 0.11, 0.92)
+	hp_st.border_color = Color("#f87171")
+	hp_st.set_border_width_all(2)
+	hp_st.set_corner_radius_all(8)
+	hp_st.content_margin_left = 10
+	hp_st.content_margin_right = 10
+	hp_st.content_margin_top = 4
+	hp_st.content_margin_bottom = 4
+	hp_pill.add_theme_stylebox_override("panel", hp_st)
+	top_bar.add_child(hp_pill)
+
+	_hp_label = Label.new()
+	_hp_label.text = "生命 80 / 80"
+	_hp_label.add_theme_font_size_override("font_size", 15)
+	_hp_label.add_theme_color_override("font_color", Color("#fecaca"))
+	hp_pill.add_child(_hp_label)
 
 	_progress_label = Label.new()
 	_progress_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -260,6 +286,8 @@ func _rebuild_map() -> void:
 	var dname: String = str(dcfg.get("name", "标准"))
 
 	_title_label.text = "尖塔路线图（单线征程）"
+	if _hp_label != null:
+		_hp_label.text = "生命 %d / %d" % [_player_hp, _player_max_hp]
 	_progress_label.text = "【%s】  |  难度 %d级·%s  |  进度 %d / %d 关" % [_hero_title, _difficulty_level, dname, _cleared_count, total]
 	_deck_btn.text = "当前卡组 (%d)" % _deck_ids.size()
 	_back_btn.text = "返回战斗" if _peek_mode else "重新选牌"

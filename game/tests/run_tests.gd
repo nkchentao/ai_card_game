@@ -34,6 +34,7 @@ func _init() -> void:
 	_run_test("23_全能力牌血条下透明图标与核心数值叠加同步校验", _test_power_status_icons_and_stacking)
 	_run_test("24_STS2静默猎手86张全卡包与剧毒小刀奇巧精准校验", _test_silent_sts2_full_pack_and_mechanics)
 	_run_test("25_单线尖塔地图与杀戮尖塔两段式奖励推进闭环校验", _test_linear_run_map_and_sts_reward_flow)
+	_run_test("26_跨关血量持久化继承与原位手牌多选确认校验", _test_hp_persistence_and_inline_hand_selection)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -1458,4 +1459,69 @@ func _test_linear_run_map_and_sts_reward_flow() -> void:
 	cv.proceed_to_map_requested.connect(func() -> void: proceeded[0] = true)
 	cv._next_stage_btn.pressed.emit()
 	_assert_true(proceeded[0], "点击战利品界面【前进（进入地图）】必须发出 proceed_to_map_requested")
+	cv.free()
+
+
+func _test_hp_persistence_and_inline_hand_selection() -> void:
+	## 校验：1. 跨关血量持久化继承（每关打完不回满）；2. 《杀戮尖塔》无弹窗原位手牌多选与确认界面
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 跨关血量持久化继承（含 max_hp 提升与残血继承）
+	var c1 := CombatController.new(card_db, enemy_db)
+	c1.start_combat(["strike", "defend", "bash", "strike", "defend"], ["seapunk"], 9101, "旅者", 3, 47, 85)
+	_assert_eq(c1.state.player.hp, 47, "传入跨关继承血量 47 后，新关卡开局血量必须精确为 47（不得自动回满）")
+	_assert_eq(c1.state.player.max_hp, 85, "传入跨关继承最大生命 85 后，新关卡最大生命必须精确为 85")
+
+	var mv := RunMapView.new()
+	mv.setup(card_db, enemy_db)
+	mv.show_map(["strike", "defend", "bash", "strike", "defend"], "旅者", 3, 1, 1, false, 47, 85)
+	_assert_eq(mv._hp_label.text, "生命 47 / 85", "地图顶部必须清晰展示继承后的当前血量 47 / 85")
+	mv.free()
+
+	# 2. 《杀戮尖塔》无弹窗原位手牌多选确认（以隐秘匕首丢弃 2 张加 2 张小刀为例）
+	var cv := CombatView.new()
+	cv.setup(card_db, enemy_db)
+	cv.start_encounter(["hidden_daggers", "strike_silent", "defend_silent", "neutralize", "survivor", "slice"], ["seapunk"], 9102, "暗影猎手", "第 1 关", true, "第 2 关", 3, 0, 52, 80)
+	_assert_eq(cv.get_player_hp(), 52, "CombatView.start_encounter 必须将继承血量 52 精准传入战斗控制器")
+
+	# 确保手牌包含隐秘匕首 + 3 张可弃手牌
+	cv._controller.state.hand.clear()
+	var hd := CardInstance.new(9901, card_db.get_card("hidden_daggers"))
+	var c_a := CardInstance.new(9902, card_db.get_card("strike_silent"))
+	var c_b := CardInstance.new(9903, card_db.get_card("defend_silent"))
+	var c_c := CardInstance.new(9904, card_db.get_card("slice"))
+	cv._controller.state.hand.append_array([hd, c_a, c_b, c_c])
+	cv._refresh_all()
+
+	# 打出隐秘匕首 -> 进入原位手牌多选模式（需选 2 张，确认按钮初始禁用）
+	cv._controller.play_card(hd.uid, 0)
+	cv._refresh_all()
+	_assert_eq(cv._controller.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "隐秘匕首应进入待选手牌阶段")
+	_assert_true(cv._hand_arc.is_in_selection_mode(), "应直接激活 HandArcLayout 原位手牌选择模式（无居中手牌弹窗）")
+	_assert_eq(cv._choice_required_count, 2, "隐秘匕首应一次性要求从手牌选择 2 张丢弃")
+	_assert_true(cv._choice_confirm_btn.disabled, "未选满 2 张前【确认】按钮必须禁用")
+
+	# 选 1 张 -> 仍禁用；再点同一张 -> 取消选中；依次选 2 张 -> 确认按钮启用
+	cv._hand_arc.toggle_choice_card(c_a.uid)
+	_assert_eq(cv._hand_arc.get_selected_choice_uids().size(), 1, "点击第 1 张手牌后应选中 1 张")
+	_assert_true(cv._choice_confirm_btn.disabled, "仅选 1/2 张时确认按钮仍禁用")
+	cv._hand_arc.toggle_choice_card(c_a.uid)
+	_assert_eq(cv._hand_arc.get_selected_choice_uids().size(), 0, "再次点击已选卡牌应放回底部手牌")
+
+	cv._hand_arc.toggle_choice_card(c_a.uid)
+	cv._hand_arc.toggle_choice_card(c_b.uid)
+	_assert_eq(cv._hand_arc.get_selected_choice_uids().size(), 2, "依次点选 2 张手牌后应选满 2 张")
+	_assert_true(not cv._choice_confirm_btn.disabled, "选满 2/2 张后【确认丢弃】按钮必须启用")
+
+	# 点击确认 -> 一次性丢弃 2 张并生成 2 张小刀，退出原位选择模式
+	cv._on_hand_choice_confirmed()
+	_assert_true(not cv._hand_arc.is_in_selection_mode(), "确认后必须退出原位手牌选择模式")
+	_assert_eq(cv._controller.state.phase, CombatState.Phase.PLAYER_TURN, "确认丢弃后应平滑回到玩家回合")
+	var shiv_cnt: int = 0
+	for hc in cv._controller.state.hand:
+		if hc.definition.id == "shiv":
+			shiv_cnt += 1
+	_assert_eq(shiv_cnt, 2, "确认丢弃 2 张牌后隐秘匕首必须将 2 张小刀加入手牌")
 	cv.free()

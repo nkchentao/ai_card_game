@@ -22,7 +22,15 @@ func _init(p_card_db: CardDatabase, p_enemy_db: EnemyDatabase) -> void:
 	enemy_db = p_enemy_db
 
 
-func start_combat(deck_ids: Array[String], enemy_ids: Array[String], seed_value: int = 12345, hero_title: String = "无名旅者", difficulty_level: int = 3) -> Array[Dictionary]:
+func start_combat(
+		deck_ids: Array[String],
+		enemy_ids: Array[String],
+		seed_value: int = 12345,
+		hero_title: String = "无名旅者",
+		difficulty_level: int = 3,
+		initial_hp: int = -1,
+		initial_max_hp: int = -1
+	) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	rng = SeededRNG.new(seed_value)
 	_next_card_uid = 1
@@ -43,8 +51,8 @@ func start_combat(deck_ids: Array[String], enemy_ids: Array[String], seed_value:
 	hero.id = "player"
 	hero.name = hero_title
 	hero.is_player = true
-	hero.max_hp = 80
-	hero.hp = 80
+	hero.max_hp = initial_max_hp if initial_max_hp > 0 else 80
+	hero.hp = clampi(initial_hp, 1, hero.max_hp) if initial_hp > 0 else hero.max_hp
 	hero.block = 0
 	hero.portrait_path = "res://assets/art/hero_wanderer_body.jpg"
 	state.player = hero
@@ -171,12 +179,52 @@ func play_top_draw_card(force_exhaust: bool, events: Array[Dictionary]) -> void:
 
 
 func submit_hand_selection(selected_card_uid: int) -> Array[Dictionary]:
+	## 兼容单张提交：若当前需要多选（select_count > 1），自动先处理这一张并将剩余张数继续保持待选态
+	if state.phase != CombatState.Phase.PENDING_HAND_CHOICE:
+		return []
+	var need: int = maxi(1, int(state.pending_hand_choice.get("select_count", 1)))
+	if need <= 1:
+		return submit_hand_selections([selected_card_uid])
+	var pending: Dictionary = state.pending_hand_choice
+	var selected: CardInstance = state.find_hand_card(selected_card_uid)
+	if selected == null:
+		return []
+	var events: Array[Dictionary] = []
+	var choice_kind: String = str(pending.get("choice_kind", "discard"))
+	var ctx: Dictionary = pending.get("ctx", {})
+	_apply_single_hand_choice(selected, choice_kind, pending, ctx, events)
+	pending["select_count"] = need - 1
+	pending["prompt"] = "请选择 %d 张手牌丢弃" % (need - 1) if choice_kind == "discard" else str(pending.get("prompt", "请选择手牌"))
+	if state.hand.is_empty():
+		var rem: Array = pending.get("remaining_actions", [])
+		var src_c: CardInstance = pending.get("source_card", null)
+		state.pending_hand_choice.clear()
+		state.phase = CombatState.Phase.PLAYER_TURN
+		if not rem.is_empty():
+			ActionExecutor.execute_actions(rem, self, ctx, events)
+		if src_c != null and state.phase != CombatState.Phase.PENDING_HAND_CHOICE:
+			_finalize_played_card_destination(src_c, false, events)
+	_check_combat_end(events)
+	events_emitted.emit(events)
+	return events
+
+
+func submit_hand_selections(selected_card_uids: Array[int]) -> Array[Dictionary]:
+	## 《杀戮尖塔》批量原位手牌选择确认：一次性提交全部选中卡牌并继续后续动作结算
 	var events: Array[Dictionary] = []
 	if state.phase != CombatState.Phase.PENDING_HAND_CHOICE:
 		return events
 	var pending: Dictionary = state.pending_hand_choice
-	var selected: CardInstance = state.find_hand_card(selected_card_uid)
-	if selected == null:
+	var chosen: Array[CardInstance] = []
+	var seen: Dictionary = {}
+	for uid in selected_card_uids:
+		if seen.has(uid):
+			continue
+		var c: CardInstance = state.find_hand_card(uid)
+		if c != null:
+			seen[uid] = true
+			chosen.append(c)
+	if chosen.is_empty():
 		return events
 
 	var choice_kind: String = str(pending.get("choice_kind", "exhaust"))
@@ -187,6 +235,28 @@ func submit_hand_selection(selected_card_uid: int) -> Array[Dictionary]:
 	state.pending_hand_choice.clear()
 	state.phase = CombatState.Phase.PLAYER_TURN
 
+	for selected in chosen:
+		if state.hand.has(selected):
+			_apply_single_hand_choice(selected, choice_kind, pending, ctx, events)
+
+	if not remaining_actions.is_empty() and not state.is_combat_over():
+		ActionExecutor.execute_actions(remaining_actions, self, ctx, events)
+
+	if source_card != null and state.phase != CombatState.Phase.PENDING_HAND_CHOICE:
+		_finalize_played_card_destination(source_card, false, events)
+
+	_check_combat_end(events)
+	events_emitted.emit(events)
+	return events
+
+
+func _apply_single_hand_choice(
+		selected: CardInstance,
+		choice_kind: String,
+		pending: Dictionary,
+		ctx: Dictionary,
+		events: Array[Dictionary]
+	) -> void:
 	if choice_kind == "upgrade":
 		selected.upgrade_in_combat()
 		events.append({
@@ -208,17 +278,7 @@ func submit_hand_selection(selected_card_uid: int) -> Array[Dictionary]:
 		})
 	else:
 		exhaust_card_from_hand(selected, "hand_choice", events)
-		ctx["last_exhausted_count"] = 1
-
-	if not remaining_actions.is_empty():
-		ActionExecutor.execute_actions(remaining_actions, self, ctx, events)
-
-	if source_card != null and state.phase != CombatState.Phase.PENDING_HAND_CHOICE:
-		_finalize_played_card_destination(source_card, false, events)
-
-	_check_combat_end(events)
-	events_emitted.emit(events)
-	return events
+		ctx["last_exhausted_count"] = int(ctx.get("last_exhausted_count", 0)) + 1
 
 
 func end_player_turn() -> Array[Dictionary]:

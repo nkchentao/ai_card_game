@@ -11,6 +11,7 @@ signal targeting_moved(pointer_global: Vector2)
 signal targeting_ended()
 signal play_zone_highlight_changed(active: bool, card_name: String)
 signal card_draw_launched()
+signal hand_choice_selection_changed(selected_uids: Array[int])
 
 enum InteractionMode {
 	IDLE,
@@ -38,6 +39,13 @@ var _press_start_global: Vector2 = Vector2.ZERO
 var _drag_pointer_global: Vector2 = Vector2.ZERO
 var _last_play_zone_active: bool = false
 
+# 《杀戮尖塔》原位手牌选择确认模式（弃牌 / 消耗 / 升级 / 夜魇 / 奇巧）
+var _selection_mode: bool = false
+var _selection_max_count: int = 1
+var _selection_action_label: String = "丢弃"
+var _selection_eligible_uids: Dictionary = {} # 空字典表示全部手牌可选；非空则仅白名单内可选
+var _choice_selected_uids: Array[int] = []
+
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -47,11 +55,68 @@ func _init() -> void:
 func reset_hand() -> void:
 	_cancel_active_drag(false)
 	_selected_uid = -1
+	_selection_mode = false
+	_choice_selected_uids.clear()
+	_selection_eligible_uids.clear()
 	for entry in _entries:
 		var old_v: CardView = entry["view"]
 		if is_instance_valid(old_v):
 			old_v.queue_free()
 	_entries.clear()
+
+
+func enter_selection_mode(max_select: int, action_label: String, eligible_uids: Dictionary = {}) -> void:
+	## 开启《杀戮尖塔》原位手牌多选模式：玩家直接点击底部手牌使其飞升至中央待确认区
+	_cancel_active_drag(false)
+	_selected_uid = -1
+	_selection_mode = true
+	_selection_max_count = maxi(1, max_select)
+	_selection_action_label = action_label
+	_selection_eligible_uids = eligible_uids.duplicate()
+	_choice_selected_uids.clear()
+	_refresh_card_visual_states()
+	hand_choice_selection_changed.emit(_choice_selected_uids.duplicate())
+
+
+func exit_selection_mode() -> void:
+	if not _selection_mode and _choice_selected_uids.is_empty():
+		return
+	_selection_mode = false
+	_choice_selected_uids.clear()
+	_selection_eligible_uids.clear()
+	_refresh_card_visual_states()
+
+
+func is_in_selection_mode() -> bool:
+	return _selection_mode
+
+
+func get_selected_choice_uids() -> Array[int]:
+	return _choice_selected_uids.duplicate()
+
+
+func toggle_choice_card(uid: int) -> void:
+	if not _selection_mode:
+		return
+	if not _is_uid_choice_eligible(uid):
+		return
+	if _choice_selected_uids.has(uid):
+		_choice_selected_uids.erase(uid)
+	else:
+		if _choice_selected_uids.size() >= _selection_max_count:
+			if _selection_max_count == 1:
+				_choice_selected_uids.clear()
+			else:
+				return
+		_choice_selected_uids.append(uid)
+	_refresh_card_visual_states()
+	hand_choice_selection_changed.emit(_choice_selected_uids.duplicate())
+
+
+func _is_uid_choice_eligible(uid: int) -> bool:
+	if _selection_eligible_uids.is_empty():
+		return true
+	return _selection_eligible_uids.has(uid)
 
 
 func set_hand_cards(
@@ -319,9 +384,61 @@ func _process(delta: float) -> void:
 	if area_sz.x <= 1.0 or area_sz.y <= 1.0:
 		area_sz = get_viewport_rect().size
 
+	var weight: float = clampf(delta * LERP_SPEED, 0.0, 1.0)
+
+	# 《杀戮尖塔》原位手牌选择模式：未选中的牌保留在底部扇面，已选中的牌丝滑飞升至屏幕正中待确认区！
+	if _selection_mode:
+		var unselected_indices: Array[int] = []
+		for i in range(_entries.size()):
+			var uid_i: int = int(_entries[i]["uid"])
+			if not _choice_selected_uids.has(uid_i):
+				unselected_indices.append(i)
+		var base_targets: Array[Dictionary] = compute_card_transforms(unselected_indices.size(), area_sz, -1, CARD_SIZE)
+		var unsel_pos_map: Dictionary = {}
+		for k in range(unselected_indices.size()):
+			unsel_pos_map[unselected_indices[k]] = base_targets[k]
+
+		var vp_sz: Vector2 = get_viewport_rect().size
+		var stage_center_y_global: float = vp_sz.y * 0.36
+		var stage_y_local: float = stage_center_y_global - global_position.y - CARD_SIZE.y * 0.5
+		var sel_total: int = _choice_selected_uids.size()
+		var sel_step_x: float = minf(212.0, (area_sz.x - 160.0) / maxf(1.0, float(sel_total)))
+
+		for i in range(_entries.size()):
+			var entry: Dictionary = _entries[i]
+			var uid: int = int(entry["uid"])
+			var cv: CardView = entry["view"]
+			if not bool(entry.get("draw_launched", true)):
+				entry["draw_launched"] = true
+				cv.visible = true
+
+			var target_pos: Vector2
+			var target_rot: float = 0.0
+			var target_scale: Vector2 = Vector2.ONE
+			var target_z: int = 10 + i
+
+			var slot_idx: int = _choice_selected_uids.find(uid)
+			if slot_idx >= 0:
+				var off_x: float = (float(slot_idx) - float(sel_total - 1) * 0.5) * sel_step_x
+				target_pos = Vector2(area_sz.x * 0.5 + off_x - CARD_SIZE.x * 0.5, stage_y_local)
+				target_rot = 0.0
+				target_scale = Vector2(1.12, 1.12)
+				target_z = 120 + slot_idx
+			else:
+				var tgt_u: Dictionary = unsel_pos_map.get(i, {})
+				target_pos = tgt_u.get("position", cv.position)
+				target_rot = float(tgt_u.get("rotation_deg", 0.0))
+				target_scale = tgt_u.get("scale", Vector2.ONE)
+				target_z = int(tgt_u.get("z_index", 10 + i))
+
+			cv.position = cv.position.lerp(target_pos, weight)
+			cv.rotation_degrees = lerpf(cv.rotation_degrees, target_rot, weight)
+			cv.scale = cv.scale.lerp(target_scale, weight)
+			cv.z_index = target_z
+		return
+
 	var sel_idx: int = _find_index(_selected_uid)
 	var targets: Array[Dictionary] = compute_card_transforms(_entries.size(), area_sz, sel_idx, CARD_SIZE)
-	var weight: float = clampf(delta * LERP_SPEED, 0.0, 1.0)
 
 	for i in range(_entries.size()):
 		var entry: Dictionary = _entries[i]
@@ -377,6 +494,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _on_card_press_started(card_view: CardView, global_pos: Vector2) -> void:
+	if _selection_mode:
+		toggle_choice_card(card_view.card_uid)
+		return
 	if not interaction_enabled:
 		return
 	var entry: Dictionary = _find_entry(card_view.card_uid)
@@ -526,6 +646,22 @@ func _snap_all_cards_to_targets() -> void:
 
 
 func _refresh_card_visual_states() -> void:
+	if _selection_mode:
+		for entry in _entries:
+			var uid: int = int(entry["uid"])
+			var cv: CardView = entry["view"]
+			var eligible: bool = _is_uid_choice_eligible(uid)
+			var picked: bool = _choice_selected_uids.has(uid)
+			var hint_s: String = ""
+			if picked:
+				hint_s = "点击放回手牌"
+			elif eligible:
+				hint_s = "点击选中%s" % _selection_action_label
+			else:
+				hint_s = "不可选择"
+			cv.set_card_state(picked, eligible, hint_s, false, false, picked)
+		return
+
 	var hit_now: bool = (_mode == InteractionMode.DRAGGING_TARGET and _query_enemy_hit(_drag_pointer_global) >= 0)
 	for entry in _entries:
 		var uid: int = int(entry["uid"])
