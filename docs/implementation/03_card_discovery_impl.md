@@ -1,6 +1,6 @@
 # 03 - 卡牌探索与牌池收敛引擎实现设计
 
-- **文档状态**：`Phase 2.6.1 已定稿（新增战后 5 张奖励卡牌随机服务 CardRewardService）`
+- **文档状态**：`Phase 5.6 已定稿（含升级版 336 变体 × 36,000 场真战仿真 + 4 形态取最大相关性聚类与三层投票发牌）`
 - **对应产品文档**：[03_card_discovery.md](../design/03_card_discovery.md)
 
 ---
@@ -41,3 +41,4 @@
 | 2026-12-03 | Phase 5.0 离线牌对胜率协同聚类与三层投票发牌：1) 新增离线蒙特卡洛仿真生成器 `tools/compute_card_synergy_clusters.awk`，对铁甲战士 86 张 + 静默猎手 86 张全牌池跑 25,000 局对局仿真输出 `game/data/card_synergy_clusters.json`（每张非基础牌 Top-5 胜率聚类 + 6 大宏观聚类涌现角色，严格校验 2 张专属初始牌 100% 为 `common` 白卡）；2) 新增纯逻辑服务 `CardSynergyService`（`game/core/discovery/card_synergy_service.gd`），排除 4 张基础打击/防御后对玩家当前牌组投票计算小聚类（硬约束 ≥10 张，默认 12 张）/ 中聚类（28 张）/ 大聚类（56 张）/ 全局四层；3) 升级 `CardRewardService.roll_reward_cards`（战后 5 张 = 1 小 + 1 中 + 1 大 + 2 全局）与 `RunMapService.roll_shop_cards`（商店 6 张 = 1 小 + 1 中 + 1 大 + 3 全局），全部结合白/蓝/金稀有度出现频率权重与去重；4) `DeckDraftService` 新增 `set_deck_ids()` 支持套牌模式一键载入各角色初始牌 |
 | 2026-12-03 | Phase 5.1 升级为 Godot 4.3 真战斗引擎离线实战仿真流水线：1) `CombatController.start_combat()` 新增可选 `run_bonuses["base_turn_draw_override"]` 供仿真精确锁定每回合基础抽 4 张（不影响正常游戏 5 抽）；2) 新增无头实战仿真器 `game/tools/sim_real_combat_synergy.gd`（内置四层懂全流派战术出牌 AI：牌序控制、精确斩杀/按需叠甲、消耗/弃牌智能选牌、多目标转火），采用 **3打击 + 3防御 + 10构筑牌 = 16张** 且 **基础抽 4 张** 实打三大经典标杆战（第三幕三骑士 + 第三幕永世沙漏 + 第一幕仪式兽）；3) 新增 4 核并发聚合器 `tools/merge_real_sim_results.py` 与云端工作流 `.github/workflows/sim_real_combat.yml`，跑完 18,000 场真战后自动更新 `game/data/card_synergy_clusters.json` 及三战分项 MD/CSV/交互网页报告 |
 | 2026-12-04 | Phase 5.2 基于 18,000 场真战协同图执行纯无监督 Newman-Girvan 模块度聚类（$Q=0.3975$，`tools/apply_emergent_role_clusters.awk`）重新涌现并定义 6 大跨职业原创角色（裂穹碎星·雷恩 / 幽冥毒主·墨菲斯 / 苍蛇影皇·凛夜 / 玄甲幻影·苍穹 / 狱焰血壁·阿修罗 / 魔影剑尊·刹那），严格从各自真实社区内选取 2 张代表性 `common` 白卡配 4 打击 + 4 防御构成初始 10 牌，并同步更新 6 张全新立绘与 `game/data/card_synergy_clusters.json`（Schema v5.2） |
+| 2026-12-04 | Phase 5.6 升级真战仿真与相关性聚合规则（Schema v5.6）：1) `sim_real_combat_synergy.gd` 将全部 168 张非基础牌的未升级版与升级版（`+`）共 **336 个独立卡牌变体**全部投入 Godot 4.3 真战引擎（含 Phase 5.4 完整 STS2 精英/Boss 机制）实打 **12,000 套卡组 = 36,000 场真战**；2) `merge_real_sim_results.py` 对任意两张基础牌 $A, B$ 严格按 `max(S(A,B), S(A+,B), S(A,B+), S(A+,B+))` 取 4 形态组合最高相关性并记录最佳升级形态，同步升级 `tools/synergy_report.html` 展示白板胜率与升级+胜率对比 |
