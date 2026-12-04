@@ -494,19 +494,37 @@ func _open_smith_overlay() -> void:
 	for c in _smith_grid.get_children():
 		c.queue_free()
 	var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1280.0
-	_smith_grid.columns = maxi(4, int((vp_w - 64.0) / 206.0))
+	var avail_w: float = maxf(vp_w - 64.0, 960.0)
+	var h_sep: float = 8.0
+	var cols: int = clampi(int(floor((avail_w + h_sep) / (196.0 + h_sep))), 5, 8)
+	_smith_grid.columns = cols
+	var slot_w: float = floor((avail_w - float(cols - 1) * h_sep) / float(cols))
+	var card_scale: float = clampf(slot_w / (CardView.DEFAULT_SIZE.x + 12.0), 0.98, 1.32)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * card_scale + 16.0)
+	var pad_x: float = floor((slot_w - CardView.DEFAULT_SIZE.x * card_scale) * 0.5)
 	for deck_idx in _get_upgradeable_indices():
 		var cid: String = _deck_ids[deck_idx]
 		var def: CardDefinition = _card_db.get_card(cid)
 		if def == null:
 			continue
+		var slot := Control.new()
+		slot.custom_minimum_size = Vector2(slot_w, slot_h)
+		slot.size = Vector2(slot_w, slot_h)
+		slot.mouse_filter = Control.MOUSE_FILTER_PASS
+		_smith_grid.add_child(slot)
+
 		var cv := CardView.new()
+		cv.show_keyword_tooltip_on_select = false
 		cv.set_scroll_friendly(true)
 		cv.custom_minimum_size = CardView.DEFAULT_SIZE
+		cv.size = CardView.DEFAULT_SIZE
+		cv.pivot_offset = Vector2.ZERO
+		cv.scale = Vector2(card_scale, card_scale)
+		cv.position = Vector2(pad_x, 10.0)
 		cv.setup_static(def, false)
 		var cap_idx: int = deck_idx
 		cv.card_clicked.connect(func(_v: CardView) -> void: _show_upgrade_preview(cap_idx))
-		_smith_grid.add_child(cv)
+		slot.add_child(cv)
 	_smith_overlay.visible = true
 
 
@@ -557,18 +575,36 @@ func _open_deck_modal() -> void:
 	for c in _deck_grid.get_children():
 		c.queue_free()
 	var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1280.0
-	_deck_grid.columns = maxi(4, int((vp_w - 64.0) / 206.0))
+	var avail_w: float = maxf(vp_w - 64.0, 960.0)
+	var h_sep: float = 8.0
+	var cols: int = clampi(int(floor((avail_w + h_sep) / (196.0 + h_sep))), 5, 8)
+	_deck_grid.columns = cols
+	var slot_w: float = floor((avail_w - float(cols - 1) * h_sep) / float(cols))
+	var card_scale: float = clampf(slot_w / (CardView.DEFAULT_SIZE.x + 12.0), 0.98, 1.32)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * card_scale + 16.0)
+	var pad_x: float = floor((slot_w - CardView.DEFAULT_SIZE.x * card_scale) * 0.5)
 	for raw_id in _deck_ids:
 		var is_upg: bool = raw_id.ends_with("+")
 		var clean_id: String = raw_id.substr(0, raw_id.length() - 1) if is_upg else raw_id
 		var def: CardDefinition = _card_db.get_card(clean_id)
 		if def == null:
 			continue
+		var slot := Control.new()
+		slot.custom_minimum_size = Vector2(slot_w, slot_h)
+		slot.size = Vector2(slot_w, slot_h)
+		slot.mouse_filter = Control.MOUSE_FILTER_PASS
+		_deck_grid.add_child(slot)
+
 		var cv := CardView.new()
+		cv.show_keyword_tooltip_on_select = false
 		cv.set_scroll_friendly(true)
 		cv.custom_minimum_size = CardView.DEFAULT_SIZE
+		cv.size = CardView.DEFAULT_SIZE
+		cv.pivot_offset = Vector2.ZERO
+		cv.scale = Vector2(card_scale, card_scale)
+		cv.position = Vector2(pad_x, 10.0)
 		cv.setup_static(def, is_upg)
-		_deck_grid.add_child(cv)
+		slot.add_child(cv)
 	_deck_overlay.visible = true
 
 

@@ -264,13 +264,26 @@ func _show_treasure_card_picker(seed_value: int) -> void:
 	row.add_theme_constant_override("separation", 16)
 	_treasure_body.add_child(row)
 
+	var t_scale: float = 1.12
+	var t_slot_w: float = ceil(CardView.DEFAULT_SIZE.x * t_scale + 10.0)
+	var t_slot_h: float = ceil(CardView.DEFAULT_SIZE.y * t_scale + 16.0)
 	for i in range(rolled.size()):
 		var item: Dictionary = rolled[i]
 		var def: CardDefinition = item["def"]
 		var is_upg: bool = bool(item.get("upgraded", false))
 		var entry_id: String = str(item.get("entry_id", def.id))
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(t_slot_w, t_slot_h)
+		holder.size = Vector2(t_slot_w, t_slot_h)
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(holder)
+
 		var cv := CardView.new()
-		cv.custom_minimum_size = Vector2(156, 232)
+		cv.custom_minimum_size = CardView.DEFAULT_SIZE
+		cv.size = CardView.DEFAULT_SIZE
+		cv.pivot_offset = Vector2.ZERO
+		cv.scale = Vector2(t_scale, t_scale)
+		cv.position = Vector2(5.0, 8.0)
 		cv.setup_static(def, is_upg)
 		var cap_i: int = i
 		var cap_entry: String = entry_id
@@ -279,11 +292,14 @@ func _show_treasure_card_picker(seed_value: int) -> void:
 			for j in range(_treasure_card_views.size()):
 				var cview: CardView = _treasure_card_views[j]
 				if is_instance_valid(cview):
-					cview.set_card_state(j == cap_i, true)
+					var sel: bool = (j == cap_i)
+					cview.set_card_state(sel, true)
+					cview.scale = Vector2(1.22, 1.22) if sel else Vector2(t_scale, t_scale)
+					cview.position = Vector2(0.0, -10.0) if sel else Vector2(5.0, 8.0)
 			if _treasure_confirm_btn != null:
 				_treasure_confirm_btn.disabled = false
 		)
-		row.add_child(cv)
+		holder.add_child(cv)
 		_treasure_card_views.append(cv)
 
 	var btns := HBoxContainer.new()
@@ -779,8 +795,19 @@ func _scroll_to_active_column() -> void:
 func _open_deck_modal() -> void:
 	for c in _deck_grid.get_children():
 		c.queue_free()
+	# 与战斗内抽牌堆/弃牌堆 100% 同款全屏大卡网格布局：统一按 CardView.DEFAULT_SIZE 等比放大铺满
 	var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1280.0
-	_deck_grid.columns = maxi(4, int((vp_w - 64.0) / 156.0))
+	var avail_w: float = maxf(vp_w - 64.0, 960.0)
+	var h_sep: float = 8.0
+	var cols: int = clampi(int(floor((avail_w + h_sep) / (196.0 + h_sep))), 5, 8)
+	_deck_grid.columns = cols
+	_deck_grid.add_theme_constant_override("h_separation", int(h_sep))
+	_deck_grid.add_theme_constant_override("v_separation", 10)
+	var slot_w: float = floor((avail_w - float(cols - 1) * h_sep) / float(cols))
+	var card_scale: float = clampf(slot_w / (CardView.DEFAULT_SIZE.x + 12.0), 0.98, 1.32)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * card_scale + 16.0)
+	var pad_x: float = floor((slot_w - CardView.DEFAULT_SIZE.x * card_scale) * 0.5)
+
 	_deck_modal_title.text = "卡组（%d）" % _deck_ids.size()
 	for raw_id in _deck_ids:
 		var is_upg: bool = raw_id.ends_with("+")
@@ -788,10 +815,24 @@ func _open_deck_modal() -> void:
 		var def: CardDefinition = _card_db.get_card(clean_id)
 		if def == null:
 			continue
+		var slot := Control.new()
+		slot.custom_minimum_size = Vector2(slot_w, slot_h)
+		slot.size = Vector2(slot_w, slot_h)
+		slot.mouse_filter = Control.MOUSE_FILTER_PASS
+		_deck_grid.add_child(slot)
+
 		var cv := CardView.new()
-		cv.custom_minimum_size = Vector2(142, 212)
+		cv.show_keyword_tooltip_on_select = false
+		cv.enable_hover_zoom = false
+		cv.set_scroll_friendly(true)
+		cv.custom_minimum_size = CardView.DEFAULT_SIZE
+		cv.size = CardView.DEFAULT_SIZE
+		cv.pivot_offset = Vector2.ZERO
+		cv.scale = Vector2(card_scale, card_scale)
+		cv.position = Vector2(pad_x, 10.0)
 		cv.setup_static(def, is_upg)
-		_deck_grid.add_child(cv)
+		cv.set_card_state(false, true)
+		slot.add_child(cv)
 	_deck_overlay.visible = true
 
 

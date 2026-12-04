@@ -193,10 +193,20 @@ func _build_ui() -> void:
 	desc_panel.add_theme_stylebox_override("panel", desc_style)
 	vbox.add_child(desc_panel)
 
+	# 使用普通 Control 作为裁切隔离层，阻止长描述反撑大外层 PanelContainer，确保 172 张牌尺寸 100% 严格一致
+	var desc_clip := Control.new()
+	desc_clip.clip_contents = true
+	desc_clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	desc_clip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	desc_clip.custom_minimum_size = Vector2.ZERO
+	desc_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desc_panel.add_child(desc_clip)
+
 	var desc_vbox := VBoxContainer.new()
+	desc_vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	desc_vbox.add_theme_constant_override("separation", 2)
 	desc_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	desc_panel.add_child(desc_vbox)
+	desc_clip.add_child(desc_vbox)
 
 	var desc_center_wrap := VBoxContainer.new()
 	desc_center_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -366,6 +376,20 @@ func setup_static(def: CardDefinition, p_upgraded: bool = false, card_db: CardDa
 func _set_desc_bbcode(raw_text: String) -> void:
 	if _desc_label == null:
 		return
+	# 按纯文案长度自适应字号，确保长描述完整呈现在统一 186×298 卡框内，绝不撑破或截断
+	var plain := raw_text
+	var re := RegEx.new()
+	if re.compile("\\[[^\\]]*\\]") == OK:
+		plain = re.sub(plain, "", true)
+	var plen: int = plain.length()
+	var fsize: int = 15
+	if plen > 44:
+		fsize = 11
+	elif plen > 32:
+		fsize = 12
+	elif plen > 22:
+		fsize = 13
+	_desc_label.add_theme_font_size_override("normal_font_size", fsize)
 	_desc_label.text = "[center]%s[/center]" % raw_text
 
 

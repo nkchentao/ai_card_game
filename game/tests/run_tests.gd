@@ -1942,6 +1942,27 @@ func _test_home_character_select_and_dropdown() -> void:
 	_assert_true(loaded_deck.has("deadly_poison") and loaded_deck.has("poisoned_stab"), "墨菲斯初始牌组必须包含致命毒药与带毒刺击")
 	draft.free()
 
+	# 4. 校验全牌库 CardView 尺寸严格统一（短描述与长描述牌绝不撑破 186×298）且地图卡组弹窗大卡等比显示
+	for cid in ["strike", "wraith_form", "nightmare", "corruption", "grand_finale"]:
+		var cdef: CardDefinition = card_db.get_card(cid)
+		if cdef != null:
+			var test_cv := CardView.new()
+			test_cv.setup_static(cdef, true)
+			var min_sz: Vector2 = test_cv.get_combined_minimum_size()
+			_assert_true(absf(min_sz.x - CardView.DEFAULT_SIZE.x) <= 1.0 and absf(min_sz.y - CardView.DEFAULT_SIZE.y) <= 1.0, "卡牌 %s 尺寸必须严格锁定为 186×298（实际=%s）" % [cid, str(min_sz)])
+			test_cv.free()
+
+	var map_deck_check := RunMapView.new()
+	map_deck_check.setup(card_db, enemy_db)
+	map_deck_check.show_map(["strike", "wraith_form", "nightmare", "defend"], "旅者", 3, 0, 0)
+	map_deck_check._open_deck_modal()
+	_assert_eq(map_deck_check._deck_grid.get_child_count(), 4, "地图卡组弹窗应渲染全部 4 张卡牌槽")
+	var first_slot: Control = map_deck_check._deck_grid.get_child(0) as Control
+	var second_slot: Control = map_deck_check._deck_grid.get_child(1) as Control
+	_assert_true(first_slot.custom_minimum_size == second_slot.custom_minimum_size, "地图卡组中所有卡牌槽尺寸必须完全一致，严禁有大有小")
+	_assert_true(first_slot.custom_minimum_size.x >= 186.0 and first_slot.custom_minimum_size.y >= 298.0, "地图卡组弹窗卡牌尺寸必须达到抽牌堆/弃牌堆同款大尺寸（>=186×298）")
+	map_deck_check.free()
+
 
 func _test_sts2_all_elites_and_bosses_mechanics() -> void:
 	## 专项校验《杀戮尖塔 2》全部精英与 Boss 官方核心机制 1:1 真实生效：

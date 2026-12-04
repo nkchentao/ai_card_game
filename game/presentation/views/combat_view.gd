@@ -2305,7 +2305,7 @@ func _on_reward_card_clicked(card_idx: int) -> void:
 		var is_sel: bool = (i == _selected_reward_idx)
 		cv.set_card_state(is_sel, true)
 		cv.z_index = 12 if is_sel else 1
-		var target_scale: Vector2 = Vector2(1.24, 1.24) if is_sel else Vector2(1.12, 1.12)
+		var target_scale: Vector2 = Vector2(1.24, 1.24) if is_sel else Vector2(1.15, 1.15)
 		var target_pos: Vector2 = Vector2(0.0, -14.0) if is_sel else Vector2(6.0, 8.0)
 		if is_inside_tree():
 			var tw: Tween = create_tween().set_parallel(true)
