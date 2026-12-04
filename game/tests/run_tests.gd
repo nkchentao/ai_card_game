@@ -1752,6 +1752,28 @@ func _test_slim_hp_bar_geometry() -> void:
 	_assert_true(enemy_stage._hp_bar_frame.size.y <= 10.5, "怪物血条物理高度必须严格 <= 10.5px（实际=%.1f）" % enemy_stage._hp_bar_frame.size.y)
 	_assert_true(not hero_stage._name_label.visible and not enemy_stage._name_label.visible, "英雄与怪物名字平时不应常驻显示")
 	_assert_eq(hero_stage._hp_bar_frame.size_flags_vertical, Control.SIZE_FILL, "Panel 内嵌在固定容器内按明确 size 锁定高度")
+
+	# 专项校验血条剧毒绿色预测覆盖段（50/100 血：无毒不可见、20毒绿右侧20%、50毒整条当前血量全绿！）
+	var p_unit := UnitState.new()
+	p_unit.id = "poison_dummy"
+	p_unit.name = "测试木桩"
+	p_unit.is_player = false
+	p_unit.max_hp = 100
+	p_unit.hp = 50
+	var inner_w: float = enemy_stage._main_hp_bar.size.x
+	enemy_stage.sync_unit(p_unit, null)
+	_assert_true(not enemy_stage._poison_hp_fill.visible, "无中毒时剧毒绿色覆盖条必须隐藏")
+	p_unit.set_status("poison", 20)
+	enemy_stage.sync_unit(p_unit, null)
+	_assert_true(enemy_stage._poison_hp_fill.visible, "中 20 层毒时必须显示血条绿色覆盖段")
+	_assert_true(absf(enemy_stage._poison_hp_fill.size.x - inner_w * 0.20) < 1.5, "50/100血中20毒时绿条宽应约为血条总宽 20%%")
+	_assert_true(absf(enemy_stage._poison_hp_fill.position.x - (1.0 + inner_w * 0.30)) < 1.5, "50/100血中20毒时绿条应从30%%位置起覆盖右侧毒伤段")
+	p_unit.set_status("poison", 50)
+	enemy_stage.sync_unit(p_unit, null)
+	_assert_true(absf(enemy_stage._poison_hp_fill.position.x - 1.0) < 0.5, "50/100血中50毒（下回合毒死）时绿条必须从最左侧起点全覆盖")
+	_assert_true(absf(enemy_stage._poison_hp_fill.size.x - inner_w * 0.50) < 1.5, "50/100血中50毒时整条当前血量必须 100%% 全变绿")
+	_assert_true(enemy_stage._hp_bar_frame.size.y <= 10.5, "叠加剧毒绿条后血条物理高度仍必须严格 <= 10.5px")
+
 	hero_stage.free()
 	enemy_stage.free()
 

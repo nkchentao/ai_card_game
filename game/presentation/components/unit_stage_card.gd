@@ -25,6 +25,7 @@ var _hp_bar_frame: Panel = null
 var _hp_bar_frame_style: StyleBoxFlat = null
 var _trail_hp_bar: ProgressBar = null
 var _main_hp_bar: ProgressBar = null
+var _poison_hp_fill: ColorRect = null
 var _hp_text_label: Label = null
 var _block_badge: _ShieldBlockBadge = null
 
@@ -180,10 +181,20 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 	_trail_hp_bar.size = Vector2(bar_w - 2.0, bar_h - 2.0)
 	_hp_bar_frame.add_child(_trail_hp_bar)
 
-	_main_hp_bar = _make_bar(Color("#16a34a") if is_player_unit else Color("#dc2626"), Color(0, 0, 0, 0))
+	_main_hp_bar = _make_bar(Color("#dc2626"), Color(0, 0, 0, 0))
 	_main_hp_bar.position = Vector2(1.0, 1.0)
 	_main_hp_bar.size = Vector2(bar_w - 2.0, bar_h - 2.0)
 	_hp_bar_frame.add_child(_main_hp_bar)
+
+	# 《杀戮尖塔》标志性剧毒扣血绿色预测段（严控在 10px 血条内部，绝不撑粗血条）：
+	# 精确覆盖 [max(0, hp - 预计下回合毒伤), hp] 区间；若下回合必毒死（如 50血 50毒），整条当前血量全变翠绿！
+	_poison_hp_fill = ColorRect.new()
+	_poison_hp_fill.color = Color("#22c55e")
+	_poison_hp_fill.position = Vector2(1.0, 1.0)
+	_poison_hp_fill.size = Vector2(0.0, bar_h - 2.0)
+	_poison_hp_fill.visible = false
+	_poison_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_bar_frame.add_child(_poison_hp_fill)
 
 	# 血量数字独立悬浮在纤细血条正中，绝不撑高血条一像素
 	_hp_text_label = Label.new()
@@ -238,7 +249,25 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
 	var has_block: bool = unit.block > 0
 	_block_badge.visible = has_block
 	_block_badge.set_block_value(unit.block)
-	_hp_bar_frame_style.border_color = Color("#38bdf8") if has_block else Color("#475569")
+
+	# 更新血条上的剧毒绿色预测段（精确计入中毒层数与玩家触媒层数）
+	var poison_dmg: int = calc_predicted_poison_damage(unit, opponent_for_intent)
+	var is_poison_lethal: bool = (unit.hp > 0 and poison_dmg >= unit.hp)
+	if _poison_hp_fill != null:
+		if unit.hp > 0 and poison_dmg > 0 and unit.max_hp > 0:
+			var inner_w: float = _main_hp_bar.size.x
+			var inner_h: float = _main_hp_bar.size.y
+			var hp_ratio: float = clampf(float(unit.hp) / float(unit.max_hp), 0.0, 1.0)
+			var survive_ratio: float = clampf(float(maxi(0, unit.hp - poison_dmg)) / float(unit.max_hp), 0.0, 1.0)
+			_poison_hp_fill.position = Vector2(1.0 + inner_w * survive_ratio, 1.0)
+			_poison_hp_fill.size = Vector2(maxf(0.0, inner_w * (hp_ratio - survive_ratio)), inner_h)
+			_poison_hp_fill.color = Color("#4ade80") if is_poison_lethal else Color("#22c55e")
+			_poison_hp_fill.visible = true
+		else:
+			_poison_hp_fill.size.x = 0.0
+			_poison_hp_fill.visible = false
+
+	_hp_bar_frame_style.border_color = Color("#38bdf8") if has_block else (Color("#4ade80") if is_poison_lethal else Color("#475569"))
 	if unit.block > _last_block and is_inside_tree():
 		_block_badge.pulse()
 	_last_block = unit.block
@@ -249,6 +278,26 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
 		_intent_badge.visible = unit.is_still_in_fight()
 		if _intent_badge.visible:
 			_intent_badge.update_intent(unit, opponent_for_intent)
+
+
+static func calc_predicted_poison_damage(unit: UnitState, opponent_for_intent: UnitState = null) -> int:
+	## 计算该单位在下回合开始时预计受到的中毒总伤害（支持玩家触媒 accelerant 多次跳毒）
+	if unit == null or unit.hp <= 0:
+		return 0
+	var p: int = unit.get_status("poison")
+	if p <= 0:
+		return 0
+	var ticks: int = 1
+	if not unit.is_player and opponent_for_intent != null:
+		ticks += maxi(0, opponent_for_intent.get_status("accelerant"))
+	var total: int = 0
+	var cur_p: int = p
+	for _t in range(ticks):
+		if cur_p <= 0:
+			break
+		total += cur_p
+		cur_p -= 1
+	return total
 
 
 func set_target_reticle(can_target: bool, locked_on: bool, enemy_name: String = "") -> void:

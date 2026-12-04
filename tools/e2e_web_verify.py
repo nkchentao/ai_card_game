@@ -163,14 +163,14 @@ def main() -> int:
                 if nb_ch < 0.20 or diff_hc < 0.10:
                     fatal_errors.append(f"点击【标准模式】后未进入选角界面 (lum={lum_ch:.1f}, diff={diff_hc:.2%})")
 
-                # 点击第 2 行中列切换至【千刃幽影 · 零】查看立绘高亮与代表性白卡预览
-                page.mouse.click(363, 540)
+                # 点击第 2 张全屏横排英雄立绘切换至【幽冥毒主 · 墨菲斯】查看选中高亮与简洁描述
+                page.mouse.click(323, 280)
                 time.sleep(0.8)
-                page.screenshot(path=str(out_dir / "e2e_03b_char_select_zero.png"))
+                page.screenshot(path=str(out_dir / "e2e_03b_char_select_morpheus.png"))
 
-                # 点击右下金色【出发爬塔 →】进入三幕分支爬塔地图
-                print("[e2e] 确认角色点击【出发爬塔 →】进入分支爬塔地图...")
-                page.mouse.click(995, 668)
+                # 点击最右边【开始战斗 →】按钮进入三幕分支爬塔地图
+                print("[e2e] 确认角色点击最右边【开始战斗 →】进入分支爬塔地图...")
+                page.mouse.click(1154, 641)
                 time.sleep(2.0)
 
                 shot_map = out_dir / "e2e_04_map.png"
