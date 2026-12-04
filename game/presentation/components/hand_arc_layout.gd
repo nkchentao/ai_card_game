@@ -119,6 +119,24 @@ func _is_uid_choice_eligible(uid: int) -> bool:
 	return _selection_eligible_uids.has(uid)
 
 
+func clear_non_retained_cards(retained_uids: Dictionary = {}) -> void:
+	## 回合结束弃牌时立即将非保留手牌节点从扇面移除，确保洗牌后重抽到相同 uid 的牌也会重新从抽牌堆飞入手牌！
+	var kept: Array[Dictionary] = []
+	for entry in _entries:
+		var uid: int = int(entry["uid"])
+		if retained_uids.has(uid):
+			kept.append(entry)
+		else:
+			var cv: CardView = entry["view"]
+			if is_instance_valid(cv):
+				cv.queue_free()
+	_entries = kept
+	_selected_uid = -1
+	_drag_uid = -1
+	_drag_started = false
+	_pending_press_uid = -1
+
+
 func set_hand_cards(
 		card_payloads: Array[Dictionary],
 		card_db: CardDatabase,

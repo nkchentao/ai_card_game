@@ -1298,8 +1298,19 @@ func _refresh_target_reticle(can_target: bool, locked_on: bool, locked_idx: int 
 func _on_end_turn_pressed() -> void:
 	_hand_arc.clear_selection()
 	_pending_card_snaps = _hand_arc.snapshot_hand_transforms()
+	# 精确区分保留牌（retain / equilibrium）与离手弃牌：非保留牌先飞去弃牌堆并立即从扇面移除，
+	# 彻底杜绝洗牌后重抽到相同 uid 卡牌时僵在原地不从抽牌堆飞出的 bug！
+	var retained_uids: Dictionary = {}
+	if _controller != null and _controller.state != null:
+		var keep_all: bool = (_controller.state.player != null and _controller.state.player.get_status("equilibrium") > 0)
+		for hc in _controller.state.hand:
+			if keep_all or hc.is_retained():
+				retained_uids[hc.uid] = true
 	var leftover_snaps: Array[Dictionary] = []
 	for snap in _hand_arc.snapshot_all_hand_list():
+		var uid_s: int = int(snap.get("uid", -1))
+		if retained_uids.has(uid_s):
+			continue
 		var cdef: CardDefinition = snap["def"]
 		if cdef != null and not cdef.ethereal:
 			leftover_snaps.append(snap)
@@ -1310,7 +1321,8 @@ func _on_end_turn_pressed() -> void:
 			_get_pile_center(_discard_pile_btn),
 			func() -> void: _pulse_pile_button(_discard_pile_btn)
 		)
-	_next_draw_delay = 0.28
+	_hand_arc.clear_non_retained_cards(retained_uids)
+	_next_draw_delay = 0.34
 	_controller.end_player_turn()
 	_refresh_all()
 
@@ -1342,6 +1354,7 @@ func _on_combat_events(events: Array) -> void:
 	var enemy_actors_seen: int = 0
 	var fx_timeline: float = 0.0
 	var player_hit_idx: int = 0
+	var cur_enemy_move_name: String = ""
 
 	for ev in events:
 		if not (ev is Dictionary):
@@ -1381,14 +1394,15 @@ func _on_combat_events(events: Array) -> void:
 				var tgt_id: String = str(ev.get("target_id", ""))
 				var ev_copy: Dictionary = ev.duplicate(true)
 				if tgt_id == "player":
+					ev_copy["enemy_move_name"] = cur_enemy_move_name
 					if not in_enemy_phase:
 						in_enemy_phase = true
 						fx_timeline = maxf(fx_timeline, 0.20)
 					var hit_delay: float = fx_timeline
-					fx_timeline += 0.36
+					fx_timeline += 0.44
 					_schedule_fx(hit_delay, func() -> void: _handle_damage_vfx(ev_copy))
 				else:
-					var p_delay: float = float(player_hit_idx) * 0.20
+					var p_delay: float = float(player_hit_idx) * 0.24
 					player_hit_idx += 1
 					_schedule_fx(p_delay, func() -> void: _handle_damage_vfx(ev_copy))
 			"hp_lost":
@@ -1545,6 +1559,7 @@ func _on_combat_events(events: Array) -> void:
 				enemy_actors_seen += 1
 				var ea_name: String = str(ev.get("enemy_name", "敌人"))
 				var ea_move: String = str(ev.get("move_name", ""))
+				cur_enemy_move_name = ea_move
 				_push_log("%s 施展【%s】！" % [ea_name, ea_move])
 			"combat_ended":
 				var res: String = str(ev.get("result", ""))
@@ -1635,6 +1650,13 @@ func _launch_played_card_flight(snap: Dictionary, is_power: bool, is_exhaust: bo
 		)
 
 
+func _is_ranged_enemy_move(move_name: String) -> bool:
+	for kw in ["激光", "射线", "炮", "火", "焰", "酸", "毒", "泡", "弹", "咒", "雷", "电", "光", "球", "箭", "喷", "射", "灵", "法", "墨", "风", "啸", "波", "息", "雾", "针", "刺"]:
+		if move_name.contains(kw):
+			return true
+	return false
+
+
 func _handle_damage_vfx(ev: Dictionary) -> void:
 	var src_id: String = str(ev.get("source_id", ""))
 	var tgt_id: String = str(ev.get("target_id", ""))
@@ -1650,56 +1672,63 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 	var defender_stage: UnitStageCard = _get_stage_by_unit_id(tgt_id)
 	var lunge_dir: float = -1.0 if target_is_player else 1.0
 	var def_center: Vector2 = defender_stage.get_vfx_center_global()
+	var att_center: Vector2 = attacker_stage.get_vfx_center_global() if attacker_stage != null else def_center
 	var jitter := Vector2(randf_range(-24.0, 24.0), randf_range(-10.0, 10.0))
 
 	var is_poison_dmg: bool = (src_id == "poison")
 	var is_indirect_dmg: bool = is_poison_dmg or (src_id == "thorns") or (src_id == "strangle")
 
-	# 1. 攻击方猛扑前冲（灼伤自伤、中毒、荆棘与紧勒不前冲）
-	if src_id != tgt_id and not is_indirect_dmg:
+	# 1. 强视觉因果关联：攻击方前冲 + 发射剑气斩击波 / 远程能量弹道从攻击者飞向受击者！
+	var impact_delay: float = 0.0
+	if src_id != tgt_id and not is_indirect_dmg and attacker_stage != null:
 		attacker_stage.play_attack_lunge(lunge_dir)
+		var proj_style: String = "sword_wave"
+		if target_is_player:
+			var mname: String = str(ev.get("enemy_move_name", ""))
+			proj_style = "enemy_ranged" if _is_ranged_enemy_move(mname) else "enemy_claw"
+		_vfx_layer.play_attack_projectile(att_center + Vector2(36.0 * lunge_dir, -8.0), def_center + jitter * 0.25, proj_style, heavy, 0.24)
+		impact_delay = 0.16
 
-	# 2.5 若本击导致目标非休眠血量归 0，立刻触发死亡倒地消散演出与灵魂余烬爆裂
+	# 2. 剑气/弹道精准抵达目标瞬间（+0.16s）触发命中冲击、震动白闪、伤害飘字与死亡动画
 	var target_hp_after: int = int(ev.get("target_hp", 1))
-	if target_hp_after <= 0 and defender_stage != null:
-		var is_dormant_now: bool = false
-		if not target_is_player and _controller != null and _controller.state != null:
-			for e_chk in _controller.state.enemies:
-				if e_chk.id == tgt_id and e_chk.is_dormant:
-					is_dormant_now = true
-					break
-		if not is_dormant_now:
-			defender_stage.play_death_animation()
-			_vfx_layer.play_blood_burst(def_center)
-			_vfx_layer.play_exhaust_burn(def_center)
-			_shake_screen(10.0, 0.28)
-			_floating_text.spawn_text(def_center + Vector2(0, -102), "力竭倒下..." if target_is_player else "击破!", Color("#f87171") if target_is_player else Color("#fde047"), 30)
+	_schedule_fx(impact_delay, func() -> void:
+		if target_hp_after <= 0 and defender_stage != null:
+			var is_dormant_now: bool = false
+			if not target_is_player and _controller != null and _controller.state != null:
+				for e_chk in _controller.state.enemies:
+					if e_chk.id == tgt_id and e_chk.is_dormant:
+						is_dormant_now = true
+						break
+			if not is_dormant_now:
+				defender_stage.play_death_animation()
+				_vfx_layer.play_blood_burst(def_center)
+				_vfx_layer.play_exhaust_burn(def_center)
+				_shake_screen(10.0, 0.28)
+				_floating_text.spawn_text(def_center + Vector2(0, -102), "力竭倒下..." if target_is_player else "击破!", Color("#f87171") if target_is_player else Color("#fde047"), 30)
 
-	# 2. 按中毒/护盾/破盾/穿甲扣血播放专属特效、英雄猩红受击动效与微震屏
-	if is_poison_dmg:
-		defender_stage.play_hit_shake(false, Color(0.32, 0.96, 0.45, 1.0))
-		_shake_screen(5.0, 0.12)
-		_floating_text.spawn_text(def_center + Vector2(jitter.x, -70 + jitter.y), "毒 -%d" % hp_dmg, Color("#4ade80"), 28)
-	elif hp_dmg == 0 and blocked > 0:
-		# 完美格挡
-		_vfx_layer.play_block_deflect(def_center + jitter * 0.4)
-		defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0))
-		_shake_screen(5.5, 0.14)
-		_floating_text.spawn_text(def_center + Vector2(jitter.x, -72 + jitter.y), "格挡 %d!" % blocked, Color("#38bdf8"), 26)
-	else:
-		# 造成生命扣减（如有护甲被击穿，同步炸裂冰蓝破盾碎片；英雄扣血额外爆发猩红受击闪光与血花）
-		if shield_broken:
-			_vfx_layer.play_shield_shatter(def_center)
-			_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.5, -104), "破盾!", Color("#7dd3fc"), 25)
-		_vfx_layer.play_slash_impact(def_center + jitter * 0.35, heavy, not target_is_player)
-		if target_is_player and hp_dmg > 0:
-			_vfx_layer.play_blood_burst(def_center + jitter * 0.3)
-			_pulse_hero_hp_hud(true)
-		var flash_col: Color = Color(1.0, 0.28, 0.32, 1.0) if target_is_player else Color(1.0, 0.92, 0.88, 1.0)
-		defender_stage.play_hit_shake(heavy or (target_is_player and hp_dmg > 0), flash_col)
-		_shake_screen(13.0 if heavy else 8.5, 0.22 if heavy else 0.16)
-		var dmg_col: Color = Color("#f87171") if target_is_player else Color("#fb923c")
-		_floating_text.spawn_text(def_center + Vector2(jitter.x, -68 + jitter.y), "-%d!" % hp_dmg, dmg_col, 34 if heavy else 29)
+		if is_poison_dmg:
+			defender_stage.play_hit_shake(false, Color(0.32, 0.96, 0.45, 1.0))
+			_shake_screen(5.0, 0.12)
+			_floating_text.spawn_text(def_center + Vector2(jitter.x, -70 + jitter.y), "毒 -%d" % hp_dmg, Color("#4ade80"), 28)
+		elif hp_dmg == 0 and blocked > 0:
+			_vfx_layer.play_block_deflect(def_center + jitter * 0.4)
+			defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0))
+			_shake_screen(5.5, 0.14)
+			_floating_text.spawn_text(def_center + Vector2(jitter.x, -72 + jitter.y), "格挡 %d!" % blocked, Color("#38bdf8"), 26)
+		else:
+			if shield_broken:
+				_vfx_layer.play_shield_shatter(def_center)
+				_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.5, -104), "破盾!", Color("#7dd3fc"), 25)
+			_vfx_layer.play_slash_impact(def_center + jitter * 0.35, heavy, not target_is_player)
+			if target_is_player and hp_dmg > 0:
+				_vfx_layer.play_blood_burst(def_center + jitter * 0.3)
+				_pulse_hero_hp_hud(true)
+			var flash_col: Color = Color(1.0, 0.28, 0.32, 1.0) if target_is_player else Color(1.0, 0.92, 0.88, 1.0)
+			defender_stage.play_hit_shake(heavy or (target_is_player and hp_dmg > 0), flash_col)
+			_shake_screen(13.0 if heavy else 8.5, 0.22 if heavy else 0.16)
+			var dmg_col: Color = Color("#f87171") if target_is_player else Color("#fb923c")
+			_floating_text.spawn_text(def_center + Vector2(jitter.x, -68 + jitter.y), "-%d!" % hp_dmg, dmg_col, 34 if heavy else 29)
+	)
 
 	if target_is_player:
 		_push_log("你受到 %d 伤害（格挡 %d，扣血 %d）" % [raw_amt, blocked, hp_dmg])
@@ -2322,9 +2351,9 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 		child.queue_free()
 
 	var rewards: Array = _reward_packs[pack_idx].get("cards", [])
-	var r_scale: float = 1.15
-	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * r_scale + 10.0)
-	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * r_scale + 16.0)
+	var r_scale: float = 1.12
+	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * r_scale + 14.0)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * r_scale + 28.0)
 
 	for idx in range(rewards.size()):
 		var item: Dictionary = rewards[idx]
@@ -2338,12 +2367,13 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 
 		var cv := CardView.new()
 		cv.show_keyword_tooltip_on_select = true
-		cv.enable_hover_zoom = true
+		# 禁用 CardView 内部悬停缩放，避免 mouse_entered/exited 覆盖掉选中放大效果（导致选中反而变小！）
+		cv.enable_hover_zoom = false
 		cv.custom_minimum_size = CardView.DEFAULT_SIZE
 		cv.size = CardView.DEFAULT_SIZE
-		cv.pivot_offset = Vector2.ZERO
+		cv.pivot_offset = CardView.DEFAULT_SIZE * 0.5
 		cv.scale = Vector2(r_scale, r_scale)
-		cv.position = Vector2(6.0, 8.0)
+		cv.position = Vector2((slot_w - CardView.DEFAULT_SIZE.x) * 0.5, (slot_h - CardView.DEFAULT_SIZE.y) * 0.5)
 		var cost_show: int = def.get_cost(is_upg)
 		var desc_show: String = DamageCalculator.format_card_description(def, null, null, null, null, is_upg)
 		cv.setup(def, _card_db, desc_show, -1, cost_show, def.name + ("+" if is_upg else ""), is_upg, is_upg and cost_show < def.cost)
@@ -2360,29 +2390,38 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 
 
 func _on_reward_card_clicked(card_idx: int) -> void:
-	## 1:1 对标《杀戮尖塔 2》交互：单击高亮上浮选中该卡牌并激活底部【确认】按钮，点击【确认】正式收入卡组！
+	## 1:1 对标《杀戮尖塔 2》交互：单击显著放大上浮突出选中卡牌（其余微压暗退后）并激活底部【确认】按钮！
 	if _active_reward_pack_idx < 0 or _active_reward_pack_idx >= _reward_packs.size():
 		return
 	var rewards: Array = _reward_packs[_active_reward_pack_idx].get("cards", [])
 	if card_idx < 0 or card_idx >= rewards.size():
 		return
 	_selected_reward_idx = card_idx
+	var base_scale: float = 1.12
+	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * base_scale + 14.0)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * base_scale + 28.0)
+	var base_pos := Vector2((slot_w - CardView.DEFAULT_SIZE.x) * 0.5, (slot_h - CardView.DEFAULT_SIZE.y) * 0.5)
+
 	for i in range(_reward_card_views.size()):
 		var cv: CardView = _reward_card_views[i]
 		if cv == null or not is_instance_valid(cv):
 			continue
 		var is_sel: bool = (i == _selected_reward_idx)
+		cv.pivot_offset = CardView.DEFAULT_SIZE * 0.5
 		cv.set_card_state(is_sel, true)
-		cv.z_index = 12 if is_sel else 1
-		var target_scale: Vector2 = Vector2(1.24, 1.24) if is_sel else Vector2(1.15, 1.15)
-		var target_pos: Vector2 = Vector2(0.0, -14.0) if is_sel else Vector2(6.0, 8.0)
+		cv.z_index = 20 if is_sel else 1
+		var target_scale: Vector2 = Vector2(1.26, 1.26) if is_sel else Vector2(1.06, 1.06)
+		var target_pos: Vector2 = base_pos + (Vector2(0.0, -24.0) if is_sel else Vector2(0.0, 6.0))
+		var target_mod: Color = Color.WHITE if is_sel else Color(0.76, 0.78, 0.84, 1.0)
 		if is_inside_tree():
 			var tw: Tween = create_tween().set_parallel(true)
-			tw.tween_property(cv, "scale", target_scale, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tw.tween_property(cv, "position", target_pos, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(cv, "scale", target_scale, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(cv, "position", target_pos, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(cv, "modulate", target_mod, 0.14)
 		else:
 			cv.scale = target_scale
 			cv.position = target_pos
+			cv.modulate = target_mod
 	if _reward_confirm_btn != null:
 		_reward_confirm_btn.disabled = false
 

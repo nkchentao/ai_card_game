@@ -28,6 +28,7 @@ var _frame_panel: PanelContainer = null
 var _frame_style: StyleBoxFlat = null
 var _sheen_overlay: _CardSheenOverlay = null
 var _hover_tween: Tween = null
+var _hover_base_scale: Vector2 = Vector2.ZERO
 var _banner_panel: PanelContainer = null
 var _banner_style: StyleBoxFlat = null
 var _name_label: Label = null
@@ -694,22 +695,25 @@ class _CostGemBadge extends Control:
 func _on_card_mouse_entered() -> void:
 	if not enable_hover_zoom or not is_inside_tree():
 		return
+	if _hover_base_scale == Vector2.ZERO:
+		_hover_base_scale = scale
 	z_index = 12
 	pivot_offset = size * 0.5
 	if _hover_tween != null and _hover_tween.is_valid():
 		_hover_tween.kill()
 	_hover_tween = create_tween()
-	_hover_tween.tween_property(self, "scale", Vector2(1.06, 1.06), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_hover_tween.tween_property(self, "scale", _hover_base_scale * 1.06, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _on_card_mouse_exited() -> void:
 	if not enable_hover_zoom or not is_inside_tree():
 		return
+	var restore_scale: Vector2 = _hover_base_scale if _hover_base_scale != Vector2.ZERO else Vector2.ONE
 	z_index = 0
 	if _hover_tween != null and _hover_tween.is_valid():
 		_hover_tween.kill()
 	_hover_tween = create_tween()
-	_hover_tween.tween_property(self, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_hover_tween.tween_property(self, "scale", restore_scale, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 class _UpgradeStarBadge extends Control:

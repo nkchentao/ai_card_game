@@ -270,6 +270,36 @@ func play_slash_impact(global_pos: Vector2, heavy: bool = false, from_left: bool
 	queue_redraw()
 
 
+func play_attack_projectile(from_global: Vector2, to_global: Vector2, style: String = "sword_wave", heavy: bool = false, duration: float = 0.24) -> void:
+	## 强视觉关联的连贯攻击飞行特效：
+	## - "sword_wave": 英雄挥斩发出的弯月剑气波（带多层残影与火花）从攻击者劈向受击者；
+	## - "enemy_claw": 怪物近战挥出的猩红三连爪气波从怪物扑斩向英雄；
+	## - "enemy_ranged": 怪物远程发射的高能激光/魔法弹道（带能量流束与拖尾火星）直击英雄！
+	var p_from: Vector2 = from_global - global_position
+	var p_to: Vector2 = to_global - global_position
+	var sparks: Array[Dictionary] = []
+	var sp_cnt: int = 12 if heavy else 8
+	for i in range(sp_cnt):
+		sparks.append({
+			"t_off": float(i) / float(maxi(1, sp_cnt)),
+			"lat": randf_range(-24.0, 24.0),
+			"r": randf_range(2.5, 5.5 if heavy else 4.2)
+		})
+	_fx_list.append({
+		"kind": "attack_projectile",
+		"pos": p_to,
+		"from_pos": p_from,
+		"to_pos": p_to,
+		"style": style,
+		"heavy": heavy,
+		"delay": 0.0,
+		"elapsed": 0.0,
+		"duration": maxf(0.16, duration),
+		"sparks": sparks
+	})
+	queue_redraw()
+
+
 func play_shield_gain(global_pos: Vector2) -> void:
 	var local_pos: Vector2 = global_pos - global_position
 	_fx_list.append({
@@ -408,6 +438,8 @@ func _draw() -> void:
 		var pos: Vector2 = fx["pos"]
 		var kind: String = str(fx["kind"])
 		match kind:
+			"attack_projectile":
+				_draw_attack_projectile(t, fx)
 			"slash":
 				_draw_slash(pos, t, fx)
 			"shield_gain":
@@ -915,6 +947,101 @@ func _draw_single_slash_arc(center: Vector2, x_flip: float, angle_tilt: float, r
 		var inner_col: Color = Color(1.0, 0.98, 0.88, alpha)
 		draw_polyline(pts, outer_col, 16.0 if heavy else 11.0, true)
 		draw_polyline(pts, inner_col, 6.5 if heavy else 4.5, true)
+
+
+func _draw_attack_projectile(t: float, fx: Dictionary) -> void:
+	## 绘制从攻击者飞向受击者的连贯剑气斩击波 / 猩红爪气 / 远程能量弹道
+	var p_from: Vector2 = fx["from_pos"]
+	var p_to: Vector2 = fx["to_pos"]
+	var style: String = str(fx.get("style", "sword_wave"))
+	var heavy: bool = bool(fx.get("heavy", false))
+
+	var vec: Vector2 = p_to - p_from
+	var dist: float = vec.length()
+	if dist < 4.0:
+		return
+	var dir: Vector2 = vec / dist
+	var perp: Vector2 = Vector2(-dir.y, dir.x)
+
+	# 飞行阶段 [0.0 ~ 0.80] 疾驰抵近，最后 [0.80 ~ 1.0] 在目标身上斩透消散
+	var travel_t: float = clampf(t / 0.80, 0.0, 1.0)
+	var ease_t: float = 1.0 - pow(1.0 - travel_t, 2.2)
+	var fade: float = 1.0 if t < 0.72 else clampf(1.0 - (t - 0.72) / 0.28, 0.0, 1.0)
+	var head: Vector2 = p_from.lerp(p_to, ease_t)
+
+	if style == "enemy_ranged":
+		# 远程能量弹道 / 激光流束：清晰连线 + 灼热核心弹头 + 拖尾粒子
+		var tail: Vector2 = p_from.lerp(p_to, maxf(0.0, ease_t - 0.42))
+		var outer_c := Color(0.68, 0.28, 0.98, fade * 0.48)
+		var mid_c := Color(0.96, 0.36, 0.72, fade * 0.88)
+		var core_c := Color(1.0, 0.96, 0.88, fade)
+		# 从发射源到弹头的淡能流束，一眼看清远程因果关联
+		draw_line(p_from, head, Color(0.74, 0.34, 1.0, fade * 0.28), 5.0 if heavy else 3.2, false)
+		draw_line(tail, head, outer_c, 20.0 if heavy else 14.0, false)
+		draw_line(tail.lerp(head, 0.30), head, mid_c, 11.0 if heavy else 7.5, false)
+		draw_line(tail.lerp(head, 0.55), head, core_c, 4.8 if heavy else 3.2, false)
+		# 高能球形弹头与外晕
+		var orb_r: float = (22.0 if heavy else 16.0) * (0.85 + 0.25 * sin(t * PI))
+		draw_circle(head, orb_r * 1.45, Color(0.72, 0.24, 0.98, fade * 0.32))
+		draw_circle(head, orb_r, mid_c)
+		draw_circle(head, orb_r * 0.52, core_c)
+		for sp in fx["sparks"]:
+			var st_frac: float = clampf(ease_t - float(sp["t_off"]) * 0.36, 0.0, 1.0)
+			var sp_pos: Vector2 = p_from.lerp(p_to, st_frac) + perp * float(sp["lat"]) * (1.0 - st_frac * 0.4)
+			draw_circle(sp_pos, float(sp["r"]) * fade, Color(0.98, 0.76, 1.0, fade * 0.85))
+	elif style == "enemy_claw":
+		# 怪物猩红爪气斩击波：三道并行弯曲血红月牙爪芒从怪物扑向英雄
+		var arc_h: float = 78.0 if heavy else 58.0
+		var bow: float = 28.0 if heavy else 20.0
+		for k in [-1, 0, 1]:
+			var off_p: Vector2 = perp * float(k) * 18.0 - dir * absf(float(k)) * 14.0
+			var pts := PackedVector2Array()
+			for s in range(9):
+				var u: float = (float(s) / 8.0) * 2.0 - 1.0
+				var p_pt: Vector2 = head + off_p + perp * (u * arc_h) + dir * ((1.0 - u * u) * bow)
+				pts.append(p_pt)
+			draw_polyline(pts, Color(0.96, 0.16, 0.24, fade * 0.90), 8.0 if heavy else 5.5, false)
+			draw_polyline(pts, Color(1.0, 0.84, 0.78, fade * 0.92), 2.8, false)
+		# 残影血痕连线
+		var trail_p: Vector2 = p_from.lerp(p_to, maxf(0.0, ease_t - 0.34))
+		draw_line(trail_p, head, Color(0.92, 0.14, 0.24, fade * 0.42), 14.0 if heavy else 9.0, false)
+	else:
+		# 英雄弯月剑气斩击波（sword_wave）：炽金白锋弯月剑气 + 3 层高速残影 + 剑意流光
+		var arc_h: float = 96.0 if heavy else 72.0
+		var bow: float = 38.0 if heavy else 28.0
+		# 1. 从英雄到剑气前锋的空气撕裂流光
+		var tail: Vector2 = p_from.lerp(p_to, maxf(0.0, ease_t - 0.45))
+		draw_line(p_from, head, Color(1.0, 0.76, 0.28, fade * 0.22), 6.0 if heavy else 3.5, false)
+		draw_line(tail, head, Color(1.0, 0.62, 0.18, fade * 0.44), 16.0 if heavy else 11.0, false)
+		# 2. 三层递减残影月牙剑气
+		for ghost in [2, 1, 0]:
+			var g_t: float = maxf(0.0, ease_t - float(ghost) * 0.085)
+			var g_head: Vector2 = p_from.lerp(p_to, g_t)
+			var g_alpha: float = fade * (1.0 if ghost == 0 else (0.50 if ghost == 1 else 0.24))
+			var g_scale: float = 1.0 - float(ghost) * 0.12
+			var outer_pts := PackedVector2Array()
+			var inner_pts := PackedVector2Array()
+			var steps: int = 10
+			for s in range(steps + 1):
+				var u: float = (float(s) / float(steps)) * 2.0 - 1.0
+				var edge_curve: float = 1.0 - u * u
+				outer_pts.append(g_head + perp * (u * arc_h * g_scale) + dir * (edge_curve * bow * g_scale))
+				inner_pts.append(g_head + perp * (u * arc_h * g_scale * 0.92) + dir * (edge_curve * (bow * 0.42) * g_scale - 12.0 * g_scale))
+			# 拼接闭合月牙剑气刃片
+			var crescent := PackedVector2Array()
+			for pt in outer_pts:
+				crescent.append(pt)
+			for idx in range(inner_pts.size() - 1, -1, -1):
+				crescent.append(inner_pts[idx])
+			var blade_col := Color(1.0, 0.56, 0.14, g_alpha * 0.85) if heavy else Color(0.98, 0.76, 0.26, g_alpha * 0.82)
+			draw_colored_polygon(crescent, blade_col)
+			if ghost == 0:
+				draw_polyline(outer_pts, Color(1.0, 0.98, 0.88, g_alpha), 5.5 if heavy else 4.0, false)
+		# 3. 剑气飞溅火星
+		for sp in fx["sparks"]:
+			var st_frac: float = clampf(ease_t - float(sp["t_off"]) * 0.30, 0.0, 1.0)
+			var sp_pos: Vector2 = p_from.lerp(p_to, st_frac) + perp * float(sp["lat"])
+			draw_circle(sp_pos, float(sp["r"]) * fade, Color(1.0, 0.92, 0.55, fade * 0.90))
 
 
 func _draw_shield_gain(pos: Vector2, t: float) -> void:

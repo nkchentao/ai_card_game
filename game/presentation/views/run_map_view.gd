@@ -263,9 +263,10 @@ func _show_treasure_card_picker(seed_value: int) -> void:
 	row.add_theme_constant_override("separation", 16)
 	_treasure_body.add_child(row)
 
-	var t_scale: float = 1.12
-	var t_slot_w: float = ceil(CardView.DEFAULT_SIZE.x * t_scale + 10.0)
-	var t_slot_h: float = ceil(CardView.DEFAULT_SIZE.y * t_scale + 16.0)
+	var t_scale: float = 1.10
+	var t_slot_w: float = ceil(CardView.DEFAULT_SIZE.x * t_scale + 14.0)
+	var t_slot_h: float = ceil(CardView.DEFAULT_SIZE.y * t_scale + 26.0)
+	var t_base_pos := Vector2((t_slot_w - CardView.DEFAULT_SIZE.x) * 0.5, (t_slot_h - CardView.DEFAULT_SIZE.y) * 0.5)
 	for i in range(rolled.size()):
 		var item: Dictionary = rolled[i]
 		var def: CardDefinition = item["def"]
@@ -278,11 +279,12 @@ func _show_treasure_card_picker(seed_value: int) -> void:
 		row.add_child(holder)
 
 		var cv := CardView.new()
+		cv.enable_hover_zoom = false
 		cv.custom_minimum_size = CardView.DEFAULT_SIZE
 		cv.size = CardView.DEFAULT_SIZE
-		cv.pivot_offset = Vector2.ZERO
+		cv.pivot_offset = CardView.DEFAULT_SIZE * 0.5
 		cv.scale = Vector2(t_scale, t_scale)
-		cv.position = Vector2(5.0, 8.0)
+		cv.position = t_base_pos
 		cv.setup_static(def, is_upg)
 		var cap_i: int = i
 		var cap_entry: String = entry_id
@@ -293,8 +295,10 @@ func _show_treasure_card_picker(seed_value: int) -> void:
 				if is_instance_valid(cview):
 					var sel: bool = (j == cap_i)
 					cview.set_card_state(sel, true)
-					cview.scale = Vector2(1.22, 1.22) if sel else Vector2(t_scale, t_scale)
-					cview.position = Vector2(0.0, -10.0) if sel else Vector2(5.0, 8.0)
+					cview.z_index = 20 if sel else 1
+					cview.scale = Vector2(1.24, 1.24) if sel else Vector2(1.04, 1.04)
+					cview.position = t_base_pos + (Vector2(0.0, -20.0) if sel else Vector2(0.0, 6.0))
+					cview.modulate = Color.WHITE if sel else Color(0.76, 0.78, 0.84, 1.0)
 			if _treasure_confirm_btn != null:
 				_treasure_confirm_btn.disabled = false
 		)

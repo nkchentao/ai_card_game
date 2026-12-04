@@ -1457,6 +1457,8 @@ func _test_linear_run_map_and_sts_reward_flow() -> void:
 	cv._on_reward_card_clicked(0)
 	_assert_eq(claimed_ids.size(), 0, "单击奖励牌应先高亮选中预览，不得在点【确认】前直接收走卡牌")
 	_assert_true(not cv._reward_confirm_btn.disabled, "单击选中奖励牌后必须立即启用【确认】按钮")
+	_assert_true(cv._reward_card_views[0].scale.x > cv._reward_card_views[1].scale.x + 0.10, "选中的奖励卡牌必须明显放大突出（不得比未选中更小）")
+	_assert_true(not cv._reward_card_views[0].enable_hover_zoom, "奖励卡牌应关闭内部悬停缩放，防止覆盖选中放大效果")
 	cv._reward_confirm_btn.pressed.emit()
 	_assert_eq(claimed_ids.size(), 1, "点击【确认】按钮后必须发出 reward_card_chosen 正式收入卡组")
 	_assert_true(cv._loot_section.visible and not cv._reward_section.visible, "领完牌后应优雅返回战利品界面，等待玩家点击右下角【前进】去地图")
