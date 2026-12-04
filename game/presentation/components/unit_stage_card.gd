@@ -216,31 +216,56 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 	add_child(_status_bar)
 
 
-func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
+func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null, defer_vitals: bool = false) -> void:
 	if unit == null:
 		return
 	_name_label.text = unit.name
 
-	_main_hp_bar.max_value = unit.max_hp
-	_trail_hp_bar.max_value = unit.max_hp
-	_main_hp_bar.value = unit.hp
+	if not defer_vitals:
+		apply_visual_vitals(unit.hp, unit.max_hp, unit.block, unit.is_dormant, opponent_for_intent, unit)
 
-	if _last_hp < 0 or unit.hp >= _last_hp:
-		_trail_hp_bar.value = unit.hp
+	_status_bar.update_statuses(unit.statuses, unit.status_meta)
+
+	if _intent_badge != null:
+		_intent_badge.visible = unit.is_still_in_fight()
+		if _intent_badge.visible:
+			_intent_badge.update_intent(unit, opponent_for_intent)
+
+
+func apply_visual_vitals(
+		vis_hp: int,
+		vis_max_hp: int,
+		vis_block: int,
+		is_dormant: bool = false,
+		opponent_for_intent: UnitState = null,
+		unit_ref: UnitState = null
+	) -> void:
+	## 表现层逐击实时更新血条、缓降残影条、护甲蓝盾与毒伤预测绿段（严格同步每一次攻击命中！）
+	var safe_max: int = maxi(1, vis_max_hp)
+	var safe_hp: int = clampi(vis_hp, 0, safe_max)
+	var safe_blk: int = maxi(0, vis_block)
+
+	_main_hp_bar.max_value = safe_max
+	_trail_hp_bar.max_value = safe_max
+	_main_hp_bar.value = safe_hp
+
+	if _last_hp < 0 or safe_hp >= _last_hp:
+		_trail_hp_bar.value = safe_hp
 	elif is_inside_tree():
 		if _trail_tween != null and _trail_tween.is_valid():
 			_trail_tween.kill()
 		_trail_tween = create_tween()
-		_trail_tween.tween_interval(0.16)
-		_trail_tween.tween_property(_trail_hp_bar, "value", float(unit.hp), 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_trail_tween.tween_interval(0.18)
+		_trail_tween.tween_property(_trail_hp_bar, "value", float(safe_hp), 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	else:
-		_trail_hp_bar.value = unit.hp
-	_last_hp = unit.hp
+		_trail_hp_bar.value = safe_hp
+	_last_hp = safe_hp
 
-	if unit.is_dormant:
-		_hp_text_label.text = "进化重生中!" if unit.get_status("adaptable") > 0 else "休眠待复活"
+	if is_dormant:
+		var is_adapt: bool = (unit_ref != null and unit_ref.get_status("adaptable") > 0)
+		_hp_text_label.text = "进化重生中!" if is_adapt else "休眠待复活"
 		_character_tex.modulate = Color(0.62, 0.54, 0.84, 0.74)
-	elif unit.hp <= 0:
+	elif safe_hp <= 0:
 		_hp_text_label.text = "已击倒"
 		if not _death_anim_played:
 			if is_inside_tree():
@@ -248,7 +273,7 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
 			else:
 				_character_tex.modulate = Color(0.45, 0.45, 0.50, 0.24)
 	else:
-		_hp_text_label.text = "%d / %d" % [unit.hp, unit.max_hp]
+		_hp_text_label.text = "%d / %d" % [safe_hp, safe_max]
 		if _death_anim_played:
 			_death_anim_played = false
 			_kill_motion_tween()
@@ -258,19 +283,19 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
 				_visual_pivot.scale = Vector2.ONE
 		_character_tex.modulate = Color.WHITE
 
-	var has_block: bool = unit.block > 0
+	var has_block: bool = safe_blk > 0
 	_block_badge.visible = has_block
-	_block_badge.set_block_value(unit.block)
+	_block_badge.set_block_value(safe_blk)
 
 	# 更新血条上的剧毒绿色预测段（精确计入中毒层数与玩家触媒层数）
-	var poison_dmg: int = calc_predicted_poison_damage(unit, opponent_for_intent)
-	var is_poison_lethal: bool = (unit.hp > 0 and poison_dmg >= unit.hp)
+	var poison_dmg: int = calc_predicted_poison_damage(unit_ref, opponent_for_intent) if unit_ref != null else 0
+	var is_poison_lethal: bool = (safe_hp > 0 and poison_dmg >= safe_hp)
 	if _poison_hp_fill != null:
-		if unit.hp > 0 and poison_dmg > 0 and unit.max_hp > 0:
+		if safe_hp > 0 and poison_dmg > 0 and safe_max > 0:
 			var inner_w: float = _main_hp_bar.size.x
 			var inner_h: float = _main_hp_bar.size.y
-			var hp_ratio: float = clampf(float(unit.hp) / float(unit.max_hp), 0.0, 1.0)
-			var survive_ratio: float = clampf(float(maxi(0, unit.hp - poison_dmg)) / float(unit.max_hp), 0.0, 1.0)
+			var hp_ratio: float = clampf(float(safe_hp) / float(safe_max), 0.0, 1.0)
+			var survive_ratio: float = clampf(float(maxi(0, safe_hp - poison_dmg)) / float(safe_max), 0.0, 1.0)
 			_poison_hp_fill.position = Vector2(1.0 + inner_w * survive_ratio, 1.0)
 			_poison_hp_fill.size = Vector2(maxf(0.0, inner_w * (hp_ratio - survive_ratio)), inner_h)
 			_poison_hp_fill.color = Color("#4ade80") if is_poison_lethal else Color("#22c55e")
@@ -280,16 +305,9 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
 			_poison_hp_fill.visible = false
 
 	_hp_bar_frame_style.border_color = Color("#38bdf8") if has_block else (Color("#4ade80") if is_poison_lethal else Color("#475569"))
-	if unit.block > _last_block and is_inside_tree():
+	if safe_blk > _last_block and is_inside_tree():
 		_block_badge.pulse()
-	_last_block = unit.block
-
-	_status_bar.update_statuses(unit.statuses, unit.status_meta)
-
-	if _intent_badge != null:
-		_intent_badge.visible = unit.is_still_in_fight()
-		if _intent_badge.visible:
-			_intent_badge.update_intent(unit, opponent_for_intent)
+	_last_block = safe_blk
 
 
 static func calc_predicted_poison_damage(unit: UnitState, opponent_for_intent: UnitState = null) -> int:
@@ -342,13 +360,13 @@ func get_vfx_center_global() -> Vector2:
 
 
 func play_attack_lunge(dir_x: float) -> void:
-	if _visual_pivot == null or not is_inside_tree():
+	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
 		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
 	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
 	_motion_tween = create_tween()
-	# 蓄力微压缩后退 -> 凌厉前扑舒展 -> 弹性归位（舒缓富有重量感）
+	# 动作一【攻击】：蓄力压低后撤 -> 凌厉前扑劈斩 -> 弹性归位
 	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-24.0 * dir_x, 4.0), 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -7.0 * dir_x, 0.10)
 	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.06, 0.93), 0.10)
@@ -358,6 +376,77 @@ func play_attack_lunge(dir_x: float) -> void:
 	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.34)
 	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.34)
+
+
+func play_defend_stance() -> void:
+	## 动作二【防御举盾】：沉稳下蹲收拢架势 + 冰蓝护盾轮廓辉光 + 稳重弹起归位
+	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
+		return
+	_kill_motion_tween()
+	var base_pos := Vector2(6.0, 0.0)
+	var back_dir: float = -1.0 if is_player_unit else 1.0
+	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.92)
+
+	if _standee_mat != null:
+		if _flash_tween != null and _flash_tween.is_valid():
+			_flash_tween.kill()
+		_standee_mat.set_shader_parameter("flash_color", Color(0.38, 0.86, 1.0, 1.0))
+		_standee_mat.set_shader_parameter("hit_flash", 0.72)
+		_flash_tween = create_tween()
+		_flash_tween.tween_method(
+			func(v: float) -> void: _standee_mat.set_shader_parameter("hit_flash", v),
+			0.72,
+			0.0,
+			0.38
+		)
+
+	_motion_tween = create_tween()
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(10.0 * back_dir, 14.0), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.14, 0.85), 0.12)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -5.0 * back_dir, 0.12)
+	_motion_tween.tween_interval(0.10)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.24)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.24)
+
+
+func play_cast_motion(is_power: bool = false) -> void:
+	## 动作三【施法/释放技能与能力】：昂首悬浮升腾蓄能 + 璀璨金/紫奥术辉光 + 释放微震落地回位
+	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
+		return
+	_kill_motion_tween()
+	var base_pos := Vector2(6.0, 0.0)
+	var fwd_dir: float = 1.0 if is_player_unit else -1.0
+	var lift_y: float = -30.0 if is_power else -20.0
+	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
+
+	if _standee_mat != null:
+		if _flash_tween != null and _flash_tween.is_valid():
+			_flash_tween.kill()
+		var glow_col: Color = Color(1.0, 0.86, 0.30, 1.0) if is_power else Color(0.84, 0.52, 1.0, 1.0)
+		_standee_mat.set_shader_parameter("flash_color", glow_col)
+		_standee_mat.set_shader_parameter("hit_flash", 0.88 if is_power else 0.72)
+		_flash_tween = create_tween()
+		_flash_tween.tween_method(
+			func(v: float) -> void: _standee_mat.set_shader_parameter("hit_flash", v),
+			0.88 if is_power else 0.72,
+			0.0,
+			0.48 if is_power else 0.36
+		)
+
+	_motion_tween = create_tween()
+	# 1. 昂首浮空挺拔蓄能
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-8.0 * fwd_dir, lift_y), 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.92, 1.13 if is_power else 1.09), 0.16)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -6.0 * fwd_dir, 0.16)
+	# 2. 施法瞬间向前释能脉冲
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(18.0 * fwd_dir, lift_y * 0.45), 0.11).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.08, 0.96), 0.11)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 5.0 * fwd_dir, 0.11)
+	# 3. 优雅落地回位
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.28)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.28)
 
 
 func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.0, 0.96, 0.92, 1.0)) -> void:

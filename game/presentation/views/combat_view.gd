@@ -122,6 +122,8 @@ var _draft_result_btn: Button = null
 var _result_shown_for_this_battle: bool = false
 var _pending_result_delay: float = 0.0
 var _result_delay_scheduled: bool = false
+var _vital_timeline_gen: int = 0
+var _defer_vitals_this_refresh: bool = false
 var _reward_packs: Array[Dictionary] = [] # [{id, label, cards, claimed, claimed_name}]
 var _gold_reward_amount: int = 0
 var _gold_reward_claimed: bool = false
@@ -197,6 +199,8 @@ func start_encounter(
 	_result_shown_for_this_battle = false
 	_pending_result_delay = 0.0
 	_result_delay_scheduled = false
+	_vital_timeline_gen += 1
+	_defer_vitals_this_refresh = false
 	_hand_arc.reset_hand()
 	_hand_arc.z_index = 0
 	_targeting_arrow.stop_arrow()
@@ -1344,6 +1348,7 @@ func _schedule_fx(delay: float, action: Callable) -> void:
 
 func _on_combat_events(events: Array) -> void:
 	var played_uid: int = -1
+	var played_card_type: String = ""
 	var played_is_power: bool = false
 	var played_is_exhaust_self: bool = false
 	var played_is_suspended: bool = false
@@ -1355,6 +1360,45 @@ func _on_combat_events(events: Array) -> void:
 	var fx_timeline: float = 0.0
 	var player_hit_idx: int = 0
 	var cur_enemy_move_name: String = ""
+	var max_vital_t: float = 0.0
+
+	# 预扫描本批事件：区分每个动作是攻击/防御/施法，并判断是否启用逐击延迟血量/护甲同步（彻底根治先扣血后演动画！）
+	var has_player_attack_dmg: bool = false
+	var has_player_block_gain: bool = false
+	var has_any_vital_event: bool = false
+	var enemy_has_dmg_or_blk: Dictionary = {} # enemy_action_seq_idx -> bool
+	var scan_ea_idx: int = -1
+	for raw_e in events:
+		if not (raw_e is Dictionary):
+			continue
+		var ev_d: Dictionary = raw_e
+		var tp: String = str(ev_d.get("type", ""))
+		if tp == "card_played":
+			played_card_type = str(ev_d.get("card_type", ""))
+		elif tp == "enemy_action_started":
+			scan_ea_idx += 1
+			enemy_has_dmg_or_blk[scan_ea_idx] = false
+		elif tp == "damage_dealt":
+			has_any_vital_event = true
+			if str(ev_d.get("source_id", "")) == "player":
+				has_player_attack_dmg = true
+			if scan_ea_idx >= 0 and str(ev_d.get("target_id", "")) == "player":
+				enemy_has_dmg_or_blk[scan_ea_idx] = true
+		elif tp == "block_gained":
+			has_any_vital_event = true
+			if str(ev_d.get("unit_id", "")) == "player":
+				has_player_block_gain = true
+			elif scan_ea_idx >= 0:
+				enemy_has_dmg_or_blk[scan_ea_idx] = true
+		elif tp in ["hp_lost", "hp_healed", "enemy_revived"]:
+			has_any_vital_event = true
+
+	var defer_vitals_now: bool = is_inside_tree() and has_any_vital_event
+	var my_vital_gen: int = _vital_timeline_gen
+	if defer_vitals_now:
+		_vital_timeline_gen += 1
+		my_vital_gen = _vital_timeline_gen
+		_defer_vitals_this_refresh = true
 
 	for ev in events:
 		if not (ev is Dictionary):
@@ -1383,7 +1427,18 @@ func _on_combat_events(events: Array) -> void:
 				)
 			"card_played":
 				played_uid = int(ev.get("card_uid", -1))
+				var ctype: String = str(ev.get("card_type", ""))
 				_push_log("打出【%s】（%d费）" % [str(ev.get("card_name", "")), int(ev.get("cost", 0))])
+				# 英雄三动作分发：能力牌 -> 高升腾施法；防御技能 -> 下蹲举盾；其他技能 -> 奥术施法；攻击无伤兜底 -> 前扑挥斩
+				if ctype == "power":
+					_hero_stage.play_cast_motion(true)
+				elif ctype == "skill":
+					if has_player_block_gain and not has_player_attack_dmg:
+						_hero_stage.play_defend_stance()
+					elif not has_player_attack_dmg:
+						_hero_stage.play_cast_motion(false)
+				elif ctype == "attack" and not has_player_attack_dmg:
+					_hero_stage.play_attack_lunge(1.0)
 				var preset_id: String = str(ev.get("vfx_preset", ""))
 				if not preset_id.is_empty() and _vfx_db != null and _vfx_db.has_preset(preset_id):
 					played_had_vfx_preset = true
@@ -1400,38 +1455,58 @@ func _on_combat_events(events: Array) -> void:
 						fx_timeline = maxf(fx_timeline, 0.20)
 					var hit_delay: float = fx_timeline
 					fx_timeline += 0.44
+					max_vital_t = maxf(max_vital_t, hit_delay + 0.24)
 					_schedule_fx(hit_delay, func() -> void: _handle_damage_vfx(ev_copy))
 				else:
 					var p_delay: float = float(player_hit_idx) * 0.24
 					player_hit_idx += 1
+					max_vital_t = maxf(max_vital_t, p_delay + 0.24)
 					_schedule_fx(p_delay, func() -> void: _handle_damage_vfx(ev_copy))
 			"hp_lost":
 				var amt: int = int(ev.get("amount", 0))
+				var hl_uid: String = str(ev.get("unit_id", "player"))
+				var hl_hp: int = int(ev.get("unit_hp", 0))
+				var hl_delay: float = fx_timeline if in_enemy_phase else 0.0
+				max_vital_t = maxf(max_vital_t, hl_delay + 0.12)
 				_push_log("自残失去 %d 点生命（无视护甲）" % amt)
-				var hero_center: Vector2 = _hero_stage.get_vfx_center_global()
-				_vfx_layer.play_blood_burst(hero_center)
-				if int(ev.get("unit_hp", 1)) <= 0:
-					_hero_stage.play_death_animation()
-					_vfx_layer.play_exhaust_burn(hero_center)
-					_shake_screen(10.0, 0.28)
-					_floating_text.spawn_text(hero_center + Vector2(0, -102), "力竭倒下...", Color("#f87171"), 30)
-				else:
-					_hero_stage.play_hit_shake(false, Color(1.5, 0.40, 0.48, 1.0))
-					_pulse_hero_hp_hud(true)
-					_shake_screen(6.0, 0.16)
-				_floating_text.spawn_text(hero_center + Vector2(0, -68), "-%d 生命" % amt, Color("#fb7185"), 26)
+				_schedule_fx(hl_delay, func() -> void:
+					_apply_unit_visual_vitals(hl_uid, hl_hp, -1)
+					var hero_center: Vector2 = _hero_stage.get_vfx_center_global()
+					_vfx_layer.play_blood_burst(hero_center)
+					if hl_hp <= 0:
+						_hero_stage.play_death_animation()
+						_vfx_layer.play_exhaust_burn(hero_center)
+						_shake_screen(10.0, 0.28)
+						_floating_text.spawn_text(hero_center + Vector2(0, -102), "力竭倒下...", Color("#f87171"), 30)
+					else:
+						_hero_stage.play_hit_shake(false, Color(1.5, 0.40, 0.48, 1.0))
+						_pulse_hero_hp_hud(true)
+						_shake_screen(6.0, 0.16)
+					_floating_text.spawn_text(hero_center + Vector2(0, -68), "-%d 生命" % amt, Color("#fb7185"), 26)
+				)
 			"hp_healed":
 				var heal: int = int(ev.get("amount", 0))
 				var heal_uid: String = str(ev.get("unit_id", "player"))
+				var heal_hp: int = int(ev.get("unit_hp", -1))
 				if heal > 0:
+					var h_delay: float = fx_timeline if (in_enemy_phase and heal_uid != "player" and not heal_uid.is_empty()) else 0.0
+					max_vital_t = maxf(max_vital_t, h_delay + 0.12)
 					if heal_uid == "player" or heal_uid.is_empty():
 						_push_log("回复 %d 点生命" % heal)
-						_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -76), "+%d 生命" % heal, Color("#4ade80"), 26)
+						_schedule_fx(h_delay, func() -> void:
+							if heal_hp >= 0:
+								_apply_unit_visual_vitals("player", heal_hp, -1)
+							_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -76), "+%d 生命" % heal, Color("#4ade80"), 26)
+						)
 					else:
-						var estg: UnitStageCard = _get_stage_by_unit_id(heal_uid)
 						_push_log("敌人回复 %d 点生命" % heal)
-						if estg != null:
-							_floating_text.spawn_text(estg.get_vfx_center_global() + Vector2(0, -76), "+%d 生命" % heal, Color("#4ade80"), 24)
+						_schedule_fx(h_delay, func() -> void:
+							var estg: UnitStageCard = _get_stage_by_unit_id(heal_uid)
+							if heal_hp >= 0:
+								_apply_unit_visual_vitals(heal_uid, heal_hp, -1)
+							if estg != null:
+								_floating_text.spawn_text(estg.get_vfx_center_global() + Vector2(0, -76), "+%d 生命" % heal, Color("#4ade80"), 24)
+						)
 			"max_hp_gained":
 				var inc: int = int(ev.get("amount", 0))
 				_push_log("最大生命永久 +%d！" % inc)
@@ -1449,15 +1524,21 @@ func _on_combat_events(events: Array) -> void:
 				var uid_blk: String = str(ev.get("unit_id", ""))
 				var is_player: bool = (uid_blk == "player")
 				var blk: int = int(ev.get("amount", 0))
+				var total_blk: int = int(ev.get("total_block", blk))
 				_push_log("%s获得 %d 点护甲" % ["你" if is_player else "敌人", blk])
 				var blk_delay: float = fx_timeline if (in_enemy_phase and not is_player) else 0.0
 				if in_enemy_phase and not is_player:
-					fx_timeline += 0.22
+					fx_timeline += 0.28
+				max_vital_t = maxf(max_vital_t, blk_delay + 0.14)
 				_schedule_fx(blk_delay, func() -> void:
 					var stage: UnitStageCard = _get_stage_by_unit_id(uid_blk)
-					var center: Vector2 = stage.get_vfx_center_global()
-					_vfx_layer.play_shield_gain(center)
-					_floating_text.spawn_text(center + Vector2(0, -68), "+%d 护甲" % blk, Color("#38bdf8"), 26)
+					if stage != null:
+						if not is_player or played_card_type != "attack":
+							stage.play_defend_stance()
+						_apply_unit_visual_vitals(uid_blk, -1, total_blk)
+						var center: Vector2 = stage.get_vfx_center_global()
+						_vfx_layer.play_shield_gain(center)
+						_floating_text.spawn_text(center + Vector2(0, -68), "+%d 护甲" % blk, Color("#38bdf8"), 26)
 				)
 			"enemy_dormant":
 				var d_eid: String = str(ev.get("enemy_id", ""))
@@ -1476,10 +1557,14 @@ func _on_combat_events(events: Array) -> void:
 				var rev_delay: float = fx_timeline if in_enemy_phase else 0.0
 				if in_enemy_phase:
 					fx_timeline += 0.40
+				max_vital_t = maxf(max_vital_t, rev_delay + 0.16)
 				_schedule_fx(rev_delay, func() -> void:
 					var r_stg: UnitStageCard = _get_stage_by_unit_id(r_eid)
-					_vfx_layer.play_power_surge(r_stg.get_vfx_center_global(), true)
-					_floating_text.spawn_text(r_stg.get_vfx_center_global() + Vector2(0, -90), "进化复活 %dHP!" % r_hp if is_boss_p else "接续复活 +%d!" % r_hp, Color("#4ade80"), 28)
+					_apply_unit_visual_vitals(r_eid, r_hp, 0)
+					if r_stg != null:
+						r_stg.play_cast_motion(true)
+						_vfx_layer.play_power_surge(r_stg.get_vfx_center_global(), true)
+						_floating_text.spawn_text(r_stg.get_vfx_center_global() + Vector2(0, -90), "进化复活 %dHP!" % r_hp if is_boss_p else "接续复活 +%d!" % r_hp, Color("#4ade80"), 28)
 				)
 			"status_card_added":
 				var sc_name: String = str(ev.get("card_name", "状态牌"))
@@ -1552,21 +1637,40 @@ func _on_combat_events(events: Array) -> void:
 				_floating_text.spawn_text(hc + Vector2(0, -84), "【%s】激活!" % pname, Color("#fbbf24"), 26)
 			"enemy_action_started":
 				in_enemy_phase = true
+				var cur_seq: int = enemy_actors_seen
 				if enemy_actors_seen == 0:
 					fx_timeline = maxf(fx_timeline, 0.28)
 				else:
 					fx_timeline += 0.42
 				enemy_actors_seen += 1
+				var ea_id: String = str(ev.get("enemy_id", ""))
 				var ea_name: String = str(ev.get("enemy_name", "敌人"))
 				var ea_move: String = str(ev.get("move_name", ""))
 				cur_enemy_move_name = ea_move
 				_push_log("%s 施展【%s】！" % [ea_name, ea_move])
+				# 若本怪物施放非攻击/非格挡的纯粹施法招式（强化/削弱/咆哮/塞灼伤/治疗），立刻触发怪物施法动作！
+				if not bool(enemy_has_dmg_or_blk.get(cur_seq, false)) and ea_move != "眩晕" and ea_move != "沉睡中":
+					var cast_delay: float = fx_timeline
+					fx_timeline += 0.34
+					_schedule_fx(cast_delay, func() -> void:
+						var estg: UnitStageCard = _get_stage_by_unit_id(ea_id)
+						if estg != null:
+							estg.play_cast_motion(true)
+							_vfx_layer.play_power_surge(estg.get_vfx_center_global(), false)
+					)
 			"combat_ended":
 				var res: String = str(ev.get("result", ""))
 				_push_log("战斗胜利！" if res == "victory" else "战斗失败...")
-				# 预留充足延迟，完整演完最后一下打击与怪物/英雄 0.98s 死亡倒地消散动画后再弹出奖励/结算！
-				var death_finish_t: float = maxf(fx_timeline, float(player_hit_idx) * 0.20) + 1.25
+				var death_finish_t: float = maxf(fx_timeline, float(player_hit_idx) * 0.24) + 1.35
 				_pending_result_delay = maxf(_pending_result_delay, death_finish_t)
+
+	# 整条时间轴演完后执行一次最终权威血量/护甲同步（确保回合末清甲、毒伤预测绿段 100% 与逻辑引擎严丝合缝）
+	if defer_vitals_now:
+		var finalize_delay: float = maxf(max_vital_t, fx_timeline) + 0.18
+		_schedule_fx(finalize_delay, func() -> void:
+			if my_vital_gen == _vital_timeline_gen:
+				_sync_all_units_authoritative()
+		)
 
 	# 根据刚打出卡牌的实际去向，发射对应的无缝飞行动画
 	if played_uid != -1 and _pending_card_snaps.has(played_uid):
@@ -1689,9 +1793,10 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 		_vfx_layer.play_attack_projectile(att_center + Vector2(36.0 * lunge_dir, -8.0), def_center + jitter * 0.25, proj_style, heavy, 0.24)
 		impact_delay = 0.16
 
-	# 2. 剑气/弹道精准抵达目标瞬间（+0.16s）触发命中冲击、震动白闪、伤害飘字与死亡动画
+	# 2. 剑气/弹道精准抵达目标瞬间（+0.16s）同步扣除该次血量与护甲，并触发命中冲击、震动白闪、飘字与死亡动画
 	var target_hp_after: int = int(ev.get("target_hp", 1))
 	_schedule_fx(impact_delay, func() -> void:
+		_apply_unit_visual_vitals(tgt_id, target_hp_after, rem_block)
 		if target_hp_after <= 0 and defender_stage != null:
 			var is_dormant_now: bool = false
 			if not target_is_player and _controller != null and _controller.state != null:
@@ -1842,15 +1947,18 @@ func _refresh_all() -> void:
 	var enemy: UnitState = st.get_primary_enemy()
 
 	_hero_name_label.text = "[难度%d·%s] %s · %s" % [_difficulty_level, _difficulty_name, _stage_title, hero.name]
-	_hp_badge_label.text = "♥ %d / %d" % [hero.hp, hero.max_hp]
-	if _last_hero_hp_hud >= 0 and hero.hp != _last_hero_hp_hud:
-		_pulse_hero_hp_hud(hero.hp < _last_hero_hp_hud)
-	_last_hero_hp_hud = hero.hp
+	var defer_now: bool = _defer_vitals_this_refresh and is_inside_tree()
+	_defer_vitals_this_refresh = false
+	if not defer_now:
+		_hp_badge_label.text = "♥ %d / %d" % [hero.hp, hero.max_hp]
+		if _last_hero_hp_hud >= 0 and hero.hp != _last_hero_hp_hud:
+			_pulse_hero_hp_hud(hero.hp < _last_hero_hp_hud)
+		_last_hero_hp_hud = hero.hp
 	_turn_badge_label.text = "第 %d 回合" % st.turn_number
-	_hero_stage.sync_unit(hero, null)
+	_hero_stage.sync_unit(hero, null, defer_now)
 	for i in range(st.enemies.size()):
 		if i < _enemy_stages.size():
-			_enemy_stages[i].sync_unit(st.enemies[i], hero)
+			_enemy_stages[i].sync_unit(st.enemies[i], hero, defer_now)
 
 	_energy_orb.set_energy(st.energy, st.max_energy)
 	_end_turn_btn.set_turn_number(st.turn_number)
@@ -1904,6 +2012,49 @@ func _refresh_all() -> void:
 		_result_overlay.visible = false
 
 	_sync_hand_interaction_lock()
+
+
+func _apply_unit_visual_vitals(unit_id: String, vis_hp: int, vis_block: int) -> void:
+	## 供时间轴在每一次攻击命中 / 加甲 / 扣血 / 回血瞬间实时驱动血条、蓝盾与顶栏血量数字
+	if _controller == null or _controller.state == null:
+		return
+	var st: CombatState = _controller.state
+	var hero: UnitState = st.player
+	if unit_id == "player" or unit_id.is_empty():
+		var cur_hp: int = vis_hp if vis_hp >= 0 else (_hero_stage._last_hp if _hero_stage._last_hp >= 0 else hero.hp)
+		var cur_blk: int = vis_block if vis_block >= 0 else _hero_stage._last_block
+		_hero_stage.apply_visual_vitals(cur_hp, hero.max_hp, cur_blk, false, null, hero)
+		_hp_badge_label.text = "♥ %d / %d" % [cur_hp, hero.max_hp]
+		if _last_hero_hp_hud >= 0 and cur_hp != _last_hero_hp_hud:
+			_pulse_hero_hp_hud(cur_hp < _last_hero_hp_hud)
+		_last_hero_hp_hud = cur_hp
+	else:
+		var estg: UnitStageCard = _get_stage_by_unit_id(unit_id)
+		if estg == null:
+			return
+		var eu: UnitState = null
+		for e in st.enemies:
+			if e.id == unit_id:
+				eu = e
+				break
+		if eu == null:
+			return
+		var cur_hp: int = vis_hp if vis_hp >= 0 else (estg._last_hp if estg._last_hp >= 0 else eu.hp)
+		var cur_blk: int = vis_block if vis_block >= 0 else estg._last_block
+		estg.apply_visual_vitals(cur_hp, eu.max_hp, cur_blk, eu.is_dormant and cur_hp <= 0, hero, eu)
+
+
+func _sync_all_units_authoritative() -> void:
+	if _controller == null or _controller.state == null:
+		return
+	var st: CombatState = _controller.state
+	var hero: UnitState = st.player
+	_hp_badge_label.text = "♥ %d / %d" % [hero.hp, hero.max_hp]
+	_last_hero_hp_hud = hero.hp
+	_hero_stage.sync_unit(hero, null, false)
+	for i in range(st.enemies.size()):
+		if i < _enemy_stages.size():
+			_enemy_stages[i].sync_unit(st.enemies[i], hero, false)
 
 
 func _sync_hand_interaction_lock() -> void:
