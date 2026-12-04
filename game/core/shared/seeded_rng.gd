@@ -17,6 +17,10 @@ func randf() -> float:
 	return _rng.randf()
 
 
+func randf_range(from_val: float, to_val: float) -> float:
+	return _rng.randf_range(from_val, to_val)
+
+
 func shuffle_array(items: Array) -> void:
 	## Fisher-Yates 确定性原地洗牌算法
 	for i in range(items.size() - 1, 0, -1):

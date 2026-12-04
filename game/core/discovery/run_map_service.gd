@@ -293,8 +293,8 @@ static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_val
 				"subtitle": "",
 				"enemy_ids": [],
 				"portrait_path": "",
-				"jitter_x": rng.randf_range(-11.0, 11.0),
-				"jitter_y": rng.randf_range(-8.0, 8.0),
+				"jitter_x": (rng.randf() * 2.0 - 1.0) * 11.0,
+				"jitter_y": (rng.randf() * 2.0 - 1.0) * 8.0,
 				"next_ids": []
 			})
 
