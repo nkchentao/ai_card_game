@@ -139,6 +139,12 @@ func can_play_card(card_uid: int) -> bool:
 		var ctx: Dictionary = {"card": card, "target_enemy": state.get_primary_enemy()}
 		if not ConditionEvaluator.evaluate_all(card.definition.play_conditions, state, ctx):
 			return false
+	# 鸣响（Ringing，仪式兽二阶段特性）：每回合最多只能打出 1 张牌！
+	if state.player.get_status("ringing") > 0 and state.cards_played_this_turn >= 1:
+		return false
+	# 懒惰（Sloth，知识恶魔诅咒特性）：每回合最多只能打出 3 张牌！
+	if state.player.get_status("sloth") > 0 and state.cards_played_this_turn >= 3:
+		return false
 	return true
 
 
@@ -314,6 +320,17 @@ func end_player_turn() -> Array[Dictionary]:
 			"total_block": state.player.block
 		})
 
+	# 2.5 知识恶魔「衰败」(Disintegration) 与 无厌沙虫「流沙倒计时」(Sandpit) 回合末结算
+	var disint: int = state.player.get_status("disintegration")
+	if disint > 0 and state.player.is_alive():
+		apply_direct_hp_loss(state.player, disint, false, events)
+	var sandpit_v: int = state.player.get_status("sandpit")
+	if sandpit_v > 0 and state.player.is_alive():
+		var next_sp: int = state.player.add_status("sandpit", -1)
+		events.append({"type": "status_changed", "unit_id": state.player.id, "status": "sandpit", "delta": -1, "value": next_sp, "trigger": "sandpit_tick"})
+		if next_sp <= 0:
+			apply_direct_hp_loss(state.player, 999, false, events)
+
 	# 3. 消耗堆中携带回合末被动规则的卡牌（如彼岸咆哮）
 	_trigger_exhaust_pile_end_turn_passives(events)
 
@@ -475,15 +492,28 @@ func sync_rule_status_icons(events: Array[Dictionary] = []) -> void:
 
 
 func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, events: Array[Dictionary]) -> void:
-	var blocked: int = mini(defender.block, amount)
+	# 墨影幻灵「滑溜」(Slippery)：每次受到 > 1 点攻击伤害时，消耗 1 层滑溜并将本次伤害压制为 1 点！
+	var eff_amount: int = amount
+	if not defender.is_player and eff_amount > 1 and defender.get_status("slippery") > 0:
+		var next_slip: int = defender.add_status("slippery", -1)
+		eff_amount = 1
+		events.append({
+			"type": "status_changed",
+			"unit_id": defender.id,
+			"status": "slippery",
+			"delta": -1,
+			"value": next_slip,
+			"trigger": "slippery_mitigate"
+		})
+	var blocked: int = mini(defender.block, eff_amount)
 	defender.block -= blocked
-	var hp_damage: int = amount - blocked
+	var hp_damage: int = eff_amount - blocked
 	defender.hp = maxi(0, defender.hp - hp_damage)
 	events.append({
 		"type": "damage_dealt",
 		"source_id": attacker.id,
 		"target_id": defender.id,
-		"raw_amount": amount,
+		"raw_amount": eff_amount,
 		"blocked": blocked,
 		"hp_damage": hp_damage,
 		"target_hp": defender.hp,
@@ -539,7 +569,18 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 					"target_hp": attacker.hp,
 					"target_block": attacker.block
 				})
-		# 敌人血量归 0：触发千足虫接续休眠 / Boss 三形态进化重生 / 骑士光环解除
+		# 敌方受未格挡生命伤害后的通用被动：乐加维林惊醒、护甲镀层 -1、仪式兽猛冲破防眩晕阈值检查
+		if hp_damage > 0 and defender.is_alive():
+			if defender.get_status("asleep") > 0:
+				defender.set_status("asleep", 0)
+				events.append({"type": "status_changed", "unit_id": defender.id, "status": "asleep", "delta": -1, "value": 0, "trigger": "awakened"})
+				if _enemy_defs.has(defender.id):
+					defender.current_intent = EnemyAIBrain.roll_next_intent(_enemy_defs[defender.id], defender.enemy_action_index, rng, defender)
+			if defender.get_status("plating") > 0:
+				var next_pl: int = defender.add_status("plating", -1)
+				events.append({"type": "status_changed", "unit_id": defender.id, "status": "plating", "delta": -1, "value": next_pl, "trigger": "plating_crack"})
+			_check_enemy_plow_stun_threshold(defender, events)
+		# 敌人血量归 0：触发千足虫接续休眠 / Boss 三形态进化重生 / 瀑布巨兽蒸汽亡语自爆 / 骑士光环解除
 		if defender.hp <= 0:
 			_handle_enemy_zero_hp(defender, events)
 
@@ -590,6 +631,7 @@ func trigger_enemy_poison_once(enemy: UnitState, decay: bool, events: Array[Dict
 	if enemy.hp <= 0:
 		_handle_enemy_zero_hp(enemy, events)
 		return
+	_check_enemy_plow_stun_threshold(enemy, events)
 	if decay:
 		var next_p: int = enemy.add_status("poison", -1)
 		events.append({
@@ -625,8 +667,66 @@ func apply_direct_hp_loss(unit: UnitState, amount: int, from_card: bool, events:
 		}, events)
 
 
+static func _is_negative_status(status_id: String, delta: int) -> bool:
+	if status_id == "temp_strength_down":
+		return delta > 0
+	if status_id in ["strength", "dexterity"]:
+		return delta < 0
+	if delta <= 0:
+		return false
+	return status_id in [
+		"vulnerable", "weak", "frail", "poison", "strangle", "no_draw",
+		"ringing", "sloth", "mind_rot", "disintegration", "sandpit",
+		"dampen", "hex", "slow"
+	]
+
+
+func _check_enemy_plow_stun_threshold(enemy: UnitState, events: Array[Dictionary]) -> void:
+	## 仪式兽「猛冲护势」(Plow) 破防眩晕机制：血量降至 <= plow 阈值时立刻打断眩晕、清除临时降力并切入第二阶段！
+	if enemy == null or enemy.is_player or not enemy.is_alive():
+		return
+	var plow_threshold: int = enemy.get_status("plow")
+	if plow_threshold <= 0 or enemy.hp > plow_threshold:
+		return
+	enemy.set_status("plow", 0)
+	events.append({"type": "status_changed", "unit_id": enemy.id, "status": "plow", "delta": -plow_threshold, "value": 0, "trigger": "plow_broken"})
+	# 按《杀戮尖塔 2》原版规则：破防眩晕时清除敌人当前临时降力状态
+	var tmp_down: int = enemy.get_status("enemy_temp_strength_down")
+	if tmp_down > 0:
+		enemy.set_status("enemy_temp_strength_down", 0)
+		var restored_str: int = enemy.add_status("strength", tmp_down)
+		events.append({"type": "status_changed", "unit_id": enemy.id, "status": "strength", "delta": tmp_down, "value": restored_str, "trigger": "plow_broken"})
+	# 立刻将本回合意图强制切换为「眩晕」（失去本回合行动）并准备下回合进入第二阶段（野兽咆哮+鸣响）
+	enemy.current_intent = {"id": "stun", "name": "眩晕", "intent_type": "stun", "actions": []}
+	if _enemy_defs.has(enemy.id):
+		var edef: EnemyDefinition = _enemy_defs[enemy.id]
+		if not edef.respawn_phases.is_empty() and enemy.respawn_count < 1:
+			enemy.respawn_count = 1
+			enemy.enemy_action_index = -1 # 下回合递增至 0，精确打出第二阶段首招「野兽咆哮(鸣响)」！
+	events.append({"type": "enemy_intent_updated", "enemy_id": enemy.id, "move_name": "眩晕"})
+
+
 func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigger_tag: String, events: Array[Dictionary]) -> void:
 	if unit == null or not unit.is_alive() or delta == 0:
+		return
+
+	# 《杀戮尖塔 2》核心被动「人工制品」(Artifact)：抵消下一次受到的负面状态并消耗 1 层！
+	if _is_negative_status(status_id, delta) and unit.get_status("artifact") > 0:
+		var next_art: int = unit.add_status("artifact", -1)
+		events.append({
+			"type": "artifact_blocked",
+			"unit_id": unit.id,
+			"blocked_status": status_id,
+			"artifact_left": next_art
+		})
+		events.append({
+			"type": "status_changed",
+			"unit_id": unit.id,
+			"status": "artifact",
+			"delta": -1,
+			"value": next_art,
+			"trigger": "artifact_blocked"
+		})
 		return
 
 	# 特殊语义：本回合降低敌人力量（如凌虐）需同时记录回合末恢复量
@@ -767,6 +867,7 @@ func _execute_card_play_pipeline(
 		force_exhaust: bool,
 		events: Array[Dictionary]
 	) -> void:
+	state.cards_played_this_turn += 1
 	if card.definition.type == "attack":
 		state.attacks_played_this_turn += 1
 	elif card.definition.type == "skill":
@@ -804,6 +905,16 @@ func _execute_card_play_pipeline(
 		if card.definition.type == "skill" and e.get_status("enrage") > 0:
 			var enr: int = e.get_status("enrage")
 			apply_status_to_unit(e, "strength", enr, "enrage", events)
+		# 永世沙漏「枯萎光环」(Withering Presence)：每打出 4 张非状态牌，立刻向手牌塞入 1 张灼伤状态牌
+		if e.get_status("withering_presence") > 0 and card.definition.type != "status" and not card.definition.unplayable:
+			var next_wp: int = e.add_status("withering_presence", -1)
+			if next_wp <= 0:
+				e.set_status("withering_presence", 4)
+				var w_def: CardDefinition = card_db.get_card("burn")
+				if w_def != null:
+					create_card_into_pile(w_def, "hand", false, events)
+					events.append({"type": "status_card_added", "card_id": "burn", "card_name": w_def.name, "count": 1})
+			events.append({"type": "status_changed", "unit_id": e.id, "status": "withering_presence", "delta": 0, "value": e.get_status("withering_presence"), "trigger": "withering_presence"})
 		var strangle_v: int = e.get_status("strangle")
 		if strangle_v > 0 and e.is_alive():
 			e.hp = maxi(0, e.hp - strangle_v)
@@ -916,8 +1027,10 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 		var extra_draw: int = state.player.get_status("next_turn_draw")
 		if extra_draw > 0:
 			state.player.set_status("next_turn_draw", 0)
+		var mind_rot: int = state.player.get_status("mind_rot")
+		var draw_cnt: int = maxi(1, state.base_turn_draw + extra_draw - mind_rot)
 		_is_initial_turn_draw = true
-		draw_cards(state.base_turn_draw + extra_draw, events)
+		draw_cards(draw_cnt, events)
 		_is_initial_turn_draw = false
 
 
@@ -1006,6 +1119,12 @@ func _handle_enemy_zero_hp(enemy: UnitState, events: Array[Dictionary]) -> void:
 		if not other_hex:
 			state.player.set_status("hex", 0)
 			events.append({"type": "status_changed", "unit_id": state.player.id, "status": "hex", "delta": -1, "value": 0, "trigger": "aura_cleared"})
+
+	# 1.5 瀑布巨兽「蒸汽喷发」(Steam Eruption) 亡语自爆：阵亡时引爆全部累积蒸汽层数攻击玩家！
+	var steam_v: int = enemy.get_status("steam_eruption")
+	if steam_v > 0 and state.player != null and state.player.is_alive():
+		enemy.set_status("steam_eruption", 0)
+		apply_attack_damage(enemy, state.player, steam_v, events)
 
 	# 2. 多形态 Boss「适者生存」(Adaptable)：仍有剩余进化阶段时，进入待重生状态（下回合满血进化！）
 	var adapt_left: int = enemy.get_status("adaptable")
@@ -1107,6 +1226,17 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 					trigger_enemy_poison_once(enemy, true, events)
 			if not enemy.is_alive():
 				continue
+		# 沉睡态（Asleep，乐加维林族母）：跳过本次攻击，倒计时 -1，归 0 后自然苏醒
+		if enemy.get_status("asleep") > 0:
+			var next_slp: int = enemy.add_status("asleep", -1)
+			events.append({"type": "status_changed", "unit_id": enemy.id, "status": "asleep", "delta": -1, "value": next_slp, "trigger": "sleep_tick"})
+			var e_pl0: int = enemy.get_status("plating")
+			if e_pl0 > 0:
+				enemy.block += e_pl0
+				events.append({"type": "block_gained", "unit_id": enemy.id, "amount": e_pl0, "total_block": enemy.block})
+			if edef != null:
+				enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, enemy.enemy_action_index, rng, enemy)
+			continue
 		var intent: Dictionary = enemy.current_intent
 		events.append({
 			"type": "enemy_action_started",
@@ -1135,13 +1265,20 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 							apply_attack_damage(enemy, state.player, final_dmg, events)
 					"block":
 						var blk: int = int(act.get("amount", 0))
-						enemy.block += blk
-						events.append({
-							"type": "block_gained",
-							"unit_id": enemy.id,
-							"amount": blk,
-							"total_block": enemy.block
-						})
+						var b_tgt: String = str(act.get("target", "self"))
+						if b_tgt == "all_enemies":
+							for ally in state.enemies:
+								if ally.is_alive():
+									ally.block += blk
+									events.append({"type": "block_gained", "unit_id": ally.id, "amount": blk, "total_block": ally.block})
+						else:
+							enemy.block += blk
+							events.append({
+								"type": "block_gained",
+								"unit_id": enemy.id,
+								"amount": blk,
+								"total_block": enemy.block
+							})
 					"heal_self":
 						var h_amt: int = maxi(1, int(act.get("amount", 0)))
 						var before_hp: int = enemy.hp
@@ -1157,8 +1294,14 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 					"apply_status":
 						var sid: String = str(act.get("status", ""))
 						var amt: int = int(act.get("amount", 0))
-						var target_unit: UnitState = enemy if str(act.get("target", "self")) == "self" else state.player
-						apply_status_to_unit(target_unit, sid, amt, "enemy_action", events)
+						var st_tgt: String = str(act.get("target", "self"))
+						if st_tgt == "all_enemies":
+							for ally in state.enemies:
+								if ally.is_alive():
+									apply_status_to_unit(ally, sid, amt, "enemy_action", events)
+						else:
+							var target_unit: UnitState = enemy if st_tgt == "self" else state.player
+							apply_status_to_unit(target_unit, sid, amt, "enemy_action", events)
 					"add_status_card":
 						var scid: String = str(act.get("card_id", "burn"))
 						var scnt: int = maxi(1, int(act.get("count", act.get("amount", 1))))
@@ -1169,9 +1312,9 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 								create_card_into_pile(scdef, spile, false, events)
 							events.append({"type": "status_card_added", "card_id": scid, "card_name": scdef.name, "count": scnt})
 
-		# 敌人回合末通用被动：金属化（metallicize）加格挡、仪式（ritual）加力量
+		# 敌人回合末通用被动：金属化（metallicize）/ 镀层（plating）加格挡、仪式（ritual）加力量
 		if enemy.is_alive():
-			var e_met: int = enemy.get_status("metallicize")
+			var e_met: int = enemy.get_status("metallicize") + enemy.get_status("plating")
 			if e_met > 0:
 				enemy.block += e_met
 				events.append({"type": "block_gained", "unit_id": enemy.id, "amount": e_met, "total_block": enemy.block})

@@ -1,6 +1,6 @@
 # 05 - 难度曲线、多怪同屏与《杀戮尖塔 2》五关连战敌人 AI 实现设计
 
-- **文档状态**：`Phase 4.0 已定稿（三幕四版全量 81 场官方遭遇 · 99 只怪物与独立 SVG 立绘 + 5 级难度缩放）`
+- **文档状态**：`Phase 5.4 已定稿（三幕四版 81 场官方遭遇 · 99 只怪物 + 全精英/Boss 核心机制 1:1 精确对齐 STS2）`
 - **对应产品文档**：[05_difficulty_scaling.md](../design/05_difficulty_scaling.md)
 
 ---
@@ -32,3 +32,4 @@
 | 2026-12-02 | Phase 2.5 完整落地《杀戮尖塔 2》5 关官方怪物连战、多怪同屏交互、伤口/灼伤状态牌与全部官方特性机制 |
 | 2026-12-02 | Phase 2.6 新增 1~5 级难度配置（`enemies_starter.json.difficulty_levels`：Lv.1 65%/65%、Lv.2 82%/82%、Lv.3 标准原版 100%/100%、Lv.4 125%/120%、Lv.5 155%/140%），在 `UnitState`/`DamageCalculator`/`CombatController` 全链路同源缩放怪物血量、重生/接续血量与意图/结算攻击力 |
 | 2026-12-03 | Phase 4.0 全量实装《杀戮尖塔 2》三幕四版地图全部官方怪物与遭遇战：`game/data/enemies_sts2_full.json` 覆盖 `Act 1 - Overgrowth`（密林废墟 23 场）、`Act 1 - Underdocks`（暗港水湾 20 场）、`Act 2 - Hive`（虫巢蜂窝 20 场）、`Act 3 - Glory`（荣耀之殿 18 场）共计 **81 场分幕遭遇、99 只完整怪物（保留 starter 9 只精调版覆盖优先级）**；生成 `game/assets/art/monsters/*.svg` 共 98 张轻量独立矢量立绘（总仅 400 KB）；`EnemyDatabase` 支持分幕/阶层/弱池查询与全量校验，`CombatController` 新增敌人 `heal_self` 治疗、敌方 `metallicize`/`ritual`/`thorns` 反伤与 `run_bonuses` 成长加成透传 |
+| 2026-12-04 | Phase 5.4 逐只审阅并 1:1 校准三幕全部精英与 Boss 官方特性（`enemies_sts2_full.json` + 引擎全联动 + 第 33 项专项自动化测试）：机甲骑士与永世沙漏 3 层 `artifact` 真实拦截负面状态；永世沙漏新增 `withering_presence: 4`（每打 4 张非状态牌塞 1 灼伤）；仪式兽首招跺地获 `plow: 150`、血量降至 ≤150 立刻破防眩晕并转二阶段施放野兽咆哮施加 `ringing`（限打 1 张牌）；墨影幻灵 `slippery: 8`；瀑布巨兽 `steam_eruption` 亡语自爆；乐加维林族母 `asleep: 3` + `plating: 12` + 降力敏；知识恶魔三大诅咒（`sloth`/`mind_rot`/`disintegration`）；无厌沙虫 `sandpit` 流沙倒计时；女王 `all_enemies` 全体加力与 99 层负面；同族神官全体强化；花园幽灵鳗精英修正为 4 只同屏 |

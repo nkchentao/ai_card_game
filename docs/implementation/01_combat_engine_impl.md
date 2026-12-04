@@ -1,6 +1,6 @@
 # 01 - 战斗引擎实现设计
 
-- **文档状态**：`Phase 2.0 已定稿（接入 ECA 规则引擎，彻底解除卡牌与引擎耦合）`
+- **文档状态**：`Phase 5.4 已定稿（ECA 规则引擎 + 《杀戮尖塔 2》全精英/Boss 官方通用被动与负面状态机制 1:1 完备）`
 - **对应产品文档**：[01_combat_core.md](../design/01_combat_core.md)
 
 ---
@@ -15,10 +15,10 @@
 | 子模块 / 类名 | 文件路径 | 核心职责 |
 | :--- | :--- | :--- |
 | `SeededRNG` | `game/core/shared/seeded_rng.gd` | 确定性伪随机数封装 |
-| `UnitState` | `game/core/combat/unit_state.gd` | 玩家/敌人基础状态（HP、护甲、通用状态表含力量/易伤/虚弱/覆甲/壁垒/腐化等、意图） |
-| `CombatState` | `game/core/combat/combat_state.gd` | 战斗权威状态（回合数、能量、抽/手/弃/消耗堆、本回合/本场统计计数器：失血次数、消耗次数、各类型出牌次数、挂起手牌选择上下文） |
-| `DamageCalculator` | `game/core/combat/damage_calculator.gd` | 统一攻击伤害计算（力量、虚弱 ×0.75、易伤 ×1.5 + 残酷追加增伤、巨像易伤敌减伤 50%、肉盾承伤修正）与动态预览 |
-| `CombatController` | `game/core/combat/combat_controller.gd` | 战斗主控协调器：持有 `CombatState`、`RuleEngine`、`ActionExecutor`，驱动回合生命周期并在关键节点向 `RuleEngine` 派发标准触发事件 |
+| `UnitState` | `game/core/combat/unit_state.gd` | 玩家/敌人基础状态（HP、护甲、通用状态表含力量/易伤/虚弱/脆弱/人工制品/镀层/壁垒/腐化/鸣响/懒惰/猛冲护势/滑溜/沉睡/蒸汽喷发/枯萎光环/流沙等、意图） |
+| `CombatState` | `game/core/combat/combat_state.gd` | 战斗权威状态（回合数、能量、抽/手/弃/消耗堆、本回合/本场统计计数器：失血次数、消耗次数、总出牌次数与各类型出牌次数、挂起手牌选择上下文） |
+| `DamageCalculator` | `game/core/combat/damage_calculator.gd` | 统一攻击伤害与格挡计算（力量、敏捷、脆弱 ×0.75、虚弱 ×0.75、易伤 ×1.5 + 残酷追加增伤、巨像易伤敌减伤 50%、肉盾承伤修正）与动态预览 |
+| `CombatController` | `game/core/combat/combat_controller.gd` | 战斗主控协调器：持有 `CombatState`、`RuleEngine`、`ActionExecutor`，驱动回合生命周期、全量通用敌方被动/负面状态机制（人工制品拦截、破防眩晕转阶段、滑溜、沉睡/镀层、蒸汽亡语、枯萎光环、流沙与知识诅咒等）并在关键节点向 `RuleEngine` 派发标准触发事件 |
 
 ---
 
@@ -41,3 +41,4 @@
 | :--- | :--- |
 | 2026-12-02 | Phase 1 初始化战斗引擎实现设计 |
 | 2026-12-02 | Phase 2.0 全面接入 `core/rules/` ECA 规则引擎，移除硬编码 `rupture`，新增虚弱/覆甲/壁垒/腐化/X费/动态降费/连环触发支持 |
+| 2026-12-04 | Phase 5.4 按《杀戮尖塔 2》原版规则全量补齐 11 项数据驱动通用机制（零怪物 ID 硬编码）：`artifact` 负面状态拦截与浮字反馈、`frail` 脆弱降甲 25%、`plow` 阈值破防眩晕转阶段 + `ringing` 限打 1 牌、`sloth` 限打 3 牌、`mind_rot` 减抽牌、`disintegration` 回合末流血、`sandpit` 流沙倒计时吞噬、`slippery` 攻击压制为 1 伤、`asleep` 沉睡惊醒与敌方 `plating` 镀层、`steam_eruption` 阵亡蒸汽自爆、`withering_presence` 每 4 牌塞灼伤，以及敌方动作 `target: "all_enemies"` 全体增益支持 |

@@ -65,6 +65,9 @@ static func calculate_block_gain(base_block: int, unit: UnitState) -> int:
 		return 0
 	var dex: int = unit.get_status("dexterity") if unit != null else 0
 	var val: int = maxi(0, base_block + dex)
+	# 脆弱（Frail）：从卡牌获得的格挡降低 25%
+	if unit != null and unit.get_status("frail") > 0:
+		val = int(floor(float(val) * 0.75))
 	if unit != null and unit.get_status("double_block_turn") > 0:
 		val *= 2
 	return val

@@ -1479,6 +1479,15 @@ func _on_combat_events(events: Array) -> void:
 				_schedule_fx(sc_delay, func() -> void:
 					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -104), "+%d张 %s!" % [sc_cnt, sc_name], Color("#fb923c"), 24)
 				)
+			"artifact_blocked":
+				var ab_uid: String = str(ev.get("unit_id", ""))
+				_push_log("人工制品抵消了负面状态！")
+				var ab_delay: float = fx_timeline if in_enemy_phase else 0.0
+				_schedule_fx(ab_delay, func() -> void:
+					var stg: UnitStageCard = _get_stage_by_unit_id(ab_uid)
+					if stg != null:
+						_floating_text.spawn_text(stg.get_vfx_center_global() + Vector2(0, -86), "人工制品抵消!", Color("#7dd3fc"), 22)
+				)
 			"status_changed":
 				var st_copy: Dictionary = ev.duplicate(true)
 				var st_delay: float = fx_timeline if in_enemy_phase else 0.0

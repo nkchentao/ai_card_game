@@ -45,7 +45,10 @@ func get_status(status_id: String) -> int:
 func add_status(status_id: String, delta: int) -> int:
 	var new_val: int = get_status(status_id) + delta
 	if status_id in [
-		"vulnerable", "weak", "plating", "barricade", "corruption", "unmovable",
+		"vulnerable", "weak", "frail", "artifact", "metallicize", "ritual",
+		"ringing", "sloth", "mind_rot", "disintegration", "sandpit",
+		"plow", "slippery", "asleep", "steam_eruption", "withering_presence",
+		"plating", "barricade", "corruption", "unmovable",
 		"colossus", "no_draw", "next_attack_free", "next_skill_free", "cruelty", "tank_vuln", "rupture",
 		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis",
 		"intangible", "dampen", "dampen_aura", "hex", "hex_aura",
@@ -73,8 +76,8 @@ func set_status(status_id: String, value: int) -> int:
 func decrement_end_of_turn_statuses() -> Dictionary:
 	var changed: Dictionary = {}
 
-	# 易伤 / 虚弱 / 无实体每回合 -1
-	for sid in ["vulnerable", "weak", "intangible"]:
+	# 易伤 / 虚弱 / 脆弱 / 无实体 / 鸣响 每回合 -1
+	for sid in ["vulnerable", "weak", "frail", "intangible", "ringing"]:
 		if get_status(sid) > 0:
 			changed[sid] = add_status(sid, -1)
 

@@ -33,6 +33,7 @@ var active_powers: Array[CardDefinition] = []
 var hp_loss_count_turn: int = 0
 var hp_loss_count_combat: int = 0
 var exhaust_count_turn: int = 0
+var cards_played_this_turn: int = 0
 var attacks_played_this_turn: int = 0
 var skills_played_this_turn: int = 0
 var discards_this_turn: int = 0
@@ -48,6 +49,7 @@ var pending_hand_choice: Dictionary = {}
 func reset_turn_counters() -> void:
 	hp_loss_count_turn = 0
 	exhaust_count_turn = 0
+	cards_played_this_turn = 0
 	attacks_played_this_turn = 0
 	skills_played_this_turn = 0
 	discards_this_turn = 0

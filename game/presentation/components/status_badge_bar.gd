@@ -32,7 +32,8 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 		"inferno", "crimson_mantle", "pyre", "flame_barrier", "rage", "one_two_punch",
 		"cruelty", "unmovable", "colossus", "hellraiser", "aggression", "stampede", "juggling",
 		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex",
-		"ritual", "metallicize", "artifact", "frail"
+		"ritual", "metallicize", "artifact", "frail",
+		"plow", "ringing", "slippery", "asleep", "steam_eruption", "withering_presence", "sandpit", "sloth", "mind_rot", "disintegration"
 	]
 	for sid in statuses.keys():
 		if str(sid) in ["temp_strength", "temp_dexterity", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]:
@@ -66,7 +67,10 @@ static func is_hidden_status(sid: String) -> bool:
 static func is_debuff_status(sid: String, val: int) -> bool:
 	if (sid == "strength" or sid == "dexterity") and val < 0:
 		return true
-	return sid in ["vulnerable", "weak", "frail", "poison", "strangle", "no_draw", "slow", "dampen", "hex", "wraith_form"]
+	return sid in [
+		"vulnerable", "weak", "frail", "poison", "strangle", "no_draw", "slow", "dampen", "hex", "wraith_form",
+		"ringing", "sloth", "mind_rot", "disintegration", "sandpit"
+	]
 
 
 static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dictionary = {}) -> Dictionary:
@@ -83,7 +87,8 @@ static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dicti
 		"vicious", "rupture", "demon_form", "juggernaut", "feel_no_pain", "dark_embrace",
 		"inferno", "crimson_mantle", "pyre", "flame_barrier", "rage", "one_two_punch",
 		"cruelty", "unmovable", "colossus", "hellraiser", "aggression", "stampede", "juggling",
-		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex"
+		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex",
+		"plow", "ringing", "slippery", "asleep", "steam_eruption", "withering_presence", "sandpit", "sloth", "mind_rot", "disintegration"
 	]
 	for raw_k in statuses.keys():
 		var sk: String = str(raw_k)
@@ -320,6 +325,26 @@ class _StatusIconItem extends HBoxContainer:
 				return "人工制品"
 			"frail":
 				return "脆弱"
+			"plow":
+				return "猛冲护势"
+			"ringing":
+				return "鸣响"
+			"slippery":
+				return "滑溜"
+			"asleep":
+				return "沉睡"
+			"steam_eruption":
+				return "蒸汽喷发"
+			"withering_presence":
+				return "枯萎光环"
+			"sandpit":
+				return "流沙倒计时"
+			"sloth":
+				return "懒惰诅咒"
+			"mind_rot":
+				return "思维腐化"
+			"disintegration":
+				return "衰败"
 			_:
 				var dyn_name: String = str(meta.get("name", ""))
 				return dyn_name if not dyn_name.is_empty() else status_id
@@ -338,6 +363,26 @@ class _StatusIconItem extends HBoxContainer:
 				return "每回合结束时，获得 %d 点格挡。" % value
 			"artifact":
 				return "抵挡下 %d 次负面状态施加。" % value
+			"plow":
+				return "仪式兽破防阈值：生命值降至 %d 或以下时立刻被打断眩晕，清除临时降力并转入第二阶段！" % value
+			"ringing":
+				return "鸣响压制：你每回合最多只能打出 1 张牌！（剩余 %d 回合）" % value
+			"slippery":
+				return "墨影滑溜：接下来 %d 次受到大于 1 点的攻击伤害时，将本次伤害强制降低为 1 点。" % value
+			"asleep":
+				return "沉睡状态：跳过攻击并靠覆甲防御；受到生命伤害或 %d 回合后立刻惊醒！" % value
+			"steam_eruption":
+				return "蒸汽积蓄：阵亡时引爆全部蒸汽，对玩家造成 %d 点伤害（可被格挡）。" % value
+			"withering_presence":
+				return "枯萎光环：再打出 %d 张非状态牌后，强行向手牌塞入 1 张灼伤。" % value
+			"sandpit":
+				return "流沙吞噬：每回合结束倒计时减 1（剩余 %d 回合），归零时立即被沙虫吞噬致死！" % value
+			"sloth":
+				return "知识诅咒·懒惰：你每回合最多只能打出 3 张牌。"
+			"mind_rot":
+				return "知识诅咒·思维腐化：每回合开始抽牌数量减少 %d 张。" % value
+			"disintegration":
+				return "知识诅咒·衰败：每回合结束时失去 %d 点生命。" % value
 			"strength":
 				return "每次攻击造成的伤害提高 %d 点。" % value
 			"dexterity":

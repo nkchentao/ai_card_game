@@ -28,6 +28,15 @@ static func roll_next_intent(enemy_def: EnemyDefinition, action_index: int, rng:
 			"actions": [{"type": "dormant_wait"}]
 		}
 
+	# 1.5 若处于沉睡态（如乐加维林族母），显示沉睡意图不攻击
+	if unit != null and unit.get_status("asleep") > 0:
+		return {
+			"id": "sleep",
+			"name": "沉睡中",
+			"intent_type": "stun",
+			"actions": []
+		}
+
 	# 2. 若是多形态 Boss 的复活后阶段，使用对应阶段的招式循环
 	var opening: Array[String] = enemy_def.pattern_opening
 	var loop: Array[String] = enemy_def.pattern_loop

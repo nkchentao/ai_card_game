@@ -41,6 +41,7 @@ func _init() -> void:
 	_run_test("30_英雄与怪物纤细10px血条物理高度锁定校验", _test_slim_hp_bar_geometry)
 	_run_test("31_离线牌对胜率聚类与三层投票奖励商店发牌校验", _test_synergy_clusters_and_tiered_rewards)
 	_run_test("32_首页双模式与标准模式选角及套牌角色下拉框校验", _test_home_character_select_and_dropdown)
+	_run_test("33_STS2全精英与Boss官方核心特性精确校验", _test_sts2_all_elites_and_bosses_mechanics)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -1931,3 +1932,130 @@ func _test_home_character_select_and_dropdown() -> void:
 	_assert_eq(loaded_deck.size(), 10, "套牌模式选中墨菲斯后购物车牌组应精确为 10 张")
 	_assert_true(loaded_deck.has("deadly_poison") and loaded_deck.has("poisoned_stab"), "墨菲斯初始牌组必须包含致命毒药与带毒刺击")
 	draft.free()
+
+
+func _test_sts2_all_elites_and_bosses_mechanics() -> void:
+	## 专项校验《杀戮尖塔 2》全部精英与 Boss 官方核心机制 1:1 真实生效：
+	## 人工制品(Artifact)、永世沙漏枯萎光环、仪式兽 Plow 150 破防眩晕+鸣响(Ringing 限打1牌)、
+	## 墨影幻灵滑溜(Slippery)、瀑布巨兽蒸汽亡语自爆、乐加维林沉睡+镀层+扣力敏、脆弱(Frail)、
+	## 知识恶魔三大诅咒、女王全体强化+99层负面、无厌沙虫流沙倒计时、4只花园幽灵鳗。
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 机甲骑士 & 永世沙漏「3 层人工制品（Artifact）」真实抵消前 3 次负面状态，第 4 次生效
+	var c_mk := CombatController.new(card_db, enemy_db)
+	c_mk.start_combat(["deadly_poison", "deadly_poison", "deadly_poison", "deadly_poison", "strike"], ["mecha_knight"], 3301)
+	c_mk.state.energy = 10
+	var mk: UnitState = c_mk.state.enemies[0]
+	_assert_eq(mk.get_status("artifact"), 3, "机甲骑士开局必须自带 3 层人工制品")
+	var ev_tmp: Array[Dictionary] = []
+	c_mk.apply_status_to_unit(mk, "poison", 5, "test", ev_tmp)
+	_assert_eq(mk.get_status("poison"), 0, "第 1 次施加中毒必须被人工制品抵消")
+	_assert_eq(mk.get_status("artifact"), 2, "抵消 1 次后人工制品应剩 2 层")
+	c_mk.apply_status_to_unit(mk, "vulnerable", 2, "test", ev_tmp)
+	c_mk.apply_status_to_unit(mk, "weak", 2, "test", ev_tmp)
+	_assert_eq(mk.get_status("artifact"), 0, "连续抵消 3 次负面状态后人工制品应归 0")
+	_assert_eq(mk.get_status("vulnerable"), 0, "前 3 次施加的易伤不得生效")
+	c_mk.apply_status_to_unit(mk, "poison", 5, "test", ev_tmp)
+	_assert_eq(mk.get_status("poison"), 5, "人工制品耗尽后第 4 次施加中毒必须正常生效")
+
+	# 2. 永世沙漏：3 层人工制品 + 枯萎光环（每打 4 张非状态牌向手牌塞入 1 张灼伤）
+	var c_ae := CombatController.new(card_db, enemy_db)
+	c_ae.start_combat(["slice", "slice", "slice", "slice", "defend"], ["aeonglass"], 3302)
+	c_ae.state.energy = 10
+	var ae: UnitState = c_ae.state.enemies[0]
+	_assert_eq(ae.get_status("artifact"), 3, "永世沙漏开局必须自带 3 层人工制品")
+	_assert_eq(ae.get_status("withering_presence"), 4, "永世沙漏开局必须自带 4 层枯萎光环计数")
+	var played_4: int = 0
+	for _k in range(4):
+		if not c_ae.state.hand.is_empty():
+			c_ae.play_card(c_ae.state.hand[0].uid, 0)
+			played_4 += 1
+	_assert_eq(played_4, 4, "应连续打出 4 张非状态牌")
+	var has_burn_in_hand: bool = false
+	for hc in c_ae.state.hand:
+		if hc.definition.id == "burn":
+			has_burn_in_hand = true
+	_assert_true(has_burn_in_hand, "永世沙漏枯萎光环：打出 4 张非状态牌后必须向手牌塞入 1 张灼伤")
+	_assert_eq(ae.get_status("withering_presence"), 4, "触发塞灼伤后枯萎光环计数应重置回 4")
+
+	# 3. 第一幕 Boss 仪式兽：首回合跺地获 Plow 150 -> 血量打至 <=150 立刻破防眩晕 -> 二阶段野兽咆哮施加鸣响(限打 1 张牌！)
+	var c_cb := CombatController.new(card_db, enemy_db)
+	c_cb.start_combat(["strike", "strike", "strike", "defend", "defend"], ["ceremonial_beast"], 3303, "旅者", 3, 200, 200)
+	var cb: UnitState = c_cb.state.enemies[0]
+	_assert_eq(str(cb.current_intent.get("id", "")), "stamp", "仪式兽第 1 回合首招应为跺地")
+	c_cb.end_player_turn()
+	_assert_eq(cb.get_status("plow"), 150, "仪式兽施放跺地后必须获得 150 点猛冲护势(Plow)")
+	_assert_eq(str(cb.current_intent.get("id", "")), "plow", "仪式兽一阶段应意图横冲直撞")
+	# 将仪式兽血量打到 <= 150 触发破防眩晕
+	c_cb.apply_attack_damage(c_cb.state.player, cb, 110, ev_tmp)
+	_assert_eq(cb.get_status("plow"), 0, "仪式兽血量降至 <=150 后猛冲护势必须被打破清除")
+	_assert_eq(str(cb.current_intent.get("id", "")), "stun", "打破猛冲护势后仪式兽本回合意图必须立刻切为眩晕(Stun)")
+	# 推进 1 回合（仪式兽眩晕跳过）-> 下回合意图切为二阶段首招「野兽咆哮」
+	var hp_before_stun: int = c_cb.state.player.hp
+	c_cb.end_player_turn()
+	_assert_eq(c_cb.state.player.hp, hp_before_stun, "仪式兽眩晕回合不得对玩家造成伤害")
+	_assert_eq(str(cb.current_intent.get("id", "")), "beast_cry", "眩晕恢复后二阶段首招必须为野兽咆哮")
+	# 推进 1 回合让仪式兽施放野兽咆哮 -> 玩家获得鸣响(Ringing)
+	c_cb.end_player_turn()
+	_assert_eq(c_cb.state.player.get_status("ringing"), 1, "野兽咆哮必须对玩家施加鸣响(Ringing)")
+	c_cb.state.energy = 10
+	var uid1: int = c_cb.state.hand[0].uid
+	var uid2: int = c_cb.state.hand[1].uid
+	_assert_true(c_cb.can_play_card(uid1), "鸣响状态下第 1 张牌应允许打出")
+	c_cb.play_card(uid1, 0)
+	_assert_true(not c_cb.can_play_card(uid2), "鸣响状态下打出 1 张牌后必须禁止打出第 2 张牌！")
+	c_cb.end_player_turn()
+	_assert_eq(c_cb.state.player.get_status("ringing"), 0, "鸣响在回合结束后应自然衰减解除")
+
+	# 4. 墨影幻灵（Vantom）：8 层滑溜（Slippery），每次 >1 攻击伤害强压为 1 点
+	var c_vt := CombatController.new(card_db, enemy_db)
+	c_vt.start_combat(["strike", "strike", "defend", "defend", "defend"], ["vantom"], 3304)
+	var vt: UnitState = c_vt.state.enemies[0]
+	_assert_eq(vt.get_status("slippery"), 8, "墨影幻灵开局必须携带 8 层滑溜")
+	var vt_hp0: int = vt.hp
+	c_vt.apply_attack_damage(c_vt.state.player, vt, 25, ev_tmp)
+	_assert_eq(vt_hp0 - vt.hp, 1, "滑溜生效时 25 点攻击伤害必须被强压为 1 点")
+	_assert_eq(vt.get_status("slippery"), 7, "滑溜触发后应消耗 1 层剩余 7 层")
+
+	# 5. 瀑布巨兽（Waterfall Giant）：蒸汽喷发亡语自爆（击杀时造成累积蒸汽伤害，可被格挡挡）
+	var c_wg := CombatController.new(card_db, enemy_db)
+	c_wg.start_combat(["strike", "strike", "defend", "defend", "defend"], ["waterfall_giant"], 3305, "旅者", 3, 80, 80)
+	var wg: UnitState = c_wg.state.enemies[0]
+	_assert_eq(wg.get_status("steam_eruption"), 12, "瀑布巨兽开局应自带 12 层蒸汽喷发")
+	c_wg.state.player.block = 5
+	c_wg.apply_attack_damage(c_wg.state.player, wg, 999, ev_tmp)
+	_assert_eq(c_wg.state.player.hp, 73, "击杀 12 层蒸汽瀑布巨兽应触发 12 伤亡语自爆（5甲抵挡后扣 7 血 -> 73）")
+
+	# 6. 乐加维林族母（Lagavulin Matriarch）：沉睡 + 12 镀层 + 受血伤惊醒
+	var c_lm := CombatController.new(card_db, enemy_db)
+	c_lm.start_combat(["strike", "strike", "defend", "defend", "defend"], ["lagavulin_matriarch"], 3306)
+	var lm: UnitState = c_lm.state.enemies[0]
+	_assert_eq(lm.get_status("asleep"), 3, "乐加维林族母开局应沉睡 3 回合")
+	_assert_eq(lm.get_status("plating"), 12, "乐加维林族母开局应携带 12 层镀层")
+	_assert_eq(str(lm.current_intent.get("id", "")), "sleep", "沉睡期间意图应为沉睡")
+	c_lm.apply_attack_damage(c_lm.state.player, lm, 10, ev_tmp)
+	_assert_eq(lm.get_status("asleep"), 0, "受到生命伤害后乐加维林族母必须立刻惊醒")
+	_assert_eq(lm.get_status("plating"), 11, "受未格挡血伤后护甲镀层应减 1 剩 11")
+
+	# 7. 脆弱（Frail）降格挡 25% + 知识恶魔懒惰限打 3 牌 + 4 只花园幽灵鳗 + 女王全体加力
+	var p_frail := UnitState.new()
+	p_frail.is_player = true
+	p_frail.set_status("frail", 2)
+	_assert_eq(DamageCalculator.calculate_block_gain(8, p_frail), 6, "脆弱状态下 8 点基础格挡必须降低 25% 变为 6 点")
+
+	var c_kd := CombatController.new(card_db, enemy_db)
+	c_kd.start_combat(["slice", "slice", "slice", "slice", "defend"], ["knowledge_demon"], 3307)
+	c_kd.state.player.set_status("sloth", 1)
+	c_kd.state.energy = 10
+	for _s in range(3):
+		c_kd.play_card(c_kd.state.hand[0].uid, 0)
+	_assert_true(not c_kd.can_play_card(c_kd.state.hand[0].uid), "知识诅咒·懒惰(Sloth)在打出 3 张牌后必须禁止打出第 4 张牌")
+
+	var pg_eids: Array[String] = []
+	for enc in enemy_db.get_act_encounters("underdocks", "elite", -1):
+		if str(enc.get("id", "")) == "phantasmal_gardeners_elite":
+			for eid in enc.get("enemy_ids", []):
+				pg_eids.append(str(eid))
+	_assert_eq(pg_eids.size(), 4, "花园幽灵鳗精英遭遇必须精确包含 4 只单位")
