@@ -61,7 +61,7 @@ var _play_zone_label: Label = null
 var _status_toast_panel: PanelContainer = null
 var _status_toast_label: Label = null
 var _unit_inspect_panel: Control = null
-var _unit_inspect_flow: HFlowContainer = null
+var _unit_inspect_flow: VFlowContainer = null
 var _inspected_unit_id: String = ""
 var _toast_tween: Tween = null
 
@@ -1000,17 +1000,17 @@ func _on_enemy_stage_clicked(enemy_idx: int) -> void:
 
 
 func _build_unit_inspect_panel() -> void:
-	## 1:1 对标《杀戮尖塔 2》无框直接浮现状态条：绝无外层弹窗框、绝无滚动条，直接以自动换行流式悬浮卡平铺全部状态！
+	## 1:1 对标《杀戮尖塔 2》贴身无框纵列浮标：无外框、无滚动条，从上往下竖列在英雄右侧 / 怪物左侧！
 	_unit_inspect_panel = Control.new()
 	_unit_inspect_panel.visible = false
 	_unit_inspect_panel.z_index = 215
 	_unit_inspect_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_unit_inspect_panel)
 
-	_unit_inspect_flow = HFlowContainer.new()
+	_unit_inspect_flow = VFlowContainer.new()
 	_unit_inspect_flow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_unit_inspect_flow.add_theme_constant_override("h_separation", 10)
-	_unit_inspect_flow.add_theme_constant_override("v_separation", 8)
+	_unit_inspect_flow.add_theme_constant_override("h_separation", 8)
+	_unit_inspect_flow.add_theme_constant_override("v_separation", 6)
 	_unit_inspect_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_unit_inspect_panel.add_child(_unit_inspect_flow)
 
@@ -1028,7 +1028,8 @@ func _show_unit_inspect(unit: UnitState, is_hero: bool) -> void:
 	for c in _unit_inspect_flow.get_children():
 		c.queue_free()
 
-	# 1. 若是怪物，第一张浮标展示当前意图（无外框，直接浮于屏幕）
+	var item_count: int = 0
+	# 1. 若是怪物，第一张浮标展示当前意图（无外框，直接浮于怪物左侧）
 	if not is_hero and unit.is_still_in_fight():
 		var intent_desc: String = _describe_enemy_intent(unit)
 		if not intent_desc.is_empty():
@@ -1036,10 +1037,11 @@ func _show_unit_inspect(unit: UnitState, is_hero: bool) -> void:
 				str(unit.current_intent.get("name", "行动")),
 				intent_desc,
 				Color("#fbbf24"),
-				Color(0.10, 0.08, 0.03, 0.84)
+				Color(0.10, 0.08, 0.03, 0.86)
 			))
+			item_count += 1
 
-	# 2. 同源拉取全部正面与负面状态，零外框、零滚动条直接全量平铺浮现于屏幕
+	# 2. 同源拉取全部正面与负面状态，从上往下竖排在英雄右侧 / 怪物左侧（超一列高度时自动续排第二列，绝无滚动条）
 	var grouped: Dictionary = StatusBadgeBar.collect_unit_status_entries(unit.statuses, unit.status_meta)
 	var buffs: Array = grouped.get("buffs", [])
 	var debuffs: Array = grouped.get("debuffs", [])
@@ -1047,27 +1049,52 @@ func _show_unit_inspect(unit: UnitState, is_hero: bool) -> void:
 	for b in buffs:
 		var bd: Dictionary = b
 		var title_s: String = "%s %d" % [str(bd["name"]), int(bd["value"])]
-		_unit_inspect_flow.add_child(_make_inspect_item_card(title_s, str(bd["desc"]), Color("#4ade80"), Color(0.04, 0.11, 0.08, 0.84)))
+		_unit_inspect_flow.add_child(_make_inspect_item_card(title_s, str(bd["desc"]), Color("#4ade80"), Color(0.04, 0.11, 0.08, 0.86)))
+		item_count += 1
 
 	for d in debuffs:
 		var dd: Dictionary = d
 		var title_s: String = "%s %d" % [str(dd["name"]), int(dd["value"])]
-		_unit_inspect_flow.add_child(_make_inspect_item_card(title_s, str(dd["desc"]), Color("#fb7185"), Color(0.14, 0.04, 0.06, 0.84)))
+		_unit_inspect_flow.add_child(_make_inspect_item_card(title_s, str(dd["desc"]), Color("#fb7185"), Color(0.14, 0.04, 0.06, 0.86)))
+		item_count += 1
 
-	if buffs.is_empty() and debuffs.is_empty() and is_hero:
-		_unit_inspect_flow.add_child(_make_inspect_item_card(unit.name, "暂无状态", Color("#94a3b8"), Color(0.05, 0.07, 0.11, 0.76)))
+	if item_count == 0:
+		_unit_inspect_flow.add_child(_make_inspect_item_card(unit.name, "暂无状态", Color("#94a3b8"), Color(0.05, 0.07, 0.11, 0.78)))
+		item_count = 1
 
-	# 3. 无框流式铺展定位：铺在中上方宽阔通透区域，不限制高度不裁剪，绝不遮挡底部手牌
+	# 3. 精准贴身定位：英雄列在英雄右侧，怪物列在该怪物左侧，纵向紧跟角色躯干高度（绝不飞到屏幕顶端）
 	var vp: Vector2 = get_viewport_rect().size if is_inside_tree() else Vector2(1280, 720)
-	var flow_w: float = clampf(vp.x - 120.0, 640.0, 1100.0)
-	_unit_inspect_panel.position = Vector2((vp.x - flow_w) * 0.5, 58.0)
-	_unit_inspect_panel.size = Vector2(flow_w, maxf(180.0, vp.y - 250.0))
+	var target_stage: UnitStageCard = _hero_stage if is_hero else _get_stage_by_unit_id(unit.id)
+	var srect: Rect2 = target_stage.get_hit_rect_global(0.0) if (target_stage != null and is_inside_tree()) else Rect2()
+	if srect.size.x < 10.0:
+		srect = Rect2(140.0, 170.0, 210.0, 250.0) if is_hero else Rect2(840.0, 170.0, 210.0, 250.0)
+
+	var col_w: float = 236.0
+	var max_col_h: float = clampf(vp.y - 246.0, 260.0, 440.0)
+	var est_item_h: float = 64.0
+	var cols: int = maxi(1, int(ceil(float(item_count) * est_item_h / max_col_h)))
+	var total_w: float = float(cols) * col_w + float(cols - 1) * 8.0
+	var est_h: float = minf(max_col_h, float(item_count) * est_item_h)
+
+	var px: float = 0.0
+	if is_hero:
+		# 紧贴英雄右侧展开
+		px = clampf(srect.end.x + 12.0, 220.0, vp.x - total_w - 16.0)
+	else:
+		# 紧贴被点击怪物的左侧展开
+		px = clampf(srect.position.x - total_w - 12.0, 16.0, vp.x - total_w - 16.0)
+
+	var stage_cy: float = srect.position.y + srect.size.y * 0.48
+	var py: float = clampf(stage_cy - est_h * 0.5, 62.0, maxf(62.0, vp.y - 188.0 - est_h))
+
+	_unit_inspect_panel.position = Vector2(px, py)
+	_unit_inspect_panel.size = Vector2(total_w, max_col_h)
 	_unit_inspect_panel.visible = true
 
 
 func _make_inspect_item_card(title: String, desc: String, accent: Color, bg_c: Color) -> PanelContainer:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(246, 0)
+	card.custom_minimum_size = Vector2(236, 0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var st := StyleBoxFlat.new()
 	st.bg_color = bg_c
@@ -1079,8 +1106,8 @@ func _make_inspect_item_card(title: String, desc: String, accent: Color, bg_c: C
 	st.set_corner_radius_all(6)
 	st.content_margin_left = 10
 	st.content_margin_right = 10
-	st.content_margin_top = 6
-	st.content_margin_bottom = 6
+	st.content_margin_top = 5
+	st.content_margin_bottom = 5
 	card.add_theme_stylebox_override("panel", st)
 
 	var vb := VBoxContainer.new()
@@ -1097,7 +1124,7 @@ func _make_inspect_item_card(title: String, desc: String, accent: Color, bg_c: C
 
 	var dl := Label.new()
 	dl.text = desc
-	dl.custom_minimum_size = Vector2(226, 0)
+	dl.custom_minimum_size = Vector2(216, 0)
 	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dl.add_theme_font_size_override("font_size", 11)
 	dl.add_theme_color_override("font_color", Color("#f1f5f9"))
