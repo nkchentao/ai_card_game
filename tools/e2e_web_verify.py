@@ -127,10 +127,10 @@ def main() -> int:
             if not ready:
                 fatal_errors.append("等待 25 秒后首页仍为黑屏或未加载完成")
 
-            # 1) 从首页点击右侧【进入自由套牌构筑 →】验证套牌模式与角色初始套牌下拉框
+            # 1) 从首页点击右侧【套牌模式 · 自由构筑】验证套牌模式与角色初始套牌下拉框
             if not fatal_errors:
                 print("[e2e] 从首页点击【套牌模式】验证自由构筑页与角色初始套牌下拉框...")
-                page.mouse.click(887, 565)
+                page.mouse.click(877, 508)
                 time.sleep(2.2)
                 shot_draft = out_dir / "e2e_02_deck_mode.png"
                 page.screenshot(path=str(shot_draft))
@@ -150,10 +150,10 @@ def main() -> int:
                 page.mouse.click(972, 34)
                 time.sleep(1.0)
 
-            # 2) 从首页点击左侧【标准模式 · 选择角色出发爬塔 →】验证 6 位酷帅英雄选角殿堂
+            # 2) 从首页点击左侧【标准模式 · 开始】验证 6 张全屏纯图选角界面
             if not fatal_errors:
-                print("[e2e] 点击【标准模式】进入 6 角色选角殿堂...")
-                page.mouse.click(393, 565)
+                print("[e2e] 点击【标准模式】进入全屏 6 英雄无文字选角界面...")
+                page.mouse.click(403, 508)
                 time.sleep(1.4)
                 shot_char = out_dir / "e2e_03_char_select.png"
                 page.screenshot(path=str(shot_char))
@@ -163,14 +163,14 @@ def main() -> int:
                 if nb_ch < 0.20 or diff_hc < 0.10:
                     fatal_errors.append(f"点击【标准模式】后未进入选角界面 (lum={lum_ch:.1f}, diff={diff_hc:.2%})")
 
-                # 点击第 2 张全屏横排英雄立绘切换至【幽冥毒主 · 墨菲斯】查看选中高亮与简洁描述
-                page.mouse.click(323, 280)
+                # 点击第 2 张全屏英雄立绘切换至【幽冥毒主 · 墨菲斯】
+                page.mouse.click(320, 320)
                 time.sleep(0.8)
                 page.screenshot(path=str(out_dir / "e2e_03b_char_select_morpheus.png"))
 
-                # 点击最右边【开始战斗 →】按钮进入三幕分支爬塔地图
-                print("[e2e] 确认角色点击最右边【开始战斗 →】进入分支爬塔地图...")
-                page.mouse.click(1154, 641)
+                # 点击右下角悬浮【战斗 →】按钮进入极简纯图标分支爬塔地图
+                print("[e2e] 确认角色点击右下角悬浮【战斗 →】进入极简纯图标地图...")
+                page.mouse.click(1201, 682)
                 time.sleep(2.0)
 
                 shot_map = out_dir / "e2e_04_map.png"
@@ -181,19 +181,28 @@ def main() -> int:
                 if nb_m < 0.20 or lum_m < 18.0:
                     fatal_errors.append(f"选角出发后出现黑屏 (lum={lum_m:.1f}, non_black={nb_m:.2%})")
                 if diff_cm < 0.12:
-                    fatal_errors.append(f"点击【出发爬塔】后画面几乎无变化 (diff={diff_cm:.2%})，疑似未跳转至地图")
+                    fatal_errors.append(f"点击【战斗 →】后画面几乎无变化 (diff={diff_cm:.2%})，疑似未跳转至地图")
 
-            # 3) 地图页切换暗港水湾再切回密林废墟，点击【迎战】进入战斗
+            # 3) 地图页切换暗港再切回密林，然后直接单击第 1 列闪烁纯图标节点进入战斗
             if not fatal_errors:
-                print("[e2e] 切换暗港水湾再切回密林废墟，点击【迎战】进入战斗...")
-                page.mouse.click(315, 28)
+                print("[e2e] 切换暗港再切回密林，直接单击第 1 列地图图标进入战斗...")
+                page.mouse.click(142, 24)
                 time.sleep(1.0)
                 shot_map2 = out_dir / "e2e_04b_map_underdocks.png"
                 page.screenshot(path=str(shot_map2))
-                page.mouse.click(315, 28)
+                page.mouse.click(142, 24)
                 time.sleep(1.0)
-                page.mouse.click(1130, 684)
-                time.sleep(2.4)
+                # 第 1 列纯图标节点 x=106，依行数可能位于 y=235 / 386 / 185 / 537，命中切入战斗即停止
+                tmp_probe = out_dir / "_probe_map_click.png"
+                for node_y in (235, 386, 185, 537):
+                    page.mouse.click(106, node_y)
+                    time.sleep(1.2)
+                    page.screenshot(path=str(tmp_probe))
+                    if image_diff_ratio(shot_map2, tmp_probe) > 0.14:
+                        break
+                if tmp_probe.exists():
+                    tmp_probe.unlink()
+                time.sleep(1.5)
 
                 shot_combat = out_dir / "e2e_05_combat.png"
                 page.screenshot(path=str(shot_combat))

@@ -1,10 +1,10 @@
 class_name RunMapView
 extends Control
 
-## Phase 4.0 横屏三幕四版分支爬塔地图视图（纯横屏设计，支持手指左右滑动）：
-## - 支持《杀戮尖塔 2》全部 3 幕 4 版官方地图（第 1 幕密林废墟 / 暗港水湾双版任选 → 第 2 幕虫巢蜂窝 → 第 3 幕荣耀之殿）；
-## - 8 列 × 多轨真实有向无环图（DAG）分叉路线，动态绘制已走路线/可选分支/未来轨迹，含普通/精英/营火/商店/宝箱/守关 BOSS；
-## - 内置过幕 Boss 祝福三选一与全通凯旋覆盖层，同时保持旧 show_map 兼容。
+## Phase 5.5 极简原版《杀戮尖塔》风纯图标爬塔地图：
+## - 彻底移除节点卡片框与怪物名称/层数等全部冗余文字；
+## - 每个节点仅以纯手绘矢量图标区分：普通怪（骷髅）/ 精英怪（双角恶魔头骨）/ 守关BOSS（大号巨兽徽记）/ 火堆（营火）/ 商店（钱袋）/ 宝箱；
+## - 单击当前高亮可选图标直接进入节点，彻底删除底部文字说明条，把整个屏幕还给路线图。
 signal enter_stage_requested(node_index: int)
 signal enter_graph_node_requested(node_id: int)
 signal switch_act1_variant_requested(act_id: String)
@@ -13,14 +13,12 @@ signal treasure_resolved(gold_gain: int, heal_amount: int, max_hp_bonus: int, pi
 signal return_to_draft_requested()
 signal close_peek_requested()
 
-const NODE_W: float = 152.0
-const NODE_H: float = 98.0
-const BOSS_W: float = 188.0
-const BOSS_H: float = 136.0
-const COL_STEP: float = 206.0
-const MAP_PAD_L: float = 56.0
-const MAP_PAD_R: float = 72.0
-const STAGE_H: float = 410.0
+const NODE_SIZE: float = 68.0
+const BOSS_SIZE: float = 112.0
+const COL_STEP: float = 152.0
+const MAP_PAD_L: float = 72.0
+const MAP_PAD_R: float = 84.0
+const STAGE_H: float = 520.0
 
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
@@ -45,26 +43,24 @@ var _title_label: Label = null
 var _act_switch_btn: Button = null
 var _hp_label: Label = null
 var _gold_label: Label = null
-var _bonus_label: Label = null
 var _deck_btn: Button = null
 var _back_btn: Button = null
 var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
 var _pulse_t: float = 0.0
 var _pulse_accum: float = 0.0
-var _monster_tex_cache: Dictionary = {}
 
 var _map_scroll: TouchScrollContainer = null
 var _map_content: Control = null
 var _branch_canvas: _BranchMapCanvas = null
 var _nodes_layer: Control = null
-var _action_hint_label: Label = null
 var _enter_btn: Button = null
-var _node_panels_by_id: Dictionary = {}
+var _active_node_panel: Control = null
+var _node_glyphs_by_id: Dictionary = {}
 var _node_centers_by_id: Dictionary = {}
 var _node_cards: Array[Control] = []
 
-# 全屏无框覆盖层：卡组查看 / 成长三选一（精英或Boss过幕）/ 奇遇宝箱
+# 全屏覆盖层：卡组查看 / Boss 过幕成长三选一 / 奇遇宝箱
 var _deck_overlay: ColorRect = null
 var _deck_grid: GridContainer = null
 var _deck_modal_title: Label = null
@@ -79,6 +75,9 @@ var _treasure_overlay: ColorRect = null
 var _treasure_subtitle: Label = null
 var _treasure_body: VBoxContainer = null
 var _treasure_gold_bonus: int = 55
+var _treasure_picked_entry: String = ""
+var _treasure_card_views: Array[CardView] = []
+var _treasure_confirm_btn: Button = null
 
 
 func setup(card_db: CardDatabase, enemy_db: EnemyDatabase) -> void:
@@ -134,7 +133,6 @@ func show_map(
 		player_gold: int = RunMapService.STARTING_GOLD,
 		nodes: Array[Dictionary] = []
 	) -> void:
-	## 兼容旧 Phase 3.3 单线地图调用接口：自动封装为单轨图呈现
 	var src_nodes: Array[Dictionary] = nodes if not nodes.is_empty() else RunMapService.build_linear_nodes(_enemy_db)
 	var compat_nodes: Array[Dictionary] = []
 	var visited: Array[int] = []
@@ -151,7 +149,7 @@ func show_map(
 	var compat_graph: Dictionary = {
 		"act_id": "overgrowth",
 		"act_num": 1,
-		"act_info": {"id": "overgrowth", "act_num": 1, "name": "尖塔路线图", "theme_color": "#eab308"},
+		"act_info": {"id": "overgrowth", "act_num": 1, "name": "密林废墟", "theme_color": "#eab308"},
 		"cols": compat_nodes.size(),
 		"nodes": compat_nodes,
 		"start_ids": [0] if not compat_nodes.is_empty() else [],
@@ -172,14 +170,12 @@ func open_growth_choice_overlay(title: String, subtitle: String, options: Array[
 		var opt_copy: Dictionary = opt.duplicate(true)
 		var accent: Color = Color(str(opt_copy.get("color", "#facc15")))
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(280, 230)
+		card.custom_minimum_size = Vector2(270, 210)
 		var st := StyleBoxFlat.new()
-		st.bg_color = Color(0.08, 0.11, 0.17, 0.96)
+		st.bg_color = Color(0.08, 0.11, 0.17, 0.94)
 		st.border_color = accent
-		st.set_border_width_all(3)
-		st.set_corner_radius_all(14)
-		st.shadow_color = Color(accent.r, accent.g, accent.b, 0.35)
-		st.shadow_size = 12
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(12)
 		card.add_theme_stylebox_override("panel", st)
 
 		var vb := VBoxContainer.new()
@@ -192,18 +188,11 @@ func open_growth_choice_overlay(title: String, subtitle: String, options: Array[
 		card.add_child(m)
 		m.add_child(vb)
 
-		var badge := Label.new()
-		badge.text = str(opt_copy.get("badge", ""))
-		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		badge.add_theme_font_size_override("font_size", 15)
-		badge.add_theme_color_override("font_color", accent)
-		vb.add_child(badge)
-
 		var tl := Label.new()
-		tl.text = str(opt_copy.get("title", "成长祝福"))
+		tl.text = str(opt_copy.get("title", "祝福"))
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tl.add_theme_font_size_override("font_size", 22)
-		tl.add_theme_color_override("font_color", Color("#fef3c7"))
+		tl.add_theme_font_size_override("font_size", 21)
+		tl.add_theme_color_override("font_color", accent.lightened(0.25))
 		vb.add_child(tl)
 
 		var dl := Label.new()
@@ -215,7 +204,7 @@ func open_growth_choice_overlay(title: String, subtitle: String, options: Array[
 		dl.add_theme_color_override("font_color", Color("#e2e8f0"))
 		vb.add_child(dl)
 
-		var pick_btn := _make_btn("选择此祝福", Vector2(0, 42), accent.darkened(0.45), accent)
+		var pick_btn := _make_btn("选择", Vector2(0, 40), accent.darkened(0.45), accent)
 		pick_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pick_btn.add_theme_font_size_override("font_size", 16)
 		pick_btn.pressed.connect(func() -> void:
@@ -230,30 +219,29 @@ func open_growth_choice_overlay(title: String, subtitle: String, options: Array[
 
 func open_treasure_overlay(gold_bonus: int, seed_value: int) -> void:
 	_treasure_gold_bonus = gold_bonus
-	_treasure_subtitle.text = "开启遗迹宝箱立即获得 +%d 金币！再从下方两项遗迹馈赠中任选其一：" % gold_bonus
+	_treasure_subtitle.text = "+%dG" % gold_bonus
 	for c in _treasure_body.get_children():
 		c.queue_free()
 
-	# 先展示双选项：直接拿强化补给 或 打开免费蓝金卡 5 选 1
 	var choices_row := HBoxContainer.new()
 	choices_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	choices_row.add_theme_constant_override("separation", 22)
 	_treasure_body.add_child(choices_row)
 
 	var opt1 := _make_treasure_choice_card(
-		"遗迹秘匣（免费 5 选 1 蓝/金卡）",
-		"打开密封的古代秘匣，从 5 张高稀有度卡牌中任选 1 张免费加入卡组！",
+		"遗迹秘匣",
+		"5 选 1 蓝/金卡",
 		Color("#38bdf8"),
-		"打开秘匣选牌",
+		"选牌",
 		func() -> void: _show_treasure_card_picker(seed_value)
 	)
 	choices_row.add_child(opt1)
 
 	var opt2 := _make_treasure_choice_card(
-		"生命泉水（最大生命 +6 · 回复 22 血）",
-		"饮下遗迹中涌出的甘冽灵泉，永久提升最大生命 +6 并立即回复 22 点生命！",
+		"生命泉水",
+		"最大生命 +6 · 回复 22",
 		Color("#4ade80"),
-		"饮用灵泉并出发",
+		"饮用",
 		func() -> void:
 			_treasure_overlay.visible = false
 			treasure_resolved.emit(_treasure_gold_bonus, 22, 6, "")
@@ -265,51 +253,76 @@ func open_treasure_overlay(gold_bonus: int, seed_value: int) -> void:
 func _show_treasure_card_picker(seed_value: int) -> void:
 	for c in _treasure_body.get_children():
 		c.queue_free()
-	_treasure_subtitle.text = "点击任意 1 张遗迹秘宝卡牌直接收入卡组（已含 +%d 金币）：" % _treasure_gold_bonus
+	_treasure_subtitle.text = ""
+	_treasure_picked_entry = ""
+	_treasure_card_views.clear()
 
 	var rng := SeededRNG.new(seed_value)
 	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, rng, 3, _difficulty_level, 5)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 16)
 	_treasure_body.add_child(row)
 
-	for item in rolled:
+	for i in range(rolled.size()):
+		var item: Dictionary = rolled[i]
 		var def: CardDefinition = item["def"]
 		var is_upg: bool = bool(item.get("upgraded", false))
 		var entry_id: String = str(item.get("entry_id", def.id))
 		var cv := CardView.new()
-		cv.custom_minimum_size = Vector2(148, 220)
+		cv.custom_minimum_size = Vector2(156, 232)
 		cv.setup_static(def, is_upg)
-		cv.card_clicked.connect(func(_uid: int) -> void:
-			_treasure_overlay.visible = false
-			treasure_resolved.emit(_treasure_gold_bonus, 0, 0, entry_id)
+		var cap_i: int = i
+		var cap_entry: String = entry_id
+		cv.card_clicked.connect(func(_v: Variant) -> void:
+			_treasure_picked_entry = cap_entry
+			for j in range(_treasure_card_views.size()):
+				var cview: CardView = _treasure_card_views[j]
+				if is_instance_valid(cview):
+					cview.set_card_state(j == cap_i, true)
+			if _treasure_confirm_btn != null:
+				_treasure_confirm_btn.disabled = false
 		)
 		row.add_child(cv)
+		_treasure_card_views.append(cv)
 
-	var skip_btn := _make_btn("跳过选牌（仅领 +%d 金币）" % _treasure_gold_bonus, Vector2(260, 42), Color("#334155"), Color("#94a3b8"))
-	skip_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 16)
+	_treasure_body.add_child(btns)
+
+	_treasure_confirm_btn = _make_btn("确认", Vector2(160, 44), Color("#15803d"), Color("#86efac"))
+	_treasure_confirm_btn.disabled = true
+	_treasure_confirm_btn.pressed.connect(func() -> void:
+		if _treasure_picked_entry.is_empty():
+			return
+		_treasure_overlay.visible = false
+		treasure_resolved.emit(_treasure_gold_bonus, 0, 0, _treasure_picked_entry)
+	)
+	btns.add_child(_treasure_confirm_btn)
+
+	var skip_btn := _make_btn("跳过", Vector2(160, 44), Color("#7f1d1d"), Color("#fca5a5"))
 	skip_btn.pressed.connect(func() -> void:
 		_treasure_overlay.visible = false
 		treasure_resolved.emit(_treasure_gold_bonus, 0, 0, "")
 	)
-	_treasure_body.add_child(skip_btn)
+	btns.add_child(skip_btn)
 
 
 func _make_treasure_choice_card(title: String, desc: String, accent: Color, btn_text: String, cb: Callable) -> PanelContainer:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(330, 200)
+	card.custom_minimum_size = Vector2(260, 168)
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.11, 0.17, 0.96)
+	st.bg_color = Color(0.08, 0.11, 0.17, 0.94)
 	st.border_color = accent
-	st.set_border_width_all(3)
-	st.set_corner_radius_all(14)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(12)
 	card.add_theme_stylebox_override("panel", st)
 
 	var m := MarginContainer.new()
-	m.add_theme_constant_override("margin_left", 18)
-	m.add_theme_constant_override("margin_right", 18)
-	m.add_theme_constant_override("margin_top", 16)
+	m.add_theme_constant_override("margin_left", 16)
+	m.add_theme_constant_override("margin_right", 16)
+	m.add_theme_constant_override("margin_top", 14)
 	m.add_theme_constant_override("margin_bottom", 14)
 	card.add_child(m)
 
@@ -320,20 +333,19 @@ func _make_treasure_choice_card(title: String, desc: String, accent: Color, btn_
 	var tl := Label.new()
 	tl.text = title
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tl.add_theme_font_size_override("font_size", 18)
+	tl.add_theme_font_size_override("font_size", 19)
 	tl.add_theme_color_override("font_color", accent)
 	vb.add_child(tl)
 
 	var dl := Label.new()
 	dl.text = desc
-	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	dl.add_theme_font_size_override("font_size", 14)
 	dl.add_theme_color_override("font_color", Color("#e2e8f0"))
 	vb.add_child(dl)
 
-	var btn := _make_btn(btn_text, Vector2(0, 42), accent.darkened(0.45), accent)
+	var btn := _make_btn(btn_text, Vector2(0, 40), accent.darkened(0.45), accent)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.pressed.connect(cb)
 	vb.add_child(btn)
@@ -355,82 +367,91 @@ func _process(delta: float) -> void:
 		_refresh_fullscreen_btn_text()
 
 	if not _peek_mode and not _available_ids.is_empty():
-		_pulse_t += delta * 4.0
+		_pulse_t += delta * 4.2
 		_pulse_accum += delta
-		if _pulse_accum >= 0.06:
+		if _pulse_accum >= 0.05:
 			_pulse_accum = 0.0
 			var glow: float = 0.5 + 0.5 * sin(_pulse_t)
 			for aid in _available_ids:
-				var p: PanelContainer = _node_panels_by_id.get(aid, null)
-				if p != null and is_instance_valid(p):
-					var st: StyleBoxFlat = p.get_theme_stylebox("panel") as StyleBoxFlat
-					if st != null:
-						var is_sel: bool = (aid == _selected_node_id)
-						var base_c: Color = Color("#facc15") if is_sel else Color("#f59e0b")
-						st.border_color = base_c.lerp(Color("#ffffff"), glow * (0.72 if is_sel else 0.35))
+				var glyph: _NodeGlyphIcon = _node_glyphs_by_id.get(aid, null)
+				if glyph != null and is_instance_valid(glyph):
+					glyph.set_pulse(glow)
 
 
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var bg := TextureRect.new()
+	# 羊皮纸/暗石复古地图底色
+	var bg := ColorRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if ResourceLoader.exists("res://assets/art/bg_spire_arena.jpg"):
-		bg.texture = load("res://assets/art/bg_spire_arena.jpg")
+	bg.color = Color("#161411")
 	add_child(bg)
 
-	var shade := ColorRect.new()
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.04, 0.06, 0.11, 0.85)
-	add_child(shade)
-
-	var root_margin := MarginContainer.new()
-	root_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_margin.add_theme_constant_override("margin_left", 14)
-	root_margin.add_theme_constant_override("margin_right", 14)
-	root_margin.add_theme_constant_override("margin_top", 10)
-	root_margin.add_theme_constant_override("margin_bottom", 10)
-	add_child(root_margin)
+	var bg_tex := TextureRect.new()
+	bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg_tex.modulate = Color(0.55, 0.48, 0.38, 0.22)
+	if ResourceLoader.exists("res://assets/art/bg_spire_arena.jpg"):
+		bg_tex.texture = load("res://assets/art/bg_spire_arena.jpg")
+	add_child(bg_tex)
 
 	var root_vbox := VBoxContainer.new()
-	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_theme_constant_override("separation", 8)
-	root_margin.add_child(root_vbox)
+	root_vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_vbox.add_theme_constant_override("separation", 0)
+	add_child(root_vbox)
 
-	# 顶部信息与操作栏
+	# 极简顶栏（参考《杀戮尖塔》：仅保留幕名、血量、金币与卡组/返回/全屏按钮，零多余废话）
+	var top_panel := PanelContainer.new()
+	var tp_st := StyleBoxFlat.new()
+	tp_st.bg_color = Color(0.06, 0.07, 0.10, 0.88)
+	tp_st.border_color = Color(0.45, 0.38, 0.26, 0.55)
+	tp_st.border_width_bottom = 1
+	tp_st.content_margin_left = 16
+	tp_st.content_margin_right = 16
+	tp_st.content_margin_top = 8
+	tp_st.content_margin_bottom = 8
+	top_panel.add_theme_stylebox_override("panel", tp_st)
+	root_vbox.add_child(top_panel)
+
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 8)
-	root_vbox.add_child(top_bar)
+	top_bar.add_theme_constant_override("separation", 12)
+	top_panel.add_child(top_bar)
 
 	_title_label = Label.new()
-	_title_label.text = "第 1 幕 · 密林废墟"
-	_title_label.add_theme_font_size_override("font_size", 20)
+	_title_label.text = "密林废墟"
+	_title_label.add_theme_font_size_override("font_size", 18)
 	_title_label.add_theme_color_override("font_color", Color("#fef3c7"))
-	_title_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-	_title_label.add_theme_constant_override("outline_size", 4)
 	top_bar.add_child(_title_label)
 
-	_act_switch_btn = _make_btn("切换暗港水湾", Vector2(126, 34), Color("#0c4a6e"), Color("#38bdf8"))
-	_act_switch_btn.add_theme_font_size_override("font_size", 13)
+	_act_switch_btn = _make_btn("换暗港", Vector2(76, 30), Color("#1e293b"), Color("#38bdf8"))
+	_act_switch_btn.add_theme_font_size_override("font_size", 12)
 	_act_switch_btn.pressed.connect(_on_switch_act1_pressed)
 	top_bar.add_child(_act_switch_btn)
 
-	_hp_label = _make_stat_pill("生命 80/80", Color(0.24, 0.08, 0.11, 0.92), Color("#f87171"), Color("#fecaca"), top_bar)
-	_gold_label = _make_stat_pill("金币 99G", Color(0.24, 0.18, 0.06, 0.92), Color("#facc15"), Color("#fef08a"), top_bar)
-	_bonus_label = _make_stat_pill("能量3 · 抽牌5", Color(0.11, 0.18, 0.30, 0.92), Color("#60a5fa"), Color("#dbeafe"), top_bar)
+	_hp_label = Label.new()
+	_hp_label.text = "♥ 80/80"
+	_hp_label.add_theme_font_size_override("font_size", 15)
+	_hp_label.add_theme_color_override("font_color", Color("#fca5a5"))
+	top_bar.add_child(_hp_label)
+
+	_gold_label = Label.new()
+	_gold_label.text = "99G"
+	_gold_label.add_theme_font_size_override("font_size", 15)
+	_gold_label.add_theme_color_override("font_color", Color("#fde047"))
+	top_bar.add_child(_gold_label)
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(spacer)
 
-	_deck_btn = _make_btn("当前卡组", Vector2(114, 34), Color("#1e3450"), Color("#60a5fa"))
+	_deck_btn = _make_btn("卡组(10)", Vector2(88, 30), Color("#1e293b"), Color("#60a5fa"))
+	_deck_btn.add_theme_font_size_override("font_size", 13)
 	_deck_btn.pressed.connect(_open_deck_modal)
 	top_bar.add_child(_deck_btn)
 
-	_back_btn = _make_btn("重新选牌", Vector2(96, 34), Color("#3b1d28"), Color("#f87171"))
+	_back_btn = _make_btn("返回", Vector2(68, 30), Color("#291a20"), Color("#94a3b8"))
+	_back_btn.add_theme_font_size_override("font_size", 13)
 	_back_btn.pressed.connect(func() -> void:
 		if _peek_mode:
 			close_peek_requested.emit()
@@ -439,12 +460,13 @@ func _build_ui() -> void:
 	)
 	top_bar.add_child(_back_btn)
 
-	_fullscreen_btn = _make_btn("全屏", Vector2(76, 34), Color("#1e293b"), Color("#94a3b8"))
+	_fullscreen_btn = _make_btn("全屏", Vector2(62, 30), Color("#1e293b"), Color("#94a3b8"))
+	_fullscreen_btn.add_theme_font_size_override("font_size", 12)
 	_fullscreen_btn.button_down.connect(_on_fullscreen_pressed)
 	top_bar.add_child(_fullscreen_btn)
 	visibility_changed.connect(_refresh_fullscreen_btn_text)
 
-	# 中央横屏可滑动分支地图舞台
+	# 主体：全屏通透横屏可滑动纯图标分支地图（彻底移除底栏！）
 	_map_scroll = TouchScrollContainer.new()
 	_map_scroll.enable_vertical_drag = false
 	_map_scroll.enable_horizontal_drag = true
@@ -454,7 +476,7 @@ func _build_ui() -> void:
 	root_vbox.add_child(_map_scroll)
 
 	_map_content = Control.new()
-	_map_content.custom_minimum_size = Vector2(1780, STAGE_H)
+	_map_content.custom_minimum_size = Vector2(1420, STAGE_H)
 	_map_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_map_content.mouse_filter = Control.MOUSE_FILTER_PASS
 	_map_scroll.add_child(_map_content)
@@ -469,25 +491,20 @@ func _build_ui() -> void:
 	_nodes_layer.mouse_filter = Control.MOUSE_FILTER_PASS
 	_map_content.add_child(_nodes_layer)
 
-	# 底部当前选中节点详情与大号进入按钮
-	var bottom_bar := HBoxContainer.new()
-	bottom_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	bottom_bar.add_theme_constant_override("separation", 14)
-	root_vbox.add_child(bottom_bar)
-
-	_action_hint_label = Label.new()
-	_action_hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_action_hint_label.clip_text = true
-	_action_hint_label.add_theme_font_size_override("font_size", 15)
-	_action_hint_label.add_theme_color_override("font_color", Color("#fde68a"))
-	_action_hint_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	_action_hint_label.add_theme_constant_override("outline_size", 3)
-	bottom_bar.add_child(_action_hint_label)
-
-	_enter_btn = _make_btn("进入选中节点 →", Vector2(270, 46), Color("#15803d"), Color("#86efac"))
-	_enter_btn.add_theme_font_size_override("font_size", 17)
+	# 仅在战斗中看图（返回战斗）或三幕通关（重新开始）时右下角浮现极简小钮；正常选点时隐藏，直接点节点图标进房！
+	_enter_btn = _make_btn("返回战斗", Vector2(132, 40), Color(0.08, 0.12, 0.18, 0.90), Color("#fde047"))
+	_enter_btn.anchor_left = 1.0
+	_enter_btn.anchor_right = 1.0
+	_enter_btn.anchor_top = 1.0
+	_enter_btn.anchor_bottom = 1.0
+	_enter_btn.offset_left = -152.0
+	_enter_btn.offset_right = -20.0
+	_enter_btn.offset_top = -58.0
+	_enter_btn.offset_bottom = -18.0
+	_enter_btn.z_index = 25
+	_enter_btn.visible = false
 	_enter_btn.pressed.connect(_on_enter_selected_pressed)
-	bottom_bar.add_child(_enter_btn)
+	add_child(_enter_btn)
 
 	_build_deck_overlay()
 	_build_growth_overlay()
@@ -519,11 +536,11 @@ func _build_deck_overlay() -> void:
 
 	_deck_modal_title = Label.new()
 	_deck_modal_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_deck_modal_title.add_theme_font_size_override("font_size", 22)
+	_deck_modal_title.add_theme_font_size_override("font_size", 20)
 	_deck_modal_title.add_theme_color_override("font_color", Color("#fef3c7"))
 	dh.add_child(_deck_modal_title)
 
-	var close_btn := _make_btn("返回地图", Vector2(120, 38), Color("#334155"), Color("#cbd5e1"))
+	var close_btn := _make_btn("返回", Vector2(86, 34), Color("#334155"), Color("#cbd5e1"))
 	close_btn.pressed.connect(func() -> void: _deck_overlay.visible = false)
 	dh.add_child(close_btn)
 
@@ -542,7 +559,7 @@ func _build_deck_overlay() -> void:
 func _build_growth_overlay() -> void:
 	_growth_overlay = ColorRect.new()
 	_growth_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_growth_overlay.color = Color(0.03, 0.05, 0.10, 0.93)
+	_growth_overlay.color = Color(0.03, 0.05, 0.10, 0.92)
 	_growth_overlay.visible = false
 	_growth_overlay.z_index = 45
 	add_child(_growth_overlay)
@@ -558,13 +575,13 @@ func _build_growth_overlay() -> void:
 
 	_growth_title = Label.new()
 	_growth_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_growth_title.add_theme_font_size_override("font_size", 30)
+	_growth_title.add_theme_font_size_override("font_size", 28)
 	_growth_title.add_theme_color_override("font_color", Color("#fde047"))
 	vb.add_child(_growth_title)
 
 	_growth_subtitle = Label.new()
 	_growth_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_growth_subtitle.add_theme_font_size_override("font_size", 16)
+	_growth_subtitle.add_theme_font_size_override("font_size", 15)
 	_growth_subtitle.add_theme_color_override("font_color", Color("#cbd5e1"))
 	vb.add_child(_growth_subtitle)
 
@@ -577,7 +594,7 @@ func _build_growth_overlay() -> void:
 func _build_treasure_overlay() -> void:
 	_treasure_overlay = ColorRect.new()
 	_treasure_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_treasure_overlay.color = Color(0.04, 0.06, 0.11, 0.93)
+	_treasure_overlay.color = Color(0.04, 0.06, 0.11, 0.92)
 	_treasure_overlay.visible = false
 	_treasure_overlay.z_index = 46
 	add_child(_treasure_overlay)
@@ -592,7 +609,7 @@ func _build_treasure_overlay() -> void:
 	center.add_child(vb)
 
 	var tl := Label.new()
-	tl.text = "【遗迹奇遇宝箱】"
+	tl.text = "宝箱"
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tl.add_theme_font_size_override("font_size", 28)
 	tl.add_theme_color_override("font_color", Color("#facc15"))
@@ -601,7 +618,7 @@ func _build_treasure_overlay() -> void:
 	_treasure_subtitle = Label.new()
 	_treasure_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_treasure_subtitle.add_theme_font_size_override("font_size", 16)
-	_treasure_subtitle.add_theme_color_override("font_color", Color("#e2e8f0"))
+	_treasure_subtitle.add_theme_color_override("font_color", Color("#fde047"))
 	vb.add_child(_treasure_subtitle)
 
 	_treasure_body = VBoxContainer.new()
@@ -613,47 +630,35 @@ func _build_treasure_overlay() -> void:
 func _rebuild_branch_map() -> void:
 	for c in _nodes_layer.get_children():
 		c.queue_free()
-	_node_panels_by_id.clear()
+	_node_glyphs_by_id.clear()
 	_node_centers_by_id.clear()
 	_node_cards.clear()
+	_active_node_panel = null
 
 	var act_id: String = str(_graph.get("act_id", "overgrowth"))
 	var act_info: Dictionary = _graph.get("act_info", {})
-	var act_name: String = str(act_info.get("name", "尖塔分支地图"))
+	var act_name: String = str(act_info.get("name", "密林废墟"))
 	var theme_c: Color = Color(str(act_info.get("theme_color", "#eab308")))
-	var diff_cfg: Dictionary = _enemy_db.get_difficulty_config(_difficulty_level) if _enemy_db != null else {"name": "标准"}
-	var diff_name: String = str(diff_cfg.get("name", "标准"))
 
-	_title_label.text = "%s · %s难度" % [act_name, diff_name]
+	_title_label.text = act_name
 	_title_label.add_theme_color_override("font_color", theme_c.lightened(0.35))
 
-	# 仅在第 1 幕未出发前允许一键切换密林废墟 / 暗港水湾双版地图
 	var can_switch_act1: bool = (not _peek_mode and _visited_ids.is_empty() and (act_id == "overgrowth" or act_id == "underdocks"))
 	_act_switch_btn.visible = can_switch_act1
 	if can_switch_act1:
-		_act_switch_btn.text = "换去暗港水湾" if act_id == "overgrowth" else "换去密林废墟"
+		_act_switch_btn.text = "换暗港" if act_id == "overgrowth" else "换密林"
 
-	_hp_label.text = "生命 %d / %d" % [_player_hp, _player_max_hp]
-	_gold_label.text = "金币 %dG" % _player_gold
-	var max_e: int = maxi(3, int(_run_bonuses.get("max_energy", 3)))
-	var draw_n: int = CombatState.DEFAULT_HAND_DRAW + maxi(0, int(_run_bonuses.get("bonus_draw", 0)))
-	var st_str: int = int(_run_bonuses.get("start_strength", 0))
-	var st_dex: int = int(_run_bonuses.get("start_dexterity", 0))
-	var bonus_parts: Array[String] = ["能量%d" % max_e, "抽牌%d" % draw_n]
-	if st_str > 0:
-		bonus_parts.append("力+%d" % st_str)
-	if st_dex > 0:
-		bonus_parts.append("敏+%d" % st_dex)
-	_bonus_label.text = " · ".join(bonus_parts)
-
-	_deck_btn.text = "卡组 (%d)" % _deck_ids.size()
-	_back_btn.text = "返回战斗" if _peek_mode else "重新选牌"
+	_hp_label.text = "♥ %d/%d" % [_player_hp, _player_max_hp]
+	_gold_label.text = "%dG" % _player_gold
+	_deck_btn.text = "卡组(%d)" % _deck_ids.size()
+	_back_btn.text = "返回战斗" if _peek_mode else "返回"
 
 	var cols: int = maxi(1, int(_graph.get("cols", 8)))
-	var total_w: float = MAP_PAD_L + float(cols - 1) * COL_STEP + BOSS_W + MAP_PAD_R
-	var vp_h: float = get_viewport_rect().size.y if is_inside_tree() else 720.0
-	var canvas_h: float = maxf(STAGE_H, vp_h - 148.0)
-	_map_content.custom_minimum_size = Vector2(maxf(1240.0, total_w), canvas_h)
+	var vp: Vector2 = get_viewport_rect().size if is_inside_tree() else Vector2(1280, 720)
+	var step_x: float = maxf(COL_STEP, (vp.x - MAP_PAD_L - MAP_PAD_R - BOSS_SIZE) / float(maxi(1, cols - 1)))
+	var total_w: float = MAP_PAD_L + float(cols - 1) * step_x + BOSS_SIZE + MAP_PAD_R
+	var canvas_h: float = maxf(STAGE_H, vp.y - 52.0)
+	_map_content.custom_minimum_size = Vector2(maxf(vp.x, total_w), canvas_h)
 
 	var nodes: Array = _graph.get("nodes", [])
 	for raw_n in nodes:
@@ -663,125 +668,47 @@ func _rebuild_branch_map() -> void:
 		var row: int = int(node.get("row", 0))
 		var rcount: int = maxi(1, int(node.get("row_count", 1)))
 		var is_boss: bool = (str(node.get("tier", "")) == "boss")
-		var w: float = BOSS_W if is_boss else NODE_W
-		var h: float = BOSS_H if is_boss else NODE_H
+		var sz: float = BOSS_SIZE if is_boss else NODE_SIZE
 
-		var x: float = MAP_PAD_L + float(col) * COL_STEP
-		var usable_h: float = canvas_h - 28.0
-		var cy: float = 14.0 + usable_h * (float(row) + 0.5) / float(rcount)
-		var y: float = cy - h * 0.5
+		var x: float = MAP_PAD_L + float(col) * step_x
+		var usable_h: float = canvas_h - 64.0
+		var cy: float = 32.0 + usable_h * (float(row) + 0.5) / float(rcount)
+		var y: float = cy - sz * 0.5
 
-		_node_centers_by_id[nid] = Vector2(x + w * 0.5, y + h * 0.5)
-		var card: PanelContainer = _build_graph_node_card(node, w, h, theme_c)
-		card.position = Vector2(x, y)
-		_nodes_layer.add_child(card)
-		_node_panels_by_id[nid] = card
-		_node_cards.append(card)
+		_node_centers_by_id[nid] = Vector2(x + sz * 0.5, y + sz * 0.5)
+		var icon_node: Control = _build_pure_icon_node(node, sz)
+		icon_node.position = Vector2(x, y)
+		_nodes_layer.add_child(icon_node)
+		_node_cards.append(icon_node)
+		if _available_ids.has(nid) and _active_node_panel == null:
+			_active_node_panel = icon_node
 
-	# 绘制底层有向连线
 	_branch_canvas.configure(nodes, _node_centers_by_id, _visited_ids, _last_cleared_id, _available_ids, theme_c)
-	_refresh_bottom_bar()
+	_refresh_floating_action_btn()
 	call_deferred("_scroll_to_active_column")
 
 
-func _build_graph_node_card(node: Dictionary, w: float, h: float, theme_c: Color) -> PanelContainer:
+func _build_pure_icon_node(node: Dictionary, sz: float) -> Control:
+	## 1:1 复刻《杀戮尖塔》纯图标地图节点：无方框、无怪物名字、无任何文字！
 	var nid: int = int(node.get("id", 0))
 	var kind: String = str(node.get("kind", "combat"))
 	var tier: String = str(node.get("tier", "normal"))
-	var col: int = int(node.get("col", 0))
 	var is_visited: bool = _visited_ids.has(nid)
 	var is_avail: bool = (not _peek_mode and _available_ids.has(nid))
-	var is_selected: bool = (nid == _selected_node_id)
 
-	var accent: Color = Color("#94a3b8")
-	var tag_text: String = "战斗"
-	match kind:
-		"rest":
-			accent = Color("#4ade80"); tag_text = "营火休息"
-		"shop":
-			accent = Color("#facc15"); tag_text = "神秘商店"
-		"treasure":
-			accent = Color("#38bdf8"); tag_text = "奇遇宝箱"
-		_:
-			if tier == "boss":
-				accent = Color("#ef4444"); tag_text = "守关 BOSS"
-			elif tier == "elite":
-				accent = Color("#f59e0b"); tag_text = "精英战斗"
-			else:
-				accent = theme_c; tag_text = "弱怪发育" if col == 0 else "普通战斗"
+	var icon_type: String = kind
+	if kind == "combat":
+		icon_type = tier # "normal" | "elite" | "boss"
 
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(w, h)
-	panel.size = Vector2(w, h)
-	panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(sz, sz)
+	holder.size = Vector2(sz, sz)
+	holder.mouse_filter = Control.MOUSE_FILTER_PASS
 
-	var st := StyleBoxFlat.new()
-	st.set_corner_radius_all(12)
-	if is_avail:
-		st.bg_color = Color(0.11, 0.14, 0.22, 0.97)
-		st.border_color = Color("#fde047") if is_selected else Color("#facc15")
-		st.set_border_width_all(4 if is_selected else 3)
-	elif is_visited:
-		st.bg_color = Color(0.06, 0.16, 0.12, 0.88)
-		st.border_color = Color("#22c55e")
-		st.set_border_width_all(2)
-	else:
-		st.bg_color = Color(0.07, 0.09, 0.14, 0.82)
-		st.border_color = accent.darkened(0.45)
-		st.set_border_width_all(2)
-	panel.add_theme_stylebox_override("panel", st)
-
-	var m := MarginContainer.new()
-	m.add_theme_constant_override("margin_left", 8)
-	m.add_theme_constant_override("margin_right", 8)
-	m.add_theme_constant_override("margin_top", 6)
-	m.add_theme_constant_override("margin_bottom", 6)
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(m)
-
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 6)
-	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.add_child(hb)
-
-	# 左侧缩略立绘或功能徽标
-	var p_path: String = str(node.get("portrait_path", ""))
-	if kind == "combat" and not p_path.is_empty() and ResourceLoader.exists(p_path):
-		var tex := TextureRect.new()
-		tex.custom_minimum_size = Vector2(56 if tier == "boss" else 42, 56 if tier == "boss" else 42)
-		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		if not _monster_tex_cache.has(p_path):
-			_monster_tex_cache[p_path] = load(p_path)
-		tex.texture = _monster_tex_cache[p_path]
-		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hb.add_child(tex)
-	else:
-		var glyph := _NodeGlyphIcon.new(kind, accent)
-		hb.add_child(glyph)
-
-	var vb := VBoxContainer.new()
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 2)
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_child(vb)
-
-	var top_tag := Label.new()
-	top_tag.text = "[已通过]" if is_visited else ("%s · L%d" % [tag_text, col + 1])
-	top_tag.add_theme_font_size_override("font_size", 11)
-	top_tag.add_theme_color_override("font_color", Color("#4ade80") if is_visited else (Color("#fde047") if is_avail else accent))
-	top_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(top_tag)
-
-	var name_lbl := Label.new()
-	name_lbl.text = str(node.get("title", "未知节点"))
-	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_lbl.max_lines_visible = 2
-	name_lbl.add_theme_font_size_override("font_size", 15 if tier == "boss" else 13)
-	name_lbl.add_theme_color_override("font_color", Color("#f8fafc") if (is_avail or is_visited) else Color("#cbd5e1"))
-	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(name_lbl)
+	var glyph := _NodeGlyphIcon.new(icon_type, sz, is_visited, is_avail)
+	glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.add_child(glyph)
+	_node_glyphs_by_id[nid] = glyph
 
 	if is_avail:
 		var click_btn := Button.new()
@@ -789,71 +716,32 @@ func _build_graph_node_card(node: Dictionary, w: float, h: float, theme_c: Color
 		click_btn.flat = true
 		click_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 		click_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var empty_st := StyleBoxEmpty.new()
+		click_btn.add_theme_stylebox_override("normal", empty_st)
+		click_btn.add_theme_stylebox_override("hover", empty_st)
+		click_btn.add_theme_stylebox_override("pressed", empty_st)
+		click_btn.add_theme_stylebox_override("focus", empty_st)
 		click_btn.pressed.connect(func() -> void:
-			if _selected_node_id == nid:
-				_emit_enter_node(nid)
-			else:
-				_selected_node_id = nid
-				_refresh_selection_visuals()
-				_refresh_bottom_bar()
+			_selected_node_id = nid
+			_emit_enter_node(nid)
 		)
-		panel.add_child(click_btn)
-	else:
-		# 非可选节点也允许轻点在底栏预览其敌人情报，方便规划路线
-		var preview_btn := Button.new()
-		preview_btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		preview_btn.flat = true
-		preview_btn.mouse_filter = Control.MOUSE_FILTER_PASS
-		preview_btn.pressed.connect(func() -> void:
-			_action_hint_label.text = "【路线情报 · 第 %d 层】%s — %s" % [col + 1, str(node.get("title", "")), str(node.get("subtitle", ""))]
-		)
-		panel.add_child(preview_btn)
+		holder.add_child(click_btn)
 
-	return panel
+	return holder
 
 
-func _refresh_selection_visuals() -> void:
-	for aid in _available_ids:
-		var p: PanelContainer = _node_panels_by_id.get(aid, null)
-		if p != null and is_instance_valid(p):
-			var st: StyleBoxFlat = p.get_theme_stylebox("panel") as StyleBoxFlat
-			if st != null:
-				st.set_border_width_all(4 if aid == _selected_node_id else 3)
-
-
-func _refresh_bottom_bar() -> void:
-	var nodes: Array = _graph.get("nodes", [])
-	var boss_id: int = int(_graph.get("boss_node_id", -1))
-	var boss_name: String = ""
-	if boss_id >= 0 and boss_id < nodes.size():
-		boss_name = str((nodes[boss_id] as Dictionary).get("title", ""))
-
+func _refresh_floating_action_btn() -> void:
+	if _enter_btn == null:
+		return
 	if _peek_mode:
-		_action_hint_label.text = "战斗中只读查看路线（本幕守关 BOSS：%s）" % boss_name
-		_enter_btn.text = "返回当前战斗"
-		return
-
-	if _is_run_victory:
-		_action_hint_label.text = "恭喜通关全部三幕尖塔征程！你已击败荣耀之殿终极 BOSS，创造传奇构筑！"
-		_enter_btn.text = "开启全新征程 →"
-		return
-
-	if _selected_node_id >= 0 and _selected_node_id < nodes.size():
-		var sel: Dictionary = nodes[_selected_node_id]
-		var kind: String = str(sel.get("kind", "combat"))
-		_action_hint_label.text = "已选中：%s（%s）｜本幕守关 BOSS：%s" % [str(sel.get("title", "")), str(sel.get("subtitle", "")), boss_name]
-		match kind:
-			"rest":
-				_enter_btn.text = "进入营火休息 →"
-			"shop":
-				_enter_btn.text = "进入神秘商店 →"
-			"treasure":
-				_enter_btn.text = "开启奇遇宝箱 →"
-			_:
-				_enter_btn.text = "迎战：%s →" % str(sel.get("title", ""))
+		_enter_btn.text = "返回战斗"
+		_enter_btn.visible = true
+	elif _is_run_victory:
+		_enter_btn.text = "再来一局 →"
+		_enter_btn.visible = true
 	else:
-		_action_hint_label.text = "请点击地图上金黄闪烁的可选节点规划前进路线"
-		_enter_btn.text = "选择下一节点"
+		# 正常状态下直接点击地图上的闪烁图标进入节点，隐藏多余底栏按钮
+		_enter_btn.visible = false
 
 
 func _on_enter_selected_pressed() -> void:
@@ -885,7 +773,7 @@ func _scroll_to_active_column() -> void:
 	if _node_centers_by_id.has(focus_id):
 		var cx: float = (_node_centers_by_id[focus_id] as Vector2).x
 		var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1280.0
-		_map_scroll.scroll_horizontal = maxi(0, int(cx - vp_w * 0.34))
+		_map_scroll.scroll_horizontal = maxi(0, int(cx - vp_w * 0.30))
 
 
 func _open_deck_modal() -> void:
@@ -893,7 +781,7 @@ func _open_deck_modal() -> void:
 		c.queue_free()
 	var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1280.0
 	_deck_grid.columns = maxi(4, int((vp_w - 64.0) / 156.0))
-	_deck_modal_title.text = "%s · 当前卡组（共 %d 张）" % [_hero_title, _deck_ids.size()]
+	_deck_modal_title.text = "卡组（%d）" % _deck_ids.size()
 	for raw_id in _deck_ids:
 		var is_upg: bool = raw_id.ends_with("+")
 		var clean_id: String = raw_id.substr(0, raw_id.length() - 1) if is_upg else raw_id
@@ -917,33 +805,14 @@ func _refresh_fullscreen_btn_text() -> void:
 		_fullscreen_btn.text = "退出全屏" if FullscreenHelper.is_fullscreen() else "全屏"
 
 
-func _make_stat_pill(text: String, bg_c: Color, border_c: Color, text_c: Color, parent: Control) -> Label:
-	var box := PanelContainer.new()
-	var st := StyleBoxFlat.new()
-	st.bg_color = bg_c
-	st.border_color = border_c
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(8)
-	st.content_margin_left = 10
-	st.content_margin_right = 10
-	st.content_margin_top = 4
-	st.content_margin_bottom = 4
-	box.add_theme_stylebox_override("panel", st)
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", 13)
-	lbl.add_theme_color_override("font_color", text_c)
-	box.add_child(lbl)
-	parent.add_child(box)
-	return lbl
-
-
 func _make_btn(text: String, min_size: Vector2, bg_c: Color, border_c: Color) -> Button:
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = min_size
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.add_theme_font_size_override("font_size", 14)
 	btn.add_theme_color_override("font_color", Color("#f8fafc"))
+	btn.add_theme_color_override("font_disabled_color", Color("#64748b"))
 	var st := StyleBoxFlat.new()
 	st.bg_color = bg_c
 	st.border_color = border_c
@@ -951,9 +820,13 @@ func _make_btn(text: String, min_size: Vector2, bg_c: Color, border_c: Color) ->
 	st.set_corner_radius_all(8)
 	var st_h := st.duplicate() as StyleBoxFlat
 	st_h.bg_color = bg_c.lightened(0.14)
+	var st_d := st.duplicate() as StyleBoxFlat
+	st_d.bg_color = Color("#1e293b")
+	st_d.border_color = Color("#475569")
 	btn.add_theme_stylebox_override("normal", st)
 	btn.add_theme_stylebox_override("hover", st_h)
 	btn.add_theme_stylebox_override("pressed", st)
+	btn.add_theme_stylebox_override("disabled", st_d)
 	return btn
 
 
@@ -988,69 +861,154 @@ class _BranchMapCanvas extends Control:
 				var p2: Vector2 = _centers[dst_id]
 				var is_walked: bool = _visited.has(src_id) and _visited.has(dst_id)
 				var is_active_edge: bool = (src_id == _last_cleared and _available.has(dst_id))
-				var col: Color = Color(_theme_c.r, _theme_c.g, _theme_c.b, 0.25)
-				var width: float = 2.4
+				var col: Color = Color(0.68, 0.62, 0.50, 0.34)
+				var width: float = 2.6
 				if is_walked:
 					col = Color("#4ade80")
-					width = 4.6
+					width = 4.2
 				elif is_active_edge:
 					col = Color("#facc15")
-					width = 4.4
-				# 用贝塞尔控制点画出丝滑的尖塔路线曲线（WebGL2 移动端禁用 antialiased=true 防驱动丢上下文）
+					width = 4.0
+				# 用分段短虚线绘制经典《杀戮尖塔》羊皮纸路线
 				var mid_x: float = (p1.x + p2.x) * 0.5
-				var pts := PackedVector2Array()
-				var segs: int = 8
-				for s in range(segs + 1):
-					var t: float = float(s) / float(segs)
-					var u: float = 1.0 - t
-					var c1 := Vector2(mid_x, p1.y)
-					var c2 := Vector2(mid_x, p2.y)
-					var pt: Vector2 = (u * u * u) * p1 + (3.0 * u * u * t) * c1 + (3.0 * u * t * t) * c2 + (t * t * t) * p2
-					pts.append(pt)
-				draw_polyline(pts, col, width, false)
+				var segs: int = 12
+				for s in range(segs):
+					if (not is_walked) and (s % 2 == 1):
+						continue
+					var t0: float = float(s) / float(segs)
+					var t1: float = float(s + 1) / float(segs)
+					var q0: Vector2 = _cubic_bezier(p1, Vector2(mid_x, p1.y), Vector2(mid_x, p2.y), p2, t0)
+					var q1: Vector2 = _cubic_bezier(p1, Vector2(mid_x, p1.y), Vector2(mid_x, p2.y), p2, t1)
+					draw_line(q0, q1, col, width, false)
+
+	func _cubic_bezier(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, t: float) -> Vector2:
+		var u: float = 1.0 - t
+		return (u * u * u) * p0 + (3.0 * u * u * t) * p1 + (3.0 * u * t * t) * p2 + (t * t * t) * p3
 
 
 class _NodeGlyphIcon extends Control:
-	## 地图非战斗节点（营火/商店/宝箱）纯矢量图标，彻底杜绝中文字体缺少 Emoji 出现豆腐块
-	var _kind: String = "rest"
-	var _accent: Color = Color("#4ade80")
+	## 1:1 复刻《杀戮尖塔》地图纯图标（普通怪/精英怪/Boss/火堆/商店/宝箱），彻底零文字！
+	var _icon_type: String = "normal"
+	var _sz: float = 68.0
+	var _is_visited: bool = false
+	var _is_avail: bool = false
+	var _pulse: float = 0.0
 
-	func _init(p_kind: String, p_accent: Color) -> void:
-		_kind = p_kind
-		_accent = p_accent
-		custom_minimum_size = Vector2(40, 42)
-		size = Vector2(40, 42)
+	func _init(p_type: String, p_sz: float, p_visited: bool, p_avail: bool) -> void:
+		_icon_type = p_type
+		_sz = p_sz
+		_is_visited = p_visited
+		_is_avail = p_avail
+		custom_minimum_size = Vector2(p_sz, p_sz)
+		size = Vector2(p_sz, p_sz)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_pulse(v: float) -> void:
+		_pulse = v
+		queue_redraw()
 
 	func _draw() -> void:
 		var c := Vector2(size.x * 0.5, size.y * 0.5)
-		if _kind == "rest":
-			# 温暖营火：双交叉木柴 + 外橙内黄火焰
-			draw_line(c + Vector2(-12, 12), c + Vector2(12, 6), Color("#92400e"), 4.0, false)
-			draw_line(c + Vector2(-12, 6), c + Vector2(12, 12), Color("#b45309"), 4.0, false)
-			var outer := PackedVector2Array([
-				c + Vector2(0, -15), c + Vector2(10, -2), c + Vector2(8, 8),
-				c + Vector2(0, 10), c + Vector2(-8, 8), c + Vector2(-10, -2)
-			])
-			draw_colored_polygon(outer, Color("#f97316"))
-			var inner := PackedVector2Array([
-				c + Vector2(0, -8), c + Vector2(5, 1), c + Vector2(0, 8), c + Vector2(-5, 1)
-			])
-			draw_colored_polygon(inner, Color("#fef08a"))
-		elif _kind == "shop":
-			# 神秘商店：金色双枚钱币 + 耀眼光环
-			draw_circle(c + Vector2(-4, 2), 11.0, Color("#ca8a04"))
-			draw_circle(c + Vector2(4, -2), 12.0, Color("#facc15"))
-			draw_circle(c + Vector2(4, -2), 7.5, Color("#fef08a"))
-			draw_rect(Rect2(c + Vector2(2, -6), Vector2(4, 8)), Color("#b45309"), true)
-		elif _kind == "treasure":
-			# 奇遇宝箱：海蓝鎏金宝箱 + 菱形秘宝锁扣
-			draw_rect(Rect2(c + Vector2(-13, -7), Vector2(26, 18)), Color("#0369a1"), true)
-			draw_rect(Rect2(c + Vector2(-13, -11), Vector2(26, 7)), Color("#38bdf8"), true)
-			draw_rect(Rect2(c + Vector2(-13, -11), Vector2(26, 22)), Color("#fde047"), false, 2.0)
-			var gem := PackedVector2Array([
-				c + Vector2(0, -6), c + Vector2(5, -1), c + Vector2(0, 5), c + Vector2(-5, -1)
-			])
-			draw_colored_polygon(gem, Color("#fef08a"))
-		else:
-			draw_circle(c, 11.0, _accent)
+		var r: float = minf(size.x, size.y) * 0.42
+		var alpha: float = 1.0 if (_is_avail or _is_visited or _icon_type == "boss") else 0.72
+
+		# 可选节点：经典脉冲呼吸金光圆环
+		if _is_avail:
+			var ring_r: float = r + 4.0 + _pulse * 4.5
+			draw_arc(c, ring_r, 0.0, TAU, 36, Color(0.99, 0.85, 0.25, 0.45 + _pulse * 0.55), 3.2, false)
+			draw_circle(c, r + 2.0, Color(0.99, 0.85, 0.25, 0.14 + _pulse * 0.12))
+
+		# 已通过节点：翡翠墨圈底衬
+		if _is_visited:
+			draw_arc(c, r + 3.0, 0.0, TAU, 32, Color("#4ade80"), 3.0, false)
+
+		match _icon_type:
+			"normal":
+				# 普通怪物：经典《杀戮尖塔》怪物骷髅头
+				var skull_c := Color(0.92, 0.90, 0.84, alpha)
+				var dark_c := Color(0.10, 0.09, 0.08, alpha)
+				draw_circle(c + Vector2(0, -3), r * 0.62, skull_c)
+				draw_rect(Rect2(c + Vector2(-r * 0.34, r * 0.20), Vector2(r * 0.68, r * 0.34)), skull_c, true)
+				draw_circle(c + Vector2(-r * 0.23, -r * 0.08), r * 0.17, dark_c)
+				draw_circle(c + Vector2(r * 0.23, -r * 0.08), r * 0.17, dark_c)
+				draw_line(c + Vector2(-r * 0.14, r * 0.34), c + Vector2(-r * 0.14, r * 0.52), dark_c, 2.0, false)
+				draw_line(c + Vector2(0, r * 0.34), c + Vector2(0, r * 0.52), dark_c, 2.0, false)
+				draw_line(c + Vector2(r * 0.14, r * 0.34), c + Vector2(r * 0.14, r * 0.52), dark_c, 2.0, false)
+			"elite":
+				# 精英怪物：经典《杀戮尖塔》双角獠牙恶魔头骨（烈焰赤金，一眼区分普通怪）
+				var horn_c := Color(0.98, 0.58, 0.12, alpha)
+				var face_c := Color(0.96, 0.26, 0.24, alpha)
+				var eye_c := Color(1.0, 0.94, 0.45, alpha)
+				# 左右弯曲牛角
+				var lh := PackedVector2Array([
+					c + Vector2(-r * 0.42, -r * 0.26), c + Vector2(-r * 0.95, -r * 0.90),
+					c + Vector2(-r * 0.32, -r * 0.58)
+				])
+				var rh := PackedVector2Array([
+					c + Vector2(r * 0.42, -r * 0.26), c + Vector2(r * 0.95, -r * 0.90),
+					c + Vector2(r * 0.32, -r * 0.58)
+				])
+				draw_colored_polygon(lh, horn_c)
+				draw_colored_polygon(rh, horn_c)
+				# 恶魔头骨主体
+				draw_circle(c + Vector2(0, -1), r * 0.64, face_c)
+				draw_rect(Rect2(c + Vector2(-r * 0.36, r * 0.24), Vector2(r * 0.72, r * 0.34)), face_c, true)
+				# 炽热双眼
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-r * 0.36, -r * 0.18), c + Vector2(-r * 0.08, -r * 0.04), c + Vector2(-r * 0.28, r * 0.06)
+				]), eye_c)
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(r * 0.36, -r * 0.18), c + Vector2(r * 0.08, -r * 0.04), c + Vector2(r * 0.28, r * 0.06)
+				]), eye_c)
+			"boss":
+				# 守关 BOSS：巨型王冠巨兽徽记
+				var crown_c := Color(0.98, 0.78, 0.18, alpha)
+				var boss_c := Color(0.86, 0.16, 0.22, alpha)
+				var dark_c := Color(0.08, 0.05, 0.06, alpha)
+				var crown := PackedVector2Array([
+					c + Vector2(-r * 0.68, -r * 0.28), c + Vector2(-r * 0.56, -r * 0.88),
+					c + Vector2(-r * 0.22, -r * 0.52), c + Vector2(0, -r * 0.96),
+					c + Vector2(r * 0.22, -r * 0.52), c + Vector2(r * 0.56, -r * 0.88),
+					c + Vector2(r * 0.68, -r * 0.28)
+				])
+				draw_colored_polygon(crown, crown_c)
+				draw_circle(c + Vector2(0, r * 0.08), r * 0.68, boss_c)
+				draw_arc(c + Vector2(0, r * 0.08), r * 0.68, 0.0, TAU, 36, crown_c, 3.0, false)
+				draw_circle(c + Vector2(-r * 0.24, r * 0.02), r * 0.16, Color("#fef08a"))
+				draw_circle(c + Vector2(r * 0.24, r * 0.02), r * 0.16, Color("#fef08a"))
+				draw_circle(c + Vector2(-r * 0.24, r * 0.02), r * 0.07, dark_c)
+				draw_circle(c + Vector2(r * 0.24, r * 0.02), r * 0.07, dark_c)
+			"rest":
+				# 火堆（营火）：木柴 + 熊熊烈焰
+				draw_line(c + Vector2(-r * 0.56, r * 0.54), c + Vector2(r * 0.56, r * 0.28), Color(0.60, 0.32, 0.10, alpha), 5.0, false)
+				draw_line(c + Vector2(-r * 0.56, r * 0.28), c + Vector2(r * 0.56, r * 0.54), Color(0.74, 0.40, 0.12, alpha), 5.0, false)
+				var outer := PackedVector2Array([
+					c + Vector2(0, -r * 0.78), c + Vector2(r * 0.48, -r * 0.08), c + Vector2(r * 0.36, r * 0.34),
+					c + Vector2(0, r * 0.44), c + Vector2(-r * 0.36, r * 0.34), c + Vector2(-r * 0.48, -r * 0.08)
+				])
+				draw_colored_polygon(outer, Color(0.98, 0.45, 0.10, alpha))
+				var inner := PackedVector2Array([
+					c + Vector2(0, -r * 0.42), c + Vector2(r * 0.24, r * 0.06), c + Vector2(0, r * 0.36), c + Vector2(-r * 0.24, r * 0.06)
+				])
+				draw_colored_polygon(inner, Color(1.0, 0.94, 0.48, alpha))
+			"shop":
+				# 商店：金色钱袋 / 双金币
+				draw_circle(c + Vector2(-r * 0.16, r * 0.10), r * 0.50, Color(0.80, 0.54, 0.04, alpha))
+				draw_circle(c + Vector2(r * 0.16, -r * 0.08), r * 0.54, Color(0.98, 0.80, 0.10, alpha))
+				draw_circle(c + Vector2(r * 0.16, -r * 0.08), r * 0.34, Color(1.0, 0.95, 0.55, alpha))
+				draw_rect(Rect2(c + Vector2(r * 0.08, -r * 0.26), Vector2(r * 0.16, r * 0.36)), Color(0.72, 0.42, 0.04, alpha), true)
+			"treasure":
+				# 宝箱：海蓝鎏金宝箱
+				draw_rect(Rect2(c + Vector2(-r * 0.60, -r * 0.28), Vector2(r * 1.20, r * 0.82)), Color(0.04, 0.44, 0.68, alpha), true)
+				draw_rect(Rect2(c + Vector2(-r * 0.60, -r * 0.50), Vector2(r * 1.20, r * 0.32)), Color(0.22, 0.74, 0.97, alpha), true)
+				draw_rect(Rect2(c + Vector2(-r * 0.60, -r * 0.50), Vector2(r * 1.20, r * 1.04)), Color(0.99, 0.88, 0.28, alpha), false, 2.4)
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -r * 0.26), c + Vector2(r * 0.22, -r * 0.04), c + Vector2(0, r * 0.22), c + Vector2(-r * 0.22, -r * 0.04)
+				]), Color(1.0, 0.95, 0.55, alpha))
+			_:
+				draw_circle(c, r * 0.5, Color(0.75, 0.75, 0.75, alpha))
+
+		# 已通关对勾覆盖标记
+		if _is_visited:
+			draw_line(c + Vector2(-r * 0.42, r * 0.08), c + Vector2(-r * 0.10, r * 0.40), Color("#4ade80"), 4.2, false)
+			draw_line(c + Vector2(-r * 0.10, r * 0.40), c + Vector2(r * 0.50, -r * 0.34), Color("#4ade80"), 4.2, false)

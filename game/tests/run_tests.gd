@@ -1450,11 +1450,15 @@ func _test_linear_run_map_and_sts_reward_flow() -> void:
 	_assert_true(cv._reward_section.visible and not cv._loot_section.visible, "点击卡牌奖励条后应切换至全屏无框 5 选 1 选牌界面")
 	_assert_eq(cv._reward_card_views.size(), 5, "奖励选牌界面应展示 5 张大高卡")
 
-	# 1:1 《杀戮尖塔》交互：单击任意奖励牌直接收入卡组并返回战利品界面（不自动跳关！）
+	# 1:1 《杀戮尖塔 2》交互：单击奖励牌高亮选中并启用【确认】按钮，点击【确认】正式收入卡组并返回战利品界面（不自动跳关！）
 	var claimed_ids: Array[String] = []
 	cv.reward_card_chosen.connect(func(eid: String) -> void: claimed_ids.append(eid))
+	_assert_true(cv._reward_confirm_btn.visible and cv._reward_confirm_btn.disabled, "未选中奖励牌时【确认】按钮应可见且处于禁用状态")
 	cv._on_reward_card_clicked(0)
-	_assert_eq(claimed_ids.size(), 1, "单击奖励牌必须直接发出 reward_card_chosen 收入卡组")
+	_assert_eq(claimed_ids.size(), 0, "单击奖励牌应先高亮选中预览，不得在点【确认】前直接收走卡牌")
+	_assert_true(not cv._reward_confirm_btn.disabled, "单击选中奖励牌后必须立即启用【确认】按钮")
+	cv._reward_confirm_btn.pressed.emit()
+	_assert_eq(claimed_ids.size(), 1, "点击【确认】按钮后必须发出 reward_card_chosen 正式收入卡组")
 	_assert_true(cv._loot_section.visible and not cv._reward_section.visible, "领完牌后应优雅返回战利品界面，等待玩家点击右下角【前进】去地图")
 
 	var proceeded: Array[bool] = [false]
@@ -1479,7 +1483,7 @@ func _test_hp_persistence_and_inline_hand_selection() -> void:
 	var mv := RunMapView.new()
 	mv.setup(card_db, enemy_db)
 	mv.show_map(["strike", "defend", "bash", "strike", "defend"], "旅者", 3, 1, 1, false, 47, 85)
-	_assert_eq(mv._hp_label.text, "生命 47 / 85", "地图顶部必须清晰展示继承后的当前血量 47 / 85")
+	_assert_eq(mv._hp_label.text, "♥ 47/85", "地图顶部必须简洁展示继承后的当前血量 ♥ 47/85")
 	mv.free()
 
 	# 2. 《杀戮尖塔》无弹窗原位手牌多选确认（以隐秘匕首丢弃 2 张加 2 张小刀为例）
@@ -1790,11 +1794,12 @@ func _test_slim_hp_bar_geometry() -> void:
 	cv._controller.state.player.set_status("strength", 2)
 	cv._controller.state.enemies[0].set_status("vulnerable", 2)
 	cv._on_enemy_stage_clicked(0)
-	_assert_true(cv._unit_inspect_panel.visible and cv._inspected_unit_id == cv._controller.state.enemies[0].id, "点击怪物应弹出该怪物详情浮卡")
+	_assert_true(cv._unit_inspect_panel.visible and cv._inspected_unit_id == cv._controller.state.enemies[0].id, "点击怪物应无框浮现该怪物状态浮标")
+	_assert_true(cv._unit_inspect_flow != null and cv._unit_inspect_flow.get_child_count() >= 2, "无框状态浮层应采用流式平铺（无外框无滚动条）展示全部意图与状态")
 	cv._on_hero_stage_clicked()
-	_assert_true(cv._unit_inspect_panel.visible and cv._inspected_unit_id == "player", "点击英雄应切换为英雄详情浮卡")
+	_assert_true(cv._unit_inspect_panel.visible and cv._inspected_unit_id == "player", "点击英雄应切换为英雄状态浮标")
 	cv._on_hero_stage_clicked()
-	_assert_true(not cv._unit_inspect_panel.visible, "再次点击同一单位应自动收起详情浮卡")
+	_assert_true(not cv._unit_inspect_panel.visible, "再次点击同一单位应自动收起状态浮标")
 	cv.free()
 
 
@@ -1913,12 +1918,16 @@ func _test_home_character_select_and_dropdown() -> void:
 	_assert_true(home._standard_btn != null and home._deck_btn != null, "首页必须同时提供标准模式与套牌模式两大入口按钮")
 	home.free()
 
-	# 2. 标准模式选角 CharacterSelectView
+	# 2. 标准模式选角 CharacterSelectView（6 张纯图零文字铺满全屏 + 底部极简悬浮返回/难度/战斗）
 	var csel := CharacterSelectView.new()
 	csel.setup(card_db, svc)
-	_assert_eq(csel._role_card_panels.size(), 6, "选角页必须渲染全部 6 位角色立绘卡片")
+	_assert_eq(csel._role_card_panels.size(), 6, "选角页必须渲染全部 6 位角色立绘")
 	csel._select_role(4) # 切换至第 5 位角色：狱焰血壁 · 阿修罗
 	_assert_eq(csel.get_selected_role_id(), "inferno_warden", "切换选中角色后应正确同步至 inferno_warden")
+	csel._diff_next_btn.pressed.emit()
+	_assert_eq(csel._selected_difficulty, 4, "点击悬浮难度右箭头应将难度从 3 切换至 4")
+	csel._diff_prev_btn.pressed.emit()
+	_assert_eq(csel._selected_difficulty, 3, "点击悬浮难度左箭头应将难度切回 3")
 	csel.free()
 
 	# 3. 套牌模式 DeckDraftView 推荐套牌下拉框（各角色初始卡牌）

@@ -89,13 +89,6 @@ func _build_ui() -> void:
 	title_lbl.add_theme_constant_override("outline_size", 6)
 	header_box.add_child(title_lbl)
 
-	var sub_lbl := Label.new()
-	sub_lbl.text = "三幕四版尖塔征程  ·  6 大胜率聚类角色  ·  172 张开放牌库与三层协同发牌"
-	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub_lbl.add_theme_font_size_override("font_size", 16)
-	sub_lbl.add_theme_color_override("font_color", Color("#cbd5e1"))
-	header_box.add_child(sub_lbl)
-
 	# 两大模式入口卡片并排展示
 	var cards_row := HBoxContainer.new()
 	cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -111,11 +104,11 @@ func _build_ui() -> void:
 
 func _build_standard_mode_card() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(460, 405)
+	panel.custom_minimum_size = Vector2(440, 290)
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.11, 0.18, 0.94)
+	st.bg_color = Color(0.08, 0.11, 0.18, 0.88)
 	st.border_color = Color("#eab308")
-	st.set_border_width_all(3)
+	st.set_border_width_all(2)
 	st.set_corner_radius_all(14)
 	st.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
 	st.shadow_size = 14
@@ -126,15 +119,8 @@ func _build_standard_mode_card() -> PanelContainer:
 	panel.add_theme_stylebox_override("panel", st)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
+	vbox.add_theme_constant_override("separation", 16)
 	panel.add_child(vbox)
-
-	var badge := Label.new()
-	badge.text = "经典爬塔 · 推荐体验"
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge.add_theme_font_size_override("font_size", 13)
-	badge.add_theme_color_override("font_color", Color("#fde047"))
-	vbox.add_child(badge)
 
 	var title := Label.new()
 	title.text = "标准模式"
@@ -143,7 +129,7 @@ func _build_standard_mode_card() -> PanelContainer:
 	title.add_theme_color_override("font_color", Color("#fffbeb"))
 	vbox.add_child(title)
 
-	# 6 位胜率聚类英雄肖像缩略横廊
+	# 6 位英雄肖像缩略横廊
 	var portrait_strip := HBoxContainer.new()
 	portrait_strip.alignment = BoxContainer.ALIGNMENT_CENTER
 	portrait_strip.add_theme_constant_override("separation", 6)
@@ -153,7 +139,7 @@ func _build_standard_mode_card() -> PanelContainer:
 	var roles: Array[Dictionary] = _synergy_svc.get_roles() if _synergy_svc != null else []
 	for role in roles:
 		var frame := PanelContainer.new()
-		frame.custom_minimum_size = Vector2(64, 122)
+		frame.custom_minimum_size = Vector2(62, 122)
 		var fst := StyleBoxFlat.new()
 		fst.bg_color = Color("#0f172a")
 		fst.border_color = Color(str(role.get("theme_color", "#eab308")))
@@ -171,16 +157,7 @@ func _build_standard_mode_card() -> PanelContainer:
 		frame.add_child(tex)
 		portrait_strip.add_child(frame)
 
-	var desc := Label.new()
-	desc.text = "从 6 位胜率聚类涌现的专属角色中择一登场。\n每位角色携 4 打击 + 4 防御 + 2 张代表性白卡起手，\n战后奖励与商店自动结合当前牌组小/中/大聚类发牌！"
-	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	desc.add_theme_font_size_override("font_size", 14)
-	desc.add_theme_color_override("font_color", Color("#cbd5e1"))
-	vbox.add_child(desc)
-
-	_standard_btn = _make_styled_button("选择角色出发爬塔 →", Vector2(0, 50), Color("#b91c1c"), Color("#fde047"))
+	_standard_btn = _make_styled_button("开始", Vector2(0, 48), Color("#b91c1c"), Color("#fde047"))
 	_standard_btn.add_theme_font_size_override("font_size", 18)
 	_standard_btn.pressed.connect(func() -> void: standard_mode_requested.emit())
 	vbox.add_child(_standard_btn)
@@ -190,11 +167,11 @@ func _build_standard_mode_card() -> PanelContainer:
 
 func _build_deck_mode_card() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(460, 405)
+	panel.custom_minimum_size = Vector2(440, 290)
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.11, 0.18, 0.94)
+	st.bg_color = Color(0.08, 0.11, 0.18, 0.88)
 	st.border_color = Color("#38bdf8")
-	st.set_border_width_all(3)
+	st.set_border_width_all(2)
 	st.set_corner_radius_all(14)
 	st.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
 	st.shadow_size = 14
@@ -205,15 +182,8 @@ func _build_deck_mode_card() -> PanelContainer:
 	panel.add_theme_stylebox_override("panel", st)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
+	vbox.add_theme_constant_override("separation", 16)
 	panel.add_child(vbox)
-
-	var badge := Label.new()
-	badge.text = "开放沙盒 · 自由构筑"
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge.add_theme_font_size_override("font_size", 13)
-	badge.add_theme_color_override("font_color", Color("#7dd3fc"))
-	vbox.add_child(badge)
 
 	var title := Label.new()
 	title.text = "套牌模式"
@@ -222,39 +192,21 @@ func _build_deck_mode_card() -> PanelContainer:
 	title.add_theme_color_override("font_color", Color("#f0f9ff"))
 	vbox.add_child(title)
 
-	# 自由构筑功能亮点卡片预览
-	var feature_box := PanelContainer.new()
-	feature_box.custom_minimum_size = Vector2(0, 128)
-	var fst := StyleBoxFlat.new()
-	fst.bg_color = Color(0.05, 0.09, 0.16, 0.92)
-	fst.border_color = Color("#1e40af")
-	fst.set_border_width_all(1)
-	fst.set_corner_radius_all(8)
-	fst.content_margin_left = 16
-	fst.content_margin_right = 16
-	fst.content_margin_top = 12
-	fst.content_margin_bottom = 12
-	feature_box.add_theme_stylebox_override("panel", fst)
-	vbox.add_child(feature_box)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 128)
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(spacer)
 
-	var f_lbl := Label.new()
-	f_lbl.text = "• 铁甲战士 + 静默猎手 172 张全牌库混搭选购\n• 支持角色初始套牌下拉菜单一键载入模板\n• 支持普通版 / 升级版（+）自由预配与即时试战"
-	f_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	f_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	f_lbl.add_theme_font_size_override("font_size", 15)
-	f_lbl.add_theme_color_override("font_color", Color("#bae6fd"))
-	feature_box.add_child(f_lbl)
+	var sub := Label.new()
+	sub.text = "172 张全牌库自由构筑"
+	sub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 18)
+	sub.add_theme_color_override("font_color", Color("#bae6fd"))
+	spacer.add_child(sub)
 
-	var desc := Label.new()
-	desc.text = "像逛购物车一样亲手拼装梦想套牌，\n跨流派测试血怒、消耗、铁壁、剧毒、小刀、弃牌神级联动，\n同样享受三层胜率聚类动态发牌与完整三幕爬塔！"
-	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	desc.add_theme_font_size_override("font_size", 14)
-	desc.add_theme_color_override("font_color", Color("#cbd5e1"))
-	vbox.add_child(desc)
-
-	_deck_btn = _make_styled_button("进入自由套牌构筑 →", Vector2(0, 50), Color("#0369a1"), Color("#7dd3fc"))
+	_deck_btn = _make_styled_button("自由构筑", Vector2(0, 48), Color("#0369a1"), Color("#7dd3fc"))
 	_deck_btn.add_theme_font_size_override("font_size", 18)
 	_deck_btn.pressed.connect(func() -> void: deck_mode_requested.emit())
 	vbox.add_child(_deck_btn)
