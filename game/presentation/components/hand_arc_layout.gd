@@ -121,6 +121,8 @@ func _is_uid_choice_eligible(uid: int) -> bool:
 
 func clear_non_retained_cards(retained_uids: Dictionary = {}) -> void:
 	## 回合结束弃牌时立即将非保留手牌节点从扇面移除，确保洗牌后重抽到相同 uid 的牌也会重新从抽牌堆飞入手牌！
+	_cancel_active_drag(false)
+	_selected_uid = -1
 	var kept: Array[Dictionary] = []
 	for entry in _entries:
 		var uid: int = int(entry["uid"])
@@ -131,10 +133,6 @@ func clear_non_retained_cards(retained_uids: Dictionary = {}) -> void:
 			if is_instance_valid(cv):
 				cv.queue_free()
 	_entries = kept
-	_selected_uid = -1
-	_drag_uid = -1
-	_drag_started = false
-	_pending_press_uid = -1
 
 
 func set_hand_cards(
