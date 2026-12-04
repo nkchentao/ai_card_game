@@ -1674,25 +1674,32 @@ func _test_branch_dag_map_and_growth_bonuses() -> void:
 	var card_db: CardDatabase = dbs["card_db"]
 	var enemy_db: EnemyDatabase = dbs["enemy_db"]
 
-	# 1. 四版地图逐一生成 DAG 并用 BFS 校验起点 -> 守关 Boss 100% 可达
+	# 1. 四版地图逐一生成 15层+Boss(共16层)×7轨无交叉纵向广域 DAG 并用 BFS 校验起点 -> 守关 Boss 100% 可达
 	for aid in ["overgrowth", "underdocks", "hive", "glory"]:
 		var g: Dictionary = RunMapService.generate_act_graph(aid, enemy_db, 20261203)
 		var nodes: Array = g.get("nodes", [])
 		var starts: Array = g.get("start_ids", [])
 		var boss_id: int = int(g.get("boss_node_id", -1))
-		_assert_eq(int(g.get("cols", 0)), 8, "%s 分支图必须包含 8 层列" % aid)
-		_assert_eq(starts.size(), 3, "%s 第 0 层必须提供 3 条弱怪发育起点" % aid)
+		_assert_eq(int(g.get("cols", 0)), 16, "%s 纵向爬塔图必须包含 16 层（15层常规+顶端Boss）" % aid)
+		_assert_true(starts.size() >= 3 and starts.size() <= 6, "%s 第 1 层必须提供宽广的 3~6 个起点选择（实际=%d）" % [aid, starts.size()])
+		_assert_true(nodes.size() >= 40, "%s 15层×7轨6路径地图应包含丰富的节点选择面（实际=%d）" % [aid, nodes.size()])
 		_assert_true(boss_id >= 0 and boss_id < nodes.size(), "%s 必须拥有合法守关 Boss 节点" % aid)
 		_assert_eq(str((nodes[boss_id] as Dictionary).get("tier", "")), "boss", "%s 终点节点必须为 Boss" % aid)
 
-		# 校验第 6 列全为营火休息处
-		var col6_rest: int = 0
+		# 校验第 9 层（floor=8）全为宝箱、第 15 层（floor=14）全为 Boss 前营火
+		var floor8_cnt: int = 0
+		var floor14_rest: int = 0
 		for rn in nodes:
 			var nd: Dictionary = rn
-			if int(nd["col"]) == 6:
-				_assert_eq(str(nd["kind"]), "rest", "%s Boss 前第 6 列必须全部为营火休息处" % aid)
-				col6_rest += 1
-		_assert_eq(col6_rest, 2, "%s 第 6 列应包含 2 个Boss前营火" % aid)
+			var fl: int = int(nd.get("floor", nd["col"]))
+			if fl == 8:
+				_assert_eq(str(nd["kind"]), "treasure", "%s 第 9 层必须全部为遗迹宝箱" % aid)
+				floor8_cnt += 1
+			elif fl == 14:
+				_assert_eq(str(nd["kind"]), "rest", "%s Boss 前第 15 层必须全部为营火休息处" % aid)
+				floor14_rest += 1
+		_assert_true(floor8_cnt >= 2, "%s 第 9 层宝箱节点数应 >= 2" % aid)
+		_assert_true(floor14_rest >= 2, "%s 第 15 层 Boss 前营火节点数应 >= 2" % aid)
 
 		# BFS 校验所有起点都可达 Boss
 		for sid in starts:

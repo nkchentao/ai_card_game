@@ -13,12 +13,11 @@ signal treasure_resolved(gold_gain: int, heal_amount: int, max_hp_bonus: int, pi
 signal return_to_draft_requested()
 signal close_peek_requested()
 
-const NODE_SIZE: float = 68.0
-const BOSS_SIZE: float = 112.0
-const COL_STEP: float = 152.0
-const MAP_PAD_L: float = 72.0
-const MAP_PAD_R: float = 84.0
-const STAGE_H: float = 520.0
+const NODE_SIZE: float = 64.0
+const BOSS_SIZE: float = 118.0
+const FLOOR_STEP: float = 106.0
+const MAP_PAD_TOP: float = 76.0
+const MAP_PAD_BOTTOM: float = 96.0
 
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
@@ -482,18 +481,19 @@ func _build_ui() -> void:
 	top_bar.add_child(_fullscreen_btn)
 	visibility_changed.connect(_refresh_fullscreen_btn_text)
 
-	# 主体：全屏通透横屏可滑动纯图标分支地图（彻底移除底栏！）
+	# 主体：1:1 《杀戮尖塔》纵向从下往上爬（上下滑动）纯图标分支地图！
 	_map_scroll = TouchScrollContainer.new()
-	_map_scroll.enable_vertical_drag = false
-	_map_scroll.enable_horizontal_drag = true
-	_map_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_map_scroll.enable_vertical_drag = true
+	_map_scroll.enable_horizontal_drag = false
+	_map_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_map_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_map_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_map_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_vbox.add_child(_map_scroll)
 
 	_map_content = Control.new()
-	_map_content.custom_minimum_size = Vector2(1420, STAGE_H)
-	_map_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_map_content.custom_minimum_size = Vector2(1200, 1800)
+	_map_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_map_content.mouse_filter = Control.MOUSE_FILTER_PASS
 	_map_scroll.add_child(_map_content)
 
@@ -669,29 +669,42 @@ func _rebuild_branch_map() -> void:
 	_deck_btn.text = "卡组(%d)" % _deck_ids.size()
 	_back_btn.text = "返回战斗" if _peek_mode else "返回"
 
-	var cols: int = maxi(1, int(_graph.get("cols", 8)))
+	var total_floors: int = maxi(2, int(_graph.get("floors", _graph.get("cols", 16))))
+	var total_lanes: int = maxi(1, int(_graph.get("lanes", 7)))
 	var vp: Vector2 = get_viewport_rect().size if is_inside_tree() else Vector2(1280, 720)
-	var step_x: float = maxf(COL_STEP, (vp.x - MAP_PAD_L - MAP_PAD_R - BOSS_SIZE) / float(maxi(1, cols - 1)))
-	var total_w: float = MAP_PAD_L + float(cols - 1) * step_x + BOSS_SIZE + MAP_PAD_R
-	var canvas_h: float = maxf(STAGE_H, vp.y - 52.0)
-	_map_content.custom_minimum_size = Vector2(maxf(vp.x, total_w), canvas_h)
+	var canvas_w: float = maxf(960.0, vp.x - 16.0)
+	var total_h: float = MAP_PAD_TOP + BOSS_SIZE + float(total_floors - 1) * FLOOR_STEP + MAP_PAD_BOTTOM
+	_map_content.custom_minimum_size = Vector2(canvas_w, maxf(vp.y - 52.0, total_h))
+
+	# 居中 7 条横向轨道（宽度随横屏舒展铺开，左右留出优雅卷轴呼吸边）
+	var lane_band_w: float = clampf(canvas_w * 0.72, 640.0, 960.0)
+	var lane_left: float = (canvas_w - lane_band_w) * 0.5
+	var lane_step: float = lane_band_w / float(maxi(1, total_lanes - 1)) if total_lanes > 1 else 0.0
+	var bottom_y: float = total_h - MAP_PAD_BOTTOM
 
 	var nodes: Array = _graph.get("nodes", [])
 	for raw_n in nodes:
 		var node: Dictionary = raw_n
 		var nid: int = int(node.get("id", 0))
-		var col: int = int(node.get("col", 0))
-		var row: int = int(node.get("row", 0))
-		var rcount: int = maxi(1, int(node.get("row_count", 1)))
+		var floor_i: int = int(node.get("floor", node.get("col", 0)))
+		var lane_i: int = int(node.get("lane", node.get("row", 0)))
+		var rcount: int = maxi(1, int(node.get("row_count", total_lanes)))
 		var is_boss: bool = (str(node.get("tier", "")) == "boss")
 		var sz: float = BOSS_SIZE if is_boss else NODE_SIZE
 
-		var x: float = MAP_PAD_L + float(col) * step_x
-		var usable_h: float = canvas_h - 64.0
-		var cy: float = 32.0 + usable_h * (float(row) + 0.5) / float(rcount)
+		var cx: float = canvas_w * 0.5
+		if not is_boss:
+			if rcount == total_lanes and total_lanes > 1:
+				cx = lane_left + float(lane_i) * lane_step
+			elif rcount > 1:
+				cx = lane_left + lane_band_w * (float(lane_i) + 0.5) / float(rcount)
+			cx += float(node.get("jitter_x", 0.0))
+
+		var cy: float = MAP_PAD_TOP + BOSS_SIZE * 0.5 if is_boss else (bottom_y - float(floor_i) * FLOOR_STEP + float(node.get("jitter_y", 0.0)))
+		var x: float = cx - sz * 0.5
 		var y: float = cy - sz * 0.5
 
-		_node_centers_by_id[nid] = Vector2(x + sz * 0.5, y + sz * 0.5)
+		_node_centers_by_id[nid] = Vector2(cx, cy)
 		var icon_node: Control = _build_pure_icon_node(node, sz)
 		icon_node.position = Vector2(x, y)
 		_nodes_layer.add_child(icon_node)
@@ -783,13 +796,14 @@ func _on_switch_act1_pressed() -> void:
 
 
 func _scroll_to_active_column() -> void:
+	## 纵向爬塔自动滚动定位到当前所在楼层（偏屏幕中下方，方便玩家抬头规划上方多分支路线！）
 	if _map_scroll == null or _available_ids.is_empty():
 		return
 	var focus_id: int = _selected_node_id if _selected_node_id >= 0 else _available_ids[0]
 	if _node_centers_by_id.has(focus_id):
-		var cx: float = (_node_centers_by_id[focus_id] as Vector2).x
-		var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1280.0
-		_map_scroll.scroll_horizontal = maxi(0, int(cx - vp_w * 0.30))
+		var cy: float = (_node_centers_by_id[focus_id] as Vector2).y
+		var vp_h: float = (get_viewport_rect().size.y - 52.0) if is_inside_tree() else 668.0
+		_map_scroll.scroll_vertical = maxi(0, int(cy - vp_h * 0.68))
 
 
 func _open_deck_modal() -> void:
@@ -910,16 +924,16 @@ class _BranchMapCanvas extends Control:
 				elif is_active_edge:
 					col = Color("#facc15")
 					width = 4.0
-				# 用分段短虚线绘制经典《杀戮尖塔》羊皮纸路线
-				var mid_x: float = (p1.x + p2.x) * 0.5
-				var segs: int = 12
+				# 用纵向贝塞尔短虚线绘制经典《杀戮尖塔》羊皮纸爬塔路径
+				var mid_y: float = (p1.y + p2.y) * 0.5
+				var segs: int = 10
 				for s in range(segs):
 					if (not is_walked) and (s % 2 == 1):
 						continue
 					var t0: float = float(s) / float(segs)
 					var t1: float = float(s + 1) / float(segs)
-					var q0: Vector2 = _cubic_bezier(p1, Vector2(mid_x, p1.y), Vector2(mid_x, p2.y), p2, t0)
-					var q1: Vector2 = _cubic_bezier(p1, Vector2(mid_x, p1.y), Vector2(mid_x, p2.y), p2, t1)
+					var q0: Vector2 = _cubic_bezier(p1, Vector2(p1.x, mid_y), Vector2(p2.x, mid_y), p2, t0)
+					var q1: Vector2 = _cubic_bezier(p1, Vector2(p1.x, mid_y), Vector2(p2.x, mid_y), p2, t1)
 					draw_line(q0, q1, col, width, false)
 
 	func _cubic_bezier(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, t: float) -> Vector2:

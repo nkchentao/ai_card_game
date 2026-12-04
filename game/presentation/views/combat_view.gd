@@ -120,6 +120,8 @@ var _next_stage_btn: Button = null
 var _retry_result_btn: Button = null
 var _draft_result_btn: Button = null
 var _result_shown_for_this_battle: bool = false
+var _pending_result_delay: float = 0.0
+var _result_delay_scheduled: bool = false
 var _reward_packs: Array[Dictionary] = [] # [{id, label, cards, claimed, claimed_name}]
 var _gold_reward_amount: int = 0
 var _gold_reward_claimed: bool = false
@@ -192,6 +194,9 @@ func start_encounter(
 	_pending_card_snaps.clear()
 	_pending_source_card_snap.clear()
 	_next_draw_delay = 0.08
+	_result_shown_for_this_battle = false
+	_pending_result_delay = 0.0
+	_result_delay_scheduled = false
 	_hand_arc.reset_hand()
 	_hand_arc.z_index = 0
 	_targeting_arrow.stop_arrow()
@@ -1319,9 +1324,9 @@ func _on_combat_events(events: Array) -> void:
 			"turn_started":
 				var tnum: int = int(ev.get("turn", 1))
 				_push_log("--- 第 %d 回合开始 ---" % tnum)
-				var banner_delay: float = fx_timeline + 0.14 if in_enemy_phase else 0.0
+				var banner_delay: float = fx_timeline + 0.28 if in_enemy_phase else 0.0
 				if in_enemy_phase:
-					_next_draw_delay = maxf(_next_draw_delay, banner_delay + 0.10)
+					_next_draw_delay = maxf(_next_draw_delay, banner_delay + 0.22)
 				if _turn_banner != null:
 					_schedule_fx(banner_delay, func() -> void:
 						if _turn_banner != null:
@@ -1329,7 +1334,7 @@ func _on_combat_events(events: Array) -> void:
 					)
 			"deck_reshuffled":
 				var cnt: int = int(ev.get("draw_pile_size", 5))
-				_next_draw_delay = maxf(_next_draw_delay, 0.42)
+				_next_draw_delay = maxf(_next_draw_delay, 0.56)
 				_flight_layer.fly_reshuffle_discard_to_draw(
 					_get_pile_center(_discard_pile_btn),
 					_get_pile_center(_draw_pile_btn),
@@ -1351,12 +1356,12 @@ func _on_combat_events(events: Array) -> void:
 				if tgt_id == "player":
 					if not in_enemy_phase:
 						in_enemy_phase = true
-						fx_timeline = maxf(fx_timeline, 0.10)
+						fx_timeline = maxf(fx_timeline, 0.20)
 					var hit_delay: float = fx_timeline
-					fx_timeline += 0.21
+					fx_timeline += 0.36
 					_schedule_fx(hit_delay, func() -> void: _handle_damage_vfx(ev_copy))
 				else:
-					var p_delay: float = float(player_hit_idx) * 0.13
+					var p_delay: float = float(player_hit_idx) * 0.20
 					player_hit_idx += 1
 					_schedule_fx(p_delay, func() -> void: _handle_damage_vfx(ev_copy))
 			"hp_lost":
@@ -1364,9 +1369,15 @@ func _on_combat_events(events: Array) -> void:
 				_push_log("自残失去 %d 点生命（无视护甲）" % amt)
 				var hero_center: Vector2 = _hero_stage.get_vfx_center_global()
 				_vfx_layer.play_blood_burst(hero_center)
-				_hero_stage.play_hit_shake(false, Color(1.5, 0.40, 0.48, 1.0))
-				_pulse_hero_hp_hud(true)
-				_shake_screen(6.0, 0.16)
+				if int(ev.get("unit_hp", 1)) <= 0:
+					_hero_stage.play_death_animation()
+					_vfx_layer.play_exhaust_burn(hero_center)
+					_shake_screen(10.0, 0.28)
+					_floating_text.spawn_text(hero_center + Vector2(0, -102), "力竭倒下...", Color("#f87171"), 30)
+				else:
+					_hero_stage.play_hit_shake(false, Color(1.5, 0.40, 0.48, 1.0))
+					_pulse_hero_hp_hud(true)
+					_shake_screen(6.0, 0.16)
 				_floating_text.spawn_text(hero_center + Vector2(0, -68), "-%d 生命" % amt, Color("#fb7185"), 26)
 			"hp_healed":
 				var heal: int = int(ev.get("amount", 0))
@@ -1400,7 +1411,7 @@ func _on_combat_events(events: Array) -> void:
 				_push_log("%s获得 %d 点护甲" % ["你" if is_player else "敌人", blk])
 				var blk_delay: float = fx_timeline if (in_enemy_phase and not is_player) else 0.0
 				if in_enemy_phase and not is_player:
-					fx_timeline += 0.12
+					fx_timeline += 0.22
 				_schedule_fx(blk_delay, func() -> void:
 					var stage: UnitStageCard = _get_stage_by_unit_id(uid_blk)
 					var center: Vector2 = stage.get_vfx_center_global()
@@ -1423,7 +1434,7 @@ func _on_combat_events(events: Array) -> void:
 				_push_log("【%s】复活！（生命 %d）" % [r_name, r_hp])
 				var rev_delay: float = fx_timeline if in_enemy_phase else 0.0
 				if in_enemy_phase:
-					fx_timeline += 0.24
+					fx_timeline += 0.40
 				_schedule_fx(rev_delay, func() -> void:
 					var r_stg: UnitStageCard = _get_stage_by_unit_id(r_eid)
 					_vfx_layer.play_power_surge(r_stg.get_vfx_center_global(), true)
@@ -1501,9 +1512,9 @@ func _on_combat_events(events: Array) -> void:
 			"enemy_action_started":
 				in_enemy_phase = true
 				if enemy_actors_seen == 0:
-					fx_timeline = maxf(fx_timeline, 0.16)
+					fx_timeline = maxf(fx_timeline, 0.28)
 				else:
-					fx_timeline += 0.24
+					fx_timeline += 0.42
 				enemy_actors_seen += 1
 				var ea_name: String = str(ev.get("enemy_name", "敌人"))
 				var ea_move: String = str(ev.get("move_name", ""))
@@ -1511,6 +1522,9 @@ func _on_combat_events(events: Array) -> void:
 			"combat_ended":
 				var res: String = str(ev.get("result", ""))
 				_push_log("战斗胜利！" if res == "victory" else "战斗失败...")
+				# 预留充足延迟，完整演完最后一下打击与怪物/英雄 0.98s 死亡倒地消散动画后再弹出奖励/结算！
+				var death_finish_t: float = maxf(fx_timeline, float(player_hit_idx) * 0.20) + 1.25
+				_pending_result_delay = maxf(_pending_result_delay, death_finish_t)
 
 	# 根据刚打出卡牌的实际去向，发射对应的无缝飞行动画
 	if played_uid != -1 and _pending_card_snaps.has(played_uid):
@@ -1617,6 +1631,22 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 	# 1. 攻击方猛扑前冲（灼伤自伤、中毒、荆棘与紧勒不前冲）
 	if src_id != tgt_id and not is_indirect_dmg:
 		attacker_stage.play_attack_lunge(lunge_dir)
+
+	# 2.5 若本击导致目标非休眠血量归 0，立刻触发死亡倒地消散演出与灵魂余烬爆裂
+	var target_hp_after: int = int(ev.get("target_hp", 1))
+	if target_hp_after <= 0 and defender_stage != null:
+		var is_dormant_now: bool = false
+		if not target_is_player and _controller != null and _controller.state != null:
+			for e_chk in _controller.state.enemies:
+				if e_chk.id == tgt_id and e_chk.is_dormant:
+					is_dormant_now = true
+					break
+		if not is_dormant_now:
+			defender_stage.play_death_animation()
+			_vfx_layer.play_blood_burst(def_center)
+			_vfx_layer.play_exhaust_burn(def_center)
+			_shake_screen(10.0, 0.28)
+			_floating_text.spawn_text(def_center + Vector2(0, -102), "力竭倒下..." if target_is_player else "击破!", Color("#f87171") if target_is_player else Color("#fde047"), 30)
 
 	# 2. 按中毒/护盾/破盾/穿甲扣血播放专属特效、英雄猩红受击动效与微震屏
 	if is_poison_dmg:
@@ -1801,7 +1831,19 @@ func _refresh_all() -> void:
 		_exit_hand_choice_ui()
 
 	if st.is_combat_over():
-		_show_result_modal()
+		if _result_shown_for_this_battle:
+			_result_overlay.visible = true
+		elif not is_inside_tree():
+			_show_result_modal()
+		elif not _result_delay_scheduled:
+			_result_delay_scheduled = true
+			_end_turn_btn.set_enabled(false)
+			var wait_sec: float = maxf(1.25, _pending_result_delay)
+			_schedule_fx(wait_sec, func() -> void:
+				if _controller != null and _controller.state != null and _controller.state.is_combat_over():
+					_show_result_modal()
+					_sync_hand_interaction_lock()
+			)
 	else:
 		_result_overlay.visible = false
 

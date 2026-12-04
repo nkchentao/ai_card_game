@@ -184,25 +184,32 @@ def main() -> int:
             f"平均残血={bt['hp_pct']/n*100:4.1f}% | 胜局均回合={bench_summary[b]['avg_win_turns']:.1f}"
         )
 
-    # 单卡统计均值
-    card_avg_wr: dict[str, float] = {}
-    card_avg_score: dict[str, float] = {}
-    card_avg_hp: dict[str, float] = {}
-    card_avg_turns: dict[str, float] = {}
-    card_bench_metrics: dict[str, dict] = {}
+    # 单变体统计均值（兼容 168 基础牌或 336 含升级版 "+" 变体）
+    var_avg_wr: dict[str, float] = {}
+    var_avg_score: dict[str, float] = {}
+    var_avg_hp: dict[str, float] = {}
+    var_avg_turns: dict[str, float] = {}
+    var_bench_metrics: dict[str, dict] = {}
 
-    for cid in pool_ids:
-        cs = card_agg[cid]
+    base_ids_set: set[str] = set()
+    has_upgraded_variants = False
+    for vid in pool_ids:
+        if vid.endswith("+"):
+            has_upgraded_variants = True
+            base_ids_set.add(vid[:-1])
+        else:
+            base_ids_set.add(vid)
+        cs = card_agg[vid]
         n = max(1, cs["n"])
         n_fights = n * len(BENCH_ORDER)
         wr = cs["wins"] / n_fights
         sc = cs["score"] / n
         hp = cs["hp_pct"] / n_fights
         turns = (cs["win_turns"] / cs["wins"]) if cs["wins"] > 0 else 0.0
-        card_avg_wr[cid] = wr
-        card_avg_score[cid] = sc
-        card_avg_hp[cid] = hp
-        card_avg_turns[cid] = turns
+        var_avg_wr[vid] = wr
+        var_avg_score[vid] = sc
+        var_avg_hp[vid] = hp
+        var_avg_turns[vid] = turns
         bm = {}
         for b in BENCH_ORDER:
             bw = cs["b_wins"][b]
@@ -212,53 +219,103 @@ def main() -> int:
                 "hp": round(cs["b_hp"][b] / n, 4),
                 "turns": round(cs["b_turns"][b] / bw, 2) if bw > 0 else 0.0,
             }
-        card_bench_metrics[cid] = bm
+        var_bench_metrics[vid] = bm
 
-    # 经验贝叶斯平滑计算每张牌的真实战斗协同分，并提取 Top-5 胜率协同聚类
-    # 先验伪样本数 K=10：避免小样本偶然连胜抢榜，确保高共现强协同稳居前列
+    base_ids = sorted(base_ids_set)
+
+    # 经验贝叶斯平滑计算每对变体 (va, vb) 的真战相关性分，
+    # 再对任意两张基础牌 (A, B) 严格取 4 组形态组合的最大值：
+    #   Synergy(A, B) = max(S(A, B), S(A+, B), S(A, B+), S(A+, B+))
     PRIOR_K = 10.0
+
+    def calc_variant_pair_synergy(va: str, vb: str, base_a: str, base_b: str) -> tuple[float, int, float]:
+        pkey = (va, vb) if va < vb else (vb, va)
+        slot = pair_agg.get(pkey)
+        sc_a = var_avg_score.get(va, 30.0)
+        sc_b = var_avg_score.get(vb, 30.0)
+        wr_a = var_avg_wr.get(va, 0.3)
+        wr_b = var_avg_wr.get(vb, 0.3)
+        exp_sc = 0.5 * (sc_a + sc_b)
+        exp_wr = 0.5 * (wr_a + wr_b)
+        m_a = card_meta.get(base_a, {})
+        m_b = card_meta.get(base_b, {})
+        shared_tags = len((set(m_a.get("tags", [])) & set(m_b.get("tags", []))) - {"common"})
+        if slot is not None and slot[0] > 0:
+            pn, pw, ps = slot[0], slot[1], slot[2]
+            smooth_sc = (ps + PRIOR_K * exp_sc) / (pn + PRIOR_K)
+            smooth_wr = (pw + PRIOR_K * exp_wr) / (pn + PRIOR_K)
+            sc_lift = (smooth_sc - exp_sc) / 10.0
+            wr_lift = smooth_wr - exp_wr
+            syn = sc_lift * 1.30 + wr_lift * 3.20 + min(0.16, shared_tags * 0.08)
+            return syn, int(pn), smooth_sc
+        return (shared_tags * 0.06 if shared_tags > 0 else -9.0), 0, exp_sc
+
     card_clusters_out: dict[str, dict] = {}
 
-    for cid in pool_ids:
-        sc_i = card_avg_score[cid]
-        wr_i = card_avg_wr[cid]
-        cands: list[tuple[float, str, int, float]] = []
-        for other in pool_ids:
+    for cid in base_ids:
+        v_base = cid
+        v_upg = cid + "+"
+        has_u = v_upg in card_agg
+
+        # 合并基础版与升级版总出场数据作为本卡总体展示，同时保留未升级/升级独立胜率
+        cs_b = card_agg.get(v_base)
+        cs_u = card_agg.get(v_upg) if has_u else None
+        tot_n = (cs_b["n"] if cs_b else 0) + (cs_u["n"] if cs_u else 0)
+        tot_wins = (cs_b["wins"] if cs_b else 0) + (cs_u["wins"] if cs_u else 0)
+        tot_score = (cs_b["score"] if cs_b else 0.0) + (cs_u["score"] if cs_u else 0.0)
+        tot_hp = (cs_b["hp_pct"] if cs_b else 0.0) + (cs_u["hp_pct"] if cs_u else 0.0)
+        tot_wturns = (cs_b["win_turns"] if cs_b else 0) + (cs_u["win_turns"] if cs_u else 0)
+        n_safe = max(1, tot_n)
+        n_fights = n_safe * len(BENCH_ORDER)
+
+        wr_all = tot_wins / n_fights
+        sc_all = tot_score / n_safe
+        hp_all = tot_hp / n_fights
+        turns_all = (tot_wturns / tot_wins) if tot_wins > 0 else 0.0
+
+        bm_all = {}
+        for b in BENCH_ORDER:
+            bw = (cs_b["b_wins"][b] if cs_b else 0) + (cs_u["b_wins"][b] if cs_u else 0)
+            bsc = (cs_b["b_score"][b] if cs_b else 0.0) + (cs_u["b_score"][b] if cs_u else 0.0)
+            bhp = (cs_b["b_hp"][b] if cs_b else 0.0) + (cs_u["b_hp"][b] if cs_u else 0.0)
+            btu = (cs_b["b_turns"][b] if cs_b else 0) + (cs_u["b_turns"][b] if cs_u else 0)
+            bm_all[b] = {
+                "wr": round(bw / n_safe, 4),
+                "score": round(bsc / n_safe, 2),
+                "hp": round(bhp / n_safe, 4),
+                "turns": round(btu / bw, 2) if bw > 0 else 0.0,
+            }
+
+        cands: list[tuple[float, str, int, float, str]] = []
+        a_vars = [v_base, v_upg] if has_u else [v_base]
+        for other in base_ids:
             if other == cid:
                 continue
-            pkey = (cid, other) if cid < other else (other, cid)
-            slot = pair_agg.get(pkey)
-            sc_j = card_avg_score[other]
-            wr_j = card_avg_wr[other]
-            exp_sc = 0.5 * (sc_i + sc_j)
-            exp_wr = 0.5 * (wr_i + wr_j)
-            if slot is not None and slot[0] > 0:
-                pn, pw, ps = slot[0], slot[1], slot[2]
-                smooth_sc = (ps + PRIOR_K * exp_sc) / (pn + PRIOR_K)
-                smooth_wr = (pw + PRIOR_K * exp_wr) / (pn + PRIOR_K)
-                sc_lift = (smooth_sc - exp_sc) / 10.0
-                wr_lift = smooth_wr - exp_wr
-                # 综合真战协同分 = 实战分提升 × 1.3 + 胜率提升 × 3.2 + 轻微同标签平滑(0.08)打破极微弱噪声
-                m_i = card_meta.get(cid, {})
-                m_j = card_meta.get(other, {})
-                shared_tags = len((set(m_i.get("tags", [])) & set(m_j.get("tags", []))) - {"common"})
-                syn = sc_lift * 1.30 + wr_lift * 3.20 + min(0.16, shared_tags * 0.08)
-                cands.append((syn, other, int(pn), smooth_sc))
-            else:
-                m_i = card_meta.get(cid, {})
-                m_j = card_meta.get(other, {})
-                shared_tags = len((set(m_i.get("tags", [])) & set(m_j.get("tags", []))) - {"common"})
-                if shared_tags > 0:
-                    cands.append((shared_tags * 0.06, other, 0, exp_sc))
+            b_vars = [other, other + "+"] if (other + "+") in card_agg else [other]
+            best_syn = -999.0
+            best_pn = 0
+            best_ssc = 0.0
+            best_mode = "00"
+            for va in a_vars:
+                for vb in b_vars:
+                    syn, pn, ssc = calc_variant_pair_synergy(va, vb, cid, other)
+                    if syn > best_syn or (syn == best_syn and pn > best_pn):
+                        best_syn = syn
+                        best_pn = pn
+                        best_ssc = ssc
+                        best_mode = ("+" if va.endswith("+") else "") + "|" + ("+" if vb.endswith("+") else "")
+            if best_syn > -8.0:
+                cands.append((best_syn, other, best_pn, best_ssc, best_mode))
 
         cands.sort(key=lambda x: (-x[0], -x[2], x[1]))
         top5 = []
-        for syn, oid, pn, _ssc in cands[:5]:
+        for syn, oid, pn, _ssc, bmode in cands[:5]:
             top5.append({
                 "id": oid,
                 "score": round(max(0.01, syn + 0.50), 3),
                 "raw_lift": round(syn, 3),
                 "co_occur": pn,
+                "best_variant_pair": bmode,
             })
 
         # 依据真实 Top-5 协同伙伴的宏观归属做社区投票细化（保留 6 位角色稳定映射，同时尊重真实实战社区）
@@ -272,12 +329,16 @@ def main() -> int:
 
         card_clusters_out[cid] = {
             "macro_cluster": best_mc,
-            "win_rate": round(wr_i, 4),
-            "battle_score": round(sc_i, 2),
-            "avg_hp_pct": round(card_avg_hp[cid], 4),
-            "avg_win_turns": round(card_avg_turns[cid], 2),
-            "appearances": int(card_agg[cid]["n"]),
-            "bench_stats": card_bench_metrics[cid],
+            "win_rate": round(wr_all, 4),
+            "base_win_rate": round(var_avg_wr.get(v_base, wr_all), 4),
+            "upgraded_win_rate": round(var_avg_wr.get(v_upg, wr_all), 4) if has_u else round(wr_all, 4),
+            "battle_score": round(sc_all, 2),
+            "base_battle_score": round(var_avg_score.get(v_base, sc_all), 2),
+            "upgraded_battle_score": round(var_avg_score.get(v_upg, sc_all), 2) if has_u else round(sc_all, 2),
+            "avg_hp_pct": round(hp_all, 4),
+            "avg_win_turns": round(turns_all, 2),
+            "appearances": int(tot_n),
+            "bench_stats": bm_all,
             "top_synergy": top5,
         }
 
@@ -290,14 +351,17 @@ def main() -> int:
 
     # 写出更新后的 game/data/card_synergy_clusters.json
     final_json = {
-        "schema_version": "5.1",
+        "schema_version": "5.6",
         "simulation_meta": {
-            "method": "godot_4_3_real_combat_engine_benchmark_simulation",
+            "method": "godot_4_3_real_combat_engine_upgraded_max4_synergy_simulation" if has_upgraded_variants else "godot_4_3_real_combat_engine_benchmark_simulation",
+            "includes_upgraded_variants": has_upgraded_variants,
+            "pair_aggregation_rule": "max(A_B, A+_B, A_B+, A+_B+)",
             "simulated_decks": total_decks,
             "simulated_matches": total_battles,
-            "deck_recipe": "3_strike + 3_defend + 10_constructed = 16_cards",
+            "deck_recipe": "3_strike + 3_defend + 10_constructed(base_or_upgraded) = 16_cards",
             "base_turn_draw": base_turn_draw,
-            "indexed_non_basic_cards": len(pool_ids),
+            "indexed_non_basic_cards": len(base_ids),
+            "simulated_card_variants": len(pool_ids),
             "small_cluster_min_size": 10,
             "card_top_cluster_limit": 5,
             "benchmarks": bench_summary,
@@ -306,7 +370,7 @@ def main() -> int:
         "card_clusters": card_clusters_out,
     }
     existing_cluster_path.write_text(json.dumps(final_json, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"[merge] 已更新 {existing_cluster_path} ({len(pool_ids)} 张牌)")
+    print(f"[merge] 已更新 {existing_cluster_path} ({len(base_ids)} 张基础牌 / {len(pool_ids)} 个模拟变体，4形态取最大值相关性)")
 
     # 生成升级版 MD / CSV / HTML 手机交互报告（包含三场标杆战真实分项数据！）
     write_reports(repo_root, final_json, card_meta, role_name_by_id)
@@ -334,9 +398,11 @@ def write_reports(repo_root: Path, data: dict, card_meta: dict[str, dict], role_
         parts = []
         for it in top_list:
             nm = card_meta.get(it["id"], {}).get("name", it["id"])
+            bmode = str(it.get("best_variant_pair", ""))
+            other_plus = "+" if bmode.endswith("+") else ""
             lift = float(it.get("raw_lift", 0.0))
             sign = "+" if lift >= 0 else ""
-            parts.append(f"{nm}({sign}{lift:.2f})")
+            parts.append(f"{nm}{other_plus}({sign}{lift:.2f})")
         return " / ".join(parts)
 
     # 1. Markdown 报告
@@ -415,6 +481,8 @@ def write_reports(repo_root: Path, data: dict, card_meta: dict[str, dict], role_
                 "rar": rr, "rar_cn": rr_cn, "mc_id": mc_id, "mc": mc_nm,
                 "score": round(cv["battle_score"], 1),
                 "wr": round(cv["win_rate"] * 100.0, 1),
+                "wr_base": round(cv.get("base_win_rate", cv["win_rate"]) * 100.0, 1),
+                "wr_upg": round(cv.get("upgraded_win_rate", cv["win_rate"]) * 100.0, 1),
                 "wr_k": round(bs["knights"]["wr"] * 100.0, 1),
                 "wr_a": round(bs["aeonglass"]["wr"] * 100.0, 1),
                 "wr_c": round(bs["ceremonial_beast"]["wr"] * 100.0, 1),
@@ -479,7 +547,7 @@ tr:hover td{{background:#162238;}}
 .toast{{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#15803d;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;display:none;z-index:99;}}
 </style></head><body><div class="wrap">
 <h1>尖塔构筑者 · Godot 4.3 真战斗引擎实战胜率相关性总表</h1>
-<div class="note"><b>真实实战仿真规格（v2）：</b>使用游戏本体 Godot 4.3 <code>CombatController</code> + 四层懂流派战术 AI，共实打 <b>{meta['simulated_decks']} 套 16 张卡组（3 打击 + 3 防御 + 10 构筑牌）× 3 场标杆战 = {meta['simulated_matches']} 场真实战斗</b>（每回合基础仅抽 <b>{meta['base_turn_draw']} 张</b>，3 费 80 血）。综合实战分 = 胜局(60 + 残血%×25 + 速杀回合×15) / 败局(打掉敌人血量%×40)。点击任意表头可排序！</div>
+<div class="note"><b>真实实战仿真规格（v3 · 含全部升级版卡牌+）：</b>将全牌库 168 张牌的未升级版与升级版（+）共 <b>{meta.get('simulated_card_variants', 336)} 个独立卡牌变体</b>全部投入 Godot 4.3 真战斗引擎（含完整 STS2 精英/Boss 机制：3层人工制品/枯萎光环/仪式兽破防鸣响），实打 <b>{meta['simulated_decks']} 套 16 张卡组（3打击+3防御+10构筑牌，基础抽{meta['base_turn_draw']}张）× 3 场标杆战 = {meta['simulated_matches']} 场真实战斗</b>。任意两张牌的相关性严格取 <code>max(A↔B, A+↔B, A↔B+, A+↔B+)</code> 4 种形态组合中的最高值！</div>
 <h2>一、三大经典标杆实战全局基准表现</h2>
 <div class="bgrid">
   <div class="bcard"><div class="btitle">第三幕 · 三骑士（群怪 AOE / 转火）</div><div class="bstat">实打 {bench['knights']['battles']} 场 · 胜率 <b>{bench['knights']['win_rate']*100:.1f}%</b> · 均分 <b>{bench['knights']['avg_score']:.1f}</b> · 均残血 {bench['knights']['avg_hp_pct']*100:.1f}% · 胜局 {bench['knights']['avg_win_turns']:.1f} 回合</div></div>
@@ -502,6 +570,8 @@ tr:hover td{{background:#162238;}}
   <th>关联胜率最高的 5 张卡（Top-5 胜率协同聚类）</th>
   <th onclick="sortBy('score')">综合分 ↕</th>
   <th onclick="sortBy('wr')">总胜率 ↕</th>
+  <th onclick="sortBy('wr_base')">白板胜率 ↕</th>
+  <th onclick="sortBy('wr_upg')">升级+胜率 ↕</th>
   <th onclick="sortBy('wr_c')">仪式兽 ↕</th>
   <th onclick="sortBy('wr_k')">三骑士 ↕</th>
   <th onclick="sortBy('wr_a')">沙漏 ↕</th>
@@ -529,7 +599,7 @@ function fmtPills(topStr){{
 }}
 function render(){{
   const rows=getFiltered();
-  document.getElementById('tbody').innerHTML=rows.map((r,i)=>`<tr><td><div class="cname">${{i+1}}. ${{r.name}}</div><div class="cmeta"><span class="tag r-${{r.rar}}">${{r.rar_cn}}</span>${{r.mc}}</div></td><td><div class="syn-wrap">${{fmtPills(r.top)}}</div></td><td class='sc'>${{r.score.toFixed(1)}}</td><td class='wr'>${{r.wr.toFixed(1)}}%</td><td class='subv'>${{r.wr_c.toFixed(1)}}%</td><td class='subv'>${{r.wr_k.toFixed(1)}}%</td><td class='subv'>${{r.wr_a.toFixed(1)}}%</td><td>${{r.hp.toFixed(1)}}%</td><td>${{r.turns>0?r.turns.toFixed(1):'-'}}</td></tr>`).join('');
+  document.getElementById('tbody').innerHTML=rows.map((r,i)=>`<tr><td><div class="cname">${{i+1}}. ${{r.name}}</div><div class="cmeta"><span class="tag r-${{r.rar}}">${{r.rar_cn}}</span>${{r.mc}}</div></td><td><div class="syn-wrap">${{fmtPills(r.top)}}</div></td><td class='sc'>${{r.score.toFixed(1)}}</td><td class='wr'>${{r.wr.toFixed(1)}}%</td><td>${{r.wr_base.toFixed(1)}}%</td><td class='wr'>${{r.wr_upg.toFixed(1)}}%</td><td class='subv'>${{r.wr_c.toFixed(1)}}%</td><td class='subv'>${{r.wr_k.toFixed(1)}}%</td><td class='subv'>${{r.wr_a.toFixed(1)}}%</td><td>${{r.hp.toFixed(1)}}%</td><td>${{r.turns>0?r.turns.toFixed(1):'-'}}</td></tr>`).join('');
 }}
 function downloadCSV(){{
   const rows=getFiltered();

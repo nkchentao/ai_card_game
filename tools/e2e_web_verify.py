@@ -183,20 +183,20 @@ def main() -> int:
                 if diff_cm < 0.12:
                     fatal_errors.append(f"点击【战斗 →】后画面几乎无变化 (diff={diff_cm:.2%})，疑似未跳转至地图")
 
-            # 3) 地图页切换暗港再切回密林，然后直接单击第 1 列闪烁纯图标节点进入战斗
+            # 3) 纵向爬塔地图页切换暗港再切回密林，然后单击底部第 1 层高亮纯图标起点进入战斗
             if not fatal_errors:
-                print("[e2e] 切换暗港再切回密林，直接单击第 1 列地图图标进入战斗...")
+                print("[e2e] 纵向爬塔地图切换暗港再切回密林，单击底部第 1 层起点进入战斗...")
                 page.mouse.click(142, 24)
                 time.sleep(1.0)
                 shot_map2 = out_dir / "e2e_04b_map_underdocks.png"
                 page.screenshot(path=str(shot_map2))
                 page.mouse.click(142, 24)
-                time.sleep(1.0)
-                # 第 1 列纯图标节点 x=106，依行数可能位于 y=235 / 386 / 185 / 537，命中切入战斗即停止
+                time.sleep(1.2)
+                # 纵向 15 层 × 7 轨爬塔图自动滚动到最底部，第 1 层起点在屏幕 y≈624，横向 7 轨居中排布
                 tmp_probe = out_dir / "_probe_map_click.png"
-                for node_y in (235, 386, 185, 537):
-                    page.mouse.click(106, node_y)
-                    time.sleep(1.2)
+                for node_x in (177, 329, 480, 632, 784, 935, 1087):
+                    page.mouse.click(node_x, 624)
+                    time.sleep(1.0)
                     page.screenshot(path=str(tmp_probe))
                     if image_diff_ratio(shot_map2, tmp_probe) > 0.14:
                         break

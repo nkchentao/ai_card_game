@@ -33,6 +33,7 @@ var _status_bar: StatusBadgeBar = null
 
 var _last_hp: int = -1
 var _last_block: int = 0
+var _death_anim_played: bool = false
 var _trail_tween: Tween = null
 var _motion_tween: Tween = null
 var _flash_tween: Tween = null
@@ -241,9 +242,20 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
 		_character_tex.modulate = Color(0.62, 0.54, 0.84, 0.74)
 	elif unit.hp <= 0:
 		_hp_text_label.text = "已击倒"
-		_character_tex.modulate = Color(0.45, 0.45, 0.50, 0.24)
+		if not _death_anim_played:
+			if is_inside_tree():
+				play_death_animation()
+			else:
+				_character_tex.modulate = Color(0.45, 0.45, 0.50, 0.24)
 	else:
 		_hp_text_label.text = "%d / %d" % [unit.hp, unit.max_hp]
+		if _death_anim_played:
+			_death_anim_played = false
+			_kill_motion_tween()
+			if _visual_pivot != null:
+				_visual_pivot.position = Vector2(6.0, 0.0)
+				_visual_pivot.rotation_degrees = 0.0
+				_visual_pivot.scale = Vector2.ONE
 		_character_tex.modulate = Color.WHITE
 
 	var has_block: bool = unit.block > 0
@@ -336,20 +348,20 @@ func play_attack_lunge(dir_x: float) -> void:
 	var base_pos := Vector2(6.0, 0.0)
 	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
 	_motion_tween = create_tween()
-	# 蓄力微压缩后退 -> 凌厉前扑舒展 -> 弹性归位
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-22.0 * dir_x, 4.0), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -6.0 * dir_x, 0.06)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.05, 0.94), 0.06)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(86.0 * dir_x, -12.0), 0.09).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 9.0 * dir_x, 0.09)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.95, 1.06), 0.09)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.25)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.25)
+	# 蓄力微压缩后退 -> 凌厉前扑舒展 -> 弹性归位（舒缓富有重量感）
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-24.0 * dir_x, 4.0), 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -7.0 * dir_x, 0.10)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.06, 0.93), 0.10)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(88.0 * dir_x, -12.0), 0.14).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 10.0 * dir_x, 0.14)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.94, 1.07), 0.14)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.34)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.34)
 
 
 func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.0, 0.96, 0.92, 1.0)) -> void:
-	if _visual_pivot == null or not is_inside_tree():
+	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
 		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
@@ -357,15 +369,15 @@ func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.0, 0.96, 0
 	var knock_dir: float = -1.0 if is_player_unit else 1.0
 	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
 
-	# 受击瞬间挤压形变 + 弹性回震（赋予 2D 角色实体重量感）
+	# 受击瞬间挤压形变 + 弹性回震（适当放慢让玩家清晰感知每一击冲击）
 	_motion_tween = create_tween()
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * knock_dir, -6.0), 0.045)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.10 if heavy else 1.06, 0.88 if heavy else 0.93), 0.045)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-amp * 0.68 * knock_dir, 3.0), 0.05)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.95, 1.05), 0.05)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * 0.40 * knock_dir, -2.0), 0.05)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.09)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * knock_dir, -6.0), 0.07)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.10 if heavy else 1.06, 0.88 if heavy else 0.93), 0.07)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-amp * 0.68 * knock_dir, 3.0), 0.08)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.95, 1.05), 0.08)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * 0.40 * knock_dir, -2.0), 0.08)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.14)
 
 	# 精准作用于角色透明轮廓的受击白闪/猩红闪
 	if _standee_mat != null:
@@ -378,8 +390,46 @@ func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.0, 0.96, 0
 			func(v: float) -> void: _standee_mat.set_shader_parameter("hit_flash", v),
 			0.92 if heavy else 0.78,
 			0.0,
-			0.25 if heavy else 0.18
+			0.34 if heavy else 0.24
 		)
+
+
+func play_death_animation() -> void:
+	## 英雄与怪物专属死亡倒地消散演出（约 0.98 秒）：剧烈猩红爆闪震颤 -> 仰倒下沉萎缩 -> 余烬灰化消散
+	if _death_anim_played or _visual_pivot == null or not is_inside_tree():
+		return
+	_death_anim_played = true
+	_kill_motion_tween()
+	if _intent_badge != null:
+		_intent_badge.visible = false
+	var base_pos := Vector2(6.0, 0.0)
+	var fall_dir: float = -1.0 if is_player_unit else 1.0
+	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.90)
+
+	if _standee_mat != null:
+		if _flash_tween != null and _flash_tween.is_valid():
+			_flash_tween.kill()
+		_standee_mat.set_shader_parameter("flash_color", Color(1.0, 0.28, 0.24, 1.0))
+		_standee_mat.set_shader_parameter("hit_flash", 1.0)
+		_flash_tween = create_tween()
+		_flash_tween.tween_method(
+			func(v: float) -> void: _standee_mat.set_shader_parameter("hit_flash", v),
+			1.0,
+			0.0,
+			0.55
+		)
+
+	_motion_tween = create_tween()
+	# 1. 濒死三连剧烈震颤（0.24s）
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(18.0 * fall_dir, -6.0), 0.06)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-14.0 * fall_dir, 4.0), 0.06)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(12.0 * fall_dir, -3.0), 0.06)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.06)
+	# 2. 向后仰倒下沉并余烬淡出（0.74s）
+	_motion_tween.tween_property(_visual_pivot, "rotation_degrees", 32.0 * fall_dir, 0.74).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_motion_tween.parallel().tween_property(_visual_pivot, "position", base_pos + Vector2(28.0 * fall_dir, 46.0), 0.74).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.08, 0.45), 0.74).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_motion_tween.parallel().tween_property(_character_tex, "modulate", Color(0.28, 0.14, 0.16, 0.0), 0.74).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 func has_standee_shader() -> bool:

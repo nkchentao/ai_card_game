@@ -194,7 +194,14 @@ static func get_boss_blessings() -> Array[Dictionary]:
 
 
 static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_value: int = 12345) -> Dictionary:
-	## 生成单幕 8 列 × 多轨横屏分支爬塔图（DAG），严格遵循前弱后强、补给交替、Boss前必经营火的成长节奏
+	## 1:1 复刻《杀戮尖塔》经典纵向 15 层 + 顶端大 Boss（共 16 层）× 7 轨广域无交叉分支爬塔图（DAG）：
+	## - 底层（Floor 0）3~5 个起点，6 条独立无交叉爬升路径从下往上交织推进，选择面丰富宽广；
+	## - 第 1 层（col=0）弱怪发育、第 9 层（col=8）必出宝箱、第 15 层（col=14）全员火堆、第 16 层（col=15）守关 BOSS；
+	## - 严禁连续两层精英 / 连续两层火堆 / 连续两层商店，分支尽量差异化。
+	const NUM_FLOORS: int = 15 # Floor 0..14 为 15 层常规节点，Floor 15 为 Boss 层
+	const NUM_LANES: int = 7   # 横向 7 条轨道（lane 0..6）
+	const NUM_PATHS: int = 6   # 6 条独立随机爬升路径
+
 	var rng := SeededRNG.new(seed_value)
 	var act_info: Dictionary = enemy_db.get_act_info(act_id) if enemy_db != null else {"id": act_id, "act_num": 1, "name": act_id, "theme_color": "#eab308"}
 	var weak_pool: Array[Dictionary] = enemy_db.get_act_encounters(act_id, "normal", 1) if enemy_db != null else []
@@ -207,39 +214,77 @@ static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_val
 	rng.shuffle_array(elite_pool)
 	rng.shuffle_array(boss_pool)
 
+	# 1. 在 15×7 网格上生成 6 条无交叉爬升路径
+	var used_cells: Dictionary = {}  # "f_x" -> true
+	var edges: Dictionary = {}       # "f_x" -> Array[int] (目标下一层 lane)
+	var start_lanes_used: Array[int] = []
+
+	for p in range(NUM_PATHS):
+		var cur_x: int = rng.randi_range(0, NUM_LANES - 1)
+		# 前 4 条路径强制分散起点，保证开局拥有宽广的 3~4 个不同起点选择面
+		if p < 4:
+			var tries: int = 0
+			while start_lanes_used.has(cur_x) and tries < 24:
+				cur_x = rng.randi_range(0, NUM_LANES - 1)
+				tries += 1
+		if not start_lanes_used.has(cur_x):
+			start_lanes_used.append(cur_x)
+
+		used_cells["0_%d" % cur_x] = true
+		for f in range(NUM_FLOORS - 1):
+			var cands: Array[int] = []
+			for dx in [-1, 0, 1]:
+				var nx: int = cur_x + dx
+				if nx < 0 or nx >= NUM_LANES:
+					continue
+				# 严格禁止与相邻轨道边交叉（还原原版 MapGenerator 无交叉约束）
+				if dx == -1:
+					var left_k: String = "%d_%d" % [f, cur_x - 1]
+					if edges.has(left_k) and (edges[left_k] as Array).has(cur_x):
+						continue
+				elif dx == 1:
+					var right_k: String = "%d_%d" % [f, cur_x + 1]
+					if edges.has(right_k) and (edges[right_k] as Array).has(cur_x):
+						continue
+				cands.append(nx)
+			if cands.is_empty():
+				cands.append(cur_x)
+			var next_x: int = cands[rng.randi_range(0, cands.size() - 1)]
+			var fk: String = "%d_%d" % [f, cur_x]
+			if not edges.has(fk):
+				edges[fk] = []
+			if not (edges[fk] as Array).has(next_x):
+				(edges[fk] as Array).append(next_x)
+			cur_x = next_x
+			used_cells["%d_%d" % [f + 1, cur_x]] = true
+
+	# 2. 分配连续节点 ID 并按官方规则分配房间类型
+	var coord_to_id: Dictionary = {}
+	var nodes: Array[Dictionary] = []
+	var parents_by_id: Dictionary = {} # nid -> Array[int]
+	var next_node_id: int = 0
+
 	var weak_cursor: int = 0
 	var normal_cursor: int = 0
 	var elite_cursor: int = 0
 
-	# 8 列分支槽位蓝图（仅保留《杀戮尖塔》经典战斗 / 精英 / 商店 / 休息处 / 守关 BOSS，不含问号事件与宝箱）
-	var col_specs: Array = [
-		["weak", "weak", "weak"],               # Col 0: 起步发育弱怪
-		["normal", "weak", "shop"],             # Col 1: 早期战斗或早逛商店
-		["rest", "elite", "normal"],            # Col 2: 首次营火 / 精英 / 普通强怪
-		["normal", "rest", "elite"],            # Col 3: 普通强怪 / 营火 / 精英
-		["shop", "rest", "normal"],             # Col 4: 中盘商店删牌 / 营火锻造 / 强怪
-		["elite", "normal", "normal"],          # Col 5: 终盘精英 / 强怪试炼
-		["rest", "rest"],                       # Col 6: Boss 前必经营火休整
-		["boss"]                                # Col 7: 守关大 Boss
-	]
-
-	var nodes: Array[Dictionary] = []
-	var cols_ids: Array = []
-	var next_node_id: int = 0
-
-	for col_idx in range(col_specs.size()):
-		var spec_row: Array = (col_specs[col_idx] as Array).duplicate()
-		if col_idx >= 1 and col_idx <= 5:
-			rng.shuffle_array(spec_row)
-		var this_col_ids: Array[int] = []
-		var rcount: int = spec_row.size()
-		for row_idx in range(rcount):
-			var slot: String = str(spec_row[row_idx])
-			var node: Dictionary = {
-				"id": next_node_id,
-				"col": col_idx,
-				"row": row_idx,
-				"row_count": rcount,
+	# 先创建 0..14 层所有激活节点（按楼层从下到上、轨道从左到右有序）
+	for f in range(NUM_FLOORS):
+		for x in range(NUM_LANES):
+			var key: String = "%d_%d" % [f, x]
+			if not used_cells.has(key):
+				continue
+			var nid: int = next_node_id
+			next_node_id += 1
+			coord_to_id[key] = nid
+			parents_by_id[nid] = []
+			nodes.append({
+				"id": nid,
+				"col": f,
+				"floor": f,
+				"row": x,
+				"lane": x,
+				"row_count": NUM_LANES,
 				"act_id": act_id,
 				"act_num": int(act_info.get("act_num", 1)),
 				"kind": "combat",
@@ -248,107 +293,159 @@ static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_val
 				"subtitle": "",
 				"enemy_ids": [],
 				"portrait_path": "",
+				"jitter_x": rng.randf_range(-11.0, 11.0),
+				"jitter_y": rng.randf_range(-8.0, 8.0),
 				"next_ids": []
-			}
-			if slot == "weak":
-				var enc: Dictionary = _pick_from_pool(weak_pool, weak_cursor, normal_pool)
-				weak_cursor += 1
-				_fill_combat_node(node, enc, "combat", "normal", enemy_db)
-			elif slot == "normal":
-				var enc: Dictionary = _pick_from_pool(normal_pool, normal_cursor, weak_pool)
-				normal_cursor += 1
-				_fill_combat_node(node, enc, "combat", "normal", enemy_db)
-			elif slot == "elite":
-				var enc: Dictionary = _pick_from_pool(elite_pool, elite_cursor, normal_pool)
-				elite_cursor += 1
-				_fill_combat_node(node, enc, "combat", "elite", enemy_db)
-			elif slot == "boss":
-				var enc: Dictionary = _pick_from_pool(boss_pool, 0, elite_pool)
-				_fill_combat_node(node, enc, "combat", "boss", enemy_db)
-			elif slot == "rest":
-				node["kind"] = "rest"
-				node["tier"] = "rest"
-				node["title"] = "决战前营火" if col_idx == 6 else "营火休息处"
-				node["subtitle"] = "恢复 30% 最大生命，或锻造升级 1 张卡牌"
-			elif slot == "shop":
-				node["kind"] = "shop"
-				node["tier"] = "shop"
-				node["title"] = "地精神秘商店"
-				node["subtitle"] = "购买强力卡牌、移除冗余基础牌或治疗回血"
-			elif slot == "treasure":
-				node["kind"] = "treasure"
-				node["tier"] = "treasure"
-				node["title"] = "奇遇宝箱"
-				node["subtitle"] = "开启遗迹秘宝：+55 金币并自选补给或免费蓝金卡"
-			nodes.append(node)
-			this_col_ids.append(next_node_id)
-			next_node_id += 1
-		cols_ids.append(this_col_ids)
+			})
 
-	# 构建有向边：保证无交叉冗余且每个节点必有入边与出边
-	for col_idx in range(cols_ids.size() - 1):
-		var cur_col: Array = cols_ids[col_idx]
-		var nxt_col: Array = cols_ids[col_idx + 1]
-		var cn: int = cur_col.size()
-		var nn: int = nxt_col.size()
-		for r in range(cn):
-			var nid: int = int(cur_col[r])
+	# 创建最顶层（第 16 层，floor=15）守关 BOSS 节点
+	var boss_id: int = next_node_id
+	next_node_id += 1
+	var boss_node: Dictionary = {
+		"id": boss_id,
+		"col": NUM_FLOORS,
+		"floor": NUM_FLOORS,
+		"row": 3,
+		"lane": 3,
+		"row_count": NUM_LANES,
+		"act_id": act_id,
+		"act_num": int(act_info.get("act_num", 1)),
+		"kind": "combat",
+		"tier": "boss",
+		"title": "",
+		"subtitle": "",
+		"enemy_ids": [],
+		"portrait_path": "",
+		"jitter_x": 0.0,
+		"jitter_y": 0.0,
+		"next_ids": []
+	}
+	var boss_enc: Dictionary = _pick_from_pool(boss_pool, 0, elite_pool)
+	_fill_combat_node(boss_node, boss_enc, "combat", "boss", enemy_db)
+	nodes.append(boss_node)
+	parents_by_id[boss_id] = []
+
+	# 3. 连通全部有向边（0..13 层按路径连线，14 层全部汇入 Boss）
+	for f in range(NUM_FLOORS):
+		for x in range(NUM_LANES):
+			var key: String = "%d_%d" % [f, x]
+			if not coord_to_id.has(key):
+				continue
+			var src_id: int = int(coord_to_id[key])
 			var outs: Array[int] = []
-			if nn == 1:
-				outs.append(int(nxt_col[0]))
-			elif cn == nn:
-				# 同轨必连 + 按奇偶与种子连接 1 条相邻斜轨，形成丰富的网状选择
-				outs.append(int(nxt_col[r]))
-				if r == 0:
-					if rng.randf() < 0.72:
-						outs.append(int(nxt_col[1]))
-				elif r == cn - 1:
-					if rng.randf() < 0.72:
-						outs.append(int(nxt_col[cn - 2]))
-				else:
-					if rng.randf() < 0.55:
-						outs.append(int(nxt_col[r - 1]))
-					if rng.randf() < 0.55:
-						outs.append(int(nxt_col[r + 1]))
-					if outs.size() == 1:
-						outs.append(int(nxt_col[r - 1 if rng.randf() < 0.5 else r + 1]))
-			elif cn == 3 and nn == 2:
-				if r == 0:
-					outs.append(int(nxt_col[0]))
-				elif r == 1:
-					outs.append(int(nxt_col[0]))
-					outs.append(int(nxt_col[1]))
-				else:
-					outs.append(int(nxt_col[1]))
+			if f == NUM_FLOORS - 1:
+				outs.append(boss_id)
+				(parents_by_id[boss_id] as Array).append(src_id)
 			else:
-				for nr in range(nn):
-					outs.append(int(nxt_col[nr]))
+				var next_lanes: Array = edges.get(key, [])
+				for nx in next_lanes:
+					var nk: String = "%d_%d" % [f + 1, int(nx)]
+					if coord_to_id.has(nk):
+						var dst_id: int = int(coord_to_id[nk])
+						if not outs.has(dst_id):
+							outs.append(dst_id)
+							(parents_by_id[dst_id] as Array).append(src_id)
 			outs.sort()
-			nodes[nid]["next_ids"] = outs
+			nodes[src_id]["next_ids"] = outs
 
-		# 兜底确保下一列所有节点至少拥有 1 条入边
-		for nr in range(nn):
-			var target_id: int = int(nxt_col[nr])
-			var has_in: bool = false
-			for r in range(cn):
-				var src_outs: Array = nodes[int(cur_col[r])]["next_ids"]
-				if src_outs.has(target_id):
-					has_in = true
-					break
-			if not has_in:
-				var fallback_src: int = int(cur_col[mini(nr, cn - 1)])
-				(nodes[fallback_src]["next_ids"] as Array).append(target_id)
-
+	# 4. 严格按《杀戮尖塔》官方楼层规则分配每个节点的房间类型（无连续同特殊房）
 	var start_ids: Array[int] = []
-	for sid in cols_ids[0]:
-		start_ids.append(int(sid))
-	var boss_id: int = int((cols_ids[cols_ids.size() - 1] as Array)[0])
+	for nid in range(nodes.size()):
+		if nid == boss_id:
+			continue
+		var nd: Dictionary = nodes[nid]
+		var f: int = int(nd["floor"])
+		if f == 0:
+			start_ids.append(nid)
+			var w_enc: Dictionary = _pick_from_pool(weak_pool, weak_cursor, normal_pool)
+			weak_cursor += 1
+			_fill_combat_node(nd, w_enc, "combat", "normal", enemy_db)
+			continue
+		if f == 8:
+			# 第 9 层全员奇遇宝箱
+			nd["kind"] = "treasure"
+			nd["tier"] = "treasure"
+			nd["title"] = "遗迹宝箱"
+			nd["subtitle"] = "开启宝箱获得金币与秘宝"
+			continue
+		if f == NUM_FLOORS - 1:
+			# 第 15 层（Boss 前）全员火堆
+			nd["kind"] = "rest"
+			nd["tier"] = "rest"
+			nd["title"] = "决战前营火"
+			nd["subtitle"] = "恢复 30% 最大生命，或锻造升级 1 张卡牌"
+			continue
+
+		# 收集父节点已用特殊类型（禁止连续精英/连续火堆/连续商店）与兄弟节点类型（尽量差异化）
+		var parent_types: Dictionary = {}
+		var sibling_types: Dictionary = {}
+		for pid in parents_by_id.get(nid, []):
+			var pnd: Dictionary = nodes[int(pid)]
+			var ptype: String = str(pnd["kind"]) if str(pnd["kind"]) != "combat" else str(pnd["tier"])
+			parent_types[ptype] = true
+			for sib in pnd.get("next_ids", []):
+				var sid_i: int = int(sib)
+				if sid_i < nid:
+					var snd: Dictionary = nodes[sid_i]
+					var stype: String = str(snd["kind"]) if str(snd["kind"]) != "combat" else str(snd["tier"])
+					sibling_types[stype] = true
+
+		# 计算本节点合法可选类型与权重（贴合《杀戮尖塔》精英/火堆/商店/普通怪黄金配比）
+		var allow_elite: bool = (f >= 5) and (not parent_types.has("elite"))
+		var allow_rest: bool = (f >= 3) and (f != NUM_FLOORS - 2) and (not parent_types.has("rest"))
+		var allow_shop: bool = (f >= 1) and (not parent_types.has("shop"))
+
+		var roll_pool: Array[Dictionary] = [{"type": "normal", "w": 52}]
+		if allow_elite:
+			roll_pool.append({"type": "elite", "w": 14 if sibling_types.has("elite") else 24})
+		if allow_rest:
+			roll_pool.append({"type": "rest", "w": 10 if sibling_types.has("rest") else 20})
+		if allow_shop:
+			roll_pool.append({"type": "shop", "w": 8 if sibling_types.has("shop") else 15})
+
+		var total_w: int = 0
+		for rp in roll_pool:
+			total_w += int(rp["w"])
+		var pick_v: int = rng.randi_range(1, maxi(1, total_w))
+		var acc_w: int = 0
+		var chosen_slot: String = "normal"
+		for rp in roll_pool:
+			acc_w += int(rp["w"])
+			if pick_v <= acc_w:
+				chosen_slot = str(rp["type"])
+				break
+
+		if chosen_slot == "elite":
+			var e_enc: Dictionary = _pick_from_pool(elite_pool, elite_cursor, normal_pool)
+			elite_cursor += 1
+			_fill_combat_node(nd, e_enc, "combat", "elite", enemy_db)
+		elif chosen_slot == "rest":
+			nd["kind"] = "rest"
+			nd["tier"] = "rest"
+			nd["title"] = "营火休息处"
+			nd["subtitle"] = "恢复 30% 最大生命，或锻造升级 1 张卡牌"
+		elif chosen_slot == "shop":
+			nd["kind"] = "shop"
+			nd["tier"] = "shop"
+			nd["title"] = "地精神秘商店"
+			nd["subtitle"] = "购买强力卡牌、移除冗余基础牌或治疗回血"
+		else:
+			if f <= 2:
+				var w_enc2: Dictionary = _pick_from_pool(weak_pool, weak_cursor, normal_pool)
+				weak_cursor += 1
+				_fill_combat_node(nd, w_enc2, "combat", "normal", enemy_db)
+			else:
+				var n_enc: Dictionary = _pick_from_pool(normal_pool, normal_cursor, weak_pool)
+				normal_cursor += 1
+				_fill_combat_node(nd, n_enc, "combat", "normal", enemy_db)
 
 	return {
 		"act_id": act_id,
 		"act_num": int(act_info.get("act_num", 1)),
 		"act_info": act_info,
-		"cols": col_specs.size(),
+		"cols": NUM_FLOORS + 1,
+		"floors": NUM_FLOORS + 1,
+		"lanes": NUM_LANES,
 		"nodes": nodes,
 		"start_ids": start_ids,
 		"boss_node_id": boss_id

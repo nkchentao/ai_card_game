@@ -74,6 +74,7 @@ func _init() -> void:
 
 
 func _init_pool() -> void:
+	## Phase 5.6：每张非基础牌同时以【未升级版 id】与【升级版 id+】作为两张独立新牌加入实战模拟（168 × 2 = 336 变体）！
 	for def in _card_db.get_all_cards():
 		if def.unplayable:
 			continue
@@ -81,32 +82,36 @@ func _init_pool() -> void:
 			continue
 		if def.id in BASIC_IDS:
 			continue
-		var idx: int = _pool_defs.size()
-		_pool_defs.append(def)
-		_pool_ids.append(def.id)
-		_id_to_idx[def.id] = idx
-		var cp: String = def.get_card_pool()
-		if not _pool_buckets.has(cp):
-			_pool_buckets[cp] = []
-		(_pool_buckets[cp] as Array).append(idx)
-		for tg in def.mechanic_tags:
-			if tg == "common":
-				continue
-			if not _tag_buckets.has(tg):
-				_tag_buckets[tg] = []
-			(_tag_buckets[tg] as Array).append(idx)
-		_card_stats.append({
-			"id": def.id,
-			"n": 0,
-			"wins": 0,
-			"score": 0.0,
-			"hp_pct": 0.0,
-			"win_turns": 0,
-			"b_wins": {"knights": 0, "aeonglass": 0, "ceremonial_beast": 0},
-			"b_score": {"knights": 0.0, "aeonglass": 0.0, "ceremonial_beast": 0.0},
-			"b_hp": {"knights": 0.0, "aeonglass": 0.0, "ceremonial_beast": 0.0},
-			"b_turns": {"knights": 0, "aeonglass": 0, "ceremonial_beast": 0}
-		})
+		for is_upg in [false, true]:
+			var vid: String = def.id + ("+" if is_upg else "")
+			var idx: int = _pool_defs.size()
+			_pool_defs.append(def)
+			_pool_ids.append(vid)
+			_id_to_idx[vid] = idx
+			var cp: String = def.get_card_pool()
+			if not _pool_buckets.has(cp):
+				_pool_buckets[cp] = []
+			(_pool_buckets[cp] as Array).append(idx)
+			for tg in def.mechanic_tags:
+				if tg == "common":
+					continue
+				if not _tag_buckets.has(tg):
+					_tag_buckets[tg] = []
+				(_tag_buckets[tg] as Array).append(idx)
+			_card_stats.append({
+				"id": vid,
+				"base_id": def.id,
+				"upgraded": is_upg,
+				"n": 0,
+				"wins": 0,
+				"score": 0.0,
+				"hp_pct": 0.0,
+				"win_turns": 0,
+				"b_wins": {"knights": 0, "aeonglass": 0, "ceremonial_beast": 0},
+				"b_score": {"knights": 0.0, "aeonglass": 0.0, "ceremonial_beast": 0.0},
+				"b_hp": {"knights": 0.0, "aeonglass": 0.0, "ceremonial_beast": 0.0},
+				"b_turns": {"knights": 0, "aeonglass": 0, "ceremonial_beast": 0}
+			})
 
 	for b in BENCHMARKS:
 		var bid: String = str(b["id"])
