@@ -2395,10 +2395,10 @@ func _test_combat_end_and_unified_card_frame() -> void:
 	_assert_true(cv_insp._unit_inspect_panel.visible and cv_insp._unit_inspect_flow.get_child_count() >= 1, "点击英雄后必须展开详情且第1张卡片永远置顶显示英雄名字")
 	cv_insp.free()
 
-	# 7. Phase 6.3.6 非单体目标牌（群攻/自用格挡）拖拽固定悬停不随指尖移动 + 默认作用对象黄色框与真实数值预览校验
+	# 7. Phase 6.3.6 非单体目标牌（群攻/自用格挡）拖拽固定悬停不随指尖移动 + 精准目标黄色框与真实数值预览校验（杂技等无指向牌不亮框！）
 	var cv_nt := CombatView.new()
 	cv_nt.setup(card_db, enemy_db)
-	cv_nt.start_encounter(["defend", "dagger_spray", "strike", "strike", "strike"], ["phrog_parasite", "phrog_parasite"], 3407, "裂穹碎星 · 雷恩")
+	cv_nt.start_encounter(["defend", "dagger_spray", "acrobatics", "battle_trance", "strike"], ["phrog_parasite", "phrog_parasite"], 3407, "裂穹碎星 · 雷恩")
 	cv_nt._controller.state.energy = 10
 	cv_nt._controller.state.player.set_status("dexterity", 3)
 	cv_nt._controller.state.enemies[1].set_status("vulnerable", 2)
@@ -2406,9 +2406,11 @@ func _test_combat_end_and_unified_card_frame() -> void:
 
 	var def_c: CardInstance = _find_card_in_hand(cv_nt._controller, "defend")
 	var aoe_c: CardInstance = _find_card_in_hand(cv_nt._controller, "dagger_spray")
-	_assert_true(def_c != null and aoe_c != null, "起手应包含防御(self)与匕首雨(all_enemies)")
-	if def_c != null and aoe_c != null:
-		# 7a. 防御牌（self）：英雄亮黄色框且显示敏捷修正后的真实格挡值 (+8 格挡)，怪物不亮黄框
+	var acro_c: CardInstance = _find_card_in_hand(cv_nt._controller, "acrobatics")
+	var bt_c: CardInstance = _find_card_in_hand(cv_nt._controller, "battle_trance")
+	_assert_true(def_c != null and aoe_c != null and acro_c != null and bt_c != null, "起手应包含防御(self)、匕首雨(all_enemies)、杂技与战斗专注")
+	if def_c != null and aoe_c != null and acro_c != null and bt_c != null:
+		# 7a. 防御牌（self 带 block）：英雄亮黄色框且显示敏捷修正后的真实格挡值 (+8 格挡)，怪物不亮黄框
 		cv_nt.preview_non_target_card_for_test(def_c.uid, true)
 		var hero_stg: UnitStageCard = cv_nt.get_hero_stage()
 		var estgs: Array[UnitStageCard] = cv_nt.get_enemy_stages()
@@ -2422,6 +2424,14 @@ func _test_combat_end_and_unified_card_frame() -> void:
 		_assert_true(estgs[0].is_yellow_reticle_active() and estgs[1].is_yellow_reticle_active(), "拖拽/选中全体攻击牌时所有存活怪物必须同时处于黄色框选中状态")
 		_assert_true(estgs[0].get_reticle_hint_text().contains("4×2 伤害"), "普通怪头顶应显示真实伤害 4×2 伤害，实际=%s" % estgs[0].get_reticle_hint_text())
 		_assert_true(estgs[1].get_reticle_hint_text().contains("6×2 伤害"), "易伤怪头顶应显示真实加伤后伤害 6×2 伤害，实际=%s" % estgs[1].get_reticle_hint_text())
+
+		# 7b2. 杂技 / 战斗专注（无需指向目标的纯抽牌操作牌）：英雄与怪物均绝不出现任何黄色选中框！
+		cv_nt.preview_non_target_card_for_test(acro_c.uid, true)
+		_assert_true(not hero_stg.is_yellow_reticle_active(), "杂技不需要选中英雄，不得出现黄色选中框")
+		_assert_true(not estgs[0].is_yellow_reticle_active() and not estgs[1].is_yellow_reticle_active(), "杂技不需要选中怪物，不得出现黄色选中框")
+		cv_nt.preview_non_target_card_for_test(bt_c.uid, true)
+		_assert_true(not hero_stg.is_yellow_reticle_active(), "战斗专注不需要选中英雄，不得出现黄色选中框")
+		_assert_true(not estgs[0].is_yellow_reticle_active() and not estgs[1].is_yellow_reticle_active(), "战斗专注不需要选中怪物，不得出现黄色选中框")
 
 		# 7c. 拖拽非目标牌时卡牌必须固定悬停底部中央，绝不随着指尖满屏移动
 		var ha: HandArcLayout = cv_nt._hand_arc

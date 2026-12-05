@@ -1462,8 +1462,10 @@ func _refresh_target_reticle(can_target: bool, locked_on: bool, locked_idx: int 
 
 
 func _refresh_non_target_yellow_preview(card_uid: int, ready_to_play: bool) -> void:
-	## 非单体目标牌（全体伤害 / 随机敌伤害 / 给自己加格挡与技能能力）拖拽或选中时：
-	## 卡牌稳稳悬停底部不随指尖遮挡，默认作用对象亮起醒目黄色选中框，并在目标头顶实时标注真实结算数值！
+	## 非单体目标牌拖拽或选中时的精准目标黄色框判定：
+	## - 仅对【直接作用在全体/随机怪物】造成伤害/负面状态/引爆中毒的牌，令场上存活怪物亮黄色选中框并头顶展示真实数值；
+	## - 仅对【直接给英雄加格挡(block)或直接回血(heal_hp)】的牌，令左侧英雄亮黄色选中框并头顶展示受敏捷/脆弱修正后的真实数值；
+	## - 其余无需指向具体单位的操作牌/抽牌/弃牌/消耗/产费/能力牌（如杂技、早有准备、战斗专注、肾上腺素、刀刃之舞等）绝不选中任何目标、不出现选中框！
 	if _controller == null or _controller.state == null:
 		_refresh_target_reticle(false, false)
 		return
@@ -1474,23 +1476,32 @@ func _refresh_non_target_yellow_preview(card_uid: int, ready_to_play: bool) -> v
 		return
 
 	var eff_tgt: String = inst.get_effective_target(st)
-	var affects_enemies: bool = (eff_tgt == "all_enemies" or eff_tgt == "random_enemy")
-	var affects_hero: bool = (eff_tgt == "self")
+	var affects_enemies: bool = false
+	var affects_hero: bool = false
 
-	# 混合牌自检：例如某些全伤牌同时给自身加格挡，或自用牌附带群伤，两边默认作用对象同步亮黄框
 	for eff in inst.get_active_effects(st):
 		var et: String = str(eff.get("type", ""))
 		var etgt: String = str(eff.get("target", ""))
-		if et == "block" or (et == "apply_status" and etgt == "self") or et == "gain_energy" or et == "heal_hp" or et == "heal":
-			if not affects_enemies:
-				affects_hero = true
-			elif et == "block":
-				affects_hero = true
-		elif (et == "damage" or et == "apply_status") and (etgt == "all_enemies" or etgt == "random_enemy"):
-			affects_enemies = true
-
-	if not affects_hero and not affects_enemies:
-		affects_hero = true
+		if et == "block" or et == "heal_hp" or et == "heal":
+			affects_hero = true
+		elif et == "damage":
+			if etgt == "all_enemies" or etgt == "random_enemy" or eff_tgt == "all_enemies" or eff_tgt == "random_enemy":
+				affects_enemies = true
+		elif et == "apply_status":
+			if etgt == "all_enemies" or etgt == "random_enemy" or (etgt.is_empty() and (eff_tgt == "all_enemies" or eff_tgt == "random_enemy")):
+				affects_enemies = true
+		elif et == "trigger_poison":
+			if etgt == "all_enemies" or etgt.is_empty() or eff_tgt == "all_enemies":
+				affects_enemies = true
+		elif et == "conditional":
+			for sub in eff.get("then_actions", []):
+				if sub is Dictionary:
+					var stp: String = str((sub as Dictionary).get("type", ""))
+					var stg: String = str((sub as Dictionary).get("target", ""))
+					if stp == "block" or stp == "heal_hp":
+						affects_hero = true
+					elif stp == "damage" and (stg == "all_enemies" or stg == "random_enemy" or eff_tgt == "all_enemies"):
+						affects_enemies = true
 
 	if _hero_stage != null:
 		if affects_hero and st.player != null and st.player.is_alive():
