@@ -119,6 +119,7 @@ func start_combat(
 	})
 
 	_begin_player_turn(events)
+	_check_combat_end(events)
 	events_emitted.emit(events)
 	return events
 
@@ -376,6 +377,7 @@ func end_player_turn() -> Array[Dictionary]:
 
 	if not _check_combat_end(events):
 		_begin_player_turn(events)
+		_check_combat_end(events)
 
 	events_emitted.emit(events)
 	return events
@@ -1023,6 +1025,8 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 
 	# 回合开始通用触发（恶魔形态、绯红披风、狱火、薪火之源、毒雾、无尽刀刃、必备工具、幽魂形态降敏等）
 	dispatch_trigger("on_turn_start", {"turn": state.turn_number}, events)
+	if _check_combat_end(events):
+		return
 	if not state.is_combat_over():
 		var extra_draw: int = state.player.get_status("next_turn_draw")
 		if extra_draw > 0:
@@ -1032,6 +1036,7 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 		_is_initial_turn_draw = true
 		draw_cards(draw_cnt, events)
 		_is_initial_turn_draw = false
+		_check_combat_end(events)
 
 
 func _finalize_played_card_destination(card: CardInstance, force_exhaust: bool, events: Array[Dictionary]) -> void:
@@ -1158,6 +1163,24 @@ func _handle_enemy_zero_hp(enemy: UnitState, events: Array[Dictionary]) -> void:
 			# 所有节都已倒地，清除全部假死节的休眠标记以便立即胜利
 			for seg in state.enemies:
 				seg.is_dormant = false
+
+	# 4. 全局兜底：若场上已经没有任何血量 > 0 的敌人，且没有待进化的多形态 Boss，则立刻解除所有残余接续休眠标记，确保立即判胜
+	var any_hp_positive: bool = false
+	for e_chk in state.enemies:
+		if e_chk.hp > 0:
+			any_hp_positive = true
+			break
+	if not any_hp_positive:
+		for seg_chk in state.enemies:
+			if not seg_chk.is_dormant:
+				continue
+			var can_boss_respawn: bool = false
+			if seg_chk.get_status("adaptable") > 0 and _enemy_defs.has(seg_chk.id):
+				var bdef: EnemyDefinition = _enemy_defs[seg_chk.id]
+				if seg_chk.respawn_count < bdef.respawn_phases.size():
+					can_boss_respawn = true
+			if not can_boss_respawn:
+				seg_chk.is_dormant = false
 
 
 func _run_enemy_turn(events: Array[Dictionary]) -> void:
@@ -1363,6 +1386,10 @@ func _pick_random_alive_enemy() -> UnitState:
 	if alive.is_empty():
 		return null
 	return alive[rng.randi_range(0, alive.size() - 1)]
+
+
+func check_combat_end(events: Array[Dictionary]) -> bool:
+	return _check_combat_end(events)
 
 
 func _check_combat_end(events: Array[Dictionary]) -> bool:

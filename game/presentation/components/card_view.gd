@@ -71,8 +71,8 @@ func _build_ui() -> void:
 	_frame_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_frame_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frame_style = StyleBoxFlat.new()
-	_frame_style.bg_color = Color("#7f2c22")
-	_frame_style.border_color = Color("#ea9867")
+	_frame_style.bg_color = Color("#242934")
+	_frame_style.border_color = Color("#9aa5b8")
 	_frame_style.set_border_width_all(3)
 	_frame_style.set_corner_radius_all(13)
 	_frame_style.shadow_color = Color(0.02, 0.04, 0.08, 0.55)
@@ -95,8 +95,8 @@ func _build_ui() -> void:
 	_banner_panel.custom_minimum_size = Vector2(0, 26)
 	_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner_style = StyleBoxFlat.new()
-	_banner_style.bg_color = Color("#b84c35")
-	_banner_style.border_color = Color("#fde4c4")
+	_banner_style.bg_color = Color("#3a4252")
+	_banner_style.border_color = Color("#cbd5e1")
 	_banner_style.set_border_width_all(1)
 	_banner_style.set_corner_radius_all(9)
 	_banner_style.content_margin_left = 18
@@ -479,13 +479,14 @@ func _process(delta: float) -> void:
 func _refresh_visual_state() -> void:
 	if card_def == null:
 		return
-	var palette: Dictionary = _type_palette(card_def.type)
+	var palette: Dictionary = _card_frame_palette(card_def.type, card_def.rarity)
 	var body_col: Color = palette["body"]
-	var banner_col: Color = _rarity_banner_color(card_def.rarity, palette["banner"])
+	var banner_col: Color = palette["banner"]
 	var border_col: Color = palette["border"]
+	var banner_rim: Color = palette["banner_rim"]
 
 	_banner_style.bg_color = banner_col
-	_banner_style.border_color = Color("#fde4c4")
+	_banner_style.border_color = banner_rim
 	_banner_style.set_border_width_all(1)
 
 	# 升级版回归《杀戮尖塔》克制经典风：仅标题采用鲜明亮翠绿字体 + 末尾 "+" 号（降费费用仍保持绿字），不加多余绿框与星章
@@ -602,27 +603,39 @@ func _type_short_cn(t: String) -> String:
 			return t
 
 
-func _type_palette(t: String) -> Dictionary:
-	var is_silent: bool = (card_def != null and card_def.get_card_pool() == "silent")
-	if is_silent:
-		match t:
-			"attack":
-				return {"body": Color("#19523b"), "banner": Color("#247c56"), "border": Color("#6ee7b7")}
-			"skill":
-				return {"body": Color("#134b52"), "banner": Color("#1d727c"), "border": Color("#5eead4")}
-			"power":
-				return {"body": Color("#28542a"), "banner": Color("#3f823c"), "border": Color("#bef264")}
-			_:
-				return {"body": Color("#334155"), "banner": Color("#475569"), "border": Color("#cbd5e1")}
-	match t:
-		"attack":
-			return {"body": Color("#8b3022"), "banner": Color("#bd4a32"), "border": Color("#f2a679")}
-		"skill":
-			return {"body": Color("#28557a"), "banner": Color("#3878a8"), "border": Color("#89d0fa")}
-		"power":
-			return {"body": Color("#7d4f1c"), "banner": Color("#b87a24"), "border": Color("#fde047")}
+func _card_frame_palette(t: String, rarity: String) -> Dictionary:
+	## 《杀戮尖塔 2》克制统一卡框风格：
+	## 不再按攻击/技能/能力把整张牌涂红涂蓝（卡牌类型已清晰写在卡图下方正中胶囊内），
+	## 统一采用高级深炭石板卡身，仅通过稀有度（白卡银铁 / 蓝卡冰蓝 / 金卡鎏金 / 状态诅咒暗紫）区分标题栏与金属边框！
+	if t == "status" or t == "curse":
+		return {
+			"body": Color("#2a2233"),
+			"banner": Color("#463854"),
+			"border": Color("#8b7ba1"),
+			"banner_rim": Color("#c4b5d6")
+		}
+	match rarity:
+		"rare", "ancient":
+			return {
+				"body": Color("#282524"),
+				"banner": Color("#9a6516"),
+				"border": Color("#eab308"),
+				"banner_rim": Color("#fef08a")
+			}
+		"uncommon":
+			return {
+				"body": Color("#212936"),
+				"banner": Color("#235d86"),
+				"border": Color("#56b4e9"),
+				"banner_rim": Color("#bae6fd")
+			}
 		_:
-			return {"body": Color("#475569"), "banner": Color("#64748b"), "border": Color("#cbd5e1")}
+			return {
+				"body": Color("#252a34"),
+				"banner": Color("#3d4656"),
+				"border": Color("#94a3b8"),
+				"banner_rim": Color("#dbe3ee")
+			}
 
 
 func _build_keyword_text(def: CardDefinition) -> String:
@@ -674,16 +687,6 @@ func play_transform_flip() -> void:
 	tw.tween_property(self, "scale", Vector2(base_scale.x * 1.16, base_scale.y * 1.16), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "scale", base_scale, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(self, "modulate", Color.WHITE, 0.22)
-
-
-func _rarity_banner_color(rarity: String, fallback: Color) -> Color:
-	match rarity:
-		"rare", "ancient":
-			return Color("#b57c1a")
-		"uncommon":
-			return Color("#2c6b98")
-		_:
-			return fallback
 
 
 class _CostGemBadge extends Control:

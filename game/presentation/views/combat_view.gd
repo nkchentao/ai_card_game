@@ -27,6 +27,7 @@ const ROLE_BATTLE_VISUALS: Dictionary = {
 	"serpent_reaper": {"sprite": "res://assets/art/heroes/battle_rinya.svg", "style": "ranged_dagger", "color": "#a855f7"},
 	"aegis_phantom": {"sprite": "res://assets/art/heroes/battle_cangqiong.svg", "style": "ranged_arcane", "color": "#38bdf8"},
 	"inferno_warden": {"sprite": "res://assets/art/heroes/battle_asura.svg", "style": "melee_heavy", "color": "#ef4444"},
+	"demon_blademaster": {"sprite": "res://assets/art/heroes/battle_setsuna.svg", "style": "melee_slash", "color": "#f43f5e"},
 	"shadow_blade": {"sprite": "res://assets/art/heroes/battle_setsuna.svg", "style": "melee_slash", "color": "#f43f5e"}
 }
 
@@ -134,6 +135,7 @@ var _draft_result_btn: Button = null
 var _result_shown_for_this_battle: bool = false
 var _pending_result_delay: float = 0.0
 var _result_delay_scheduled: bool = false
+var _result_fallback_countdown: float = -1.0
 var _vital_timeline_gen: int = 0
 var _defer_vitals_this_refresh: bool = false
 var _reward_packs: Array[Dictionary] = [] # [{id, label, cards, claimed, claimed_name}]
@@ -212,6 +214,7 @@ func start_encounter(
 	_result_shown_for_this_battle = false
 	_pending_result_delay = 0.0
 	_result_delay_scheduled = false
+	_result_fallback_countdown = -1.0
 	_vital_timeline_gen += 1
 	_defer_vitals_this_refresh = false
 	_hand_arc.reset_hand()
@@ -946,6 +949,30 @@ func _process(delta: float) -> void:
 	if _fs_poll_accum >= 0.20:
 		_fs_poll_accum = 0.0
 		_refresh_fullscreen_btn_text()
+
+	# 帧级胜负结算安全兜底：无论何种触发链路/切地图/动画打断，只要所有敌人全灭或战斗已结束，必定时限内弹出战利品/结算界面
+	if _controller != null and _controller.state != null and not _result_shown_for_this_battle:
+		var st_guard: CombatState = _controller.state
+		if not st_guard.is_combat_over():
+			var any_fighting: bool = false
+			for e_g in st_guard.enemies:
+				if e_g.is_still_in_fight():
+					any_fighting = true
+					break
+			if (not any_fighting and not st_guard.enemies.is_empty()) or (st_guard.player != null and not st_guard.player.is_alive()):
+				var g_events: Array[Dictionary] = []
+				if _controller.check_combat_end(g_events):
+					_on_combat_events(g_events)
+					_refresh_all()
+		if st_guard.is_combat_over():
+			if _result_fallback_countdown < 0.0:
+				_result_fallback_countdown = clampf(maxf(0.95, _pending_result_delay), 0.95, 2.2)
+			else:
+				_result_fallback_countdown -= delta
+				if _result_fallback_countdown <= 0.0:
+					_result_fallback_countdown = -1.0
+					_show_result_modal()
+					_sync_hand_interaction_lock()
 
 
 func _on_fullscreen_pressed() -> void:
@@ -2119,6 +2146,16 @@ func _refresh_all() -> void:
 	else:
 		_exit_hand_choice_ui()
 
+	if not st.is_combat_over():
+		var any_alive_or_dormant: bool = false
+		for e_chk2 in st.enemies:
+			if e_chk2.is_still_in_fight():
+				any_alive_or_dormant = true
+				break
+		if (not any_alive_or_dormant and not st.enemies.is_empty()) or (st.player != null and not st.player.is_alive()):
+			var fix_ev: Array[Dictionary] = []
+			_controller.check_combat_end(fix_ev)
+
 	if st.is_combat_over():
 		if _result_shown_for_this_battle:
 			_result_overlay.visible = true
@@ -2127,9 +2164,11 @@ func _refresh_all() -> void:
 		elif not _result_delay_scheduled:
 			_result_delay_scheduled = true
 			_end_turn_btn.set_enabled(false)
-			var wait_sec: float = maxf(1.25, _pending_result_delay)
+			var wait_sec: float = clampf(maxf(0.95, _pending_result_delay), 0.95, 2.2)
+			_result_fallback_countdown = wait_sec + 0.15
 			_schedule_fx(wait_sec, func() -> void:
-				if _controller != null and _controller.state != null and _controller.state.is_combat_over():
+				if _controller != null and _controller.state != null and _controller.state.is_combat_over() and not _result_shown_for_this_battle:
+					_result_fallback_countdown = -1.0
 					_show_result_modal()
 					_sync_hand_interaction_lock()
 			)

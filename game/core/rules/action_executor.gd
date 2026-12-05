@@ -15,6 +15,10 @@ static func execute_actions(actions: Array, controller: CombatController, ctx: D
 		var eff: Dictionary = raw
 		var remaining: Array = actions.slice(i + 1)
 		var suspended: bool = _execute_single(eff, remaining, controller, ctx, events)
+		# 每完成一步原子动作（且斩杀回调 on_kill 已在 _execute_single 内执行完毕）后立即检查胜负，
+		# 避免击杀最后一只怪后还继续触发选牌弃置/消耗挂起或抽牌导致卡死在死怪画面！
+		if controller.check_combat_end(events):
+			return false
 		if suspended:
 			return true
 	return false

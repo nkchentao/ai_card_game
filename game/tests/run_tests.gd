@@ -42,6 +42,7 @@ func _init() -> void:
 	_run_test("31_离线牌对胜率聚类与三层投票奖励商店发牌校验", _test_synergy_clusters_and_tiered_rewards)
 	_run_test("32_首页双模式与标准模式选角及套牌角色下拉框校验", _test_home_character_select_and_dropdown)
 	_run_test("33_STS2全精英与Boss官方核心特性精确校验", _test_sts2_all_elites_and_bosses_mechanics)
+	_run_test("34_全灭即时结束战斗兜底与去红蓝统一卡框视觉校验", _test_combat_end_and_unified_card_frame)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -2212,3 +2213,58 @@ func _test_sts2_all_elites_and_bosses_mechanics() -> void:
 			for eid in enc.get("enemy_ids", []):
 				pg_eids.append(str(eid))
 	_assert_eq(pg_eids.size(), 4, "花园幽灵鳗精英遭遇必须精确包含 4 只单位")
+
+
+func _test_combat_end_and_unified_card_frame() -> void:
+	## 专项校验：
+	## 1. 回合开始被动伤害（如狱火）烧死最后一只怪时必须立刻进入 VICTORY，绝不停在 PLAYER_TURN 或继续抽牌；
+	## 2. 附带选牌丢弃后续动作的攻击牌（如投掷匕首）击杀最后一只怪时必须立刻 VICTORY，绝不卡在 PENDING_HAND_CHOICE；
+	## 3. CardView 不再按攻击红/防御蓝染色，同稀有度的攻击牌与技能牌卡身/边框颜色 100% 统一，按稀有度(白/蓝/金)清晰区分。
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 狱火（on_turn_start 伤害）在回合开始烧死最后一只敌人 -> 必须立即 VICTORY 且不抽牌
+	var c_inf := CombatController.new(card_db, enemy_db)
+	c_inf.start_combat(["inferno", "defend", "defend", "defend", "defend", "strike", "strike"], ["slime_small"], 3401)
+	c_inf.state.energy = 10
+	var inf_card: CardInstance = _find_card_in_hand(c_inf, "inferno")
+	_assert_true(inf_card != null, "起手应包含狱火用于回归测试")
+	if inf_card != null:
+		c_inf.play_card(inf_card.uid, 0)
+	c_inf.state.enemies[0].hp = 3
+	c_inf.end_player_turn()
+	_assert_eq(c_inf.state.enemies[0].hp, 0, "下回合开始时狱火应将 3 血敌人直接烧至 0 血")
+	_assert_eq(c_inf.state.phase, CombatState.Phase.VICTORY, "回合开始被动伤害击杀最后一只怪后必须立刻结束战斗进入 VICTORY，严禁滞留玩家回合")
+	_assert_true(c_inf.state.is_combat_over(), "is_combat_over() 必须为 true")
+
+	# 2. 投掷匕首（伤害 -> 抽 1 -> 选 1 弃置）击杀最后一只怪 -> 必须立即 VICTORY，绝不挂起 PENDING_HAND_CHOICE
+	var c_dt := CombatController.new(card_db, enemy_db)
+	c_dt.start_combat(["dagger_throw", "strike", "defend", "defend", "defend", "strike"], ["slime_small"], 3402)
+	c_dt.state.energy = 10
+	c_dt.state.enemies[0].hp = 5
+	var dt_card: CardInstance = _find_card_in_hand(c_dt, "dagger_throw")
+	_assert_true(dt_card != null, "起手应包含投掷匕首用于回归测试")
+	if dt_card != null:
+		c_dt.play_card(dt_card.uid, 0)
+	_assert_eq(c_dt.state.enemies[0].hp, 0, "投掷匕首应将 5 血敌人直接击杀")
+	_assert_eq(c_dt.state.phase, CombatState.Phase.VICTORY, "投掷匕首击杀最后一只怪后必须直接 VICTORY，严禁卡在手牌选择(PENDING_HAND_CHOICE)")
+	_assert_true(c_dt.state.pending_hand_choice.is_empty(), "胜利后不得残留 pending_hand_choice")
+
+	# 3. CardView 统一卡框视觉校验：普通白卡打击(攻击) vs 防御(技能) 卡身与边框颜色必须完全一致（不再一红一蓝），蓝卡/金卡与白卡边框色区分明显
+	var cv_atk := CardView.new()
+	cv_atk.setup_static(card_db.get_card("strike"), false)
+	var cv_skl := CardView.new()
+	cv_skl.setup_static(card_db.get_card("defend"), false)
+	var cv_unc := CardView.new()
+	cv_unc.setup_static(card_db.get_card("uppercut"), false)
+	var cv_rare := CardView.new()
+	cv_rare.setup_static(card_db.get_card("demon_form"), false)
+	_assert_eq(cv_atk._frame_style.bg_color, cv_skl._frame_style.bg_color, "攻击牌与防御技能牌不应再以红/蓝区分牌身底色")
+	_assert_eq(cv_atk._frame_style.border_color, cv_skl._frame_style.border_color, "同稀有度攻击牌与防御牌边框色应完全统一")
+	_assert_true(cv_unc._frame_style.border_color != cv_atk._frame_style.border_color, "蓝卡边框色应与白卡清晰区分")
+	_assert_true(cv_rare._frame_style.border_color != cv_unc._frame_style.border_color, "金卡边框色应与蓝卡清晰区分")
+	cv_atk.free()
+	cv_skl.free()
+	cv_unc.free()
+	cv_rare.free()
