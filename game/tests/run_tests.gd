@@ -1866,13 +1866,16 @@ func _test_slim_hp_bar_geometry() -> void:
 	cv.free()
 
 	# 专项回归：验证「预判(anticipate / +)」「预备打击(setup_strike+)」「尖啸(piercing_wail)」本回合临时敏捷/力量绝不双倍叠加且回合末精确归零！
-	var tc := CombatController.new(card_db, enemy_db)
+	var dbs_tmp: Dictionary = _load_dbs()
+	var card_db_tmp: CardDatabase = dbs_tmp["card_db"]
+	var enemy_db_tmp: EnemyDatabase = dbs_tmp["enemy_db"]
+	var tc := CombatController.new(card_db_tmp, enemy_db_tmp)
 	tc.start_combat(["anticipate", "anticipate+", "setup_strike+", "piercing_wail", "strike"], ["seapunk"], 9903)
 	tc.state.energy = 10
 	tc.state.hand.clear()
-	var ant_inst := CardInstance.new(7101, card_db.get_card("anticipate"), false)
-	var ant_u_inst := CardInstance.new(7102, card_db.get_card("anticipate"), true)
-	var ss_u_inst := CardInstance.new(7103, card_db.get_card("setup_strike"), true)
+	var ant_inst := CardInstance.new(7101, card_db_tmp.get_card("anticipate"), false)
+	var ant_u_inst := CardInstance.new(7102, card_db_tmp.get_card("anticipate"), true)
+	var ss_u_inst := CardInstance.new(7103, card_db_tmp.get_card("setup_strike"), true)
 	tc.state.hand.append(ant_inst)
 	tc.state.hand.append(ant_u_inst)
 	tc.state.hand.append(ss_u_inst)
@@ -1887,13 +1890,18 @@ func _test_slim_hp_bar_geometry() -> void:
 	_assert_eq(tc.state.player.get_status("strength"), 0, "回合结束后【预备打击+】的临时力量必须 100% 移除归零！")
 	tc.state.enemies[0].set_status("artifact", 1)
 	tc.state.enemies[0].set_status("strength", 0)
-	var pw_inst := CardInstance.new(7104, card_db.get_card("piercing_wail"), false)
+	var pw_inst := CardInstance.new(7104, card_db_tmp.get_card("piercing_wail"), false)
 	tc.state.hand.append(pw_inst)
 	tc.play_card(pw_inst.uid, 0)
 	_assert_eq(tc.state.enemies[0].get_status("artifact"), 0, "怪物人工制品应消耗 1 层抵消【尖啸】")
 	_assert_eq(tc.state.enemies[0].get_status("enemy_temp_strength_down"), 0, "【尖啸】被人工制品抵消时绝不得挂上回合末回升力量标记")
 	tc.end_player_turn()
 	_assert_eq(tc.state.enemies[0].get_status("strength"), 0, "回合结束后被人工制品抵消的【尖啸】绝不得反给怪物白加力量！")
+
+	# 专项校验 6 大英雄战斗专属透明底全身立绘与近/远程差异化风格全部就绪
+	for rid in CombatView.ROLE_BATTLE_VISUALS.keys():
+		var rv: Dictionary = CombatView.ROLE_BATTLE_VISUALS[rid]
+		_assert_true(ResourceLoader.exists(str(rv["sprite"])), "角色 %s 战斗专属全身立绘必须存在: %s" % [rid, str(rv["sprite"])])
 
 
 func _test_synergy_clusters_and_tiered_rewards() -> void:

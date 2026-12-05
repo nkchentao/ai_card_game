@@ -975,12 +975,10 @@ func _draw_attack_projectile(t: float, fx: Dictionary) -> void:
 		var outer_c := Color(0.68, 0.28, 0.98, fade * 0.48)
 		var mid_c := Color(0.96, 0.36, 0.72, fade * 0.88)
 		var core_c := Color(1.0, 0.96, 0.88, fade)
-		# 从发射源到弹头的淡能流束，一眼看清远程因果关联
 		draw_line(p_from, head, Color(0.74, 0.34, 1.0, fade * 0.28), 5.0 if heavy else 3.2, false)
 		draw_line(tail, head, outer_c, 20.0 if heavy else 14.0, false)
 		draw_line(tail.lerp(head, 0.30), head, mid_c, 11.0 if heavy else 7.5, false)
 		draw_line(tail.lerp(head, 0.55), head, core_c, 4.8 if heavy else 3.2, false)
-		# 高能球形弹头与外晕
 		var orb_r: float = (22.0 if heavy else 16.0) * (0.85 + 0.25 * sin(t * PI))
 		draw_circle(head, orb_r * 1.45, Color(0.72, 0.24, 0.98, fade * 0.32))
 		draw_circle(head, orb_r, mid_c)
@@ -989,6 +987,80 @@ func _draw_attack_projectile(t: float, fx: Dictionary) -> void:
 			var st_frac: float = clampf(ease_t - float(sp["t_off"]) * 0.36, 0.0, 1.0)
 			var sp_pos: Vector2 = p_from.lerp(p_to, st_frac) + perp * float(sp["lat"]) * (1.0 - st_frac * 0.4)
 			draw_circle(sp_pos, float(sp["r"]) * fade, Color(0.98, 0.76, 1.0, fade * 0.85))
+	elif style == "hero_ranged_poison":
+		# 幽冥毒主·墨菲斯专属远程：抛物弧线翡翠剧毒弹 + 冒泡毒雾尾迹！
+		var arc_lift: float = -sin(ease_t * PI) * 58.0
+		var p_head: Vector2 = head + Vector2(0.0, arc_lift)
+		var pts := PackedVector2Array()
+		for s in range(11):
+			var u: float = maxf(0.0, ease_t - float(10 - s) * 0.042)
+			pts.append(p_from.lerp(p_to, u) + Vector2(0.0, -sin(u * PI) * 58.0))
+		if pts.size() >= 2:
+			draw_polyline(pts, Color(0.13, 0.78, 0.36, fade * 0.42), 18.0 if heavy else 12.0, false)
+			draw_polyline(pts, Color(0.56, 0.98, 0.58, fade * 0.88), 6.0 if heavy else 4.2, false)
+		var orb_r: float = 20.0 if heavy else 15.0
+		draw_circle(p_head, orb_r * 1.55, Color(0.16, 0.84, 0.38, fade * 0.30))
+		draw_circle(p_head, orb_r, Color(0.22, 0.88, 0.44, fade * 0.94))
+		draw_circle(p_head + Vector2(-4, -4), orb_r * 0.48, Color(0.92, 1.0, 0.86, fade))
+		for sp in fx["sparks"]:
+			var st_frac: float = clampf(ease_t - float(sp["t_off"]) * 0.38, 0.0, 1.0)
+			var b_pos: Vector2 = p_from.lerp(p_to, st_frac) + Vector2(0.0, -sin(st_frac * PI) * 58.0) + perp * float(sp["lat"]) * 0.75
+			draw_circle(b_pos, float(sp["r"]) * 1.25 * fade, Color(0.52, 0.98, 0.56, fade * 0.72))
+	elif style == "hero_ranged_dagger":
+		# 苍蛇影皇·凛夜专属远程：三连交错幽紫银光飞刀/苦无齐射！
+		for k in [-1, 0, 1]:
+			var kt: float = clampf(ease_t - float(k + 1) * 0.06, 0.0, 1.0)
+			if kt <= 0.01:
+				continue
+			var kh: Vector2 = p_from.lerp(p_to, kt) + perp * float(k) * (20.0 * (1.0 - kt * 0.55))
+			var ktail: Vector2 = p_from.lerp(p_to, maxf(0.0, kt - 0.30)) + perp * float(k) * (20.0 * (1.0 - kt * 0.55))
+			draw_line(ktail, kh, Color(0.68, 0.32, 0.98, fade * 0.52), 8.0 if heavy else 5.5, false)
+			draw_line(ktail.lerp(kh, 0.45), kh, Color(0.96, 0.92, 1.0, fade * 0.95), 3.0, false)
+			var tip: Vector2 = kh + dir * 24.0
+			var back: Vector2 = kh - dir * 16.0
+			var blade := PackedVector2Array([tip, kh + perp * 7.0, back, kh - perp * 7.0])
+			draw_colored_polygon(blade, Color(0.95, 0.96, 1.0, fade))
+			draw_polyline(blade, Color(0.75, 0.38, 0.98, fade), 2.5, false)
+	elif style == "hero_ranged_arcane":
+		# 玄甲幻影·苍穹专属远程：冰蓝符文星芒穿刺光矢 + 星轨能量束！
+		var tail: Vector2 = p_from.lerp(p_to, maxf(0.0, ease_t - 0.48))
+		draw_line(p_from, head, Color(0.22, 0.74, 0.98, fade * 0.30), 6.0 if heavy else 3.8, false)
+		draw_line(tail, head, Color(0.14, 0.68, 0.98, fade * 0.62), 18.0 if heavy else 12.0, false)
+		draw_line(tail.lerp(head, 0.35), head, Color(0.86, 0.96, 1.0, fade), 5.0 if heavy else 3.4, false)
+		var star_r: float = 24.0 if heavy else 18.0
+		var star := PackedVector2Array()
+		for i in range(8):
+			var a: float = (TAU / 8.0) * float(i) + t * 8.0
+			var rr: float = star_r if i % 2 == 0 else star_r * 0.42
+			star.append(head + Vector2(cos(a), sin(a)) * rr)
+		draw_colored_polygon(star, Color(0.90, 0.98, 1.0, fade))
+		draw_arc(head, star_r * 1.15, 0.0, TAU, 20, Color(0.38, 0.84, 1.0, fade * 0.75), 3.0, false)
+	elif style == "hero_melee_heavy":
+		# 狱焰血壁·阿修罗专属近战：厚重熔岩血红震荡冲击弧！
+		var tail: Vector2 = p_from.lerp(p_to, maxf(0.0, ease_t - 0.36))
+		draw_line(tail, head, Color(0.86, 0.16, 0.14, fade * 0.56), 24.0 if heavy else 16.0, false)
+		var arc_h: float = 104.0 if heavy else 82.0
+		for g in [1, 0]:
+			var gh: Vector2 = p_from.lerp(p_to, maxf(0.0, ease_t - float(g) * 0.10))
+			var ga: float = fade * (1.0 if g == 0 else 0.46)
+			var pts := PackedVector2Array()
+			for s in range(11):
+				var u: float = (float(s) / 10.0) * 2.0 - 1.0
+				pts.append(gh + perp * (u * arc_h) + dir * ((1.0 - u * u) * 34.0))
+			draw_polyline(pts, Color(0.92, 0.18, 0.12, ga * 0.92), 18.0 if heavy else 13.0, false)
+			draw_polyline(pts, Color(1.0, 0.84, 0.34, ga), 6.0 if heavy else 4.2, false)
+	elif style == "hero_melee_slash":
+		# 魔影剑尊·刹那专属近战：极速绯红电光双轨瞬影太刀斩！
+		var tail: Vector2 = p_from.lerp(p_to, maxf(0.0, ease_t - 0.52))
+		draw_line(tail, head, Color(0.96, 0.22, 0.46, fade * 0.48), 14.0 if heavy else 9.0, false)
+		for k in [-1, 1]:
+			var pts := PackedVector2Array()
+			var arc_h: float = 92.0 if heavy else 70.0
+			for s in range(9):
+				var u: float = (float(s) / 8.0) * 2.0 - 1.0
+				pts.append(head + perp * (u * arc_h + float(k) * 14.0) + dir * ((1.0 - u * u) * 40.0 + u * float(k) * 18.0))
+			draw_polyline(pts, Color(0.96, 0.20, 0.44, fade * 0.92), 10.0 if heavy else 7.0, false)
+			draw_polyline(pts, Color(1.0, 0.94, 0.96, fade), 3.6, false)
 	elif style == "enemy_claw":
 		# 怪物猩红爪气斩击波：三道并行弯曲血红月牙爪芒从怪物扑向英雄
 		var arc_h: float = 78.0 if heavy else 58.0

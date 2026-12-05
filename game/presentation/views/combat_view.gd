@@ -18,6 +18,17 @@ var _synergy_svc: CardSynergyService = null
 var _controller: CombatController = null
 var _deck_ids_snapshot: Array[String] = []
 var _active_role_id: String = ""
+var _hero_combat_style: String = "melee_cleave"
+var _hero_theme_color: Color = Color("#d97706")
+
+const ROLE_BATTLE_VISUALS: Dictionary = {
+	"cinder_breaker": {"sprite": "res://assets/art/heroes/battle_raine.svg", "style": "melee_cleave", "color": "#f97316"},
+	"plague_alchemist": {"sprite": "res://assets/art/heroes/battle_morpheus.svg", "style": "ranged_poison", "color": "#22c55e"},
+	"serpent_reaper": {"sprite": "res://assets/art/heroes/battle_rinya.svg", "style": "ranged_dagger", "color": "#a855f7"},
+	"aegis_phantom": {"sprite": "res://assets/art/heroes/battle_cangqiong.svg", "style": "ranged_arcane", "color": "#38bdf8"},
+	"inferno_warden": {"sprite": "res://assets/art/heroes/battle_asura.svg", "style": "melee_heavy", "color": "#ef4444"},
+	"shadow_blade": {"sprite": "res://assets/art/heroes/battle_setsuna.svg", "style": "melee_slash", "color": "#f43f5e"}
+}
 
 var _stage_title: String = "第 1 关"
 var _next_stage_title: String = ""
@@ -178,6 +189,7 @@ func start_encounter(
 	) -> void:
 	_deck_ids_snapshot = deck_ids.duplicate()
 	_active_role_id = role_id
+	_apply_hero_role_visuals(role_id, deck_ids)
 	_stage_title = stage_title
 	_has_next_stage = has_next
 	_next_stage_title = next_title
@@ -1496,7 +1508,10 @@ func _on_combat_events(events: Array) -> void:
 					elif not has_player_attack_dmg:
 						_hero_stage.play_cast_motion(false)
 				elif ctype == "attack" and not has_player_attack_dmg:
-					_hero_stage.play_attack_lunge(1.0)
+					if _hero_combat_style.begins_with("ranged"):
+						_hero_stage.play_ranged_attack(1.0, _hero_theme_color)
+					else:
+						_hero_stage.play_attack_lunge(1.0)
 				var preset_id: String = str(ev.get("vfx_preset", ""))
 				if not preset_id.is_empty() and _vfx_db != null and _vfx_db.has_preset(preset_id):
 					played_had_vfx_preset = true
@@ -1812,6 +1827,52 @@ func _launch_played_card_flight(snap: Dictionary, is_power: bool, is_exhaust: bo
 		)
 
 
+func _apply_hero_role_visuals(role_id: String, deck_ids: Array[String]) -> void:
+	## Phase 6.1：按所选角色切换战斗英雄专属全身形象与近/远程风格；套牌自由构筑模式也按卡组流派自动选配！
+	var resolved_id: String = role_id
+	if not ROLE_BATTLE_VISUALS.has(resolved_id):
+		# 根据卡组主导流派智能匹配最具代表性的英雄形象与近/远程风格
+		var poison_c: int = 0
+		var shiv_c: int = 0
+		var block_c: int = 0
+		var exhaust_c: int = 0
+		var silent_c: int = 0
+		if _card_db != null:
+			for raw_id in deck_ids:
+				var cid: String = CardSynergyService.strip_upgrade_suffix(raw_id)
+				var d: CardDefinition = _card_db.get_card(cid)
+				if d == null:
+					continue
+				if d.get_card_pool() == "silent":
+					silent_c += 1
+				if d.has_tag("poison"):
+					poison_c += 1
+				if d.has_tag("shiv") or d.has_tag("discard"):
+					shiv_c += 1
+				if d.has_tag("block"):
+					block_c += 1
+				if d.has_tag("exhaust") or d.has_tag("self_damage"):
+					exhaust_c += 1
+		if poison_c >= 2:
+			resolved_id = "plague_alchemist"
+		elif shiv_c >= 2:
+			resolved_id = "serpent_reaper"
+		elif block_c >= 3 and silent_c > deck_ids.size() / 2:
+			resolved_id = "aegis_phantom"
+		elif exhaust_c >= 2:
+			resolved_id = "inferno_warden"
+		elif silent_c > deck_ids.size() / 2:
+			resolved_id = "shadow_blade"
+		else:
+			resolved_id = "cinder_breaker"
+
+	var cfg: Dictionary = ROLE_BATTLE_VISUALS.get(resolved_id, ROLE_BATTLE_VISUALS["cinder_breaker"])
+	_hero_combat_style = str(cfg.get("style", "melee_cleave"))
+	_hero_theme_color = Color(str(cfg.get("color", "#f97316")))
+	if _hero_stage != null:
+		_hero_stage.set_hero_appearance(str(cfg.get("sprite", "res://assets/art/heroes/battle_raine.svg")), _hero_theme_color)
+
+
 func _is_ranged_enemy_move(move_name: String) -> bool:
 	for kw in ["激光", "射线", "炮", "火", "焰", "酸", "毒", "泡", "弹", "咒", "雷", "电", "光", "球", "箭", "喷", "射", "灵", "法", "墨", "风", "啸", "波", "息", "雾", "针", "刺"]:
 		if move_name.contains(kw):
@@ -1840,16 +1901,23 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 	var is_poison_dmg: bool = (src_id == "poison")
 	var is_indirect_dmg: bool = is_poison_dmg or (src_id == "thorns") or (src_id == "strangle")
 
-	# 1. 强视觉因果关联：攻击方前冲 + 发射剑气斩击波 / 远程能量弹道从攻击者飞向受击者！
+	# 1. 强视觉因果关联：按英雄近战/远程风格触发专属动作与弹道特效从攻击者飞向受击者！
 	var impact_delay: float = 0.0
 	if src_id != tgt_id and not is_indirect_dmg and attacker_stage != null:
-		attacker_stage.play_attack_lunge(lunge_dir)
 		var proj_style: String = "sword_wave"
 		if target_is_player:
+			attacker_stage.play_attack_lunge(lunge_dir)
 			var mname: String = str(ev.get("enemy_move_name", ""))
 			proj_style = "enemy_ranged" if _is_ranged_enemy_move(mname) else "enemy_claw"
-		_vfx_layer.play_attack_projectile(att_center + Vector2(36.0 * lunge_dir, -8.0), def_center + jitter * 0.25, proj_style, heavy, 0.24)
-		impact_delay = 0.16
+		else:
+			if _hero_combat_style.begins_with("ranged"):
+				attacker_stage.play_ranged_attack(lunge_dir, _hero_theme_color)
+				proj_style = "hero_" + _hero_combat_style
+			else:
+				attacker_stage.play_attack_lunge(lunge_dir)
+				proj_style = "hero_" + _hero_combat_style if _hero_combat_style in ["melee_heavy", "melee_slash"] else "sword_wave"
+		_vfx_layer.play_attack_projectile(att_center + Vector2(36.0 * lunge_dir, -8.0), def_center + jitter * 0.25, proj_style, heavy, 0.26 if proj_style.begins_with("hero_ranged") else 0.24)
+		impact_delay = 0.18 if proj_style.begins_with("hero_ranged") else 0.16
 
 	# 2. 剑气/弹道精准抵达目标瞬间（+0.16s）同步扣除该次血量与护甲，并触发命中冲击、震动白闪、飘字与死亡动画
 	var target_hp_after: int = int(ev.get("target_hp", 1))

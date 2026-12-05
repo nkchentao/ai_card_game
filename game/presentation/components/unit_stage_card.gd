@@ -359,6 +359,50 @@ func get_vfx_center_global() -> Vector2:
 	return r.position + Vector2(r.size.x * 0.5, r.size.y * 0.48)
 
 
+func set_hero_appearance(body_tex_path: String, accent_color: Color) -> void:
+	## Phase 6.1：按所选角色动态切换战斗英雄全身立绘（6 位英雄各具武器与配色，透明底无方框！）
+	if _character_tex != null and not body_tex_path.is_empty() and ResourceLoader.exists(body_tex_path):
+		_character_tex.texture = load(body_tex_path)
+	if _standee_mat != null:
+		if body_tex_path.ends_with(".svg") or body_tex_path.ends_with(".png"):
+			_standee_mat.set_shader_parameter("key_threshold", 2.0)
+		else:
+			_standee_mat.set_shader_parameter("key_threshold", 0.34)
+	if _hp_bar_frame_style != null:
+		_hp_bar_frame_style.border_color = accent_color.lightened(0.15)
+
+
+func play_ranged_attack(dir_x: float, glow_col: Color = Color(0.55, 0.92, 1.0, 1.0)) -> void:
+	## 远程英雄专属动作：立定微后仰蓄力释放 -> 瞬发微前倾 + 武器主题光晕脉冲 -> 后坐力弹性归位（与近战 88px 冲锋鲜明区分！）
+	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
+		return
+	_kill_motion_tween()
+	var base_pos := Vector2(6.0, 0.0)
+	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
+	if _standee_mat != null:
+		if _flash_tween != null and _flash_tween.is_valid():
+			_flash_tween.kill()
+		_standee_mat.set_shader_parameter("flash_color", glow_col)
+		_standee_mat.set_shader_parameter("hit_flash", 0.65)
+		_flash_tween = create_tween()
+		_flash_tween.tween_method(
+			func(v: float) -> void: _standee_mat.set_shader_parameter("hit_flash", v),
+			0.65,
+			0.0,
+			0.34
+		)
+	_motion_tween = create_tween()
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-16.0 * dir_x, -10.0), 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -6.0 * dir_x, 0.11)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.95, 1.08), 0.11)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(18.0 * dir_x, -6.0), 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 4.0 * dir_x, 0.10)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.06, 0.96), 0.10)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.28)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.28)
+
+
 func play_attack_lunge(dir_x: float) -> void:
 	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
 		return

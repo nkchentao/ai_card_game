@@ -291,7 +291,7 @@ func _simulate_single_battle(ctrl: CombatController, deck_ids: Array[String], en
 		"max_energy": 3,
 		"base_turn_draw_override": BASE_TURN_DRAW
 	}
-	ctrl.start_combat(deck_ids, enemy_ids, fight_seed, "仿真测试员", 3, PLAYER_START_HP, PLAYER_START_HP, bonuses)
+	ctrl.start_combat(deck_ids, enemy_ids, fight_seed, "仿真测试员", 4, PLAYER_START_HP, PLAYER_START_HP, bonuses)
 
 	var total_enemy_max_hp: int = 0
 	for e in ctrl.state.enemies:

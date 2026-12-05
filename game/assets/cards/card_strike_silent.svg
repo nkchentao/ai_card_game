@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="192" viewBox="0 0 256 192">
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="46%" r="68%">
-      <stop offset="0%" stop-color="#1a4731"/>
-      <stop offset="100%" stop-color="#0b1f15"/>
-    </radialGradient>
-  </defs>
-  <rect width="256" height="192" fill="url(#bg)"/>
-  <circle cx="128" cy="96" r="72" fill="#34d399" opacity="0.24"/>
-  <path d="M 38 140 Q 126 30 218 54" fill="none" stroke="#10b981" stroke-width="11" stroke-linecap="round" opacity="0.82"/>
-  <g transform="rotate(-26 128 96)">
-    <polygon points="128,18 140,54 136,126 120,126 116,54" fill="#86efac" stroke="#0d1a14" stroke-width="4.5" stroke-linejoin="round"/>
-    <line x1="128" y1="28" x2="128" y2="118" stroke="#ecfdf5" stroke-width="3" opacity="0.8"/>
-    <rect x="106" y="124" width="44" height="11" rx="4" fill="#10b981" stroke="#0d1a14" stroke-width="4"/>
-    <rect x="122" y="135" width="12" height="28" rx="4" fill="#2c3e35" stroke="#0d1a14" stroke-width="4"/>
-  </g>
-</svg>
-
+<svg xmlns='http://www.w3.org/2000/svg' width='256' height='192' viewBox='0 0 256 192'><defs><radialGradient id='bg' cx='55%' cy='41%' r='76%'>  <stop offset='0%' stop-color='#7c2d12'/><stop offset='68%' stop-color='#180804'/><stop offset='100%' stop-color='#04060b'/></radialGradient><linearGradient id='met' x1='0' y1='0' x2='1' y2='1'>  <stop offset='0%' stop-color='#ffedd5'/><stop offset='52%' stop-color='#fb923c'/><stop offset='100%' stop-color='#ea580c'/></linearGradient><radialGradient id='glow' cx='50%' cy='50%' r='50%'>  <stop offset='0%' stop-color='#ffedd5' stop-opacity='0.42'/><stop offset='60%' stop-color='#fb923c' stop-opacity='0.14'/><stop offset='100%' stop-color='#fb923c' stop-opacity='0'/></radialGradient></defs><rect width='256' height='192' fill='url(#bg)'/><circle cx='141' cy='79.4286' r='98' fill='url(#glow)'/><g opacity='0.42'><circle cx='186' cy='52' r='34' fill='#ffedd5' opacity='0.45'/><circle cx='198' cy='46' r='28' fill='#180804'/><path d='M 0 162 Q 66 132 128 168 Q 192 128 256 158' fill='none' stroke='#04070d' stroke-width='9'/><path d='M 38 148 L 46 124 L 56 144 M 198 142 L 210 118 L 218 140' fill='#04070d'/></g><g transform='rotate(1 128 96)'><path d='M 32 132 L 198 66 M 44 156 L 214 96 M 28 102 L 188 42' stroke='#fb923c' stroke-width='4' opacity='0.65'/><g transform='translate(148,76) rotate(-18)'><polygon points='0,-12 52,0 0,12 -14,0' fill='url(#met)' stroke='#090d16' stroke-width='3.5'/><circle cx='-20' cy='0' r='7' fill='none' stroke='#ffedd5' stroke-width='3.5'/></g><g transform='translate(116,118) rotate(-14)'><polygon points='0,-10 46,0 0,10 -12,0' fill='#ffedd5' stroke='#090d16' stroke-width='3.5'/><circle cx='-17' cy='0' r='6' fill='none' stroke='#fb923c' stroke-width='3'/></g><g transform='translate(94,68) rotate(-22)'><polygon points='0,-9 40,0 0,9 -10,0' fill='url(#met)' stroke='#090d16' stroke-width='3'/></g></g><g><circle cx='51' cy='113' r='2' fill='#fb923c' opacity='0.62'/><circle cx='91' cy='153' r='3' fill='#ffedd5' opacity='0.62'/><circle cx='131' cy='33' r='4' fill='#fb923c' opacity='0.90'/><polygon points='171,63 176,73 171,83 166,73' fill='#ffedd5' opacity='0.62'/><circle cx='211' cy='113' r='2' fill='#fb923c' opacity='0.62'/><circle cx='31' cy='153' r='3' fill='#ffedd5' opacity='0.90'/><circle cx='71' cy='33' r='4' fill='#fb923c' opacity='0.62'/><polygon points='111,63 116,73 111,83 106,73' fill='#ffedd5' opacity='0.62'/><circle cx='151' cy='113' r='2' fill='#fb923c' opacity='0.90'/><circle cx='191' cy='153' r='3' fill='#ffedd5' opacity='0.62'/><rect x='2' y='2' width='252' height='188' fill='none' stroke='#020408' stroke-width='6' opacity='0.55'/><path d='M 10 26 L 10 10 L 26 10 M 230 10 L 246 10 L 246 26 M 10 166 L 10 182 L 26 182 M 230 182 L 246 182 L 246 166' fill='none' stroke='#ffedd5' stroke-width='2' opacity='0.45'/></g></svg>
