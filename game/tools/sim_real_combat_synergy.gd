@@ -1,27 +1,30 @@
 extends SceneTree
 
-## Phase 5.1 Godot 4.3 真战斗引擎离线实战仿真器（支持多核分片并发）：
-## - 直接驱动游戏真实 CombatController + 四层懂流派战术出牌 AI；
-## - 每套测试卡组固定为：3 打击 + 3 防御 + 10 张非基础构筑牌 = 16 张，每回合基础仅抽 4 张牌（极致考验运转/消耗/加费/抗污染能力）；
-## - 每套卡组实打三大经典标杆战：
-##   1) 第三幕·三骑士（群怪 AOE / 多目标转火 / 降级与虚无压迫）
-##   2) 第三幕·永世沙漏（持续塞灼伤状态牌 / 3层人工制品 / 高甲抗压）
-##   3) 第一幕·仪式兽（每轮叠力量 + 易伤 / 极限速杀竞速）
-## - 统计每张牌及每对牌在三场真战中的真实存活胜率、剩余血量占比、通关回合数与 0~100 综合实战分。
+## Phase 6.0 Godot 4.3 真战斗引擎离线实战仿真器（支持多核分片并发）：
+## - 直接驱动游戏真实 CombatController + 四层全流派战术出牌 AI；
+## - 恢复游戏真实抽牌规则：每套 16 张卡组 = 3 打击 + 3 防御 + 10 张非基础构筑牌（含原版/升级版+），每回合标准抽 5 张；
+## - 每套卡组实打 4 场覆盖前期/群怪/状态污染/Boss 的黄金梯度标杆战（目标胜率 25%~65%，彻底消除地板效应）：
+##   1) 第一幕·异蛙寄生虫组（持续塞伤口状态牌 + 多段连击，检验消耗/弃牌/格挡与抗污染）
+##   2) 第一幕·红宝石劫掠者三人组（3 目标群怪，检验 AOE/转火/群体减益）
+##   3) 第一幕·旧日雕像（高血量蓄力重斩，检验单体爆发/力量/易伤/防御续航）
+##   4) 第一幕·仪式兽（成长叠力 + 二阶段破防鸣响，检验毒爆/叠甲/体系成型上限）
+## - 100% 跨职业自由开放采样，同时采集单卡、变体对与「高胜率胜利卡组」共现结构，
+##   用于生成扣除单卡主效应的 165×165 稠密净协同矩阵与 12 维胜利构筑潜空间向量。
 ##
 ## 运行方式：
-##   godot --headless --path game -s res://tools/sim_real_combat_synergy.gd -- --decks=1250 --seed=202601 --out=/tmp/shard_0.json
+##   godot --headless --path game -s res://tools/sim_real_combat_synergy.gd -- --decks=5000 --seed=202601 --out=/tmp/shard_0.json
 
 const BASIC_IDS: Array[String] = ["strike", "defend", "strike_silent", "defend_silent"]
 const MAX_TURNS: int = 24
 const MAX_PLAYS_PER_TURN: int = 35
 const PLAYER_START_HP: int = 80
 const DECK_CONSTRUCTED_COUNT: int = 10
-const BASE_TURN_DRAW: int = 4
+const BASE_TURN_DRAW: int = 5
 
 const BENCHMARKS: Array[Dictionary] = [
-	{"id": "knights", "name": "第三幕·三骑士", "enemies": ["flail_knight", "magi_knight", "spectral_knight"]},
-	{"id": "aeonglass", "name": "第三幕·永世沙漏", "enemies": ["aeonglass"]},
+	{"id": "phrog_parasite", "name": "第一幕·异蛙寄生虫", "enemies": ["phrog_parasite", "wriggler"]},
+	{"id": "ruby_raiders", "name": "第一幕·红宝石劫掠者", "enemies": ["assassin_ruby_raider", "axe_ruby_raider", "crossbow_ruby_raider"]},
+	{"id": "bygone_effigy", "name": "第一幕·旧日雕像", "enemies": ["bygone_effigy"]},
 	{"id": "ceremonial_beast", "name": "第一幕·仪式兽", "enemies": ["ceremonial_beast"]}
 ]
 
@@ -29,15 +32,20 @@ var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _pool_defs: Array[CardDefinition] = []
 var _pool_ids: Array[String] = []
+var _pool_base_idxs: Array[int] = []
+var _base_ids: Array[String] = []
+var _base_id_to_idx: Dictionary = {}
 var _id_to_idx: Dictionary = {}
-var _tag_buckets: Dictionary = {} # tag -> Array[int]
-var _pool_buckets: Dictionary = {} # ironclad/silent -> Array[int]
+var _tag_buckets: Dictionary = {} # tag -> Array[int]（跨职业完全开放）
 
-# 单卡与牌对统计累加器
+# 单卡、变体对与「高胜率胜利卡组」共现统计累加器
 var _card_stats: Array[Dictionary] = []
 var _pair_n: Dictionary = {}
 var _pair_wins: Dictionary = {}
 var _pair_score: Dictionary = {}
+var _win_deck_count: float = 0.0
+var _win_base_n: Dictionary = {}
+var _win_base_pair: Dictionary = {}
 var _bench_totals: Dictionary = {}
 
 
@@ -74,7 +82,14 @@ func _init() -> void:
 
 
 func _init_pool() -> void:
-	## Phase 5.6：每张非基础牌同时以【未升级版 id】与【升级版 id+】作为两张独立新牌加入实战模拟（168 × 2 = 336 变体）！
+	## Phase 6.0：每张非基础牌同时以【未升级版 id】与【升级版 id+】作为独立变体加入实战模拟（全跨职业开放！）
+	var empty_bench_int := {}
+	var empty_bench_flt := {}
+	for b in BENCHMARKS:
+		var bid: String = str(b["id"])
+		empty_bench_int[bid] = 0
+		empty_bench_flt[bid] = 0.0
+
 	for def in _card_db.get_all_cards():
 		if def.unplayable:
 			continue
@@ -82,16 +97,16 @@ func _init_pool() -> void:
 			continue
 		if def.id in BASIC_IDS:
 			continue
+		var b_idx: int = _base_ids.size()
+		_base_ids.append(def.id)
+		_base_id_to_idx[def.id] = b_idx
 		for is_upg in [false, true]:
 			var vid: String = def.id + ("+" if is_upg else "")
 			var idx: int = _pool_defs.size()
 			_pool_defs.append(def)
 			_pool_ids.append(vid)
+			_pool_base_idxs.append(b_idx)
 			_id_to_idx[vid] = idx
-			var cp: String = def.get_card_pool()
-			if not _pool_buckets.has(cp):
-				_pool_buckets[cp] = []
-			(_pool_buckets[cp] as Array).append(idx)
 			for tg in def.mechanic_tags:
 				if tg == "common":
 					continue
@@ -107,10 +122,10 @@ func _init_pool() -> void:
 				"score": 0.0,
 				"hp_pct": 0.0,
 				"win_turns": 0,
-				"b_wins": {"knights": 0, "aeonglass": 0, "ceremonial_beast": 0},
-				"b_score": {"knights": 0.0, "aeonglass": 0.0, "ceremonial_beast": 0.0},
-				"b_hp": {"knights": 0.0, "aeonglass": 0.0, "ceremonial_beast": 0.0},
-				"b_turns": {"knights": 0, "aeonglass": 0, "ceremonial_beast": 0}
+				"b_wins": empty_bench_int.duplicate(),
+				"b_score": empty_bench_flt.duplicate(),
+				"b_hp": empty_bench_flt.duplicate(),
+				"b_turns": empty_bench_int.duplicate()
 			})
 
 	for b in BENCHMARKS:
@@ -176,7 +191,7 @@ func _run_simulation(num_decks: int, seed_base: int) -> void:
 					cs["win_turns"] = int(cs["win_turns"]) + int(r["turns"])
 				cs["hp_pct"] = float(cs["hp_pct"]) + float(r["hp_pct"])
 
-		# 记录 45 组牌对同场真实战绩
+		# 记录 45 组变体牌对同场真实战绩
 		var m: int = picked_idxs.size()
 		for a in range(m):
 			var u: int = picked_idxs[a]
@@ -187,24 +202,43 @@ func _run_simulation(num_decks: int, seed_base: int) -> void:
 				_pair_wins[key] = float(_pair_wins.get(key, 0.0)) + avg_win
 				_pair_score[key] = float(_pair_score.get(key, 0.0)) + avg_score
 
+		# 记录「高胜率胜利卡组」整体共现结构（4 战至少赢 3 场或综合实战分 >= 62）
+		if deck_wins_sum >= 3 or avg_score >= 62.0:
+			var win_w: float = 1.0 + maxf(0.0, (avg_score - 55.0) / 30.0) + (0.5 if deck_wins_sum == BENCHMARKS.size() else 0.0)
+			_win_deck_count += win_w
+			var base_in_deck: Array[int] = []
+			for u in picked_idxs:
+				var bi: int = _pool_base_idxs[u]
+				if not base_in_deck.has(bi):
+					base_in_deck.append(bi)
+					_win_base_n[str(bi)] = float(_win_base_n.get(str(bi), 0.0)) + win_w
+			var bm_len: int = base_in_deck.size()
+			for a in range(bm_len):
+				var ba: int = base_in_deck[a]
+				for b_i in range(a + 1, bm_len):
+					var bb: int = base_in_deck[b_i]
+					var bkey: String = "%d:%d" % [mini(ba, bb), maxi(ba, bb)]
+					_win_base_pair[bkey] = float(_win_base_pair.get(bkey, 0.0)) + win_w
+
 		if (d_i + 1) % 250 == 0 or d_i == num_decks - 1:
 			print("[sim] seed=%d 进度 %d/%d 套牌（已实打 %d 场真战）" % [seed_base, d_i + 1, num_decks, (d_i + 1) * BENCHMARKS.size()])
 
 
 func _sample_10_cards(rng: SeededRNG, total_cards: int) -> Array[int]:
+	## 100% 跨职业开放抽样（零职业偏见！）：
+	## - 60% 全局完全均匀随机混搭，无偏发现跨职业奇效；
+	## - 40% 按种子牌机制标签在全跨职业池中局部聚焦 3~4 槽 + 其余全局随机，确保深流派高阶组合样本充足；
+	## - 同一套卡组内不重复塞入同一基础牌的原版与升级版，贴合真实构筑生态。
 	var picked: Array[int] = []
-	var used: Dictionary = {}
+	var used_base: Dictionary = {}
 	var mode_roll: float = rng.randf()
 
 	var focus_tag: String = ""
-	var focus_pool: String = ""
-	if mode_roll < 0.55:
-		# 种子牌引导流派：先均匀挑 1 张种子牌，让约一半位置偏好同标签或同职业，显著提升真实组合采样密度
+	if mode_roll < 0.40:
 		var seed_idx: int = rng.randi_range(0, total_cards - 1)
 		picked.append(seed_idx)
-		used[seed_idx] = true
+		used_base[_pool_base_idxs[seed_idx]] = true
 		var sdef: CardDefinition = _pool_defs[seed_idx]
-		focus_pool = sdef.get_card_pool()
 		var non_common_tags: Array[String] = []
 		for tg in sdef.mechanic_tags:
 			if tg != "common" and _tag_buckets.has(tg):
@@ -213,21 +247,19 @@ func _sample_10_cards(rng: SeededRNG, total_cards: int) -> Array[int]:
 			focus_tag = non_common_tags[rng.randi_range(0, non_common_tags.size() - 1)]
 
 	var guard: int = 0
-	while picked.size() < DECK_CONSTRUCTED_COUNT and guard < 200:
+	while picked.size() < DECK_CONSTRUCTED_COUNT and guard < 240:
 		guard += 1
 		var cand: int = -1
-		var r: float = rng.randf()
-		if not focus_tag.is_empty() and r < 0.34:
+		if not focus_tag.is_empty() and picked.size() < 4 and rng.randf() < 0.55:
 			var tb: Array = _tag_buckets[focus_tag]
 			cand = int(tb[rng.randi_range(0, tb.size() - 1)])
-		elif not focus_pool.is_empty() and r < 0.58 and _pool_buckets.has(focus_pool):
-			var pb: Array = _pool_buckets[focus_pool]
-			cand = int(pb[rng.randi_range(0, pb.size() - 1)])
 		else:
 			cand = rng.randi_range(0, total_cards - 1)
-		if cand >= 0 and not used.has(cand):
-			used[cand] = true
-			picked.append(cand)
+		if cand >= 0:
+			var b_idx: int = _pool_base_idxs[cand]
+			if not used_base.has(b_idx):
+				used_base[b_idx] = true
+				picked.append(cand)
 
 	return picked
 
@@ -732,10 +764,14 @@ func _write_output(out_path: String, num_decks: int, seed_base: int, elapsed_ms:
 		},
 		"benchmarks": _bench_totals,
 		"pool_ids": _pool_ids,
+		"base_ids": _base_ids,
 		"card_stats": _card_stats,
 		"pair_n": _pair_n,
 		"pair_wins": _pair_wins,
-		"pair_score": _pair_score
+		"pair_score": _pair_score,
+		"win_deck_count": _win_deck_count,
+		"win_base_n": _win_base_n,
+		"win_base_pair": _win_base_pair
 	}
 	var f := FileAccess.open(out_path, FileAccess.WRITE)
 	if f == null:

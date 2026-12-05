@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-Phase 5.1 多核真战斗引擎仿真分片聚合器 & 报告生成器：
-- 合并全部 Godot 4.3 无头真战分片 JSON（16 张牌 = 3打击 + 3防御 + 10构筑牌，每回合基础抽 4 张，
-  实打第三幕三骑士 + 第三幕永世沙漏 + 第一幕仪式兽三大经典标杆战）；
-- 基于真实存活胜率 + 剩余血量占比 + 通关回合数综合实战分，计算每张牌的真实 Top-5 协同聚类；
-- 更新 game/data/card_synergy_clusters.json（100% 兼容 CardSynergyService，硬校验 6 角色 2 张初始白卡）；
-- 自动生成升级版 MD / CSV / 手机交互网页报告 tools/synergy_report.html（含三场分项胜率、残血、回合数）。
+Phase 6.0 多核真战斗引擎仿真分片聚合器 & 整体卡组胜率相关性矩阵生成器：
+- 合并全部 Godot 4.3 无头真战分片 JSON（16 张牌 = 3打击 + 3防御 + 10构筑牌，每回合标准抽 5 张，
+  实打 4 场黄金梯度标杆战：异蛙寄生虫 / 红宝石劫掠者三人组 / 旧日雕像 / 仪式兽）；
+- 彻底剔除单卡主效应偏误，采用【超加性经验贝叶斯净协同（Additive EB Net-Lift）】+
+  【高胜率胜利卡组正点互信息（Winning-Deck PPMI）】融合构建完整 N×N 稠密真战协同矩阵；
+- 通过纯 Python 对称归一化谱分解提取每张牌的 12 维【高胜率构筑潜空间向量】，
+  支持运行时把玩家当前整套卡组作为一个整体向量，实时计算全牌库卡组胜率相关性与逐层嵌套小(10)/中(20)/大(50)聚类；
+- 自动生成升级版 MD / CSV / 手机交互网页报告 tools/synergy_report.html。
 """
 from __future__ import annotations
 
@@ -18,11 +20,15 @@ import sys
 from pathlib import Path
 
 
-BENCH_ORDER = ["knights", "aeonglass", "ceremonial_beast"]
+BENCH_ORDER = ["phrog_parasite", "ruby_raiders", "bygone_effigy", "ceremonial_beast"]
 BENCH_CN = {
+    "phrog_parasite": "异蛙寄生虫(状态)",
+    "ruby_raiders": "劫掠者三人(群怪)",
+    "bygone_effigy": "旧日雕像(爆发)",
+    "ceremonial_beast": "仪式兽(Boss)",
+    # 兼容旧报告键名
     "knights": "三骑士(群怪)",
     "aeonglass": "永世沙漏(状态)",
-    "ceremonial_beast": "仪式兽(速杀)",
 }
 RAR_CN = {
     "common": "白卡",
@@ -60,6 +66,93 @@ def load_card_meta(repo_root: Path) -> dict[str, dict]:
     return meta
 
 
+def compute_spectral_embeddings(matrix: list[list[float]], dim: int = 12) -> list[list[float]]:
+    """
+    纯 Python（零外部依赖）对称归一化亲和矩阵谱嵌入：
+    1) 取非负协同图 W_ij = max(0, matrix[i][j])，对称化并加微量自环保持数值稳定；
+    2) 计算对称归一化矩阵 A = D^{-1/2} W D^{-1/2}；
+    3) 使用带正交化退化的幂迭代提取前 (dim + 1) 个特征向量，跳过平凡主分量，取后续 dim 维作为构筑流派潜空间坐标；
+    4) 按特征值平方根加权并 L2 单位化，使余弦相似度直接反映高胜率构筑整体亲和度。
+    """
+    n = len(matrix)
+    if n == 0:
+        return []
+    dim = min(dim, max(1, n - 1))
+
+    # 1. 构建非负对称亲和矩阵 W
+    w = [[0.0] * n for _ in range(n)]
+    deg = [0.0] * n
+    for i in range(n):
+        row_sum = 0.0
+        for j in range(n):
+            val = max(0.0, matrix[i][j]) if i != j else 0.05
+            w[i][j] = val
+            row_sum += val
+        deg[i] = max(row_sum, 1e-6)
+
+    inv_sqrt_d = [1.0 / math.sqrt(d) for d in deg]
+    a_mat = [[0.0] * n for _ in range(n)]
+    for i in range(n):
+        di = inv_sqrt_d[i]
+        wi = w[i]
+        ai = a_mat[i]
+        for j in range(n):
+            ai[j] = wi[j] * di * inv_sqrt_d[j]
+
+    # 2. 幂迭代 + Gram-Schmidt 正交化提取前 (dim + 1) 个主特征对
+    want_k = min(n, dim + 1)
+    eig_vecs: list[list[float]] = []
+    eig_vals: list[float] = []
+
+    for k in range(want_k):
+        # 确定性伪随机初始向量
+        v = [math.sin((i + 1) * (k + 1) * 1.6180339887 + k * 0.73) for i in range(n)]
+        for prev in eig_vecs:
+            dot = sum(v[i] * prev[i] for i in range(n))
+            for i in range(n):
+                v[i] -= dot * prev[i]
+        norm = math.sqrt(sum(x * x for x in v)) or 1.0
+        v = [x / norm for x in v]
+
+        lam = 0.0
+        for _ in range(42):
+            nv = [0.0] * n
+            for i in range(n):
+                ai = a_mat[i]
+                s = 0.0
+                for j in range(n):
+                    s += ai[j] * v[j]
+                nv[i] = s
+            for prev in eig_vecs:
+                dot = sum(nv[i] * prev[i] for i in range(n))
+                for i in range(n):
+                    nv[i] -= dot * prev[i]
+            norm = math.sqrt(sum(x * x for x in nv))
+            if norm < 1e-9:
+                break
+            v = [x / norm for x in nv]
+            lam = norm
+
+        eig_vecs.append(v)
+        eig_vals.append(max(0.0, lam))
+
+    # 跳过第 0 个平凡全同向主特征向量（若共有足够分量）
+    start_k = 1 if len(eig_vecs) > dim else 0
+    selected_vecs = eig_vecs[start_k : start_k + dim]
+    selected_vals = eig_vals[start_k : start_k + dim]
+
+    embeddings: list[list[float]] = []
+    for i in range(n):
+        vec = [selected_vecs[c][i] * math.sqrt(max(0.05, selected_vals[c])) for c in range(len(selected_vecs))]
+        norm = math.sqrt(sum(x * x for x in vec))
+        if norm > 1e-9:
+            vec = [round(x / norm, 4) for x in vec]
+        else:
+            vec = [0.0] * len(selected_vecs)
+        embeddings.append(vec)
+    return embeddings
+
+
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
     card_meta = load_card_meta(repo_root)
@@ -87,15 +180,20 @@ def main() -> int:
 
     # 聚合全部多核分片
     pool_ids: list[str] = []
+    shard_base_ids: list[str] = []
     total_decks = 0
     total_battles = 0
     total_elapsed_ms = 0
-    base_turn_draw = 4
+    base_turn_draw = 5
     deck_size = 16
 
     bench_tot = {b: {"n": 0, "wins": 0, "score": 0.0, "hp_pct": 0.0, "win_turns": 0} for b in BENCH_ORDER}
     card_agg: dict[str, dict] = {}
-    pair_agg: dict[tuple[str, str], list[float]] = {}  # (id1, id2) -> [n, wins_sum, score_sum]
+    pair_agg: dict[tuple[str, str], list[float]] = {}  # (va, vb) -> [n, wins_sum, score_sum]
+
+    win_deck_total = 0.0
+    win_base_agg: dict[str, float] = {}
+    win_pair_agg: dict[tuple[str, str], float] = {}
 
     for sp in shard_paths:
         raw = json.loads(Path(sp).read_text(encoding="utf-8"))
@@ -103,12 +201,15 @@ def main() -> int:
         total_decks += int(m.get("decks_simulated", 0))
         total_battles += int(m.get("battles_simulated", 0))
         total_elapsed_ms = max(total_elapsed_ms, int(m.get("elapsed_ms", 0)))
-        base_turn_draw = int(m.get("base_turn_draw", 4))
+        base_turn_draw = int(m.get("base_turn_draw", 5))
         deck_size = int(m.get("deck_size", 16))
 
         s_pool_ids = [str(x) for x in raw.get("pool_ids", [])]
+        s_base_ids = [str(x) for x in raw.get("base_ids", [])]
         if not pool_ids:
             pool_ids = s_pool_ids
+        if not shard_base_ids and s_base_ids:
+            shard_base_ids = s_base_ids
 
         for b in BENCH_ORDER:
             rb = raw.get("benchmarks", {}).get(b, {})
@@ -160,39 +261,59 @@ def main() -> int:
             slot[1] += float(p_w.get(key_str, 0.0))
             slot[2] += float(p_s.get(key_str, 0.0))
 
+        # 汇总高胜率胜利卡组共现结构
+        win_deck_total += float(raw.get("win_deck_count", 0.0))
+        if s_base_ids:
+            for k_str, w_val in raw.get("win_base_n", {}).items():
+                bid = s_base_ids[int(k_str)]
+                win_base_agg[bid] = win_base_agg.get(bid, 0.0) + float(w_val)
+            for k_str, w_val in raw.get("win_base_pair", {}).items():
+                a_i, b_i = (int(x) for x in k_str.split(":"))
+                ba = s_base_ids[a_i]
+                bb = s_base_ids[b_i]
+                bkey = (ba, bb) if ba < bb else (bb, ba)
+                win_pair_agg[bkey] = win_pair_agg.get(bkey, 0.0) + float(w_val)
+
     print(
-        f"[merge] 已合并 {len(shard_paths)} 个分片: {total_decks} 套 16 张卡组 / {total_battles} 场 Godot 真引擎战斗 "
-        f"(每回合抽 {base_turn_draw} 张，最长单核耗时 {total_elapsed_ms/1000:.1f}s)"
+        f"[merge] 已合并 {len(shard_paths)} 个分片: {total_decks} 套 {deck_size} 张卡组 / {total_battles} 场 Godot 真引擎战斗 "
+        f"(每回合抽 {base_turn_draw} 张，高胜率胜利卡组加权总数={win_deck_total:.1f}，最长单核耗时 {total_elapsed_ms/1000:.1f}s)"
     )
 
-    # 输出三大标杆战全局统计
+    # 输出 4 大黄金标杆战全局统计
     bench_summary = {}
+    global_wr_sum = 0.0
+    global_sc_sum = 0.0
     for b in BENCH_ORDER:
         bt = bench_tot[b]
         n = max(1, bt["n"])
         w = bt["wins"]
+        wr_b = w / n
+        sc_b = bt["score"] / n
+        global_wr_sum += wr_b
+        global_sc_sum += sc_b
         bench_summary[b] = {
             "name": BENCH_CN[b],
             "battles": bt["n"],
-            "win_rate": round(w / n, 4),
-            "avg_score": round(bt["score"] / n, 2),
+            "win_rate": round(wr_b, 4),
+            "avg_score": round(sc_b, 2),
             "avg_hp_pct": round(bt["hp_pct"] / n, 4),
             "avg_win_turns": round(bt["win_turns"] / w, 2) if w > 0 else 0.0,
         }
         print(
-            f"  标杆战 {BENCH_CN[b]:12s}: 胜率={w/n*100:5.1f}% | 平均实战分={bt['score']/n:5.1f} | "
+            f"  标杆战 {BENCH_CN[b]:16s}: 胜率={wr_b*100:5.1f}% | 平均实战分={sc_b:5.1f} | "
             f"平均残血={bt['hp_pct']/n*100:4.1f}% | 胜局均回合={bench_summary[b]['avg_win_turns']:.1f}"
         )
 
-    # 单变体统计均值（兼容 168 基础牌或 336 含升级版 "+" 变体）
+    global_mean_wr = global_wr_sum / float(len(BENCH_ORDER))
+    global_mean_sc = global_sc_sum / float(len(BENCH_ORDER))
+    print(f"  全局平均基准: 平均胜率={global_mean_wr*100:.2f}% | 平均实战分={global_mean_sc:.2f}")
+
+    # 单变体统计均值
     var_avg_wr: dict[str, float] = {}
     var_avg_score: dict[str, float] = {}
-    var_avg_hp: dict[str, float] = {}
-    var_avg_turns: dict[str, float] = {}
-    var_bench_metrics: dict[str, dict] = {}
-
     base_ids_set: set[str] = set()
     has_upgraded_variants = False
+
     for vid in pool_ids:
         if vid.endswith("+"):
             has_upgraded_variants = True
@@ -202,62 +323,110 @@ def main() -> int:
         cs = card_agg[vid]
         n = max(1, cs["n"])
         n_fights = n * len(BENCH_ORDER)
-        wr = cs["wins"] / n_fights
-        sc = cs["score"] / n
-        hp = cs["hp_pct"] / n_fights
-        turns = (cs["win_turns"] / cs["wins"]) if cs["wins"] > 0 else 0.0
-        var_avg_wr[vid] = wr
-        var_avg_score[vid] = sc
-        var_avg_hp[vid] = hp
-        var_avg_turns[vid] = turns
-        bm = {}
-        for b in BENCH_ORDER:
-            bw = cs["b_wins"][b]
-            bm[b] = {
-                "wr": round(bw / n, 4),
-                "score": round(cs["b_score"][b] / n, 2),
-                "hp": round(cs["b_hp"][b] / n, 4),
-                "turns": round(cs["b_turns"][b] / bw, 2) if bw > 0 else 0.0,
-            }
-        var_bench_metrics[vid] = bm
+        var_avg_wr[vid] = cs["wins"] / n_fights
+        var_avg_score[vid] = cs["score"] / n
 
     base_ids = sorted(base_ids_set)
+    n_base = len(base_ids)
+    id_to_pos = {cid: idx for idx, cid in enumerate(base_ids)}
 
-    # 经验贝叶斯平滑计算每对变体 (va, vb) 的真战相关性分，
-    # 再对任意两张基础牌 (A, B) 严格取 4 组形态组合的最大值：
-    #   Synergy(A, B) = max(S(A, B), S(A+, B), S(A, B+), S(A+, B+))
-    PRIOR_K = 10.0
+    # =========================================================================
+    # Phase 6.0 核心数学模型：
+    # 1) 扣除单卡主效应的超加性净交互提升（Additive Empirical Bayes Net-Lift）：
+    #    Expected(va, vb) = Score(va) + Score(vb) - GlobalMeanScore
+    #    彻底剥离万金油单卡强弱，仅奖励真正的 1+1>2 净协同！
+    #    再用 K=18.0 置信收缩彻底消除 2~3 次碰巧赢的 Winner's Curse 噪声，再对 4 种升级形态取最高值！
+    # 2) 高胜率胜利卡组正点互信息（Winning-Deck PPMI）：
+    #    直接度量“真正把整套卡组推向高胜率胜利”的共现结构！
+    # 3) 融合生成完整对称 N×N 稠密净协同矩阵（零手工 tag 硬加分、零职业偏见）！
+    # =========================================================================
+    PRIOR_K = 18.0
 
-    def calc_variant_pair_synergy(va: str, vb: str, base_a: str, base_b: str) -> tuple[float, int, float]:
+    def calc_variant_net_lift(va: str, vb: str) -> tuple[float, int]:
         pkey = (va, vb) if va < vb else (vb, va)
         slot = pair_agg.get(pkey)
-        sc_a = var_avg_score.get(va, 30.0)
-        sc_b = var_avg_score.get(vb, 30.0)
-        wr_a = var_avg_wr.get(va, 0.3)
-        wr_b = var_avg_wr.get(vb, 0.3)
-        exp_sc = 0.5 * (sc_a + sc_b)
-        exp_wr = 0.5 * (wr_a + wr_b)
-        m_a = card_meta.get(base_a, {})
-        m_b = card_meta.get(base_b, {})
-        shared_tags = len((set(m_a.get("tags", [])) & set(m_b.get("tags", []))) - {"common"})
-        if slot is not None and slot[0] > 0:
-            pn, pw, ps = slot[0], slot[1], slot[2]
-            smooth_sc = (ps + PRIOR_K * exp_sc) / (pn + PRIOR_K)
-            smooth_wr = (pw + PRIOR_K * exp_wr) / (pn + PRIOR_K)
-            sc_lift = (smooth_sc - exp_sc) / 10.0
-            wr_lift = smooth_wr - exp_wr
-            syn = sc_lift * 1.30 + wr_lift * 3.20 + min(0.16, shared_tags * 0.08)
-            return syn, int(pn), smooth_sc
-        return (shared_tags * 0.06 if shared_tags > 0 else -9.0), 0, exp_sc
+        if slot is None or slot[0] <= 0:
+            return 0.0, 0
+        pn, pw, ps = slot[0], slot[1], slot[2]
+        sc_a = var_avg_score.get(va, global_mean_sc)
+        sc_b = var_avg_score.get(vb, global_mean_sc)
+        wr_a = var_avg_wr.get(va, global_mean_wr)
+        wr_b = var_avg_wr.get(vb, global_mean_wr)
 
+        # 超加性独立叠加期望基准（扣除单卡 A 与单卡 B 各自的主效应！）
+        exp_sc = min(96.0, max(2.0, sc_a + sc_b - global_mean_sc))
+        exp_wr = min(0.99, max(0.01, wr_a + wr_b - global_mean_wr))
+
+        obs_sc = ps / pn
+        obs_wr = pw / pn
+        # 大样本置信收缩（小样本自动收缩到 0，彻底消灭胜者诅咒）
+        shrink = pn / (pn + PRIOR_K)
+        sc_delta = (obs_sc - exp_sc) / 12.0
+        wr_delta = obs_wr - exp_wr
+        net_lift = shrink * (sc_delta * 1.25 + wr_delta * 3.50)
+        return net_lift, int(pn)
+
+    def calc_win_deck_ppmi(base_a: str, base_b: str) -> float:
+        if win_deck_total < 20.0:
+            return 0.0
+        bkey = (base_a, base_b) if base_a < base_b else (base_b, base_a)
+        n_ab = win_pair_agg.get(bkey, 0.0)
+        if n_ab <= 0.0:
+            return 0.0
+        n_a = win_base_agg.get(base_a, 0.0)
+        n_b = win_base_agg.get(base_b, 0.0)
+        denom = max(1.0, win_deck_total)
+        p_ab = (n_ab + 0.5) / (denom + 1.0)
+        p_a = (n_a + 0.5) / (denom + 1.0)
+        p_b = (n_b + 0.5) / (denom + 1.0)
+        ratio = p_ab / max(1e-9, p_a * p_b)
+        if ratio <= 1.0:
+            return 0.0
+        conf = n_ab / (n_ab + 10.0)
+        return math.log2(ratio) * conf
+
+    # 计算完整对称 N×N 稠密净协同矩阵（同步记录最优形态对与同场数）
+    syn_matrix: list[list[float]] = [[0.0] * n_base for _ in range(n_base)]
+    pair_meta: dict[tuple[int, int], tuple[int, str, float, float]] = {}
+
+    for i in range(n_base):
+        cid = base_ids[i]
+        a_vars = [cid, cid + "+"] if (cid + "+") in card_agg else [cid]
+        for j in range(i + 1, n_base):
+            other = base_ids[j]
+            b_vars = [other, other + "+"] if (other + "+") in card_agg else [other]
+
+            best_lift = -999.0
+            best_pn = 0
+            best_mode = "|"
+            for va in a_vars:
+                for vb in b_vars:
+                    nl, pn = calc_variant_net_lift(va, vb)
+                    if nl > best_lift or (nl == best_lift and pn > best_pn):
+                        best_lift = nl
+                        best_pn = pn
+                        best_mode = ("+" if va.endswith("+") else "") + "|" + ("+" if vb.endswith("+") else "")
+            if best_lift < -900.0:
+                best_lift = 0.0
+
+            ppmi = calc_win_deck_ppmi(cid, other)
+            # 融合净超加性协同（72%）与高胜率胜利卡组共现 PPMI（28%）
+            combined = best_lift * 0.72 + ppmi * 0.28
+            syn_matrix[i][j] = combined
+            syn_matrix[j][i] = combined
+            pair_meta[(i, j)] = (best_pn, best_mode, best_lift, ppmi)
+
+    # 计算 12 维高胜率构筑潜空间向量
+    emb_list = compute_spectral_embeddings(syn_matrix, dim=12)
+    embeddings_out = {base_ids[i]: emb_list[i] for i in range(n_base)}
+
+    # 生成每张卡的详细统计与 Top-8 真实净协同伙伴
     card_clusters_out: dict[str, dict] = {}
-
-    for cid in base_ids:
+    for i, cid in enumerate(base_ids):
         v_base = cid
         v_upg = cid + "+"
         has_u = v_upg in card_agg
 
-        # 合并基础版与升级版总出场数据作为本卡总体展示，同时保留未升级/升级独立胜率
         cs_b = card_agg.get(v_base)
         cs_u = card_agg.get(v_upg) if has_u else None
         tot_n = (cs_b["n"] if cs_b else 0) + (cs_u["n"] if cs_u else 0)
@@ -286,45 +455,36 @@ def main() -> int:
                 "turns": round(btu / bw, 2) if bw > 0 else 0.0,
             }
 
-        cands: list[tuple[float, str, int, float, str]] = []
-        a_vars = [v_base, v_upg] if has_u else [v_base]
-        for other in base_ids:
-            if other == cid:
+        cands: list[tuple[float, str, int, str]] = []
+        for j in range(n_base):
+            if i == j:
                 continue
-            b_vars = [other, other + "+"] if (other + "+") in card_agg else [other]
-            best_syn = -999.0
-            best_pn = 0
-            best_ssc = 0.0
-            best_mode = "00"
-            for va in a_vars:
-                for vb in b_vars:
-                    syn, pn, ssc = calc_variant_pair_synergy(va, vb, cid, other)
-                    if syn > best_syn or (syn == best_syn and pn > best_pn):
-                        best_syn = syn
-                        best_pn = pn
-                        best_ssc = ssc
-                        best_mode = ("+" if va.endswith("+") else "") + "|" + ("+" if vb.endswith("+") else "")
-            if best_syn > -8.0:
-                cands.append((best_syn, other, best_pn, best_ssc, best_mode))
-
+            val = syn_matrix[i][j]
+            key_ij = (i, j) if i < j else (j, i)
+            pn, bmode, _nl, _pm = pair_meta[key_ij]
+            if i > j and "|" in bmode:
+                parts = bmode.split("|")
+                bmode = parts[1] + "|" + parts[0]
+            cands.append((val, base_ids[j], pn, bmode))
         cands.sort(key=lambda x: (-x[0], -x[2], x[1]))
+
         top5 = []
-        for syn, oid, pn, _ssc, bmode in cands[:5]:
+        for syn_v, oid, pn, bmode in cands[:5]:
             top5.append({
                 "id": oid,
-                "score": round(max(0.01, syn + 0.50), 3),
-                "raw_lift": round(syn, 3),
+                "score": round(max(0.01, syn_v + 0.50), 3),
+                "raw_lift": round(syn_v, 3),
                 "co_occur": pn,
                 "best_variant_pair": bmode,
             })
 
-        # 依据真实 Top-5 协同伙伴的宏观归属做社区投票细化（保留 6 位角色稳定映射，同时尊重真实实战社区）
+        # 仅用于兼容角色展示标签（运行时聚类推荐不再使用固定角色桶！）
         macro_votes: dict[str, float] = {}
         orig_mc = existing_macro_map.get(cid, default_role_id)
-        macro_votes[orig_mc] = 1.6
+        macro_votes[orig_mc] = 1.2
         for item in top5:
             omc = existing_macro_map.get(item["id"], orig_mc)
-            macro_votes[omc] = macro_votes.get(omc, 0.0) + max(0.2, float(item["score"]))
+            macro_votes[omc] = macro_votes.get(omc, 0.0) + max(0.15, float(item["score"]))
         best_mc = max(macro_votes.items(), key=lambda kv: (kv[1], kv[0]))[0]
 
         card_clusters_out[cid] = {
@@ -349,46 +509,63 @@ def main() -> int:
                 print(f"[FATAL] 角色 {role['id']} 专属卡 {sid} 不是 common 白卡！", file=sys.stderr)
                 return 1
 
-    # 写出更新后的 game/data/card_synergy_clusters.json
+    # 量化完整 N×N 稠密净协同矩阵（×1000 取整，兼顾 0.001 精度与极致文件体积）
+    quant_matrix = [[int(round(syn_matrix[i][j] * 1000.0)) for j in range(n_base)] for i in range(n_base)]
+
     final_json = {
-        "schema_version": "5.6",
+        "schema_version": "6.0",
         "simulation_meta": {
-            "method": "godot_4_3_real_combat_engine_upgraded_max4_synergy_simulation" if has_upgraded_variants else "godot_4_3_real_combat_engine_benchmark_simulation",
+            "method": "godot_4_3_whole_deck_net_synergy_and_winning_deck_spectral_embedding",
             "includes_upgraded_variants": has_upgraded_variants,
-            "pair_aggregation_rule": "max(A_B, A+_B, A_B+, A+_B+)",
+            "pair_aggregation_rule": "max_eb_shrunk_additive_net_lift(A_B, A+_B, A_B+, A+_B+) * 0.72 + winning_deck_ppmi * 0.28",
             "simulated_decks": total_decks,
             "simulated_matches": total_battles,
+            "winning_decks_weighted": round(win_deck_total, 1),
             "deck_recipe": "3_strike + 3_defend + 10_constructed(base_or_upgraded) = 16_cards",
             "base_turn_draw": base_turn_draw,
-            "indexed_non_basic_cards": len(base_ids),
+            "indexed_non_basic_cards": n_base,
             "simulated_card_variants": len(pool_ids),
+            "cluster_mode": "nested_whole_deck_ranking",
+            "small_cluster_size": 10,
+            "medium_cluster_size": 20,
+            "large_cluster_size": 50,
             "small_cluster_min_size": 10,
             "card_top_cluster_limit": 5,
+            "global_baseline": {
+                "mean_win_rate": round(global_mean_wr, 4),
+                "mean_battle_score": round(global_mean_sc, 2),
+            },
             "benchmarks": bench_summary,
         },
         "roles": roles,
+        "matrix_ids": base_ids,
+        "synergy_matrix": quant_matrix,
+        "embeddings": embeddings_out,
         "card_clusters": card_clusters_out,
     }
-    existing_cluster_path.write_text(json.dumps(final_json, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"[merge] 已更新 {existing_cluster_path} ({len(base_ids)} 张基础牌 / {len(pool_ids)} 个模拟变体，4形态取最大值相关性)")
+    # 紧凑写出矩阵行避免 165×165 展开成 3 万行
+    existing_cluster_path.write_text(json.dumps(final_json, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    size_kb = existing_cluster_path.stat().st_size / 1024.0
+    print(f"[merge] 已更新 {existing_cluster_path} ({n_base}×{n_base} 全量稠密矩阵 + 12维胜利向量，体积仅 {size_kb:.1f} KB)")
 
-    # 生成升级版 MD / CSV / HTML 手机交互报告（包含三场标杆战真实分项数据！）
     write_reports(repo_root, final_json, card_meta, role_name_by_id)
     return 0
 
 
 def write_reports(repo_root: Path, data: dict, card_meta: dict[str, dict], role_name_by_id: dict[str, str]) -> None:
     meta = data["simulation_meta"]
-    bench = meta["benchmarks"]
-    roles = data["roles"]
-    clusters = data["card_clusters"]
+    bench = meta.get("benchmarks", {})
+    active_benches = [b for b in BENCH_ORDER if b in bench]
+    if not active_benches:
+        active_benches = list(bench.keys())
+    roles = data.get("roles", [])
+    clusters = data.get("card_clusters", {})
 
     mc_counts: dict[str, int] = {}
     for v in clusters.values():
         mc = v["macro_cluster"]
         mc_counts[mc] = mc_counts.get(mc, 0) + 1
 
-    # 按综合实战分降序排列
     rows_sorted = sorted(
         clusters.items(),
         key=lambda kv: (-float(kv[1]["battle_score"]), -float(kv[1]["win_rate"]), kv[0]),
@@ -396,7 +573,7 @@ def write_reports(repo_root: Path, data: dict, card_meta: dict[str, dict], role_
 
     def fmt_top(top_list: list[dict]) -> str:
         parts = []
-        for it in top_list:
+        for it in top_list[:5]:
             nm = card_meta.get(it["id"], {}).get("name", it["id"])
             bmode = str(it.get("best_variant_pair", ""))
             other_plus = "+" if bmode.endswith("+") else ""
@@ -405,52 +582,42 @@ def write_reports(repo_root: Path, data: dict, card_meta: dict[str, dict], role_
             parts.append(f"{nm}{other_plus}({sign}{lift:.2f})")
         return " / ".join(parts)
 
-    # 1. Markdown 报告
     md_lines = [
-        "# 尖塔构筑者 · Godot 4.3 真战斗引擎实战胜率相关性与聚类总表（v2 真实实战版）",
+        "# 尖塔构筑者 · Phase 6.0 整体卡组真战净协同与胜率总表",
         "",
-        f"> **真实仿真规格**：驱动游戏本体 **Godot 4.3 `CombatController` + 四层全流派战术 AI**，共实打 **{meta['simulated_decks']} 套 16 张卡组（3 打击 + 3 防御 + 10 构筑牌）× 3 场经典标杆战 = {meta['simulated_matches']} 场真实战斗**（每回合基础仅抽 **{meta['base_turn_draw']} 张**，3 能量，80 血，难度 3 标准）。",
+        f"> **真实仿真规格**：驱动游戏本体 **Godot 4.3 `CombatController` + 四层全流派战术 AI**，共实打 **{meta['simulated_decks']} 套 16 张卡组（3 打击 + 3 防御 + 10 跨职业构筑牌，含原版与升级版+）× {len(active_benches)} 场黄金梯度标杆战 = {meta['simulated_matches']} 场真实战斗**（标准每回合抽 **{meta['base_turn_draw']} 张**，3 能量，80 血，完全跨职业无偏开放）。采用 **扣除单卡主效应的超加性净协同（Additive EB Net-Lift）+ 高胜率胜利卡组 PPMI + 12 维谱嵌入** 构建完整稠密矩阵，运行时对玩家当前整套卡组实时生成逐层嵌套的 **小(10) / 中(20) / 大(50)** 聚类！",
         "",
-        "## 一、三大经典标杆实战全局基准表现",
+        "## 一、黄金梯度标杆战全局基准表现",
         "",
-        "| 标杆遭遇战 | 考核维度 | 实打场次 | 全局胜率 | 平均实战分(0~100) | 平均残血 | 胜局平均回合 |",
-        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
-        f"| **第三幕 · 三骑士** | 群怪 AOE / 多目标转火 / 抗降级与虚无 | {bench['knights']['battles']} | **{bench['knights']['win_rate']*100:.1f}%** | {bench['knights']['avg_score']:.1f} | {bench['knights']['avg_hp_pct']*100:.1f}% | {bench['knights']['avg_win_turns']:.1f} 回合 |",
-        f"| **第三幕 · 永世沙漏** | 持续塞灼伤状态牌 / 消耗与过牌抗污染 | {bench['aeonglass']['battles']} | **{bench['aeonglass']['win_rate']*100:.1f}%** | {bench['aeonglass']['avg_score']:.1f} | {bench['aeonglass']['avg_hp_pct']*100:.1f}% | {bench['aeonglass']['avg_win_turns']:.1f} 回合 |",
-        f"| **第一幕 · 仪式兽** | 攻击滚雪球叠力量 / 极限速杀竞速 | {bench['ceremonial_beast']['battles']} | **{bench['ceremonial_beast']['win_rate']*100:.1f}%** | {bench['ceremonial_beast']['avg_score']:.1f} | {bench['ceremonial_beast']['avg_hp_pct']*100:.1f}% | {bench['ceremonial_beast']['avg_win_turns']:.1f} 回合 |",
-        "",
-        "## 二、6 大宏观聚类角色总表（4打击 + 4防御 + 2张纯白卡）",
-        "",
-        "| 角色名 | 流派定位 | 宏观聚类牌数 | 初始代表性白卡 |",
-        "| :--- | :--- | :---: | :--- |",
+        "| 标杆遭遇战 | 实打场次 | 全局胜率 | 平均实战分(0~100) | 平均残血 | 胜局平均回合 |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: |",
     ]
-    for r in roles:
-        s_names = [card_meta.get(sid, {}).get("name", sid) for sid in r.get("signature_cards", [])]
+    for b in active_benches:
+        bi = bench[b]
         md_lines.append(
-            f"| **{r['name']}** | {r['playstyle']} | {mc_counts.get(r['id'], 0)} 张 | "
-            + " + ".join(f"{n}（白）" for n in s_names)
-            + " |"
+            f"| **{BENCH_CN.get(b, bi.get('name', b))}** | {bi['battles']} | **{bi['win_rate']*100:.1f}%** | "
+            f"{bi['avg_score']:.1f} | {bi['avg_hp_pct']*100:.1f}% | {bi['avg_win_turns']:.1f} 回合 |"
         )
 
     md_lines += [
         "",
-        "## 三、全 168 张卡牌真实战绩与 Top-5 胜率协同总表（按综合实战分降序）",
+        "## 二、全牌库真实战绩与 Top-5 净协同伙伴（扣除单卡主效应，按实战分降序）",
         "",
-        "| # | 卡牌名称 | Top-5 关联胜率最高卡牌（实战Lift） | 归属角色 | 综合分 | 三战胜率 | 仪式兽 | 三骑士 | 沙漏 | 均残血 | 均回合 |",
-        "| :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| # | 卡牌名称 | Top-5 真战净协同伙伴（NetLift+PPMI） | 综合分 | 总胜率 | 白板 | 升级+ | 均残血 | 均回合 |",
+        "| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
 
-    # 2. CSV 报告
     csv_path = repo_root / "docs/data_tables/card_synergy_report.csv"
     html_records = []
 
     with csv_path.open("w", encoding="utf-8-sig", newline="") as cf:
         writer = csv.writer(cf)
-        writer.writerow([
-            "排名", "卡牌ID", "卡牌名称", "职业", "类型", "稀有度", "归属宏观角色",
-            "综合实战分", "三战总胜率", "三骑士胜率", "永世沙漏胜率", "仪式兽胜率",
-            "平均残血", "胜局平均回合", "采样次数", "Top5真战协同伙伴(实战Lift)"
-        ])
+        hdr = ["排名", "卡牌ID", "卡牌名称", "职业", "类型", "稀有度", "综合实战分", "总胜率", "白板胜率", "升级+胜率"]
+        for b in active_benches:
+            hdr.append(BENCH_CN.get(b, b) + "胜率")
+        hdr += ["平均残血", "胜局平均回合", "采样次数", "Top5真战净协同伙伴"]
+        writer.writerow(hdr)
+
         for rank, (cid, cv) in enumerate(rows_sorted, start=1):
             cm = card_meta.get(cid, {})
             nm = cm.get("name", cid)
@@ -460,32 +627,37 @@ def write_reports(repo_root: Path, data: dict, card_meta: dict[str, dict], role_
             rr_cn = cm.get("rarity_cn", rr)
             mc_id = cv["macro_cluster"]
             mc_nm = role_name_by_id.get(mc_id, mc_id)
-            bs = cv["bench_stats"]
-            top_txt = fmt_top(cv["top_synergy"])
+            bs = cv.get("bench_stats", {})
+            top_txt = fmt_top(cv.get("top_synergy", []))
             turns_str = f"{cv['avg_win_turns']:.1f}" if cv["avg_win_turns"] > 0 else "-"
+            wr_base = cv.get("base_win_rate", cv["win_rate"])
+            wr_upg = cv.get("upgraded_win_rate", cv["win_rate"])
 
             md_lines.append(
-                f"| {rank} | **{nm}** ({rr_cn}) | {top_txt} | {mc_nm} | **{cv['battle_score']:.1f}** | "
-                f"{cv['win_rate']*100:.1f}% | {bs['ceremonial_beast']['wr']*100:.1f}% | {bs['knights']['wr']*100:.1f}% | "
-                f"{bs['aeonglass']['wr']*100:.1f}% | {cv['avg_hp_pct']*100:.1f}% | {turns_str} |"
+                f"| {rank} | **{nm}** ({rr_cn}) | {top_txt} | **{cv['battle_score']:.1f}** | "
+                f"{cv['win_rate']*100:.1f}% | {wr_base*100:.1f}% | {wr_upg*100:.1f}% | {cv['avg_hp_pct']*100:.1f}% | {turns_str} |"
             )
-            writer.writerow([
-                rank, cid, nm, pl, tp, rr_cn, mc_nm,
+            row_csv = [
+                rank, cid, nm, pl, tp, rr_cn,
                 f"{cv['battle_score']:.1f}", f"{cv['win_rate']*100:.1f}%",
-                f"{bs['knights']['wr']*100:.1f}%", f"{bs['aeonglass']['wr']*100:.1f}%",
-                f"{bs['ceremonial_beast']['wr']*100:.1f}%", f"{cv['avg_hp_pct']*100:.1f}%",
-                turns_str, cv["appearances"], top_txt
-            ])
+                f"{wr_base*100:.1f}%", f"{wr_upg*100:.1f}%",
+            ]
+            bench_wrs = {}
+            for b in active_benches:
+                bwr = float(bs.get(b, {}).get("wr", 0.0))
+                row_csv.append(f"{bwr*100:.1f}%")
+                bench_wrs[b] = round(bwr * 100.0, 1)
+            row_csv += [f"{cv['avg_hp_pct']*100:.1f}%", turns_str, cv["appearances"], top_txt]
+            writer.writerow(row_csv)
+
             html_records.append({
                 "idx": rank, "id": cid, "name": nm, "pool": pl, "type": tp,
                 "rar": rr, "rar_cn": rr_cn, "mc_id": mc_id, "mc": mc_nm,
                 "score": round(cv["battle_score"], 1),
                 "wr": round(cv["win_rate"] * 100.0, 1),
-                "wr_base": round(cv.get("base_win_rate", cv["win_rate"]) * 100.0, 1),
-                "wr_upg": round(cv.get("upgraded_win_rate", cv["win_rate"]) * 100.0, 1),
-                "wr_k": round(bs["knights"]["wr"] * 100.0, 1),
-                "wr_a": round(bs["aeonglass"]["wr"] * 100.0, 1),
-                "wr_c": round(bs["ceremonial_beast"]["wr"] * 100.0, 1),
+                "wr_base": round(wr_base * 100.0, 1),
+                "wr_upg": round(wr_upg * 100.0, 1),
+                "b_wrs": bench_wrs,
                 "hp": round(cv["avg_hp_pct"] * 100.0, 1),
                 "turns": round(cv["avg_win_turns"], 1),
                 "n": cv["appearances"],
@@ -494,39 +666,29 @@ def write_reports(repo_root: Path, data: dict, card_meta: dict[str, dict], role_
 
     (repo_root / "docs/data_tables/card_synergy_report.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")
 
-    # 3. 手机交互 HTML 网页报告（支持按综合分/总胜率/三骑士/沙漏/仪式兽/残血/回合排序！）
-    role_cards_html = []
-    role_opts_html = ['<option value="">全部 6 大角色</option>']
-    for r in roles:
-        s_names = [card_meta.get(sid, {}).get("name", sid) for sid in r.get("signature_cards", [])]
-        sig_str = " + ".join(f"<b>{html.escape(n)}</b>(白)" for n in s_names)
-        col = html.escape(str(r.get("theme_color", "#eab308")))
-        rid = html.escape(str(r["id"]))
-        rnm = html.escape(str(r["name"]))
-        rst = html.escape(str(r.get("playstyle", "")))
-        role_cards_html.append(
-            f'<div class="rcard" style="border-color:{col}" data-mc="{rid}" onclick="filterRole(\'{rid}\', this)">'
-            f'<div class="rtitle">{rnm}（{mc_counts.get(r["id"], 0)}张）</div>'
-            f'<div class="rsub" style="color:{col}">{rst}</div>'
-            f'<div class="rsig">初始牌：4打击 + 4防御 + {sig_str}</div></div>'
+    bcards_html = []
+    for b in active_benches:
+        bi = bench[b]
+        bcards_html.append(
+            f'<div class="bcard"><div class="btitle">{html.escape(BENCH_CN.get(b, bi.get("name", b)))}</div>'
+            f'<div class="bstat">实打 {bi["battles"]} 场 · 胜率 <b>{bi["win_rate"]*100:.1f}%</b> · '
+            f'均分 <b>{bi["avg_score"]:.1f}</b> · 均残血 {bi["avg_hp_pct"]*100:.1f}% · 胜局 {bi["avg_win_turns"]:.1f} 回合</div></div>'
         )
-        role_opts_html.append(f'<option value="{rid}">{rnm}</option>')
+
+    bench_ths = "".join(f'<th>{html.escape(BENCH_CN.get(b, b))}</th>' for b in active_benches)
+    bench_keys_js = json.dumps(active_benches, ensure_ascii=False)
 
     html_doc = f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>尖塔构筑者 · 真战斗引擎实战胜率相关性总表</title>
+<title>尖塔构筑者 · Phase 6.0 整体卡组真战净协同总表</title>
 <style>
 body{{margin:0;background:#0b1120;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;line-height:1.5;}}
-.wrap{{max-width:1380px;margin:0 auto;padding:16px 14px 48px;}}
+.wrap{{max-width:1420px;margin:0 auto;padding:16px 14px 48px;}}
 h1{{color:#fef3c7;margin:6px 0 6px;font-size:23px;}} h2{{color:#fde68a;font-size:17px;margin:20px 0 10px;border-left:4px solid #eab308;padding-left:10px;}}
 .note{{background:#111c33;border:1px solid #334155;border-radius:10px;padding:12px 14px;color:#cbd5e1;font-size:13px;margin-bottom:14px;}}
-.bgrid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:16px;}}
+.bgrid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-bottom:16px;}}
 .bcard{{background:#0f1b30;border:1px solid #475569;border-radius:10px;padding:11px 14px;}}
 .btitle{{font-weight:700;color:#fde047;font-size:15px;margin-bottom:4px;}} .bstat{{font-size:13px;color:#cbd5e1;}}
-.roles{{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:16px;}}
-.rcard{{background:#111c33;border:2px solid #334155;border-radius:10px;padding:10px 12px;cursor:pointer;transition:.15s;}}
-.rcard:hover,.rcard.active{{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.45);}}
-.rtitle{{font-weight:700;color:#fef3c7;font-size:14px;}} .rsub{{font-size:12px;margin:2px 0 4px;}} .rsig{{font-size:12px;color:#94a3b8;}}
 .bar{{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center;}}
 input,select,button{{background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-size:13px;}}
 input{{flex:1;min-width:180px;}} button{{cursor:pointer;font-weight:600;}} button.primary{{background:#b91c1c;border-color:#fde047;}}
@@ -540,54 +702,45 @@ tr:hover td{{background:#162238;}}
 .cmeta{{font-size:11px;color:#94a3b8;margin-top:3px;white-space:nowrap;}}
 .tag{{display:inline-block;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:600;margin-right:4px;}}
 .r-common{{background:#334155;color:#f1f5f9;}} .r-uncommon{{background:#1d4ed8;color:#dbeafe;}} .r-rare,.r-ancient{{background:#a16207;color:#fef08a;}}
-.syn-wrap{{display:flex;flex-wrap:wrap;gap:5px;min-width:210px;}}
+.syn-wrap{{display:flex;flex-wrap:wrap;gap:5px;min-width:220px;}}
 .syn-pill{{display:inline-block;background:#172554;border:1px solid #3b82f6;color:#e0f2fe;padding:2px 7px;border-radius:6px;font-size:12px;white-space:nowrap;}}
 .syn-pill b{{color:#fde047;margin-left:3px;font-weight:600;}}
 .sc{{font-weight:700;color:#fde047;white-space:nowrap;}} .wr{{font-weight:700;color:#4ade80;white-space:nowrap;}} .subv{{color:#93c5fd;white-space:nowrap;}}
 .toast{{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#15803d;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;display:none;z-index:99;}}
 </style></head><body><div class="wrap">
-<h1>尖塔构筑者 · Godot 4.3 真战斗引擎实战胜率相关性总表</h1>
-<div class="note"><b>真实实战仿真规格（v3 · 含全部升级版卡牌+）：</b>将全牌库 168 张牌的未升级版与升级版（+）共 <b>{meta.get('simulated_card_variants', 336)} 个独立卡牌变体</b>全部投入 Godot 4.3 真战斗引擎（含完整 STS2 精英/Boss 机制：3层人工制品/枯萎光环/仪式兽破防鸣响），实打 <b>{meta['simulated_decks']} 套 16 张卡组（3打击+3防御+10构筑牌，基础抽{meta['base_turn_draw']}张）× 3 场标杆战 = {meta['simulated_matches']} 场真实战斗</b>。任意两张牌的相关性严格取 <code>max(A↔B, A+↔B, A↔B+, A+↔B+)</code> 4 种形态组合中的最高值！</div>
-<h2>一、三大经典标杆实战全局基准表现</h2>
-<div class="bgrid">
-  <div class="bcard"><div class="btitle">第三幕 · 三骑士（群怪 AOE / 转火）</div><div class="bstat">实打 {bench['knights']['battles']} 场 · 胜率 <b>{bench['knights']['win_rate']*100:.1f}%</b> · 均分 <b>{bench['knights']['avg_score']:.1f}</b> · 均残血 {bench['knights']['avg_hp_pct']*100:.1f}% · 胜局 {bench['knights']['avg_win_turns']:.1f} 回合</div></div>
-  <div class="bcard"><div class="btitle">第三幕 · 永世沙漏（灼伤状态牌 / 消耗过牌）</div><div class="bstat">实打 {bench['aeonglass']['battles']} 场 · 胜率 <b>{bench['aeonglass']['win_rate']*100:.1f}%</b> · 均分 <b>{bench['aeonglass']['avg_score']:.1f}</b> · 均残血 {bench['aeonglass']['avg_hp_pct']*100:.1f}% · 胜局 {bench['aeonglass']['avg_win_turns']:.1f} 回合</div></div>
-  <div class="bcard"><div class="btitle">第一幕 · 仪式兽（成长叠力 / 极限速杀）</div><div class="bstat">实打 {bench['ceremonial_beast']['battles']} 场 · 胜率 <b>{bench['ceremonial_beast']['win_rate']*100:.1f}%</b> · 均分 <b>{bench['ceremonial_beast']['avg_score']:.1f}</b> · 均残血 {bench['ceremonial_beast']['avg_hp_pct']*100:.1f}% · 胜局 {bench['ceremonial_beast']['avg_win_turns']:.1f} 回合</div></div>
-</div>
-<h2>二、6 大宏观聚类角色（点击可筛选下方卡牌）</h2>
-<div class="roles" id="rolesBox">{''.join(role_cards_html)}</div>
-<h2>三、全 168 张卡牌真实战绩与 Top-5 真战协同聚类表</h2>
+<h1>尖塔构筑者 · Phase 6.0 整体卡组真战净协同总表</h1>
+<div class="note"><b>Phase 6.0 整体卡组相关性算法：</b>共实打 <b>{meta['simulated_decks']} 套 16 张跨职业卡组（含全部升级版+，标准每回合抽 {meta['base_turn_draw']} 张）× {len(active_benches)} 场黄金梯度标杆战 = {meta['simulated_matches']} 场真战</b>。采用<b>超加性经验贝叶斯净交互提升（剥离单卡主效应 + 置信收缩消除胜者诅咒）</b>融合<b>高胜率胜利卡组 PPMI + 12 维谱嵌入</b>，运行时将玩家当前整套卡组作为整体动态排序，逐层嵌套划分 <b>小聚类(前10) / 中聚类(前20) / 大聚类(前50)</b>，100% 跨职业开放！</div>
+<h2>一、黄金梯度标杆战全局基准表现</h2>
+<div class="bgrid">{''.join(bcards_html)}</div>
+<h2>二、全牌库真实战绩与 Top-5 真战净协同伙伴</h2>
 <div class="bar">
   <input id="q" placeholder="搜索卡牌名 / 协同伙伴名..." oninput="render()">
-  <select id="fRole" onchange="render()">{''.join(role_opts_html)}</select>
   <select id="fPool" onchange="render()"><option value="">全部职业</option><option value="铁甲战士">铁甲战士</option><option value="静默猎手">静默猎手</option></select>
   <select id="fRar" onchange="render()"><option value="">全部稀有度</option><option value="common">白卡</option><option value="uncommon">蓝卡</option><option value="rare">金卡</option></select>
-  <button class="blue" onclick="copyTableForDocs()">一键复制（粘贴进 Google Doc 成表格）</button>
-  <button class="primary" onclick="downloadCSV()">下载 CSV（直导 Sheets/Excel）</button>
+  <button class="blue" onclick="copyTableForDocs()">一键复制（粘贴进 Google Doc）</button>
+  <button class="primary" onclick="downloadCSV()">下载 CSV</button>
 </div>
 <div class="tbl-wrap"><table id="tbl"><thead><tr>
   <th onclick="sortBy('name')">卡牌 ↕</th>
-  <th>关联胜率最高的 5 张卡（Top-5 胜率协同聚类）</th>
+  <th>净协同最高的 5 张伙伴（扣除单卡主效应）</th>
   <th onclick="sortBy('score')">综合分 ↕</th>
   <th onclick="sortBy('wr')">总胜率 ↕</th>
   <th onclick="sortBy('wr_base')">白板胜率 ↕</th>
   <th onclick="sortBy('wr_upg')">升级+胜率 ↕</th>
-  <th onclick="sortBy('wr_c')">仪式兽 ↕</th>
-  <th onclick="sortBy('wr_k')">三骑士 ↕</th>
-  <th onclick="sortBy('wr_a')">沙漏 ↕</th>
+  {bench_ths}
   <th onclick="sortBy('hp')">残血 ↕</th>
   <th onclick="sortBy('turns')">回合 ↕</th>
 </tr></thead><tbody id="tbody"></tbody></table></div></div>
 <div class="toast" id="toast"></div>
 <script>
 const DATA = {json.dumps(html_records, ensure_ascii=False)};
+const BENCH_KEYS = {bench_keys_js};
 let sortKey='score', sortAsc=false;
 function toast(m){{const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400);}}
-function filterRole(mc){{const sel=document.getElementById('fRole');sel.value=(sel.value===mc?'':mc);document.querySelectorAll('.rcard').forEach(c=>c.classList.toggle('active',c.dataset.mc===sel.value));render();}}
 function sortBy(k){{if(sortKey===k)sortAsc=!sortAsc;else{{sortKey=k;sortAsc=(k==='name'||k==='turns');}}render();}}
 function getFiltered(){{
-  const q=document.getElementById('q').value.trim().toLowerCase(),fr=document.getElementById('fRole').value,fp=document.getElementById('fPool').value,fa=document.getElementById('fRar').value;
-  let rows=DATA.filter(r=>(!fr||r.mc_id===fr)&&(!fp||r.pool===fp)&&(!fa||r.rar===fa||(fa==='rare'&&r.rar==='ancient'))&&(!q||r.name.toLowerCase().includes(q)||r.top.toLowerCase().includes(q)||r.mc.toLowerCase().includes(q)));
+  const q=document.getElementById('q').value.trim().toLowerCase(),fp=document.getElementById('fPool').value,fa=document.getElementById('fRar').value;
+  let rows=DATA.filter(r=>(!fp||r.pool===fp)&&(!fa||r.rar===fa||(fa==='rare'&&r.rar==='ancient'))&&(!q||r.name.toLowerCase().includes(q)||r.top.toLowerCase().includes(q)));
   rows.sort((a,b)=>{{let va=a[sortKey],vb=b[sortKey];if(typeof va==='number')return sortAsc?va-vb:vb-va;return sortAsc?String(va).localeCompare(String(vb),'zh'):String(vb).localeCompare(String(va),'zh');}});
   return rows;
 }}
@@ -599,14 +752,17 @@ function fmtPills(topStr){{
 }}
 function render(){{
   const rows=getFiltered();
-  document.getElementById('tbody').innerHTML=rows.map((r,i)=>`<tr><td><div class="cname">${{i+1}}. ${{r.name}}</div><div class="cmeta"><span class="tag r-${{r.rar}}">${{r.rar_cn}}</span>${{r.mc}}</div></td><td><div class="syn-wrap">${{fmtPills(r.top)}}</div></td><td class='sc'>${{r.score.toFixed(1)}}</td><td class='wr'>${{r.wr.toFixed(1)}}%</td><td>${{r.wr_base.toFixed(1)}}%</td><td class='wr'>${{r.wr_upg.toFixed(1)}}%</td><td class='subv'>${{r.wr_c.toFixed(1)}}%</td><td class='subv'>${{r.wr_k.toFixed(1)}}%</td><td class='subv'>${{r.wr_a.toFixed(1)}}%</td><td>${{r.hp.toFixed(1)}}%</td><td>${{r.turns>0?r.turns.toFixed(1):'-'}}</td></tr>`).join('');
+  document.getElementById('tbody').innerHTML=rows.map((r,i)=>{{
+    const btds=BENCH_KEYS.map(k=>`<td class='subv'>${{(r.b_wrs[k]||0).toFixed(1)}}%</td>`).join('');
+    return `<tr><td><div class="cname">${{i+1}}. ${{r.name}}</div><div class="cmeta"><span class="tag r-${{r.rar}}">${{r.rar_cn}}</span>${{r.pool}}</div></td><td><div class="syn-wrap">${{fmtPills(r.top)}}</div></td><td class='sc'>${{r.score.toFixed(1)}}</td><td class='wr'>${{r.wr.toFixed(1)}}%</td><td>${{r.wr_base.toFixed(1)}}%</td><td class='wr'>${{r.wr_upg.toFixed(1)}}%</td>${{btds}}<td>${{r.hp.toFixed(1)}}%</td><td>${{r.turns>0?r.turns.toFixed(1):'-'}}</td></tr>`;
+  }}).join('');
 }}
 function downloadCSV(){{
   const rows=getFiltered();
-  const hdr=['排名','卡牌ID','卡牌名称','职业','类型','稀有度','归属角色','综合实战分','三战胜率','三骑士胜率','沙漏胜率','仪式兽胜率','平均残血','胜局均回合','采样次数','Top5真战协同伙伴'];
-  const lines=[hdr.join(',')].concat(rows.map((r,i)=>[i+1,r.id,r.name,r.pool,r.type,r.rar_cn,r.mc,r.score.toFixed(1),r.wr.toFixed(1)+'%',r.wr_k.toFixed(1)+'%',r.wr_a.toFixed(1)+'%',r.wr_c.toFixed(1)+'%',r.hp.toFixed(1)+'%',r.turns>0?r.turns.toFixed(1):'-',r.n,r.top].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')));
+  const hdr=['排名','卡牌ID','卡牌名称','职业','类型','稀有度','综合实战分','总胜率','白板胜率','升级+胜率'].concat(BENCH_KEYS).concat(['平均残血','胜局均回合','采样次数','Top5真战净协同伙伴']);
+  const lines=[hdr.join(',')].concat(rows.map((r,i)=>[i+1,r.id,r.name,r.pool,r.type,r.rar_cn,r.score.toFixed(1),r.wr.toFixed(1)+'%',r.wr_base.toFixed(1)+'%',r.wr_upg.toFixed(1)+'%'].concat(BENCH_KEYS.map(k=>(r.b_wrs[k]||0).toFixed(1)+'%')).concat([r.hp.toFixed(1)+'%',r.turns>0?r.turns.toFixed(1):'-',r.n,r.top]).map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')));
   const blob=new Blob(['\\ufeff'+lines.join('\\n')],{{type:'text/csv;charset=utf-8;'}});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='real_combat_synergy_report.csv';a.click();toast('已下载真实实战 CSV 表格！');
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='phase6_whole_deck_synergy_report.csv';a.click();toast('已下载最新真战净协同 CSV 表格！');
 }}
 function copyTableForDocs(){{
   const tbl=document.getElementById('tbl');const range=document.createRange();range.selectNode(tbl);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);document.execCommand('copy');sel.removeAllRanges();toast('已复制整张真战表格！直接粘贴到 Google Docs 自动成表');

@@ -1,30 +1,48 @@
 class_name CardSynergyService
 extends RefCounted
 
-## Phase 5.0 牌对胜率协同聚类 & 三层投票推荐服务（纯逻辑，零 UI 依赖，确定性可复现）：
-## 1. 加载离线蒙特卡洛胜率仿真生成的 card_synergy_clusters.json（168 张非基础牌 Top-5 核心胜率聚类 + 6 大涌现角色）；
-## 2. 排除最基础的打击与防御（strike / defend / strike_silent / defend_silent），
-##    根据玩家当前牌组中所有非基础卡牌的 Top-5 胜率聚类进行投票，动态计算与当前牌组最相关的三层聚类：
-##    - small（小聚类：最核心强相关组，硬性保证数量 >= 10 张，默认 12 张）
-##    - medium（中聚类：中层流派相关扩展组，默认 28 张）
-##    - large（大聚类：广义相关与跨流派强配合组，默认 56 张）
-##    - global（全局候选池）
-## 3. 在各聚类内结合稀有度（白 / 蓝 / 金不同出现频率权重）与投票相关分抽取不重复卡牌。
+## Phase 6.0 整体卡组胜率相关性聚类引擎（纯逻辑，零 UI 依赖，确定性可复现，100% 跨职业开放）：
+## 1. 加载离线真战斗引擎生成的 card_synergy_clusters.json：
+##    - 完整 N×N 稠密真战净协同矩阵（扣除单卡主效应的超加性 EB Net-Lift + 高胜率胜利卡组 PPMI，零职业偏见、零手工 tag 硬凑）；
+##    - 每张牌的 12 维【高胜率构筑潜空间向量】embeddings；
+##    - 单卡真实实战综合分与胜率基准；
+## 2. 将玩家当前整套卡组（排除最基础 4 张打击/防御）作为一个整体评估：
+##    - 保留已升级牌（+）与核心能力/金卡的更高构筑意图权重，抑制同名牌多拷贝垄断；
+##    - 实时计算全牌库每张候选牌 c 对「当前整套卡组 D 获胜」的综合胜率相关性：
+##      DeckWinSynergy(c | D) = 0.52 * 全卡组稠密净协同均值
+##                            + 0.20 * 核心引擎 Top-2 强共鸣
+##                            + 0.22 * 整体卡组胜利潜空间余弦相似度
+##                            + 0.06 * 单卡真实实战胜率增益
+##                            - 过量重复冗余衰减
+## 3. 按整套卡组胜率相关性降序，采用【逐层嵌套包含】划分为三层：
+##    - small（小聚类）：排名前 10 张（硬保底 >= 10 张）
+##    - medium（中聚类）：排名前 20 张（包含小聚类，发牌阶段自动去重）
+##    - large（大聚类）：排名前 50 张（包含小/中聚类，发牌阶段自动去重）
+##    - global（全局候选池）：全牌库全部有效非基础牌
 
 const DEFAULT_CLUSTER_PATH: String = "res://data/card_synergy_clusters.json"
 const BASIC_EXCLUDED_IDS: Array[String] = ["strike", "defend", "strike_silent", "defend_silent"]
 
 const MIN_SMALL_CLUSTER_SIZE: int = 10
-const SMALL_CLUSTER_SIZE: int = 12
-const MEDIUM_CLUSTER_SIZE: int = 28
-const LARGE_CLUSTER_SIZE: int = 56
+const SMALL_CLUSTER_SIZE: int = 10
+const MEDIUM_CLUSTER_SIZE: int = 20
+const LARGE_CLUSTER_SIZE: int = 50
 
 var _loaded: bool = false
 var _simulation_meta: Dictionary = {}
 var _roles: Array[Dictionary] = []
 var _roles_by_id: Dictionary = {}
 var _card_clusters: Dictionary = {}
-var _macro_members: Dictionary = {} # macro_cluster_id -> Array[String]
+var _macro_members: Dictionary = {} # 保留兼容角色展示，不再用于硬投票
+
+# Phase 6.0 全量稠密净协同矩阵与 12 维高胜率构筑潜空间向量
+var _matrix_ids: Array[String] = []
+var _matrix_id_to_idx: Dictionary = {}
+var _synergy_matrix: Array = [] # Array[PackedFloat32Array]
+var _embeddings: Dictionary = {} # card_id -> PackedFloat32Array
+var _embed_dim: int = 0
+var _global_mean_wr: float = 0.45
+var _global_mean_score: float = 45.0
 
 
 func load_from_file(path: String = DEFAULT_CLUSTER_PATH) -> bool:
@@ -34,6 +52,13 @@ func load_from_file(path: String = DEFAULT_CLUSTER_PATH) -> bool:
 	_roles_by_id.clear()
 	_card_clusters.clear()
 	_macro_members.clear()
+	_matrix_ids.clear()
+	_matrix_id_to_idx.clear()
+	_synergy_matrix.clear()
+	_embeddings.clear()
+	_embed_dim = 0
+	_global_mean_wr = 0.45
+	_global_mean_score = 45.0
 
 	if not FileAccess.file_exists(path):
 		push_error("[CardSynergyService] 聚类数据文件不存在: %s" % path)
@@ -55,6 +80,10 @@ func load_from_file(path: String = DEFAULT_CLUSTER_PATH) -> bool:
 	var root: Dictionary = parsed
 	if root.has("simulation_meta") and root["simulation_meta"] is Dictionary:
 		_simulation_meta = (root["simulation_meta"] as Dictionary).duplicate(true)
+		var gbase: Variant = _simulation_meta.get("global_baseline", {})
+		if gbase is Dictionary:
+			_global_mean_wr = float((gbase as Dictionary).get("mean_win_rate", 0.45))
+			_global_mean_score = float((gbase as Dictionary).get("mean_battle_score", 45.0))
 
 	var raw_roles: Variant = root.get("roles", [])
 	if raw_roles is Array:
@@ -67,6 +96,9 @@ func load_from_file(path: String = DEFAULT_CLUSTER_PATH) -> bool:
 					_roles_by_id[rid] = rd
 
 	var raw_cards: Variant = root.get("card_clusters", {})
+	var score_sum: float = 0.0
+	var wr_sum: float = 0.0
+	var card_cnt: int = 0
 	if raw_cards is Dictionary:
 		for cid_key in (raw_cards as Dictionary).keys():
 			var cid: String = str(cid_key)
@@ -74,18 +106,91 @@ func load_from_file(path: String = DEFAULT_CLUSTER_PATH) -> bool:
 			if entry is Dictionary:
 				var ed: Dictionary = (entry as Dictionary).duplicate(true)
 				_card_clusters[cid] = ed
+				score_sum += float(ed.get("battle_score", 45.0))
+				wr_sum += float(ed.get("win_rate", 0.45))
+				card_cnt += 1
 				var mc: String = str(ed.get("macro_cluster", ""))
 				if not mc.is_empty():
 					if not _macro_members.has(mc):
 						_macro_members[mc] = []
 					(_macro_members[mc] as Array).append(cid)
+	if card_cnt > 0 and not _simulation_meta.has("global_baseline"):
+		_global_mean_score = score_sum / float(card_cnt)
+		_global_mean_wr = wr_sum / float(card_cnt)
+
+	# 加载 Phase 6.0 完整稠密净协同矩阵（×1000 量化还原）
+	var raw_mids: Variant = root.get("matrix_ids", [])
+	var raw_mat: Variant = root.get("synergy_matrix", [])
+	if raw_mids is Array and raw_mat is Array and (raw_mids as Array).size() > 0 and (raw_mat as Array).size() == (raw_mids as Array).size():
+		var n: int = (raw_mids as Array).size()
+		for i in range(n):
+			var mid: String = str((raw_mids as Array)[i])
+			_matrix_ids.append(mid)
+			_matrix_id_to_idx[mid] = i
+		for i in range(n):
+			var row_raw: Variant = (raw_mat as Array)[i]
+			var row_vec := PackedFloat32Array()
+			row_vec.resize(n)
+			if row_raw is Array:
+				var r_arr: Array = row_raw
+				var lim: int = mini(n, r_arr.size())
+				for j in range(lim):
+					row_vec[j] = float(r_arr[j]) * 0.001
+			_synergy_matrix.append(row_vec)
+	else:
+		# 优雅降级：若加载旧版 Schema v5.6，仅从 top_synergy 构造稀疏对称矩阵兜底
+		_build_fallback_matrix_from_top_synergy()
+
+	# 加载 12 维高胜率构筑潜空间向量
+	var raw_emb: Variant = root.get("embeddings", {})
+	if raw_emb is Dictionary:
+		for k in (raw_emb as Dictionary).keys():
+			var ev: Variant = raw_emb[k]
+			if ev is Array and not (ev as Array).is_empty():
+				var arr: Array = ev
+				var pvec := PackedFloat32Array()
+				pvec.resize(arr.size())
+				for d in range(arr.size()):
+					pvec[d] = float(arr[d])
+				_embeddings[str(k)] = pvec
+				if _embed_dim == 0:
+					_embed_dim = arr.size()
 
 	_loaded = not _card_clusters.is_empty() and not _roles.is_empty()
 	return _loaded
 
 
+func _build_fallback_matrix_from_top_synergy() -> void:
+	var keys: Array = _card_clusters.keys()
+	keys.sort()
+	var n: int = keys.size()
+	for i in range(n):
+		var cid: String = str(keys[i])
+		_matrix_ids.append(cid)
+		_matrix_id_to_idx[cid] = i
+		var row_vec := PackedFloat32Array()
+		row_vec.resize(n)
+		_synergy_matrix.append(row_vec)
+	for i in range(n):
+		var cid: String = _matrix_ids[i]
+		var top_list: Variant = (_card_clusters[cid] as Dictionary).get("top_synergy", [])
+		if top_list is Array:
+			for it in (top_list as Array):
+				if it is Dictionary:
+					var pid: String = str((it as Dictionary).get("id", ""))
+					if _matrix_id_to_idx.has(pid):
+						var j: int = int(_matrix_id_to_idx[pid])
+						var val: float = float((it as Dictionary).get("raw_lift", 0.3))
+						(_synergy_matrix[i] as PackedFloat32Array)[j] = maxf((_synergy_matrix[i] as PackedFloat32Array)[j], val)
+						(_synergy_matrix[j] as PackedFloat32Array)[i] = maxf((_synergy_matrix[j] as PackedFloat32Array)[i], val)
+
+
 func is_loaded() -> bool:
 	return _loaded
+
+
+func has_dense_matrix() -> bool:
+	return not _synergy_matrix.is_empty() and _matrix_ids.size() == _synergy_matrix.size()
 
 
 func get_simulation_meta() -> Dictionary:
@@ -139,6 +244,18 @@ func get_card_top_cluster(card_id: String) -> Array[Dictionary]:
 	return out
 
 
+func get_pair_synergy(card_a: String, card_b: String) -> float:
+	var ba: String = strip_upgrade_suffix(card_a)
+	var bb: String = strip_upgrade_suffix(card_b)
+	if ba == bb:
+		return 0.0
+	if _matrix_id_to_idx.has(ba) and _matrix_id_to_idx.has(bb):
+		var ia: int = int(_matrix_id_to_idx[ba])
+		var ib: int = int(_matrix_id_to_idx[bb])
+		return float((_synergy_matrix[ia] as PackedFloat32Array)[ib])
+	return 0.0
+
+
 static func strip_upgrade_suffix(card_id: String) -> String:
 	var s: String = card_id.strip_edges()
 	if s.ends_with("+"):
@@ -165,8 +282,12 @@ func compute_tiered_clusters(
 		card_db: CardDatabase,
 		fallback_role_id: String = ""
 	) -> Dictionary:
-	## 排除基础打击与防御，基于当前牌组所有非基础牌的 Top-5 胜率聚类投票，
-	## 生成 small（>=10张）/ medium / large / global 四个层次的相关性候选池。
+	## Phase 6.0 整体卡组胜率相关性聚类（完全跨职业开放 + 逐层嵌套包含）：
+	## - 排除基础打击与防御，将玩家当前整套卡组作为整体评估每张候选牌的增量胜率相关性；
+	## - small（小聚类）= 前 10 张（>=10 张）；
+	## - medium（中聚类）= 前 20 张（包含小聚类）；
+	## - large（大聚类）= 前 50 张（包含小聚类与中聚类）；
+	## - global（全局池）= 全部有效非基础牌。
 	var all_candidates: Array[String] = []
 	var candidate_set: Dictionary = {}
 	if card_db != null:
@@ -179,98 +300,146 @@ func compute_tiered_clusters(
 	for cid in all_candidates:
 		votes[cid] = 0.0
 
-	# 1. 过滤剔除最基础的打击与防御，收集当前牌组内所有有效非基础卡牌
-	var active_deck_cards: Array[String] = []
+	# 1. 解析玩家当前整套卡组中的非基础构筑牌（保留升级状态与重复计数以衡量核心意图）
+	var deck_items: Array[Dictionary] = [] # [{id, upgraded, weight, mat_idx}]
 	var deck_counts: Dictionary = {}
+	var non_basic_count: int = 0
 	for raw_id in deck_ids:
-		var base_id: String = strip_upgrade_suffix(raw_id)
+		var s: String = raw_id.strip_edges()
+		var is_upg: bool = s.ends_with("+")
+		var base_id: String = strip_upgrade_suffix(s)
 		if base_id.is_empty() or is_basic_excluded_card(base_id):
 			continue
-		if _card_clusters.has(base_id) or candidate_set.has(base_id):
-			active_deck_cards.append(base_id)
-			deck_counts[base_id] = int(deck_counts.get(base_id, 0)) + 1
+		if not (_card_clusters.has(base_id) or candidate_set.has(base_id)):
+			continue
+		non_basic_count += 1
+		var seen_cnt: int = int(deck_counts.get(base_id, 0)) + 1
+		deck_counts[base_id] = seen_cnt
 
-	# 2. 对每张非基础牌执行聚类投票（1-hop Top-5 核心高权投票 + 2-hop 延展投票 + 同宏观流派共鸣 + 机制标签亲和）
-	if not active_deck_cards.is_empty():
-		var deck_tag_counts: Dictionary = {}
-		for src_id in active_deck_cards:
-			var entry: Dictionary = _card_clusters.get(src_id, {})
-			var src_macro: String = str(entry.get("macro_cluster", ""))
-			var top_list: Array = entry.get("top_synergy", [])
-			for rank_idx in range(top_list.size()):
-				var partner_item: Variant = top_list[rank_idx]
-				if not (partner_item is Dictionary):
-					continue
-				var pid: String = str((partner_item as Dictionary).get("id", ""))
-				var pscore: float = float((partner_item as Dictionary).get("score", 0.5))
-				if candidate_set.has(pid):
-					# 越靠前的胜率协同伙伴获得越高投票权重
-					var rank_mult: float = 1.30 - float(rank_idx) * 0.08
-					votes[pid] = float(votes.get(pid, 0.0)) + pscore * 4.2 * rank_mult
+		# 单卡在卡组中的方向核心权重：升级牌(×1.35) & 能力/金卡(×1.18) 更高，多拷贝边际递减防垄断
+		var w: float = 1.0
+		if is_upg:
+			w *= 1.35
+		if card_db != null:
+			var d_def: CardDefinition = card_db.get_card(base_id)
+			if d_def != null and (d_def.type == "power" or d_def.rarity in ["rare", "ancient"]):
+				w *= 1.18
+		if seen_cnt == 2:
+			w *= 0.72
+		elif seen_cnt >= 3:
+			w *= 0.45
 
-				# 2-hop 胜率聚类网络扩散，让小/中聚类结构平滑丰满
-				var p_entry: Dictionary = _card_clusters.get(pid, {})
-				var p_top: Array = p_entry.get("top_synergy", [])
-				for sub_item in p_top:
-					if not (sub_item is Dictionary):
-						continue
-					var sid: String = str((sub_item as Dictionary).get("id", ""))
-					var sscore: float = float((sub_item as Dictionary).get("score", 0.4))
-					if candidate_set.has(sid) and sid != src_id:
-						votes[sid] = float(votes.get(sid, 0.0)) + sscore * 0.52
+		deck_items.append({
+			"id": base_id,
+			"upgraded": is_upg,
+			"weight": w,
+			"mat_idx": int(_matrix_id_to_idx.get(base_id, -1))
+		})
 
-			# 同宏观流派共鸣投票（支撑中/大聚类流派连贯性）
-			if not src_macro.is_empty() and _macro_members.has(src_macro):
-				for mid in _macro_members[src_macro]:
-					var m_str: String = str(mid)
-					if candidate_set.has(m_str):
-						votes[m_str] = float(votes.get(m_str, 0.0)) + 1.05
-
-			# 统计机制标签共鸣
-			if card_db != null:
-				var src_def: CardDefinition = card_db.get_card(src_id)
-				if src_def != null:
-					for tg in src_def.mechanic_tags:
-						deck_tag_counts[tg] = int(deck_tag_counts.get(tg, 0)) + 1
-
-		# 牌组已有高价值组件自身保留适度补齐分，但避免 3 张以上无脑刷屏
-		for src_id in deck_counts.keys():
-			if candidate_set.has(src_id):
-				var cnt: int = int(deck_counts[src_id])
-				if cnt == 1:
-					votes[src_id] = float(votes.get(src_id, 0.0)) + 1.4
-				elif cnt >= 3:
-					votes[src_id] = float(votes.get(src_id, 0.0)) * 0.55
-
-		# 机制标签微调加分，精细化区分中/大聚类边界
-		if card_db != null and not deck_tag_counts.is_empty():
-			for cid in all_candidates:
-				var cdef: CardDefinition = card_db.get_card(cid)
-				if cdef == null:
-					continue
-				var tag_bonus: float = 0.0
-				for tg in cdef.mechanic_tags:
-					if deck_tag_counts.has(tg):
-						tag_bonus += minf(0.35 * float(deck_tag_counts[tg]), 1.1)
-				if tag_bonus > 0.0:
-					votes[cid] = float(votes.get(cid, 0.0)) + tag_bonus
-	elif not fallback_role_id.is_empty():
-		# 极端情况：牌组只有打击与防御，按所选角色的宏观流派投基准种子票
+	# 极端兜底：若卡组里完全没有任何非基础牌，则以所选角色 2 张招牌卡作为虚拟种子整体评估
+	if deck_items.is_empty() and not fallback_role_id.is_empty():
 		var role: Dictionary = get_role(fallback_role_id)
-		var r_macro: String = str(role.get("macro_cluster", ""))
-		if not r_macro.is_empty() and _macro_members.has(r_macro):
-			for mid in _macro_members[r_macro]:
-				var m_str: String = str(mid)
-				if candidate_set.has(m_str):
-					var wr: float = float((_card_clusters.get(m_str, {}) as Dictionary).get("win_rate", 0.5))
-					votes[m_str] = 2.5 + wr
+		var sigs: Variant = role.get("signature_cards", [])
+		if sigs is Array:
+			for sid_raw in (sigs as Array):
+				var sid: String = strip_upgrade_suffix(str(sid_raw))
+				if _card_clusters.has(sid) or candidate_set.has(sid):
+					deck_items.append({
+						"id": sid,
+						"upgraded": false,
+						"weight": 1.0,
+						"mat_idx": int(_matrix_id_to_idx.get(sid, -1))
+					})
 
-	# 叠加微量离线单卡胜率作为平滑排序打破平局依据
+	# 2. 聚合整套卡组的高胜率构筑潜空间质心向量 v_D（单位化）
+	var deck_centroid := PackedFloat32Array()
+	var has_centroid: bool = false
+	if _embed_dim > 0 and not deck_items.is_empty():
+		deck_centroid.resize(_embed_dim)
+		for d in range(_embed_dim):
+			deck_centroid[d] = 0.0
+		for item in deck_items:
+			var did: String = str(item["id"])
+			var w: float = float(item["weight"])
+			if _embeddings.has(did):
+				var ev: PackedFloat32Array = _embeddings[did]
+				for d in range(mini(_embed_dim, ev.size())):
+					deck_centroid[d] += ev[d] * w
+		var c_norm_sq: float = 0.0
+		for d in range(_embed_dim):
+			c_norm_sq += deck_centroid[d] * deck_centroid[d]
+		if c_norm_sq > 1e-8:
+			var inv_n: float = 1.0 / sqrt(c_norm_sq)
+			for d in range(_embed_dim):
+				deck_centroid[d] *= inv_n
+			has_centroid = true
+
+	# 3. 把当前卡组作为一个整体，实时为全牌库每张候选牌打分（100% 跨职业开放！）
 	for cid in all_candidates:
-		var wr_base: float = float((_card_clusters.get(cid, {}) as Dictionary).get("win_rate", 0.5))
-		votes[cid] = float(votes.get(cid, 0.0)) + wr_base * 0.12
+		var c_mat_idx: int = int(_matrix_id_to_idx.get(cid, -1))
+		var c_entry: Dictionary = _card_clusters.get(cid, {})
+		var c_score: float = float(c_entry.get("battle_score", _global_mean_score))
+		var wr_delta: float = clampf((c_score - _global_mean_score) / 25.0, -0.8, 0.8)
 
-	# 按投票总分降序确定性排序
+		if deck_items.is_empty():
+			votes[cid] = wr_delta
+			continue
+
+		# (A) 全卡组稠密净协同均值 + (B) 核心引擎 Top-2 爆发共鸣
+		var pair_weighted_sum: float = 0.0
+		var pair_weight_tot: float = 0.0
+		var top1_syn: float = -9.0
+		var top2_syn: float = -9.0
+
+		if c_mat_idx >= 0 and c_mat_idx < _synergy_matrix.size():
+			var row_vec: PackedFloat32Array = _synergy_matrix[c_mat_idx]
+			for item in deck_items:
+				var did: String = str(item["id"])
+				if did == cid:
+					continue
+				var d_idx: int = int(item["mat_idx"])
+				if d_idx < 0 or d_idx >= row_vec.size():
+					continue
+				var w: float = float(item["weight"])
+				var s_val: float = float(row_vec[d_idx])
+				pair_weighted_sum += s_val * w
+				pair_weight_tot += w
+				if s_val > top1_syn:
+					top2_syn = top1_syn
+					top1_syn = s_val
+				elif s_val > top2_syn:
+					top2_syn = s_val
+
+		var mean_pair_syn: float = (pair_weighted_sum / pair_weight_tot) if pair_weight_tot > 1e-6 else 0.0
+		var core_pair_syn: float = 0.0
+		if top1_syn > -8.0 and top2_syn > -8.0:
+			core_pair_syn = top1_syn * 0.60 + top2_syn * 0.40
+		elif top1_syn > -8.0:
+			core_pair_syn = top1_syn
+
+		# (C) 整体卡组胜利潜空间余弦相似度 cos(v_c, v_D)
+		var emb_cos: float = 0.0
+		if has_centroid and _embeddings.has(cid):
+			var cev: PackedFloat32Array = _embeddings[cid]
+			var dot_v: float = 0.0
+			for d in range(mini(_embed_dim, cev.size())):
+				dot_v += cev[d] * deck_centroid[d]
+			emb_cos = dot_v
+
+		# 综合整体卡组胜率相关性
+		var total_rel: float = mean_pair_syn * 0.52 + core_pair_syn * 0.20 + emb_cos * 0.22 + wr_delta * 0.06
+
+		# (D) 过量重复冗余惩罚（防能力牌/普通牌满编后仍霸占小聚类）
+		var owned_cnt: int = int(deck_counts.get(cid, 0))
+		if owned_cnt > 0 and card_db != null:
+			var cdef: CardDefinition = card_db.get_card(cid)
+			var soft_cap: int = 1 if (cdef != null and cdef.type == "power") else 2
+			if owned_cnt > soft_cap:
+				total_rel -= 0.20 * float(owned_cnt - soft_cap)
+
+		votes[cid] = total_rel
+
+	# 4. 按卡组整体胜率相关性降序确定性排序
 	var ranked: Array[String] = all_candidates.duplicate()
 	ranked.sort_custom(func(a: String, b: String) -> bool:
 		var va: float = float(votes.get(a, 0.0))
@@ -280,24 +449,26 @@ func compute_tiered_clusters(
 		return a < b
 	)
 
+	# 5. 严格执行【逐层嵌套包含】三层划分：
+	#    小聚类 = 前 10 张（>=10），中聚类 = 前 20 张（含小），大聚类 = 前 50 张（含小和中）
 	var total: int = ranked.size()
 	var small_n: int = mini(total, maxi(MIN_SMALL_CLUSTER_SIZE, SMALL_CLUSTER_SIZE))
-	var med_end: int = mini(total, small_n + MEDIUM_CLUSTER_SIZE)
-	var large_end: int = mini(total, med_end + LARGE_CLUSTER_SIZE)
+	var medium_n: int = mini(total, maxi(small_n, MEDIUM_CLUSTER_SIZE))
+	var large_n: int = mini(total, maxi(medium_n, LARGE_CLUSTER_SIZE))
 
 	var small_pool: Array[String] = []
 	var medium_pool: Array[String] = []
 	var large_pool: Array[String] = []
 
 	for i in range(total):
+		var cid: String = ranked[i]
 		if i < small_n:
-			small_pool.append(ranked[i])
-		elif i < med_end:
-			medium_pool.append(ranked[i])
-		elif i < large_end:
-			large_pool.append(ranked[i])
+			small_pool.append(cid)
+		if i < medium_n:
+			medium_pool.append(cid)
+		if i < large_n:
+			large_pool.append(cid)
 
-	# 安全兜底：若牌库极小导致中/大聚类为空，回退到全部已排序候选池
 	if medium_pool.is_empty():
 		medium_pool = ranked.duplicate()
 	if large_pool.is_empty():
@@ -309,7 +480,7 @@ func compute_tiered_clusters(
 		"large": large_pool,
 		"global": ranked,
 		"votes": votes,
-		"non_basic_count": active_deck_cards.size()
+		"non_basic_count": non_basic_count
 	}
 
 
@@ -339,13 +510,14 @@ static func pick_weighted_card_from_pool(
 		picked_ids: Dictionary = {},
 		force_high_rarity: bool = false
 	) -> CardDefinition:
-	## 在指定聚类池内结合【稀有度频率权重 × 相关性票分】抽取 1 张不重复卡牌。
+	## 在指定聚类池内结合【稀有度频率权重 × 整组胜率相关度】抽取 1 张不重复卡牌。
 	if card_db == null or pool_ids.is_empty():
 		return null
 
 	var candidates: Array[CardDefinition] = []
-	var weights: Array[float] = []
-	var total_weight: float = 0.0
+	var raw_scores: Array[float] = []
+	var min_s: float = 9999.0
+	var max_s: float = -9999.0
 
 	for cid in pool_ids:
 		if picked_ids.has(cid):
@@ -355,20 +527,31 @@ static func pick_weighted_card_from_pool(
 			continue
 		if force_high_rarity and not (def.rarity in ["uncommon", "rare", "ancient"]):
 			continue
-		var rar_w: float = calc_rarity_card_weight(def.rarity, stage_index, difficulty_level)
-		var v_score: float = clampf(float(votes.get(cid, 0.0)), 0.0, 12.0)
-		var rel_mult: float = 1.0 + v_score * 0.10
-		var w: float = maxf(0.05, rar_w * rel_mult)
+		var sc: float = float(votes.get(cid, 0.0))
 		candidates.append(def)
-		weights.append(w)
-		total_weight += w
+		raw_scores.append(sc)
+		if sc < min_s:
+			min_s = sc
+		if sc > max_s:
+			max_s = sc
 
-	# 若强制保底高稀有度在当前小池中无匹配，则放宽限制重扫当前池
 	if candidates.is_empty() and force_high_rarity:
 		return pick_weighted_card_from_pool(pool_ids, votes, card_db, rng, stage_index, difficulty_level, picked_ids, false)
 
 	if candidates.is_empty():
 		return null
+
+	# 池内相对相关性归一化到 [0.75, 1.85]，再乘稀有度权重：相关度越高抽中越稳，同时保留自然探索变化
+	var span: float = maxf(0.001, max_s - min_s)
+	var weights: Array[float] = []
+	var total_weight: float = 0.0
+	for i in range(candidates.size()):
+		var rar_w: float = calc_rarity_card_weight(candidates[i].rarity, stage_index, difficulty_level)
+		var norm_rel: float = (raw_scores[i] - min_s) / span if max_s > min_s else 0.5
+		var rel_mult: float = 0.75 + norm_rel * 1.10
+		var w: float = maxf(0.05, rar_w * rel_mult)
+		weights.append(w)
+		total_weight += w
 
 	var roll: float = (rng.randf() if rng != null else randf()) * total_weight
 	var acc: float = 0.0

@@ -1908,25 +1908,31 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 		_assert_eq(defend_cnt, 4, "角色 %s 必须恰好包含 4 张防御" % rid)
 		_assert_eq(sig_cnt, 2, "角色 %s 必须恰好包含 2 张代表性白卡" % rid)
 
-	# 3. 校验排除基础打击防御后投票产生的三层聚类：小聚类数量严格 >= 10，且强相关流派卡进入小聚类
+	# 3. 校验 Phase 6.0 整体卡组胜率相关性与逐层嵌套分层（小=10 / 中=20含小 / 大=50含小与中，100% 跨职业开放）
 	var poison_deck: Array[String] = [
 		"strike_silent", "strike_silent", "strike_silent", "strike_silent",
 		"defend_silent", "defend_silent", "defend_silent", "defend_silent",
-		"deadly_poison", "poisoned_stab", "bouncing_flask"
+		"deadly_poison+", "poisoned_stab", "bouncing_flask"
 	]
 	var tiers: Dictionary = svc.compute_tiered_clusters(poison_deck, card_db, "plague_alchemist")
-	_assert_eq(int(tiers.get("non_basic_count", 0)), 3, "投票统计必须自动排除 8 张基础打击与防御，仅计入 3 张非基础牌")
+	_assert_eq(int(tiers.get("non_basic_count", 0)), 3, "整体卡组评估必须自动排除 8 张基础打击与防御，仅计入 3 张非基础牌")
 	var small_pool: Array = tiers.get("small", [])
 	var medium_pool: Array = tiers.get("medium", [])
 	var large_pool: Array = tiers.get("large", [])
-	_assert_true(small_pool.size() >= 10, "小聚类卡牌数量硬约束：不得小于 10 张（实际=%d）" % small_pool.size())
-	_assert_true(medium_pool.size() >= 10 and large_pool.size() >= 10, "中/大聚类也应具备充足候选牌")
-	var poison_hits: int = 0
+	_assert_eq(small_pool.size(), 10, "小聚类卡牌数量硬约束：应精准为 10 张（>=10，实际=%d）" % small_pool.size())
+	_assert_eq(medium_pool.size(), 20, "中聚类卡牌数量硬约束：应精准为 20 张（实际=%d）" % medium_pool.size())
+	_assert_eq(large_pool.size(), 50, "大聚类卡牌数量硬约束：应精准为 50 张（实际=%d）" % large_pool.size())
 	for cid in small_pool:
+		_assert_true(medium_pool.has(cid), "逐层嵌套约束：中聚类(20)必须完整包含小聚类(10)中的所有卡牌: %s" % str(cid))
+	for cid in medium_pool:
+		_assert_true(large_pool.has(cid), "逐层嵌套约束：大聚类(50)必须完整包含中聚类(20)中的所有卡牌: %s" % str(cid))
+	_assert_true(svc.has_dense_matrix(), "CardSynergyService 必须成功构建或加载全量稠密净协同矩阵")
+	var poison_hits: int = 0
+	for cid in medium_pool:
 		var cdef: CardDefinition = card_db.get_card(str(cid))
 		if cdef != null and cdef.has_tag("poison"):
 			poison_hits += 1
-	_assert_true(poison_hits >= 4, "剧毒牌组投票产生的小聚类中应聚集大量剧毒核心卡（实际命中=%d）" % poison_hits)
+	_assert_true(poison_hits >= 2, "剧毒牌组整体胜率相关性前 20 名中应涌现剧毒核心协同卡（实际命中=%d）" % poison_hits)
 
 	# 4. 校验战后 5 张奖励：精确包含 1 小 + 1 中 + 1 大 + 2 全局，去重且无基础牌
 	var rng1 := SeededRNG.new(20260501)

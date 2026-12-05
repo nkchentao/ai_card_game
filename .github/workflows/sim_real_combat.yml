@@ -1,16 +1,16 @@
-name: Godot 4.3 真战斗引擎离线实战仿真（三骑士+永世沙漏+仪式兽）
+name: Godot 4.3 真战斗引擎离线实战仿真（Phase 6.0 四场黄金梯度标杆战）
 
 on:
   workflow_dispatch:
     inputs:
       decks_per_worker:
-        description: "每个并行核测试的 16 张卡组数量（4 核并行，默认 3000 = 共 12000 套 / 36000 场含升级版真战）"
+        description: "每个并行核测试的 16 张跨职业卡组数量（4 核并行，默认 5000 = 共 20000 套 / 80000 场含升级版真战）"
         required: false
-        default: "3000"
+        default: "5000"
       seed_base:
         description: "基础随机种子"
         required: false
-        default: "20261204"
+        default: "20261205"
 
 permissions:
   contents: write
@@ -51,11 +51,11 @@ jobs:
         run: |
           /tmp/godot_bin/godot --headless --path game --import --quit
 
-      - name: 4 核并行运行真战斗引擎三大标杆实战仿真
+      - name: 4 核并行运行真战斗引擎四场黄金梯度标杆实战仿真
         run: |
-          DECKS_PER_W="${{ inputs.decks_per_worker || '3000' }}"
-          SEED_BASE="${{ inputs.seed_base || '20261204' }}"
-          echo "启动 4 核并行 Godot 4.3 真战仿真：每核 ${DECKS_PER_W} 套 16 张卡组（3打击+3防御+10构筑牌，基础抽4张）× 3场标杆战"
+          DECKS_PER_W="${{ inputs.decks_per_worker || '5000' }}"
+          SEED_BASE="${{ inputs.seed_base || '20261205' }}"
+          echo "启动 4 核并行 Godot 4.3 真战仿真：每核 ${DECKS_PER_W} 套 16 张跨职业卡组（每回合抽5张）× 4场黄金标杆战"
           PIDS=""
           for w in 0 1 2 3; do
             W_SEED=$((SEED_BASE + w * 10007))
@@ -103,6 +103,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "无文件变化，跳过提交"
           else
-            git commit -m "data(phase5.6): 更新含升级版336变体36000场真战仿真与4形态最大相关性总表"
+            git commit -m "data(phase6.0): 更新80000场黄金标杆真战稠密净协同矩阵与12维胜利构筑潜空间"
             git push origin HEAD:main
           fi
