@@ -36,6 +36,9 @@ var _run_bonuses: Dictionary = {}
 var _stage_start_hp: int = 80
 var _stage_start_max_hp: int = 80
 var _battle_seed_counter: int = 20261203
+var _room_entry_snapshot: Dictionary = {} # 进入当前房间前的完整状态快照（支持全房间重玩与无漏洞回滚）
+var _reenterable_node_id: int = -1        # 刚离开但尚未选下一关、仍可从地图返回的商店/休息处/宝箱节点 ID
+var _reenterable_kind: String = ""        # "shop" | "rest" | "treasure"
 
 
 func _ready() -> void:
@@ -88,12 +91,14 @@ func _ready() -> void:
 	_rest_view = RestSiteView.new()
 	_rest_view.setup(_card_db)
 	_rest_view.rest_completed.connect(_on_rest_completed)
+	_rest_view.retry_rest_requested.connect(_on_retry_rest_requested)
 	_rest_view.visible = false
 	add_child(_rest_view)
 
 	_shop_view = ShopView.new()
 	_shop_view.setup(_card_db, _synergy_svc)
 	_shop_view.shop_closed.connect(_on_shop_closed)
+	_shop_view.retry_shop_requested.connect(_on_retry_shop_requested)
 	_shop_view.visible = false
 	add_child(_shop_view)
 
@@ -103,6 +108,7 @@ func _ready() -> void:
 	_map_view.switch_act1_variant_requested.connect(_on_switch_act1_variant)
 	_map_view.growth_option_chosen.connect(_on_growth_option_chosen)
 	_map_view.treasure_resolved.connect(_on_treasure_resolved)
+	_map_view.reenter_last_room_requested.connect(_on_reenter_last_room_requested)
 	_map_view.return_to_draft_requested.connect(_on_return_to_draft_requested)
 	_map_view.close_peek_requested.connect(_on_close_combat_peek_map)
 	_map_view.visible = false
@@ -217,6 +223,9 @@ func _init_act_graph(act_id: String) -> void:
 	_visited_node_ids.clear()
 	_last_cleared_node_id = -1
 	_active_node_id = -1
+	_room_entry_snapshot.clear()
+	_reenterable_node_id = -1
+	_reenterable_kind = ""
 
 
 func _on_switch_act1_variant(target_act_id: String) -> void:
@@ -246,7 +255,9 @@ func _show_run_map(peek_mode: bool) -> void:
 		_run_gold,
 		_run_bonuses,
 		peek_mode,
-		_is_run_victory
+		_is_run_victory,
+		_reenterable_node_id,
+		_reenterable_kind
 	)
 
 
@@ -257,32 +268,79 @@ func _get_graph_node(node_id: int) -> Dictionary:
 	return {}
 
 
+func _capture_room_entry_snapshot(node_id: int, kind: String, room_seed: int, title: String = "") -> void:
+	_room_entry_snapshot = {
+		"node_id": node_id,
+		"kind": kind,
+		"title": title,
+		"deck_ids": _last_deck_ids.duplicate(),
+		"hp": _run_hp,
+		"max_hp": _run_max_hp,
+		"gold": _run_gold,
+		"remove_cost": _card_remove_cost,
+		"bonuses": _run_bonuses.duplicate(true),
+		"seen_counts": _synergy_svc.get_run_seen_counts() if _synergy_svc != null else {},
+		"room_seed": room_seed
+	}
+
+
+func _restore_room_entry_snapshot() -> void:
+	if _room_entry_snapshot.is_empty():
+		return
+	_last_deck_ids.clear()
+	for cid in _room_entry_snapshot.get("deck_ids", []):
+		_last_deck_ids.append(str(cid))
+	_run_hp = int(_room_entry_snapshot.get("hp", _run_hp))
+	_run_max_hp = int(_room_entry_snapshot.get("max_hp", _run_max_hp))
+	_run_gold = int(_room_entry_snapshot.get("gold", _run_gold))
+	_card_remove_cost = int(_room_entry_snapshot.get("remove_cost", _card_remove_cost))
+	var b_snap: Variant = _room_entry_snapshot.get("bonuses", {})
+	if b_snap is Dictionary:
+		_run_bonuses = (b_snap as Dictionary).duplicate(true)
+	if _synergy_svc != null:
+		var s_snap: Variant = _room_entry_snapshot.get("seen_counts", {})
+		if s_snap is Dictionary:
+			_synergy_svc.restore_run_seen_counts(s_snap as Dictionary)
+	_refresh_hero_title()
+
+
 func _on_enter_graph_node(node_id: int) -> void:
 	var node: Dictionary = _get_graph_node(node_id)
 	if node.is_empty():
 		_on_return_to_draft_requested()
 		return
+	# 一旦选择进入下一个新节点，之前房间的返回入口自动关闭
+	_reenterable_node_id = -1
+	_reenterable_kind = ""
 	_active_node_id = node_id
 	var kind: String = str(node.get("kind", "combat"))
+	var title: String = str(node.get("title", ""))
 
 	if kind == "treasure":
 		_battle_seed_counter += 19
-		_map_view.open_treasure_overlay(55, _battle_seed_counter * 31 + node_id * 17)
+		var t_seed: int = _battle_seed_counter * 31 + node_id * 17
+		_capture_room_entry_snapshot(node_id, "treasure", t_seed, title)
+		_map_view.open_treasure_overlay(55, t_seed)
 		return
 
 	_hide_all_views()
 	if kind == "rest":
+		_capture_room_entry_snapshot(node_id, "rest", _battle_seed_counter, title)
 		_rest_view.visible = true
-		_rest_view.open_rest_site(str(node.get("title", "营火休息处")), _last_deck_ids, _run_hp, _run_max_hp, _run_gold)
+		_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold)
 	elif kind == "shop":
 		_battle_seed_counter += 1
+		var s_seed: int = _battle_seed_counter * 17 + node_id * 53
+		_capture_room_entry_snapshot(node_id, "shop", s_seed, title)
 		_shop_view.visible = true
-		_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, _battle_seed_counter * 17 + node_id * 53, _difficulty_level, _active_role_id)
+		_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, s_seed, _difficulty_level, _active_role_id)
 	else:
+		_battle_seed_counter += 1
 		_stage_start_hp = _run_hp
 		_stage_start_max_hp = _run_max_hp
+		_capture_room_entry_snapshot(node_id, "combat", _battle_seed_counter, title)
 		_combat_view.visible = true
-		_launch_combat_for_node(node)
+		_launch_combat_for_node(node, _battle_seed_counter)
 
 
 func _on_rest_completed(new_hp: int, new_deck_ids: Array[String]) -> void:
@@ -290,21 +348,44 @@ func _on_rest_completed(new_hp: int, new_deck_ids: Array[String]) -> void:
 	_last_deck_ids = new_deck_ids.duplicate()
 	_refresh_hero_title()
 	_mark_active_node_cleared()
+	_reenterable_node_id = _active_node_id
+	_reenterable_kind = "rest"
 	_show_run_map(false)
+
+
+func _on_retry_rest_requested() -> void:
+	## 休息处重玩：回滚到进休息处前的血量与卡组，让玩家重新选择「休息」或「锻造」！
+	_restore_room_entry_snapshot()
+	_hide_all_views()
+	_rest_view.visible = true
+	var title: String = str(_room_entry_snapshot.get("title", "营火休息处"))
+	_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold)
 
 
 func _on_shop_closed(new_gold: int, new_hp: int, new_deck_ids: Array[String], remove_used: bool) -> void:
 	_run_gold = maxi(0, new_gold)
 	_run_hp = clampi(new_hp, 1, _run_max_hp)
 	_last_deck_ids = new_deck_ids.duplicate()
-	if remove_used:
-		_card_remove_cost += RunMapService.CARD_REMOVE_STEP_COST
+	var base_rm_cost: int = int(_room_entry_snapshot.get("remove_cost", _card_remove_cost))
+	_card_remove_cost = base_rm_cost + (RunMapService.CARD_REMOVE_STEP_COST if remove_used else 0)
 	_refresh_hero_title()
 	_mark_active_node_cleared()
+	_reenterable_node_id = _active_node_id
+	_reenterable_kind = "shop"
 	_show_run_map(false)
 
 
+func _on_retry_shop_requested() -> void:
+	## 商店重玩：回滚到进店前的金币、卡组、删牌费与已见账本，并用同一固定种子重开本商店货架重新自由选购！
+	_restore_room_entry_snapshot()
+	_hide_all_views()
+	_shop_view.visible = true
+	var s_seed: int = int(_room_entry_snapshot.get("room_seed", _battle_seed_counter * 17))
+	_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, s_seed, _difficulty_level, _active_role_id)
+
+
 func _on_treasure_resolved(gold_gain: int, heal_amount: int, max_hp_bonus: int, picked_card_id: String) -> void:
+	_restore_room_entry_snapshot()
 	_run_gold += maxi(0, gold_gain)
 	if max_hp_bonus > 0:
 		_run_max_hp += max_hp_bonus
@@ -314,7 +395,27 @@ func _on_treasure_resolved(gold_gain: int, heal_amount: int, max_hp_bonus: int, 
 		_last_deck_ids.append(picked_card_id)
 		_refresh_hero_title()
 	_mark_active_node_cleared()
+	_reenterable_node_id = _active_node_id
+	_reenterable_kind = "treasure"
 	_show_run_map(false)
+
+
+func _on_reenter_last_room_requested() -> void:
+	## 离开商店/休息处/宝箱回到地图后，只要尚未选择下一关卡，随时可以返回该房间继续操作或点击【重选】！
+	if _reenterable_node_id < 0 or _reenterable_kind.is_empty():
+		return
+	if _reenterable_kind == "shop":
+		_hide_all_views()
+		_shop_view.visible = true
+		_shop_view.reopen_existing_state()
+	elif _reenterable_kind == "rest":
+		_hide_all_views()
+		_rest_view.visible = true
+		_rest_view.reopen_existing_state()
+	elif _reenterable_kind == "treasure":
+		_restore_room_entry_snapshot()
+		var t_seed: int = int(_room_entry_snapshot.get("room_seed", _battle_seed_counter * 31))
+		_map_view.open_treasure_overlay(55, t_seed)
 
 
 func _on_open_combat_peek_map() -> void:
@@ -328,13 +429,17 @@ func _on_close_combat_peek_map() -> void:
 
 
 func _on_retry_battle_requested() -> void:
-	_run_hp = _stage_start_hp
-	_run_max_hp = _stage_start_max_hp
+	if not _room_entry_snapshot.is_empty() and str(_room_entry_snapshot.get("kind", "")) == "combat":
+		_restore_room_entry_snapshot()
+	else:
+		_run_hp = _stage_start_hp
+		_run_max_hp = _stage_start_max_hp
 	_hide_all_views()
 	_combat_view.visible = true
 	var node: Dictionary = _get_graph_node(_active_node_id)
 	if not node.is_empty():
-		_launch_combat_for_node(node)
+		var fixed_seed: int = int(_room_entry_snapshot.get("room_seed", _battle_seed_counter))
+		_launch_combat_for_node(node, fixed_seed)
 
 
 func _on_gold_reward_claimed(amount: int) -> void:
@@ -426,8 +531,11 @@ func _refresh_hero_title() -> void:
 	_last_hero_title = profile.identity_title
 
 
-func _launch_combat_for_node(node: Dictionary) -> void:
-	_battle_seed_counter += 1
+func _launch_combat_for_node(node: Dictionary, override_seed: int = -1) -> void:
+	var use_seed: int = override_seed
+	if use_seed < 0:
+		_battle_seed_counter += 1
+		use_seed = _battle_seed_counter
 	var enemy_ids: Array[String] = []
 	var raw_eids: Variant = node.get("enemy_ids", [])
 	if raw_eids is Array:
@@ -448,7 +556,7 @@ func _launch_combat_for_node(node: Dictionary) -> void:
 	_combat_view.start_encounter(
 		_last_deck_ids,
 		enemy_ids,
-		_battle_seed_counter,
+		use_seed,
 		_last_hero_title,
 		stage_title,
 		has_next,

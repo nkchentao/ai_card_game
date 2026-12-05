@@ -2476,3 +2476,41 @@ func _test_combat_end_and_unified_card_frame() -> void:
 		cv_aoe._controller.play_card(tc_card.uid, 0)
 		_assert_true(cv_aoe._vfx_layer.has_active_effect_kind("aoe_sweep", "thunder"), "打出闪电霹雳必须触发专属天罚连锁雷霆群杀特效")
 	cv_aoe.free()
+
+	# 9. Phase 6.3.10 商店/休息处顶栏重选按钮 + 离开回到地图未进下一关前可随时返回商店或休息处校验
+	var sv_rt := ShopView.new()
+	sv_rt.setup(card_db, null)
+	sv_rt.open_shop(["strike", "defend", "bash", "rupture", "bloodletting"], 200, 60, 80, 75, 9901, 3)
+	var shop_retry_emitted: Array[bool] = [false]
+	sv_rt.retry_shop_requested.connect(func() -> void: shop_retry_emitted[0] = true)
+	_assert_true(sv_rt._retry_btn != null and sv_rt._retry_btn.visible, "商店页必须提供【重选】按钮供玩家重新选购")
+	sv_rt._retry_btn.pressed.emit()
+	_assert_true(shop_retry_emitted[0], "点击商店【重选】按钮必须发出 retry_shop_requested 信号")
+	sv_rt.reopen_existing_state()
+	sv_rt.free()
+
+	var rv_rt := RestSiteView.new()
+	rv_rt.setup(card_db)
+	rv_rt.open_rest_site("营火休息处", ["strike", "defend", "bash", "rupture", "bloodletting"], 45, 80, 120)
+	var rest_retry_emitted: Array[bool] = [false]
+	rv_rt.retry_rest_requested.connect(func() -> void: rest_retry_emitted[0] = true)
+	_assert_true(rv_rt._retry_btn != null and rv_rt._retry_btn.visible, "休息处页面必须提供【重选】按钮供玩家重新选择休息或锻造")
+	rv_rt._retry_btn.pressed.emit()
+	_assert_true(rest_retry_emitted[0], "点击休息处【重选】按钮必须发出 retry_rest_requested 信号")
+	rv_rt.reopen_existing_state()
+	rv_rt.free()
+
+	var mv_rt := RunMapView.new()
+	mv_rt.setup(card_db, enemy_db, null)
+	var g_rt: Dictionary = RunMapService.generate_act_graph("overgrowth", enemy_db, 7711)
+	var reenter_fired: Array[bool] = [false]
+	mv_rt.reenter_last_room_requested.connect(func() -> void: reenter_fired[0] = true)
+	mv_rt.show_branch_map(g_rt, [0], 0, ["strike", "defend", "bash", "rupture", "bloodletting"], "测试员", 3, 70, 80, 150, {}, false, false, 0, "shop")
+	_assert_true(mv_rt._reenter_room_btn != null and mv_rt._reenter_room_btn.visible and mv_rt._reenter_room_btn.text == "返回商店", "离开商店到地图且未选下一关时，地图顶栏必须展示【返回商店】入口")
+	mv_rt._reenter_room_btn.pressed.emit()
+	_assert_true(reenter_fired[0], "点击地图【返回商店】必须发出 reenter_last_room_requested 信号")
+	mv_rt.show_branch_map(g_rt, [0], 0, ["strike", "defend", "bash", "rupture", "bloodletting"], "测试员", 3, 70, 80, 150, {}, false, false, 0, "rest")
+	_assert_true(mv_rt._reenter_room_btn.visible and mv_rt._reenter_room_btn.text == "返回休息处", "离开休息处到地图且未选下一关时，地图顶栏必须展示【返回休息处】入口")
+	mv_rt.show_branch_map(g_rt, [0], 0, ["strike", "defend", "bash", "rupture", "bloodletting"], "测试员", 3, 70, 80, 150, {}, false, false, -1, "")
+	_assert_true(not mv_rt._reenter_room_btn.visible, "无可返回房间时地图顶栏不应显示返回房间按钮")
+	mv_rt.free()

@@ -10,6 +10,7 @@ signal enter_graph_node_requested(node_id: int)
 signal switch_act1_variant_requested(act_id: String)
 signal growth_option_chosen(option: Dictionary, is_boss_transition: bool)
 signal treasure_resolved(gold_gain: int, heal_amount: int, max_hp_bonus: int, picked_card_id: String)
+signal reenter_last_room_requested()
 signal return_to_draft_requested()
 signal close_peek_requested()
 
@@ -27,6 +28,8 @@ var _active_role_id: String = ""
 var _graph: Dictionary = {}
 var _visited_ids: Array[int] = []
 var _last_cleared_id: int = -1
+var _reenterable_node_id: int = -1
+var _reenterable_kind: String = ""
 var _available_ids: Array[int] = []
 var _selected_node_id: int = -1
 var _run_bonuses: Dictionary = {}
@@ -44,6 +47,7 @@ var _title_label: Label = null
 var _act_switch_btn: Button = null
 var _hp_label: Label = null
 var _gold_label: Label = null
+var _reenter_room_btn: Button = null
 var _deck_btn: Button = null
 var _back_btn: Button = null
 var _fullscreen_btn: Button = null
@@ -109,11 +113,15 @@ func show_branch_map(
 		player_gold: int,
 		run_bonuses: Dictionary,
 		peek_mode: bool = false,
-		is_run_victory: bool = false
+		is_run_victory: bool = false,
+		reenterable_node_id: int = -1,
+		reenterable_kind: String = ""
 	) -> void:
 	_graph = graph.duplicate(true)
 	_visited_ids = visited_ids.duplicate()
 	_last_cleared_id = last_cleared_id
+	_reenterable_node_id = reenterable_node_id if (not peek_mode and not is_run_victory) else -1
+	_reenterable_kind = reenterable_kind if _reenterable_node_id >= 0 else ""
 	_available_ids = [] if is_run_victory else RunMapService.get_available_next_node_ids(_graph, _last_cleared_id)
 	_selected_node_id = _available_ids[0] if not _available_ids.is_empty() else -1
 	_deck_ids = deck_ids.duplicate()
@@ -511,6 +519,12 @@ func _build_ui() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(spacer)
 
+	_reenter_room_btn = _make_btn("返回商店", Vector2(106, 30), Color("#78350f"), Color("#fde047"))
+	_reenter_room_btn.add_theme_font_size_override("font_size", 13)
+	_reenter_room_btn.visible = false
+	_reenter_room_btn.pressed.connect(func() -> void: reenter_last_room_requested.emit())
+	top_bar.add_child(_reenter_room_btn)
+
 	_deck_btn = _make_btn("卡组(10)", Vector2(88, 30), Color("#1e293b"), Color("#60a5fa"))
 	_deck_btn.add_theme_font_size_override("font_size", 13)
 	_deck_btn.pressed.connect(_open_deck_modal)
@@ -721,6 +735,21 @@ func _build_treasure_overlay() -> void:
 	_treasure_body.add_theme_constant_override("separation", 14)
 	vb.add_child(_treasure_body)
 
+	var treasure_retry_btn := _make_btn("重选", Vector2(94, 38), Color("#78350f"), Color("#fbbf24"))
+	treasure_retry_btn.anchor_left = 1.0
+	treasure_retry_btn.anchor_right = 1.0
+	treasure_retry_btn.anchor_top = 0.0
+	treasure_retry_btn.anchor_bottom = 0.0
+	treasure_retry_btn.offset_left = -122.0
+	treasure_retry_btn.offset_right = -28.0
+	treasure_retry_btn.offset_top = 20.0
+	treasure_retry_btn.offset_bottom = 58.0
+	treasure_retry_btn.add_theme_font_size_override("font_size", 15)
+	treasure_retry_btn.pressed.connect(func() -> void:
+		open_treasure_overlay(_treasure_gold_bonus, _treasure_seed_cache)
+	)
+	_treasure_overlay.add_child(treasure_retry_btn)
+
 	# 全站统一两角悬浮按钮：左下角红底【跳过】 + 右下角绿底【确认】
 	_treasure_skip_btn = _make_btn("跳过", Vector2(154, 50), Color("#7f1d1d"), Color("#fca5a5"))
 	_treasure_skip_btn.anchor_left = 0.0
@@ -779,6 +808,16 @@ func _rebuild_branch_map() -> void:
 	_gold_label.text = "%dG" % _player_gold
 	_deck_btn.text = "卡组(%d)" % _deck_ids.size()
 	_back_btn.text = "返回战斗" if _peek_mode else "返回"
+	if _reenter_room_btn != null:
+		var can_reenter: bool = (not _peek_mode and not _is_run_victory and _reenterable_node_id >= 0 and _reenterable_kind in ["shop", "rest", "treasure"])
+		_reenter_room_btn.visible = can_reenter
+		if can_reenter:
+			if _reenterable_kind == "shop":
+				_reenter_room_btn.text = "返回商店"
+			elif _reenterable_kind == "rest":
+				_reenter_room_btn.text = "返回休息处"
+			else:
+				_reenter_room_btn.text = "返回宝箱"
 
 	var total_floors: int = maxi(2, int(_graph.get("floors", _graph.get("cols", 16))))
 	var total_lanes: int = maxi(1, int(_graph.get("lanes", 7)))
@@ -835,6 +874,7 @@ func _build_pure_icon_node(node: Dictionary, sz: float) -> Control:
 	var tier: String = str(node.get("tier", "normal"))
 	var is_visited: bool = _visited_ids.has(nid)
 	var is_avail: bool = (not _peek_mode and _available_ids.has(nid))
+	var is_reenterable: bool = (not _peek_mode and not _is_run_victory and nid == _reenterable_node_id and _reenterable_kind in ["shop", "rest", "treasure"])
 
 	var icon_type: String = kind
 	if kind == "combat":
@@ -845,12 +885,12 @@ func _build_pure_icon_node(node: Dictionary, sz: float) -> Control:
 	holder.size = Vector2(sz, sz)
 	holder.mouse_filter = Control.MOUSE_FILTER_PASS
 
-	var glyph := _NodeGlyphIcon.new(icon_type, sz, is_visited, is_avail)
+	var glyph := _NodeGlyphIcon.new(icon_type, sz, is_visited, is_avail or is_reenterable)
 	glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.add_child(glyph)
 	_node_glyphs_by_id[nid] = glyph
 
-	if is_avail:
+	if is_avail or is_reenterable:
 		var click_btn := Button.new()
 		click_btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		click_btn.flat = true
@@ -862,8 +902,11 @@ func _build_pure_icon_node(node: Dictionary, sz: float) -> Control:
 		click_btn.add_theme_stylebox_override("pressed", empty_st)
 		click_btn.add_theme_stylebox_override("focus", empty_st)
 		click_btn.pressed.connect(func() -> void:
-			_selected_node_id = nid
-			_emit_enter_node(nid)
+			if is_reenterable:
+				reenter_last_room_requested.emit()
+			else:
+				_selected_node_id = nid
+				_emit_enter_node(nid)
 		)
 		holder.add_child(click_btn)
 

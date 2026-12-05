@@ -229,6 +229,16 @@ func get_run_seen_counts() -> Dictionary:
 	return _run_seen_card_counts.duplicate()
 
 
+func restore_run_seen_counts(snapshot: Dictionary) -> void:
+	## 房间重玩/回滚时精确还原进房前的已见卡牌频次账本，避免重复累计污染发牌概率
+	_run_seen_card_counts.clear()
+	for k in snapshot.keys():
+		var base_id: String = strip_upgrade_suffix(str(k))
+		var v: int = int(snapshot[k])
+		if not base_id.is_empty() and v > 0:
+			_run_seen_card_counts[base_id] = v
+
+
 static func calc_seen_frequency_multiplier(seen_count: int) -> float:
 	## Phase 6.3.9 已出现卡牌大幅频率衰减因子（强指数级陡降，彻底压制老面孔刷屏）：
 	## - 未见过(0次)：1.000

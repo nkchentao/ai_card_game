@@ -6,6 +6,7 @@ extends Control
 ## - 锻造严格遵循《杀戮尖塔》两步确认：全屏选牌网格（左下【取消】）→ 中央【原版 → 升级版+】对比确认屏（左下【取消】/ 右下【确认】）；
 ## - 动作完成后，右下角直接亮出经典【前进 →】按钮返回地图。
 signal rest_completed(new_hp: int, new_deck_ids: Array[String])
+signal retry_rest_requested()
 
 var _card_db: CardDatabase = null
 var _deck_ids: Array[String] = []
@@ -17,6 +18,7 @@ var _selected_upgrade_deck_idx: int = -1
 
 var _hp_label: Label = null
 var _gold_label: Label = null
+var _retry_btn: Button = null
 var _deck_btn: Button = null
 var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
@@ -61,6 +63,17 @@ func open_rest_site(_site_title: String, deck_ids: Array[String], hp: int, max_h
 	_hp = clampi(hp, 1, _max_hp)
 	_gold = maxi(0, gold)
 	_action_done = false
+	_selected_upgrade_deck_idx = -1
+	_rest_confirm_overlay.visible = false
+	_smith_overlay.visible = false
+	_preview_overlay.visible = false
+	_deck_overlay.visible = false
+	_refresh_ui()
+	_refresh_fullscreen_btn_text()
+
+
+func reopen_existing_state() -> void:
+	## 从地图返回尚未进入下一关的休息处：展示当前状态，玩家可随时点击顶栏【重选】撤销刚才的休息/锻造重新选择
 	_selected_upgrade_deck_idx = -1
 	_rest_confirm_overlay.visible = false
 	_smith_overlay.visible = false
@@ -133,6 +146,10 @@ func _build_ui() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(spacer)
+
+	_retry_btn = _make_btn("重选", Vector2(78, 32), Color("#78350f"), Color("#fbbf24"))
+	_retry_btn.pressed.connect(func() -> void: retry_rest_requested.emit())
+	top_bar.add_child(_retry_btn)
 
 	_deck_btn = _make_btn("卡组 (12)", Vector2(114, 32), Color("#1e3450"), Color("#60a5fa"))
 	_deck_btn.pressed.connect(_open_deck_modal)
