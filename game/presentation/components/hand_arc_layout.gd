@@ -10,7 +10,6 @@ signal targeting_started(card_uid: int, origin_global: Vector2)
 signal targeting_moved(pointer_global: Vector2)
 signal targeting_ended()
 signal play_zone_highlight_changed(active: bool, card_name: String)
-signal non_target_drag_changed(active: bool, card_uid: int, ready_to_play: bool)
 signal card_draw_launched()
 signal hand_choice_selection_changed(selected_uids: Array[int])
 
@@ -490,8 +489,13 @@ func _process(delta: float) -> void:
 		var target_scale: Vector2 = tgt["scale"]
 		var target_z: int = int(tgt["z_index"])
 
-		if (_mode == InteractionMode.DRAGGING_NON_TARGET or _mode == InteractionMode.DRAGGING_TARGET) and uid == _active_uid:
-			# 无论单体指向牌还是群体/自用非目标牌，拖拽时都稳稳悬停锁定在底部中央，绝不跟随指尖遮挡目标与真实数值！
+		if _mode == InteractionMode.DRAGGING_NON_TARGET and uid == _active_uid:
+			var local_ptr: Vector2 = _drag_pointer_global - global_position
+			target_pos = local_ptr - CARD_SIZE * 0.5 - Vector2(0.0, 42.0)
+			target_rot = 0.0
+			target_scale = Vector2(1.16, 1.16)
+			target_z = 120
+		elif _mode == InteractionMode.DRAGGING_TARGET and uid == _active_uid:
 			target_pos = Vector2(area_sz.x * 0.5 - CARD_SIZE.x * 0.5, area_sz.y - CARD_SIZE.y * 1.16)
 			target_rot = 0.0
 			target_scale = Vector2(1.18, 1.18)
@@ -558,12 +562,8 @@ func _handle_pointer_move(global_pos: Vector2) -> void:
 			targeting_moved.emit(global_pos)
 		else:
 			_mode = InteractionMode.DRAGGING_NON_TARGET
-			var in_zone0: bool = _is_in_play_zone(global_pos)
-			_last_play_zone_active = in_zone0
-			var def0: CardDefinition = entry["def"]
-			if in_zone0:
-				play_zone_highlight_changed.emit(true, def0.name)
-			non_target_drag_changed.emit(true, _active_uid, in_zone0)
+			card_selected.emit(_selected_uid)
+			_update_non_target_play_zone(global_pos, entry)
 		_refresh_card_visual_states()
 		return
 
@@ -628,7 +628,6 @@ func _update_non_target_play_zone(global_pos: Vector2, entry: Dictionary) -> voi
 		_last_play_zone_active = active
 		var def: CardDefinition = entry["def"]
 		play_zone_highlight_changed.emit(active, def.name)
-		non_target_drag_changed.emit(true, _active_uid, active)
 	_refresh_card_visual_states()
 
 
@@ -649,14 +648,11 @@ func _get_target_origin_global() -> Vector2:
 
 
 func _cancel_active_drag(emit_clear: bool) -> void:
-	var was_non_target: bool = (_mode == InteractionMode.DRAGGING_NON_TARGET)
 	if _mode == InteractionMode.DRAGGING_TARGET:
 		targeting_ended.emit()
 	if _last_play_zone_active:
 		_last_play_zone_active = false
 		play_zone_highlight_changed.emit(false, "")
-	if was_non_target:
-		non_target_drag_changed.emit(false, -1, false)
 	_mode = InteractionMode.IDLE
 	_active_uid = -1
 	if emit_clear:

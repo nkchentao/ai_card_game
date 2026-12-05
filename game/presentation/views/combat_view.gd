@@ -65,6 +65,7 @@ var _log_lines: Array[String] = []
 var _is_targeting_drag: bool = false
 var _targeting_card_uid: int = -1
 var _last_preview_enemy_idx: int = -2
+var _last_selected_non_target_uid: int = -1
 var _pending_card_snaps: Dictionary = {} # uid -> snapshot dict
 var _pending_source_card_snap: Dictionary = {}
 var _manual_exhausted_uid: int = -1
@@ -505,7 +506,6 @@ func _build_ui() -> void:
 	_hand_arc.targeting_moved.connect(_on_targeting_moved)
 	_hand_arc.targeting_ended.connect(_on_targeting_ended)
 	_hand_arc.play_zone_highlight_changed.connect(_on_play_zone_highlight_changed)
-	_hand_arc.non_target_drag_changed.connect(_on_non_target_drag_changed)
 	_hand_arc.card_draw_launched.connect(func() -> void: _pulse_pile_button(_draw_pile_btn))
 	_hand_arc.hand_choice_selection_changed.connect(_on_hand_choice_selection_changed)
 	add_child(_hand_arc)
@@ -1334,11 +1334,12 @@ func _on_hand_card_selected(card_uid: int) -> void:
 	var is_enemy_target: bool = (str(sel["target_type"]) == "enemy")
 	var def: CardDefinition = sel["def"]
 
+	_restore_last_selected_non_target_preview()
 	if playable and is_enemy_target:
 		_refresh_target_reticle(true, false)
 		_play_zone_panel.visible = false
 	elif playable:
-		_refresh_non_target_yellow_preview(card_uid, false)
+		_refresh_target_reticle(false, false)
 		_play_zone_label.text = "向上拖入战场 或 点击此处打出【%s】" % def.name
 		_play_zone_panel.visible = true
 	else:
@@ -1356,12 +1357,27 @@ func _on_hand_card_selected(card_uid: int) -> void:
 				_show_status_toast("无法打出【%s】" % def.name, reason_s)
 	var inst: CardInstance = _controller.state.find_hand_card(card_uid)
 	if inst != null:
-		# 选中但未指向特定敌人时传 -1：仅计算玩家自身力量/虚弱加成（绿增红减），不提前混入敌人易伤
-		_hand_arc.update_card_description(card_uid, _controller.preview_card_description(inst, -1))
+		# 不需要选择单体目标的牌在选中状态时，卡面上的数字直接显示作用在真实目标上的最终数字（含敌方易伤/缓慢/无实体与自身敏捷/脆弱等）
+		var use_actual: bool = (not is_enemy_target)
+		if use_actual:
+			_last_selected_non_target_uid = card_uid
+		_hand_arc.update_card_description(card_uid, _controller.preview_card_description(inst, -1, true, use_actual))
 		_hand_arc.update_card_bonus_highlight(card_uid, _controller.is_card_bonus_ready(inst, -1))
 
 
+func _restore_last_selected_non_target_preview() -> void:
+	if _last_selected_non_target_uid == -1:
+		return
+	var prev_uid: int = _last_selected_non_target_uid
+	_last_selected_non_target_uid = -1
+	if _controller != null and _controller.state != null:
+		var prev_inst: CardInstance = _controller.state.find_hand_card(prev_uid)
+		if prev_inst != null:
+			_hand_arc.update_card_description(prev_uid, _controller.preview_card_description(prev_inst, -1, true, false))
+
+
 func _on_hand_selection_cleared() -> void:
+	_restore_last_selected_non_target_preview()
 	_refresh_target_reticle(false, false)
 	_play_zone_panel.visible = false
 
@@ -1432,20 +1448,7 @@ func _on_play_zone_highlight_changed(active: bool, card_name: String) -> void:
 		_play_zone_panel.visible = false
 
 
-func _on_non_target_drag_changed(active: bool, card_uid: int, ready_to_play: bool) -> void:
-	_hide_unit_inspect()
-	if active and card_uid >= 0:
-		_refresh_non_target_yellow_preview(card_uid, ready_to_play)
-	else:
-		_refresh_target_reticle(false, false)
-
-
 func _refresh_target_reticle(can_target: bool, locked_on: bool, locked_idx: int = -1) -> void:
-	if _hero_stage != null:
-		_hero_stage.set_target_reticle(false, false, "")
-	var targeting_inst: CardInstance = null
-	if can_target and _targeting_card_uid >= 0 and _controller != null and _controller.state != null:
-		targeting_inst = _controller.state.find_hand_card(_targeting_card_uid)
 	for i in range(_enemy_stages.size()):
 		if i >= _controller.state.enemies.size():
 			continue
@@ -1455,179 +1458,7 @@ func _refresh_target_reticle(can_target: bool, locked_on: bool, locked_idx: int 
 			stg.set_target_reticle(false, false, "")
 		else:
 			var is_this_locked: bool = locked_on and (locked_idx == i or locked_idx == -1)
-			var pv: String = ""
-			if is_this_locked and targeting_inst != null:
-				pv = _build_unit_effect_preview(targeting_inst, enemy, false, true)
-			stg.set_target_reticle(can_target, is_this_locked, enemy.name, pv, false)
-
-
-func _refresh_non_target_yellow_preview(card_uid: int, ready_to_play: bool) -> void:
-	## 非单体目标牌拖拽或选中时的精准目标黄色框判定：
-	## - 仅对【直接作用在全体/随机怪物】造成伤害/负面状态/引爆中毒的牌，令场上存活怪物亮黄色选中框并头顶展示真实数值；
-	## - 仅对【直接给英雄加格挡(block)或直接回血(heal_hp)】的牌，令左侧英雄亮黄色选中框并头顶展示受敏捷/脆弱修正后的真实数值；
-	## - 其余无需指向具体单位的操作牌/抽牌/弃牌/消耗/产费/能力牌（如杂技、早有准备、战斗专注、肾上腺素、刀刃之舞等）绝不选中任何目标、不出现选中框！
-	if _controller == null or _controller.state == null:
-		_refresh_target_reticle(false, false)
-		return
-	var st: CombatState = _controller.state
-	var inst: CardInstance = st.find_hand_card(card_uid)
-	if inst == null:
-		_refresh_target_reticle(false, false)
-		return
-
-	var eff_tgt: String = inst.get_effective_target(st)
-	var affects_enemies: bool = false
-	var affects_hero: bool = false
-
-	for eff in inst.get_active_effects(st):
-		var et: String = str(eff.get("type", ""))
-		var etgt: String = str(eff.get("target", ""))
-		if et == "block" or et == "heal_hp" or et == "heal":
-			affects_hero = true
-		elif et == "damage":
-			if etgt == "all_enemies" or etgt == "random_enemy" or eff_tgt == "all_enemies" or eff_tgt == "random_enemy":
-				affects_enemies = true
-		elif et == "apply_status":
-			if etgt == "all_enemies" or etgt == "random_enemy" or (etgt.is_empty() and (eff_tgt == "all_enemies" or eff_tgt == "random_enemy")):
-				affects_enemies = true
-		elif et == "trigger_poison":
-			if etgt == "all_enemies" or etgt.is_empty() or eff_tgt == "all_enemies":
-				affects_enemies = true
-		elif et == "conditional":
-			for sub in eff.get("then_actions", []):
-				if sub is Dictionary:
-					var stp: String = str((sub as Dictionary).get("type", ""))
-					var stg: String = str((sub as Dictionary).get("target", ""))
-					if stp == "block" or stp == "heal_hp":
-						affects_hero = true
-					elif stp == "damage" and (stg == "all_enemies" or stg == "random_enemy" or eff_tgt == "all_enemies"):
-						affects_enemies = true
-
-	if _hero_stage != null:
-		if affects_hero and st.player != null and st.player.is_alive():
-			var hero_pv: String = _build_unit_effect_preview(inst, st.player, true, ready_to_play)
-			_hero_stage.set_target_reticle(true, ready_to_play, st.player.name, hero_pv, true)
-		else:
-			_hero_stage.set_target_reticle(false, false, "")
-
-	for i in range(_enemy_stages.size()):
-		if i >= st.enemies.size():
-			continue
-		var enemy: UnitState = st.enemies[i]
-		var stg: UnitStageCard = _enemy_stages[i]
-		if affects_enemies and enemy.is_targetable():
-			var enemy_pv: String = _build_unit_effect_preview(inst, enemy, false, ready_to_play)
-			stg.set_target_reticle(true, ready_to_play, enemy.name, enemy_pv, true)
-		else:
-			stg.set_target_reticle(false, false, "")
-
-
-func _build_unit_effect_preview(card_inst: CardInstance, unit: UnitState, is_hero: bool, ready_to_play: bool) -> String:
-	## 按战斗真战同源公式（DamageCalculator + ValueResolver）计算该卡牌作用在单个具体目标上的真实数值摘要
-	if card_inst == null or unit == null or _controller == null or _controller.state == null:
-		return ""
-	var st: CombatState = _controller.state
-	var eff_tgt: String = card_inst.get_effective_target(st)
-	var is_random_pool: bool = (eff_tgt == "random_enemy")
-	var ctx: Dictionary = {
-		"card": card_inst,
-		"target_enemy": unit if not is_hero else st.get_primary_enemy(),
-		"x_paid": st.energy if card_inst.definition.is_x_cost else 0
-	}
-	var parts: Array[String] = []
-	var effects: Array[Dictionary] = card_inst.get_active_effects(st)
-
-	for eff in effects:
-		var et: String = str(eff.get("type", ""))
-		var etgt: String = str(eff.get("target", ""))
-		if is_hero:
-			if et == "block":
-				var bspec: Variant = eff.get("amount", 0)
-				var base_blk: int = ValueResolver.resolve_int(bspec, st, ctx)
-				var final_blk: int = DamageCalculator.calculate_block_gain(base_blk, st.player)
-				if st.player != null and st.player.get_status("unmovable") > 0 and not st.first_card_block_used_this_turn:
-					final_blk *= 2
-				if final_blk > 0:
-					parts.append("+%d 格挡" % final_blk)
-			elif et == "apply_status" and (etgt == "self" or etgt.is_empty()):
-				var sid: String = str(eff.get("status", ""))
-				var amt: int = ValueResolver.resolve_int(eff.get("amount", 0), st, ctx)
-				if amt > 0 and not sid.is_empty():
-					parts.append("+%d %s" % [amt, _lookup_status_cn_name(sid)])
-			elif et == "gain_energy":
-				var en: int = ValueResolver.resolve_int(eff.get("amount", 0), st, ctx)
-				if en > 0:
-					parts.append("+%d 能量" % en)
-			elif et == "draw":
-				var dc: int = ValueResolver.resolve_int(eff.get("amount", 0), st, ctx)
-				if dc > 0:
-					parts.append("抽 %d 牌" % dc)
-			elif et == "heal_hp" or et == "heal":
-				var hl: int = ValueResolver.resolve_int(eff.get("amount", 0), st, ctx)
-				if hl > 0:
-					parts.append("+%d 生命" % hl)
-			elif et == "multiply_status" and (etgt == "self" or etgt.is_empty()):
-				var ms_id: String = str(eff.get("status", ""))
-				var factor: int = maxi(2, int(eff.get("factor", 2)))
-				var cur_sv: int = st.player.get_status(ms_id)
-				if cur_sv > 0 and not ms_id.is_empty():
-					parts.append("+%d %s" % [cur_sv * (factor - 1), _lookup_status_cn_name(ms_id)])
-		else:
-			if et == "damage":
-				var spec: Variant = eff.get("amount", 0)
-				var base_dmg: int = ValueResolver.resolve_int(spec, st, ctx)
-				if not (spec is Dictionary and str((spec as Dictionary).get("source", "")) == "card_bonus_damage"):
-					base_dmg += card_inst.bonus_damage
-				var final_dmg: int = DamageCalculator.calculate_attack_damage(base_dmg, st.player, unit, card_inst, st)
-				var hits_spec: Variant = eff.get("hits", 1)
-				var hits: int = ValueResolver.resolve_int(hits_spec, st, ctx)
-				hits = maxi(0, hits)
-				var prefix: String = "随机 " if is_random_pool else ""
-				if hits == 0 and card_inst.definition.is_x_cost:
-					parts.append("%s%d×0 伤害" % [prefix, final_dmg])
-				elif hits > 1:
-					parts.append("%s%d×%d 伤害" % [prefix, final_dmg, hits])
-				else:
-					parts.append("%s%d 伤害" % [prefix, final_dmg])
-			elif et == "apply_status" and (etgt == "enemy" or etgt == "all_enemies" or etgt == "random_enemy" or (etgt.is_empty() and eff_tgt != "self")):
-				var sid_e: String = str(eff.get("status", ""))
-				var amt_e: int = ValueResolver.resolve_int(eff.get("amount", 0), st, ctx)
-				if amt_e > 0 and not sid_e.is_empty():
-					var hits_s: int = maxi(1, ValueResolver.resolve_int(eff.get("times", eff.get("hits", 1)), st, ctx))
-					var sname: String = _lookup_status_cn_name(sid_e)
-					if hits_s > 1:
-						parts.append("%s %d×%d" % [sname, amt_e, hits_s])
-					else:
-						parts.append("%s %d" % [sname, amt_e])
-
-	var summary: String = " · ".join(parts)
-	if summary.is_empty():
-		summary = "施放：%s" % card_inst.get_display_name(st)
-	if ready_to_play:
-		return "▼ 松手：%s ▼" % summary
-	return "▼ %s ▼" % summary
-
-
-func _lookup_status_cn_name(status_id: String) -> String:
-	var tmp: Dictionary = StatusBadgeBar.collect_unit_status_entries({status_id: 1})
-	var arr: Array = []
-	arr.append_array(tmp.get("buffs", []))
-	arr.append_array(tmp.get("debuffs", []))
-	if not arr.is_empty():
-		return str((arr[0] as Dictionary).get("name", status_id))
-	return status_id
-
-
-func preview_non_target_card_for_test(card_uid: int, ready_to_play: bool = false) -> void:
-	_refresh_non_target_yellow_preview(card_uid, ready_to_play)
-
-
-func get_hero_stage() -> UnitStageCard:
-	return _hero_stage
-
-
-func get_enemy_stages() -> Array[UnitStageCard]:
-	return _enemy_stages
+			stg.set_target_reticle(can_target, is_this_locked, enemy.name)
 
 
 func _on_end_turn_pressed() -> void:

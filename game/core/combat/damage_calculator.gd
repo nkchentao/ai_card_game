@@ -80,10 +80,13 @@ static func format_card_description(
 		state: CombatState = null,
 		card_inst: CardInstance = null,
 		force_upgraded: bool = false,
-		use_bbcode: bool = true
+		use_bbcode: bool = true,
+		include_non_target_actual: bool = false
 	) -> String:
 	## 格式化卡牌实时描述文本：
-	## - defender == null（未指向敌人）：仅计入玩家自身力量/虚弱/格挡翻倍/成长加成；
+	## - defender == null（未指向敌人）：默认仅计入玩家自身力量/虚弱/格挡翻倍/成长加成；
+	## - 当 include_non_target_actual == true 且为不需要选定单体目标的牌（如全体伤害/随机敌伤害/自用格挡）：
+	##   卡牌处于选中态时，直接把作用在真实目标上的最终数字显示在卡面上（多怪不同伤害时按序显示如 4/6）；
 	## - defender != null（指向特定敌人）：同步计入该目标敌人的易伤/缓慢/无实体/目标状态增伤；
 	## - 数值高于卡牌基础值显示亮绿色，低于基础值显示亮红色，等于基础值保持白色。
 	var is_upg: bool = force_upgraded or (card_inst != null and card_inst.is_effectively_upgraded(state))
@@ -96,12 +99,41 @@ static func format_card_description(
 	if text.contains("{damage}"):
 		var spec: Variant = def.get_first_damage_spec(is_upg)
 		var base_static: int = def.get_base_damage(is_upg)
-		var base_dmg: int = ValueResolver.resolve_int(spec, state, ctx) if state != null else base_static
-		if card_inst != null:
-			if not (spec is Dictionary and str((spec as Dictionary).get("source", "")) == "card_bonus_damage"):
-				base_dmg += card_inst.bonus_damage
-		var final_dmg: int = calculate_attack_damage(base_dmg, attacker, defender, card_inst, state)
-		var dmg_str: String = _format_dynamic_number(final_dmg, base_static, attacker != null and use_bbcode)
+		var eff_tgt: String = card_inst.get_effective_target(state) if card_inst != null else def.target
+		var dmg_str: String = ""
+		if include_non_target_actual and defender == null and state != null and eff_tgt != "enemy":
+			var target_vals: Array[int] = []
+			for e in state.enemies:
+				if e != null and e.is_targetable():
+					var e_ctx: Dictionary = {
+						"card": card_inst,
+						"target_enemy": e,
+						"no_fallback_target": false
+					}
+					var b_d: int = ValueResolver.resolve_int(spec, state, e_ctx)
+					if card_inst != null and not (spec is Dictionary and str((spec as Dictionary).get("source", "")) == "card_bonus_damage"):
+						b_d += card_inst.bonus_damage
+					target_vals.append(calculate_attack_damage(b_d, attacker, e, card_inst, state))
+			if not target_vals.is_empty():
+				var all_same: bool = true
+				for tv in target_vals:
+					if tv != target_vals[0]:
+						all_same = false
+						break
+				if all_same:
+					dmg_str = _format_dynamic_number(target_vals[0], base_static, attacker != null and use_bbcode)
+				else:
+					var segs: Array[String] = []
+					for tv in target_vals:
+						segs.append(_format_dynamic_number(tv, base_static, attacker != null and use_bbcode))
+					dmg_str = "/".join(segs)
+		if dmg_str.is_empty():
+			var base_dmg: int = ValueResolver.resolve_int(spec, state, ctx) if state != null else base_static
+			if card_inst != null:
+				if not (spec is Dictionary and str((spec as Dictionary).get("source", "")) == "card_bonus_damage"):
+					base_dmg += card_inst.bonus_damage
+			var final_dmg: int = calculate_attack_damage(base_dmg, attacker, defender, card_inst, state)
+			dmg_str = _format_dynamic_number(final_dmg, base_static, attacker != null and use_bbcode)
 		text = text.replace("{damage}", dmg_str)
 	if text.contains("{block}"):
 		var bspec: Variant = def.get_first_block_spec(is_upg)

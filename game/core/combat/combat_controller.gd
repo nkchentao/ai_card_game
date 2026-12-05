@@ -393,16 +393,17 @@ func end_player_turn() -> Array[Dictionary]:
 	return events
 
 
-func preview_card_description(card: CardInstance, target_enemy_index: int = -1, use_bbcode: bool = true) -> String:
+func preview_card_description(card: CardInstance, target_enemy_index: int = -1, use_bbcode: bool = true, include_non_target_actual: bool = false) -> String:
 	## 实时预览卡牌描述：
-	## - target_enemy_index < 0（未指向敌人）：不套用特定敌人的易伤/缓慢/无实体，仅计算玩家自身修正；
+	## - target_enemy_index < 0 且 include_non_target_actual == false：仅计算玩家自身修正；
+	## - target_enemy_index < 0 且 include_non_target_actual == true（选中非单体目标牌）：直接将作用在真实目标上的数字显示在卡面上；
 	## - target_enemy_index >= 0（指向某只敌人）：按该具体敌人动态重算伤害与绿/红颜色。
 	var enemy: UnitState = null
 	if target_enemy_index >= 0 and target_enemy_index < state.enemies.size():
 		var candidate: UnitState = state.enemies[target_enemy_index]
 		if candidate != null and candidate.is_targetable():
 			enemy = candidate
-	return DamageCalculator.format_card_description(card.definition, state.player, enemy, state, card, false, use_bbcode)
+	return DamageCalculator.format_card_description(card.definition, state.player, enemy, state, card, false, use_bbcode, include_non_target_actual)
 
 
 func is_card_bonus_ready(card: CardInstance, target_enemy_index: int = -1) -> bool:
