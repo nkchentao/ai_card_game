@@ -3,11 +3,22 @@ extends RefCounted
 
 ## 战后 5 张奖励卡牌随机生成服务（纯逻辑，确定性种子可复现，零 UI 依赖）：
 ## - 排除初始基础卡（starter）与不可打出状态牌；
-## - Phase 6.3.2 聚类发牌与已见衰减：当传入 CardSynergyService 时，排除基础打击防御后计算中(20)/大(50)聚类，
-##   5 张战后奖励固定由【中聚类随机 1 张 + 大聚类随机 2 张 + 全局随机 2 张】构成（商店 6 张则 1 中 + 2 大 + 3 全局）；
+## - Phase 6.3.7 聚类发牌与升级稀缺规范：
+##   1) 获胜相关性聚类严格只看纯升级版(+)实战模型，且升级版与未升级版视为同一张牌（统一按基础 ID 去重与降权）；
+##   2) 聚类卡牌固定只取【中聚类(20)随机 1 张 + 大聚类(50)随机 1 张】（战后 5 选 1 = 1中+1大+3全局；商店 6 张 = 1中+1大+4全局）；
+##   3) 大幅降低商店（4%~6%）与战后奖励（3%~12%）中升级版(+)出现的概率，让营火锻造更具策略价值；
 ## - 全部槽位结合【稀有度出现频率权重 × 本局已出现卡牌衰减系数】随机抽取并去重，保底至少 1 张蓝/金卡，最终打乱展示顺序。
 
 const DEFAULT_REWARD_COUNT: int = 5
+
+
+static func calc_upgrade_probability(stage_index: int = 0, difficulty_level: int = 3, is_shop: bool = false) -> float:
+	## 升级版(+)出现概率大幅降低（相比旧版 25%~72% 压低约 6~10 倍）：
+	## - 商店：基础 4%，高难度微升封顶 6%；
+	## - 战后卡片奖励：首关 3%，随关卡温和递升，硬封顶 12%。
+	if is_shop:
+		return clampf(0.04 + float(maxi(0, difficulty_level - 3)) * 0.005, 0.03, 0.06)
+	return clampf(0.03 + float(maxi(0, stage_index)) * 0.025 + float(maxi(0, difficulty_level - 3)) * 0.005, 0.03, 0.12)
 
 
 static func roll_reward_cards(
@@ -19,11 +30,12 @@ static func roll_reward_cards(
 		deck_ids: Array[String] = [],
 		synergy_svc: CardSynergyService = null,
 		role_id: String = "",
-		record_seen: bool = true
+		record_seen: bool = true,
+		is_shop: bool = false
 	) -> Array[Dictionary]:
 	if synergy_svc != null and synergy_svc.is_loaded() and card_db != null:
-		return _roll_tiered_synergy_cards(card_db, rng, stage_index, difficulty_level, count, deck_ids, synergy_svc, role_id, record_seen)
-	return _roll_legacy_global_cards(card_db, rng, stage_index, difficulty_level, count)
+		return _roll_tiered_synergy_cards(card_db, rng, stage_index, difficulty_level, count, deck_ids, synergy_svc, role_id, record_seen, is_shop)
+	return _roll_legacy_global_cards(card_db, rng, stage_index, difficulty_level, count, is_shop)
 
 
 static func _roll_tiered_synergy_cards(
@@ -35,7 +47,8 @@ static func _roll_tiered_synergy_cards(
 		deck_ids: Array[String],
 		synergy_svc: CardSynergyService,
 		role_id: String,
-		record_seen: bool = true
+		record_seen: bool = true,
+		is_shop: bool = false
 	) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var clusters: Dictionary = synergy_svc.compute_tiered_clusters(deck_ids, card_db, role_id)
@@ -46,18 +59,18 @@ static func _roll_tiered_synergy_cards(
 	var global_pool: Array[String] = clusters.get("global", [])
 	var seen_counts: Dictionary = synergy_svc.get_run_seen_counts()
 
-	# 规划槽位：前 3 席固定由【中聚类随机 1 张 + 大聚类随机 2 张】构成，剩余全部为全局随机
-	# 战后 5 选 1 = 1 medium + 2 large + 2 global
-	# 商店 6 卡 = 1 medium + 2 large + 3 global（正好一半来自相关性聚类！）
+	# 规划槽位：获胜相关性聚类固定只取【中聚类随机 1 张 + 大聚类随机 1 张】，其余全部为全局随机
+	# 战后 5 选 1 = 1 medium + 1 large + 3 global
+	# 商店 6 卡 = 1 medium + 1 large + 4 global
 	var slot_plan: Array[String] = []
-	var cluster_tiers: Array[String] = ["medium", "large", "large"]
+	var cluster_tiers: Array[String] = ["medium", "large"]
 	for i in range(count):
 		if i < cluster_tiers.size():
 			slot_plan.append(cluster_tiers[i])
 		else:
 			slot_plan.append("global")
 
-	var upgrade_prob: float = clampf(0.25 + float(stage_index) * 0.10 + float(maxi(0, difficulty_level - 3)) * 0.04, 0.20, 0.72)
+	var upgrade_prob: float = calc_upgrade_probability(stage_index, difficulty_level, is_shop)
 	var picked_ids: Dictionary = {}
 	var has_high_rarity: bool = false
 
@@ -102,7 +115,8 @@ static func _roll_tiered_synergy_cards(
 		if chosen_def == null:
 			break
 
-		picked_ids[chosen_def.id] = true
+		var base_picked_id: String = CardSynergyService.strip_upgrade_suffix(chosen_def.id)
+		picked_ids[base_picked_id] = true
 		if chosen_def.rarity in ["uncommon", "rare", "ancient"]:
 			has_high_rarity = true
 
@@ -111,18 +125,18 @@ static func _roll_tiered_synergy_cards(
 		result.append({
 			"def": chosen_def,
 			"upgraded": is_upg,
-			"entry_id": chosen_def.id + ("+" if is_upg else ""),
+			"entry_id": base_picked_id + ("+" if is_upg else ""),
 			"rarity": chosen_def.rarity,
 			"source_tier": tier_name
 		})
 
-	# 将本批已出现的全部卡牌计入本局已见频次账本，后续奖励与商店自动降低其出现频率
+	# 将本批已出现的全部卡牌计入本局已见频次账本（升级与未升级版统一按基础 ID 合并计数），后续奖励与商店自动降低其出现频率
 	if record_seen and synergy_svc != null and not result.is_empty():
 		var offered_ids: Array[String] = []
 		for r_item in result:
 			var r_def: CardDefinition = r_item.get("def", null)
 			if r_def != null:
-				offered_ids.append(r_def.id)
+				offered_ids.append(CardSynergyService.strip_upgrade_suffix(r_def.id))
 		synergy_svc.record_cards_seen(offered_ids)
 
 	# 打乱展示槽位顺序，让发牌体验自然
@@ -136,7 +150,8 @@ static func _roll_legacy_global_cards(
 		rng: SeededRNG,
 		stage_index: int = 0,
 		difficulty_level: int = 3,
-		count: int = DEFAULT_REWARD_COUNT
+		count: int = DEFAULT_REWARD_COUNT,
+		is_shop: bool = false
 	) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if card_db == null:
@@ -166,7 +181,7 @@ static func _roll_legacy_global_cards(
 	var uncommon_prob: float = 0.43 if is_elite_or_higher else 0.42
 	rare_prob = clampf(rare_prob + float(maxi(0, difficulty_level - 3)) * 0.03, 0.20, 0.45)
 
-	var upgrade_prob: float = clampf(0.25 + float(stage_index) * 0.10 + float(maxi(0, difficulty_level - 3)) * 0.04, 0.20, 0.72)
+	var upgrade_prob: float = calc_upgrade_probability(stage_index, difficulty_level, is_shop)
 
 	var picked_ids: Dictionary = {}
 	var has_high_rarity: bool = false

@@ -1,13 +1,14 @@
 class_name CardSynergyService
 extends RefCounted
 
-## Phase 6.3 纯净去伪协同整体卡组聚类引擎（纯逻辑，零 UI 依赖，确定性可复现，100% 跨职业开放）：
-## 1. 加载离线真战斗引擎生成的 card_synergy_clusters.json：
+## Phase 6.3.7 纯净去伪协同整体卡组聚类引擎（纯逻辑，零 UI 依赖，确定性可复现，100% 跨职业开放）：
+## 1. 加载离线真战斗引擎生成的 card_synergy_clusters.json（严格只基于纯升级版(+) 160,000 场真战建模）：
 ##    - 完整 N×N 双向去 Hub 纯净净协同矩阵（Log-Odds 超加性 + Wald 显著性门控 + Mutual-Z 去强牌枢纽偏置）；
 ##    - 每张牌的 12 维【纯净高胜率构筑潜空间向量】embeddings；
 ##    - 单卡真实实战综合分与胜率基准（仅空卡组兜底用，日常推荐零单卡强度霸榜偏置）；
 ## 2. 将玩家当前整套卡组（排除最基础 4 张打击/防御）作为一个整体评估：
-##    - 保留已升级牌（+）与核心能力/金卡的更高构筑意图权重，抑制同名牌多拷贝垄断；
+##    - 升级版(+)与未升级版 100% 视为同一张牌，统一归并为基础 ID 并映射至纯升级版获胜相关性聚类模型检索；
+##    - 保留核心能力/金卡的更高构筑意图权重，抑制同名牌多拷贝垄断；
 ##    - 实时计算全牌库每张候选牌 c 对「当前整套卡组 D 获胜」的纯净机制协同相关性：
 ##      DeckWinSynergy(c | D) = 0.45 * 去Hub全卡组稠密净协同均值
 ##                            + 0.30 * 核心引擎 Top-2 强共鸣
@@ -197,6 +198,11 @@ func get_simulation_meta() -> Dictionary:
 	return _simulation_meta.duplicate(true)
 
 
+func is_upgraded_only_model() -> bool:
+	## 校验获胜相关性聚类是否严格只基于纯升级版(+)真战仿真数据建模
+	return bool(_simulation_meta.get("upgraded_only_simulation", false))
+
+
 func get_indexed_card_count() -> int:
 	return _card_clusters.size()
 
@@ -330,14 +336,12 @@ func compute_tiered_clusters(
 	for cid in all_candidates:
 		votes[cid] = 0.0
 
-	# 1. 解析玩家当前整套卡组中的非基础构筑牌（保留升级状态与重复计数以衡量核心意图）
-	var deck_items: Array[Dictionary] = [] # [{id, upgraded, weight, mat_idx}]
+	# 1. 解析玩家当前整套卡组中的非基础构筑牌（升级与未升级版 100% 视为同一张牌，统一映射至纯升级版获胜相关性聚类模型）
+	var deck_items: Array[Dictionary] = [] # [{id, weight, mat_idx}]
 	var deck_counts: Dictionary = {}
 	var non_basic_count: int = 0
 	for raw_id in deck_ids:
-		var s: String = raw_id.strip_edges()
-		var is_upg: bool = s.ends_with("+")
-		var base_id: String = strip_upgrade_suffix(s)
+		var base_id: String = strip_upgrade_suffix(raw_id)
 		if base_id.is_empty() or is_basic_excluded_card(base_id):
 			continue
 		if not (_card_clusters.has(base_id) or candidate_set.has(base_id)):
@@ -346,10 +350,8 @@ func compute_tiered_clusters(
 		var seen_cnt: int = int(deck_counts.get(base_id, 0)) + 1
 		deck_counts[base_id] = seen_cnt
 
-		# 单卡在卡组中的方向核心权重：升级牌(×1.35) & 能力/金卡(×1.18) 更高，多拷贝边际递减防垄断
+		# 单卡在卡组中的方向核心权重：升级版与未升级版权重完全一致（当作同一张牌）；能力/金卡(×1.18) 略高，多拷贝边际递减防垄断
 		var w: float = 1.0
-		if is_upg:
-			w *= 1.35
 		if card_db != null:
 			var d_def: CardDefinition = card_db.get_card(base_id)
 			if d_def != null and (d_def.type == "power" or d_def.rarity in ["rare", "ancient"]):
@@ -361,7 +363,6 @@ func compute_tiered_clusters(
 
 		deck_items.append({
 			"id": base_id,
-			"upgraded": is_upg,
 			"weight": w,
 			"mat_idx": int(_matrix_id_to_idx.get(base_id, -1))
 		})
@@ -376,7 +377,6 @@ func compute_tiered_clusters(
 				if _card_clusters.has(sid) or candidate_set.has(sid):
 					deck_items.append({
 						"id": sid,
-						"upgraded": false,
 						"weight": 1.0,
 						"mat_idx": int(_matrix_id_to_idx.get(sid, -1))
 					})
@@ -550,14 +550,17 @@ static func pick_weighted_card_from_pool(
 		return null
 
 	var candidates: Array[CardDefinition] = []
+	var seen_base_in_pool: Dictionary = {}
 	for cid in pool_ids:
-		if picked_ids.has(cid):
+		var base_cid: String = strip_upgrade_suffix(cid)
+		if base_cid.is_empty() or picked_ids.has(base_cid) or picked_ids.has(base_cid + "+") or seen_base_in_pool.has(base_cid):
 			continue
-		var def: CardDefinition = card_db.get_card(cid)
+		var def: CardDefinition = card_db.get_card(base_cid)
 		if not is_eligible_pool_card(def):
 			continue
 		if force_high_rarity and not (def.rarity in ["uncommon", "rare", "ancient"]):
 			continue
+		seen_base_in_pool[base_cid] = true
 		candidates.append(def)
 
 	if candidates.is_empty() and force_high_rarity:
@@ -571,7 +574,8 @@ static func pick_weighted_card_from_pool(
 	for i in range(candidates.size()):
 		var cdef: CardDefinition = candidates[i]
 		var rar_w: float = calc_rarity_card_weight(cdef.rarity, stage_index, difficulty_level)
-		var seen_c: int = int(seen_counts.get(cdef.id, 0))
+		var base_id: String = strip_upgrade_suffix(cdef.id)
+		var seen_c: int = int(seen_counts.get(base_id, 0)) + int(seen_counts.get(base_id + "+", 0))
 		var seen_mult: float = calc_seen_frequency_multiplier(seen_c)
 		var w: float = maxf(0.02, rar_w * seen_mult)
 		weights.append(w)

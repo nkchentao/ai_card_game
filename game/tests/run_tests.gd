@@ -1026,10 +1026,10 @@ func _test_post_battle_five_card_rewards() -> void:
 				_assert_true(str(item["entry_id"]).ends_with("+"), "升级奖励卡 entry_id 必须带 + 后缀")
 		_assert_true(has_high, "每轮 5 张奖励卡必须至少保底 1 张蓝卡或金卡")
 
-	# 200 张样本中蓝卡与金卡占比应明显高于传统低掉率，且有升级版也有普通版
+	# 200 张样本中蓝卡与金卡占比应明显高于传统低掉率，且升级版出现率已大幅压低（3%~12% 稀缺体验）
 	_assert_true(rare_cnt >= 35, "200 张奖励样本中金卡数量应可观（实际=%d）" % rare_cnt)
 	_assert_true(uncommon_cnt >= 55, "200 张奖励样本中蓝卡数量应可观（实际=%d）" % uncommon_cnt)
-	_assert_true(upg_cnt >= 35 and upg_cnt <= 165, "200 张奖励样本应混合出现普通版与升级版（升级数=%d）" % upg_cnt)
+	_assert_true(upg_cnt >= 1 and upg_cnt <= 32, "200 张奖励样本中升级版出现率应大幅降低（约 3%%~12%%，实际升级数=%d）" % upg_cnt)
 
 
 func _test_bonus_highlight_and_dynamic_colored_preview() -> void:
@@ -1973,7 +1973,20 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 			poison_hits += 1
 	_assert_true(poison_hits >= 2, "剧毒牌组整体胜率相关性前 20 名中应涌现剧毒核心协同卡（实际命中=%d）" % poison_hits)
 
-	# 4. 校验战后 5 张奖励：精确包含 1 中 + 2 大 + 2 全局，去重且无基础牌，并自动计入本局已见卡牌频次
+	# 3.5 校验 Phase 6.3.7 铁律：获胜相关性聚类只看升级版模型，且升级版(+)与未升级版 100% 当作同一张牌来看
+	_assert_true(svc.is_upgraded_only_model(), "获胜相关性聚类模型必须严格只基于纯升级版(+)真战仿真数据构建")
+	var base_deck: Array[String] = ["strike_silent", "defend_silent", "deadly_poison", "poisoned_stab", "bouncing_flask"]
+	var upg_deck: Array[String] = ["strike_silent+", "defend_silent+", "deadly_poison+", "poisoned_stab+", "bouncing_flask+"]
+	var tiers_base: Dictionary = svc.compute_tiered_clusters(base_deck, card_db, "plague_alchemist")
+	var tiers_upg: Dictionary = svc.compute_tiered_clusters(upg_deck, card_db, "plague_alchemist")
+	_assert_eq(tiers_base.get("medium", []), tiers_upg.get("medium", []), "升级版与未升级版必须当作同一张牌计算中聚类（输出必须完全一致）")
+	_assert_eq(tiers_base.get("large", []), tiers_upg.get("large", []), "升级版与未升级版必须当作同一张牌计算大聚类（输出必须完全一致）")
+	svc.reset_run_seen_cards()
+	svc.record_cards_seen(["deadly_poison+"])
+	_assert_eq(svc.get_seen_card_count("deadly_poison"), 1, "出现过升级版(+)后，未升级版查询已见次数必须合并计为同一张牌")
+	_assert_eq(svc.get_seen_card_count("deadly_poison+"), 1, "升级版与未升级版共享同一已见频次账本")
+
+	# 4. 校验战后 5 张奖励：精确包含 1 中 + 1 大 + 3 全局，去重且无基础牌，并自动计入本局已见卡牌频次
 	svc.reset_run_seen_cards()
 	var rng1 := SeededRNG.new(20260501)
 	var rewards: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng1, 0, 3, 5, poison_deck, svc, "plague_alchemist")
@@ -1983,16 +1996,16 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	for item in rewards:
 		var st: String = str(item.get("source_tier", ""))
 		r_tiers[st] = int(r_tiers.get(st, 0)) + 1
-		var did: String = (item["def"] as CardDefinition).id
-		_assert_true(not r_ids.has(did), "战后 5 张奖励不得重复: %s" % did)
+		var did: String = CardSynergyService.strip_upgrade_suffix((item["def"] as CardDefinition).id)
+		_assert_true(not r_ids.has(did), "战后 5 张奖励不得重复（含升级与未升级互斥）: %s" % did)
 		_assert_eq(svc.get_seen_card_count(did), 1, "战后发出的奖励卡牌应自动记入已出现频次账本: %s" % did)
 		r_ids[did] = true
 	_assert_eq(int(r_tiers.get("small", 0)), 0, "战后 5 选 1 不再单独锁定小聚类槽位")
 	_assert_eq(int(r_tiers.get("medium", 0)), 1, "战后 5 选 1 必须恰好有 1 张随机来自中聚类")
-	_assert_eq(int(r_tiers.get("large", 0)), 2, "战后 5 选 1 必须恰好有 2 张随机来自大聚类")
-	_assert_eq(int(r_tiers.get("global", 0)), 2, "战后 5 选 1 必须恰好有 2 张来自全局随机")
+	_assert_eq(int(r_tiers.get("large", 0)), 1, "战后 5 选 1 必须恰好有 1 张随机来自大聚类")
+	_assert_eq(int(r_tiers.get("global", 0)), 3, "战后 5 选 1 必须恰好有 3 张来自全局随机")
 
-	# 5. 校验商店 6 张在售卡牌：精确包含 1 中 + 2 大（正好一半）+ 3 全局，去重且已出现频次衰减生效
+	# 5. 校验商店 6 张在售卡牌：精确包含 1 中 + 1 大 + 4 全局，去重且已出现频次衰减生效 + 商店升级版出现率大幅降低
 	var rng2 := SeededRNG.new(20260502)
 	var shop_stock: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng2, 3, 6, poison_deck, svc, "plague_alchemist")
 	_assert_eq(shop_stock.size(), 6, "商店货架必须精确生成 6 张在售卡牌")
@@ -2001,14 +2014,26 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	for sitem in shop_stock:
 		var st: String = str(sitem.get("source_tier", ""))
 		s_tiers[st] = int(s_tiers.get(st, 0)) + 1
-		var did: String = (sitem["def"] as CardDefinition).id
-		_assert_true(not s_ids.has(did), "商店 6 张在售卡不得重复: %s" % did)
+		var did: String = CardSynergyService.strip_upgrade_suffix((sitem["def"] as CardDefinition).id)
+		_assert_true(not s_ids.has(did), "商店 6 张在售卡不得重复（含升级与未升级互斥）: %s" % did)
 		_assert_true(svc.get_seen_card_count(did) >= 1, "商店上架卡牌应自动记入已出现频次账本: %s" % did)
 		s_ids[did] = true
 	_assert_eq(int(s_tiers.get("small", 0)), 0, "商店 6 张卡不再单独锁定小聚类槽位")
-	_assert_eq(int(s_tiers.get("medium", 0)), 1, "商店 6 张卡应有 1 张随机来自中聚类")
-	_assert_eq(int(s_tiers.get("large", 0)), 2, "商店 6 张卡应有 2 张随机来自大聚类")
-	_assert_eq(int(s_tiers.get("global", 0)), 3, "商店 6 张卡应有 3 张来自全局随机")
+	_assert_eq(int(s_tiers.get("medium", 0)), 1, "商店 6 张卡应恰好有 1 张随机来自中聚类")
+	_assert_eq(int(s_tiers.get("large", 0)), 1, "商店 6 张卡应恰好有 1 张随机来自大聚类")
+	_assert_eq(int(s_tiers.get("global", 0)), 4, "商店 6 张卡应恰好有 4 张来自全局随机")
+
+	# 5.2 校验商店升级版出现概率已大幅压低（300 张商店样本中升级率应 <= 10%，理论值约 4%）
+	var shop_upg_cnt: int = 0
+	var rng_shop_upg := SeededRNG.new(20260599)
+	for _si in range(50):
+		var st_batch: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_shop_upg, 3, 6, poison_deck, svc, "plague_alchemist")
+		for sb in st_batch:
+			if bool(sb.get("upgraded", false)):
+				shop_upg_cnt += 1
+	_assert_true(shop_upg_cnt <= 28, "商店 300 张样本中升级版出现率应大幅降低（约 4%%，实际升级数=%d）" % shop_upg_cnt)
+	_assert_true(CardRewardService.calc_upgrade_probability(0, 3, false) <= 0.05, "第 1 幕奖励升级概率应 <= 5%%")
+	_assert_true(CardRewardService.calc_upgrade_probability(2, 3, true) <= 0.06, "商店升级概率应 <= 6%%")
 
 	# 5.5 校验已出现卡牌频率衰减单调递减，以及高次已见卡牌在抽样中出现率显著低于未见卡牌
 	_assert_true(CardSynergyService.calc_seen_frequency_multiplier(0) > CardSynergyService.calc_seen_frequency_multiplier(1), "出现过 1 次的卡牌权重必须低于未出现过的卡牌")
