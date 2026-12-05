@@ -1146,19 +1146,33 @@ func _show_unit_inspect(unit: UnitState, is_hero: bool) -> void:
 		c.queue_free()
 
 	var item_count: int = 0
-	# 1. 若是怪物，第一张浮标展示当前意图（无外框，直接浮于怪物左侧）
+	# 0. 永远置顶展示【单位名牌浮标】（清晰显示英雄名或怪物名 + 血量/护甲，点击任何怪物或英雄第一眼就见名字！）
+	var hp_info: String = "生命 %d / %d" % [unit.hp, unit.max_hp]
+	if unit.block > 0:
+		hp_info += "  ·  护甲 %d" % unit.block
+	if not is_hero and unit.get_status("plow") > 0:
+		hp_info += "\n★ 血量降至 ≤ %d 时立刻破防眩晕！" % unit.get_status("plow")
+	_unit_inspect_flow.add_child(_make_inspect_item_card(
+		unit.name,
+		hp_info,
+		Color("#38bdf8") if is_hero else Color("#f97316"),
+		Color(0.05, 0.10, 0.18, 0.92) if is_hero else Color(0.16, 0.07, 0.05, 0.92)
+	))
+	item_count += 1
+
+	# 1. 若是怪物，第二张浮标展示当前意图（无外框，直接浮于怪物左侧）
 	if not is_hero and unit.is_still_in_fight():
 		var intent_desc: String = _describe_enemy_intent(unit)
 		if not intent_desc.is_empty():
 			_unit_inspect_flow.add_child(_make_inspect_item_card(
-				str(unit.current_intent.get("name", "行动")),
+				"意图 · " + str(unit.current_intent.get("name", "行动")),
 				intent_desc,
 				Color("#fbbf24"),
-				Color(0.10, 0.08, 0.03, 0.86)
+				Color(0.10, 0.08, 0.03, 0.88)
 			))
 			item_count += 1
 
-	# 2. 同源拉取全部正面与负面状态，从上往下竖排在英雄右侧 / 怪物左侧（超一列高度时自动续排第二列，绝无滚动条）
+	# 2. 同源拉取全部正面与负面状态（每条附带对应高清状态图标），从上往下竖排在英雄右侧 / 怪物左侧
 	var grouped: Dictionary = StatusBadgeBar.collect_unit_status_entries(unit.statuses, unit.status_meta)
 	var buffs: Array = grouped.get("buffs", [])
 	var debuffs: Array = grouped.get("debuffs", [])
@@ -1166,18 +1180,14 @@ func _show_unit_inspect(unit: UnitState, is_hero: bool) -> void:
 	for b in buffs:
 		var bd: Dictionary = b
 		var title_s: String = "%s %d" % [str(bd["name"]), int(bd["value"])]
-		_unit_inspect_flow.add_child(_make_inspect_item_card(title_s, str(bd["desc"]), Color("#4ade80"), Color(0.04, 0.11, 0.08, 0.86)))
+		_unit_inspect_flow.add_child(_make_inspect_item_card(title_s, str(bd["desc"]), Color("#4ade80"), Color(0.04, 0.11, 0.08, 0.88), str(bd.get("id", "")), int(bd.get("value", 1))))
 		item_count += 1
 
 	for d in debuffs:
 		var dd: Dictionary = d
 		var title_s: String = "%s %d" % [str(dd["name"]), int(dd["value"])]
-		_unit_inspect_flow.add_child(_make_inspect_item_card(title_s, str(dd["desc"]), Color("#fb7185"), Color(0.14, 0.04, 0.06, 0.86)))
+		_unit_inspect_flow.add_child(_make_inspect_item_card(title_s, str(dd["desc"]), Color("#fb7185"), Color(0.14, 0.04, 0.06, 0.88), str(dd.get("id", "")), int(dd.get("value", 1))))
 		item_count += 1
-
-	if item_count == 0:
-		_unit_inspect_flow.add_child(_make_inspect_item_card(unit.name, "暂无状态", Color("#94a3b8"), Color(0.05, 0.07, 0.11, 0.78)))
-		item_count = 1
 
 	# 3. 精准贴身定位：英雄列在英雄右侧，怪物列在该怪物左侧，纵向紧跟角色躯干高度（绝不飞到屏幕顶端）
 	var vp: Vector2 = get_viewport_rect().size if is_inside_tree() else Vector2(1280, 720)
@@ -1209,9 +1219,9 @@ func _show_unit_inspect(unit: UnitState, is_hero: bool) -> void:
 	_unit_inspect_panel.visible = true
 
 
-func _make_inspect_item_card(title: String, desc: String, accent: Color, bg_c: Color) -> PanelContainer:
+func _make_inspect_item_card(title: String, desc: String, accent: Color, bg_c: Color, status_id: String = "", status_val: int = 1) -> PanelContainer:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(236, 0)
+	card.custom_minimum_size = Vector2(246, 0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var st := StyleBoxFlat.new()
 	st.bg_color = bg_c
@@ -1223,8 +1233,8 @@ func _make_inspect_item_card(title: String, desc: String, accent: Color, bg_c: C
 	st.set_corner_radius_all(6)
 	st.content_margin_left = 10
 	st.content_margin_right = 10
-	st.content_margin_top = 5
-	st.content_margin_bottom = 5
+	st.content_margin_top = 6
+	st.content_margin_bottom = 6
 	card.add_theme_stylebox_override("panel", st)
 
 	var vb := VBoxContainer.new()
@@ -1232,16 +1242,27 @@ func _make_inspect_item_card(title: String, desc: String, accent: Color, bg_c: C
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(vb)
 
+	var head_row := HBoxContainer.new()
+	head_row.add_theme_constant_override("separation", 6)
+	head_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	head_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(head_row)
+
+	if not status_id.is_empty():
+		var g_icon: Control = StatusBadgeBar.create_status_glyph(status_id, status_val)
+		g_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head_row.add_child(g_icon)
+
 	var tl := Label.new()
 	tl.text = title
-	tl.add_theme_font_size_override("font_size", 13)
+	tl.add_theme_font_size_override("font_size", 14 if not status_id.is_empty() else 16)
 	tl.add_theme_color_override("font_color", accent.lightened(0.28))
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(tl)
+	head_row.add_child(tl)
 
 	var dl := Label.new()
 	dl.text = desc
-	dl.custom_minimum_size = Vector2(216, 0)
+	dl.custom_minimum_size = Vector2(224, 0)
 	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dl.add_theme_font_size_override("font_size", 11)
 	dl.add_theme_color_override("font_color", Color("#f1f5f9"))

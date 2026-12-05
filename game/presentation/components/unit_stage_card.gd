@@ -26,6 +26,7 @@ var _hp_bar_frame_style: StyleBoxFlat = null
 var _trail_hp_bar: ProgressBar = null
 var _main_hp_bar: ProgressBar = null
 var _poison_hp_fill: ColorRect = null
+var _plow_threshold_mark: ColorRect = null
 var _hp_text_label: Label = null
 var _block_badge: _ShieldBlockBadge = null
 
@@ -197,6 +198,15 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 	_poison_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hp_bar_frame.add_child(_poison_hp_fill)
 
+	# 仪式兽【猛冲护势(Plow)】破防眩晕血量刻度线（参考《杀戮尖塔 2》血条金线：打过此线立刻破防眩晕！）
+	_plow_threshold_mark = ColorRect.new()
+	_plow_threshold_mark.color = Color("#fde047")
+	_plow_threshold_mark.position = Vector2(1.0, 0.0)
+	_plow_threshold_mark.size = Vector2(3.0, bar_h)
+	_plow_threshold_mark.visible = false
+	_plow_threshold_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_bar_frame.add_child(_plow_threshold_mark)
+
 	# 血量数字独立悬浮在纤细血条正中，绝不撑高血条一像素
 	_hp_text_label = Label.new()
 	_hp_text_label.position = Vector2(0.0, -1.0)
@@ -303,6 +313,16 @@ func apply_visual_vitals(
 		else:
 			_poison_hp_fill.size.x = 0.0
 			_poison_hp_fill.visible = false
+
+	# 更新血条上的【猛冲护势】金色破防眩晕刻度线（如仪式兽 150 / 252 处亮金线）
+	if _plow_threshold_mark != null:
+		var plow_v: int = unit_ref.get_status("plow") if unit_ref != null else 0
+		if safe_hp > 0 and plow_v > 0 and safe_max > 0:
+			var plow_ratio: float = clampf(float(plow_v) / float(safe_max), 0.04, 0.96)
+			_plow_threshold_mark.position = Vector2(1.0 + _main_hp_bar.size.x * plow_ratio - 1.5, 0.0)
+			_plow_threshold_mark.visible = true
+		else:
+			_plow_threshold_mark.visible = false
 
 	_hp_bar_frame_style.border_color = Color("#38bdf8") if has_block else (Color("#4ade80") if is_poison_lethal else Color("#475569"))
 	if safe_blk > _last_block and is_inside_tree():

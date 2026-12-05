@@ -60,6 +60,11 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 	_prev_values = statuses.duplicate(true)
 
 
+static func create_status_glyph(status_id: String, value: int = 1) -> Control:
+	## 供单位详情浮卡复用的同源透明矢量状态图标构造器，确保血条下图标与点击详情内图标 100% 一致
+	return _TransparentGlyph.new(status_id, value)
+
+
 static func is_hidden_status(sid: String) -> bool:
 	return sid in ["temp_strength", "temp_dexterity", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]
 
@@ -774,6 +779,118 @@ class _TransparentGlyph extends Control:
 				draw_circle(c, 7.5, Color("#99f6e4"))
 				draw_circle(c + Vector2(-2.6, -1), 1.8, Color("#0f172a"))
 				draw_circle(c + Vector2(2.6, -1), 1.8, Color("#0f172a"))
+			"frail":
+				# 脆弱（格挡-25%）：裂成两半的冰蓝破碎盾牌 + 亮白锯齿裂痕
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-9, -7), c + Vector2(-1, -9), c + Vector2(-2, 0),
+					c + Vector2(-1, 9), c + Vector2(-7, 5)
+				]), Color("#38bdf8"))
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(2, -9), c + Vector2(9, -7), c + Vector2(7, 5),
+					c + Vector2(2, 9), c + Vector2(1, 0)
+				]), Color("#0284c7"))
+				draw_polyline(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(-2, -3), c + Vector2(2, 2), c + Vector2(0, 10)
+				]), Color("#fef08a"), 2.0, true)
+			"ringing":
+				# 鸣响（仪式兽施加：本回合限打1牌）：亮金紫震荡大钟 + 左右回响音波弧
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -9), c + Vector2(5, -4), c + Vector2(7, 5),
+					c + Vector2(-7, 5), c + Vector2(-5, -4)
+				]), Color("#c084fc"))
+				draw_circle(c + Vector2(0, 7.5), 2.5, Color("#fde047"))
+				draw_arc(c, 9.8, -0.55, 0.55, 8, Color("#fde047"), 2.0, true)
+				draw_arc(c, 9.8, PI - 0.55, PI + 0.55, 8, Color("#fde047"), 2.0, true)
+			"plow":
+				# 猛冲护势（仪式兽破防眩晕阈值）：炽橙双角冲锋盾 + 顶部金色眩晕星环
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-9, -8), c + Vector2(-4, -3), c + Vector2(-6, 1)
+				]), Color("#fde047"))
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(9, -8), c + Vector2(4, -3), c + Vector2(6, 1)
+				]), Color("#fde047"))
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-7, -3), c + Vector2(7, -3), c + Vector2(6, 5),
+					c + Vector2(0, 10), c + Vector2(-6, 5)
+				]), Color("#f97316"))
+				draw_arc(c + Vector2(0, -6), 6.2, PI * 1.1, PI * 1.9, 10, Color("#fef9c3"), 1.8, true)
+				draw_circle(c + Vector2(0, 2), 2.6, Color("#fff7ed"))
+			"artifact":
+				# 人工制品（抵消负面状态）：璀璨鎏金八角护符 + 中心星芒
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-4, -9), c + Vector2(4, -9), c + Vector2(9, -4), c + Vector2(9, 4),
+					c + Vector2(4, 9), c + Vector2(-4, 9), c + Vector2(-9, 4), c + Vector2(-9, -4)
+				]), Color("#eab308"))
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -5), c + Vector2(5, 0), c + Vector2(0, 5), c + Vector2(-5, 0)
+				]), Color("#fef9c3"))
+			"ritual":
+				# 仪式（回合末加力量）：深红紫仪式焰冠 + 金瞳
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(8, 2), c + Vector2(5, 9),
+					c + Vector2(-5, 9), c + Vector2(-8, 2)
+				]), Color("#9333ea"))
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -6), c + Vector2(4, 3), c + Vector2(-4, 3)
+				]), Color("#fbbf24"))
+			"metallicize":
+				# 金属化（回合末加格挡）：精钢六角装甲盾 + 四角铆钉
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(8, -5), c + Vector2(8, 5),
+					c + Vector2(0, 10), c + Vector2(-8, 5), c + Vector2(-8, -5)
+				]), Color("#94a3b8"))
+				draw_circle(c, 3.6, Color("#e2e8f0"))
+				draw_circle(c + Vector2(-4.5, -3), 1.2, Color("#334155"))
+				draw_circle(c + Vector2(4.5, -3), 1.2, Color("#334155"))
+			"sloth":
+				# 懒惰诅咒（限打3牌）：深紫锁链螺旋蜗牛壳
+				draw_circle(c + Vector2(1, 1), 8.0, Color("#7c3aed"))
+				draw_arc(c + Vector2(1, 1), 5.2, 0.0, PI * 1.65, 14, Color("#ddd6fe"), 2.2, true)
+				draw_circle(c + Vector2(1, 1), 2.0, Color("#f5d0fe"))
+			"mind_rot":
+				# 思维腐化（减抽牌）：毒紫裂纹大脑双叶
+				draw_circle(c + Vector2(-3.5, 0), 5.5, Color("#a21caf"))
+				draw_circle(c + Vector2(3.5, 0), 5.5, Color("#86198f"))
+				draw_polyline(PackedVector2Array([
+					c + Vector2(-6, -2), c + Vector2(-2, 1), c + Vector2(2, -2), c + Vector2(6, 2)
+				]), Color("#a3e635"), 2.0, true)
+			"disintegration":
+				# 衰败（回合末失血）：猩红崩解碎块
+				draw_rect(Rect2(c + Vector2(-7, -7), Vector2(6, 6)), Color("#ef4444"), true)
+				draw_rect(Rect2(c + Vector2(1, -5), Vector2(6, 6)), Color("#f87171"), true)
+				draw_rect(Rect2(c + Vector2(-5, 1), Vector2(5, 5)), Color("#b91c1c"), true)
+				draw_rect(Rect2(c + Vector2(3, 3), Vector2(4, 4)), Color("#fca5a5"), true)
+			"sandpit":
+				# 流沙倒计时：琥珀金漩涡沙坑
+				draw_arc(c, 8.8, 0.0, TAU, 18, Color("#d97706"), 2.6, true)
+				draw_arc(c, 5.2, 0.6, TAU - 0.4, 14, Color("#fbbf24"), 2.2, true)
+				draw_circle(c, 2.4, Color("#451a03"))
+			"slippery":
+				# 滑溜（受伤降为1）：青蓝水滴滑影弧
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(7, 2), c + Vector2(4, 9),
+					c + Vector2(-4, 9), c + Vector2(-7, 2)
+				]), Color("#06b6d4"))
+				draw_arc(c + Vector2(-1, 1), 4.0, PI * 0.8, PI * 1.7, 8, Color("#ecfeff"), 2.0, true)
+			"asleep":
+				# 沉睡：靛蓝新月 + 金色 Z 睡眠符
+				draw_circle(c + Vector2(-2, 0), 7.5, Color("#818cf8"))
+				draw_circle(c + Vector2(2.2, -2.0), 6.2, Color("#0f172a"))
+				draw_polyline(PackedVector2Array([
+					c + Vector2(2, -7), c + Vector2(8, -7), c + Vector2(2, -1), c + Vector2(8, -1)
+				]), Color("#fde047"), 2.0, true)
+			"steam_eruption":
+				# 蒸汽喷发（亡语自爆）：炽橙高热蒸汽云球
+				draw_circle(c + Vector2(-3.5, 2), 5.0, Color("#e2e8f0"))
+				draw_circle(c + Vector2(3.5, 2), 5.0, Color("#cbd5e1"))
+				draw_circle(c + Vector2(0, -2.5), 5.6, Color("#fb923c"))
+				draw_circle(c + Vector2(0, -2.5), 2.5, Color("#fef08a"))
+			"withering_presence":
+				# 枯萎光环（每4牌塞灼伤）：暗红灼热灰烬环
+				draw_arc(c, 8.2, 0.0, TAU, 18, Color("#f43f5e"), 2.4, true)
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -6), c + Vector2(4, 2), c + Vector2(0, 6), c + Vector2(-4, 2)
+				]), Color("#fb923c"))
 			_:
 				# 未来 AI 生成新能力牌默认透明金星徽记
 				draw_colored_polygon(PackedVector2Array([

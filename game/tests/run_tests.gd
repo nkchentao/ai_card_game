@@ -2332,3 +2332,16 @@ func _test_combat_end_and_unified_card_frame() -> void:
 	c_ring.state.energy = 0
 	if stk2 != null:
 		_assert_eq(c_ring.get_unplayable_reason(stk2.uid), "能量不足", "真正能量为 0 时才提示能量不足")
+
+	# 6. 点击怪物与英雄详情永远置顶显示名字 + 仪式兽猛冲护势(plow)血条破防刻度金线可见校验
+	var cv_insp := CombatView.new()
+	cv_insp.setup(card_db, enemy_db)
+	cv_insp.start_encounter(["strike", "strike", "defend", "defend", "defend"], ["ceremonial_beast"], 3406, "裂穹碎星 · 雷恩")
+	cv_insp._controller.state.enemies[0].set_status("plow", 150)
+	cv_insp._refresh_all()
+	_assert_true(cv_insp._enemy_stages.size() == 1 and cv_insp._enemy_stages[0]._plow_threshold_mark.visible, "仪式兽携带猛冲护势(plow=150)时血条上必须显示金色破防眩晕刻度线")
+	cv_insp._show_unit_inspect(cv_insp._controller.state.enemies[0], false)
+	_assert_true(cv_insp._unit_inspect_panel.visible and cv_insp._unit_inspect_flow.get_child_count() >= 2, "点击仪式兽后必须展开详情且第1张卡片永远置顶显示怪物名字")
+	cv_insp._show_unit_inspect(cv_insp._controller.state.player, true)
+	_assert_true(cv_insp._unit_inspect_panel.visible and cv_insp._unit_inspect_flow.get_child_count() >= 1, "点击英雄后必须展开详情且第1张卡片永远置顶显示英雄名字")
+	cv_insp.free()
