@@ -15,8 +15,11 @@ uniform float key_softness : hint_range(0.02, 0.25) = 0.11;
 uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 flash_color : source_color = vec4(1.0, 0.96, 0.92, 1.0);
 uniform float target_tint : hint_range(0.0, 1.0) = 0.0;
-uniform vec4 rim_color : source_color = vec4(0.95, 0.92, 0.80, 1.0);
-uniform float rim_strength : hint_range(0.0, 0.5) = 0.16;
+uniform vec4 rim_color : source_color = vec4(1.0, 0.96, 0.88, 1.0);
+uniform float rim_strength : hint_range(0.0, 0.8) = 0.28;
+uniform float brightness_boost : hint_range(0.8, 1.6) = 1.14;
+uniform float saturation_boost : hint_range(0.8, 1.8) = 1.20;
+uniform float shadow_lift : hint_range(0.0, 0.2) = 0.045;
 
 float compute_key_excess(vec4 c) {
 	if (key_mode == 1) {
@@ -95,8 +98,13 @@ void fragment() {
 			}
 		}
 
-		// 顶部与轮廓边缘柔和环境天光 Rim Light
-		float rim_mask = edge_factor * smoothstep(0.15, 0.90, h);
+		// 《杀戮尖塔 2》鲜亮通透色彩增强：抬升暗部防死黑 + 提升明度与饱和度，使角色从深色尖塔背景中跃然而出
+		rgb = clamp(rgb * brightness_boost + vec3(shadow_lift), 0.0, 1.0);
+		float luma = dot(rgb, vec3(0.299, 0.587, 0.114));
+		rgb = clamp(mix(vec3(luma), rgb, saturation_boost), 0.0, 1.0);
+
+		// 顶部与轮廓边缘明亮环境天光 Rim Light
+		float rim_mask = edge_factor * smoothstep(0.10, 0.92, h);
 		rgb = mix(rgb, rim_color.rgb, rim_mask * rim_strength);
 
 		// 被敌人瞄准锁定时泛起炽红警告光泽

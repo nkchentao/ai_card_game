@@ -370,8 +370,11 @@ func set_hero_appearance(body_tex_path: String, accent_color: Color, chroma_key_
 		else:
 			_standee_mat.set_shader_parameter("key_threshold", 0.11 if chroma_key_mode == 1 else 0.10)
 			_standee_mat.set_shader_parameter("key_softness", 0.12)
-		_standee_mat.set_shader_parameter("rim_color", accent_color.lightened(0.35))
-		_standee_mat.set_shader_parameter("rim_strength", 0.22)
+		_standee_mat.set_shader_parameter("rim_color", accent_color.lightened(0.55))
+		_standee_mat.set_shader_parameter("rim_strength", 0.28)
+		_standee_mat.set_shader_parameter("brightness_boost", 1.07)
+		_standee_mat.set_shader_parameter("saturation_boost", 1.10)
+		_standee_mat.set_shader_parameter("shadow_lift", 0.025)
 	if _hp_bar_frame_style != null:
 		_hp_bar_frame_style.border_color = accent_color.lightened(0.15)
 
