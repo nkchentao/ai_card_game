@@ -1321,6 +1321,16 @@ func _on_hand_card_selected(card_uid: int) -> void:
 	else:
 		_refresh_target_reticle(false, false)
 		_play_zone_panel.visible = false
+		var reason_s: String = str(sel.get("unplayable_reason", ""))
+		if not reason_s.is_empty() and reason_s != "能量不足":
+			if reason_s.contains("鸣响"):
+				_show_status_toast("【鸣响】限牌效果", "受仪式兽「野兽咆哮」影响，本回合最多只能打出 1 张牌，请点击右下角结束回合。")
+			elif reason_s.contains("懒惰"):
+				_show_status_toast("【懒惰】限牌效果", "受知识恶魔诅咒影响，本回合最多只能打出 3 张牌，请点击右下角结束回合。")
+			elif reason_s.contains("抽牌堆"):
+				_show_status_toast("无法打出【%s】" % def.name, "此牌要求抽牌堆必须为空（剩余 %d 张）才能打出。" % _controller.state.draw_pile.size())
+			else:
+				_show_status_toast("无法打出【%s】" % def.name, reason_s)
 	var inst: CardInstance = _controller.state.find_hand_card(card_uid)
 	if inst != null:
 		# 选中但未指向特定敌人时传 -1：仅计算玩家自身力量/虚弱加成（绿增红减），不提前混入敌人易伤
@@ -2180,6 +2190,7 @@ func _refresh_all() -> void:
 			"display_name": card_inst.get_display_name(st),
 			"description": _controller.preview_card_description(card_inst, -1),
 			"playable": _controller.can_play_card(card_inst.uid),
+			"unplayable_reason": _controller.get_unplayable_reason(card_inst.uid),
 			"upgraded": eff_upg,
 			"bonus_highlighted": _controller.is_card_bonus_ready(card_inst, -1),
 			"cost_reduced": (not card_inst.definition.is_x_cost) and (eff_cost < card_inst.definition.cost)

@@ -124,29 +124,39 @@ func start_combat(
 	return events
 
 
-func can_play_card(card_uid: int) -> bool:
+func get_unplayable_reason(card_uid: int) -> String:
+	## 精确返回手牌不可打出的真实原因（空字符串表示可以打出），彻底消除将鸣响/懒惰/条件不满足/不可打出误报为“能量不足”！
 	if state.phase != CombatState.Phase.PLAYER_TURN:
-		return false
+		return "当前非出牌阶段"
 	var card: CardInstance = state.find_hand_card(card_uid)
-	if card == null or card.definition.unplayable:
-		return false
+	if card == null:
+		return "卡牌不存在"
+	if card.definition.unplayable:
+		return "无法打出"
+	# 鸣响（Ringing，仪式兽二阶段特性）：每回合最多只能打出 1 张牌！
+	if state.player.get_status("ringing") > 0 and state.cards_played_this_turn >= 1:
+		return "鸣响：本回合限打1牌"
+	# 懒惰（Sloth，知识恶魔诅咒特性）：每回合最多只能打出 3 张牌！
+	if state.player.get_status("sloth") > 0 and state.cards_played_this_turn >= 3:
+		return "懒惰：本回合限打3牌"
 	var eff_cost: int = card.get_effective_cost(state)
 	if not card.definition.is_x_cost and eff_cost > state.energy:
-		return false
+		return "能量不足"
 	var primary: UnitState = state.get_primary_enemy()
 	if card.definition.needs_enemy_target() and (primary == null or not primary.is_targetable()):
-		return false
+		return "无可选目标"
 	if not card.definition.play_conditions.is_empty():
 		var ctx: Dictionary = {"card": card, "target_enemy": state.get_primary_enemy()}
 		if not ConditionEvaluator.evaluate_all(card.definition.play_conditions, state, ctx):
-			return false
-	# 鸣响（Ringing，仪式兽二阶段特性）：每回合最多只能打出 1 张牌！
-	if state.player.get_status("ringing") > 0 and state.cards_played_this_turn >= 1:
-		return false
-	# 懒惰（Sloth，知识恶魔诅咒特性）：每回合最多只能打出 3 张牌！
-	if state.player.get_status("sloth") > 0 and state.cards_played_this_turn >= 3:
-		return false
-	return true
+			for cond in card.definition.play_conditions:
+				if str(cond.get("type", "")) == "draw_pile_empty":
+					return "需抽牌堆为空"
+			return "未满足打出条件"
+	return ""
+
+
+func can_play_card(card_uid: int) -> bool:
+	return get_unplayable_reason(card_uid).is_empty()
 
 
 func play_card(card_uid: int, target_enemy_index: int = 0) -> Array[Dictionary]:

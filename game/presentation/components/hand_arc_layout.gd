@@ -177,6 +177,7 @@ func set_hand_cards(
 		var desc: String = str(p["description"])
 		var disp_name: String = str(p.get("display_name", def.name))
 		var playable: bool = bool(p["playable"])
+		var unplayable_reason: String = str(p.get("unplayable_reason", ""))
 		var is_upg: bool = bool(p.get("upgraded", disp_name.ends_with("+")))
 		var is_cost_red: bool = bool(p.get("cost_reduced", false))
 		var is_bonus: bool = bool(p.get("bonus_highlighted", false))
@@ -191,6 +192,7 @@ func set_hand_cards(
 			old_entry["def"] = def
 			old_entry["desc"] = desc
 			old_entry["playable"] = playable
+			old_entry["unplayable_reason"] = unplayable_reason
 			old_entry["upgraded"] = is_upg
 			old_entry["bonus_highlighted"] = is_bonus
 			old_entry["target_type"] = def.target
@@ -230,6 +232,7 @@ func set_hand_cards(
 				"def": def,
 				"desc": desc,
 				"playable": playable,
+				"unplayable_reason": unplayable_reason,
 				"upgraded": is_upg,
 				"bonus_highlighted": is_bonus,
 				"target_type": def.target,
@@ -709,7 +712,8 @@ func _refresh_card_visual_states() -> void:
 			hint = "松手攻击目标！" if hit_now else "拖向敌人选择目标"
 		elif selected:
 			if not playable:
-				hint = "能量不足"
+				var reason_txt: String = str(entry.get("unplayable_reason", ""))
+				hint = reason_txt if not reason_txt.is_empty() else "无法打出"
 			elif is_enemy_target:
 				hint = "拖向敌人 / 点击敌人打出"
 			else:

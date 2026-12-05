@@ -2310,3 +2310,25 @@ func _test_combat_end_and_unified_card_frame() -> void:
 		_assert_true(refl_view != null and refl_view.is_bonus_highlighted, "弃牌选择模式下奇巧牌(本能反应)必须自动金黄高亮")
 		_assert_true(stk_view != null and not stk_view.is_bonus_highlighted, "弃牌选择模式下普通牌(打击)在未选中时不应高亮")
 	cv_sly_test.free()
+
+	# 5. 精准不可打出原因诊断校验：仪式兽【鸣响】限打1牌（哪怕满能量）绝不得误报“能量不足”！
+	var c_ring := CombatController.new(card_db, enemy_db)
+	c_ring.start_combat(["strike", "strike", "grand_finale", "wound", "defend", "defend"], ["ceremonial_beast"], 3405)
+	c_ring.state.energy = 3
+	c_ring.state.player.set_status("ringing", 1)
+	var stk1: CardInstance = _find_card_in_hand(c_ring, "strike")
+	if stk1 != null:
+		c_ring.play_card(stk1.uid, 0)
+	_assert_eq(c_ring.state.energy, 2, "打出 1 费打击后应仍剩余 2 点能量")
+	var stk2: CardInstance = _find_card_in_hand(c_ring, "strike")
+	if stk2 != null:
+		_assert_true(not c_ring.can_play_card(stk2.uid), "鸣响状态下打出第 1 张牌后不得再打出第 2 张")
+		var r_ring: String = c_ring.get_unplayable_reason(stk2.uid)
+		_assert_true(r_ring.contains("鸣响"), "鸣响限牌时必须提示鸣响而非误报能量不足（实际=%s）" % r_ring)
+	c_ring.state.player.set_status("ringing", 0)
+	var gf_c: CardInstance = _find_card_in_hand(c_ring, "grand_finale")
+	if gf_c != null and not c_ring.state.draw_pile.is_empty():
+		_assert_eq(c_ring.get_unplayable_reason(gf_c.uid), "需抽牌堆为空", "华丽收场在抽牌堆非空时必须提示需抽牌堆为空")
+	c_ring.state.energy = 0
+	if stk2 != null:
+		_assert_eq(c_ring.get_unplayable_reason(stk2.uid), "能量不足", "真正能量为 0 时才提示能量不足")
