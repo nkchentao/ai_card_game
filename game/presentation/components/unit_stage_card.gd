@@ -359,17 +359,123 @@ func get_vfx_center_global() -> Vector2:
 	return r.position + Vector2(r.size.x * 0.5, r.size.y * 0.48)
 
 
-func set_hero_appearance(body_tex_path: String, accent_color: Color) -> void:
-	## Phase 6.1：按所选角色动态切换战斗英雄全身立绘（6 位英雄各具武器与配色，透明底无方框！）
+func set_hero_appearance(body_tex_path: String, accent_color: Color, chroma_key_mode: int = 0) -> void:
+	## Phase 6.3：按所选角色动态切换《杀戮尖塔 2》无脸面具手绘全身立绘（支持绿幕/品红幕双色精准羽化抠图，零方框！）
 	if _character_tex != null and not body_tex_path.is_empty() and ResourceLoader.exists(body_tex_path):
 		_character_tex.texture = load(body_tex_path)
 	if _standee_mat != null:
+		_standee_mat.set_shader_parameter("key_mode", chroma_key_mode)
 		if body_tex_path.ends_with(".svg") or body_tex_path.ends_with(".png"):
 			_standee_mat.set_shader_parameter("key_threshold", 2.0)
 		else:
-			_standee_mat.set_shader_parameter("key_threshold", 0.34)
+			_standee_mat.set_shader_parameter("key_threshold", 0.11 if chroma_key_mode == 1 else 0.10)
+			_standee_mat.set_shader_parameter("key_softness", 0.12)
+		_standee_mat.set_shader_parameter("rim_color", accent_color.lightened(0.35))
+		_standee_mat.set_shader_parameter("rim_strength", 0.22)
 	if _hp_bar_frame_style != null:
 		_hp_bar_frame_style.border_color = accent_color.lightened(0.15)
+
+
+func play_melee_heavy_slam(dir_x: float, glow_col: Color = Color(1.0, 0.45, 0.22, 1.0)) -> void:
+	## 重装巨锤/重击大牌专属动作：沉蹲蓄力 -> 高高跃起腾空(-56px) -> 凌厉俯冲猛砸震地 -> 沉稳回位
+	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
+		return
+	_kill_motion_tween()
+	var base_pos := Vector2(6.0, 0.0)
+	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.90)
+	_trigger_flash(glow_col, 0.55, 0.36)
+	_motion_tween = create_tween()
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-18.0 * dir_x, 12.0), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.12, 0.86), 0.09)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(46.0 * dir_x, -56.0), 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -9.0 * dir_x, 0.13)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.92, 1.12), 0.13)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(96.0 * dir_x, 8.0), 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 14.0 * dir_x, 0.10)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.14, 0.88), 0.10)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.34)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.34)
+
+
+func play_melee_flash_dash(dir_x: float, glow_col: Color = Color(1.0, 0.28, 0.45, 1.0)) -> void:
+	## 浪人瞬影斩/背刺/刺杀/终结技专属动作：压低伏身化影(半透明瞬闪) -> 136px 极速折返穿刺 -> 利落收刀归位
+	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
+		return
+	_kill_motion_tween()
+	var base_pos := Vector2(6.0, 0.0)
+	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
+	_trigger_flash(glow_col, 0.72, 0.30)
+	_motion_tween = create_tween()
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-26.0 * dir_x, 10.0), 0.07).set_trans(Tween.TRANS_QUAD)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 11.0 * dir_x, 0.07)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.14, 0.86), 0.07)
+	_motion_tween.parallel().tween_property(_character_tex, "modulate:a", 0.45, 0.07)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(136.0 * dir_x, -16.0), 0.09).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 16.0 * dir_x, 0.09)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.18, 0.90), 0.09)
+	_motion_tween.parallel().tween_property(_character_tex, "modulate:a", 1.0, 0.09)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.28)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.28)
+
+
+func play_special_card_action(special_kind: String, glow_col: Color = Color(1.0, 0.84, 0.28, 1.0)) -> void:
+	## 特殊卡牌专属演出动作：形态/强能力觉醒(form_awaken)、全屏旋风核弹(aoe_whirl)、血祭献祭(blood_ritual)
+	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
+		return
+	_kill_motion_tween()
+	var base_pos := Vector2(6.0, 0.0)
+	var fwd_dir: float = 1.0 if is_player_unit else -1.0
+	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
+
+	match special_kind:
+		"form_awaken":
+			_trigger_flash(glow_col, 0.95, 0.62)
+			_motion_tween = create_tween()
+			_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(0.0, -44.0), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.15, 1.18), 0.22).set_trans(Tween.TRANS_BACK)
+			_motion_tween.tween_interval(0.14)
+			_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.30)
+		"aoe_whirl":
+			_trigger_flash(glow_col, 0.82, 0.44)
+			_motion_tween = create_tween()
+			_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(54.0 * fwd_dir, -40.0), 0.13).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -18.0 * fwd_dir, 0.13)
+			_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.12, 1.06), 0.13)
+			_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(92.0 * fwd_dir, -12.0), 0.11)
+			_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 18.0 * fwd_dir, 0.11)
+			_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.30)
+			_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.30)
+		"blood_ritual":
+			_trigger_flash(Color(1.0, 0.18, 0.26, 1.0), 0.90, 0.48)
+			_motion_tween = create_tween()
+			_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-8.0 * fwd_dir, 10.0), 0.08)
+			_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.92, 1.08), 0.08)
+			_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(8.0 * fwd_dir, -22.0), 0.12).set_trans(Tween.TRANS_EXPO)
+			_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.12, 1.12), 0.12)
+			_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.26).set_trans(Tween.TRANS_BACK)
+			_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.26)
+		_:
+			play_cast_motion(true)
+
+
+func _trigger_flash(col: Color, peak: float, duration: float) -> void:
+	if _standee_mat == null:
+		return
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	_standee_mat.set_shader_parameter("flash_color", col)
+	_standee_mat.set_shader_parameter("hit_flash", peak)
+	_flash_tween = create_tween()
+	_flash_tween.tween_method(
+		func(v: float) -> void: _standee_mat.set_shader_parameter("hit_flash", v),
+		peak,
+		0.0,
+		duration
+	)
 
 
 func play_ranged_attack(dir_x: float, glow_col: Color = Color(0.55, 0.92, 1.0, 1.0)) -> void:
@@ -493,38 +599,40 @@ func play_cast_motion(is_power: bool = false) -> void:
 	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.28)
 
 
-func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.0, 0.96, 0.92, 1.0)) -> void:
+func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.0, 0.96, 0.92, 1.0), is_blocked: bool = false) -> void:
+	## 差异化受击动作：格挡弹开(稳住微缩盾闪) / 轻伤(急促后仰白闪) / 重伤(大幅踉跄倾倒15度+猩红重闪)
 	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
 		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
-	var amp: float = 24.0 if heavy else 14.0
 	var knock_dir: float = -1.0 if is_player_unit else 1.0
 	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
 
-	# 受击瞬间挤压形变 + 弹性回震（适当放慢让玩家清晰感知每一击冲击）
 	_motion_tween = create_tween()
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * knock_dir, -6.0), 0.07)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.10 if heavy else 1.06, 0.88 if heavy else 0.93), 0.07)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-amp * 0.68 * knock_dir, 3.0), 0.08)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.95, 1.05), 0.08)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * 0.40 * knock_dir, -2.0), 0.08)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.14)
+	if is_blocked:
+		# 格挡成功：原地沉身稳稳顶住，绝不被击退摇晃
+		_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(6.0 * knock_dir, 6.0), 0.06)
+		_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.08, 0.92), 0.06)
+		_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.16)
+		_trigger_flash(flash_color, 0.65, 0.22)
+		return
 
-	# 精准作用于角色透明轮廓的受击白闪/猩红闪
-	if _standee_mat != null:
-		if _flash_tween != null and _flash_tween.is_valid():
-			_flash_tween.kill()
-		_standee_mat.set_shader_parameter("flash_color", flash_color)
-		_standee_mat.set_shader_parameter("hit_flash", 0.92 if heavy else 0.78)
-		_flash_tween = create_tween()
-		_flash_tween.tween_method(
-			func(v: float) -> void: _standee_mat.set_shader_parameter("hit_flash", v),
-			0.92 if heavy else 0.78,
-			0.0,
-			0.34 if heavy else 0.24
-		)
+	var amp: float = 28.0 if heavy else 15.0
+	var tilt: float = (15.0 if heavy else 7.5) * knock_dir
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * knock_dir, -8.0 if heavy else -4.0), 0.07)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", tilt, 0.07)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.12 if heavy else 1.06, 0.85 if heavy else 0.93), 0.07)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-amp * 0.55 * knock_dir, 4.0), 0.09)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -tilt * 0.35, 0.09)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.95, 1.05), 0.09)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * 0.30 * knock_dir, -2.0), 0.08)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", tilt * 0.18, 0.08)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.16)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.16)
+
+	_trigger_flash(flash_color, 0.95 if heavy else 0.78, 0.36 if heavy else 0.24)
 
 
 func play_death_animation() -> void:

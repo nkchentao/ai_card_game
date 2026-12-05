@@ -22,14 +22,32 @@ var _hero_combat_style: String = "melee_cleave"
 var _hero_theme_color: Color = Color("#d97706")
 
 const ROLE_BATTLE_VISUALS: Dictionary = {
-	"cinder_breaker": {"sprite": "res://assets/art/heroes/battle_raine.svg", "style": "melee_cleave", "color": "#f97316"},
-	"plague_alchemist": {"sprite": "res://assets/art/heroes/battle_morpheus.svg", "style": "ranged_poison", "color": "#22c55e"},
-	"serpent_reaper": {"sprite": "res://assets/art/heroes/battle_rinya.svg", "style": "ranged_dagger", "color": "#a855f7"},
-	"aegis_phantom": {"sprite": "res://assets/art/heroes/battle_cangqiong.svg", "style": "ranged_arcane", "color": "#38bdf8"},
-	"inferno_warden": {"sprite": "res://assets/art/heroes/battle_asura.svg", "style": "melee_heavy", "color": "#ef4444"},
-	"demon_blademaster": {"sprite": "res://assets/art/heroes/battle_setsuna.svg", "style": "melee_slash", "color": "#f43f5e"},
-	"shadow_blade": {"sprite": "res://assets/art/heroes/battle_setsuna.svg", "style": "melee_slash", "color": "#f43f5e"}
+	"cinder_breaker": {"sprite": "res://assets/art/heroes/battle_raine.jpg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_cleave", "color": "#f97316"},
+	"plague_alchemist": {"sprite": "res://assets/art/heroes/battle_morpheus.jpg", "fallback_svg": "res://assets/art/heroes/battle_morpheus.svg", "key_mode": 1, "style": "ranged_poison", "color": "#22c55e"},
+	"serpent_reaper": {"sprite": "res://assets/art/heroes/battle_rinya.jpg", "fallback_svg": "res://assets/art/heroes/battle_rinya.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#a855f7"},
+	"aegis_phantom": {"sprite": "res://assets/art/heroes/battle_cangqiong.jpg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#38bdf8"},
+	"inferno_warden": {"sprite": "res://assets/art/heroes/battle_asura.jpg", "fallback_svg": "res://assets/art/heroes/battle_asura.svg", "key_mode": 0, "style": "melee_heavy", "color": "#ef4444"},
+	"demon_blademaster": {"sprite": "res://assets/art/heroes/battle_setsuna.jpg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "melee_slash", "color": "#f43f5e"},
+	"shadow_blade": {"sprite": "res://assets/art/heroes/battle_setsuna.jpg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "melee_slash", "color": "#f43f5e"}
 }
+
+const SPECIAL_FORM_CARDS: Array[String] = [
+	"demon_form", "wraith_form", "serpent_form", "corruption", "barricade",
+	"inferno", "noxious_fumes", "infinite_blades", "afterimage", "accuracy", "juggernaut"
+]
+const SPECIAL_AOE_CARDS: Array[String] = [
+	"whirlwind", "grand_finale", "fiend_fire", "fan_of_knives", "storm_of_steel",
+	"outbreak", "thunderclap", "corrosive_wave", "dagger_spray", "echoing_slash"
+]
+const SPECIAL_BLOOD_CARDS: Array[String] = [
+	"offering", "bloodletting", "hemokinesis", "brand", "rupture", "pacts_end"
+]
+const SPECIAL_HEAVY_SLAM_CARDS: Array[String] = [
+	"bludgeon", "body_slam", "thrash", "uppercut", "mangle", "giant_rock", "stomp", "break", "feed"
+]
+const SPECIAL_FLASH_DASH_CARDS: Array[String] = [
+	"backstab", "assassinate", "finisher", "skewer", "slice", "dash", "pounce", "precise_cut", "murder", "shadow_step"
+]
 
 var _stage_title: String = "第 1 关"
 var _next_stage_title: String = ""
@@ -1525,9 +1543,20 @@ func _on_combat_events(events: Array) -> void:
 			"card_played":
 				played_uid = int(ev.get("card_uid", -1))
 				var ctype: String = str(ev.get("card_type", ""))
+				var played_cid: String = str(ev.get("card_id", ""))
+				_last_played_card_id = played_cid
 				_push_log("打出【%s】（%d费）" % [str(ev.get("card_name", "")), int(ev.get("cost", 0))])
-				# 英雄三动作分发：能力牌 -> 高升腾施法；防御技能 -> 下蹲举盾；其他技能 -> 奥术施法；攻击无伤兜底 -> 前扑挥斩
-				if ctype == "power":
+				# 特殊卡牌与角色多动作分发：形态觉醒 / 血祭献祭 / 全屏旋风核弹 / 防御举盾 / 奥术施法 / 风格化进攻
+				if SPECIAL_FORM_CARDS.has(played_cid):
+					_hero_stage.play_special_card_action("form_awaken", _hero_theme_color)
+					_vfx_layer.play_power_surge(_hero_stage.get_vfx_center_global(), true)
+					_shake_screen(7.0, 0.22)
+				elif SPECIAL_BLOOD_CARDS.has(played_cid):
+					_hero_stage.play_special_card_action("blood_ritual", Color("#f43f5e"))
+					_vfx_layer.play_blood_burst(_hero_stage.get_vfx_center_global())
+				elif SPECIAL_AOE_CARDS.has(played_cid):
+					_hero_stage.play_special_card_action("aoe_whirl", _hero_theme_color)
+				elif ctype == "power":
 					_hero_stage.play_cast_motion(true)
 				elif ctype == "skill":
 					if has_player_block_gain and not has_player_attack_dmg:
@@ -1535,10 +1564,7 @@ func _on_combat_events(events: Array) -> void:
 					elif not has_player_attack_dmg:
 						_hero_stage.play_cast_motion(false)
 				elif ctype == "attack" and not has_player_attack_dmg:
-					if _hero_combat_style.begins_with("ranged"):
-						_hero_stage.play_ranged_attack(1.0, _hero_theme_color)
-					else:
-						_hero_stage.play_attack_lunge(1.0)
+					_play_hero_attack_motion(played_cid)
 				var preset_id: String = str(ev.get("vfx_preset", ""))
 				if not preset_id.is_empty() and _vfx_db != null and _vfx_db.has_preset(preset_id):
 					played_had_vfx_preset = true
@@ -1897,7 +1923,30 @@ func _apply_hero_role_visuals(role_id: String, deck_ids: Array[String]) -> void:
 	_hero_combat_style = str(cfg.get("style", "melee_cleave"))
 	_hero_theme_color = Color(str(cfg.get("color", "#f97316")))
 	if _hero_stage != null:
-		_hero_stage.set_hero_appearance(str(cfg.get("sprite", "res://assets/art/heroes/battle_raine.svg")), _hero_theme_color)
+		var sp_path: String = str(cfg.get("sprite", "res://assets/art/heroes/battle_raine.jpg"))
+		var km: int = int(cfg.get("key_mode", 0))
+		if not ResourceLoader.exists(sp_path):
+			sp_path = str(cfg.get("fallback_svg", "res://assets/art/heroes/battle_raine.svg"))
+			km = 0
+		_hero_stage.set_hero_appearance(sp_path, _hero_theme_color, km)
+
+
+var _last_played_card_id: String = ""
+
+
+func _play_hero_attack_motion(cid: String) -> void:
+	if _hero_stage == null:
+		return
+	if SPECIAL_AOE_CARDS.has(cid):
+		_hero_stage.play_special_card_action("aoe_whirl", _hero_theme_color)
+	elif SPECIAL_HEAVY_SLAM_CARDS.has(cid) or _hero_combat_style == "melee_heavy":
+		_hero_stage.play_melee_heavy_slam(1.0, _hero_theme_color)
+	elif SPECIAL_FLASH_DASH_CARDS.has(cid) or _hero_combat_style == "melee_slash":
+		_hero_stage.play_melee_flash_dash(1.0, _hero_theme_color)
+	elif _hero_combat_style.begins_with("ranged"):
+		_hero_stage.play_ranged_attack(1.0, _hero_theme_color)
+	else:
+		_hero_stage.play_attack_lunge(1.0)
 
 
 func _is_ranged_enemy_move(move_name: String) -> bool:
@@ -1937,11 +1986,10 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 			var mname: String = str(ev.get("enemy_move_name", ""))
 			proj_style = "enemy_ranged" if _is_ranged_enemy_move(mname) else "enemy_claw"
 		else:
+			_play_hero_attack_motion(_last_played_card_id)
 			if _hero_combat_style.begins_with("ranged"):
-				attacker_stage.play_ranged_attack(lunge_dir, _hero_theme_color)
 				proj_style = "hero_" + _hero_combat_style
 			else:
-				attacker_stage.play_attack_lunge(lunge_dir)
 				proj_style = "hero_" + _hero_combat_style if _hero_combat_style in ["melee_heavy", "melee_slash"] else "sword_wave"
 		_vfx_layer.play_attack_projectile(att_center + Vector2(36.0 * lunge_dir, -8.0), def_center + jitter * 0.25, proj_style, heavy, 0.26 if proj_style.begins_with("hero_ranged") else 0.24)
 		impact_delay = 0.18 if proj_style.begins_with("hero_ranged") else 0.16
@@ -1970,7 +2018,7 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 			_floating_text.spawn_text(def_center + Vector2(jitter.x, -70 + jitter.y), "毒 -%d" % hp_dmg, Color("#4ade80"), 28)
 		elif hp_dmg == 0 and blocked > 0:
 			_vfx_layer.play_block_deflect(def_center + jitter * 0.4)
-			defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0))
+			defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0), true)
 			_shake_screen(5.5, 0.14)
 			_floating_text.spawn_text(def_center + Vector2(jitter.x, -72 + jitter.y), "格挡 %d!" % blocked, Color("#38bdf8"), 26)
 		else:
