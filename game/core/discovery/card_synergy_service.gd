@@ -230,11 +230,19 @@ func get_run_seen_counts() -> Dictionary:
 
 
 static func calc_seen_frequency_multiplier(seen_count: int) -> float:
-	## 已出现卡牌频率衰减因子：未见过=1.0，出现1次≈0.31，出现2次≈0.185，出现3次≈0.132（显著压低老面孔刷屏但永不归零锁死）
+	## Phase 6.3.9 已出现卡牌大幅频率衰减因子（强指数级陡降，彻底压制老面孔刷屏）：
+	## - 未见过(0次)：1.000
+	## - 出现 1 次：0.080（降低 12.5 倍）
+	## - 出现 2 次：0.015（降低 66 倍）
+	## - 出现 3 次及以上：0.003（降低 330 倍，彻底沉底）
 	var c: int = maxi(0, seen_count)
 	if c <= 0:
 		return 1.0
-	return 1.0 / (1.0 + 2.2 * float(c))
+	if c == 1:
+		return 0.08
+	if c == 2:
+		return 0.015
+	return 0.003
 
 
 func get_roles() -> Array[Dictionary]:
@@ -577,7 +585,7 @@ static func pick_weighted_card_from_pool(
 		var base_id: String = strip_upgrade_suffix(cdef.id)
 		var seen_c: int = int(seen_counts.get(base_id, 0)) + int(seen_counts.get(base_id + "+", 0))
 		var seen_mult: float = calc_seen_frequency_multiplier(seen_c)
-		var w: float = maxf(0.02, rar_w * seen_mult)
+		var w: float = maxf(0.0005, rar_w * seen_mult)
 		weights.append(w)
 		total_weight += w
 

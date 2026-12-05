@@ -2005,7 +2005,8 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_eq(int(r_tiers.get("large", 0)), 1, "战后 5 选 1 必须恰好有 1 张随机来自大聚类")
 	_assert_eq(int(r_tiers.get("global", 0)), 3, "战后 5 选 1 必须恰好有 3 张来自全局随机")
 
-	# 5. 校验商店 6 张在售卡牌：精确包含 1 中 + 1 大 + 4 全局，去重且已出现频次衰减生效 + 商店升级版出现率大幅降低
+	# 5. 校验商店 6 张在售卡牌：全新局下精确包含 1 中 + 1 大 + 4 全局，去重且已出现频次衰减生效 + 商店升级版出现率大幅降低
+	svc.reset_run_seen_cards()
 	var rng2 := SeededRNG.new(20260502)
 	var shop_stock: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng2, 3, 6, poison_deck, svc, "plague_alchemist")
 	_assert_eq(shop_stock.size(), 6, "商店货架必须精确生成 6 张在售卡牌")
@@ -2035,11 +2036,12 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_true(CardRewardService.calc_upgrade_probability(0, 3, false) <= 0.05, "第 1 幕奖励升级概率应 <= 5%%")
 	_assert_true(CardRewardService.calc_upgrade_probability(2, 3, true) <= 0.06, "商店升级概率应 <= 6%%")
 
-	# 5.5 校验已出现卡牌频率衰减单调递减，以及高次已见卡牌在抽样中出现率显著低于未见卡牌
-	_assert_true(CardSynergyService.calc_seen_frequency_multiplier(0) > CardSynergyService.calc_seen_frequency_multiplier(1), "出现过 1 次的卡牌权重必须低于未出现过的卡牌")
-	_assert_true(CardSynergyService.calc_seen_frequency_multiplier(1) > CardSynergyService.calc_seen_frequency_multiplier(2), "出现过 2 次的卡牌权重必须低于出现过 1 次的卡牌")
+	# 5.5 校验 Phase 6.3.9 已出现卡牌频率大幅陡降（1次暴降 >=10倍，2次暴降 >=50倍）及高频聚类槽位自动取消熔断
+	_assert_true(CardSynergyService.calc_seen_frequency_multiplier(1) <= 0.10, "出现过 1 次的卡牌权重必须大幅压低（<=0.10，实际=%.4f）" % CardSynergyService.calc_seen_frequency_multiplier(1))
+	_assert_true(CardSynergyService.calc_seen_frequency_multiplier(2) <= 0.02, "出现过 2 次的卡牌权重必须极端压低（<=0.02，实际=%.4f）" % CardSynergyService.calc_seen_frequency_multiplier(2))
+	_assert_true(CardSynergyService.calc_seen_frequency_multiplier(2) < CardSynergyService.calc_seen_frequency_multiplier(1), "出现次数越多衰减越强")
 	var two_pool: Array[String] = ["deadly_poison", "poisoned_stab"]
-	var heavy_seen: Dictionary = {"deadly_poison": 3}
+	var heavy_seen: Dictionary = {"deadly_poison": 1}
 	var rng_seen := SeededRNG.new(20260509)
 	var seen_pick_a: int = 0
 	var seen_pick_b: int = 0
@@ -2049,7 +2051,29 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 			seen_pick_a += 1
 		else:
 			seen_pick_b += 1
-	_assert_true(seen_pick_b > seen_pick_a * 3, "未出现过的卡牌抽中次数应显著高于已出现 3 次的卡牌（未见=%d vs 已见3次=%d）" % [seen_pick_b, seen_pick_a])
+	_assert_true(seen_pick_b > seen_pick_a * 5, "未出现过的卡牌抽中次数应大幅高于已出现 1 次的卡牌（未见=%d vs 已见1次=%d）" % [seen_pick_b, seen_pick_a])
+
+	# 模拟中/大聚类池全部卡牌均已频繁出现(2次) -> 本次中/大聚类槽位必须自动取消并全部让位给全局新牌！
+	svc.reset_run_seen_cards()
+	svc.record_cards_seen(large_pool)
+	svc.record_cards_seen(large_pool)
+	var rng_cancel := SeededRNG.new(20260588)
+	var canceled_rewards: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_cancel, 1, 3, 5, poison_deck, svc, "plague_alchemist")
+	_assert_eq(canceled_rewards.size(), 5, "聚类槽位取消后仍应稳稳发出 5 张全局新卡")
+	var c_med: int = 0
+	var c_lrg: int = 0
+	var c_glb: int = 0
+	for cr in canceled_rewards:
+		var cst: String = str(cr.get("source_tier", ""))
+		if cst == "medium":
+			c_med += 1
+		elif cst == "large":
+			c_lrg += 1
+		else:
+			c_glb += 1
+	_assert_eq(c_med, 0, "中聚类卡牌频繁重复时必须自动取消本次中聚类槽位")
+	_assert_eq(c_lrg, 0, "大聚类卡牌频繁重复时必须自动取消本次大聚类槽位")
+	_assert_eq(c_glb, 5, "中/大聚类槽位取消后 5 张奖励应全部转为全局池发新卡")
 	svc.reset_run_seen_cards()
 	_assert_eq(svc.get_run_seen_counts().size(), 0, "开新局 reset_run_seen_cards() 必须彻底清零已见卡牌账本")
 
