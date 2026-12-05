@@ -153,6 +153,239 @@ def compute_spectral_embeddings(matrix: list[list[float]], dim: int = 12) -> lis
     return embeddings
 
 
+def rebuild_roles_from_winning_decks(
+    existing_roles: list[dict],
+    winning_decks: list[dict],
+    embeddings: dict[str, list[float]],
+    card_clusters: dict[str, dict],
+    card_meta: dict[str, dict],
+) -> list[dict]:
+    """
+    Phase 6.1：以【高胜率获胜卡组】为单位执行球面 K-Means（k=6）聚类，重新划分 6 位角色：
+    - 每套顶尖获胜卡组映射为其 10 张非基础卡的 12 维胜利潜空间质心向量；
+    - 聚出 6 个真实高胜率套路流派簇；
+    - 从每个簇中按 TF-IDF 辨识度 × 胜率挑选 2 张互不重复的代表性初始牌（允许 common 白卡或 uncommon 蓝卡，严禁金卡！）；
+    - 为 6 位英雄固定 3 近战 + 3 远程的差异化战斗风格 combat_style，供战斗界面呈现截然不同的造型与攻防特效。
+    """
+    k = len(existing_roles) if existing_roles else 6
+    if len(winning_decks) < k * 3 or not embeddings:
+        print(f"[roles] 获胜卡组数量不足 ({len(winning_decks)})，保留现有角色配置")
+        return existing_roles
+
+    # 按实战分与胜场降序，取顶尖 3200 套高胜率获胜卡组
+    top_decks = sorted(winning_decks, key=lambda d: (-int(d["wins"]), -float(d["score"])))[:3200]
+    dim = len(next(iter(embeddings.values())))
+
+    deck_vecs: list[list[float]] = []
+    valid_decks: list[dict] = []
+    for wd in top_decks:
+        vec = [0.0] * dim
+        cnt = 0
+        for cid in wd["cards"]:
+            ev = embeddings.get(cid)
+            if ev and len(ev) == dim:
+                for d in range(dim):
+                    vec[d] += ev[d]
+                cnt += 1
+        norm = math.sqrt(sum(x * x for x in vec))
+        if cnt > 0 and norm > 1e-8:
+            deck_vecs.append([x / norm for x in vec])
+            valid_decks.append(wd)
+
+    if len(valid_decks) < k * 3:
+        return existing_roles
+
+    n_d = len(valid_decks)
+
+    # 确定性 K-Means++ 初始化（最远余弦距离挑 6 个高胜率套路种子卡组）
+    centroids: list[list[float]] = [deck_vecs[0][:]]
+    for _ in range(1, k):
+        best_i = 0
+        best_dist = -1.0
+        for i in range(n_d):
+            v = deck_vecs[i]
+            max_sim = max(sum(v[d] * c[d] for d in range(dim)) for c in centroids)
+            dist = 1.0 - max_sim
+            if dist > best_dist:
+                best_dist = dist
+                best_i = i
+        centroids.append(deck_vecs[best_i][:])
+
+    # 球面 K-Means 迭代 35 轮
+    assign = [0] * n_d
+    for _ in range(35):
+        changed = False
+        for i in range(n_d):
+            v = deck_vecs[i]
+            best_c = 0
+            best_s = -999.0
+            for ci in range(k):
+                c = centroids[ci]
+                s = sum(v[d] * c[d] for d in range(dim))
+                if s > best_s:
+                    best_s = s
+                    best_c = ci
+            if assign[i] != best_c:
+                assign[i] = best_c
+                changed = True
+        new_c = [[0.0] * dim for _ in range(k)]
+        counts = [0] * k
+        for i in range(n_d):
+            ci = assign[i]
+            w = 1.0 + max(0.0, (float(valid_decks[i]["score"]) - 60.0) / 30.0)
+            counts[ci] += 1
+            for d in range(dim):
+                new_c[ci][d] += deck_vecs[i][d] * w
+        for ci in range(k):
+            norm = math.sqrt(sum(x * x for x in new_c[ci]))
+            if norm > 1e-8:
+                centroids[ci] = [x / norm for x in new_c[ci]]
+        if not changed:
+            break
+
+    # 统计全局与各簇的卡牌出现频率（只基于获胜卡组！）
+    global_freq: dict[str, int] = {}
+    cluster_decks: list[list[dict]] = [[] for _ in range(k)]
+    cluster_freq: list[dict[str, int]] = [{} for _ in range(k)]
+    for i, wd in enumerate(valid_decks):
+        ci = assign[i]
+        cluster_decks[ci].append(wd)
+        for cid in wd["cards"]:
+            global_freq[cid] = global_freq.get(cid, 0) + 1
+            cluster_freq[ci][cid] = cluster_freq[ci].get(cid, 0) + 1
+
+    # 6 位英雄视觉模板（3 近战 + 3 远程，保留精美立绘与明确战斗风格）
+    combat_styles = {
+        "cinder_breaker": "melee_cleave",
+        "plague_alchemist": "ranged_poison",
+        "serpent_reaper": "ranged_dagger",
+        "aegis_phantom": "ranged_arcane",
+        "inferno_warden": "melee_heavy",
+        "shadow_blade": "melee_slash",
+    }
+    tag_affinity_by_role = {
+        "cinder_breaker": {"vulnerable", "strength", "attack"},
+        "plague_alchemist": {"poison"},
+        "serpent_reaper": {"shiv", "discard", "sly"},
+        "aegis_phantom": {"block", "draw", "retain"},
+        "inferno_warden": {"exhaust", "self_damage", "block"},
+        "shadow_blade": {"strength", "shiv", "energy"},
+    }
+
+    # 计算每个簇的高频套路画像与与各英雄立绘的契合度，做最优 1:1 匹配
+    cluster_infos = []
+    for ci in range(k):
+        c_n = max(1, len(cluster_decks[ci]))
+        avg_sc = sum(float(d["score"]) for d in cluster_decks[ci]) / c_n
+        avg_w = sum(int(d["wins"]) for d in cluster_decks[ci]) / c_n
+        # 计算每张牌的 TF-IDF 簇辨识度得分
+        scored_cards = []
+        for cid, cnt in cluster_freq[ci].items():
+            tf = cnt / c_n
+            gf = global_freq.get(cid, 1) / float(n_d)
+            lift_ratio = math.log((tf + 0.015) / (gf + 0.015))
+            wr = float(card_clusters.get(cid, {}).get("win_rate", 0.5))
+            rep = tf * max(0.05, lift_ratio + 0.35) * (0.65 + 0.35 * wr)
+            scored_cards.append((rep, tf, cid))
+        scored_cards.sort(key=lambda x: (-x[0], -x[1], x[2]))
+        top_tags: dict[str, float] = {}
+        for rep, _tf, cid in scored_cards[:12]:
+            for tg in card_meta.get(cid, {}).get("tags", []):
+                if tg != "common":
+                    top_tags[tg] = top_tags.get(tg, 0.0) + max(0.01, rep)
+        cluster_infos.append({
+            "ci": ci,
+            "deck_count": len(cluster_decks[ci]),
+            "avg_score": round(avg_sc, 1),
+            "avg_wins": round(avg_w, 2),
+            "centroid": centroids[ci],
+            "scored_cards": scored_cards,
+            "top_tags": top_tags,
+        })
+
+    # 贪心 1:1 匹配 6 个获胜卡组簇到 6 位英雄模板
+    used_clusters: set[int] = set()
+    used_sigs: set[str] = set()
+    updated_roles: list[dict] = []
+
+    tag_cn_map = {
+        "poison": "剧毒", "shiv": "小刀", "discard": "弃牌", "block": "厚甲",
+        "exhaust": "消耗", "strength": "力量", "vulnerable": "易伤", "weak": "虚弱",
+        "self_damage": "自伤", "draw": "过牌", "energy": "产费", "sly": "奇巧", "retain": "保留",
+    }
+
+    for role_orig in existing_roles:
+        role = dict(role_orig)
+        rid = str(role["id"])
+        want_tags = tag_affinity_by_role.get(rid, set())
+        best_info = None
+        best_match = -999.0
+        for info in cluster_infos:
+            if info["ci"] in used_clusters:
+                continue
+            score = sum(info["top_tags"].get(tg, 0.0) for tg in want_tags)
+            if score > best_match:
+                best_match = score
+                best_info = info
+        if best_info is None:
+            best_info = next(inf for inf in cluster_infos if inf["ci"] not in used_clusters)
+        used_clusters.add(best_info["ci"])
+
+        # 从该获胜卡组簇中挑选 2 张互不重复的白/蓝代表卡（允许 common / uncommon，严禁 rare / ancient 金卡！）
+        picked_sigs: list[str] = []
+        for _rep, _tf, cid in best_info["scored_cards"]:
+            rar = card_meta.get(cid, {}).get("rarity", "")
+            if rar in ("common", "uncommon") and cid not in used_sigs:
+                picked_sigs.append(cid)
+                used_sigs.add(cid)
+                if len(picked_sigs) >= 2:
+                    break
+        # 兜底：若极端情况不足 2 张则允许跨簇非金卡补足
+        if len(picked_sigs) < 2:
+            for cid, cm in sorted(card_meta.items()):
+                if cm.get("rarity") in ("common", "uncommon") and cid not in used_sigs:
+                    picked_sigs.append(cid)
+                    used_sigs.add(cid)
+                    if len(picked_sigs) >= 2:
+                        break
+
+        # 依据两张代表卡池属性决定基础打击/防御贴合度（完全跨职业组合也自然流畅）
+        silent_votes = sum(1 for s in picked_sigs if card_meta.get(s, {}).get("pool_id") == "silent")
+        base_s = "strike_silent" if silent_votes >= 2 else "strike"
+        base_d = "defend_silent" if silent_votes >= 2 else "defend"
+
+        top_tag_keys = sorted(best_info["top_tags"].items(), key=lambda kv: -kv[1])[:2]
+        tag_desc = " · ".join(tag_cn_map.get(k, k) for k, _v in top_tag_keys) if top_tag_keys else "综合构筑"
+        sig_names = [
+            f"{card_meta.get(s, {}).get('name', s)}({RAR_CN.get(card_meta.get(s, {}).get('rarity', 'common'), '白')[:1]})"
+            for s in picked_sigs
+        ]
+        top6_names = [card_meta.get(cid, {}).get("name", cid) for _r, _t, cid in best_info["scored_cards"][:6]]
+
+        role["combat_style"] = combat_styles.get(rid, "melee_slash")
+        role["signature_cards"] = picked_sigs
+        role["starter_deck"] = [base_s, base_s, base_s, base_s, base_d, base_d, base_d, base_d, picked_sigs[0], picked_sigs[1]]
+        role["playstyle"] = f"{tag_desc} · 获胜卡组簇"
+        role["description"] = (
+            f"源自 {best_info['deck_count']} 套高胜率通关卡组聚类（均分 {best_info['avg_score']}）："
+            f"携带 {' + '.join(sig_names)} 出发，核心高胜率套路涵盖 {' / '.join(top6_names[:4])}。"
+        )
+        role["cluster_stats"] = {
+            "winning_deck_count": best_info["deck_count"],
+            "avg_score": best_info["avg_score"],
+            "avg_wins": best_info["avg_wins"],
+            "top_cards": top6_names,
+        }
+        role["_centroid"] = best_info["centroid"]
+        updated_roles.append(role)
+        print(
+            f"  [角色聚类] {role['name']} ({role['combat_style']}): {best_info['deck_count']} 套获胜卡组 (均分 {best_info['avg_score']}) "
+            f"-> 初始代表牌: {' + '.join(sig_names)} | 簇高频牌: {' / '.join(top6_names)}"
+        )
+
+    return updated_roles
+
+
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
     card_meta = load_card_meta(repo_root)
@@ -194,6 +427,7 @@ def main() -> int:
     win_deck_total = 0.0
     win_base_agg: dict[str, float] = {}
     win_pair_agg: dict[tuple[str, str], float] = {}
+    all_winning_decks: list[dict] = []
 
     for sp in shard_paths:
         raw = json.loads(Path(sp).read_text(encoding="utf-8"))
@@ -261,7 +495,7 @@ def main() -> int:
             slot[1] += float(p_w.get(key_str, 0.0))
             slot[2] += float(p_s.get(key_str, 0.0))
 
-        # 汇总高胜率胜利卡组共现结构
+        # 汇总高胜率胜利卡组共现结构与完整卡组样本
         win_deck_total += float(raw.get("win_deck_count", 0.0))
         if s_base_ids:
             for k_str, w_val in raw.get("win_base_n", {}).items():
@@ -273,6 +507,14 @@ def main() -> int:
                 bb = s_base_ids[b_i]
                 bkey = (ba, bb) if ba < bb else (bb, ba)
                 win_pair_agg[bkey] = win_pair_agg.get(bkey, 0.0) + float(w_val)
+            for wd in raw.get("winning_decks", []):
+                c_ids = [s_base_ids[int(ci)] for ci in wd.get("cards", []) if 0 <= int(ci) < len(s_base_ids)]
+                if len(c_ids) >= 6:
+                    all_winning_decks.append({
+                        "cards": c_ids,
+                        "wins": int(wd.get("wins", 3)),
+                        "score": float(wd.get("score", 65.0)),
+                    })
 
     print(
         f"[merge] 已合并 {len(shard_paths)} 个分片: {total_decks} 套 {deck_size} 张卡组 / {total_battles} 场 Godot 真引擎战斗 "
@@ -391,14 +633,14 @@ def main() -> int:
 
     for i in range(n_base):
         cid = base_ids[i]
-        a_vars = [cid, cid + "+"] if (cid + "+") in card_agg else [cid]
+        a_vars = [v for v in [cid + "+", cid] if v in card_agg]
         for j in range(i + 1, n_base):
             other = base_ids[j]
-            b_vars = [other, other + "+"] if (other + "+") in card_agg else [other]
+            b_vars = [v for v in [other + "+", other] if v in card_agg]
 
             best_lift = -999.0
             best_pn = 0
-            best_mode = "|"
+            best_mode = "+|+"
             for va in a_vars:
                 for vb in b_vars:
                     nl, pn = calc_variant_net_lift(va, vb)
@@ -420,14 +662,15 @@ def main() -> int:
     emb_list = compute_spectral_embeddings(syn_matrix, dim=12)
     embeddings_out = {base_ids[i]: emb_list[i] for i in range(n_base)}
 
-    # 生成每张卡的详细统计与 Top-8 真实净协同伙伴
+    # 生成每张卡的详细统计与 Top-5 真实净协同伙伴
     card_clusters_out: dict[str, dict] = {}
     for i, cid in enumerate(base_ids):
         v_base = cid
         v_upg = cid + "+"
         has_u = v_upg in card_agg
+        has_b = v_base in card_agg
 
-        cs_b = card_agg.get(v_base)
+        cs_b = card_agg.get(v_base) if has_b else None
         cs_u = card_agg.get(v_upg) if has_u else None
         tot_n = (cs_b["n"] if cs_b else 0) + (cs_u["n"] if cs_u else 0)
         tot_wins = (cs_b["wins"] if cs_b else 0) + (cs_u["wins"] if cs_u else 0)
@@ -478,17 +721,8 @@ def main() -> int:
                 "best_variant_pair": bmode,
             })
 
-        # 仅用于兼容角色展示标签（运行时聚类推荐不再使用固定角色桶！）
-        macro_votes: dict[str, float] = {}
-        orig_mc = existing_macro_map.get(cid, default_role_id)
-        macro_votes[orig_mc] = 1.2
-        for item in top5:
-            omc = existing_macro_map.get(item["id"], orig_mc)
-            macro_votes[omc] = macro_votes.get(omc, 0.0) + max(0.15, float(item["score"]))
-        best_mc = max(macro_votes.items(), key=lambda kv: (kv[1], kv[0]))[0]
-
         card_clusters_out[cid] = {
-            "macro_cluster": best_mc,
+            "macro_cluster": existing_macro_map.get(cid, default_role_id),
             "win_rate": round(wr_all, 4),
             "base_win_rate": round(var_avg_wr.get(v_base, wr_all), 4),
             "upgraded_win_rate": round(var_avg_wr.get(v_upg, wr_all), 4) if has_u else round(wr_all, 4),
@@ -502,26 +736,61 @@ def main() -> int:
             "top_synergy": top5,
         }
 
-    # 硬校验 6 位角色专属白卡约束
+    # =========================================================================
+    # Phase 6.1 核心升级：以「高胜率获胜卡组」为单位做 6 簇球面聚类，重新划分 6 位角色，
+    # 并从每个获胜卡组簇中挑选 2 张最具代表性的白/蓝卡（允许 common/uncommon，严禁金卡）！
+    # =========================================================================
+    roles = rebuild_roles_from_winning_decks(
+        roles, all_winning_decks, embeddings_out, card_clusters_out, card_meta
+    )
+    role_name_by_id = {str(r["id"]): str(r["name"]) for r in roles}
+
+    # 根据新 6 角色获胜簇质心，顺带更新每张牌的展示归属角色
+    for cid in base_ids:
+        best_rid = default_role_id
+        best_sim = -999.0
+        cv_vec = embeddings_out.get(cid, [])
+        for r in roles:
+            r_cent = r.get("_centroid", [])
+            if cv_vec and r_cent:
+                sim = sum(cv_vec[d] * r_cent[d] for d in range(min(len(cv_vec), len(r_cent))))
+                if sim > best_sim:
+                    best_sim = sim
+                    best_rid = str(r["id"])
+        card_clusters_out[cid]["macro_cluster"] = best_rid
+    for r in roles:
+        r.pop("_centroid", None)
+
+    # 硬校验 6 位角色初始代表牌：必须严格为 common 白卡或 uncommon 蓝卡，严禁 rare/ancient 金卡！
+    seen_sigs: set[str] = set()
     for role in roles:
-        for sid in role.get("signature_cards", []):
-            if card_meta.get(sid, {}).get("rarity") != "common":
-                print(f"[FATAL] 角色 {role['id']} 专属卡 {sid} 不是 common 白卡！", file=sys.stderr)
+        sigs = role.get("signature_cards", [])
+        if len(sigs) != 2:
+            print(f"[FATAL] 角色 {role['id']} 代表牌数量不是 2 张: {sigs}", file=sys.stderr)
+            return 1
+        for sid in sigs:
+            rar = card_meta.get(sid, {}).get("rarity", "")
+            if rar not in ("common", "uncommon"):
+                print(f"[FATAL] 角色 {role['id']} 代表牌 {sid} 稀有度为 {rar}（必须为 common 白卡或 uncommon 蓝卡，严禁金卡！）", file=sys.stderr)
                 return 1
+            seen_sigs.add(sid)
 
     # 量化完整 N×N 稠密净协同矩阵（×1000 取整，兼顾 0.001 精度与极致文件体积）
     quant_matrix = [[int(round(syn_matrix[i][j] * 1000.0)) for j in range(n_base)] for i in range(n_base)]
 
     final_json = {
-        "schema_version": "6.0",
+        "schema_version": "6.1",
         "simulation_meta": {
-            "method": "godot_4_3_whole_deck_net_synergy_and_winning_deck_spectral_embedding",
-            "includes_upgraded_variants": has_upgraded_variants,
-            "pair_aggregation_rule": "max_eb_shrunk_additive_net_lift(A_B, A+_B, A_B+, A+_B+) * 0.72 + winning_deck_ppmi * 0.28",
+            "method": "godot_4_3_upgraded_only_whole_deck_net_synergy_and_winning_deck_role_clustering",
+            "upgraded_only_simulation": True,
+            "includes_upgraded_variants": True,
+            "pair_aggregation_rule": "eb_shrunk_additive_net_lift(A+, B+) * 0.72 + winning_deck_ppmi * 0.28",
+            "role_clustering_method": "spherical_kmeans_on_top_winning_decks(k=6, common_or_uncommon_signatures)",
             "simulated_decks": total_decks,
             "simulated_matches": total_battles,
+            "winning_decks_collected": len(all_winning_decks),
             "winning_decks_weighted": round(win_deck_total, 1),
-            "deck_recipe": "3_strike + 3_defend + 10_constructed(base_or_upgraded) = 16_cards",
+            "deck_recipe": "3_strike + 3_defend + 10_upgraded_constructed(+) = 16_cards",
             "base_turn_draw": base_turn_draw,
             "indexed_non_basic_cards": n_base,
             "simulated_card_variants": len(pool_ids),
@@ -675,6 +944,26 @@ def write_reports(repo_root: Path, data: dict, card_meta: dict[str, dict], role_
             f'均分 <b>{bi["avg_score"]:.1f}</b> · 均残血 {bi["avg_hp_pct"]*100:.1f}% · 胜局 {bi["avg_win_turns"]:.1f} 回合</div></div>'
         )
 
+    role_cards_html = []
+    for r in roles:
+        s_parts = []
+        for sid in r.get("signature_cards", []):
+            cm = card_meta.get(sid, {})
+            nm = cm.get("name", sid)
+            rr = "蓝" if cm.get("rarity") == "uncommon" else "白"
+            s_parts.append(f"<b>{html.escape(nm)}</b>({rr})")
+        cstats = r.get("cluster_stats", {})
+        top_cs = " / ".join(html.escape(str(x)) for x in cstats.get("top_cards", [])[:5])
+        col = html.escape(str(r.get("theme_color", "#eab308")))
+        style_cn = "远程" if str(r.get("combat_style", "")).startswith("ranged") else "近战"
+        role_cards_html.append(
+            f'<div class="bcard" style="border-color:{col}">'
+            f'<div class="btitle" style="color:{col}">{html.escape(str(r["name"]))} · [{style_cn}]</div>'
+            f'<div class="bstat">初始代表牌：{" + ".join(s_parts)}</div>'
+            f'<div class="bstat">获胜卡组簇：{cstats.get("winning_deck_count", 0)} 套（均分 {cstats.get("avg_score", 0)}）</div>'
+            f'<div class="bstat" style="color:#94a3b8;font-size:12px">高频套路：{top_cs}</div></div>'
+        )
+
     bench_ths = "".join(f'<th>{html.escape(BENCH_CN.get(b, b))}</th>' for b in active_benches)
     bench_keys_js = json.dumps(active_benches, ensure_ascii=False)
 
@@ -712,7 +1001,9 @@ tr:hover td{{background:#162238;}}
 <div class="note"><b>Phase 6.0 整体卡组相关性算法：</b>共实打 <b>{meta['simulated_decks']} 套 16 张跨职业卡组（含全部升级版+，标准每回合抽 {meta['base_turn_draw']} 张）× {len(active_benches)} 场黄金梯度标杆战 = {meta['simulated_matches']} 场真战</b>。采用<b>超加性经验贝叶斯净交互提升（剥离单卡主效应 + 置信收缩消除胜者诅咒）</b>融合<b>高胜率胜利卡组 PPMI + 12 维谱嵌入</b>，运行时将玩家当前整套卡组作为整体动态排序，逐层嵌套划分 <b>小聚类(前10) / 中聚类(前20) / 大聚类(前50)</b>，100% 跨职业开放！</div>
 <h2>一、黄金梯度标杆战全局基准表现</h2>
 <div class="bgrid">{''.join(bcards_html)}</div>
-<h2>二、全牌库真实战绩与 Top-5 真战净协同伙伴</h2>
+<h2>二、以「高胜率获胜卡组」为单位聚类的 6 大角色（初始 2 张白/蓝代表牌）</h2>
+<div class="bgrid">{''.join(role_cards_html)}</div>
+<h2>三、全牌库纯升级版(+)真战净协同总表</h2>
 <div class="bar">
   <input id="q" placeholder="搜索卡牌名 / 协同伙伴名..." oninput="render()">
   <select id="fPool" onchange="render()"><option value="">全部职业</option><option value="铁甲战士">铁甲战士</option><option value="静默猎手">静默猎手</option></select>

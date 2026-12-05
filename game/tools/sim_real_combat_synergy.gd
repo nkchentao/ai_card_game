@@ -1,15 +1,11 @@
 extends SceneTree
 
-## Phase 6.0 Godot 4.3 真战斗引擎离线实战仿真器（支持多核分片并发）：
+## Phase 6.1 Godot 4.3 纯升级版(+)真战斗引擎离线实战仿真器（支持多核分片并发）：
 ## - 直接驱动游戏真实 CombatController + 四层全流派战术出牌 AI；
-## - 恢复游戏真实抽牌规则：每套 16 张卡组 = 3 打击 + 3 防御 + 10 张非基础构筑牌（含原版/升级版+），每回合标准抽 5 张；
-## - 每套卡组实打 4 场覆盖前期/群怪/状态污染/Boss 的黄金梯度标杆战（目标胜率 25%~65%，彻底消除地板效应）：
-##   1) 第一幕·异蛙寄生虫组（持续塞伤口状态牌 + 多段连击，检验消耗/弃牌/格挡与抗污染）
-##   2) 第一幕·红宝石劫掠者三人组（3 目标群怪，检验 AOE/转火/群体减益）
-##   3) 第一幕·旧日雕像（高血量蓄力重斩，检验单体爆发/力量/易伤/防御续航）
-##   4) 第一幕·仪式兽（成长叠力 + 二阶段破防鸣响，检验毒爆/叠甲/体系成型上限）
-## - 100% 跨职业自由开放采样，同时采集单卡、变体对与「高胜率胜利卡组」共现结构，
-##   用于生成扣除单卡主效应的 165×165 稠密净协同矩阵与 12 维胜利构筑潜空间向量。
+## - 所有构筑候选牌统一采用【已升级版本 id+】投入真战模拟（165 张完全体牌，牌对采样密度提升 4 倍！实际发牌仍按常规概率给未升级版）；
+## - 恢复游戏真实抽牌规则：每套 16 张卡组 = 3 打击 + 3 防御 + 10 张已升级跨职业构筑牌，每回合标准抽 5 张；
+## - 每套卡组实打 4 场黄金梯度标杆战（异蛙寄生虫 / 红宝石劫掠者三人组 / 旧日雕像 / 仪式兽）；
+## - 同步完整记录高胜率获胜卡组（Winning Decks）清单，供聚合器以【卡组为单位】聚类重划 6 大角色并挑选 2 张蓝/白代表牌（严禁金卡）。
 ##
 ## 运行方式：
 ##   godot --headless --path game -s res://tools/sim_real_combat_synergy.gd -- --decks=5000 --seed=202601 --out=/tmp/shard_0.json
@@ -38,7 +34,7 @@ var _base_id_to_idx: Dictionary = {}
 var _id_to_idx: Dictionary = {}
 var _tag_buckets: Dictionary = {} # tag -> Array[int]（跨职业完全开放）
 
-# 单卡、变体对与「高胜率胜利卡组」共现统计累加器
+# 单卡、牌对与「高胜率获胜卡组」完整样本累加器
 var _card_stats: Array[Dictionary] = []
 var _pair_n: Dictionary = {}
 var _pair_wins: Dictionary = {}
@@ -46,6 +42,7 @@ var _pair_score: Dictionary = {}
 var _win_deck_count: float = 0.0
 var _win_base_n: Dictionary = {}
 var _win_base_pair: Dictionary = {}
+var _winning_decks: Array[Dictionary] = []
 var _bench_totals: Dictionary = {}
 
 
@@ -82,7 +79,7 @@ func _init() -> void:
 
 
 func _init_pool() -> void:
-	## Phase 6.0：每张非基础牌同时以【未升级版 id】与【升级版 id+】作为独立变体加入实战模拟（全跨职业开放！）
+	## Phase 6.1：全部 165 张非基础牌统一以【已升级版本 id+】投入真战仿真（采样密度 ×4，消除小样本噪声！）
 	var empty_bench_int := {}
 	var empty_bench_flt := {}
 	for b in BENCHMARKS:
@@ -100,33 +97,32 @@ func _init_pool() -> void:
 		var b_idx: int = _base_ids.size()
 		_base_ids.append(def.id)
 		_base_id_to_idx[def.id] = b_idx
-		for is_upg in [false, true]:
-			var vid: String = def.id + ("+" if is_upg else "")
-			var idx: int = _pool_defs.size()
-			_pool_defs.append(def)
-			_pool_ids.append(vid)
-			_pool_base_idxs.append(b_idx)
-			_id_to_idx[vid] = idx
-			for tg in def.mechanic_tags:
-				if tg == "common":
-					continue
-				if not _tag_buckets.has(tg):
-					_tag_buckets[tg] = []
-				(_tag_buckets[tg] as Array).append(idx)
-			_card_stats.append({
-				"id": vid,
-				"base_id": def.id,
-				"upgraded": is_upg,
-				"n": 0,
-				"wins": 0,
-				"score": 0.0,
-				"hp_pct": 0.0,
-				"win_turns": 0,
-				"b_wins": empty_bench_int.duplicate(),
-				"b_score": empty_bench_flt.duplicate(),
-				"b_hp": empty_bench_flt.duplicate(),
-				"b_turns": empty_bench_int.duplicate()
-			})
+		var vid: String = def.id + "+"
+		var idx: int = _pool_defs.size()
+		_pool_defs.append(def)
+		_pool_ids.append(vid)
+		_pool_base_idxs.append(b_idx)
+		_id_to_idx[vid] = idx
+		for tg in def.mechanic_tags:
+			if tg == "common":
+				continue
+			if not _tag_buckets.has(tg):
+				_tag_buckets[tg] = []
+			(_tag_buckets[tg] as Array).append(idx)
+		_card_stats.append({
+			"id": vid,
+			"base_id": def.id,
+			"upgraded": true,
+			"n": 0,
+			"wins": 0,
+			"score": 0.0,
+			"hp_pct": 0.0,
+			"win_turns": 0,
+			"b_wins": empty_bench_int.duplicate(),
+			"b_score": empty_bench_flt.duplicate(),
+			"b_hp": empty_bench_flt.duplicate(),
+			"b_turns": empty_bench_int.duplicate()
+		})
 
 	for b in BENCHMARKS:
 		var bid: String = str(b["id"])
@@ -202,7 +198,7 @@ func _run_simulation(num_decks: int, seed_base: int) -> void:
 				_pair_wins[key] = float(_pair_wins.get(key, 0.0)) + avg_win
 				_pair_score[key] = float(_pair_score.get(key, 0.0)) + avg_score
 
-		# 记录「高胜率胜利卡组」整体共现结构（4 战至少赢 3 场或综合实战分 >= 62）
+		# 记录「高胜率胜利卡组」整体共现结构与完整卡组样本（供卡组级聚类重划 6 角色！）
 		if deck_wins_sum >= 3 or avg_score >= 62.0:
 			var win_w: float = 1.0 + maxf(0.0, (avg_score - 55.0) / 30.0) + (0.5 if deck_wins_sum == BENCHMARKS.size() else 0.0)
 			_win_deck_count += win_w
@@ -219,6 +215,14 @@ func _run_simulation(num_decks: int, seed_base: int) -> void:
 					var bb: int = base_in_deck[b_i]
 					var bkey: String = "%d:%d" % [mini(ba, bb), maxi(ba, bb)]
 					_win_base_pair[bkey] = float(_win_base_pair.get(bkey, 0.0)) + win_w
+			# 保存顶尖获胜卡组样本（每分片保留最多 1200 套高分胜率卡组）
+			if deck_wins_sum == BENCHMARKS.size() or (deck_wins_sum >= 3 and avg_score >= 66.0):
+				if _winning_decks.size() < 1200:
+					_winning_decks.append({
+						"cards": base_in_deck,
+						"wins": deck_wins_sum,
+						"score": snappedf(avg_score, 0.1)
+					})
 
 		if (d_i + 1) % 250 == 0 or d_i == num_decks - 1:
 			print("[sim] seed=%d 进度 %d/%d 套牌（已实打 %d 场真战）" % [seed_base, d_i + 1, num_decks, (d_i + 1) * BENCHMARKS.size()])
@@ -771,7 +775,8 @@ func _write_output(out_path: String, num_decks: int, seed_base: int, elapsed_ms:
 		"pair_score": _pair_score,
 		"win_deck_count": _win_deck_count,
 		"win_base_n": _win_base_n,
-		"win_base_pair": _win_base_pair
+		"win_base_pair": _win_base_pair,
+		"winning_decks": _winning_decks
 	}
 	var f := FileAccess.open(out_path, FileAccess.WRITE)
 	if f == null:

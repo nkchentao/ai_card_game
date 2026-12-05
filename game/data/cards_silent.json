@@ -762,14 +762,12 @@
       "keywords": ["exhaust"],
       "description_template": "所有敌人在本回合失去 6 点力量。\n消耗。",
       "effects": [
-        {"type": "apply_status", "target": "all_enemies", "status": "strength", "amount": -6},
-        {"type": "apply_status", "target": "all_enemies", "status": "enemy_temp_strength_down", "amount": 6}
+        {"type": "apply_status", "target": "all_enemies", "status": "temp_strength_down", "amount": 6}
       ],
       "upgrade": {
         "description_template": "所有敌人在本回合失去 8 点力量。\n消耗。",
         "effects": [
-          {"type": "apply_status", "target": "all_enemies", "status": "strength", "amount": -8},
-          {"type": "apply_status", "target": "all_enemies", "status": "enemy_temp_strength_down", "amount": 8}
+          {"type": "apply_status", "target": "all_enemies", "status": "temp_strength_down", "amount": 8}
         ]
       }
     },
@@ -2387,13 +2385,11 @@
       "keywords": ["dexterity"],
       "description_template": "在本回合获得 2 点敏捷。",
       "effects": [
-        {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 2},
         {"type": "apply_status", "target": "self", "status": "temp_dexterity", "amount": 2}
       ],
       "upgrade": {
         "description_template": "在本回合获得 4 点敏捷。",
         "effects": [
-          {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 4},
           {"type": "apply_status", "target": "self", "status": "temp_dexterity", "amount": 4}
         ]
       }

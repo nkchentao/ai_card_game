@@ -1865,6 +1865,36 @@ func _test_slim_hp_bar_geometry() -> void:
 	_assert_true(not sb_in_discard, "结束回合后【蛇咬(保留)】绝不得进入弃牌堆！")
 	cv.free()
 
+	# 专项回归：验证「预判(anticipate / +)」「预备打击(setup_strike+)」「尖啸(piercing_wail)」本回合临时敏捷/力量绝不双倍叠加且回合末精确归零！
+	var tc := CombatController.new(card_db, enemy_db)
+	tc.start_combat(["anticipate", "anticipate+", "setup_strike+", "piercing_wail", "strike"], ["seapunk"], 9903)
+	tc.state.energy = 10
+	tc.state.hand.clear()
+	var ant_inst := CardInstance.new(7101, card_db.get_card("anticipate"), false)
+	var ant_u_inst := CardInstance.new(7102, card_db.get_card("anticipate"), true)
+	var ss_u_inst := CardInstance.new(7103, card_db.get_card("setup_strike"), true)
+	tc.state.hand.append(ant_inst)
+	tc.state.hand.append(ant_u_inst)
+	tc.state.hand.append(ss_u_inst)
+	tc.play_card(ant_inst.uid, 0)
+	_assert_eq(tc.state.player.get_status("dexterity"), 2, "打出【预判】本回合必须精确获得 +2 敏捷（绝不可错误叠加为 +4！）")
+	tc.play_card(ant_u_inst.uid, 0)
+	_assert_eq(tc.state.player.get_status("dexterity"), 6, "再打出【预判+】本回合敏捷必须精确为 2+4=6")
+	tc.play_card(ss_u_inst.uid, 0)
+	_assert_eq(tc.state.player.get_status("strength"), 4, "打出【预备打击+】本回合必须精确获得 +4 力量（绝不可错误叠加为 +8！）")
+	tc.end_player_turn()
+	_assert_eq(tc.state.player.get_status("dexterity"), 0, "回合结束后【预判】与【预判+】的临时敏捷必须 100% 移除归零！")
+	_assert_eq(tc.state.player.get_status("strength"), 0, "回合结束后【预备打击+】的临时力量必须 100% 移除归零！")
+	tc.state.enemies[0].set_status("artifact", 1)
+	tc.state.enemies[0].set_status("strength", 0)
+	var pw_inst := CardInstance.new(7104, card_db.get_card("piercing_wail"), false)
+	tc.state.hand.append(pw_inst)
+	tc.play_card(pw_inst.uid, 0)
+	_assert_eq(tc.state.enemies[0].get_status("artifact"), 0, "怪物人工制品应消耗 1 层抵消【尖啸】")
+	_assert_eq(tc.state.enemies[0].get_status("enemy_temp_strength_down"), 0, "【尖啸】被人工制品抵消时绝不得挂上回合末回升力量标记")
+	tc.end_player_turn()
+	_assert_eq(tc.state.enemies[0].get_status("strength"), 0, "回合结束后被人工制品抵消的【尖啸】绝不得反给怪物白加力量！")
+
 
 func _test_synergy_clusters_and_tiered_rewards() -> void:
 	## Phase 5.0 核心校验：离线牌对胜率聚类、6 位角色白卡约束、排除打击防御投票三层聚类（小>=10张）、奖励5卡与商店6卡三层发牌及稀有度权重
@@ -1881,9 +1911,9 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 		var top_list: Array[Dictionary] = svc.get_card_top_cluster(def.id)
 		_assert_true(top_list.size() >= 1 and top_list.size() <= 5, "卡牌 %s 的最高胜率聚类数量必须在 1~5 之间（实际=%d）" % [def.id, top_list.size()])
 
-	# 2. 校验 6 大宏观聚类涌现角色：立绘有效 + 初始牌组严格为 4 打击 + 4 防御 + 2 张 common 白卡（严禁蓝卡和金卡！）
+	# 2. 校验 6 大获胜卡组聚类涌现角色：立绘有效 + 初始牌组严格为 4 打击 + 4 防御 + 2 张白/蓝代表牌（严禁金卡！）
 	var roles: Array[Dictionary] = svc.get_roles()
-	_assert_eq(roles.size(), 6, "宏观胜率聚类应产出 6 位原创角色")
+	_assert_eq(roles.size(), 6, "获胜卡组聚类应产出 6 位原创角色")
 	for role in roles:
 		var rid: String = str(role.get("id", ""))
 		var p_path: String = str(role.get("portrait_path", ""))
@@ -1903,10 +1933,10 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 				var sdef: CardDefinition = card_db.get_card(cid)
 				_assert_true(sdef != null, "角色 %s 初始代表卡 %s 必须存在" % [rid, cid])
 				if sdef != null:
-					_assert_eq(sdef.rarity, "common", "角色 %s 初始代表卡 %s 必须为 common 白卡，严禁蓝卡/金卡（实际=%s）" % [rid, cid, sdef.rarity])
+					_assert_true(sdef.rarity in ["common", "uncommon"], "角色 %s 初始代表卡 %s 必须为 common 白卡或 uncommon 蓝卡，严禁金卡（实际=%s）" % [rid, cid, sdef.rarity])
 		_assert_eq(strike_cnt, 4, "角色 %s 必须恰好包含 4 张打击" % rid)
 		_assert_eq(defend_cnt, 4, "角色 %s 必须恰好包含 4 张防御" % rid)
-		_assert_eq(sig_cnt, 2, "角色 %s 必须恰好包含 2 张代表性白卡" % rid)
+		_assert_eq(sig_cnt, 2, "角色 %s 必须恰好包含 2 张代表性蓝/白牌" % rid)
 
 	# 3. 校验 Phase 6.0 整体卡组胜率相关性与逐层嵌套分层（小=10 / 中=20含小 / 大=50含小与中，100% 跨职业开放）
 	var poison_deck: Array[String] = [
