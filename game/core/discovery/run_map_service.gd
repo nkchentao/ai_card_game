@@ -107,7 +107,7 @@ static func roll_shop_cards(
 		synergy_svc: CardSynergyService = null,
 		role_id: String = ""
 	) -> Array[Dictionary]:
-	## 生成商店 6 张在售卡牌：3 张来自当前牌组三层胜率聚类（小/中/大各 1 张）+ 3 张全局随机，均按稀有度概率加权与定价
+	## 生成商店 6 张在售卡牌：3 张来自当前牌组胜率聚类（中聚类随机 1 张 + 大聚类随机 2 张）+ 3 张全局随机，并按稀有度与本局已见衰减加权
 	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(
 		card_db, rng, 2, difficulty_level, count, deck_ids, synergy_svc, role_id
 	)

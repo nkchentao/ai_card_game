@@ -32,6 +32,7 @@ var _simulation_meta: Dictionary = {}
 var _roles: Array[Dictionary] = []
 var _roles_by_id: Dictionary = {}
 var _card_clusters: Dictionary = {}
+var _run_seen_card_counts: Dictionary = {} # 本局已在奖励/商店出现过的卡牌频次账本：base_card_id -> count
 var _macro_members: Dictionary = {} # 保留兼容角色展示，不再用于硬投票
 
 # Phase 6.0 全量稠密净协同矩阵与 12 维高胜率构筑潜空间向量
@@ -198,6 +199,36 @@ func get_simulation_meta() -> Dictionary:
 
 func get_indexed_card_count() -> int:
 	return _card_clusters.size()
+
+
+func reset_run_seen_cards() -> void:
+	## 开启新局时清零本局奖励与商店已出现卡牌频次账本
+	_run_seen_card_counts.clear()
+
+
+func record_cards_seen(card_ids: Array) -> void:
+	## 记录一批在战后奖励或商店货架中已经展示过的卡牌，供后续发牌降低重复出现频率
+	for raw_id in card_ids:
+		var base_id: String = strip_upgrade_suffix(str(raw_id))
+		if not base_id.is_empty():
+			_run_seen_card_counts[base_id] = int(_run_seen_card_counts.get(base_id, 0)) + 1
+
+
+func get_seen_card_count(card_id: String) -> int:
+	var base_id: String = strip_upgrade_suffix(card_id)
+	return int(_run_seen_card_counts.get(base_id, 0))
+
+
+func get_run_seen_counts() -> Dictionary:
+	return _run_seen_card_counts.duplicate()
+
+
+static func calc_seen_frequency_multiplier(seen_count: int) -> float:
+	## 已出现卡牌频率衰减因子：未见过=1.0，出现1次≈0.31，出现2次≈0.185，出现3次≈0.132（显著压低老面孔刷屏但永不归零锁死）
+	var c: int = maxi(0, seen_count)
+	if c <= 0:
+		return 1.0
+	return 1.0 / (1.0 + 2.2 * float(c))
 
 
 func get_roles() -> Array[Dictionary]:
@@ -509,17 +540,16 @@ static func pick_weighted_card_from_pool(
 		stage_index: int = 0,
 		difficulty_level: int = 3,
 		picked_ids: Dictionary = {},
-		force_high_rarity: bool = false
+		force_high_rarity: bool = false,
+		seen_counts: Dictionary = {}
 	) -> CardDefinition:
-	## 在指定聚类池内结合【稀有度频率权重 × 整组胜率相关度】抽取 1 张不重复卡牌。
+	## 在指定聚类池内结合【稀有度频率权重 × 本局已出现卡牌衰减系数】随机抽取 1 张不重复卡牌：
+	## - 池内不再过度偏斜向第 1 名，保证中聚类(20)/大聚类(50)内真正的随机探索感；
+	## - 本局已经在奖励或商店中出现过的卡牌权重随出现次数大幅衰减，显著降低老面孔反复刷屏。
 	if card_db == null or pool_ids.is_empty():
 		return null
 
 	var candidates: Array[CardDefinition] = []
-	var raw_scores: Array[float] = []
-	var min_s: float = 9999.0
-	var max_s: float = -9999.0
-
 	for cid in pool_ids:
 		if picked_ids.has(cid):
 			continue
@@ -528,29 +558,22 @@ static func pick_weighted_card_from_pool(
 			continue
 		if force_high_rarity and not (def.rarity in ["uncommon", "rare", "ancient"]):
 			continue
-		var sc: float = float(votes.get(cid, 0.0))
 		candidates.append(def)
-		raw_scores.append(sc)
-		if sc < min_s:
-			min_s = sc
-		if sc > max_s:
-			max_s = sc
 
 	if candidates.is_empty() and force_high_rarity:
-		return pick_weighted_card_from_pool(pool_ids, votes, card_db, rng, stage_index, difficulty_level, picked_ids, false)
+		return pick_weighted_card_from_pool(pool_ids, votes, card_db, rng, stage_index, difficulty_level, picked_ids, false, seen_counts)
 
 	if candidates.is_empty():
 		return null
 
-	# 池内相对相关性归一化到 [0.75, 1.85]，再乘稀有度权重：相关度越高抽中越稳，同时保留自然探索变化
-	var span: float = maxf(0.001, max_s - min_s)
 	var weights: Array[float] = []
 	var total_weight: float = 0.0
 	for i in range(candidates.size()):
-		var rar_w: float = calc_rarity_card_weight(candidates[i].rarity, stage_index, difficulty_level)
-		var norm_rel: float = (raw_scores[i] - min_s) / span if max_s > min_s else 0.5
-		var rel_mult: float = 0.75 + norm_rel * 1.10
-		var w: float = maxf(0.05, rar_w * rel_mult)
+		var cdef: CardDefinition = candidates[i]
+		var rar_w: float = calc_rarity_card_weight(cdef.rarity, stage_index, difficulty_level)
+		var seen_c: int = int(seen_counts.get(cdef.id, 0))
+		var seen_mult: float = calc_seen_frequency_multiplier(seen_c)
+		var w: float = maxf(0.02, rar_w * seen_mult)
 		weights.append(w)
 		total_weight += w
 

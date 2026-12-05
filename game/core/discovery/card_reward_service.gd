@@ -3,9 +3,9 @@ extends RefCounted
 
 ## 战后 5 张奖励卡牌随机生成服务（纯逻辑，确定性种子可复现，零 UI 依赖）：
 ## - 排除初始基础卡（starter）与不可打出状态牌；
-## - Phase 5.0 三层胜率聚类发牌：当传入 CardSynergyService 时，排除基础打击防御后投票计算小(>=10张)/中/大三层聚类，
-##   5 张战后奖励固定由【小聚类 1 张 + 中聚类 1 张 + 大聚类 1 张 + 全局随机 2 张】构成（商店 6 张则 3 张聚类 + 3 张全局）；
-## - 全部槽位均结合不同稀有度（白/蓝/金）出现频率权重抽取并去重，且保底至少 1 张蓝/金卡，最终打乱展示顺序。
+## - Phase 6.3.2 聚类发牌与已见衰减：当传入 CardSynergyService 时，排除基础打击防御后计算中(20)/大(50)聚类，
+##   5 张战后奖励固定由【中聚类随机 1 张 + 大聚类随机 2 张 + 全局随机 2 张】构成（商店 6 张则 1 中 + 2 大 + 3 全局）；
+## - 全部槽位结合【稀有度出现频率权重 × 本局已出现卡牌衰减系数】随机抽取并去重，保底至少 1 张蓝/金卡，最终打乱展示顺序。
 
 const DEFAULT_REWARD_COUNT: int = 5
 
@@ -18,10 +18,11 @@ static func roll_reward_cards(
 		count: int = DEFAULT_REWARD_COUNT,
 		deck_ids: Array[String] = [],
 		synergy_svc: CardSynergyService = null,
-		role_id: String = ""
+		role_id: String = "",
+		record_seen: bool = true
 	) -> Array[Dictionary]:
 	if synergy_svc != null and synergy_svc.is_loaded() and card_db != null:
-		return _roll_tiered_synergy_cards(card_db, rng, stage_index, difficulty_level, count, deck_ids, synergy_svc, role_id)
+		return _roll_tiered_synergy_cards(card_db, rng, stage_index, difficulty_level, count, deck_ids, synergy_svc, role_id, record_seen)
 	return _roll_legacy_global_cards(card_db, rng, stage_index, difficulty_level, count)
 
 
@@ -33,7 +34,8 @@ static func _roll_tiered_synergy_cards(
 		count: int,
 		deck_ids: Array[String],
 		synergy_svc: CardSynergyService,
-		role_id: String
+		role_id: String,
+		record_seen: bool = true
 	) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var clusters: Dictionary = synergy_svc.compute_tiered_clusters(deck_ids, card_db, role_id)
@@ -42,12 +44,13 @@ static func _roll_tiered_synergy_cards(
 	var medium_pool: Array[String] = clusters.get("medium", [])
 	var large_pool: Array[String] = clusters.get("large", [])
 	var global_pool: Array[String] = clusters.get("global", [])
+	var seen_counts: Dictionary = synergy_svc.get_run_seen_counts()
 
-	# 规划槽位：前 3 席固定由【小聚类 / 中聚类 / 大聚类】各占 1 席，剩余全部为全局随机
-	# 战后 5 选 1 = 1 small + 1 medium + 1 large + 2 global
-	# 商店 6 卡 = 1 small + 1 medium + 1 large + 3 global（正好一半来自三层相关性聚类！）
+	# 规划槽位：前 3 席固定由【中聚类随机 1 张 + 大聚类随机 2 张】构成，剩余全部为全局随机
+	# 战后 5 选 1 = 1 medium + 2 large + 2 global
+	# 商店 6 卡 = 1 medium + 2 large + 3 global（正好一半来自相关性聚类！）
 	var slot_plan: Array[String] = []
-	var cluster_tiers: Array[String] = ["small", "medium", "large"]
+	var cluster_tiers: Array[String] = ["medium", "large", "large"]
 	for i in range(count):
 		if i < cluster_tiers.size():
 			slot_plan.append(cluster_tiers[i])
@@ -80,7 +83,8 @@ static func _roll_tiered_synergy_cards(
 			stage_index,
 			difficulty_level,
 			picked_ids,
-			force_high
+			force_high,
+			seen_counts
 		)
 		# 若该分层池意外耗尽，安全回退到全局池
 		if chosen_def == null and tier_name != "global":
@@ -92,7 +96,8 @@ static func _roll_tiered_synergy_cards(
 				stage_index,
 				difficulty_level,
 				picked_ids,
-				force_high
+				force_high,
+				seen_counts
 			)
 		if chosen_def == null:
 			break
@@ -110,6 +115,15 @@ static func _roll_tiered_synergy_cards(
 			"rarity": chosen_def.rarity,
 			"source_tier": tier_name
 		})
+
+	# 将本批已出现的全部卡牌计入本局已见频次账本，后续奖励与商店自动降低其出现频率
+	if record_seen and synergy_svc != null and not result.is_empty():
+		var offered_ids: Array[String] = []
+		for r_item in result:
+			var r_def: CardDefinition = r_item.get("def", null)
+			if r_def != null:
+				offered_ids.append(r_def.id)
+		synergy_svc.record_cards_seen(offered_ids)
 
 	# 打乱展示槽位顺序，让发牌体验自然
 	if rng != null and result.size() > 1:

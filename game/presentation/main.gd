@@ -203,6 +203,8 @@ func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int =
 	_stage_start_max_hp = 80
 	_is_run_victory = false
 	_current_act_id = "overgrowth"
+	if _synergy_svc != null:
+		_synergy_svc.reset_run_seen_cards()
 	_draft_view.release_pool_cards()
 	_init_act_graph(_current_act_id)
 	_show_run_map(false)

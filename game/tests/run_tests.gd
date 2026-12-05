@@ -1973,7 +1973,8 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 			poison_hits += 1
 	_assert_true(poison_hits >= 2, "剧毒牌组整体胜率相关性前 20 名中应涌现剧毒核心协同卡（实际命中=%d）" % poison_hits)
 
-	# 4. 校验战后 5 张奖励：精确包含 1 小 + 1 中 + 1 大 + 2 全局，去重且无基础牌
+	# 4. 校验战后 5 张奖励：精确包含 1 中 + 2 大 + 2 全局，去重且无基础牌，并自动计入本局已见卡牌频次
+	svc.reset_run_seen_cards()
 	var rng1 := SeededRNG.new(20260501)
 	var rewards: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng1, 0, 3, 5, poison_deck, svc, "plague_alchemist")
 	_assert_eq(rewards.size(), 5, "战后奖励必须精确生成 5 张牌")
@@ -1984,13 +1985,14 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 		r_tiers[st] = int(r_tiers.get(st, 0)) + 1
 		var did: String = (item["def"] as CardDefinition).id
 		_assert_true(not r_ids.has(did), "战后 5 张奖励不得重复: %s" % did)
+		_assert_eq(svc.get_seen_card_count(did), 1, "战后发出的奖励卡牌应自动记入已出现频次账本: %s" % did)
 		r_ids[did] = true
-	_assert_eq(int(r_tiers.get("small", 0)), 1, "战后 5 选 1 必须恰好有 1 张来自小聚类")
-	_assert_eq(int(r_tiers.get("medium", 0)), 1, "战后 5 选 1 必须恰好有 1 张来自中聚类")
-	_assert_eq(int(r_tiers.get("large", 0)), 1, "战后 5 选 1 必须恰好有 1 张来自大聚类")
+	_assert_eq(int(r_tiers.get("small", 0)), 0, "战后 5 选 1 不再单独锁定小聚类槽位")
+	_assert_eq(int(r_tiers.get("medium", 0)), 1, "战后 5 选 1 必须恰好有 1 张随机来自中聚类")
+	_assert_eq(int(r_tiers.get("large", 0)), 2, "战后 5 选 1 必须恰好有 2 张随机来自大聚类")
 	_assert_eq(int(r_tiers.get("global", 0)), 2, "战后 5 选 1 必须恰好有 2 张来自全局随机")
 
-	# 5. 校验商店 6 张在售卡牌：精确包含 1 小 + 1 中 + 1 大（正好一半）+ 3 全局，去重
+	# 5. 校验商店 6 张在售卡牌：精确包含 1 中 + 2 大（正好一半）+ 3 全局，去重且已出现频次衰减生效
 	var rng2 := SeededRNG.new(20260502)
 	var shop_stock: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng2, 3, 6, poison_deck, svc, "plague_alchemist")
 	_assert_eq(shop_stock.size(), 6, "商店货架必须精确生成 6 张在售卡牌")
@@ -2001,11 +2003,30 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 		s_tiers[st] = int(s_tiers.get(st, 0)) + 1
 		var did: String = (sitem["def"] as CardDefinition).id
 		_assert_true(not s_ids.has(did), "商店 6 张在售卡不得重复: %s" % did)
+		_assert_true(svc.get_seen_card_count(did) >= 1, "商店上架卡牌应自动记入已出现频次账本: %s" % did)
 		s_ids[did] = true
-	_assert_eq(int(s_tiers.get("small", 0)), 1, "商店 6 张卡应有 1 张来自小聚类")
-	_assert_eq(int(s_tiers.get("medium", 0)), 1, "商店 6 张卡应有 1 张来自中聚类")
-	_assert_eq(int(s_tiers.get("large", 0)), 1, "商店 6 张卡应有 1 张来自大聚类")
+	_assert_eq(int(s_tiers.get("small", 0)), 0, "商店 6 张卡不再单独锁定小聚类槽位")
+	_assert_eq(int(s_tiers.get("medium", 0)), 1, "商店 6 张卡应有 1 张随机来自中聚类")
+	_assert_eq(int(s_tiers.get("large", 0)), 2, "商店 6 张卡应有 2 张随机来自大聚类")
 	_assert_eq(int(s_tiers.get("global", 0)), 3, "商店 6 张卡应有 3 张来自全局随机")
+
+	# 5.5 校验已出现卡牌频率衰减单调递减，以及高次已见卡牌在抽样中出现率显著低于未见卡牌
+	_assert_true(CardSynergyService.calc_seen_frequency_multiplier(0) > CardSynergyService.calc_seen_frequency_multiplier(1), "出现过 1 次的卡牌权重必须低于未出现过的卡牌")
+	_assert_true(CardSynergyService.calc_seen_frequency_multiplier(1) > CardSynergyService.calc_seen_frequency_multiplier(2), "出现过 2 次的卡牌权重必须低于出现过 1 次的卡牌")
+	var two_pool: Array[String] = ["deadly_poison", "poisoned_stab"]
+	var heavy_seen: Dictionary = {"deadly_poison": 3}
+	var rng_seen := SeededRNG.new(20260509)
+	var seen_pick_a: int = 0
+	var seen_pick_b: int = 0
+	for _trial in range(200):
+		var pdef: CardDefinition = CardSynergyService.pick_weighted_card_from_pool(two_pool, {}, card_db, rng_seen, 0, 3, {}, false, heavy_seen)
+		if pdef != null and pdef.id == "deadly_poison":
+			seen_pick_a += 1
+		else:
+			seen_pick_b += 1
+	_assert_true(seen_pick_b > seen_pick_a * 3, "未出现过的卡牌抽中次数应显著高于已出现 3 次的卡牌（未见=%d vs 已见3次=%d）" % [seen_pick_b, seen_pick_a])
+	svc.reset_run_seen_cards()
+	_assert_eq(svc.get_run_seen_counts().size(), 0, "开新局 reset_run_seen_cards() 必须彻底清零已见卡牌账本")
 
 	# 6. 校验稀有度权重频率差异：普通战白卡/蓝卡权重高于金卡，且精英战金卡权重明显高于普通战
 	_assert_true(CardSynergyService.calc_rarity_card_weight("common", 0, 3) > CardSynergyService.calc_rarity_card_weight("rare", 0, 3), "普通战白卡出现频率权重应高于金卡")
