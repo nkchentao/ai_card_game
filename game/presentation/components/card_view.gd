@@ -42,6 +42,8 @@ var _hint_label: Label = null
 
 var _cost_badge: _CostGemBadge = null
 var _upgrade_badge: _UpgradeStarBadge = null
+var _tier_badge_panel: PanelContainer = null
+var _tier_badge_label: Label = null
 var _keyword_popup: PanelContainer = null
 var _keyword_label: Label = null
 
@@ -253,6 +255,25 @@ func _build_ui() -> void:
 	_upgrade_badge.visible = false
 	add_child(_upgrade_badge)
 
+	# 2.55 聚类来源极简角标（奖励/商店展示【小】【中】【大】，便于实战核验胜率相关性聚类推荐）
+	_tier_badge_panel = PanelContainer.new()
+	_tier_badge_panel.visible = false
+	_tier_badge_panel.z_index = 18
+	_tier_badge_panel.custom_minimum_size = Vector2(22, 22)
+	_tier_badge_panel.size = Vector2(22, 22)
+	_tier_badge_panel.position = Vector2(DEFAULT_SIZE.x - 19.0, -7.0)
+	_tier_badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tier_badge_label = Label.new()
+	_tier_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tier_badge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tier_badge_label.add_theme_font_size_override("font_size", 11)
+	_tier_badge_label.add_theme_color_override("font_color", Color("#ffffff"))
+	_tier_badge_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+	_tier_badge_label.add_theme_constant_override("outline_size", 2)
+	_tier_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tier_badge_panel.add_child(_tier_badge_label)
+	add_child(_tier_badge_panel)
+
 	# 2.6 升级版与稀有金牌专属克制动态扫光层（增强手绘卡面金属质感）
 	_sheen_overlay = _CardSheenOverlay.new()
 	_sheen_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -372,6 +393,44 @@ func setup_static(def: CardDefinition, p_upgraded: bool = false, card_db: CardDa
 	var cost_show: int = def.get_cost(p_upgraded)
 	var desc_show: String = DamageCalculator.format_card_description(def, null, null, null, null, p_upgraded)
 	setup(def, card_db, desc_show, -1, cost_show, def.name + ("+" if p_upgraded else ""), p_upgraded, p_upgraded and cost_show < def.cost)
+
+
+func set_cluster_tier_badge(source_tier: String) -> void:
+	## 在奖励选牌与商店中为小/中/大聚类推荐牌展示右上角极简角标（小 / 中 / 大），全局随机牌隐藏
+	if _tier_badge_panel == null or _tier_badge_label == null:
+		return
+	var txt: String = ""
+	var bg_col := Color("#b45309")
+	var rim_col := Color("#fde047")
+	match source_tier:
+		"small":
+			txt = "小"
+			bg_col = Color("#b45309")
+			rim_col = Color("#fde047")
+		"medium":
+			txt = "中"
+			bg_col = Color("#0369a1")
+			rim_col = Color("#7dd3fc")
+		"large":
+			txt = "大"
+			bg_col = Color("#15803d")
+			rim_col = Color("#86efac")
+		_:
+			_tier_badge_panel.visible = false
+			return
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg_col
+	st.border_color = rim_col
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(11)
+	st.content_margin_left = 2
+	st.content_margin_right = 2
+	st.content_margin_top = 0
+	st.content_margin_bottom = 0
+	_tier_badge_panel.add_theme_stylebox_override("panel", st)
+	_tier_badge_label.text = txt
+	_tier_badge_panel.position = Vector2(size.x - 19.0, -7.0)
+	_tier_badge_panel.visible = true
 
 
 func _set_desc_bbcode(raw_text: String) -> void:

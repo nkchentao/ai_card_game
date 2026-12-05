@@ -430,6 +430,7 @@ func _build_shop_card_slot(idx: int) -> VBoxContainer:
 		cv.scale = Vector2(s, s)
 		cv.position = Vector2(5.0, 5.0)
 		cv.setup_static(def, is_upg)
+		cv.set_cluster_tier_badge(str(item.get("source_tier", "")))
 		if not can_afford:
 			cv.modulate = Color(0.70, 0.70, 0.75, 0.88)
 		else:
@@ -439,7 +440,7 @@ func _build_shop_card_slot(idx: int) -> VBoxContainer:
 
 		if on_sale:
 			var sale_badge := PanelContainer.new()
-			sale_badge.position = Vector2(slot_w - 54.0, 2.0)
+			sale_badge.position = Vector2(slot_w - 50.0, slot_h - 26.0)
 			sale_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var sb_st := StyleBoxFlat.new()
 			sb_st.bg_color = Color("#dc2626")

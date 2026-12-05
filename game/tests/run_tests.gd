@@ -1912,6 +1912,19 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_true(CardSynergyService.calc_rarity_card_weight("common", 0, 3) > CardSynergyService.calc_rarity_card_weight("rare", 0, 3), "普通战白卡出现频率权重应高于金卡")
 	_assert_true(CardSynergyService.calc_rarity_card_weight("rare", 2, 3) > CardSynergyService.calc_rarity_card_weight("rare", 0, 3), "高幕/精英战金卡出现频率权重应高于首关普通战")
 
+	# 7. 校验 CardView 小/中/大聚类极简角标展示与全局随机隐藏
+	var badge_cv := CardView.new()
+	badge_cv.setup_static(card_db.get_card("strike"), false)
+	badge_cv.set_cluster_tier_badge("small")
+	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "小", "小聚类卡牌必须显示【小】角标")
+	badge_cv.set_cluster_tier_badge("medium")
+	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "中", "中聚类卡牌必须显示【中】角标")
+	badge_cv.set_cluster_tier_badge("large")
+	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "大", "大聚类卡牌必须显示【大】角标")
+	badge_cv.set_cluster_tier_badge("global")
+	_assert_true(not badge_cv._tier_badge_panel.visible, "全局随机卡牌不得显示聚类角标")
+	badge_cv.free()
+
 
 func _test_home_character_select_and_dropdown() -> void:
 	## Phase 5.0 UI 视图冒烟校验：首页双模式、标准模式选角、套牌模式角色初始牌下拉框
