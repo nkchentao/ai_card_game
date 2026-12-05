@@ -44,6 +44,14 @@ func get_active_effect_count() -> int:
 	return _fx_list.size() + _flash_list.size()
 
 
+func has_active_effect_kind(kind_name: String, expected_style: String = "") -> bool:
+	for fx in _fx_list:
+		if str(fx.get("kind", "")) == kind_name:
+			if expected_style.is_empty() or str(fx.get("style", "")) == expected_style:
+				return true
+	return false
+
+
 ## === 数据驱动组合特效预设入口（卡牌与特效完全分离） ===
 
 func play_preset(preset: Dictionary, anchors: Dictionary, extra_delay: float = 0.0) -> void:
@@ -417,6 +425,147 @@ func play_exhaust_burn(global_pos: Vector2) -> void:
 	queue_redraw()
 
 
+func play_aoe_sweep(
+		origin_global: Vector2,
+		target_globals: Array[Vector2],
+		style: String = "cleave",
+		heavy: bool = false,
+		wave_idx: int = 0
+	) -> void:
+	## Phase 6.3.8 群杀卡牌专属全敌阵同步大特效（彻底告别单体剑气挨个打怪！）：
+	## 支持 5 种风格：cleave(旋风巨刃横扫) / dagger_rain(暴雨飞刀齐射) / thunder(天罚连锁雷霆) / fire_wave(烈焰焚天爆浪) / poison_wave(剧毒瘴气风暴)
+	var origin_local: Vector2 = origin_global - global_position
+	var locals: Array[Vector2] = []
+	var min_x: float = 99999.0
+	var max_x: float = -99999.0
+	var sum_y: float = 0.0
+	for g in target_globals:
+		var lp: Vector2 = g - global_position
+		locals.append(lp)
+		min_x = minf(min_x, lp.x)
+		max_x = maxf(max_x, lp.x)
+		sum_y += lp.y
+	if locals.is_empty():
+		var fallback := Vector2(size.x * 0.72, size.y * 0.44)
+		locals.append(fallback)
+		min_x = fallback.x - 100.0
+		max_x = fallback.x + 100.0
+		sum_y = fallback.y
+
+	var avg_y: float = sum_y / float(locals.size())
+	var span_left: float = minf(min_x - 120.0, origin_local.x + 90.0)
+	var span_right: float = maxf(max_x + 135.0, min_x + 260.0)
+	var center := Vector2((span_left + span_right) * 0.5, avg_y)
+
+	# 1. 专属柔和瞬时氛围闪屏，立刻拉开群杀大招气场
+	var flash_col: Color = Color("#fb923c")
+	match style:
+		"dagger_rain":
+			flash_col = Color("#67e8f9")
+		"thunder":
+			flash_col = Color("#93c5fd")
+		"fire_wave":
+			flash_col = Color("#f97316")
+		"poison_wave":
+			flash_col = Color("#4ade80")
+		_:
+			flash_col = Color("#f87171") if heavy else Color("#fbbf24")
+	_flash_list.append({
+		"color": flash_col,
+		"alpha": 0.22 if heavy else 0.14,
+		"elapsed": 0.0,
+		"duration": 0.22
+	})
+
+	# 2. 预生成随机粒子 / 飞刀 / 闪电折线 / 火柱数据（保证每帧丝滑稳定不闪烁）
+	var extras: Dictionary = {}
+	match style:
+		"dagger_rain":
+			var daggers: Array[Dictionary] = []
+			var d_cnt: int = 16 if heavy else 12
+			for i in range(d_cnt):
+				var tgt_p: Vector2 = locals[i % locals.size()] + Vector2(randf_range(-62.0, 62.0), randf_range(-58.0, 52.0))
+				var start_p: Vector2 = origin_local + Vector2(randf_range(-20.0, 40.0), randf_range(-110.0, 70.0))
+				daggers.append({
+					"start": start_p,
+					"end": tgt_p + Vector2(randf_range(28.0, 64.0), randf_range(-12.0, 12.0)),
+					"delay_frac": randf_range(0.0, 0.18),
+					"len": randf_range(44.0, 68.0)
+				})
+			extras["daggers"] = daggers
+		"thunder":
+			var bolts: Array = []
+			for tp in locals:
+				var pts: Array[Vector2] = []
+				var segs: int = 9
+				var top_x: float = tp.x + randf_range(-44.0, 44.0)
+				for s in range(segs + 1):
+					var f: float = float(s) / float(segs)
+					var jx: float = 0.0 if (s == 0 or s == segs) else randf_range(-30.0, 30.0)
+					pts.append(Vector2(lerpf(top_x, tp.x, f) + jx, lerpf(-30.0, tp.y + 42.0, f)))
+				bolts.append(pts)
+			extras["bolts"] = bolts
+		"fire_wave":
+			var pillars: Array[Dictionary] = []
+			var embers: Array[Dictionary] = []
+			for i in range(10):
+				var f: float = float(i) / 9.0
+				pillars.append({
+					"x": lerpf(span_left + 30.0, span_right - 20.0, f) + randf_range(-16.0, 16.0),
+					"y": avg_y + 78.0 + randf_range(-12.0, 12.0),
+					"w": randf_range(44.0, 74.0),
+					"h": randf_range(190.0, 310.0 if heavy else 260.0),
+					"phase": randf_range(0.0, TAU)
+				})
+			for _k in range(28):
+				embers.append({
+					"x": randf_range(span_left, span_right),
+					"y": avg_y + randf_range(-50.0, 80.0),
+					"vel": Vector2(randf_range(70.0, 220.0), -randf_range(130.0, 290.0)),
+					"r": randf_range(3.5, 8.5)
+				})
+			extras["pillars"] = pillars
+			extras["embers"] = embers
+		"poison_wave":
+			var bubbles: Array[Dictionary] = []
+			for _k in range(28):
+				bubbles.append({
+					"x": randf_range(span_left, span_right),
+					"y": avg_y + randf_range(-55.0, 75.0),
+					"vel": Vector2(randf_range(40.0, 140.0), -randf_range(80.0, 210.0)),
+					"r": randf_range(6.0, 16.0)
+				})
+			extras["bubbles"] = bubbles
+		_:
+			var sparks: Array[Dictionary] = []
+			for _k in range(26):
+				sparks.append({
+					"x": randf_range(span_left + 30.0, span_right - 10.0),
+					"y": avg_y + randf_range(-42.0, 42.0),
+					"vel": Vector2(randf_range(90.0, 260.0), randf_range(-150.0, 150.0)),
+					"r": randf_range(3.0, 7.5)
+				})
+			extras["sparks"] = sparks
+
+	_fx_list.append({
+		"kind": "aoe_sweep",
+		"pos": center,
+		"origin": origin_local,
+		"targets": locals,
+		"span_left": span_left,
+		"span_right": span_right,
+		"avg_y": avg_y,
+		"style": style,
+		"heavy": heavy,
+		"wave_idx": wave_idx,
+		"extras": extras,
+		"delay": 0.0,
+		"elapsed": 0.0,
+		"duration": 0.56 if heavy else 0.46
+	})
+	queue_redraw()
+
+
 ## === 统一绘制调度 ===
 
 func _draw() -> void:
@@ -440,6 +589,8 @@ func _draw() -> void:
 		match kind:
 			"attack_projectile":
 				_draw_attack_projectile(t, fx)
+			"aoe_sweep":
+				_draw_aoe_sweep(t, fx)
 			"slash":
 				_draw_slash(pos, t, fx)
 			"shield_gain":
@@ -1212,6 +1363,170 @@ func _draw_exhaust_burn(pos: Vector2, t: float, fx: Dictionary) -> void:
 		var cur: Vector2 = pos + vel * t
 		var col: Color = Color(0.98, 0.42, 0.68, alpha) if bool(a["is_ember"]) else Color(0.38, 0.32, 0.42, alpha * 0.9)
 		draw_circle(cur, float(a["r"]) * (0.4 + 0.6 * alpha), col)
+
+
+func _draw_aoe_sweep(t: float, fx: Dictionary) -> void:
+	## 渲染 5 种专属群杀全敌阵大特效：横扫巨刃 / 暴雨飞刀 / 天罚雷链 / 烈焰焚天 / 剧毒瘴浪
+	var style: String = str(fx.get("style", "cleave"))
+	var heavy: bool = bool(fx.get("heavy", false))
+	var wave_idx: int = int(fx.get("wave_idx", 0))
+	var span_l: float = float(fx.get("span_left", 360.0))
+	var span_r: float = float(fx.get("span_right", 1180.0))
+	var avg_y: float = float(fx.get("avg_y", 300.0))
+	var targets: Array = fx.get("targets", [])
+	var extras: Dictionary = fx.get("extras", {})
+	var fade: float = clampf(1.0 - pow(t, 1.85), 0.0, 1.0)
+
+	match style:
+		"dagger_rain":
+			var daggers: Array = extras.get("daggers", [])
+			for dg in daggers:
+				var d0: float = float(dg["delay_frac"])
+				var lt: float = clampf((t - d0) / maxf(0.12, 0.52 - d0), 0.0, 1.0)
+				if lt <= 0.0:
+					continue
+				var sp: Vector2 = dg["start"]
+				var ep: Vector2 = dg["end"]
+				var head: Vector2 = sp.lerp(ep, minf(1.0, lt * 1.45))
+				var dir: Vector2 = (ep - sp).normalized()
+				var tail: Vector2 = head - dir * float(dg["len"]) * (1.25 - 0.5 * lt)
+				var a: float = clampf(1.0 - maxf(0.0, lt - 0.48) / 0.52, 0.0, 1.0)
+				draw_line(tail, head, Color(0.22, 0.88, 0.98, a * 0.65), 6.0, true)
+				draw_line(tail.lerp(head, 0.25), head, Color(0.95, 0.99, 1.0, a * 0.98), 2.8, true)
+				var perp := Vector2(-dir.y, dir.x)
+				var tip := PackedVector2Array([head + dir * 10.0, head - dir * 12.0 + perp * 5.0, head - dir * 12.0 - perp * 5.0])
+				draw_colored_polygon(tip, Color(0.96, 1.0, 1.0, a))
+			# 全体目标同步青白十字斩痕爆发
+			if t >= 0.16:
+				var bt: float = clampf((t - 0.16) / 0.84, 0.0, 1.0)
+				var ba: float = 1.0 - bt
+				var sz: float = lerpf(26.0, 84.0 if heavy else 66.0, 1.0 - pow(1.0 - bt, 2.0))
+				for tp in targets:
+					var p: Vector2 = tp
+					draw_line(p + Vector2(-sz, -sz * 0.45), p + Vector2(sz, sz * 0.45), Color(0.55, 0.96, 1.0, ba * 0.92), 6.0 * ba + 1.5, true)
+					draw_line(p + Vector2(-sz * 0.8, sz * 0.55), p + Vector2(sz * 0.8, -sz * 0.55), Color(0.96, 1.0, 1.0, ba * 0.95), 4.0 * ba + 1.0, true)
+					draw_arc(p, sz * 0.72, 0.0, TAU, 24, Color(0.40, 0.86, 1.0, ba * 0.65), 3.0 * ba, true)
+
+		"thunder":
+			var bolts: Array = extras.get("bolts", [])
+			var flash_env: float = clampf(1.0 - pow(t, 1.4), 0.0, 1.0)
+			for pts_raw in bolts:
+				var pts: Array = pts_raw
+				var pva := PackedVector2Array()
+				for pt in pts:
+					pva.append(pt)
+				if pva.size() >= 2:
+					draw_polyline(pva, Color(0.28, 0.68, 1.0, flash_env * 0.55), 16.0 * flash_env + 3.0, true)
+					draw_polyline(pva, Color(0.86, 0.96, 1.0, flash_env * 0.98), 6.0 * flash_env + 1.5, true)
+			# 怪物之间高压连锁电弧贯通全阵
+			if targets.size() >= 2:
+				for i in range(targets.size() - 1):
+					var a_p: Vector2 = targets[i]
+					var b_p: Vector2 = targets[i + 1]
+					var arc_pts := PackedVector2Array()
+					for s in range(7):
+						var f: float = float(s) / 6.0
+						var mid: Vector2 = a_p.lerp(b_p, f)
+						if s > 0 and s < 6:
+							mid.y += sin(float(s) * 2.7 + t * 32.0) * 24.0
+						arc_pts.append(mid)
+					draw_polyline(arc_pts, Color(0.45, 0.82, 1.0, flash_env * 0.75), 9.0 * flash_env + 2.0, true)
+					draw_polyline(arc_pts, Color(0.98, 1.0, 1.0, flash_env), 3.4 * flash_env + 1.0, true)
+			# 每只怪脚底电环同步震荡
+			for tp in targets:
+				var p: Vector2 = tp
+				var rr: float = lerpf(22.0, 102.0, 1.0 - pow(1.0 - t, 2.0))
+				draw_arc(p + Vector2(0.0, 48.0), rr, 0.0, TAU, 28, Color(0.55, 0.88, 1.0, flash_env * 0.88), 4.5 * flash_env, true)
+
+		"fire_wave":
+			var sweep_x: float = lerpf(span_l, span_r, minf(1.0, t * 2.1))
+			# 横贯整片敌阵的炽热火浪光带
+			var band_h: float = lerpf(56.0, 130.0 if heavy else 102.0, sin(minf(1.0, t * 1.4) * PI))
+			var band := Rect2(span_l, avg_y - band_h * 0.45, maxf(10.0, sweep_x - span_l), band_h)
+			draw_rect(band, Color(0.98, 0.34, 0.08, fade * 0.34))
+			draw_rect(Rect2(band.position.x, avg_y - band_h * 0.16, band.size.x, band_h * 0.32), Color(1.0, 0.90, 0.38, fade * 0.56))
+			var pillars: Array = extras.get("pillars", [])
+			for pl in pillars:
+				var px: float = float(pl["x"])
+				if px > sweep_x + 30.0:
+					continue
+				var py: float = float(pl["y"])
+				var pw: float = float(pl["w"]) * (0.7 + 0.4 * fade)
+				var ph: float = float(pl["h"]) * sin(minf(1.0, t * 1.35) * PI)
+				if ph <= 4.0:
+					continue
+				var sway: float = sin(t * 14.0 + float(pl["phase"])) * 14.0
+				var outer := PackedVector2Array([
+					Vector2(px - pw * 0.5, py),
+					Vector2(px - pw * 0.36, py - ph * 0.55),
+					Vector2(px + sway, py - ph),
+					Vector2(px + pw * 0.36, py - ph * 0.55),
+					Vector2(px + pw * 0.5, py)
+				])
+				draw_colored_polygon(outer, Color(0.96, 0.28, 0.06, fade * 0.68))
+				var inner := PackedVector2Array([
+					Vector2(px - pw * 0.24, py),
+					Vector2(px + sway * 0.6, py - ph * 0.72),
+					Vector2(px + pw * 0.24, py)
+				])
+				draw_colored_polygon(inner, Color(1.0, 0.92, 0.42, fade * 0.85))
+			for em in extras.get("embers", []):
+				var ep := Vector2(float(em["x"]), float(em["y"])) + (em["vel"] as Vector2) * t
+				draw_circle(ep, float(em["r"]) * fade, Color(1.0, 0.80, 0.24, fade))
+
+		"poison_wave":
+			var sweep_x: float = lerpf(span_l, span_r, minf(1.0, t * 2.0))
+			var wave_h: float = 110.0 * sin(minf(1.0, t * 1.3) * PI)
+			draw_rect(Rect2(span_l, avg_y - wave_h * 0.45, maxf(10.0, sweep_x - span_l), wave_h), Color(0.16, 0.86, 0.36, fade * 0.30))
+			for tp in targets:
+				var p: Vector2 = tp
+				var rr: float = lerpf(24.0, 108.0, 1.0 - pow(1.0 - t, 2.0))
+				draw_arc(p, rr, 0.0, TAU, 28, Color(0.32, 0.98, 0.48, fade * 0.88), 6.0 * fade + 1.5, true)
+				draw_circle(p, rr * 0.48, Color(0.14, 0.72, 0.28, fade * 0.24))
+			for bb in extras.get("bubbles", []):
+				var bp := Vector2(float(bb["x"]), float(bb["y"])) + (bb["vel"] as Vector2) * t
+				var br: float = float(bb["r"]) * (0.55 + 0.55 * fade)
+				draw_circle(bp, br, Color(0.24, 0.92, 0.42, fade * 0.42))
+				draw_arc(bp, br, 0.0, TAU, 16, Color(0.76, 1.0, 0.82, fade * 0.85), 2.0, true)
+
+		_:
+			# 旋风巨刃全屏横扫（cleave）：超宽赤金月牙巨弧一次性横切整片敌阵！
+			var rev: bool = (wave_idx % 2 == 1)
+			var progress: float = minf(1.0, t * 2.45)
+			var p_start_x: float = span_r if rev else span_l
+			var p_end_x: float = span_l if rev else span_r
+			var cur_x: float = lerpf(p_start_x, p_end_x, progress)
+			var tail_x: float = lerpf(p_start_x, p_end_x, maxf(0.0, progress - 0.62))
+			var tilt_y: float = -34.0 if not rev else 34.0
+			var arc_bow: float = -48.0 if not rev else 48.0
+			var segs: int = 18
+			var blade_outer := PackedVector2Array()
+			var blade_core := PackedVector2Array()
+			for s in range(segs + 1):
+				var f: float = float(s) / float(segs)
+				var bx: float = lerpf(tail_x, cur_x, f)
+				var by: float = avg_y + lerpf(-tilt_y, tilt_y, f) + sin(f * PI) * arc_bow
+				blade_outer.append(Vector2(bx, by))
+				blade_core.append(Vector2(bx, by + (4.0 if not rev else -4.0)))
+			var outer_col: Color = Color(0.98, 0.24, 0.16, fade * 0.86) if heavy else Color(0.98, 0.58, 0.14, fade * 0.84)
+			var mid_col: Color = Color(1.0, 0.82, 0.30, fade * 0.95)
+			var core_col: Color = Color(1.0, 0.99, 0.92, fade)
+			if blade_outer.size() >= 2:
+				draw_polyline(blade_outer, outer_col, (30.0 if heavy else 22.0) * fade + 4.0, true)
+				draw_polyline(blade_outer, mid_col, (14.0 if heavy else 10.0) * fade + 2.5, true)
+				draw_polyline(blade_core, core_col, 5.5 * fade + 1.5, true)
+			# 每只怪物身上同步爆出横向斩痕与冲击环
+			if t >= 0.14:
+				var ht: float = clampf((t - 0.14) / 0.86, 0.0, 1.0)
+				var ha: float = 1.0 - ht
+				var rad: float = lerpf(24.0, 96.0 if heavy else 78.0, 1.0 - pow(1.0 - ht, 2.0))
+				for tp in targets:
+					var p: Vector2 = tp
+					draw_arc(p, rad, 0.0, TAU, 24, Color(1.0, 0.72, 0.24, ha * 0.78), 4.5 * ha + 1.0, true)
+					draw_line(p + Vector2(-rad * 0.95, -14.0), p + Vector2(rad * 0.95, 14.0), Color(1.0, 0.96, 0.86, ha * 0.95), 6.0 * ha + 1.5, true)
+			for sp in extras.get("sparks", []):
+				var sp_pos := Vector2(float(sp["x"]), float(sp["y"])) + (sp["vel"] as Vector2) * t
+				draw_circle(sp_pos, float(sp["r"]) * fade, Color(1.0, 0.86, 0.34, fade))
 
 
 static func _make_hex_points(center: Vector2, radius: float) -> PackedVector2Array:

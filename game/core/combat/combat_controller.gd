@@ -503,7 +503,7 @@ func sync_rule_status_icons(events: Array[Dictionary] = []) -> void:
 			})
 
 
-func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, events: Array[Dictionary]) -> void:
+func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, events: Array[Dictionary], extra_event_meta: Dictionary = {}) -> void:
 	# 墨影幻灵「滑溜」(Slippery)：每次受到 > 1 点攻击伤害时，消耗 1 层滑溜并将本次伤害压制为 1 点！
 	var eff_amount: int = amount
 	if not defender.is_player and eff_amount > 1 and defender.get_status("slippery") > 0:
@@ -521,7 +521,7 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 	defender.block -= blocked
 	var hp_damage: int = eff_amount - blocked
 	defender.hp = maxi(0, defender.hp - hp_damage)
-	events.append({
+	var dmg_ev: Dictionary = {
 		"type": "damage_dealt",
 		"source_id": attacker.id,
 		"target_id": defender.id,
@@ -530,7 +530,10 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 		"hp_damage": hp_damage,
 		"target_hp": defender.hp,
 		"target_block": defender.block
-	})
+	}
+	for mk in extra_event_meta.keys():
+		dmg_ev[mk] = extra_event_meta[mk]
+	events.append(dmg_ev)
 
 	if defender.is_player:
 		if hp_damage > 0:
@@ -623,14 +626,14 @@ func discard_card_from_hand(card: CardInstance, events: Array[Dictionary]) -> vo
 		state.discard_pile.append(card)
 
 
-func trigger_enemy_poison_once(enemy: UnitState, decay: bool, events: Array[Dictionary]) -> void:
+func trigger_enemy_poison_once(enemy: UnitState, decay: bool, events: Array[Dictionary], extra_event_meta: Dictionary = {}) -> void:
 	if enemy == null or not enemy.is_alive():
 		return
 	var p_val: int = enemy.get_status("poison")
 	if p_val <= 0:
 		return
 	enemy.hp = maxi(0, enemy.hp - p_val)
-	events.append({
+	var p_ev: Dictionary = {
 		"type": "damage_dealt",
 		"source_id": "poison",
 		"target_id": enemy.id,
@@ -639,7 +642,10 @@ func trigger_enemy_poison_once(enemy: UnitState, decay: bool, events: Array[Dict
 		"hp_damage": p_val,
 		"target_hp": enemy.hp,
 		"target_block": enemy.block
-	})
+	}
+	for mk in extra_event_meta.keys():
+		p_ev[mk] = extra_event_meta[mk]
+	events.append(p_ev)
 	if enemy.hp <= 0:
 		_handle_enemy_zero_hp(enemy, events)
 		return

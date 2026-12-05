@@ -2414,3 +2414,31 @@ func _test_combat_end_and_unified_card_frame() -> void:
 		var expected_center_x: float = 1280.0 * 0.5 - HandArcLayout.CARD_SIZE.x * 0.5
 		_assert_true(absf(pos_left_ptr.x - expected_center_x) < 2.0 and absf(pos_right_ptr.x - expected_center_x) < 2.0, "拖拽非目标牌无论手指划到左侧还是右侧，卡牌必须稳稳悬停底部中央不跟随指尖移动")
 	cv_nt.free()
+
+	# 8. Phase 6.3.8 群杀卡牌波次同步标记 + 专属群杀全屏特效校验（同波次所有怪物同步受击，绝不挨个打击！）
+	var cv_aoe := CombatView.new()
+	cv_aoe.setup(card_db, enemy_db)
+	cv_aoe.start_encounter(["dagger_spray", "thunderclap", "whirlwind", "defend", "defend"], ["phrog_parasite", "phrog_parasite", "phrog_parasite"], 3408, "裂穹碎星 · 雷恩")
+	cv_aoe._controller.state.energy = 10
+	var ds_card: CardInstance = _find_card_in_hand(cv_aoe._controller, "dagger_spray")
+	var tc_card: CardInstance = _find_card_in_hand(cv_aoe._controller, "thunderclap")
+	_assert_true(ds_card != null and tc_card != null, "起手应包含匕首雨与闪电霹雳")
+	if ds_card != null:
+		var ds_events: Array[Dictionary] = cv_aoe._controller.play_card(ds_card.uid, 0)
+		var wave0_hits: int = 0
+		var wave1_hits: int = 0
+		for ev in ds_events:
+			if str(ev.get("type", "")) == "damage_dealt" and str(ev.get("target_id", "")) != "player":
+				_assert_true(bool(ev.get("is_aoe", false)), "匕首雨伤害事件必须携带 is_aoe=true 同步波次标记")
+				var w_i: int = int(ev.get("aoe_wave", -1))
+				if w_i == 0:
+					wave0_hits += 1
+				elif w_i == 1:
+					wave1_hits += 1
+		_assert_eq(wave0_hits, 3, "匕首雨第 1 波应同时命中 3 只怪物（共享 aoe_wave=0）")
+		_assert_eq(wave1_hits, 3, "匕首雨第 2 波应同时命中 3 只怪物（共享 aoe_wave=1）")
+		_assert_true(cv_aoe._vfx_layer.has_active_effect_kind("aoe_sweep", "dagger_rain"), "打出匕首雨必须触发专属暴雨飞刀齐射群杀特效")
+	if tc_card != null:
+		cv_aoe._controller.play_card(tc_card.uid, 0)
+		_assert_true(cv_aoe._vfx_layer.has_active_effect_kind("aoe_sweep", "thunder"), "打出闪电霹雳必须触发专属天罚连锁雷霆群杀特效")
+	cv_aoe.free()

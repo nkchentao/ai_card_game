@@ -37,7 +37,8 @@ const SPECIAL_FORM_CARDS: Array[String] = [
 ]
 const SPECIAL_AOE_CARDS: Array[String] = [
 	"whirlwind", "grand_finale", "fiend_fire", "fan_of_knives", "storm_of_steel",
-	"outbreak", "thunderclap", "corrosive_wave", "dagger_spray", "echoing_slash"
+	"outbreak", "thunderclap", "corrosive_wave", "dagger_spray", "echoing_slash",
+	"pacts_end", "howl_from_beyond", "conflagration", "breakthrough", "stomp", "inferno"
 ]
 const SPECIAL_BLOOD_CARDS: Array[String] = [
 	"offering", "bloodletting", "hemokinesis", "brand", "rupture", "pacts_end"
@@ -1682,6 +1683,10 @@ func _on_combat_events(events: Array) -> void:
 	var player_hit_idx: int = 0
 	var cur_enemy_move_name: String = ""
 	var max_vital_t: float = 0.0
+	var aoe_wave_batches: Dictionary = {} # wave_key -> Array[Dictionary]
+	var aoe_wave_order: Array[String] = []
+	var aoe_wave_delay: Dictionary = {} # wave_key -> float
+	var aoe_wave_meta: Dictionary = {} # wave_key -> {"card_id", "wave_idx"}
 
 	# 预扫描本批事件：区分每个动作是攻击/防御/施法，并判断是否启用逐击延迟血量/护甲同步（彻底根治先扣血后演动画！）
 	var has_player_attack_dmg: bool = false
@@ -1761,7 +1766,8 @@ func _on_combat_events(events: Array) -> void:
 					_hero_stage.play_special_card_action("blood_ritual", Color("#f43f5e"))
 					_vfx_layer.play_blood_burst(_hero_stage.get_vfx_center_global())
 				elif SPECIAL_AOE_CARDS.has(played_cid):
-					_hero_stage.play_special_card_action("aoe_whirl", _hero_theme_color)
+					if not has_player_attack_dmg:
+						_hero_stage.play_special_card_action("aoe_whirl", _hero_theme_color)
 				elif ctype == "power":
 					_hero_stage.play_cast_motion(true)
 				elif ctype == "skill":
@@ -1789,6 +1795,20 @@ func _on_combat_events(events: Array) -> void:
 					fx_timeline += 0.44
 					max_vital_t = maxf(max_vital_t, hit_delay + 0.24)
 					_schedule_fx(hit_delay, func() -> void: _handle_damage_vfx(ev_copy))
+				elif bool(ev_copy.get("is_aoe", false)):
+					# 群杀波次同步聚合：同一波次(aoe_wave)命中的所有怪物 100% 共享同一时间戳，一次性同步触发专属群杀特效与全体受击！
+					var aoe_cid: String = str(ev_copy.get("aoe_card_id", _last_played_card_id))
+					var w_idx: int = int(ev_copy.get("aoe_wave", 0))
+					var w_key: String = "%s#%d" % [aoe_cid, w_idx]
+					if not aoe_wave_batches.has(w_key):
+						var w_delay: float = float(player_hit_idx) * 0.22
+						player_hit_idx += 1
+						aoe_wave_batches[w_key] = []
+						aoe_wave_order.append(w_key)
+						aoe_wave_delay[w_key] = w_delay
+						aoe_wave_meta[w_key] = {"card_id": aoe_cid, "wave_idx": w_idx}
+						max_vital_t = maxf(max_vital_t, w_delay + 0.24)
+					(aoe_wave_batches[w_key] as Array).append(ev_copy)
 				else:
 					var p_delay: float = float(player_hit_idx) * 0.24
 					player_hit_idx += 1
@@ -1996,6 +2016,20 @@ func _on_combat_events(events: Array) -> void:
 				var death_finish_t: float = maxf(fx_timeline, float(player_hit_idx) * 0.24) + 1.35
 				_pending_result_delay = maxf(_pending_result_delay, death_finish_t)
 
+	# 统一派发聚合后的群杀同步波次（每一波一次性放群杀大特效 + 全怪同一瞬间受击，绝不挨个打击！）
+	for w_key in aoe_wave_order:
+		var batch_raw: Array = aoe_wave_batches.get(w_key, [])
+		if batch_raw.is_empty():
+			continue
+		var batch_copy: Array[Dictionary] = []
+		for b_ev in batch_raw:
+			batch_copy.append(b_ev)
+		var wm: Dictionary = aoe_wave_meta.get(w_key, {})
+		var w_cid: String = str(wm.get("card_id", _last_played_card_id))
+		var w_idx: int = int(wm.get("wave_idx", 0))
+		var w_delay: float = float(aoe_wave_delay.get(w_key, 0.0))
+		_schedule_fx(w_delay, func() -> void: _handle_aoe_damage_wave(batch_copy, w_cid, w_idx))
+
 	# 整条时间轴演完后执行一次最终权威血量/护甲同步（确保回合末清甲、毒伤预测绿段 100% 与逻辑引擎严丝合缝）
 	if defer_vitals_now:
 		var finalize_delay: float = maxf(max_vital_t, fx_timeline) + 0.18
@@ -2160,6 +2194,121 @@ func _is_ranged_enemy_move(move_name: String) -> bool:
 		if move_name.contains(kw):
 			return true
 	return false
+
+
+func _resolve_aoe_vfx_style(card_id: String) -> String:
+	var cid: String = CardSynergyService.strip_upgrade_suffix(card_id)
+	if cid in ["dagger_spray", "grand_finale", "shiv", "fan_of_knives", "storm_of_steel", "speedster"]:
+		return "dagger_rain"
+	if cid in ["thunderclap"]:
+		return "thunder"
+	if cid in ["conflagration", "inferno", "inferno_aoe", "howl_from_beyond", "pacts_end"]:
+		return "fire_wave"
+	if cid in ["outbreak", "corrosive_wave", "noxious_fumes", "bubble_bubble"]:
+		return "poison_wave"
+	return "cleave"
+
+
+func _handle_aoe_damage_wave(wave_events: Array[Dictionary], aoe_card_id: String, wave_idx: int) -> void:
+	## Phase 6.3.8 群杀同步波次演出：
+	## 1) 英雄做一次霸气群杀挥砍/旋风动作 + 一次性发射整片敌阵专属群杀全屏大特效；
+	## 2) 命中瞬间（+0.14s）本波全部怪物 100% 同一帧同步扣血/白闪/震退/飘字，绝不挨个打击！
+	if wave_events.is_empty():
+		return
+	var style: String = _resolve_aoe_vfx_style(aoe_card_id)
+	var heavy_wave: bool = false
+	var target_centers: Array[Vector2] = []
+	for ev in wave_events:
+		var tgt_id: String = str(ev.get("target_id", ""))
+		var stg: UnitStageCard = _get_stage_by_unit_id(tgt_id)
+		if stg != null:
+			target_centers.append(stg.get_vfx_center_global())
+		var raw_a: int = int(ev.get("raw_amount", 0))
+		var hp_d: int = int(ev.get("hp_damage", 0))
+		var blk_d: int = int(ev.get("blocked", 0))
+		var rem_b: int = int(ev.get("target_block", 0))
+		if raw_a >= 12 or hp_d >= 12 or (blk_d > 0 and rem_b == 0):
+			heavy_wave = true
+
+	var hero_center: Vector2 = _hero_stage.get_vfx_center_global()
+	if _hero_stage != null:
+		if style == "dagger_rain" or style == "poison_wave":
+			_hero_stage.play_ranged_attack(1.0, _hero_theme_color)
+		elif style == "thunder" or style == "fire_wave":
+			_hero_stage.play_special_card_action("aoe_whirl", _hero_theme_color)
+		else:
+			_hero_stage.play_special_card_action("aoe_whirl", _hero_theme_color)
+
+	_vfx_layer.play_aoe_sweep(hero_center + Vector2(36.0, -8.0), target_centers, style, heavy_wave, wave_idx)
+
+	var impact_delay: float = 0.14
+	var captured_events: Array[Dictionary] = wave_events.duplicate(true)
+	_schedule_fx(impact_delay, func() -> void:
+		var any_killed: bool = false
+		var any_heavy: bool = heavy_wave
+		for ev in captured_events:
+			var tgt_id: String = str(ev.get("target_id", ""))
+			var raw_amt: int = int(ev.get("raw_amount", 0))
+			var blocked: int = int(ev.get("blocked", 0))
+			var hp_dmg: int = int(ev.get("hp_damage", 0))
+			var rem_block: int = int(ev.get("target_block", 0))
+			var target_hp_after: int = int(ev.get("target_hp", 1))
+			var shield_broken: bool = (blocked > 0 and rem_block == 0)
+			var defender_stage: UnitStageCard = _get_stage_by_unit_id(tgt_id)
+			var def_center: Vector2 = defender_stage.get_vfx_center_global() if defender_stage != null else Vector2(880.0, 320.0)
+			var jitter := Vector2(randf_range(-18.0, 18.0), randf_range(-8.0, 8.0))
+
+			_apply_unit_visual_vitals(tgt_id, target_hp_after, rem_block)
+			if target_hp_after <= 0 and defender_stage != null:
+				var is_dormant_now: bool = false
+				if _controller != null and _controller.state != null:
+					for e_chk in _controller.state.enemies:
+						if e_chk.id == tgt_id and e_chk.is_dormant:
+							is_dormant_now = true
+							break
+				if not is_dormant_now:
+					any_killed = true
+					defender_stage.play_death_animation()
+					_vfx_layer.play_blood_burst(def_center)
+					_vfx_layer.play_exhaust_burn(def_center)
+					_floating_text.spawn_text(def_center + Vector2(0, -102), "击破!", Color("#fde047"), 30)
+
+			if hp_dmg == 0 and blocked > 0:
+				_vfx_layer.play_block_deflect(def_center + jitter * 0.3)
+				if defender_stage != null:
+					defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0), true)
+				_floating_text.spawn_text(def_center + Vector2(jitter.x, -72 + jitter.y), "格挡 %d!" % blocked, Color("#38bdf8"), 26)
+			else:
+				if shield_broken:
+					_vfx_layer.play_shield_shatter(def_center)
+					_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.5, -104), "破盾!", Color("#7dd3fc"), 25)
+				var flash_col: Color = Color(1.0, 0.92, 0.82, 1.0)
+				if style == "thunder":
+					flash_col = Color(0.68, 0.92, 1.0, 1.0)
+				elif style == "poison_wave":
+					flash_col = Color(0.45, 1.0, 0.55, 1.0)
+				elif style == "fire_wave":
+					flash_col = Color(1.0, 0.62, 0.25, 1.0)
+				if defender_stage != null:
+					defender_stage.play_hit_shake(any_heavy or raw_amt >= 12, flash_col)
+				var dmg_col: Color = Color("#fde047") if style == "thunder" else (Color("#4ade80") if style == "poison_wave" else Color("#fb923c"))
+				_floating_text.spawn_text(def_center + Vector2(jitter.x, -68 + jitter.y), "-%d!" % hp_dmg, dmg_col, 34 if any_heavy else 29)
+
+		# 整波同步一次强劲震屏（干净有力，绝不因 3 只怪叠 3 次震屏！）
+		_shake_screen(14.5 if (any_heavy or any_killed) else 10.5, 0.24 if (any_heavy or any_killed) else 0.18)
+	)
+
+	for ev in wave_events:
+		var tgt_id: String = str(ev.get("target_id", ""))
+		var raw_amt: int = int(ev.get("raw_amount", 0))
+		var blocked: int = int(ev.get("blocked", 0))
+		var hp_dmg: int = int(ev.get("hp_damage", 0))
+		var tgt_name: String = "敌人"
+		for e in _controller.state.enemies:
+			if e.id == tgt_id:
+				tgt_name = e.name
+				break
+		_push_log("群攻命中%s造成 %d 伤害（格挡 %d，扣血 %d）" % [tgt_name, raw_amt, blocked, hp_dmg])
 
 
 func _handle_damage_vfx(ev: Dictionary) -> void:

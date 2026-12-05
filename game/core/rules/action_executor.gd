@@ -49,12 +49,19 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				if st.is_combat_over():
 					break
 				var victims: Array[UnitState] = _resolve_damage_targets(tgt_mode, target_enemy, controller, ctx)
+				var aoe_meta: Dictionary = {}
+				if tgt_mode == "all_enemies":
+					aoe_meta = {
+						"is_aoe": true,
+						"aoe_wave": _h,
+						"aoe_card_id": card.definition.id if card != null else str(ctx.get("rule_id", ""))
+					}
 				for victim in victims:
 					if not victim.is_alive():
 						continue
 					var was_alive: bool = victim.is_alive()
 					var final_dmg: int = DamageCalculator.calculate_attack_damage(base_amt, st.player, victim, card, st)
-					controller.apply_attack_damage(st.player, victim, final_dmg, events)
+					controller.apply_attack_damage(st.player, victim, final_dmg, events, aoe_meta)
 					if was_alive and not victim.is_alive():
 						if not on_kill.is_empty():
 							execute_actions(on_kill, controller, ctx, events)
@@ -359,9 +366,14 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 		"trigger_poison":
 			var p_tgt: String = str(eff.get("target", "all_enemies"))
 			if p_tgt == "all_enemies":
+				var p_meta: Dictionary = {
+					"is_aoe": true,
+					"aoe_wave": 0,
+					"aoe_card_id": card.definition.id if card != null else "outbreak"
+				}
 				for e in st.enemies:
 					if e.is_alive() and e.get_status("poison") > 0:
-						controller.trigger_enemy_poison_once(e, false, events)
+						controller.trigger_enemy_poison_once(e, false, events, p_meta)
 			elif target_enemy != null and target_enemy.is_alive() and target_enemy.get_status("poison") > 0:
 				controller.trigger_enemy_poison_once(target_enemy, false, events)
 
