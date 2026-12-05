@@ -98,7 +98,7 @@ func _ready() -> void:
 	add_child(_shop_view)
 
 	_map_view = RunMapView.new()
-	_map_view.setup(_card_db, _enemy_db)
+	_map_view.setup(_card_db, _enemy_db, _synergy_svc)
 	_map_view.enter_graph_node_requested.connect(_on_enter_graph_node)
 	_map_view.switch_act1_variant_requested.connect(_on_switch_act1_variant)
 	_map_view.growth_option_chosen.connect(_on_growth_option_chosen)

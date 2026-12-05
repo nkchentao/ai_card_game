@@ -31,6 +31,11 @@ var _done_box: VBoxContainer = null
 var _done_label: Label = null
 var _proceed_btn: Button = null
 
+# 休息两步确认层
+var _rest_confirm_overlay: ColorRect = null
+var _rest_confirm_detail: Label = null
+var _rest_confirm_btn: Button = null
+
 # 锻造选牌全屏网格
 var _smith_overlay: ColorRect = null
 var _smith_grid: GridContainer = null
@@ -57,6 +62,7 @@ func open_rest_site(_site_title: String, deck_ids: Array[String], hp: int, max_h
 	_gold = maxi(0, gold)
 	_action_done = false
 	_selected_upgrade_deck_idx = -1
+	_rest_confirm_overlay.visible = false
 	_smith_overlay.visible = false
 	_preview_overlay.visible = false
 	_deck_overlay.visible = false
@@ -65,7 +71,7 @@ func open_rest_site(_site_title: String, deck_ids: Array[String], hp: int, max_h
 
 
 func _process(delta: float) -> void:
-	var has_modal: bool = (_smith_overlay != null and _smith_overlay.visible) or (_preview_overlay != null and _preview_overlay.visible) or (_deck_overlay != null and _deck_overlay.visible)
+	var has_modal: bool = (_rest_confirm_overlay != null and _rest_confirm_overlay.visible) or (_smith_overlay != null and _smith_overlay.visible) or (_preview_overlay != null and _preview_overlay.visible) or (_deck_overlay != null and _deck_overlay.visible)
 	if not visible or has_modal:
 		FullscreenHelper.sync_web_button_hotspot("rest", _fullscreen_btn, false)
 		if not visible:
@@ -172,7 +178,7 @@ func _build_ui() -> void:
 	_choices_row.add_child(rest_col)
 
 	_rest_btn = _make_campfire_option_btn("rest", "休息", Color("#166534"), Color("#4ade80"))
-	_rest_btn.pressed.connect(_do_rest_heal)
+	_rest_btn.pressed.connect(_open_rest_confirm)
 	rest_col.add_child(_rest_btn)
 
 	_rest_sub_label = Label.new()
@@ -228,9 +234,81 @@ func _build_ui() -> void:
 	_proceed_btn.pressed.connect(func() -> void: rest_completed.emit(_hp, _deck_ids.duplicate()))
 	add_child(_proceed_btn)
 
+	_build_rest_confirm_overlay()
 	_build_smith_overlay()
 	_build_preview_overlay()
 	_build_deck_overlay()
+
+
+func _build_rest_confirm_overlay() -> void:
+	## 营火休息两步确认层：左下【取消】+ 右下【确认】，防误触消耗唯一营火机会
+	_rest_confirm_overlay = ColorRect.new()
+	_rest_confirm_overlay.anchor_left = 0.0
+	_rest_confirm_overlay.anchor_right = 1.0
+	_rest_confirm_overlay.anchor_top = 0.0
+	_rest_confirm_overlay.anchor_bottom = 1.0
+	_rest_confirm_overlay.offset_top = 46.0
+	_rest_confirm_overlay.color = Color(0.02, 0.04, 0.08, 0.90)
+	_rest_confirm_overlay.visible = false
+	_rest_confirm_overlay.z_index = 42
+	add_child(_rest_confirm_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_rest_confirm_overlay.add_child(center)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 18)
+	center.add_child(vb)
+
+	var icon := _RestIconCanvas.new("rest")
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(icon)
+
+	var tl := Label.new()
+	tl.text = "确认在营火旁休息？"
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.add_theme_font_size_override("font_size", 28)
+	tl.add_theme_color_override("font_color", Color("#fef3c7"))
+	tl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
+	tl.add_theme_constant_override("outline_size", 5)
+	vb.add_child(tl)
+
+	_rest_confirm_detail = Label.new()
+	_rest_confirm_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rest_confirm_detail.add_theme_font_size_override("font_size", 18)
+	_rest_confirm_detail.add_theme_color_override("font_color", Color("#86efac"))
+	vb.add_child(_rest_confirm_detail)
+
+	var cancel_btn := _make_btn("取消", Vector2(154, 50), Color("#7f1d1d"), Color("#fca5a5"))
+	cancel_btn.anchor_left = 0.0
+	cancel_btn.anchor_right = 0.0
+	cancel_btn.anchor_top = 1.0
+	cancel_btn.anchor_bottom = 1.0
+	cancel_btn.offset_left = 26.0
+	cancel_btn.offset_right = 180.0
+	cancel_btn.offset_top = -76.0
+	cancel_btn.offset_bottom = -26.0
+	cancel_btn.add_theme_font_size_override("font_size", 18)
+	cancel_btn.pressed.connect(func() -> void: _rest_confirm_overlay.visible = false)
+	_rest_confirm_overlay.add_child(cancel_btn)
+
+	_rest_confirm_btn = _make_btn("确认", Vector2(180, 52), Color("#15803d"), Color("#86efac"))
+	_rest_confirm_btn.anchor_left = 1.0
+	_rest_confirm_btn.anchor_right = 1.0
+	_rest_confirm_btn.anchor_top = 1.0
+	_rest_confirm_btn.anchor_bottom = 1.0
+	_rest_confirm_btn.offset_left = -208.0
+	_rest_confirm_btn.offset_right = -28.0
+	_rest_confirm_btn.offset_top = -78.0
+	_rest_confirm_btn.offset_bottom = -26.0
+	_rest_confirm_btn.add_theme_font_size_override("font_size", 19)
+	_rest_confirm_btn.pressed.connect(func() -> void:
+		_rest_confirm_overlay.visible = false
+		_do_rest_heal()
+	)
+	_rest_confirm_overlay.add_child(_rest_confirm_btn)
 
 
 func _make_campfire_option_btn(kind: String, label_txt: String, bg_c: Color, rim_c: Color) -> Button:
@@ -432,7 +510,7 @@ func _build_deck_overlay() -> void:
 	_deck_grid.add_theme_constant_override("v_separation", 14)
 	scroll.add_child(_deck_grid)
 
-	var close_btn := _make_btn("返回", Vector2(154, 48), Color("#7f1d1d"), Color("#fca5a5"))
+	var close_btn := _make_btn("← 返回", Vector2(154, 48), Color("#7f1d1d"), Color("#fca5a5"))
 	close_btn.anchor_left = 0.0
 	close_btn.anchor_right = 0.0
 	close_btn.anchor_top = 1.0
@@ -474,6 +552,15 @@ func _get_upgradeable_indices() -> Array[int]:
 		if def != null and def.has_upgrade():
 			out.append(i)
 	return out
+
+
+func _open_rest_confirm() -> void:
+	if _action_done:
+		return
+	var heal_amt: int = RunMapService.calc_rest_heal_amount(_max_hp)
+	var after_hp: int = mini(_max_hp, _hp + heal_amt)
+	_rest_confirm_detail.text = "回复 +%d 生命（%d → %d / %d）" % [after_hp - _hp, _hp, after_hp, _max_hp]
+	_rest_confirm_overlay.visible = true
 
 
 func _do_rest_heal() -> void:

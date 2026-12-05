@@ -538,12 +538,14 @@ func _build_overlays() -> void:
 	_choice_slots_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slots_center.add_child(_choice_slots_box)
 
-	# 独立确认按钮条（位于待选槽下方、底部手牌上方，z_index 高于手牌层确保随时清晰可点）
+	# 独立确认按钮条（锚定右下侧手牌上方，与全站正向【确认】右侧习惯统一，绝不遮挡中央飞升牌与底部手牌）
 	_choice_confirm_bar = CenterContainer.new()
-	_choice_confirm_bar.anchor_left = 0.0
+	_choice_confirm_bar.anchor_left = 1.0
 	_choice_confirm_bar.anchor_right = 1.0
 	_choice_confirm_bar.anchor_top = 0.60
 	_choice_confirm_bar.anchor_bottom = 0.60
+	_choice_confirm_bar.offset_left = -224
+	_choice_confirm_bar.offset_right = -24
 	_choice_confirm_bar.offset_top = -28
 	_choice_confirm_bar.offset_bottom = 28
 	_choice_confirm_bar.z_index = 235
@@ -554,7 +556,7 @@ func _build_overlays() -> void:
 	_choice_confirm_btn = Button.new()
 	_choice_confirm_btn.text = "确认"
 	_choice_confirm_btn.disabled = true
-	_choice_confirm_btn.custom_minimum_size = Vector2(248, 50)
+	_choice_confirm_btn.custom_minimum_size = Vector2(196, 50)
 	_choice_confirm_btn.add_theme_font_size_override("font_size", 18)
 	var cfm_st := StyleBoxFlat.new()
 	cfm_st.bg_color = Color("#15803d")
@@ -592,7 +594,7 @@ func _build_overlays() -> void:
 	pile_margin.add_theme_constant_override("margin_left", 24)
 	pile_margin.add_theme_constant_override("margin_right", 24)
 	pile_margin.add_theme_constant_override("margin_top", 16)
-	pile_margin.add_theme_constant_override("margin_bottom", 14)
+	pile_margin.add_theme_constant_override("margin_bottom", 84)
 	_pile_overlay.add_child(pile_margin)
 
 	_pile_panel = PanelContainer.new()
@@ -627,22 +629,6 @@ func _build_overlays() -> void:
 	_pile_subtitle_label.add_theme_font_size_override("font_size", 14)
 	_pile_subtitle_label.add_theme_color_override("font_color", Color("#cbd5e1"))
 	title_box.add_child(_pile_subtitle_label)
-
-	var close_pile_btn := Button.new()
-	close_pile_btn.text = "返回战场"
-	close_pile_btn.custom_minimum_size = Vector2(128, 42)
-	close_pile_btn.add_theme_font_size_override("font_size", 16)
-	var close_style := StyleBoxFlat.new()
-	close_style.bg_color = Color("#991b1b")
-	close_style.border_color = Color("#fde047")
-	close_style.set_border_width_all(2)
-	close_style.set_corner_radius_all(8)
-	close_pile_btn.add_theme_stylebox_override("normal", close_style)
-	close_pile_btn.pressed.connect(func() -> void:
-		_pile_overlay.visible = false
-		_sync_hand_interaction_lock()
-	)
-	pile_header.add_child(close_pile_btn)
 
 	var pile_scroll := TouchScrollContainer.new()
 	pile_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -679,6 +665,35 @@ func _build_overlays() -> void:
 	_pile_content_label.visible = false
 	scroll_body.add_child(_pile_content_label)
 
+	# 全站统一《杀戮尖塔 2》牌堆查看左下角红底【← 返回】按钮
+	var close_pile_btn := Button.new()
+	close_pile_btn.text = "← 返回"
+	close_pile_btn.anchor_left = 0.0
+	close_pile_btn.anchor_right = 0.0
+	close_pile_btn.anchor_top = 1.0
+	close_pile_btn.anchor_bottom = 1.0
+	close_pile_btn.offset_left = 26.0
+	close_pile_btn.offset_right = 180.0
+	close_pile_btn.offset_top = -74.0
+	close_pile_btn.offset_bottom = -26.0
+	close_pile_btn.add_theme_font_size_override("font_size", 18)
+	close_pile_btn.add_theme_color_override("font_color", Color("#ffffff"))
+	var close_style := StyleBoxFlat.new()
+	close_style.bg_color = Color("#7f1d1d")
+	close_style.border_color = Color("#fca5a5")
+	close_style.set_border_width_all(2)
+	close_style.set_corner_radius_all(9)
+	var close_h := close_style.duplicate() as StyleBoxFlat
+	close_h.bg_color = Color("#991b1b")
+	close_pile_btn.add_theme_stylebox_override("normal", close_style)
+	close_pile_btn.add_theme_stylebox_override("hover", close_h)
+	close_pile_btn.add_theme_stylebox_override("pressed", close_h)
+	close_pile_btn.pressed.connect(func() -> void:
+		_pile_overlay.visible = false
+		_sync_hand_interaction_lock()
+	)
+	_pile_overlay.add_child(close_pile_btn)
+
 	# 3. 战斗胜负结算 & 1:1 复刻《杀戮尖塔》两段式奖励界面（保留顶栏可见：战利品列表 <-> 选择一张牌 -> 右下前进回地图）
 	_result_overlay = ColorRect.new()
 	_result_overlay.anchor_left = 0.0
@@ -695,7 +710,8 @@ func _build_overlays() -> void:
 	res_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_result_overlay.add_child(res_center)
 
-	_result_panel = _make_panel(Color(0.08, 0.11, 0.18, 0.96), Color("#f59e0b"))
+	_result_panel = PanelContainer.new()
+	_result_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_result_panel.custom_minimum_size = Vector2(460, 260)
 	res_center.add_child(_result_panel)
 
@@ -752,15 +768,90 @@ func _build_overlays() -> void:
 	_reward_cards_box.add_theme_constant_override("separation", 18)
 	_reward_section.add_child(_reward_cards_box)
 
-	var pick_btns := HBoxContainer.new()
-	pick_btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	pick_btns.add_theme_constant_override("separation", 16)
-	_reward_section.add_child(pick_btns)
+	var res_btns := HBoxContainer.new()
+	res_btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	res_btns.add_theme_constant_override("separation", 18)
+	res_vbox.add_child(res_btns)
+
+	_reward_view_deck_btn = Button.new()
+	_reward_view_deck_btn.visible = false
+	_reward_view_deck_btn.pressed.connect(_show_full_deck_modal)
+	res_btns.add_child(_reward_view_deck_btn)
+
+	_retry_result_btn = Button.new()
+	_retry_result_btn.text = "重打本关"
+	_retry_result_btn.custom_minimum_size = Vector2(156, 48)
+	_retry_result_btn.add_theme_font_size_override("font_size", 17)
+	_retry_result_btn.add_theme_color_override("font_color", Color("#fef9c3"))
+	var retry_st := StyleBoxFlat.new()
+	retry_st.bg_color = Color("#166534")
+	retry_st.border_color = Color("#86efac")
+	retry_st.set_border_width_all(2)
+	retry_st.set_corner_radius_all(10)
+	var retry_h := retry_st.duplicate() as StyleBoxFlat
+	retry_h.bg_color = Color("#15803d")
+	_retry_result_btn.add_theme_stylebox_override("normal", retry_st)
+	_retry_result_btn.add_theme_stylebox_override("hover", retry_h)
+	_retry_result_btn.add_theme_stylebox_override("pressed", retry_h)
+	_retry_result_btn.pressed.connect(func() -> void: retry_battle_requested.emit())
+	res_btns.add_child(_retry_result_btn)
+
+	_draft_result_btn = Button.new()
+	_draft_result_btn.text = "← 返回"
+	_draft_result_btn.custom_minimum_size = Vector2(156, 48)
+	_draft_result_btn.add_theme_font_size_override("font_size", 17)
+	_draft_result_btn.add_theme_color_override("font_color", Color("#ffffff"))
+	var draft_st := StyleBoxFlat.new()
+	draft_st.bg_color = Color("#7f1d1d")
+	draft_st.border_color = Color("#fca5a5")
+	draft_st.set_border_width_all(2)
+	draft_st.set_corner_radius_all(10)
+	var draft_h := draft_st.duplicate() as StyleBoxFlat
+	draft_h.bg_color = Color("#991b1b")
+	_draft_result_btn.add_theme_stylebox_override("normal", draft_st)
+	_draft_result_btn.add_theme_stylebox_override("hover", draft_h)
+	_draft_result_btn.add_theme_stylebox_override("pressed", draft_h)
+	_draft_result_btn.pressed.connect(func() -> void: return_to_draft_requested.emit())
+	res_btns.add_child(_draft_result_btn)
+
+	# 选牌页全站统一两角悬浮按钮：左下角红底【跳过】 + 右下角绿底【确认】（把中央全部留给 5 张放大卡牌！）
+	_reward_skip_btn = Button.new()
+	_reward_skip_btn.text = "跳过"
+	_reward_skip_btn.anchor_left = 0.0
+	_reward_skip_btn.anchor_right = 0.0
+	_reward_skip_btn.anchor_top = 1.0
+	_reward_skip_btn.anchor_bottom = 1.0
+	_reward_skip_btn.offset_left = 26.0
+	_reward_skip_btn.offset_right = 180.0
+	_reward_skip_btn.offset_top = -76.0
+	_reward_skip_btn.offset_bottom = -26.0
+	_reward_skip_btn.add_theme_font_size_override("font_size", 18)
+	_reward_skip_btn.add_theme_color_override("font_color", Color("#ffffff"))
+	var sk_st := StyleBoxFlat.new()
+	sk_st.bg_color = Color("#7f1d1d")
+	sk_st.border_color = Color("#fca5a5")
+	sk_st.set_border_width_all(2)
+	sk_st.set_corner_radius_all(10)
+	var sk_h := sk_st.duplicate() as StyleBoxFlat
+	sk_h.bg_color = Color("#991b1b")
+	_reward_skip_btn.add_theme_stylebox_override("normal", sk_st)
+	_reward_skip_btn.add_theme_stylebox_override("hover", sk_h)
+	_reward_skip_btn.add_theme_stylebox_override("pressed", sk_h)
+	_reward_skip_btn.visible = false
+	_reward_skip_btn.pressed.connect(_show_loot_screen)
+	_result_overlay.add_child(_reward_skip_btn)
 
 	_reward_confirm_btn = Button.new()
 	_reward_confirm_btn.text = "确认"
-	_reward_confirm_btn.custom_minimum_size = Vector2(180, 46)
-	_reward_confirm_btn.add_theme_font_size_override("font_size", 18)
+	_reward_confirm_btn.anchor_left = 1.0
+	_reward_confirm_btn.anchor_right = 1.0
+	_reward_confirm_btn.anchor_top = 1.0
+	_reward_confirm_btn.anchor_bottom = 1.0
+	_reward_confirm_btn.offset_left = -208.0
+	_reward_confirm_btn.offset_right = -28.0
+	_reward_confirm_btn.offset_top = -78.0
+	_reward_confirm_btn.offset_bottom = -26.0
+	_reward_confirm_btn.add_theme_font_size_override("font_size", 19)
 	_reward_confirm_btn.add_theme_color_override("font_color", Color("#fef9c3"))
 	_reward_confirm_btn.add_theme_color_override("font_disabled_color", Color("#64748b"))
 	var cf_st := StyleBoxFlat.new()
@@ -778,51 +869,9 @@ func _build_overlays() -> void:
 	_reward_confirm_btn.add_theme_stylebox_override("pressed", cf_h)
 	_reward_confirm_btn.add_theme_stylebox_override("disabled", cf_dis)
 	_reward_confirm_btn.disabled = true
-	_reward_confirm_btn.visible = true
+	_reward_confirm_btn.visible = false
 	_reward_confirm_btn.pressed.connect(_confirm_selected_reward_card)
-	pick_btns.add_child(_reward_confirm_btn)
-
-	_reward_skip_btn = Button.new()
-	_reward_skip_btn.text = "跳过"
-	_reward_skip_btn.custom_minimum_size = Vector2(180, 46)
-	_reward_skip_btn.add_theme_font_size_override("font_size", 18)
-	_reward_skip_btn.add_theme_color_override("font_color", Color("#ffffff"))
-	var sk_st := StyleBoxFlat.new()
-	sk_st.bg_color = Color("#7f1d1d")
-	sk_st.border_color = Color("#fca5a5")
-	sk_st.set_border_width_all(2)
-	sk_st.set_corner_radius_all(10)
-	var sk_h := sk_st.duplicate() as StyleBoxFlat
-	sk_h.bg_color = Color("#991b1b")
-	_reward_skip_btn.add_theme_stylebox_override("normal", sk_st)
-	_reward_skip_btn.add_theme_stylebox_override("hover", sk_h)
-	_reward_skip_btn.add_theme_stylebox_override("pressed", sk_h)
-	_reward_skip_btn.pressed.connect(_show_loot_screen)
-	pick_btns.add_child(_reward_skip_btn)
-
-	var res_btns := HBoxContainer.new()
-	res_btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	res_btns.add_theme_constant_override("separation", 14)
-	res_vbox.add_child(res_btns)
-
-	_reward_view_deck_btn = Button.new()
-	_reward_view_deck_btn.visible = false
-	_reward_view_deck_btn.pressed.connect(_show_full_deck_modal)
-	res_btns.add_child(_reward_view_deck_btn)
-
-	_retry_result_btn = Button.new()
-	_retry_result_btn.text = "重打本关"
-	_retry_result_btn.custom_minimum_size = Vector2(130, 46)
-	_retry_result_btn.add_theme_font_size_override("font_size", 15)
-	_retry_result_btn.pressed.connect(func() -> void: retry_battle_requested.emit())
-	res_btns.add_child(_retry_result_btn)
-
-	_draft_result_btn = Button.new()
-	_draft_result_btn.text = "返回选牌"
-	_draft_result_btn.custom_minimum_size = Vector2(130, 46)
-	_draft_result_btn.add_theme_font_size_override("font_size", 15)
-	_draft_result_btn.pressed.connect(func() -> void: return_to_draft_requested.emit())
-	res_btns.add_child(_draft_result_btn)
+	_result_overlay.add_child(_reward_confirm_btn)
 
 	# 严格还原《杀戮尖塔》右下角【前进 →】按钮位置！
 	_next_stage_btn = Button.new()
@@ -2358,43 +2407,30 @@ func _show_result_modal() -> void:
 	else:
 		_loot_section.visible = false
 		_reward_section.visible = false
+		if _reward_confirm_btn != null:
+			_reward_confirm_btn.visible = false
+		if _reward_skip_btn != null:
+			_reward_skip_btn.visible = false
 		_reward_view_deck_btn.visible = is_final_win
 		_next_stage_btn.visible = is_final_win
 		_next_stage_btn.text = "查看征程地图 →"
 		_retry_result_btn.visible = not is_final_win
 		_draft_result_btn.visible = true
 		_result_title_label.visible = true
+		_result_detail_label.visible = true
 		_result_title_label.text = "【三幕全通 · 尖塔传奇！】" if is_final_win else "战斗失败"
 		_result_title_label.add_theme_color_override("font_color", Color("#fde047") if is_win else Color("#f87171"))
-		var box_style := StyleBoxFlat.new()
-		box_style.bg_color = Color(0.08, 0.11, 0.18, 0.96)
-		box_style.border_color = Color("#f59e0b")
-		box_style.set_border_width_all(2)
-		box_style.set_corner_radius_all(12)
-		box_style.content_margin_left = 20
-		box_style.content_margin_right = 20
-		box_style.content_margin_top = 18
-		box_style.content_margin_bottom = 18
-		_result_panel.add_theme_stylebox_override("panel", box_style)
+		_result_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		_result_panel.custom_minimum_size = Vector2(520, 260)
 
 	_animate_modal_open(_result_panel)
 
 
 func _show_loot_screen() -> void:
-	## 1:1 复刻《杀戮尖塔》战利品界面：居中战利品列表（点即领走消失）+ 右下角【前进 →】按钮，顶栏保持可见
+	## 1:1 复刻《杀戮尖塔 2》无外框战利品界面：暗幕直铺居中战利品条目 + 右下角【前进 →】按钮，顶栏保持可见
 	_active_reward_pack_idx = -1
 	_selected_reward_idx = -1
-	var loot_box_st := StyleBoxFlat.new()
-	loot_box_st.bg_color = Color(0.08, 0.11, 0.17, 0.94)
-	loot_box_st.border_color = Color("#d97706")
-	loot_box_st.set_border_width_all(2)
-	loot_box_st.set_corner_radius_all(12)
-	loot_box_st.content_margin_left = 24
-	loot_box_st.content_margin_right = 24
-	loot_box_st.content_margin_top = 20
-	loot_box_st.content_margin_bottom = 22
-	_result_panel.add_theme_stylebox_override("panel", loot_box_st)
+	_result_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_result_panel.custom_minimum_size = Vector2(430, 320)
 	_result_title_label.visible = true
 	_result_title_label.text = "战利品！"
@@ -2403,6 +2439,10 @@ func _show_loot_screen() -> void:
 
 	_loot_section.visible = true
 	_reward_section.visible = false
+	if _reward_confirm_btn != null:
+		_reward_confirm_btn.visible = false
+	if _reward_skip_btn != null:
+		_reward_skip_btn.visible = false
 	_reward_view_deck_btn.visible = false
 	_next_stage_btn.visible = true
 	_retry_result_btn.visible = false
@@ -2495,6 +2535,8 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 	if _reward_confirm_btn != null:
 		_reward_confirm_btn.visible = true
 		_reward_confirm_btn.disabled = true
+	if _reward_skip_btn != null:
+		_reward_skip_btn.visible = true
 	_reward_view_deck_btn.visible = false
 	_next_stage_btn.visible = false
 	_retry_result_btn.visible = false

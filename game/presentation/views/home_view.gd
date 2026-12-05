@@ -105,13 +105,7 @@ func _build_ui() -> void:
 func _build_standard_mode_card() -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(440, 290)
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.11, 0.18, 0.88)
-	st.border_color = Color("#eab308")
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(14)
-	st.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
-	st.shadow_size = 14
+	var st := StyleBoxEmpty.new()
 	st.content_margin_left = 20
 	st.content_margin_right = 20
 	st.content_margin_top = 18
@@ -125,8 +119,10 @@ func _build_standard_mode_card() -> PanelContainer:
 	var title := Label.new()
 	title.text = "标准模式"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_font_size_override("font_size", 32)
 	title.add_theme_color_override("font_color", Color("#fffbeb"))
+	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
+	title.add_theme_constant_override("outline_size", 5)
 	vbox.add_child(title)
 
 	# 6 位英雄肖像缩略横廊
@@ -168,13 +164,7 @@ func _build_standard_mode_card() -> PanelContainer:
 func _build_deck_mode_card() -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(440, 290)
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.11, 0.18, 0.88)
-	st.border_color = Color("#38bdf8")
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(14)
-	st.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
-	st.shadow_size = 14
+	var st := StyleBoxEmpty.new()
 	st.content_margin_left = 20
 	st.content_margin_right = 20
 	st.content_margin_top = 18
@@ -188,8 +178,10 @@ func _build_deck_mode_card() -> PanelContainer:
 	var title := Label.new()
 	title.text = "套牌模式"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_font_size_override("font_size", 32)
 	title.add_theme_color_override("font_color", Color("#f0f9ff"))
+	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
+	title.add_theme_constant_override("outline_size", 5)
 	vbox.add_child(title)
 
 	var spacer := Control.new()
@@ -202,8 +194,10 @@ func _build_deck_mode_card() -> PanelContainer:
 	sub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 18)
-	sub.add_theme_color_override("font_color", Color("#bae6fd"))
+	sub.add_theme_font_size_override("font_size", 19)
+	sub.add_theme_color_override("font_color", Color("#e0f2fe"))
+	sub.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
+	sub.add_theme_constant_override("outline_size", 4)
 	spacer.add_child(sub)
 
 	_deck_btn = _make_styled_button("自由构筑", Vector2(0, 48), Color("#0369a1"), Color("#7dd3fc"))

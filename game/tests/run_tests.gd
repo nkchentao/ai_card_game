@@ -1551,11 +1551,15 @@ func _test_rest_site_and_shop_nodes() -> void:
 	_assert_eq(str(nodes[6]["kind"]), "rest", "节点 7 应为 Boss 前休息处")
 	_assert_eq(str(nodes[7]["tier"]), "boss", "节点 8 应为终极 Boss")
 
-	# 2. 校验休息处分支 A：营火休息恢复 30% 最大生命（80*0.3=24 -> 40+24=64）
+	# 2. 校验休息处分支 A：营火休息两步确认 + 恢复 30% 最大生命（80*0.3=24 -> 40+24=64）
 	var rv1 := RestSiteView.new()
 	rv1.setup(card_db)
 	rv1.open_rest_site("营火休息处", ["strike", "defend", "bash", "rupture", "bloodletting"], 40, 80, 99)
-	rv1._do_rest_heal()
+	rv1._rest_btn.pressed.emit()
+	_assert_true(rv1._rest_confirm_overlay.visible, "点击营火【休息】应先弹出确认层防误触")
+	_assert_eq(rv1._hp, 40, "仅点击休息预览尚未确认时不得消耗营火机会")
+	rv1._rest_confirm_btn.pressed.emit()
+	_assert_true(not rv1._rest_confirm_overlay.visible, "点击确认休息后确认层应关闭")
 	_assert_eq(rv1._hp, 64, "营火休息应恢复 30% 最大生命（40 + 24 = 64）")
 	_assert_true(rv1._action_done and rv1._done_box.visible, "休息后应显示完成提示与【前进（返回地图）】按钮")
 	var out_hp: Array[int] = [0]
@@ -1581,6 +1585,8 @@ func _test_rest_site_and_shop_nodes() -> void:
 	sv.open_shop(["strike", "strike", "defend", "defend", "bash", "rupture"], 300, 50, 80, 75, 9201, 3)
 	_assert_eq(sv._stock.size(), 6, "商店货架应展示 6 张在售卡牌")
 	_assert_true(bool(sv._stock[0]["on_sale"]), "商店第 1 张卡牌应为特惠 7 折商品")
+	_assert_true(sv._leave_btn != null and sv._leave_btn.anchor_left == 1.0 and sv._leave_btn.anchor_right == 1.0, "商店【离开 →】按钮必须位于屏幕右下角")
+	_assert_true(sv._buy_confirm_btn.anchor_left == 1.0 and sv._buy_confirm_btn.anchor_right == 1.0, "商店【确认购买】按钮必须位于屏幕右下角")
 
 	var first_price: int = int(sv._stock[0]["price"])
 	var deck_n0: int = sv._deck_ids.size()
@@ -1750,15 +1756,21 @@ func _test_branch_dag_map_and_growth_bonuses() -> void:
 	_assert_eq(ctrl.state.player.get_status("dexterity"), 2, "战神印记祝福应使开局自带 2 点敏捷")
 	_assert_eq(ctrl.state.hand.size(), 6, "秘法典籍祝福应使每回合起手抽满 6 张牌")
 
-	# 4. 校验 RunMapView 分支图、宝箱与成长三选一覆盖层零报错构建
+	# 4. 校验 RunMapView 分支图、宝箱与成长三选一覆盖层（两步确认防误触）零报错构建
 	var mv := RunMapView.new()
 	mv.setup(card_db, enemy_db)
 	var g_over: Dictionary = RunMapService.generate_act_graph("overgrowth", enemy_db, 101)
 	mv.show_branch_map(g_over, [], -1, deck, "测试旅者", 3, 70, 80, 99, bonuses, false, false)
 	mv.open_growth_choice_overlay("Boss 祝福", "测试副标题", RunMapService.get_boss_blessings(), true)
 	_assert_true(mv._growth_overlay.visible, "成长祝福三选一覆盖层应正常显示")
+	_assert_true(mv._growth_confirm_btn.disabled and mv._growth_confirm_btn.anchor_left == 1.0, "成长祝福未选中时右下角【确认】按钮必须禁用")
+	mv._select_growth_option(0)
+	_assert_true(not mv._growth_confirm_btn.disabled, "选中成长祝福后右下角【确认】按钮应激活")
 	mv.open_treasure_overlay(55, 2026)
 	_assert_true(mv._treasure_overlay.visible, "奇遇宝箱覆盖层应正常显示")
+	_assert_true(mv._treasure_confirm_btn.disabled and mv._treasure_confirm_btn.anchor_left == 1.0, "宝箱未选方案时右下角【确认】按钮必须禁用")
+	mv._select_treasure_choice(0)
+	_assert_true(not mv._treasure_confirm_btn.disabled, "选中宝箱方案后右下角【确认】按钮应激活")
 	mv.free()
 
 

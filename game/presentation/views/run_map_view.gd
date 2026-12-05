@@ -21,6 +21,8 @@ const MAP_PAD_BOTTOM: float = 96.0
 
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
+var _synergy_svc: CardSynergyService = null
+var _active_role_id: String = ""
 
 var _graph: Dictionary = {}
 var _visited_ids: Array[int] = []
@@ -68,6 +70,10 @@ var _growth_overlay: ColorRect = null
 var _growth_title: Label = null
 var _growth_subtitle: Label = null
 var _growth_cards_box: HBoxContainer = null
+var _growth_confirm_btn: Button = null
+var _growth_option_panels: Array[PanelContainer] = []
+var _growth_options_cache: Array[Dictionary] = []
+var _growth_selected_idx: int = -1
 var _growth_is_boss: bool = false
 
 var _treasure_overlay: ColorRect = null
@@ -76,12 +82,18 @@ var _treasure_body: VBoxContainer = null
 var _treasure_gold_bonus: int = 55
 var _treasure_picked_entry: String = ""
 var _treasure_card_views: Array[CardView] = []
+var _treasure_choice_panels: Array[PanelContainer] = []
+var _treasure_selected_choice: int = -1
+var _treasure_seed_cache: int = 0
+var _treasure_in_picker: bool = false
+var _treasure_skip_btn: Button = null
 var _treasure_confirm_btn: Button = null
 
 
-func setup(card_db: CardDatabase, enemy_db: EnemyDatabase) -> void:
+func setup(card_db: CardDatabase, enemy_db: EnemyDatabase, synergy_svc: CardSynergyService = null) -> void:
 	_card_db = card_db
 	_enemy_db = enemy_db
+	_synergy_svc = synergy_svc
 	_build_ui()
 
 
@@ -162,102 +174,120 @@ func open_growth_choice_overlay(title: String, subtitle: String, options: Array[
 	_growth_is_boss = is_boss_transition
 	_growth_title.text = title
 	_growth_subtitle.text = subtitle
+	_growth_options_cache.clear()
+	_growth_option_panels.clear()
+	_growth_selected_idx = -1
 	for c in _growth_cards_box.get_children():
 		c.queue_free()
 
-	for opt in options:
-		var opt_copy: Dictionary = opt.duplicate(true)
+	for i in range(options.size()):
+		var opt_copy: Dictionary = options[i].duplicate(true)
+		_growth_options_cache.append(opt_copy)
 		var accent: Color = Color(str(opt_copy.get("color", "#facc15")))
-		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(270, 210)
-		var st := StyleBoxFlat.new()
-		st.bg_color = Color(0.08, 0.11, 0.17, 0.94)
-		st.border_color = accent
-		st.set_border_width_all(2)
-		st.set_corner_radius_all(12)
-		card.add_theme_stylebox_override("panel", st)
-
-		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 10)
-		var m := MarginContainer.new()
-		m.add_theme_constant_override("margin_left", 16)
-		m.add_theme_constant_override("margin_right", 16)
-		m.add_theme_constant_override("margin_top", 16)
-		m.add_theme_constant_override("margin_bottom", 14)
-		card.add_child(m)
-		m.add_child(vb)
-
-		var tl := Label.new()
-		tl.text = str(opt_copy.get("title", "祝福"))
-		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tl.add_theme_font_size_override("font_size", 21)
-		tl.add_theme_color_override("font_color", accent.lightened(0.25))
-		vb.add_child(tl)
-
-		var dl := Label.new()
-		dl.text = str(opt_copy.get("desc", ""))
-		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		dl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		dl.add_theme_font_size_override("font_size", 14)
-		dl.add_theme_color_override("font_color", Color("#e2e8f0"))
-		vb.add_child(dl)
-
-		var pick_btn := _make_btn("选择", Vector2(0, 40), accent.darkened(0.45), accent)
-		pick_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pick_btn.add_theme_font_size_override("font_size", 16)
-		pick_btn.pressed.connect(func() -> void:
-			_growth_overlay.visible = false
-			growth_option_chosen.emit(opt_copy, _growth_is_boss)
+		var card := _make_selectable_choice_tile(
+			str(opt_copy.get("title", "祝福")),
+			str(opt_copy.get("desc", "")),
+			accent,
+			Vector2(276, 196),
+			func() -> void: _select_growth_option(i)
 		)
-		vb.add_child(pick_btn)
 		_growth_cards_box.add_child(card)
+		_growth_option_panels.append(card)
 
+	if _growth_confirm_btn != null:
+		_growth_confirm_btn.disabled = true
 	_growth_overlay.visible = true
+
+
+func _select_growth_option(idx: int) -> void:
+	if idx < 0 or idx >= _growth_options_cache.size():
+		return
+	_growth_selected_idx = idx
+	for i in range(_growth_option_panels.size()):
+		var p: PanelContainer = _growth_option_panels[i]
+		var accent := Color(str(_growth_options_cache[i].get("color", "#facc15")))
+		var is_sel: bool = (i == idx)
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.11, 0.16, 0.24, 0.96) if is_sel else Color(0.06, 0.08, 0.13, 0.84)
+		st.border_color = Color("#fde047") if is_sel else accent.darkened(0.25)
+		st.set_border_width_all(3 if is_sel else 2)
+		st.set_corner_radius_all(12)
+		p.add_theme_stylebox_override("panel", st)
+		p.modulate = Color.WHITE if is_sel else Color(0.74, 0.76, 0.82, 1.0)
+	if _growth_confirm_btn != null:
+		_growth_confirm_btn.disabled = false
 
 
 func open_treasure_overlay(gold_bonus: int, seed_value: int) -> void:
 	_treasure_gold_bonus = gold_bonus
+	_treasure_seed_cache = seed_value
+	_treasure_in_picker = false
+	_treasure_selected_choice = -1
+	_treasure_choice_panels.clear()
 	_treasure_subtitle.text = "+%dG" % gold_bonus
 	for c in _treasure_body.get_children():
 		c.queue_free()
 
 	var choices_row := HBoxContainer.new()
 	choices_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	choices_row.add_theme_constant_override("separation", 22)
+	choices_row.add_theme_constant_override("separation", 28)
 	_treasure_body.add_child(choices_row)
 
-	var opt1 := _make_treasure_choice_card(
+	var opt1 := _make_selectable_choice_tile(
 		"遗迹秘匣",
 		"5 选 1 蓝/金卡",
 		Color("#38bdf8"),
-		"选牌",
-		func() -> void: _show_treasure_card_picker(seed_value)
+		Vector2(276, 174),
+		func() -> void: _select_treasure_choice(0)
 	)
 	choices_row.add_child(opt1)
+	_treasure_choice_panels.append(opt1)
 
-	var opt2 := _make_treasure_choice_card(
+	var opt2 := _make_selectable_choice_tile(
 		"生命泉水",
 		"最大生命 +6 · 回复 22",
 		Color("#4ade80"),
-		"饮用",
-		func() -> void:
-			_treasure_overlay.visible = false
-			treasure_resolved.emit(_treasure_gold_bonus, 22, 6, "")
+		Vector2(276, 174),
+		func() -> void: _select_treasure_choice(1)
 	)
 	choices_row.add_child(opt2)
+	_treasure_choice_panels.append(opt2)
+
+	if _treasure_skip_btn != null:
+		_treasure_skip_btn.visible = false
+	if _treasure_confirm_btn != null:
+		_treasure_confirm_btn.visible = true
+		_treasure_confirm_btn.disabled = true
 	_treasure_overlay.visible = true
+
+
+func _select_treasure_choice(idx: int) -> void:
+	_treasure_selected_choice = idx
+	var accents: Array[Color] = [Color("#38bdf8"), Color("#4ade80")]
+	for i in range(_treasure_choice_panels.size()):
+		var p: PanelContainer = _treasure_choice_panels[i]
+		var is_sel: bool = (i == idx)
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.11, 0.16, 0.24, 0.96) if is_sel else Color(0.06, 0.08, 0.13, 0.84)
+		st.border_color = Color("#fde047") if is_sel else accents[i].darkened(0.25)
+		st.set_border_width_all(3 if is_sel else 2)
+		st.set_corner_radius_all(12)
+		p.add_theme_stylebox_override("panel", st)
+		p.modulate = Color.WHITE if is_sel else Color(0.74, 0.76, 0.82, 1.0)
+	if _treasure_confirm_btn != null:
+		_treasure_confirm_btn.disabled = false
 
 
 func _show_treasure_card_picker(seed_value: int) -> void:
 	for c in _treasure_body.get_children():
 		c.queue_free()
+	_treasure_in_picker = true
 	_treasure_subtitle.text = ""
 	_treasure_picked_entry = ""
 	_treasure_card_views.clear()
 
 	var rng := SeededRNG.new(seed_value)
-	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, rng, 3, _difficulty_level, 5)
+	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, rng, 3, _difficulty_level, 5, _deck_ids, _synergy_svc, _active_role_id)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
@@ -280,12 +310,14 @@ func _show_treasure_card_picker(seed_value: int) -> void:
 
 		var cv := CardView.new()
 		cv.enable_hover_zoom = false
+		cv.show_keyword_tooltip_on_select = true
 		cv.custom_minimum_size = CardView.DEFAULT_SIZE
 		cv.size = CardView.DEFAULT_SIZE
 		cv.pivot_offset = CardView.DEFAULT_SIZE * 0.5
 		cv.scale = Vector2(t_scale, t_scale)
 		cv.position = t_base_pos
 		cv.setup_static(def, is_upg)
+		cv.set_cluster_tier_badge(str(item.get("source_tier", "")))
 		var cap_i: int = i
 		var cap_entry: String = entry_id
 		cv.card_clicked.connect(func(_v: Variant) -> void:
@@ -305,69 +337,84 @@ func _show_treasure_card_picker(seed_value: int) -> void:
 		holder.add_child(cv)
 		_treasure_card_views.append(cv)
 
-	var btns := HBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	btns.add_theme_constant_override("separation", 16)
-	_treasure_body.add_child(btns)
+	if _treasure_skip_btn != null:
+		_treasure_skip_btn.visible = true
+	if _treasure_confirm_btn != null:
+		_treasure_confirm_btn.visible = true
+		_treasure_confirm_btn.disabled = true
 
-	_treasure_confirm_btn = _make_btn("确认", Vector2(160, 44), Color("#15803d"), Color("#86efac"))
-	_treasure_confirm_btn.disabled = true
-	_treasure_confirm_btn.pressed.connect(func() -> void:
+
+func _on_treasure_confirm_pressed() -> void:
+	if _treasure_in_picker:
 		if _treasure_picked_entry.is_empty():
 			return
 		_treasure_overlay.visible = false
 		treasure_resolved.emit(_treasure_gold_bonus, 0, 0, _treasure_picked_entry)
-	)
-	btns.add_child(_treasure_confirm_btn)
-
-	var skip_btn := _make_btn("跳过", Vector2(160, 44), Color("#7f1d1d"), Color("#fca5a5"))
-	skip_btn.pressed.connect(func() -> void:
-		_treasure_overlay.visible = false
-		treasure_resolved.emit(_treasure_gold_bonus, 0, 0, "")
-	)
-	btns.add_child(skip_btn)
+	else:
+		if _treasure_selected_choice == 0:
+			_show_treasure_card_picker(_treasure_seed_cache)
+		elif _treasure_selected_choice == 1:
+			_treasure_overlay.visible = false
+			treasure_resolved.emit(_treasure_gold_bonus, 22, 6, "")
 
 
-func _make_treasure_choice_card(title: String, desc: String, accent: Color, btn_text: String, cb: Callable) -> PanelContainer:
+func _make_selectable_choice_tile(title: String, desc: String, accent: Color, min_sz: Vector2, on_select: Callable) -> PanelContainer:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(260, 168)
+	card.custom_minimum_size = min_sz
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.11, 0.17, 0.94)
-	st.border_color = accent
+	st.bg_color = Color(0.07, 0.10, 0.16, 0.90)
+	st.border_color = accent.darkened(0.20)
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(12)
 	card.add_theme_stylebox_override("panel", st)
 
+	var wrap := Control.new()
+	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card.add_child(wrap)
+
 	var m := MarginContainer.new()
-	m.add_theme_constant_override("margin_left", 16)
-	m.add_theme_constant_override("margin_right", 16)
-	m.add_theme_constant_override("margin_top", 14)
-	m.add_theme_constant_override("margin_bottom", 14)
-	card.add_child(m)
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	m.add_theme_constant_override("margin_left", 18)
+	m.add_theme_constant_override("margin_right", 18)
+	m.add_theme_constant_override("margin_top", 18)
+	m.add_theme_constant_override("margin_bottom", 18)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(m)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 12)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(vb)
 
 	var tl := Label.new()
 	tl.text = title
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tl.add_theme_font_size_override("font_size", 19)
-	tl.add_theme_color_override("font_color", accent)
+	tl.add_theme_font_size_override("font_size", 22)
+	tl.add_theme_color_override("font_color", accent.lightened(0.20))
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(tl)
 
 	var dl := Label.new()
 	dl.text = desc
+	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	dl.add_theme_font_size_override("font_size", 14)
+	dl.add_theme_font_size_override("font_size", 15)
 	dl.add_theme_color_override("font_color", Color("#e2e8f0"))
+	dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(dl)
 
-	var btn := _make_btn(btn_text, Vector2(0, 40), accent.darkened(0.45), accent)
-	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.pressed.connect(cb)
-	vb.add_child(btn)
+	var hit := Button.new()
+	hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hit.flat = true
+	hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var empty_st := StyleBoxEmpty.new()
+	hit.add_theme_stylebox_override("normal", empty_st)
+	hit.add_theme_stylebox_override("hover", empty_st)
+	hit.add_theme_stylebox_override("pressed", empty_st)
+	hit.add_theme_stylebox_override("focus", empty_st)
+	hit.pressed.connect(on_select)
+	wrap.add_child(hit)
 	return card
 
 
@@ -544,25 +591,18 @@ func _build_deck_overlay() -> void:
 	dm.add_theme_constant_override("margin_left", 24)
 	dm.add_theme_constant_override("margin_right", 24)
 	dm.add_theme_constant_override("margin_top", 16)
-	dm.add_theme_constant_override("margin_bottom", 16)
+	dm.add_theme_constant_override("margin_bottom", 84)
 	_deck_overlay.add_child(dm)
 
 	var dv := VBoxContainer.new()
 	dv.add_theme_constant_override("separation", 10)
 	dm.add_child(dv)
 
-	var dh := HBoxContainer.new()
-	dv.add_child(dh)
-
 	_deck_modal_title = Label.new()
-	_deck_modal_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_deck_modal_title.add_theme_font_size_override("font_size", 20)
+	_deck_modal_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_deck_modal_title.add_theme_font_size_override("font_size", 22)
 	_deck_modal_title.add_theme_color_override("font_color", Color("#fef3c7"))
-	dh.add_child(_deck_modal_title)
-
-	var close_btn := _make_btn("返回", Vector2(86, 34), Color("#334155"), Color("#cbd5e1"))
-	close_btn.pressed.connect(func() -> void: _deck_overlay.visible = false)
-	dh.add_child(close_btn)
+	dv.add_child(_deck_modal_title)
 
 	var dscroll := TouchScrollContainer.new()
 	dscroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -574,6 +614,20 @@ func _build_deck_overlay() -> void:
 	_deck_grid.add_theme_constant_override("h_separation", 12)
 	_deck_grid.add_theme_constant_override("v_separation", 12)
 	dscroll.add_child(_deck_grid)
+
+	# 全站统一《杀戮尖塔 2》左下角红底【← 返回】按钮
+	var close_btn := _make_btn("← 返回", Vector2(154, 48), Color("#7f1d1d"), Color("#fca5a5"))
+	close_btn.anchor_left = 0.0
+	close_btn.anchor_right = 0.0
+	close_btn.anchor_top = 1.0
+	close_btn.anchor_bottom = 1.0
+	close_btn.offset_left = 26.0
+	close_btn.offset_right = 180.0
+	close_btn.offset_top = -74.0
+	close_btn.offset_bottom = -26.0
+	close_btn.add_theme_font_size_override("font_size", 18)
+	close_btn.pressed.connect(func() -> void: _deck_overlay.visible = false)
+	_deck_overlay.add_child(close_btn)
 
 
 func _build_growth_overlay() -> void:
@@ -610,6 +664,26 @@ func _build_growth_overlay() -> void:
 	_growth_cards_box.add_theme_constant_override("separation", 20)
 	vb.add_child(_growth_cards_box)
 
+	# 全站统一右下角绿底【确认】按钮（选中祝福后再确认，防误触）
+	_growth_confirm_btn = _make_btn("确认", Vector2(180, 52), Color("#15803d"), Color("#86efac"))
+	_growth_confirm_btn.anchor_left = 1.0
+	_growth_confirm_btn.anchor_right = 1.0
+	_growth_confirm_btn.anchor_top = 1.0
+	_growth_confirm_btn.anchor_bottom = 1.0
+	_growth_confirm_btn.offset_left = -208.0
+	_growth_confirm_btn.offset_right = -28.0
+	_growth_confirm_btn.offset_top = -78.0
+	_growth_confirm_btn.offset_bottom = -26.0
+	_growth_confirm_btn.add_theme_font_size_override("font_size", 19)
+	_growth_confirm_btn.disabled = true
+	_growth_confirm_btn.pressed.connect(func() -> void:
+		if _growth_selected_idx >= 0 and _growth_selected_idx < _growth_options_cache.size():
+			var opt_copy: Dictionary = _growth_options_cache[_growth_selected_idx]
+			_growth_overlay.visible = false
+			growth_option_chosen.emit(opt_copy, _growth_is_boss)
+	)
+	_growth_overlay.add_child(_growth_confirm_btn)
+
 
 func _build_treasure_overlay() -> void:
 	_treasure_overlay = ColorRect.new()
@@ -645,6 +719,38 @@ func _build_treasure_overlay() -> void:
 	_treasure_body.alignment = BoxContainer.ALIGNMENT_CENTER
 	_treasure_body.add_theme_constant_override("separation", 14)
 	vb.add_child(_treasure_body)
+
+	# 全站统一两角悬浮按钮：左下角红底【跳过】 + 右下角绿底【确认】
+	_treasure_skip_btn = _make_btn("跳过", Vector2(154, 50), Color("#7f1d1d"), Color("#fca5a5"))
+	_treasure_skip_btn.anchor_left = 0.0
+	_treasure_skip_btn.anchor_right = 0.0
+	_treasure_skip_btn.anchor_top = 1.0
+	_treasure_skip_btn.anchor_bottom = 1.0
+	_treasure_skip_btn.offset_left = 26.0
+	_treasure_skip_btn.offset_right = 180.0
+	_treasure_skip_btn.offset_top = -76.0
+	_treasure_skip_btn.offset_bottom = -26.0
+	_treasure_skip_btn.add_theme_font_size_override("font_size", 18)
+	_treasure_skip_btn.visible = false
+	_treasure_skip_btn.pressed.connect(func() -> void:
+		_treasure_overlay.visible = false
+		treasure_resolved.emit(_treasure_gold_bonus, 0, 0, "")
+	)
+	_treasure_overlay.add_child(_treasure_skip_btn)
+
+	_treasure_confirm_btn = _make_btn("确认", Vector2(180, 52), Color("#15803d"), Color("#86efac"))
+	_treasure_confirm_btn.anchor_left = 1.0
+	_treasure_confirm_btn.anchor_right = 1.0
+	_treasure_confirm_btn.anchor_top = 1.0
+	_treasure_confirm_btn.anchor_bottom = 1.0
+	_treasure_confirm_btn.offset_left = -208.0
+	_treasure_confirm_btn.offset_right = -28.0
+	_treasure_confirm_btn.offset_top = -78.0
+	_treasure_confirm_btn.offset_bottom = -26.0
+	_treasure_confirm_btn.add_theme_font_size_override("font_size", 19)
+	_treasure_confirm_btn.disabled = true
+	_treasure_confirm_btn.pressed.connect(_on_treasure_confirm_pressed)
+	_treasure_overlay.add_child(_treasure_confirm_btn)
 
 
 func _rebuild_branch_map() -> void:

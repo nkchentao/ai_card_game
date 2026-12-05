@@ -156,8 +156,14 @@ func _build_ui() -> void:
 	body_hbox.add_theme_constant_override("separation", 8)
 	root_margin.add_child(body_hbox)
 
-	# === 左侧：全高铺满大卡牌展示区 ===
-	var left_panel := _make_panel(Color(0.08, 0.11, 0.18, 0.88), Color("#4b6484"), 8, 6)
+	# === 左侧：全高无框大卡牌展示区 ===
+	var left_panel := PanelContainer.new()
+	var left_st := StyleBoxEmpty.new()
+	left_st.content_margin_left = 6
+	left_st.content_margin_right = 6
+	left_st.content_margin_top = 4
+	left_st.content_margin_bottom = 4
+	left_panel.add_theme_stylebox_override("panel", left_st)
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_hbox.add_child(left_panel)
@@ -273,8 +279,17 @@ func _build_ui() -> void:
 	right_col.add_theme_constant_override("separation", 6)
 	body_hbox.add_child(right_col)
 
-	# --- 右侧上方：菜单与英雄构筑状态区 ---
-	var menu_panel := _make_panel(Color(0.09, 0.13, 0.21, 0.96), Color("#c6973f"), 10, 8)
+	# --- 右侧上方：无粗框菜单与英雄构筑状态区 ---
+	var menu_panel := PanelContainer.new()
+	var menu_st := StyleBoxFlat.new()
+	menu_st.bg_color = Color(0.05, 0.08, 0.14, 0.76)
+	menu_st.border_color = Color(0.28, 0.35, 0.46, 0.45)
+	menu_st.border_width_left = 1
+	menu_st.content_margin_left = 10
+	menu_st.content_margin_right = 8
+	menu_st.content_margin_top = 8
+	menu_st.content_margin_bottom = 8
+	menu_panel.add_theme_stylebox_override("panel", menu_st)
 	right_col.add_child(menu_panel)
 
 	var menu_vbox := VBoxContainer.new()
@@ -358,8 +373,17 @@ func _build_ui() -> void:
 	)
 	tool_row.add_child(clear_btn)
 
-	# --- 右侧下方：大字体大按钮购物车 + 难度选择 + 开战区 ---
-	var cart_panel := _make_panel(Color(0.09, 0.13, 0.21, 0.96), Color("#c6973f"), 8, 8)
+	# --- 右侧下方：无粗框购物车 + 难度选择 + 开战区 ---
+	var cart_panel := PanelContainer.new()
+	var cart_st := StyleBoxFlat.new()
+	cart_st.bg_color = Color(0.05, 0.08, 0.14, 0.76)
+	cart_st.border_color = Color(0.28, 0.35, 0.46, 0.45)
+	cart_st.border_width_left = 1
+	cart_st.content_margin_left = 10
+	cart_st.content_margin_right = 8
+	cart_st.content_margin_top = 8
+	cart_st.content_margin_bottom = 8
+	cart_panel.add_theme_stylebox_override("panel", cart_st)
 	cart_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_col.add_child(cart_panel)
 

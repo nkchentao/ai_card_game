@@ -1,11 +1,11 @@
 class_name ShopView
 extends Control
 
-## Phase 4.1：1:1 复刻《杀戮尖塔》商人地毯商店 UI 与交互流程：
-## - 无多余自创疗伤按钮或侧边栏，纯正地毯货架：上排 5 张在售大卡（含红色「特价」标签），下排 1 张在售大卡 + 右侧醒目「卡牌移除服务」大卡；
-## - 单击任意买得起的商品卡直接扣金币入卡组并从货架消失（买不起则价格标红不可点）；
-## - 卡牌移除服务严格遵循《杀戮尖塔》两步确认：全屏牌组选牌网格（左下【取消】）→ 中央放大确认移除屏（左下【取消】/ 右下【确认】）；
-## - 左下角固定经典【离开 →】按钮返回地图。
+## Phase 5.7：1:1 复刻《杀戮尖塔 2》无外框全屏直铺商店 UI 与统一交互流程：
+## - 彻底移除最外层黄色大框，上排 5 张在售大卡 + 下排 1 张在售大卡与「卡牌移除服务」直接悬浮舒展铺展于暗色画幅；
+## - 单击任意商品卡进入全屏放大预览确认层（左下【取消】/ 右下【确认购买】），防误触；
+## - 卡牌移除服务严格遵循两步确认：全屏牌组选牌网格（左下【取消】）→ 中央放大确认屏（左下【取消】/ 右下【确认】）；
+## - 右下角固定全站统一的【离开 →】大按钮返回地图。
 signal shop_closed(new_gold: int, new_hp: int, new_deck_ids: Array[String], remove_used: bool)
 
 var _card_db: CardDatabase = null
@@ -28,6 +28,7 @@ var _fs_poll_accum: float = 0.0
 
 var _top_shelf_row: HBoxContainer = null
 var _bottom_shelf_row: HBoxContainer = null
+var _leave_btn: Button = null
 
 # 购牌两步确认层
 var _buy_confirm_overlay: ColorRect = null
@@ -155,36 +156,23 @@ func _build_ui() -> void:
 	top_bar.add_child(_fullscreen_btn)
 	visibility_changed.connect(_refresh_fullscreen_btn_text)
 
-	# 中央《杀戮尖塔》深蓝暗金地毯货架
+	# 中央无外框全屏直铺货架（彻底去除黄色粗边大框，商品直接舒展陈列于暗色背景之上）
 	var rug_margin := MarginContainer.new()
 	rug_margin.anchor_left = 0.0
 	rug_margin.anchor_right = 1.0
 	rug_margin.anchor_top = 0.0
 	rug_margin.anchor_bottom = 1.0
-	rug_margin.offset_top = 56.0
-	rug_margin.offset_bottom = -14.0
-	rug_margin.add_theme_constant_override("margin_left", 42)
-	rug_margin.add_theme_constant_override("margin_right", 42)
+	rug_margin.offset_top = 58.0
+	rug_margin.offset_bottom = -16.0
+	rug_margin.add_theme_constant_override("margin_left", 28)
+	rug_margin.add_theme_constant_override("margin_right", 28)
 	add_child(rug_margin)
-
-	var rug_panel := PanelContainer.new()
-	var rug_st := StyleBoxFlat.new()
-	rug_st.bg_color = Color(0.11, 0.13, 0.22, 0.94)
-	rug_st.border_color = Color("#ca8a04")
-	rug_st.set_border_width_all(3)
-	rug_st.set_corner_radius_all(14)
-	rug_st.content_margin_left = 20
-	rug_st.content_margin_right = 20
-	rug_st.content_margin_top = 14
-	rug_st.content_margin_bottom = 14
-	rug_panel.add_theme_stylebox_override("panel", rug_st)
-	rug_margin.add_child(rug_panel)
 
 	var rug_scroll := TouchScrollContainer.new()
 	rug_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rug_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rug_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	rug_panel.add_child(rug_scroll)
+	rug_margin.add_child(rug_scroll)
 
 	var rug_vb := VBoxContainer.new()
 	rug_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -202,19 +190,19 @@ func _build_ui() -> void:
 	_bottom_shelf_row.add_theme_constant_override("separation", 42)
 	rug_vb.add_child(_bottom_shelf_row)
 
-	# 严格还原《杀戮尖塔》左下角经典【离开】大按钮
-	var leave_btn := _make_btn("← 离开", Vector2(168, 52), Color("#7f1d1d"), Color("#fca5a5"))
-	leave_btn.anchor_left = 0.0
-	leave_btn.anchor_right = 0.0
-	leave_btn.anchor_top = 1.0
-	leave_btn.anchor_bottom = 1.0
-	leave_btn.offset_left = 26.0
-	leave_btn.offset_right = 194.0
-	leave_btn.offset_top = -78.0
-	leave_btn.offset_bottom = -26.0
-	leave_btn.add_theme_font_size_override("font_size", 18)
-	leave_btn.pressed.connect(func() -> void: shop_closed.emit(_gold, _hp, _deck_ids.duplicate(), _remove_used))
-	add_child(leave_btn)
+	# 严格对齐《杀戮尖塔 2》全站统一：右下角悬浮【离开 →】大按钮（与营火/战利品【前进 →】完全同位）
+	_leave_btn = _make_btn("离开 →", Vector2(180, 52), Color("#166534"), Color("#fde047"))
+	_leave_btn.anchor_left = 1.0
+	_leave_btn.anchor_right = 1.0
+	_leave_btn.anchor_top = 1.0
+	_leave_btn.anchor_bottom = 1.0
+	_leave_btn.offset_left = -208.0
+	_leave_btn.offset_right = -28.0
+	_leave_btn.offset_top = -78.0
+	_leave_btn.offset_bottom = -26.0
+	_leave_btn.add_theme_font_size_override("font_size", 19)
+	_leave_btn.pressed.connect(func() -> void: shop_closed.emit(_gold, _hp, _deck_ids.duplicate(), _remove_used))
+	add_child(_leave_btn)
 
 	_build_buy_confirm_overlay()
 	_build_remove_overlay()
@@ -253,23 +241,37 @@ func _build_buy_confirm_overlay() -> void:
 	_buy_confirm_price_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_buy_confirm_price_lbl.add_theme_font_size_override("font_size", 22)
 	_buy_confirm_price_lbl.add_theme_color_override("font_color", Color("#fef08a"))
+	_buy_confirm_price_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
+	_buy_confirm_price_lbl.add_theme_constant_override("outline_size", 4)
 	vb.add_child(_buy_confirm_price_lbl)
 
-	var btns := HBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	btns.add_theme_constant_override("separation", 24)
-	vb.add_child(btns)
-
-	var cancel_btn := _make_btn("取消", Vector2(156, 48), Color("#7f1d1d"), Color("#fca5a5"))
+	# 全站统一《杀戮尖塔 2》两角悬浮按钮：左下角【取消】 + 右下角【确认购买】
+	var cancel_btn := _make_btn("取消", Vector2(154, 50), Color("#7f1d1d"), Color("#fca5a5"))
+	cancel_btn.anchor_left = 0.0
+	cancel_btn.anchor_right = 0.0
+	cancel_btn.anchor_top = 1.0
+	cancel_btn.anchor_bottom = 1.0
+	cancel_btn.offset_left = 26.0
+	cancel_btn.offset_right = 180.0
+	cancel_btn.offset_top = -76.0
+	cancel_btn.offset_bottom = -26.0
 	cancel_btn.add_theme_font_size_override("font_size", 18)
 	cancel_btn.pressed.connect(func() -> void:
 		_pending_buy_idx = -1
 		_buy_confirm_overlay.visible = false
 	)
-	btns.add_child(cancel_btn)
+	_buy_confirm_overlay.add_child(cancel_btn)
 
-	_buy_confirm_btn = _make_btn("确认购买", Vector2(176, 48), Color("#15803d"), Color("#86efac"))
-	_buy_confirm_btn.add_theme_font_size_override("font_size", 18)
+	_buy_confirm_btn = _make_btn("确认购买", Vector2(180, 52), Color("#15803d"), Color("#86efac"))
+	_buy_confirm_btn.anchor_left = 1.0
+	_buy_confirm_btn.anchor_right = 1.0
+	_buy_confirm_btn.anchor_top = 1.0
+	_buy_confirm_btn.anchor_bottom = 1.0
+	_buy_confirm_btn.offset_left = -208.0
+	_buy_confirm_btn.offset_right = -28.0
+	_buy_confirm_btn.offset_top = -78.0
+	_buy_confirm_btn.offset_bottom = -26.0
+	_buy_confirm_btn.add_theme_font_size_override("font_size", 19)
 	_buy_confirm_btn.pressed.connect(func() -> void:
 		if _pending_buy_idx >= 0:
 			var buy_i: int = _pending_buy_idx
@@ -277,7 +279,7 @@ func _build_buy_confirm_overlay() -> void:
 			_buy_confirm_overlay.visible = false
 			_buy_card(buy_i)
 	)
-	btns.add_child(_buy_confirm_btn)
+	_buy_confirm_overlay.add_child(_buy_confirm_btn)
 
 
 func _build_remove_overlay() -> void:
@@ -432,7 +434,7 @@ func _build_deck_overlay() -> void:
 	_deck_grid.add_theme_constant_override("v_separation", 14)
 	scroll.add_child(_deck_grid)
 
-	var close_btn := _make_btn("返回", Vector2(154, 48), Color("#7f1d1d"), Color("#fca5a5"))
+	var close_btn := _make_btn("← 返回", Vector2(154, 48), Color("#7f1d1d"), Color("#fca5a5"))
 	close_btn.anchor_left = 0.0
 	close_btn.anchor_right = 0.0
 	close_btn.anchor_top = 1.0
@@ -803,7 +805,12 @@ func _make_btn(txt: String, min_sz: Vector2, bg_c: Color, rim_c: Color) -> Butto
 	st.set_corner_radius_all(9)
 	var st_h := st.duplicate() as StyleBoxFlat
 	st_h.bg_color = bg_c.lightened(0.14)
+	var st_dis := st.duplicate() as StyleBoxFlat
+	st_dis.bg_color = Color(0.12, 0.15, 0.22, 0.86)
+	st_dis.border_color = Color("#475569")
 	btn.add_theme_stylebox_override("normal", st)
 	btn.add_theme_stylebox_override("hover", st_h)
 	btn.add_theme_stylebox_override("pressed", st)
+	btn.add_theme_stylebox_override("disabled", st_dis)
+	btn.add_theme_color_override("font_disabled_color", Color("#64748b"))
 	return btn
