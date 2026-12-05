@@ -29,6 +29,13 @@ var _fs_poll_accum: float = 0.0
 var _top_shelf_row: HBoxContainer = null
 var _bottom_shelf_row: HBoxContainer = null
 
+# 购牌两步确认层
+var _buy_confirm_overlay: ColorRect = null
+var _buy_confirm_holder: Control = null
+var _buy_confirm_price_lbl: Label = null
+var _buy_confirm_btn: Button = null
+var _pending_buy_idx: int = -1
+
 # 删牌两步确认层
 var _remove_overlay: ColorRect = null
 var _remove_grid: GridContainer = null
@@ -64,8 +71,10 @@ func open_shop(
 	_remove_cost = maxi(25, remove_cost)
 	_remove_used = false
 	_pending_remove_deck_idx = -1
+	_pending_buy_idx = -1
 	var rng := SeededRNG.new(seed_value)
 	_stock = RunMapService.roll_shop_cards(_card_db, rng, difficulty_level, 6, _deck_ids, _synergy_svc, _active_role_id)
+	_buy_confirm_overlay.visible = false
 	_remove_overlay.visible = false
 	_remove_confirm_overlay.visible = false
 	_deck_overlay.visible = false
@@ -74,7 +83,7 @@ func open_shop(
 
 
 func _process(delta: float) -> void:
-	var has_modal: bool = (_remove_overlay != null and _remove_overlay.visible) or (_remove_confirm_overlay != null and _remove_confirm_overlay.visible) or (_deck_overlay != null and _deck_overlay.visible)
+	var has_modal: bool = (_buy_confirm_overlay != null and _buy_confirm_overlay.visible) or (_remove_overlay != null and _remove_overlay.visible) or (_remove_confirm_overlay != null and _remove_confirm_overlay.visible) or (_deck_overlay != null and _deck_overlay.visible)
 	if not visible or has_modal:
 		FullscreenHelper.sync_web_button_hotspot("shop", _fullscreen_btn, false)
 		if not visible:
@@ -207,9 +216,68 @@ func _build_ui() -> void:
 	leave_btn.pressed.connect(func() -> void: shop_closed.emit(_gold, _hp, _deck_ids.duplicate(), _remove_used))
 	add_child(leave_btn)
 
+	_build_buy_confirm_overlay()
 	_build_remove_overlay()
 	_build_remove_confirm_overlay()
 	_build_deck_overlay()
+
+
+func _build_buy_confirm_overlay() -> void:
+	## 商店购牌两步确认层：点击货架任意卡牌居中放大预览（含小/中/大角标与价格），点击【确认购买】再扣费收入卡组，防误触！
+	_buy_confirm_overlay = ColorRect.new()
+	_buy_confirm_overlay.anchor_left = 0.0
+	_buy_confirm_overlay.anchor_right = 1.0
+	_buy_confirm_overlay.anchor_top = 0.0
+	_buy_confirm_overlay.anchor_bottom = 1.0
+	_buy_confirm_overlay.offset_top = 46.0
+	_buy_confirm_overlay.color = Color(0.02, 0.04, 0.08, 0.90)
+	_buy_confirm_overlay.visible = false
+	_buy_confirm_overlay.z_index = 46
+	add_child(_buy_confirm_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_buy_confirm_overlay.add_child(center)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 16)
+	center.add_child(vb)
+
+	_buy_confirm_holder = Control.new()
+	_buy_confirm_holder.custom_minimum_size = Vector2(236, 372)
+	_buy_confirm_holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(_buy_confirm_holder)
+
+	_buy_confirm_price_lbl = Label.new()
+	_buy_confirm_price_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_buy_confirm_price_lbl.add_theme_font_size_override("font_size", 22)
+	_buy_confirm_price_lbl.add_theme_color_override("font_color", Color("#fef08a"))
+	vb.add_child(_buy_confirm_price_lbl)
+
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 24)
+	vb.add_child(btns)
+
+	var cancel_btn := _make_btn("取消", Vector2(156, 48), Color("#7f1d1d"), Color("#fca5a5"))
+	cancel_btn.add_theme_font_size_override("font_size", 18)
+	cancel_btn.pressed.connect(func() -> void:
+		_pending_buy_idx = -1
+		_buy_confirm_overlay.visible = false
+	)
+	btns.add_child(cancel_btn)
+
+	_buy_confirm_btn = _make_btn("确认购买", Vector2(176, 48), Color("#15803d"), Color("#86efac"))
+	_buy_confirm_btn.add_theme_font_size_override("font_size", 18)
+	_buy_confirm_btn.pressed.connect(func() -> void:
+		if _pending_buy_idx >= 0:
+			var buy_i: int = _pending_buy_idx
+			_pending_buy_idx = -1
+			_buy_confirm_overlay.visible = false
+			_buy_card(buy_i)
+	)
+	btns.add_child(_buy_confirm_btn)
 
 
 func _build_remove_overlay() -> void:
@@ -433,9 +501,8 @@ func _build_shop_card_slot(idx: int) -> VBoxContainer:
 		cv.set_cluster_tier_badge(str(item.get("source_tier", "")))
 		if not can_afford:
 			cv.modulate = Color(0.70, 0.70, 0.75, 0.88)
-		else:
-			var cap_idx: int = idx
-			cv.card_clicked.connect(func(_v: CardView) -> void: _buy_card(cap_idx))
+		var cap_idx: int = idx
+		cv.card_clicked.connect(func(_v: CardView) -> void: _show_buy_confirm(cap_idx))
 		holder.add_child(cv)
 
 		if on_sale:
@@ -529,6 +596,40 @@ func _build_purge_service_slot() -> VBoxContainer:
 		price_lbl.add_theme_color_override("font_color", Color("#fef08a") if can_use else Color("#f87171"))
 	col.add_child(price_lbl)
 	return col
+
+
+func _show_buy_confirm(idx: int) -> void:
+	if idx < 0 or idx >= _stock.size():
+		return
+	var item: Dictionary = _stock[idx]
+	if bool(item.get("sold", false)):
+		return
+	var def: CardDefinition = item["def"]
+	var is_upg: bool = bool(item.get("upgraded", false))
+	var price: int = int(item.get("price", 50))
+	var can_afford: bool = (_gold >= price)
+
+	_pending_buy_idx = idx
+	for c in _buy_confirm_holder.get_children():
+		c.queue_free()
+
+	var cv := CardView.new()
+	cv.enable_hover_zoom = false
+	cv.show_keyword_tooltip_on_select = true
+	cv.custom_minimum_size = CardView.DEFAULT_SIZE
+	cv.size = CardView.DEFAULT_SIZE
+	cv.pivot_offset = CardView.DEFAULT_SIZE * 0.5
+	cv.scale = Vector2(1.22, 1.22)
+	cv.position = Vector2((236.0 - CardView.DEFAULT_SIZE.x) * 0.5, (372.0 - CardView.DEFAULT_SIZE.y) * 0.5)
+	cv.setup_static(def, is_upg)
+	cv.set_cluster_tier_badge(str(item.get("source_tier", "")))
+	cv.set_card_state(true, true)
+	_buy_confirm_holder.add_child(cv)
+
+	_buy_confirm_price_lbl.text = "%d 金币" % price if can_afford else "%d 金币（金币不足）" % price
+	_buy_confirm_price_lbl.add_theme_color_override("font_color", Color("#fef08a") if can_afford else Color("#f87171"))
+	_buy_confirm_btn.disabled = not can_afford
+	_buy_confirm_overlay.visible = true
 
 
 func _buy_card(idx: int) -> void:

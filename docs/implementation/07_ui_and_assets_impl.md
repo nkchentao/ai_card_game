@@ -101,3 +101,4 @@
 | 2026-12-04 | Phase 5.6.3 攻击/防御/施法三套角色动作 + 逐击实时同步扣血机制：1) `UnitStageCard` 新增 `play_defend_stance()`（下蹲举盾+冰蓝护盾辉光）与 `play_cast_motion()`（昂首浮空蓄能+圣金/奥术施法辉光），与 `play_attack_lunge()` 构成英雄与怪物通用的三大鲜明动作；2) `UnitStageCard.apply_visual_vitals()` + `CombatView` 时间轴延迟同步机制彻底解决“血条先扣、受击动画后播”的割裂感——多段攻击每次剑气/弹道撞击目标瞬间才实时扣掉该次血量与护甲，并在整条时间轴结束后执行权威收尾同步 |
 | 2026-12-05 | Phase 5.6.4 奖励选牌与商店聚类来源极简角标：`CardView` 新增 `set_cluster_tier_badge(source_tier)`，在卡牌奖励（`CombatView`）与商店（`ShopView`）为来自小/中/大聚类的卡牌右上角展示精致 22×22 圆角角标（`小` 赤金 / `中` 天蓝 / `大` 翠绿，全局随机牌不显示），便于玩家实机检验三层胜率相关性聚类推荐准确度 |
 | 2026-12-05 | Phase 5.6.5 修复 `CombatView._on_end_turn_pressed()` 中保留牌判定误调用 `is_retained()` / `equilibrium` 导致回合结束保留（如蛇咬、计划妥当、幻影之刃小刀）未生效的 Bug，统一修正为 `hc.is_retain(state)`、`hc.is_ethereal(state)` 与 `well_laid_plans`，并新增 UI 端到端自动化测试锁死 |
+| 2026-12-05 | Phase 5.6.6 商店购牌升级为两步防误触确认交互：`ShopView` 新增 `_buy_confirm_overlay`，单击任意货架卡牌不再直接扣费买走，而是居中 `1.22×` 放大预览卡面/关键词/小中大角标与价格，点击【确认购买】才扣金币并收入卡组（支持【取消】） |

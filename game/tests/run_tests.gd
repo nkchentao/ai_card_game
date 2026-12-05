@@ -1584,7 +1584,14 @@ func _test_rest_site_and_shop_nodes() -> void:
 
 	var first_price: int = int(sv._stock[0]["price"])
 	var deck_n0: int = sv._deck_ids.size()
-	sv._buy_card(0)
+	var gold_before: int = sv._gold
+	var deck_before: int = sv._deck_ids.size()
+	sv._show_buy_confirm(0)
+	_assert_true(sv._buy_confirm_overlay.visible, "点击商店卡牌应先打开购买确认层，不得直接扣金币")
+	_assert_eq(sv._gold, gold_before, "仅点击预览商店卡牌尚未确认时，金币不得减少")
+	sv._buy_confirm_btn.pressed.emit()
+	_assert_true(not sv._buy_confirm_overlay.visible, "点击确认购买后确认层应关闭")
+	_assert_eq(sv._deck_ids.size(), deck_before + 1, "确认购买商店第 1 张牌后卡组数量应 +1")
 	_assert_eq(sv._gold, 300 - first_price, "购买商品卡后应精确扣除对应金币")
 	_assert_eq(sv._deck_ids.size(), deck_n0 + 1, "购买商品卡后卡组数量应 +1")
 	_assert_true(bool(sv._stock[0]["sold"]), "已购卡牌应标记为已售罄不可重复购买")
