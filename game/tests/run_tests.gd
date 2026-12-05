@@ -1809,6 +1809,26 @@ func _test_slim_hp_bar_geometry() -> void:
 	_assert_true(cv._unit_inspect_panel.visible and cv._inspected_unit_id == "player", "点击英雄应切换为英雄状态浮标")
 	cv._on_hero_stage_clicked()
 	_assert_true(not cv._unit_inspect_panel.visible, "再次点击同一单位应自动收起状态浮标")
+
+	# 校验【保留】机制全链路（UI 点击结束回合 -> 蛇咬稳留手牌不被弃置、且 _on_end_turn_pressed 零报错）
+	var sb_def: CardDefinition = dbs["card_db"].get_card("snakebite")
+	_assert_true(sb_def != null and sb_def.retain, "蛇咬定义必须带有 retain=true")
+	var sb_inst := CardInstance.new(88001, sb_def, false)
+	var st_inst := CardInstance.new(88002, dbs["card_db"].get_card("strike"), false)
+	cv._controller.state.hand.clear()
+	cv._controller.state.hand.append_array([sb_inst, st_inst])
+	cv._refresh_all()
+	cv._on_end_turn_pressed()
+	var sb_still_in_hand: bool = false
+	for hc in cv._controller.state.hand:
+		if hc.uid == 88001:
+			sb_still_in_hand = true
+	_assert_true(sb_still_in_hand, "结束回合后【蛇咬(保留)】必须稳稳留在手牌中不得被弃掉！")
+	var sb_in_discard: bool = false
+	for dc in cv._controller.state.discard_pile:
+		if dc.uid == 88001:
+			sb_in_discard = true
+	_assert_true(not sb_in_discard, "结束回合后【蛇咬(保留)】绝不得进入弃牌堆！")
 	cv.free()
 
 

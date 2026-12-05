@@ -1302,22 +1302,24 @@ func _refresh_target_reticle(can_target: bool, locked_on: bool, locked_idx: int 
 func _on_end_turn_pressed() -> void:
 	_hand_arc.clear_selection()
 	_pending_card_snaps = _hand_arc.snapshot_hand_transforms()
-	# 精确区分保留牌（retain / equilibrium）与离手弃牌：非保留牌先飞去弃牌堆并立即从扇面移除，
-	# 彻底杜绝洗牌后重抽到相同 uid 卡牌时僵在原地不从抽牌堆飞出的 bug！
+	# 精确区分保留牌（retain / well_laid_plans / 幻影之刃小刀）与离手弃牌：
+	# 保留牌稳稳留在手牌中不飞去弃牌堆；非保留非虚无牌飞去弃牌堆并立即从扇面移除，彻底杜绝重抽同牌原地不动！
 	var retained_uids: Dictionary = {}
+	var ethereal_uids: Dictionary = {}
 	if _controller != null and _controller.state != null:
-		var keep_all: bool = (_controller.state.player != null and _controller.state.player.get_status("equilibrium") > 0)
-		for hc in _controller.state.hand:
-			if keep_all or hc.is_retained():
+		var st_now: CombatState = _controller.state
+		var keep_all: bool = (st_now.player != null and st_now.player.get_status("well_laid_plans") > 0)
+		for hc in st_now.hand:
+			if hc.is_ethereal(st_now):
+				ethereal_uids[hc.uid] = true
+			elif keep_all or hc.is_retain(st_now):
 				retained_uids[hc.uid] = true
 	var leftover_snaps: Array[Dictionary] = []
 	for snap in _hand_arc.snapshot_all_hand_list():
 		var uid_s: int = int(snap.get("uid", -1))
-		if retained_uids.has(uid_s):
+		if retained_uids.has(uid_s) or ethereal_uids.has(uid_s):
 			continue
-		var cdef: CardDefinition = snap["def"]
-		if cdef != null and not cdef.ethereal:
-			leftover_snaps.append(snap)
+		leftover_snaps.append(snap)
 	if not leftover_snaps.is_empty():
 		_flight_layer.fly_discard_batch(
 			leftover_snaps,
