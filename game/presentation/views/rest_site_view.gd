@@ -560,6 +560,7 @@ func _open_rest_confirm() -> void:
 	var heal_amt: int = RunMapService.calc_rest_heal_amount(_max_hp)
 	var after_hp: int = mini(_max_hp, _hp + heal_amt)
 	_rest_confirm_detail.text = "回复 +%d 生命（%d → %d / %d）" % [after_hp - _hp, _hp, after_hp, _max_hp]
+	move_child(_rest_confirm_overlay, get_child_count() - 1)
 	_rest_confirm_overlay.visible = true
 
 
@@ -612,6 +613,7 @@ func _open_smith_overlay() -> void:
 		var cap_idx: int = deck_idx
 		cv.card_clicked.connect(func(_v: CardView) -> void: _show_upgrade_preview(cap_idx))
 		slot.add_child(cv)
+	move_child(_smith_overlay, get_child_count() - 1)
 	_smith_overlay.visible = true
 
 
@@ -640,6 +642,7 @@ func _show_upgrade_preview(deck_idx: int) -> void:
 	cv_after.position = Vector2(4, 4)
 	_preview_after_holder.add_child(cv_after)
 
+	move_child(_preview_overlay, get_child_count() - 1)
 	_preview_overlay.visible = true
 
 
@@ -692,6 +695,7 @@ func _open_deck_modal() -> void:
 		cv.position = Vector2(pad_x, 10.0)
 		cv.setup_static(def, is_upg)
 		slot.add_child(cv)
+	move_child(_deck_overlay, get_child_count() - 1)
 	_deck_overlay.visible = true
 
 

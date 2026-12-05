@@ -1463,6 +1463,21 @@ func _test_linear_run_map_and_sts_reward_flow() -> void:
 	_assert_eq(claimed_ids.size(), 1, "点击【确认】按钮后必须发出 reward_card_chosen 正式收入卡组")
 	_assert_true(cv._loot_section.visible and not cv._reward_section.visible, "领完牌后应优雅返回战利品界面，等待玩家点击右下角【前进】去地图")
 
+	# 专项回归：战斗中注入临时生成的伤口/小刀，战利品界面点顶栏「我的卡组」绝不得混入临时牌，且左下角【← 返回】必须位于 _result_overlay 之上可正常退出！
+	var wound_def: CardDefinition = card_db.get_card("wound")
+	var shiv_def: CardDefinition = card_db.get_card("shiv")
+	if wound_def != null:
+		cv._controller.state.hand.append(CardInstance.new(99901, wound_def, false))
+	if shiv_def != null:
+		cv._controller.state.discard_pile.append(CardInstance.new(99902, shiv_def, false))
+	var expected_master_cnt: int = cv._deck_ids_snapshot.size()
+	cv._show_full_deck_modal()
+	_assert_true(cv._pile_overlay.visible, "点击顶栏卡组应正常打开全屏卡组查看界面")
+	_assert_true(cv._pile_overlay.get_index() > cv._result_overlay.get_index(), "卡组查看层必须在场景树中晚于战利品层，绝不可被 _result_overlay 吞掉左下角返回点击")
+	_assert_eq(cv._pile_cards_grid.get_child_count(), expected_master_cnt, "「我的卡组」仅应展示主卡组（%d张），严禁混入伤口/小刀等临时牌" % expected_master_cnt)
+	cv._close_pile_btn.pressed.emit()
+	_assert_true(not cv._pile_overlay.visible, "点击左下角【← 返回】必须立即关闭卡组查看层退回战场/战利品页")
+
 	var proceeded: Array[bool] = [false]
 	cv.proceed_to_map_requested.connect(func() -> void: proceeded[0] = true)
 	cv._next_stage_btn.pressed.emit()

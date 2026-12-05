@@ -583,7 +583,7 @@ func _build_deck_overlay() -> void:
 	_deck_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_deck_overlay.color = Color(0.03, 0.05, 0.09, 0.92)
 	_deck_overlay.visible = false
-	_deck_overlay.z_index = 40
+	_deck_overlay.z_index = 60
 	add_child(_deck_overlay)
 
 	var dm := MarginContainer.new()
@@ -625,6 +625,7 @@ func _build_deck_overlay() -> void:
 	close_btn.offset_right = 180.0
 	close_btn.offset_top = -74.0
 	close_btn.offset_bottom = -26.0
+	close_btn.z_index = 20
 	close_btn.add_theme_font_size_override("font_size", 18)
 	close_btn.pressed.connect(func() -> void: _deck_overlay.visible = false)
 	_deck_overlay.add_child(close_btn)
@@ -957,6 +958,7 @@ func _open_deck_modal() -> void:
 		cv.setup_static(def, is_upg)
 		cv.set_card_state(false, true)
 		slot.add_child(cv)
+	move_child(_deck_overlay, get_child_count() - 1)
 	_deck_overlay.visible = true
 
 

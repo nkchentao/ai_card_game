@@ -631,6 +631,7 @@ func _show_buy_confirm(idx: int) -> void:
 	_buy_confirm_price_lbl.text = "%d 金币" % price if can_afford else "%d 金币（金币不足）" % price
 	_buy_confirm_price_lbl.add_theme_color_override("font_color", Color("#fef08a") if can_afford else Color("#f87171"))
 	_buy_confirm_btn.disabled = not can_afford
+	move_child(_buy_confirm_overlay, get_child_count() - 1)
 	_buy_confirm_overlay.visible = true
 
 
@@ -689,6 +690,7 @@ func _open_remove_overlay() -> void:
 		var cap_i: int = i
 		cv.card_clicked.connect(func(_v: CardView) -> void: _show_remove_confirm(cap_i))
 		slot.add_child(cv)
+	move_child(_remove_overlay, get_child_count() - 1)
 	_remove_overlay.visible = true
 
 
@@ -709,6 +711,7 @@ func _show_remove_confirm(deck_idx: int) -> void:
 	cv.scale = Vector2(1.12, 1.12)
 	cv.position = Vector2(4, 4)
 	_remove_confirm_holder.add_child(cv)
+	move_child(_remove_confirm_overlay, get_child_count() - 1)
 	_remove_confirm_overlay.visible = true
 
 
@@ -758,6 +761,7 @@ func _open_deck_modal() -> void:
 		cv.position = Vector2(pad_x, 10.0)
 		cv.setup_static(def, is_upg)
 		slot.add_child(cv)
+	move_child(_deck_overlay, get_child_count() - 1)
 	_deck_overlay.visible = true
 
 

@@ -102,6 +102,7 @@ var _pile_subtitle_label: Label = null
 var _pile_cards_grid: GridContainer = null
 var _pile_empty_label: Label = null
 var _pile_content_label: Label = null
+var _close_pile_btn: Button = null
 
 var _result_overlay: ColorRect = null
 var _result_panel: PanelContainer = null
@@ -666,18 +667,20 @@ func _build_overlays() -> void:
 	scroll_body.add_child(_pile_content_label)
 
 	# 全站统一《杀戮尖塔 2》牌堆查看左下角红底【← 返回】按钮
-	var close_pile_btn := Button.new()
-	close_pile_btn.text = "← 返回"
-	close_pile_btn.anchor_left = 0.0
-	close_pile_btn.anchor_right = 0.0
-	close_pile_btn.anchor_top = 1.0
-	close_pile_btn.anchor_bottom = 1.0
-	close_pile_btn.offset_left = 26.0
-	close_pile_btn.offset_right = 180.0
-	close_pile_btn.offset_top = -74.0
-	close_pile_btn.offset_bottom = -26.0
-	close_pile_btn.add_theme_font_size_override("font_size", 18)
-	close_pile_btn.add_theme_color_override("font_color", Color("#ffffff"))
+	_close_pile_btn = Button.new()
+	_close_pile_btn.text = "← 返回"
+	_close_pile_btn.anchor_left = 0.0
+	_close_pile_btn.anchor_right = 0.0
+	_close_pile_btn.anchor_top = 1.0
+	_close_pile_btn.anchor_bottom = 1.0
+	_close_pile_btn.offset_left = 26.0
+	_close_pile_btn.offset_right = 180.0
+	_close_pile_btn.offset_top = -74.0
+	_close_pile_btn.offset_bottom = -26.0
+	_close_pile_btn.z_index = 20
+	_close_pile_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	_close_pile_btn.add_theme_font_size_override("font_size", 18)
+	_close_pile_btn.add_theme_color_override("font_color", Color("#ffffff"))
 	var close_style := StyleBoxFlat.new()
 	close_style.bg_color = Color("#7f1d1d")
 	close_style.border_color = Color("#fca5a5")
@@ -685,14 +688,14 @@ func _build_overlays() -> void:
 	close_style.set_corner_radius_all(9)
 	var close_h := close_style.duplicate() as StyleBoxFlat
 	close_h.bg_color = Color("#991b1b")
-	close_pile_btn.add_theme_stylebox_override("normal", close_style)
-	close_pile_btn.add_theme_stylebox_override("hover", close_h)
-	close_pile_btn.add_theme_stylebox_override("pressed", close_h)
-	close_pile_btn.pressed.connect(func() -> void:
+	_close_pile_btn.add_theme_stylebox_override("normal", close_style)
+	_close_pile_btn.add_theme_stylebox_override("hover", close_h)
+	_close_pile_btn.add_theme_stylebox_override("pressed", close_h)
+	_close_pile_btn.pressed.connect(func() -> void:
 		_pile_overlay.visible = false
 		_sync_hand_interaction_lock()
 	)
-	_pile_overlay.add_child(close_pile_btn)
+	_pile_overlay.add_child(_close_pile_btn)
 
 	# 3. 战斗胜负结算 & 1:1 复刻《杀戮尖塔》两段式奖励界面（保留顶栏可见：战利品列表 <-> 选择一张牌 -> 右下前进回地图）
 	_result_overlay = ColorRect.new()
@@ -898,6 +901,10 @@ func _build_overlays() -> void:
 	_next_stage_btn.add_theme_stylebox_override("pressed", nxt_h)
 	_next_stage_btn.pressed.connect(func() -> void: proceed_to_map_requested.emit())
 	_result_overlay.add_child(_next_stage_btn)
+
+	# 关键：将 _pile_overlay 置于场景树最末尾（晚于 _result_overlay），
+	# 防止战利品/选牌期间查看卡组时，_result_overlay 吞掉 _pile_overlay 左下角【← 返回】按钮的点击输入！
+	move_child(_pile_overlay, get_child_count() - 1)
 
 
 # === 全屏与交互处理 ===
@@ -2017,8 +2024,7 @@ func _refresh_all() -> void:
 	_draw_pile_btn.set_count(st.draw_pile.size())
 	_discard_pile_btn.set_count(st.discard_pile.size())
 	_exhaust_pile_btn.set_count(st.exhaust_pile.size())
-	var total_deck_cards: int = st.draw_pile.size() + st.hand.size() + st.discard_pile.size() + st.exhaust_pile.size()
-	_deck_pile_btn.set_count(total_deck_cards)
+	_deck_pile_btn.set_count(_deck_ids_snapshot.size())
 
 	var payloads: Array[Dictionary] = []
 	for card_inst in st.hand:
@@ -2263,24 +2269,31 @@ func _on_hand_choice_confirmed() -> void:
 
 
 func _show_full_deck_modal() -> void:
-	var st: CombatState = _controller.state
-	var all_cards: Array[CardInstance] = []
-	all_cards.append_array(st.draw_pile)
-	all_cards.append_array(st.hand)
-	all_cards.append_array(st.discard_pile)
-	all_cards.append_array(st.exhaust_pile)
-	all_cards.sort_custom(func(a: CardInstance, b: CardInstance) -> bool:
+	## 1:1 对标《杀戮尖塔 2》：顶栏卡组仅展示玩家本局实际持有的持久化主卡组（Master Deck），
+	## 严禁混入战斗中临时生成的伤口、灼伤、晕眩、粘液、小刀、幻影小刀等衍生牌！
+	var master_cards: Array[CardInstance] = []
+	var uid_seq: int = 80000
+	for raw_id in _deck_ids_snapshot:
+		var is_upg: bool = raw_id.ends_with("+")
+		var clean_id: String = raw_id.substr(0, raw_id.length() - 1) if is_upg else raw_id
+		var def: CardDefinition = _card_db.get_card(clean_id)
+		if def == null:
+			continue
+		uid_seq += 1
+		master_cards.append(CardInstance.new(uid_seq, def, is_upg))
+	master_cards.sort_custom(func(a: CardInstance, b: CardInstance) -> bool:
 		if a.definition.type != b.definition.type:
 			return a.definition.type < b.definition.type
 		if a.get_base_cost() != b.get_base_cost():
 			return a.get_base_cost() < b.get_base_cost()
 		return a.definition.name < b.definition.name
 	)
-	_show_pile_modal("本局卡组总览", "抽牌堆 + 手牌 + 弃牌堆 + 消耗堆（按类型与费用排序）", all_cards)
+	_show_pile_modal("我的卡组", "本局持有主卡组（不含战斗临时生成牌）", master_cards)
 
 
 func _show_pile_modal(title: String, subtitle: String, pile: Array[CardInstance]) -> void:
 	_hand_arc.clear_selection()
+	move_child(_pile_overlay, get_child_count() - 1)
 	_pile_overlay.visible = true
 	_animate_modal_open(_pile_panel)
 	_sync_hand_interaction_lock()
@@ -2341,6 +2354,7 @@ func _show_pile_modal(title: String, subtitle: String, pile: Array[CardInstance]
 
 func _show_combat_log_modal() -> void:
 	_hand_arc.clear_selection()
+	move_child(_pile_overlay, get_child_count() - 1)
 	_pile_overlay.visible = true
 	_animate_modal_open(_pile_panel)
 	_sync_hand_interaction_lock()
@@ -2634,10 +2648,9 @@ func _confirm_selected_reward_card() -> void:
 	var entry_id: String = str(item["entry_id"])
 	var disp_name: String = def.name + ("+" if is_upg else "")
 
-	# 1. 立即同步将新卡放入本场牌组展示池（点「查看当前牌组」立刻能看到刚收的牌！）
-	if _controller != null and _controller.state != null:
-		_controller.state.draw_pile.append(CardInstance.new(90000 + _active_reward_pack_idx * 10 + _selected_reward_idx, def, is_upg))
-		_deck_pile_btn.set_count(_controller.state.draw_pile.size() + _controller.state.hand.size() + _controller.state.discard_pile.size() + _controller.state.exhaust_pile.size())
+	# 1. 立即同步将新卡加入本场持久化主卡组快照（点「我的卡组」立刻能看到刚收的牌！）
+	_deck_ids_snapshot.append(entry_id)
+	_deck_pile_btn.set_count(_deck_ids_snapshot.size())
 
 	# 2. 标记本条战利品已领取并通知 Main 加入持久化卡组（不强制跳关，回到战利品界面让玩家点击【前进】去地图！）
 	_reward_packs[_active_reward_pack_idx]["claimed"] = true
