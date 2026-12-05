@@ -2059,7 +2059,10 @@ func _test_home_character_select_and_dropdown() -> void:
 	_assert_true(draft.apply_role_starter_preset(1), "下拉框选择第 2 位角色（幽冥毒主·墨菲斯）应成功加载初始牌组")
 	var loaded_deck: Array[String] = draft.get_draft_deck_ids()
 	_assert_eq(loaded_deck.size(), 10, "套牌模式选中墨菲斯后购物车牌组应精确为 10 张")
-	_assert_true(loaded_deck.has("deadly_poison") and loaded_deck.has("poisoned_stab"), "墨菲斯初始牌组必须包含致命毒药与带毒刺击")
+	var expected_sigs: Array = svc.get_role("plague_alchemist").get("signature_cards", [])
+	_assert_eq(expected_sigs.size(), 2, "墨菲斯角色配置必须包含 2 张蓝/白代表牌")
+	for esig in expected_sigs:
+		_assert_true(loaded_deck.has(str(esig)), "套牌模式加载的墨菲斯初始牌组必须包含其最新代表牌: %s" % str(esig))
 	draft.free()
 
 	# 4. 校验全牌库 CardView 尺寸严格统一（短描述与长描述牌绝不撑破 186×298）且地图卡组弹窗大卡等比显示

@@ -159,6 +159,8 @@ def rebuild_roles_from_winning_decks(
     embeddings: dict[str, list[float]],
     card_clusters: dict[str, dict],
     card_meta: dict[str, dict],
+    syn_matrix: list[list[float]] | None = None,
+    id_to_pos: dict[str, int] | None = None,
 ) -> list[dict]:
     """
     Phase 6.1：以【高胜率获胜卡组】为单位执行球面 K-Means（k=6）聚类，重新划分 6 位角色：
@@ -331,15 +333,42 @@ def rebuild_roles_from_winning_decks(
             best_info = next(inf for inf in cluster_infos if inf["ci"] not in used_clusters)
         used_clusters.add(best_info["ci"])
 
-        # 从该获胜卡组簇中挑选 2 张互不重复的白/蓝代表卡（允许 common / uncommon，严禁 rare / ancient 金卡！）
-        picked_sigs: list[str] = []
-        for _rep, _tf, cid in best_info["scored_cards"]:
+        # 从该获胜卡组簇排名前 14 的白/蓝候选牌中，优选【簇内高频代表性 + 同簇共现 + 真战净协同】最默契的一对 (c1, c2)！
+        cand_list: list[tuple[float, str]] = []
+        for rep, _tf, cid in best_info["scored_cards"]:
             rar = card_meta.get(cid, {}).get("rarity", "")
             if rar in ("common", "uncommon") and cid not in used_sigs:
+                cand_list.append((rep, cid))
+                if len(cand_list) >= 14:
+                    break
+
+        picked_sigs: list[str] = []
+        if len(cand_list) >= 2:
+            c_decks = cluster_decks[best_info["ci"]]
+            c_tot = max(1, len(c_decks))
+            best_pair_score = -9999.0
+            best_pair = (cand_list[0][1], cand_list[1][1])
+            for a_i in range(len(cand_list)):
+                rep_a, cid_a = cand_list[a_i]
+                for b_i in range(a_i + 1, len(cand_list)):
+                    rep_b, cid_b = cand_list[b_i]
+                    co_cnt = sum(1 for d in c_decks if (cid_a in d["cards"] and cid_b in d["cards"]))
+                    co_rate = co_cnt / float(c_tot)
+                    syn_ab = 0.0
+                    if syn_matrix is not None and id_to_pos is not None and cid_a in id_to_pos and cid_b in id_to_pos:
+                        syn_ab = syn_matrix[id_to_pos[cid_a]][id_to_pos[cid_b]]
+                    # 同一簇里既有各自高辨识度，又在获胜卡组中强共现且具备正净协同！
+                    p_sc = (rep_a + rep_b) * 1.4 + co_rate * 2.2 + syn_ab * 0.9
+                    if p_sc > best_pair_score:
+                        best_pair_score = p_sc
+                        best_pair = (cid_a, cid_b)
+            picked_sigs = [best_pair[0], best_pair[1]]
+            used_sigs.add(best_pair[0])
+            used_sigs.add(best_pair[1])
+        else:
+            for _rep, cid in cand_list:
                 picked_sigs.append(cid)
                 used_sigs.add(cid)
-                if len(picked_sigs) >= 2:
-                    break
         # 兜底：若极端情况不足 2 张则允许跨簇非金卡补足
         if len(picked_sigs) < 2:
             for cid, cm in sorted(card_meta.items()):
@@ -741,7 +770,7 @@ def main() -> int:
     # 并从每个获胜卡组簇中挑选 2 张最具代表性的白/蓝卡（允许 common/uncommon，严禁金卡）！
     # =========================================================================
     roles = rebuild_roles_from_winning_decks(
-        roles, all_winning_decks, embeddings_out, card_clusters_out, card_meta
+        roles, all_winning_decks, embeddings_out, card_clusters_out, card_meta, syn_matrix, id_to_pos
     )
     role_name_by_id = {str(r["id"]): str(r["name"]) for r in roles}
 
