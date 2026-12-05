@@ -44,6 +44,7 @@ var _selection_mode: bool = false
 var _selection_max_count: int = 1
 var _selection_action_label: String = "丢弃"
 var _selection_eligible_uids: Dictionary = {} # 空字典表示全部手牌可选；非空则仅白名单内可选
+var _selection_highlighted_uids: Dictionary = {} # 弃牌选择时的奇巧(Sly)高亮推荐牌 uid 集合
 var _choice_selected_uids: Array[int] = []
 
 
@@ -58,6 +59,7 @@ func reset_hand() -> void:
 	_selection_mode = false
 	_choice_selected_uids.clear()
 	_selection_eligible_uids.clear()
+	_selection_highlighted_uids.clear()
 	for entry in _entries:
 		var old_v: CardView = entry["view"]
 		if is_instance_valid(old_v):
@@ -65,14 +67,20 @@ func reset_hand() -> void:
 	_entries.clear()
 
 
-func enter_selection_mode(max_select: int, action_label: String, eligible_uids: Dictionary = {}) -> void:
-	## 开启《杀戮尖塔》原位手牌多选模式：玩家直接点击底部手牌使其飞升至中央待确认区
+func enter_selection_mode(
+		max_select: int,
+		action_label: String,
+		eligible_uids: Dictionary = {},
+		highlighted_uids: Dictionary = {}
+	) -> void:
+	## 开启《杀戮尖塔》原位手牌多选模式：玩家直接点击底部手牌使其飞升至中央待确认区（弃牌时奇巧牌自动金黄高亮！）
 	_cancel_active_drag(false)
 	_selected_uid = -1
 	_selection_mode = true
 	_selection_max_count = maxi(1, max_select)
 	_selection_action_label = action_label
 	_selection_eligible_uids = eligible_uids.duplicate()
+	_selection_highlighted_uids = highlighted_uids.duplicate()
 	_choice_selected_uids.clear()
 	_refresh_card_visual_states()
 	hand_choice_selection_changed.emit(_choice_selected_uids.duplicate())
@@ -84,6 +92,7 @@ func exit_selection_mode() -> void:
 	_selection_mode = false
 	_choice_selected_uids.clear()
 	_selection_eligible_uids.clear()
+	_selection_highlighted_uids.clear()
 	_refresh_card_visual_states()
 
 
@@ -668,14 +677,15 @@ func _refresh_card_visual_states() -> void:
 			var cv: CardView = entry["view"]
 			var eligible: bool = _is_uid_choice_eligible(uid)
 			var picked: bool = _choice_selected_uids.has(uid)
+			var is_sly_hl: bool = _selection_highlighted_uids.has(uid)
 			var hint_s: String = ""
 			if picked:
-				hint_s = "点击放回手牌"
+				hint_s = "★ 弃置触发奇巧" if is_sly_hl else "点击放回手牌"
 			elif eligible:
-				hint_s = "点击选中%s" % _selection_action_label
+				hint_s = "★ 奇巧：弃置免费打出" if is_sly_hl else "点击选中%s" % _selection_action_label
 			else:
 				hint_s = "不可选择"
-			cv.set_card_state(picked, eligible, hint_s, false, false, picked)
+			cv.set_card_state(picked, eligible, hint_s, false, false, picked or (eligible and is_sly_hl))
 		return
 
 	var hit_now: bool = (_mode == InteractionMode.DRAGGING_TARGET and _query_enemy_hit(_drag_pointer_global) >= 0)

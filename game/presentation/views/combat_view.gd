@@ -2348,9 +2348,16 @@ func _show_hand_choice_modal() -> void:
 		slot_box.add_child(slbl)
 		_choice_slots_box.add_child(slot_box)
 
+	# 弃牌选择时，自动高亮所有带【奇巧(Sly)】机制的手牌（含原版奇巧牌与本回合「手上技法」赋予奇巧的牌）
+	var sly_highlight_uids: Dictionary = {}
+	if _choice_current_kind == "discard":
+		for hc_sly in _controller.state.hand:
+			if hc_sly.is_sly(_controller.state):
+				sly_highlight_uids[hc_sly.uid] = true
+
 	# 提升原手牌扇面到暗幕之上并激活原位多选模式
 	_hand_arc.z_index = 230
-	_hand_arc.enter_selection_mode(_choice_required_count, verb, eligible)
+	_hand_arc.enter_selection_mode(_choice_required_count, verb, eligible, sly_highlight_uids)
 
 
 func _on_hand_choice_selection_changed(selected_uids: Array[int]) -> void:

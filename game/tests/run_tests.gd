@@ -2268,3 +2268,24 @@ func _test_combat_end_and_unified_card_frame() -> void:
 	cv_skl.free()
 	cv_unc.free()
 	cv_rare.free()
+
+	# 4. 弃牌选择模式下奇巧(Sly)牌自动金黄高亮校验
+	var cv_sly_test := CombatView.new()
+	cv_sly_test.setup(card_db, enemy_db)
+	cv_sly_test.start_encounter(["prepared", "reflex", "strike", "defend", "defend"], ["phrog_parasite"], 3403, "测试员")
+	cv_sly_test._controller.state.energy = 10
+	var prep_c: CardInstance = _find_card_in_hand(cv_sly_test._controller, "prepared")
+	var refl_c: CardInstance = _find_card_in_hand(cv_sly_test._controller, "reflex")
+	var stk_c: CardInstance = _find_card_in_hand(cv_sly_test._controller, "strike")
+	_assert_true(prep_c != null and refl_c != null and stk_c != null, "起手应包含早有准备、本能反应(奇巧)与打击")
+	if prep_c != null and refl_c != null and stk_c != null:
+		cv_sly_test._controller.play_card(prep_c.uid, 0)
+		cv_sly_test._refresh_all()
+		_assert_eq(cv_sly_test._controller.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "打出早有准备后应进入弃牌手牌选择态")
+		var refl_entry: Dictionary = cv_sly_test._hand_arc._find_entry(refl_c.uid)
+		var stk_entry: Dictionary = cv_sly_test._hand_arc._find_entry(stk_c.uid)
+		var refl_view: CardView = refl_entry.get("view", null)
+		var stk_view: CardView = stk_entry.get("view", null)
+		_assert_true(refl_view != null and refl_view.is_bonus_highlighted, "弃牌选择模式下奇巧牌(本能反应)必须自动金黄高亮")
+		_assert_true(stk_view != null and not stk_view.is_bonus_highlighted, "弃牌选择模式下普通牌(打击)在未选中时不应高亮")
+	cv_sly_test.free()
