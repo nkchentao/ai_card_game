@@ -2226,7 +2226,7 @@ func _test_combat_end_and_unified_card_frame() -> void:
 
 	# 1. 狱火（on_turn_start 伤害）在回合开始烧死最后一只敌人 -> 必须立即 VICTORY 且不抽牌
 	var c_inf := CombatController.new(card_db, enemy_db)
-	c_inf.start_combat(["inferno", "defend", "defend", "defend", "defend", "strike", "strike"], ["slime_small"], 3401)
+	c_inf.start_combat(["inferno", "defend", "defend", "defend", "defend"], ["phrog_parasite"], 3401)
 	c_inf.state.energy = 10
 	var inf_card: CardInstance = _find_card_in_hand(c_inf, "inferno")
 	_assert_true(inf_card != null, "起手应包含狱火用于回归测试")
@@ -2240,7 +2240,7 @@ func _test_combat_end_and_unified_card_frame() -> void:
 
 	# 2. 投掷匕首（伤害 -> 抽 1 -> 选 1 弃置）击杀最后一只怪 -> 必须立即 VICTORY，绝不挂起 PENDING_HAND_CHOICE
 	var c_dt := CombatController.new(card_db, enemy_db)
-	c_dt.start_combat(["dagger_throw", "strike", "defend", "defend", "defend", "strike"], ["slime_small"], 3402)
+	c_dt.start_combat(["dagger_throw", "strike", "defend", "defend", "defend"], ["phrog_parasite"], 3402)
 	c_dt.state.energy = 10
 	c_dt.state.enemies[0].hp = 5
 	var dt_card: CardInstance = _find_card_in_hand(c_dt, "dagger_throw")
