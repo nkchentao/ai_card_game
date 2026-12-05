@@ -297,11 +297,16 @@ func _simulate_single_battle(ctrl: CombatController, deck_ids: Array[String], en
 	for e in ctrl.state.enemies:
 		total_enemy_max_hp += maxi(1, e.max_hp)
 
-	while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= MAX_TURNS:
+	var turn_guard: int = 0
+	while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= MAX_TURNS and turn_guard < MAX_TURNS + 2:
+		turn_guard += 1
 		_play_player_turn_ai(ctrl)
 		if ctrl.state.is_combat_over():
 			break
+		var prev_turn: int = ctrl.state.turn_number
 		ctrl.end_player_turn()
+		if ctrl.state.turn_number == prev_turn and not ctrl.state.is_combat_over():
+			break
 
 	var is_win: bool = (ctrl.state.phase == CombatState.Phase.VICTORY)
 	var turns: int = clampi(ctrl.state.turn_number, 1, MAX_TURNS)
@@ -333,6 +338,7 @@ func _play_player_turn_ai(ctrl: CombatController) -> void:
 	while not ctrl.state.is_combat_over() and plays < MAX_PLAYS_PER_TURN:
 		# 先处理任何待决的手牌选择（消耗选谁 / 弃牌选谁 / 锻造或复制选谁）
 		if ctrl.state.phase == CombatState.Phase.PENDING_HAND_CHOICE:
+			plays += 1
 			_resolve_hand_choice_ai(ctrl)
 			if ctrl.state.phase == CombatState.Phase.PENDING_HAND_CHOICE:
 				break
