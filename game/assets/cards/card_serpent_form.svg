@@ -1,1 +1,26 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='256' height='192' viewBox='0 0 256 192'><defs><radialGradient id='bg' cx='57%' cy='47%' r='78%'>  <stop offset='0%' stop-color='#134e4a'/><stop offset='66%' stop-color='#041615'/><stop offset='100%' stop-color='#03050a'/></radialGradient><linearGradient id='met' x1='0' y1='0' x2='1' y2='1'>  <stop offset='0%' stop-color='#ccfbf1'/><stop offset='52%' stop-color='#2dd4bf'/><stop offset='100%' stop-color='#0f766e'/></linearGradient><radialGradient id='glow' cx='50%' cy='50%' r='50%'>  <stop offset='0%' stop-color='#ccfbf1' stop-opacity='0.44'/><stop offset='62%' stop-color='#2dd4bf' stop-opacity='0.14'/><stop offset='100%' stop-color='#2dd4bf' stop-opacity='0'/></radialGradient></defs><rect width='256' height='192' fill='url(#bg)'/><circle cx='147' cy='91.2' r='102' fill='url(#glow)'/><g opacity='0.36' stroke='#2dd4bf' fill='none'><circle cx='128' cy='96' r='76' stroke-width='2.2'/><circle cx='128' cy='96' r='58' stroke-width='1.6' stroke-dasharray='7 5'/><polygon points='128,22 192,134 64,134' stroke-width='2'/><polygon points='128,170 192,58 64,58' stroke-width='2'/></g><g transform='rotate(2 128 96)'><circle cx='128' cy='102' r='62' fill='none' stroke='#2dd4bf' stroke-width='4' stroke-dasharray='10 6'/><!-- 中央主蛇身 --><path d='M 128 172 Q 94 142 128 112 Q 162 82 128 40' fill='none' stroke='url(#met)' stroke-width='15' stroke-linecap='round'/><polygon points='128,16 146,44 128,54 110,44' fill='#ccfbf1' stroke='#041a12' stroke-width='3.5'/><!-- 左侧纠缠毒蛇 --><path d='M 98 168 Q 50 124 72 68' fill='none' stroke='#2dd4bf' stroke-width='11' stroke-linecap='round'/><polygon points='62,48 86,62 74,78 54,68' fill='#ccfbf1' stroke='#041a12' stroke-width='3'/><!-- 右侧纠缠毒蛇 --><path d='M 158 168 Q 206 124 184 68' fill='none' stroke='#2dd4bf' stroke-width='11' stroke-linecap='round'/><polygon points='194,48 170,62 182,78 202,68' fill='#ccfbf1' stroke='#041a12' stroke-width='3'/><circle cx='122' cy='36' r='3' fill='#ef4444'/><circle cx='134' cy='36' r='3' fill='#ef4444'/></g><g><circle cx='131' cy='33' r='2' fill='#2dd4bf' opacity='0.60'/><circle cx='47' cy='77' r='3' fill='#ccfbf1' opacity='0.60'/><circle cx='183' cy='121' r='4' fill='#2dd4bf' opacity='0.90'/><polygon points='99,155 104,165 99,175 94,165' fill='#ccfbf1' opacity='0.60'/><circle cx='235' cy='49' r='2' fill='#2dd4bf' opacity='0.60'/><circle cx='151' cy='93' r='3' fill='#ccfbf1' opacity='0.90'/><circle cx='67' cy='137' r='4' fill='#2dd4bf' opacity='0.60'/><polygon points='203,11 208,21 203,31 198,21' fill='#ccfbf1' opacity='0.60'/><circle cx='119' cy='65' r='2' fill='#2dd4bf' opacity='0.90'/><circle cx='35' cy='109' r='3' fill='#ccfbf1' opacity='0.60'/><rect x='2' y='2' width='252' height='188' fill='none' stroke='#020408' stroke-width='6' opacity='0.55'/><path d='M 10 26 L 10 10 L 26 10 M 230 10 L 246 10 L 246 26 M 10 166 L 10 182 L 26 182 M 230 182 L 246 182 L 246 166' fill='none' stroke='#ccfbf1' stroke-width='2' opacity='0.45'/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 192" width="256" height="192">
+  <defs>
+    <radialGradient id="bg_sf" cx="50%" cy="45%" r="72%">
+      <stop offset="0%" stop-color="#1a5c36"/><stop offset="55%" stop-color="#0c261c"/><stop offset="100%" stop-color="#050f0d"/>
+    </radialGradient>
+    <linearGradient id="sn_sf" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#9eff57"/><stop offset="55%" stop-color="#24b855"/><stop offset="100%" stop-color="#0e4d28"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="192" fill="url(#bg_sf)"/>
+  <circle cx="128" cy="96" r="70" fill="none" stroke="#5eff7a" stroke-width="2.5" stroke-dasharray="8 8" opacity="0.5"/>
+  <path d="M36,184 C20,148 56,126 42,90 C32,68 48,50 66,58 C78,64 76,82 64,90 C78,118 54,148 70,184 Z" fill="#21a64d" stroke="#0b0f18" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M220,184 C236,148 200,126 214,90 C224,68 208,50 190,58 C178,64 180,82 192,90 C178,118 202,148 186,184 Z" fill="#21a64d" stroke="#0b0f18" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M94,186 C86,146 80,104 74,78 C78,42 102,22 128,22 C154,22 178,42 182,78 C176,104 170,146 162,186 Z" fill="url(#sn_sf)" stroke="#0b0f18" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M106,184 L112,86 L144,86 L150,184 Z" fill="#d9ff70" opacity="0.75"/>
+  <line x1="110" y1="112" x2="146" y2="112" stroke="#1b6e34" stroke-width="3"/>
+  <line x1="108" y1="136" x2="148" y2="136" stroke="#1b6e34" stroke-width="3"/>
+  <line x1="106" y1="160" x2="150" y2="160" stroke="#1b6e34" stroke-width="3"/>
+  <path d="M100,48 C108,30 148,30 156,48 L148,80 L128,90 L108,80 Z" fill="#45e066" stroke="#0b0f18" stroke-width="3.5" stroke-linejoin="round"/>
+  <polygon points="108,52 124,60 112,64" fill="#ffcf33" stroke="#0b0f18" stroke-width="1.5"/>
+  <polygon points="148,52 132,60 144,64" fill="#ffcf33" stroke="#0b0f18" stroke-width="1.5"/>
+  <polygon points="116,80 120,98 124,82" fill="#ffffff" stroke="#0b0f18" stroke-width="2"/>
+  <polygon points="140,80 136,98 132,82" fill="#ffffff" stroke="#0b0f18" stroke-width="2"/>
+  <polyline points="128,90 128,112 120,122 M128,112 136,122" fill="none" stroke="#ff2e4c" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="56" cy="68" r="3.5" fill="#ffcf33"/><circle cx="200" cy="68" r="3.5" fill="#ffcf33"/>
+</svg>

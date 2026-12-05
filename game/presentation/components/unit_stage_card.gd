@@ -819,34 +819,20 @@ class _TargetBrackets extends Control:
 	func _draw() -> void:
 		if not _active:
 			return
-		var inset: float = (13.0 + 3.5 * sin(_pulse_t)) if _locked else 10.0
+		var inset: float = (16.0 + 4.5 * sin(_pulse_t)) if _locked else 10.0
+		var col: Color
+		if _yellow_mode:
+			col = Color("#fde047") if _locked else Color(0.98, 0.80, 0.14, 0.90)
+		else:
+			col = Color("#ef4444") if _locked else Color(0.98, 0.72, 0.18, 0.85)
+		var arm: float = 28.0 if _locked else 22.0
+		var w: float = 4.5 if _locked else 3.2
 		var x0: float = inset
 		var y0: float = inset
 		var x1: float = size.x - inset
 		var y1: float = size.y - inset - 10.0
 
-		if _yellow_mode:
-			# 非单体目标牌（群体攻击 / 自用格挡技能能力）默认作用对象的醒目黄色选中框：
-			# 完整亮黄框线 + 柔和金黄微光底 + 加粗四角高亮角标，一眼确认全部生效对象！
-			var rect := Rect2(Vector2(x0, y0), Vector2(maxf(8.0, x1 - x0), maxf(8.0, y1 - y0)))
-			var fill_col: Color = Color(0.99, 0.88, 0.24, 0.11 if _locked else 0.06)
-			var box_col: Color = Color("#fde047") if _locked else Color(0.98, 0.80, 0.12, 0.92)
-			draw_rect(rect, fill_col, true)
-			draw_rect(rect, box_col, false, 3.2 if _locked else 2.4)
-			var arm_y: float = 26.0 if _locked else 22.0
-			var corner_col: Color = Color("#fef08a") if _locked else Color("#fde047")
-			var cw: float = 4.6 if _locked else 3.6
-			draw_polyline(PackedVector2Array([Vector2(x0, y0 + arm_y), Vector2(x0, y0), Vector2(x0 + arm_y, y0)]), corner_col, cw, false)
-			draw_polyline(PackedVector2Array([Vector2(x1 - arm_y, y0), Vector2(x1, y0), Vector2(x1, y0 + arm_y)]), corner_col, cw, false)
-			draw_polyline(PackedVector2Array([Vector2(x0, y1 - arm_y), Vector2(x0, y1), Vector2(x0 + arm_y, y1)]), corner_col, cw, false)
-			draw_polyline(PackedVector2Array([Vector2(x1 - arm_y, y1), Vector2(x1, y1), Vector2(x1, y1 - arm_y)]), corner_col, cw, false)
-			return
-
-		var col: Color = Color("#ef4444") if _locked else Color(0.98, 0.72, 0.18, 0.85)
-		var arm: float = 28.0 if _locked else 22.0
-		var w: float = 4.5 if _locked else 3.0
-
-		# 四个锐利瞄准角括号
+		# 与攻击瞄准红框完全同款的四个锐利角括号（无封闭方框、无底色填充，干净利落！）
 		draw_polyline(PackedVector2Array([Vector2(x0, y0 + arm), Vector2(x0, y0), Vector2(x0 + arm, y0)]), col, w, false)
 		draw_polyline(PackedVector2Array([Vector2(x1 - arm, y0), Vector2(x1, y0), Vector2(x1, y0 + arm)]), col, w, false)
 		draw_polyline(PackedVector2Array([Vector2(x0, y1 - arm), Vector2(x0, y1), Vector2(x0 + arm, y1)]), col, w, false)

@@ -1,1 +1,25 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='256' height='192' viewBox='0 0 256 192'><defs><radialGradient id='bg' cx='53%' cy='54%' r='78%'>  <stop offset='0%' stop-color='#1e3a5f'/><stop offset='66%' stop-color='#07111f'/><stop offset='100%' stop-color='#03050a'/></radialGradient><linearGradient id='met' x1='0' y1='0' x2='1' y2='1'>  <stop offset='0%' stop-color='#e0f2fe'/><stop offset='52%' stop-color='#38bdf8'/><stop offset='100%' stop-color='#0284c7'/></linearGradient><radialGradient id='glow' cx='50%' cy='50%' r='50%'>  <stop offset='0%' stop-color='#e0f2fe' stop-opacity='0.44'/><stop offset='62%' stop-color='#38bdf8' stop-opacity='0.14'/><stop offset='100%' stop-color='#38bdf8' stop-opacity='0'/></radialGradient></defs><rect width='256' height='192' fill='url(#bg)'/><circle cx='137' cy='104.2' r='102' fill='url(#glow)'/><g opacity='0.34'><path d='M 0 192 L 0 54 L 26 28 L 52 54 L 52 192 Z' fill='#02050a'/><path d='M 204 192 L 204 48 L 230 22 L 256 48 L 256 192 Z' fill='#02050a'/><path d='M 62 192 Q 128 20 194 192' fill='none' stroke='#38bdf8' stroke-width='2.5'/></g><g transform='rotate(4 128 96)'><path d='M 40 74 Q 72 56 96 86 L 84 122 Q 56 116 40 74 Z' fill='#38bdf8' stroke='#090d16' stroke-width='3.5'/><path d='M 216 74 Q 184 56 160 86 L 172 122 Q 200 116 216 74 Z' fill='#38bdf8' stroke='#090d16' stroke-width='3.5'/><polygon points='128,22 184,74 166,144 128,172 90,144 72,74' fill='url(#met)' stroke='#090d16' stroke-width='5'/><polygon points='128,44 162,80 150,130 128,150 106,130 94,80' fill='none' stroke='#e0f2fe' stroke-width='3'/></g><g><circle cx='131' cy='113' r='2' fill='#38bdf8' opacity='0.60'/><circle cx='47' cy='137' r='3' fill='#e0f2fe' opacity='0.60'/><circle cx='183' cy='161' r='4' fill='#38bdf8' opacity='0.90'/><polygon points='99,15 104,25 99,35 94,25' fill='#e0f2fe' opacity='0.60'/><circle cx='235' cy='49' r='2' fill='#38bdf8' opacity='0.60'/><circle cx='151' cy='73' r='3' fill='#e0f2fe' opacity='0.90'/><circle cx='67' cy='97' r='4' fill='#38bdf8' opacity='0.60'/><polygon points='203,111 208,121 203,131 198,121' fill='#e0f2fe' opacity='0.60'/><circle cx='119' cy='145' r='2' fill='#38bdf8' opacity='0.90'/><circle cx='35' cy='169' r='3' fill='#e0f2fe' opacity='0.60'/><rect x='2' y='2' width='252' height='188' fill='none' stroke='#020408' stroke-width='6' opacity='0.55'/><path d='M 10 26 L 10 10 L 26 10 M 230 10 L 246 10 L 246 26 M 10 166 L 10 182 L 26 182 M 230 182 L 246 182 L 246 166' fill='none' stroke='#e0f2fe' stroke-width='2' opacity='0.45'/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 192" width="256" height="192">
+  <defs>
+    <radialGradient id="bg_ny" cx="50%" cy="48%" r="72%">
+      <stop offset="0%" stop-color="#4d381e"/><stop offset="55%" stop-color="#211b19"/><stop offset="100%" stop-color="#0c0b10"/>
+    </radialGradient>
+    <linearGradient id="ga_ny" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d6e2f0"/><stop offset="50%" stop-color="#758496"/><stop offset="100%" stop-color="#313945"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="192" fill="url(#bg_ny)"/>
+  <circle cx="128" cy="88" r="66" fill="none" stroke="#f0b849" stroke-width="4" opacity="0.65"/>
+  <circle cx="128" cy="88" r="56" fill="none" stroke="#ffe08a" stroke-width="2" stroke-dasharray="4 10" opacity="0.75"/>
+  <line x1="128" y1="88" x2="128" y2="40" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/>
+  <line x1="128" y1="88" x2="162" y2="70" stroke="#ff8c42" stroke-width="3.5" stroke-linecap="round"/>
+  <g transform="rotate(-22 128 128)">
+    <rect x="16" y="118" width="136" height="24" rx="4" fill="#702121" stroke="#0b0f18" stroke-width="3.5"/>
+    <rect x="148" y="122" width="24" height="16" fill="#fff099" stroke="#0b0f18" stroke-width="2.5"/>
+    <rect x="170" y="100" width="14" height="60" rx="4" fill="#e8b443" stroke="#0b0f18" stroke-width="3.5"/>
+    <rect x="184" y="120" width="46" height="20" rx="4" fill="#3b241d" stroke="#0b0f18" stroke-width="3.5"/>
+    <circle cx="234" cy="130" r="10" fill="#e8b443" stroke="#0b0f18" stroke-width="3"/>
+  </g>
+  <path d="M96,174 L104,126 L88,82 C86,74 98,70 102,78 L112,102 L114,56 C114,48 128,48 128,56 L130,98 L138,58 C140,50 152,54 150,62 L144,104 L158,74 C162,68 172,74 168,82 L152,130 L148,174 Z" fill="url(#ga_ny)" stroke="#0b0f18" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M102,130 L150,130" stroke="#f0b849" stroke-width="4"/>
+  <circle cx="160" cy="112" r="6" fill="#fff7bd"/>
+</svg>

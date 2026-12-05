@@ -1,1 +1,29 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='256' height='192' viewBox='0 0 256 192'><defs><radialGradient id='bg' cx='43%' cy='46%' r='78%'>  <stop offset='0%' stop-color='#134e4a'/><stop offset='66%' stop-color='#041615'/><stop offset='100%' stop-color='#03050a'/></radialGradient><linearGradient id='met' x1='0' y1='0' x2='1' y2='1'>  <stop offset='0%' stop-color='#ccfbf1'/><stop offset='52%' stop-color='#2dd4bf'/><stop offset='100%' stop-color='#0f766e'/></linearGradient><radialGradient id='glow' cx='50%' cy='50%' r='50%'>  <stop offset='0%' stop-color='#ccfbf1' stop-opacity='0.44'/><stop offset='62%' stop-color='#2dd4bf' stop-opacity='0.14'/><stop offset='100%' stop-color='#2dd4bf' stop-opacity='0'/></radialGradient></defs><rect width='256' height='192' fill='url(#bg)'/><circle cx='112' cy='88.8' r='102' fill='url(#glow)'/><g opacity='0.34'><path d='M 0 192 L 0 54 L 26 28 L 52 54 L 52 192 Z' fill='#02050a'/><path d='M 204 192 L 204 48 L 230 22 L 256 48 L 256 192 Z' fill='#02050a'/><path d='M 62 192 Q 128 20 194 192' fill='none' stroke='#2dd4bf' stroke-width='2.5'/></g><g transform='rotate(1 128 96)'><!-- 贴身劈空的猩红敌方重斩光刃 --><path d='M 150 18 L 214 166' stroke='#ef4444' stroke-width='14' stroke-linecap='round' opacity='0.78'/><path d='M 154 22 L 210 162' stroke='#fecaca' stroke-width='4.5' stroke-linecap='round'/><!-- 向左侧疾退的虚化残影（原本所在位置） --><g opacity='0.34' transform='translate(54,4)'><circle cx='92' cy='58' r='16' fill='#0f766e'/><path d='M 92 76 L 76 122 L 56 156 M 92 76 L 110 120 L 122 154' stroke='#0f766e' stroke-width='12' stroke-linecap='round' fill='none'/></g><!-- 侧步到位后的灵动主体剪影 --><path d='M 138 92 L 96 92 M 148 118 L 106 118' stroke='#ccfbf1' stroke-width='4' stroke-linecap='round'/><circle cx='78' cy='56' r='17' fill='#ccfbf1' stroke='#090d16' stroke-width='4'/><path d='M 78 74 L 62 122 L 42 158 M 78 74 L 96 122 L 108 156 M 56 96 L 102 84' stroke='url(#met)' stroke-width='12' stroke-linecap='round' fill='none'/></g><g><circle cx='211' cy='173' r='5' fill='#2dd4bf' opacity='0.60'/><circle cx='146' cy='48' r='2' fill='#ccfbf1' opacity='0.60'/><circle cx='81' cy='83' r='3' fill='#2dd4bf' opacity='0.90'/><polygon points='236,110 240,118 236,126 232,118' fill='#ccfbf1' opacity='0.60'/><circle cx='171' cy='153' r='5' fill='#2dd4bf' opacity='0.60'/><circle cx='106' cy='28' r='2' fill='#ccfbf1' opacity='0.90'/><circle cx='41' cy='63' r='3' fill='#2dd4bf' opacity='0.60'/><polygon points='196,90 200,98 196,106 192,98' fill='#ccfbf1' opacity='0.60'/><circle cx='131' cy='133' r='5' fill='#2dd4bf' opacity='0.90'/><circle cx='66' cy='168' r='2' fill='#ccfbf1' opacity='0.60'/><rect x='2' y='2' width='252' height='188' fill='none' stroke='#020408' stroke-width='6' opacity='0.55'/><path d='M 10 26 L 10 10 L 26 10 M 230 10 L 246 10 L 246 26 M 10 166 L 10 182 L 26 182 M 230 182 L 246 182 L 246 166' fill='none' stroke='#ccfbf1' stroke-width='2' opacity='0.45'/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 192" width="256" height="192">
+<defs>
+  <radialGradient id="dr_bg" cx="48%" cy="60%" r="70%">
+    <stop offset="0%" stop-color="#194a44"/>
+    <stop offset="55%" stop-color="#0d232b"/>
+    <stop offset="100%" stop-color="#060e14"/>
+  </radialGradient>
+  <linearGradient id="dr_claw" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#ff4757" stop-opacity="0.2"/>
+    <stop offset="55%" stop-color="#ff3838"/>
+    <stop offset="100%" stop-color="#ffd07f"/>
+  </linearGradient>
+</defs>
+<rect width="256" height="192" fill="url(#dr_bg)"/>
+<path d="M0 166 Q128 156 256 166 L256 192 L0 192 Z" fill="#0a151c" stroke="#0b0f18" stroke-width="2.5"/>
+<path d="M22 30 Q126 14 234 52 Q132 34 26 44 Z" fill="url(#dr_claw)" stroke="#0b0f18" stroke-width="2.2"/>
+<path d="M16 56 Q128 38 242 78 Q134 58 22 70 Z" fill="url(#dr_claw)" stroke="#0b0f18" stroke-width="2.2"/>
+<path d="M32 82 Q134 68 228 102 Q136 86 38 94 Z" fill="url(#dr_claw)" opacity="0.8"/>
+<path d="M78 156 C52 134 62 94 98 84 C138 74 176 96 174 132 C172 156 146 168 118 162" fill="none" stroke="#3bf0b8" stroke-width="12" stroke-linecap="round" opacity="0.45"/>
+<path d="M86 148 C68 128 78 98 108 92 C140 86 164 106 160 134" fill="none" stroke="#a8ffe3" stroke-width="4" stroke-linecap="round"/>
+<path d="M92 138 C86 112 110 92 138 98 C158 102 162 128 144 146 C132 156 108 154 98 142 Z" fill="#183c38" stroke="#0b0f18" stroke-width="3.6" stroke-linejoin="round"/>
+<path d="M104 128 C108 112 124 106 138 112 C146 116 146 130 136 138" fill="none" stroke="#5ef5c8" stroke-width="3.2" stroke-linecap="round"/>
+<circle cx="144" cy="116" r="10" fill="#22524c" stroke="#0b0f18" stroke-width="3"/>
+<path d="M90 128 Q56 122 32 146 Q62 144 88 142 Z" fill="#32d9a4" stroke="#0b0f18" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="66" cy="162" r="11" fill="#669996" stroke="#0b0f18" stroke-width="2.4"/>
+<circle cx="82" cy="166" r="8" fill="#8cbdb9" stroke="#0b0f18" stroke-width="2.2"/>
+<circle cx="184" cy="158" r="9" fill="#669996" stroke="#0b0f18" stroke-width="2.4"/>
+<polygon points="228,60 238,54 234,66 244,72 232,72 226,82 224,70 214,66" fill="#ffe680"/>
+</svg>
