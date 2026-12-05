@@ -491,8 +491,10 @@ func _evaluate_card_play(
 	var does_discard_hand: bool = false
 	var multiplies_poison: bool = false
 
-	# 预扫动作效果估算数值
+	# 预扫动作效果估算数值（用 ValueResolver 精确解析 X 费与动态段数，彻底修复旋风斩/串刺/萎靡估值！）
 	var x_mult: int = maxi(1, st.energy) if def.is_x_cost else 1
+	var eval_ctx: Dictionary = {"card": card, "target_enemy": st.enemies[alive_indices[0]], "x_paid": st.energy}
+	var est_enemy_str_down: int = 0
 	for raw_e in effects:
 		if not (raw_e is Dictionary):
 			continue
@@ -500,32 +502,35 @@ func _evaluate_card_play(
 		var atype: String = str(act.get("type", ""))
 		match atype:
 			"damage", "damage_all", "damage_random":
-				var base_a: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, {"card": card, "target_enemy": st.enemies[alive_indices[0]]}))
+				var base_a: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, eval_ctx))
 				if not (act.get("amount", 0) is Dictionary and str((act.get("amount", 0) as Dictionary).get("source", "")) == "card_bonus_damage"):
 					base_a += card.bonus_damage
-				var hits: int = maxi(1, int(act.get("hits", 1))) * (x_mult if def.is_x_cost and int(act.get("hits", 1)) == 1 else 1)
+				var hits: int = maxi(1, int(ValueResolver.resolve_int(act.get("hits", 1), st, eval_ctx)))
 				if atype == "damage_all" or def.target == "all_enemies":
 					est_aoe_dmg += maxi(0, base_a) * hits
 				else:
 					est_single_dmg += maxi(0, base_a) * hits
 			"block":
-				var b_amt: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, {"card": card}))
+				var b_amt: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, eval_ctx))
 				est_block += DamageCalculator.calculate_block_gain(b_amt, p) * (x_mult if def.is_x_cost else 1)
 			"draw":
-				est_draw += maxi(1, int(act.get("amount", 1)))
+				est_draw += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx)))
 			"gain_energy":
-				est_energy += maxi(1, int(act.get("amount", 1)))
+				est_energy += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx)))
 			"apply_status":
 				var st_id: String = str(act.get("status", ""))
-				var st_amt: int = int(act.get("amount", 1))
+				var st_amt: int = int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx))
 				if st_id == "poison":
-					est_poison += st_amt * (alive_indices.size() if str(act.get("target", "")) == "all_enemies" else 1)
+					est_poison += maxi(0, st_amt) * (alive_indices.size() if str(act.get("target", "")) == "all_enemies" else 1)
 				elif st_id == "vulnerable":
-					est_vuln += st_amt
+					est_vuln += maxi(0, st_amt)
 				elif st_id == "weak":
-					est_weak += st_amt
+					est_weak += maxi(0, st_amt)
 				elif st_id == "strength":
-					est_str += st_amt
+					if str(act.get("target", "self")) == "self":
+						est_str += st_amt
+					elif st_amt < 0:
+						est_enemy_str_down += -st_amt
 				elif st_id == "dexterity":
 					est_dex += st_amt
 			"multiply_status":
@@ -616,6 +621,17 @@ func _evaluate_card_play(
 		score += float(cur_p) * 14.0
 	if def.is_x_cost and st.energy <= 0:
 		return {"score": -10.0, "target": best_target}
+	if def.is_x_cost:
+		# X 费大招若手上还有 0 费/产费/加力/挂易伤牌，延后到它们之后再爆发
+		for hc in st.hand:
+			if hc == card or not ctrl.can_play_card(hc.uid):
+				continue
+			if hc.get_effective_cost(st) == 0 and not hc.definition.is_x_cost:
+				score -= 22.0
+				break
+			if hc.definition.id in ["bloodletting", "offering", "adrenaline", "seeing_red", "dominate", "expose", "tremble", "inflame"]:
+				score -= 18.0
+				break
 
 	# C. 产费与免费过牌（强前置打开本回合选择面）
 	if est_energy > 0:
@@ -661,6 +677,8 @@ func _evaluate_card_play(
 		score += v_bonus
 	if est_weak > 0:
 		score += 18.0 if incoming >= 12 else 7.0
+	if est_enemy_str_down > 0:
+		score += float(est_enemy_str_down) * (9.0 if incoming >= 10 else 5.5)
 
 	# G. 消耗滤牌 & 弃牌联动估值（在 16 张含 6 废牌 + 抽 4 张下价值立显）
 	if does_exhaust_hand:

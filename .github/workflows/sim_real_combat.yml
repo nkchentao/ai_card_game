@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       decks_per_worker:
-        description: "每个并行核测试的 16 张跨职业卡组数量（4 核并行，默认 5000 = 共 20000 套 / 80000 场含升级版真战）"
+        description: "每个并行核测试的 16 张跨职业卡组数量（4 核并行，默认 10000 = 共 40000 套 / 160000 场纯升级版真战）"
         required: false
-        default: "5000"
+        default: "10000"
       seed_base:
         description: "基础随机种子"
         required: false
-        default: "20261205"
+        default: "20261206"
 
 permissions:
   contents: write
@@ -53,8 +53,8 @@ jobs:
 
       - name: 4 核并行运行真战斗引擎四场黄金梯度标杆实战仿真
         run: |
-          DECKS_PER_W="${{ inputs.decks_per_worker || '5000' }}"
-          SEED_BASE="${{ inputs.seed_base || '20261205' }}"
+          DECKS_PER_W="${{ inputs.decks_per_worker || '10000' }}"
+          SEED_BASE="${{ inputs.seed_base || '20261206' }}"
           echo "启动 4 核并行 Godot 4.3 真战仿真：每核 ${DECKS_PER_W} 套 16 张跨职业卡组（每回合抽5张）× 4场黄金标杆战"
           PIDS=""
           for w in 0 1 2 3; do
@@ -81,7 +81,7 @@ jobs:
         run: |
           python3 tools/merge_real_sim_results.py "/tmp/sim_shard_*.json"
 
-      - name: 用全部 33 项自动化测试验收新生成的真战聚类数据
+      - name: 用全部 34 项自动化测试验收新生成的纯净去伪协同数据
         run: |
           /tmp/godot_bin/godot --headless --path game -s res://tests/run_tests.gd
 
@@ -103,6 +103,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "无文件变化，跳过提交"
           else
-            git commit -m "data(phase6.0): 更新80000场黄金标杆真战稠密净协同矩阵与12维胜利构筑潜空间"
+            git commit -m "data(phase6.3): 更新160000场纯净去伪协同(LogOdds+去Hub)矩阵与6角色聚类"
             git push origin HEAD:main
           fi

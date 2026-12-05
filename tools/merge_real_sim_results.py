@@ -602,40 +602,59 @@ def main() -> int:
     id_to_pos = {cid: idx for idx, cid in enumerate(base_ids)}
 
     # =========================================================================
-    # Phase 6.0 核心数学模型：
-    # 1) 扣除单卡主效应的超加性净交互提升（Additive Empirical Bayes Net-Lift）：
-    #    Expected(va, vb) = Score(va) + Score(vb) - GlobalMeanScore
-    #    彻底剥离万金油单卡强弱，仅奖励真正的 1+1>2 净协同！
-    #    再用 K=18.0 置信收缩彻底消除 2~3 次碰巧赢的 Winner's Curse 噪声，再对 4 种升级形态取最高值！
-    # 2) 高胜率胜利卡组正点互信息（Winning-Deck PPMI）：
-    #    直接度量“真正把整套卡组推向高胜率胜利”的共现结构！
-    # 3) 融合生成完整对称 N×N 稠密净协同矩阵（零手工 tag 硬加分、零职业偏见）！
+    # Phase 6.3 核心净化数学模型（彻底过滤伪协同 + 根除万金油强牌霸榜！）：
+    # 1) Log-Odds（对数几率）超加性交互项替代线性差：
+    #    logit(p_AB) - (logit(p_A) + logit(p_B) - logit(mu))
+    #    彻底消除“低基数烂牌被强牌救活”与“高基数强牌撞天花板”的线性失真！
+    # 2) 严格贝叶斯收缩（K=45）+ Wald Z-stat 统计显著性门控（软阈值 z0=1.5）：
+    #    将小样本碰巧连赢的随机噪声强力压扁归零。
+    # 3) 双向去 Hub 化（Doubly-Centered / Mutual Z-Score Normalization）：
+    #    每张牌减掉自身的“全库平均协同均值”并除以自身标准差，
+    #    使“跟谁都强的万金油强牌”不再霸占所有流派的小/中聚类推荐位，
+    #    只有真正擦出远超常态 1+1>2 专属化学反应的机制组合才能脱颖而出！
+    #    （同时严守符号一致性：原始交互 <= 0 时绝不通过去中心化抬成正协同！）
     # =========================================================================
-    PRIOR_K = 18.0
+    PRIOR_K = 45.0
+    Z_GATE = 1.5
 
-    def calc_variant_net_lift(va: str, vb: str) -> tuple[float, int]:
+    def safe_logit(p: float) -> float:
+        pc = min(0.975, max(0.025, p))
+        return math.log(pc / (1.0 - pc))
+
+    g_logit_wr = safe_logit(global_mean_wr)
+    g_logit_sc = safe_logit(global_mean_sc / 100.0)
+
+    def calc_variant_denoised_logit_lift(va: str, vb: str) -> tuple[float, int]:
         pkey = (va, vb) if va < vb else (vb, va)
         slot = pair_agg.get(pkey)
         if slot is None or slot[0] <= 0:
             return 0.0, 0
         pn, pw, ps = slot[0], slot[1], slot[2]
-        sc_a = var_avg_score.get(va, global_mean_sc)
-        sc_b = var_avg_score.get(vb, global_mean_sc)
+        sc_a = var_avg_score.get(va, global_mean_sc) / 100.0
+        sc_b = var_avg_score.get(vb, global_mean_sc) / 100.0
         wr_a = var_avg_wr.get(va, global_mean_wr)
         wr_b = var_avg_wr.get(vb, global_mean_wr)
 
-        # 超加性独立叠加期望基准（扣除单卡 A 与单卡 B 各自的主效应！）
-        exp_sc = min(96.0, max(2.0, sc_a + sc_b - global_mean_sc))
-        exp_wr = min(0.99, max(0.01, wr_a + wr_b - global_mean_wr))
-
-        obs_sc = ps / pn
+        obs_sc = (ps / pn) / 100.0
         obs_wr = pw / pn
-        # 大样本置信收缩（小样本自动收缩到 0，彻底消灭胜者诅咒）
+
+        # Log-Odds 超加性期望基准（完全消除低基数/高基数非线性伪协同！）
+        exp_logit_sc = safe_logit(sc_a) + safe_logit(sc_b) - g_logit_sc
+        exp_logit_wr = safe_logit(wr_a) + safe_logit(wr_b) - g_logit_wr
+        delta_logit_sc = safe_logit(obs_sc) - exp_logit_sc
+        delta_logit_wr = safe_logit(obs_wr) - exp_logit_wr
+        raw_logit_lift = delta_logit_sc * 0.55 + delta_logit_wr * 0.45
+
+        # 经验贝叶斯大样本收缩 + Wald 统计显著性门控（过滤随机噪声配对）
         shrink = pn / (pn + PRIOR_K)
-        sc_delta = (obs_sc - exp_sc) / 12.0
-        wr_delta = obs_wr - exp_wr
-        net_lift = shrink * (sc_delta * 1.25 + wr_delta * 3.50)
-        return net_lift, int(pn)
+        p_hat = min(0.95, max(0.05, (obs_wr + wr_a + wr_b) / 3.0))
+        eff_trials = max(4.0, pn * float(len(BENCH_ORDER)))
+        se_logit = math.sqrt(1.0 / (eff_trials * p_hat * (1.0 - p_hat)))
+        z_stat = abs(raw_logit_lift) / max(0.08, se_logit)
+        sig_gate = (z_stat * z_stat) / (z_stat * z_stat + Z_GATE * Z_GATE)
+
+        clean_lift = raw_logit_lift * shrink * sig_gate
+        return clean_lift, int(pn)
 
     def calc_win_deck_ppmi(base_a: str, base_b: str) -> float:
         if win_deck_total < 20.0:
@@ -653,11 +672,11 @@ def main() -> int:
         ratio = p_ab / max(1e-9, p_a * p_b)
         if ratio <= 1.0:
             return 0.0
-        conf = n_ab / (n_ab + 10.0)
+        conf = n_ab / (n_ab + 22.0)
         return math.log2(ratio) * conf
 
-    # 计算完整对称 N×N 稠密净协同矩阵（同步记录最优形态对与同场数）
-    syn_matrix: list[list[float]] = [[0.0] * n_base for _ in range(n_base)]
+    # 第 1 步：计算原始去噪 Log-Odds + PPMI 矩阵
+    raw_syn_matrix: list[list[float]] = [[0.0] * n_base for _ in range(n_base)]
     pair_meta: dict[tuple[int, int], tuple[int, str, float, float]] = {}
 
     for i in range(n_base):
@@ -672,7 +691,7 @@ def main() -> int:
             best_mode = "+|+"
             for va in a_vars:
                 for vb in b_vars:
-                    nl, pn = calc_variant_net_lift(va, vb)
+                    nl, pn = calc_variant_denoised_logit_lift(va, vb)
                     if nl > best_lift or (nl == best_lift and pn > best_pn):
                         best_lift = nl
                         best_pn = pn
@@ -681,11 +700,54 @@ def main() -> int:
                 best_lift = 0.0
 
             ppmi = calc_win_deck_ppmi(cid, other)
-            # 融合净超加性协同（72%）与高胜率胜利卡组共现 PPMI（28%）
-            combined = best_lift * 0.72 + ppmi * 0.28
-            syn_matrix[i][j] = combined
-            syn_matrix[j][i] = combined
+            # 只有原始对数几率交互 > 0 时才叠加胜利卡组共现拉升（防止负协同牌对靠共现洗白）
+            combined_raw = (best_lift * 1.45 + ppmi * 0.25) if best_lift > 0.0 else (best_lift * 1.45)
+            raw_syn_matrix[i][j] = combined_raw
+            raw_syn_matrix[j][i] = combined_raw
             pair_meta[(i, j)] = (best_pn, best_mode, best_lift, ppmi)
+
+    # 第 2 步：双向去 Hub 化（Mutual Z-Score Doubly-Centering），彻底剥离“万金油强牌对谁都高”的枢纽偏置！
+    row_mean = [0.0] * n_base
+    row_std = [0.1] * n_base
+    for i in range(n_base):
+        vals = [raw_syn_matrix[i][j] for j in range(n_base) if j != i]
+        m_i = sum(vals) / max(1, len(vals))
+        var_i = sum((x - m_i) ** 2 for x in vals) / max(1, len(vals))
+        row_mean[i] = m_i
+        row_std[i] = max(0.06, math.sqrt(var_i))
+
+    syn_matrix: list[list[float]] = [[0.0] * n_base for _ in range(n_base)]
+    for i in range(n_base):
+        for j in range(i + 1, n_base):
+            r_val = raw_syn_matrix[i][j]
+            z_ij = (r_val - row_mean[i]) / row_std[i]
+            z_ji = (r_val - row_mean[j]) / row_std[j]
+            mutual_z = 0.5 * (z_ij + z_ji)
+            # 缩放至直观净协同尺度，并严守单调门控：r_val <= 0 绝不抬为正协同；轻微噪声 (< 0.35σ) 软压向 0
+            if r_val <= 0.0:
+                clean_v = min(0.0, mutual_z * 0.28)
+            else:
+                # 若 mutual_z 显著为正，保留高纯度机制协同；否则说明只是强牌常态（非专属协同），强力压低！
+                if mutual_z <= 0.25:
+                    clean_v = max(0.0, mutual_z * 0.12)
+                else:
+                    clean_v = (mutual_z - 0.15) * 0.34
+            clean_v = max(-1.2, min(2.2, clean_v))
+            syn_matrix[i][j] = clean_v
+            syn_matrix[j][i] = clean_v
+
+    # 控制台打印 Top 20 纯净去伪协同组合，便于云端直接验收！
+    top_pairs_check = []
+    for i in range(n_base):
+        for j in range(i + 1, n_base):
+            pn_c = pair_meta[(i, j)][0]
+            top_pairs_check.append((syn_matrix[i][j], pn_c, base_ids[i], base_ids[j], raw_syn_matrix[i][j]))
+    top_pairs_check.sort(key=lambda x: (-x[0], -x[1]))
+    print("\n[Phase 6.3 纯净去伪协同 Top-20 组合核验]")
+    for rank_i, (cv, pnc, ca, cb, rv) in enumerate(top_pairs_check[:20], 1):
+        na = card_meta.get(ca, {}).get("name", ca)
+        nb = card_meta.get(cb, {}).get("name", cb)
+        print(f"  #{rank_i:2d} {na}({ca}) + {nb}({cb}) | 纯净协同={cv:+.3f} (raw={rv:+.3f}, 共现={pnc})")
 
     # 计算 12 维高胜率构筑潜空间向量
     emb_list = compute_spectral_embeddings(syn_matrix, dim=12)
@@ -804,16 +866,52 @@ def main() -> int:
                 return 1
             seen_sigs.add(sid)
 
+    # 6 位角色【小】聚类 Top-10 多样性与去 Hub 霸榜自动体检
+    small_freq_across_roles: dict[str, int] = {}
+    print("\n[Phase 6.3 6 角色开局【小】聚类 Top-10 去强牌霸榜体检]")
+    for role in roles:
+        sigs = [str(x) for x in role.get("signature_cards", []) if str(x) in id_to_pos]
+        if not sigs:
+            continue
+        scored_r = []
+        r_cent_v = [0.0] * 12
+        for s in sigs:
+            ev = embeddings_out.get(s, [])
+            for d in range(min(12, len(ev))):
+                r_cent_v[d] += ev[d]
+        rn = math.sqrt(sum(x * x for x in r_cent_v))
+        if rn > 1e-8:
+            r_cent_v = [x / rn for x in r_cent_v]
+        for ci, cid in enumerate(base_ids):
+            vals = [syn_matrix[ci][id_to_pos[s]] for s in sigs if s != cid]
+            mean_s = sum(vals) / max(1, len(vals)) if vals else 0.0
+            top_s = max(vals) if vals else 0.0
+            ev = embeddings_out.get(cid, [])
+            cos_s = sum(ev[d] * r_cent_v[d] for d in range(min(12, len(ev)))) if ev else 0.0
+            tot = mean_s * 0.45 + top_s * 0.30 + cos_s * 0.25
+            scored_r.append((tot, cid))
+        scored_r.sort(key=lambda x: (-x[0], x[1]))
+        top10_ids = [cid for _, cid in scored_r[:10]]
+        for cid in top10_ids:
+            small_freq_across_roles[cid] = small_freq_across_roles.get(cid, 0) + 1
+        top10_names = [card_meta.get(cid, {}).get("name", cid) for cid in top10_ids]
+        print(f"  {role['name']} ({'+'.join(card_meta.get(s, {}).get('name', s) for s in sigs)}): {', '.join(top10_names)}")
+    hub_sorted = sorted(small_freq_across_roles.items(), key=lambda x: (-x[1], x[0]))
+    unique_total = len(small_freq_across_roles)
+    max_repeat_card = f"{card_meta.get(hub_sorted[0][0], {}).get('name', hub_sorted[0][0])}({hub_sorted[0][1]}/6)" if hub_sorted else "无"
+    print(f"  -> 6 角色共 60 个小聚类席位覆盖 {unique_total} 张不同卡牌（越高越无霸榜），最高跨角色出现频次: {max_repeat_card}")
+
     # 量化完整 N×N 稠密净协同矩阵（×1000 取整，兼顾 0.001 精度与极致文件体积）
     quant_matrix = [[int(round(syn_matrix[i][j] * 1000.0)) for j in range(n_base)] for i in range(n_base)]
 
     final_json = {
-        "schema_version": "6.1",
+        "schema_version": "6.3",
         "simulation_meta": {
-            "method": "godot_4_3_upgraded_only_whole_deck_net_synergy_and_winning_deck_role_clustering",
+            "method": "godot_4_3_denoised_logit_mutual_z_pure_synergy_and_winning_deck_role_clustering",
             "upgraded_only_simulation": True,
             "includes_upgraded_variants": True,
-            "pair_aggregation_rule": "eb_shrunk_additive_net_lift(A+, B+) * 0.72 + winning_deck_ppmi * 0.28",
+            "pair_aggregation_rule": "mutual_z_doubly_centered(wald_gated_eb_logit_lift(K=45) + winning_deck_ppmi) [zero_hub_bias]",
+            "legacy_baseline_archive": "docs/data_tables/archive/card_synergy_clusters_v6.1_raw_linear.json",
             "role_clustering_method": "spherical_kmeans_on_top_winning_decks(k=6, common_or_uncommon_signatures)",
             "simulated_decks": total_decks,
             "simulated_matches": total_battles,
