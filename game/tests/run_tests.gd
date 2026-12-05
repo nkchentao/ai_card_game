@@ -2484,6 +2484,8 @@ func _test_combat_end_and_unified_card_frame() -> void:
 	var shop_retry_emitted: Array[bool] = [false]
 	sv_rt.retry_shop_requested.connect(func() -> void: shop_retry_emitted[0] = true)
 	_assert_true(sv_rt._retry_btn != null and sv_rt._retry_btn.visible, "商店页必须提供【重选】按钮供玩家重新选购")
+	_assert_true(sv_rt._remove_confirm_overlay.z_index > sv_rt._remove_overlay.z_index + 30, "商店删牌确认层 z_index 必须大幅高于底层删牌选卡网格，防止能量数字穿模")
+	_assert_true(sv_rt._deck_overlay.z_index > sv_rt._remove_confirm_overlay.z_index + 30, "商店卡组查看层 z_index 必须大幅高于二次确认层")
 	sv_rt._retry_btn.pressed.emit()
 	_assert_true(shop_retry_emitted[0], "点击商店【重选】按钮必须发出 retry_shop_requested 信号")
 	sv_rt.reopen_existing_state()

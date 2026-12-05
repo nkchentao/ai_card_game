@@ -258,7 +258,7 @@ func _build_ui() -> void:
 	# 2.55 聚类来源极简角标（奖励/商店展示【小】【中】【大】，便于实战核验胜率相关性聚类推荐）
 	_tier_badge_panel = PanelContainer.new()
 	_tier_badge_panel.visible = false
-	_tier_badge_panel.z_index = 18
+	_tier_badge_panel.z_index = 4
 	_tier_badge_panel.custom_minimum_size = Vector2(22, 22)
 	_tier_badge_panel.size = Vector2(22, 22)
 	_tier_badge_panel.position = Vector2(DEFAULT_SIZE.x - 19.0, -7.0)
@@ -286,7 +286,7 @@ func _build_ui() -> void:
 	_keyword_popup.size = Vector2(204, 0)
 	_keyword_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_keyword_popup.visible = false
-	_keyword_popup.z_index = 20
+	_keyword_popup.z_index = 6
 	var kw_style := StyleBoxFlat.new()
 	kw_style.bg_color = Color(0.10, 0.15, 0.22, 0.92)
 	kw_style.border_color = Color("#7dd3fc")
@@ -699,7 +699,7 @@ class _CostGemBadge extends Control:
 		custom_minimum_size = Vector2(40, 40)
 		size = Vector2(40, 40)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		z_index = 15
+		z_index = 2
 
 		_lbl = Label.new()
 		_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -759,7 +759,7 @@ func _on_card_mouse_entered() -> void:
 		return
 	if _hover_base_scale == Vector2.ZERO:
 		_hover_base_scale = scale
-	z_index = 12
+	z_index = 8
 	pivot_offset = size * 0.5
 	if _hover_tween != null and _hover_tween.is_valid():
 		_hover_tween.kill()
@@ -784,7 +784,7 @@ class _UpgradeStarBadge extends Control:
 		custom_minimum_size = Vector2(28, 28)
 		size = Vector2(28, 28)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		z_index = 16
+		z_index = 3
 
 	func _draw() -> void:
 		var c := Vector2(14, 14)
@@ -811,7 +811,7 @@ class _CardSheenOverlay extends Control:
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		clip_contents = true
-		z_index = 10
+		z_index = 1
 		_phase = randf_range(0.0, 3.6)
 
 	func configure(upgraded: bool, is_gold: bool) -> void:

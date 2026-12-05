@@ -621,7 +621,7 @@ func _build_overlays() -> void:
 	_pile_overlay = ColorRect.new()
 	_pile_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_pile_overlay.color = Color(0.02, 0.04, 0.08, 0.88)
-	_pile_overlay.z_index = 260
+	_pile_overlay.z_index = 295
 	_pile_overlay.visible = false
 	add_child(_pile_overlay)
 

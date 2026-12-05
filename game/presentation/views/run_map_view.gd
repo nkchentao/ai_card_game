@@ -597,7 +597,7 @@ func _build_deck_overlay() -> void:
 	_deck_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_deck_overlay.color = Color(0.03, 0.05, 0.09, 0.92)
 	_deck_overlay.visible = false
-	_deck_overlay.z_index = 60
+	_deck_overlay.z_index = 140
 	add_child(_deck_overlay)
 
 	var dm := MarginContainer.new()
@@ -650,7 +650,7 @@ func _build_growth_overlay() -> void:
 	_growth_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_growth_overlay.color = Color(0.03, 0.05, 0.10, 0.92)
 	_growth_overlay.visible = false
-	_growth_overlay.z_index = 45
+	_growth_overlay.z_index = 90
 	add_child(_growth_overlay)
 
 	var center := CenterContainer.new()
@@ -705,7 +705,7 @@ func _build_treasure_overlay() -> void:
 	_treasure_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_treasure_overlay.color = Color(0.04, 0.06, 0.11, 0.92)
 	_treasure_overlay.visible = false
-	_treasure_overlay.z_index = 46
+	_treasure_overlay.z_index = 90
 	add_child(_treasure_overlay)
 
 	var center := CenterContainer.new()

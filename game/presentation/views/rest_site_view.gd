@@ -267,7 +267,7 @@ func _build_rest_confirm_overlay() -> void:
 	_rest_confirm_overlay.offset_top = 46.0
 	_rest_confirm_overlay.color = Color(0.02, 0.04, 0.08, 0.90)
 	_rest_confirm_overlay.visible = false
-	_rest_confirm_overlay.z_index = 42
+	_rest_confirm_overlay.z_index = 90
 	add_child(_rest_confirm_overlay)
 
 	var center := CenterContainer.new()
@@ -430,7 +430,7 @@ func _build_preview_overlay() -> void:
 	_preview_overlay.offset_top = 46.0
 	_preview_overlay.color = Color(0.02, 0.04, 0.08, 0.94)
 	_preview_overlay.visible = false
-	_preview_overlay.z_index = 45
+	_preview_overlay.z_index = 90
 	add_child(_preview_overlay)
 
 	var center := CenterContainer.new()
@@ -505,7 +505,7 @@ func _build_deck_overlay() -> void:
 	_deck_overlay.offset_top = 46.0
 	_deck_overlay.color = Color(0.03, 0.05, 0.09, 0.92)
 	_deck_overlay.visible = false
-	_deck_overlay.z_index = 50
+	_deck_overlay.z_index = 140
 	add_child(_deck_overlay)
 
 	var m := MarginContainer.new()
