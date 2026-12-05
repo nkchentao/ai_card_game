@@ -383,7 +383,6 @@ func is_yellow_reticle_active() -> bool:
 
 func get_reticle_hint_text() -> String:
 	return _reticle_hint_label.text if _reticle_hint_label != null else ""
-		_reticle_hint_label.add_theme_color_override("font_color", Color("#fde68a"))
 
 
 func get_hit_rect_global(grow_margin: float = 38.0) -> Rect2:
