@@ -118,17 +118,19 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 		_intent_badge = IntentBadge.new()
 		intent_wrap.add_child(_intent_badge)
 
-	# 瞄准攻击牌提示字（悬浮在舞台顶部不占平时垂直空间）
+	# 瞄准攻击牌 / 非目标牌真实作用数值提示字（悬浮在舞台顶部，左右适度外扩防多怪紧凑裁切）
 	_reticle_hint_label = Label.new()
 	_reticle_hint_label.text = ""
 	_reticle_hint_label.anchor_left = 0.0
 	_reticle_hint_label.anchor_right = 1.0
-	_reticle_hint_label.offset_top = -32.0
+	_reticle_hint_label.offset_left = -46.0
+	_reticle_hint_label.offset_right = 46.0
+	_reticle_hint_label.offset_top = -34.0
 	_reticle_hint_label.offset_bottom = -12.0
 	_reticle_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_reticle_hint_label.add_theme_font_size_override("font_size", 14)
+	_reticle_hint_label.add_theme_font_size_override("font_size", 15)
 	_reticle_hint_label.add_theme_color_override("font_color", Color("#fde68a"))
-	_reticle_hint_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+	_reticle_hint_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
 	_reticle_hint_label.add_theme_constant_override("outline_size", 4)
 	_reticle_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reticle_hint_label.z_index = 14
@@ -350,19 +352,37 @@ static func calc_predicted_poison_damage(unit: UnitState, opponent_for_intent: U
 	return total
 
 
-func set_target_reticle(can_target: bool, locked_on: bool, enemy_name: String = "") -> void:
-	_target_brackets.set_state(can_target, locked_on)
-	_ground_shadow.set_lock_ring(can_target, locked_on)
+func set_target_reticle(
+		can_target: bool,
+		locked_on: bool,
+		enemy_name: String = "",
+		preview_text: String = "",
+		yellow_box: bool = false
+	) -> void:
+	_target_brackets.set_state(can_target, locked_on, yellow_box)
+	_ground_shadow.set_lock_ring(can_target, locked_on, yellow_box)
 	if _standee_mat != null:
-		_standee_mat.set_shader_parameter("target_tint", 1.0 if locked_on else 0.0)
+		_standee_mat.set_shader_parameter("target_tint", 1.0 if (locked_on and not yellow_box) else 0.0)
 
 	if not can_target:
 		_reticle_hint_label.text = ""
+	elif yellow_box:
+		_reticle_hint_label.text = preview_text if not preview_text.is_empty() else ("▼ 生效目标：%s ▼" % enemy_name)
+		_reticle_hint_label.add_theme_color_override("font_color", Color("#fde047") if locked_on else Color("#fef08a"))
 	elif locked_on:
-		_reticle_hint_label.text = "▼ 松手攻击：%s ▼" % enemy_name
+		_reticle_hint_label.text = preview_text if not preview_text.is_empty() else ("▼ 松手攻击：%s ▼" % enemy_name)
 		_reticle_hint_label.add_theme_color_override("font_color", Color("#fecaca"))
 	else:
-		_reticle_hint_label.text = "拖向此处 或 点击攻击"
+		_reticle_hint_label.text = preview_text if not preview_text.is_empty() else "拖向此处 或 点击攻击"
+		_reticle_hint_label.add_theme_color_override("font_color", Color("#fde68a"))
+
+
+func is_yellow_reticle_active() -> bool:
+	return _target_brackets != null and _target_brackets._active and _target_brackets._yellow_mode
+
+
+func get_reticle_hint_text() -> String:
+	return _reticle_hint_label.text if _reticle_hint_label != null else ""
 		_reticle_hint_label.add_theme_color_override("font_color", Color("#fde68a"))
 
 
@@ -731,14 +751,16 @@ func _make_bar(fill_color: Color, bg_color: Color) -> ProgressBar:
 class _GroundShadow extends Control:
 	var _show_ring: bool = false
 	var _locked: bool = false
+	var _yellow_mode: bool = false
 	var _pulse_t: float = 0.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func set_lock_ring(show_ring: bool, locked: bool) -> void:
+	func set_lock_ring(show_ring: bool, locked: bool, yellow_mode: bool = false) -> void:
 		_show_ring = show_ring
 		_locked = locked
+		_yellow_mode = yellow_mode
 		queue_redraw()
 
 	func _process(delta: float) -> void:
@@ -753,8 +775,12 @@ class _GroundShadow extends Control:
 		_draw_ellipse(c, 68.0, 10.5, Color(0.0, 0.0, 0.0, 0.56))
 		if _show_ring:
 			var pulse: float = 1.0 + 0.05 * sin(_pulse_t)
-			var col: Color = Color(0.96, 0.22, 0.22, 0.90) if _locked else Color(0.96, 0.68, 0.14, 0.72)
-			_draw_ellipse_outline(c, 96.0 * pulse, 16.0 * pulse, col, 3.0 if _locked else 2.2)
+			var col: Color
+			if _yellow_mode:
+				col = Color(0.99, 0.88, 0.28, 0.96) if _locked else Color(0.98, 0.80, 0.16, 0.84)
+			else:
+				col = Color(0.96, 0.22, 0.22, 0.90) if _locked else Color(0.96, 0.68, 0.14, 0.72)
+			_draw_ellipse_outline(c, 96.0 * pulse, 16.0 * pulse, col, 3.2 if _locked else 2.4)
 
 	func _draw_ellipse(c: Vector2, rx: float, ry: float, col: Color) -> void:
 		var pts := PackedVector2Array()
@@ -774,14 +800,16 @@ class _GroundShadow extends Control:
 class _TargetBrackets extends Control:
 	var _active: bool = false
 	var _locked: bool = false
+	var _yellow_mode: bool = false
 	var _pulse_t: float = 0.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func set_state(active: bool, locked: bool) -> void:
+	func set_state(active: bool, locked: bool, yellow_mode: bool = false) -> void:
 		_active = active
 		_locked = locked
+		_yellow_mode = yellow_mode
 		queue_redraw()
 
 	func _process(delta: float) -> void:
@@ -792,14 +820,32 @@ class _TargetBrackets extends Control:
 	func _draw() -> void:
 		if not _active:
 			return
-		var inset: float = (16.0 + 4.5 * sin(_pulse_t)) if _locked else 10.0
-		var col: Color = Color("#ef4444") if _locked else Color(0.98, 0.72, 0.18, 0.85)
-		var arm: float = 28.0 if _locked else 22.0
-		var w: float = 4.5 if _locked else 3.0
+		var inset: float = (13.0 + 3.5 * sin(_pulse_t)) if _locked else 10.0
 		var x0: float = inset
 		var y0: float = inset
 		var x1: float = size.x - inset
 		var y1: float = size.y - inset - 10.0
+
+		if _yellow_mode:
+			# 非单体目标牌（群体攻击 / 自用格挡技能能力）默认作用对象的醒目黄色选中框：
+			# 完整亮黄框线 + 柔和金黄微光底 + 加粗四角高亮角标，一眼确认全部生效对象！
+			var rect := Rect2(Vector2(x0, y0), Vector2(maxf(8.0, x1 - x0), maxf(8.0, y1 - y0)))
+			var fill_col: Color = Color(0.99, 0.88, 0.24, 0.11 if _locked else 0.06)
+			var box_col: Color = Color("#fde047") if _locked else Color(0.98, 0.80, 0.12, 0.92)
+			draw_rect(rect, fill_col, true)
+			draw_rect(rect, box_col, false, 3.2 if _locked else 2.4)
+			var arm_y: float = 26.0 if _locked else 22.0
+			var corner_col: Color = Color("#fef08a") if _locked else Color("#fde047")
+			var cw: float = 4.6 if _locked else 3.6
+			draw_polyline(PackedVector2Array([Vector2(x0, y0 + arm_y), Vector2(x0, y0), Vector2(x0 + arm_y, y0)]), corner_col, cw, false)
+			draw_polyline(PackedVector2Array([Vector2(x1 - arm_y, y0), Vector2(x1, y0), Vector2(x1, y0 + arm_y)]), corner_col, cw, false)
+			draw_polyline(PackedVector2Array([Vector2(x0, y1 - arm_y), Vector2(x0, y1), Vector2(x0 + arm_y, y1)]), corner_col, cw, false)
+			draw_polyline(PackedVector2Array([Vector2(x1 - arm_y, y1), Vector2(x1, y1), Vector2(x1, y1 - arm_y)]), corner_col, cw, false)
+			return
+
+		var col: Color = Color("#ef4444") if _locked else Color(0.98, 0.72, 0.18, 0.85)
+		var arm: float = 28.0 if _locked else 22.0
+		var w: float = 4.5 if _locked else 3.0
 
 		# 四个锐利瞄准角括号
 		draw_polyline(PackedVector2Array([Vector2(x0, y0 + arm), Vector2(x0, y0), Vector2(x0 + arm, y0)]), col, w, false)
