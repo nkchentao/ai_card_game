@@ -1920,11 +1920,17 @@ func gain_stars(amount: int, events: Array[Dictionary]) -> void:
 	if amount > 0:
 		state.stars_gained_this_turn += amount
 	events.append({"type": "stars_changed", "delta": amount, "stars": state.stars})
-	if amount > 0 and state.player != null and state.player.get_status("black_hole") > 0:
+	if amount > 0 and state.player != null and state.player.is_alive() and state.player.get_status("black_hole") > 0:
+		# 1:1 《杀戮尖塔 2》储君【黑洞】：每获得 1 颗星星独立触发 1 次全体 3/4 点伤害（一次获得多星触发多次独立伤害！）
 		var bh_d: int = state.player.get_status("black_hole")
-		for e in state.enemies:
-			if e.is_alive():
-				apply_attack_damage(state.player, e, bh_d, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "black_hole"})
+		for star_wave in range(amount):
+			var any_alive: bool = false
+			for e in state.enemies:
+				if e.is_alive():
+					any_alive = true
+					apply_attack_damage(state.player, e, bh_d, events, {"is_aoe": true, "aoe_wave": star_wave, "aoe_card_id": "black_hole"})
+			if not any_alive:
+				break
 
 
 func spend_stars(amount: int, events: Array[Dictionary]) -> void:
@@ -1944,9 +1950,15 @@ func spend_stars(amount: int, events: Array[Dictionary]) -> void:
 			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": blk_s, "total_block": state.player.block})
 		var bh_v: int = state.player.get_status("black_hole")
 		if bh_v > 0:
-			for e in state.enemies:
-				if e.is_alive():
-					apply_attack_damage(state.player, e, bh_v, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "black_hole"})
+			# 1:1 《杀戮尖塔 2》储君【黑洞】：每花费 1 颗星星独立触发 1 次全体 3/4 点伤害（一张消耗多星的牌触发多次独立伤害！）
+			for star_wave in range(actual):
+				var any_alive: bool = false
+				for e in state.enemies:
+					if e.is_alive():
+						any_alive = true
+						apply_attack_damage(state.player, e, bh_v, events, {"is_aoe": true, "aoe_wave": star_wave, "aoe_card_id": "black_hole"})
+				if not any_alive:
+					break
 
 
 func forge_sovereign_blade(amount: int, events: Array[Dictionary]) -> void:

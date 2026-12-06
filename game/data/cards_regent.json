@@ -2340,12 +2340,12 @@
       "art_path": "res://assets/cards/card_black_hole.svg",
       "mechanic_tags": ["stars"],
       "keywords": [],
-      "description_template": "每当你花费或获得星星时，对所有敌人造成 3 点伤害。",
+      "description_template": "每当你花费或获得 1 颗星星时，对所有敌人造成 3 点伤害。",
       "effects": [
         {"type": "apply_status", "target": "self", "status": "black_hole", "amount": 3}
       ],
       "upgrade": {
-        "description_template": "每当你花费或获得星星时，对所有敌人造成 4 点伤害。",
+        "description_template": "每当你花费或获得 1 颗星星时，对所有敌人造成 4 点伤害。",
         "effects": [
           {"type": "apply_status", "target": "self", "status": "black_hole", "amount": 4}
         ]

@@ -2683,6 +2683,37 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 		_assert_true(_find_card_in_hand(cv_reg._controller, "sovereign_blade") != null, "首次铸造必须自动将君王之剑加入手牌")
 	cv_reg.free()
 
+	# 4.5 储君【黑洞】每颗星星独立触发 3 点全体伤害回归校验（一次获得/消耗多颗星星必须按颗数触发多次独立伤害！）
+	var c_bh := CombatController.new(card_db, enemy_db)
+	c_bh.start_combat(["black_hole", "venerate", "falling_star", "strike", "defend"], ["phrog_parasite", "phrog_parasite"], 7015)
+	c_bh.state.energy = 10
+	var bh_c: CardInstance = _find_card_in_hand(c_bh, "black_hole")
+	var bh_ven: CardInstance = _find_card_in_hand(c_bh, "venerate")
+	var bh_fs: CardInstance = _find_card_in_hand(c_bh, "falling_star")
+	_assert_true(bh_c != null and bh_ven != null and bh_fs != null, "黑洞回归测试起手应包含黑洞、崇拜(+2星)与陨星(-2星)")
+	if bh_c != null:
+		c_bh.play_card(bh_c.uid, 0)
+	_assert_eq(c_bh.state.player.get_status("black_hole"), 3, "打出黑洞后应获得 3 点黑洞状态")
+	var bh_hp0_e0: int = c_bh.state.enemies[0].hp
+	var bh_hp0_e1: int = c_bh.state.enemies[1].hp
+	# 崇拜一次获得 2 颗星星 -> 必须触发 2 次独立 3 点全体伤害（每只怪掉 6 血，且产生 2 个独立 aoe_wave）
+	var ven_evs: Array[Dictionary] = c_bh.play_card(bh_ven.uid, 0)
+	_assert_eq(bh_hp0_e0 - c_bh.state.enemies[0].hp, 6, "黑洞下一次获得 2 颗星星，敌人 0 必须受到 2×3=6 点伤害")
+	_assert_eq(bh_hp0_e1 - c_bh.state.enemies[1].hp, 6, "黑洞下一次获得 2 颗星星，敌人 1 必须受到 2×3=6 点伤害")
+	var bh_gain_hits: int = 0
+	for ev in ven_evs:
+		if str(ev.get("type", "")) == "damage_dealt" and str(ev.get("aoe_card_id", "")) == "black_hole":
+			bh_gain_hits += 1
+	_assert_eq(bh_gain_hits, 4, "获得 2 颗星星打 2 只怪必须精准触发 2波×2怪=4 次独立黑洞伤害事件")
+	# 给敌人 1 挂 1 层缓冲(Buffer)，然后一次性消耗 3 颗星星 -> 第 1 次破缓冲，第 2、3 次精准造成 3+3=6 点伤害！
+	c_bh.state.stars = 3
+	c_bh.state.enemies[1].set_status("buffer", 1)
+	var bh_hp1_e1: int = c_bh.state.enemies[1].hp
+	var sp_evs: Array[Dictionary] = []
+	c_bh.spend_stars(3, sp_evs)
+	_assert_eq(c_bh.state.enemies[1].get_status("buffer"), 0, "消耗 3 颗星星时黑洞第 1 次伤害应消耗掉 1 层缓冲")
+	_assert_eq(bh_hp1_e1 - c_bh.state.enemies[1].hp, 6, "消耗 3 颗星星触发 3 次独立 3 伤：1 层缓冲挡掉第 1 次后，第 2、3 次仍必须精准造成 6 点伤害！")
+
 	# 5. 亡灵契约师奥斯提骷髅手动态显现（打出召唤牌前隐藏，打出后立即显现）+ 替主抗伤 + 灾厄斩杀
 	var cv_nec := CombatView.new()
 	cv_nec.setup(card_db, enemy_db)
