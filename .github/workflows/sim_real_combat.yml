@@ -164,7 +164,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "无文件变化，跳过提交"
           else
-            git commit -m "data(synergy): 640,000场五职业完整引擎真战重算411卡高置信净协同矩阵（含变形生成/奥斯提复活/黑洞逐星）"
+            git commit -m "data(synergy): 640,000场五职业真战重算411卡纯净协同矩阵（含对角线自协同/修15张动态段数崩溃与小刀条件AI/剔除20张联机卡）"
             git pull --rebase origin main
             git push origin HEAD:main
           fi

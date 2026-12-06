@@ -17,6 +17,11 @@ const BASIC_IDS: Array[String] = [
 	"strike_regent", "defend_regent",
 	"strike_necrobinder", "defend_necrobinder"
 ]
+const UNIQUE_NON_STACK_POWERS: Array[String] = [
+	"barricade", "corruption", "well_laid_plans", "unmovable",
+	"reaper_form", "feral", "tracking", "hellraiser",
+	"master_planner", "forbidden_grimoire"
+]
 const MAX_TURNS: int = 24
 const MAX_PLAYS_PER_TURN: int = 35
 const PLAYER_START_HP: int = 80
@@ -96,6 +101,8 @@ func _init_pool() -> void:
 	for def in _card_db.get_all_cards():
 		if def.unplayable:
 			continue
+		if def.multiplayer_only or def.get_card_pool() == "coop":
+			continue
 		if def.rarity in ["starter", "basic", "status", "token"]:
 			continue
 		if def.id in BASIC_IDS:
@@ -122,6 +129,9 @@ func _init_pool() -> void:
 			"n": 0,
 			"wins": 0,
 			"score": 0.0,
+			"single_n": 0,
+			"single_wins": 0.0,
+			"single_score": 0.0,
 			"hp_pct": 0.0,
 			"win_turns": 0,
 			"b_wins": empty_bench_int.duplicate(),
@@ -175,12 +185,25 @@ func _run_simulation(num_decks: int, seed_base: int) -> void:
 		var avg_score: float = deck_score_sum / float(BENCHMARKS.size())
 		var avg_win: float = float(deck_wins_sum) / float(BENCHMARKS.size())
 
-		# 记录单卡三战明细与综合战绩
+		# 统计本套卡组内各构筑牌拷贝数（严格区分 1-copy 单卡无偏基线 vs 2-copy 同名自协同！）
+		var unique_idxs: Array[int] = []
+		var idx_counts: Dictionary = {}
 		for u in picked_idxs:
+			var prev_c: int = int(idx_counts.get(u, 0))
+			if prev_c == 0:
+				unique_idxs.append(u)
+			idx_counts[u] = prev_c + 1
+
+		# 记录单卡四战明细与综合战绩（按套去重，同时分离 1-copy 无偏基线）
+		for u in unique_idxs:
 			var cs: Dictionary = _card_stats[u]
 			cs["n"] = int(cs["n"]) + 1
 			cs["wins"] = int(cs["wins"]) + deck_wins_sum
 			cs["score"] = float(cs["score"]) + avg_score
+			if int(idx_counts[u]) == 1:
+				cs["single_n"] = int(cs["single_n"]) + 1
+				cs["single_wins"] = float(cs["single_wins"]) + avg_win
+				cs["single_score"] = float(cs["single_score"]) + avg_score
 			for b in BENCHMARKS:
 				var bid: String = str(b["id"])
 				var r: Dictionary = per_bench[bid]
@@ -193,30 +216,41 @@ func _run_simulation(num_decks: int, seed_base: int) -> void:
 					cs["win_turns"] = int(cs["win_turns"]) + int(r["turns"])
 				cs["hp_pct"] = float(cs["hp_pct"]) + float(r["hp_pct"])
 
-		# 记录 45 组变体牌对同场真实战绩
-		var m: int = picked_idxs.size()
-		for a in range(m):
-			var u: int = picked_idxs[a]
-			for b_i in range(a + 1, m):
-				var v: int = picked_idxs[b_i]
+		# 记录异卡对 (u, v) 与同卡对 (u, u) 的同场真实战绩（对角线自协同首次全量实测！）
+		var m_uniq: int = unique_idxs.size()
+		for a in range(m_uniq):
+			var u: int = unique_idxs[a]
+			if int(idx_counts[u]) >= 2:
+				var skey: String = "%d:%d" % [u, u]
+				_pair_n[skey] = int(_pair_n.get(skey, 0)) + 1
+				_pair_wins[skey] = float(_pair_wins.get(skey, 0.0)) + avg_win
+				_pair_score[skey] = float(_pair_score.get(skey, 0.0)) + avg_score
+			for b_i in range(a + 1, m_uniq):
+				var v: int = unique_idxs[b_i]
 				var key: String = "%d:%d" % [mini(u, v), maxi(u, v)]
 				_pair_n[key] = int(_pair_n.get(key, 0)) + 1
 				_pair_wins[key] = float(_pair_wins.get(key, 0.0)) + avg_win
 				_pair_score[key] = float(_pair_score.get(key, 0.0)) + avg_score
 
-		# 记录「高胜率胜利卡组」整体共现结构与完整卡组样本（供卡组级聚类重划 6 角色！）
+		# 记录「高胜率胜利卡组」整体共现结构与完整卡组样本（含同名双卡自共现！）
 		if deck_wins_sum >= 3 or avg_score >= 62.0:
 			var win_w: float = 1.0 + maxf(0.0, (avg_score - 55.0) / 30.0) + (0.5 if deck_wins_sum == BENCHMARKS.size() else 0.0)
 			_win_deck_count += win_w
 			var base_in_deck: Array[int] = []
+			var base_counts: Dictionary = {}
 			for u in picked_idxs:
 				var bi: int = _pool_base_idxs[u]
-				if not base_in_deck.has(bi):
+				var bc: int = int(base_counts.get(bi, 0))
+				if bc == 0:
 					base_in_deck.append(bi)
 					_win_base_n[str(bi)] = float(_win_base_n.get(str(bi), 0.0)) + win_w
+				base_counts[bi] = bc + 1
 			var bm_len: int = base_in_deck.size()
 			for a in range(bm_len):
 				var ba: int = base_in_deck[a]
+				if int(base_counts[ba]) >= 2:
+					var sbkey: String = "%d:%d" % [ba, ba]
+					_win_base_pair[sbkey] = float(_win_base_pair.get(sbkey, 0.0)) + win_w
 				for b_i in range(a + 1, bm_len):
 					var bb: int = base_in_deck[b_i]
 					var bkey: String = "%d:%d" % [mini(ba, bb), maxi(ba, bb)]
@@ -235,16 +269,30 @@ func _run_simulation(num_decks: int, seed_base: int) -> void:
 
 
 func _sample_10_cards(rng: SeededRNG, total_cards: int) -> Array[int]:
-	## 100% 跨职业开放抽样（零职业偏见！）：
-	## - 60% 全局完全均匀随机混搭，无偏发现跨职业奇效；
-	## - 40% 按种子牌机制标签在全跨职业池中局部聚焦 3~4 槽 + 其余全局随机，确保深流派高阶组合样本充足；
-	## - 同一套卡组内不重复塞入同一基础牌的原版与升级版，贴合真实构筑生态。
+	## 100% 跨职业开放抽样（含同名双卡自协同实测！）：
+	## - 60% 的卡组强制包含 1 组随机同名 2 拷贝（确保全库 411 卡每张约 234 套双拷贝 = 936 场真战，精确测量自协同对角线）；
+	## - 40% 的卡组保持 10 张全不重复构筑牌，维持高密度异卡对覆盖；
+	## - 两种模式内部均保留 40% 机制标签局部聚焦 + 60% 全局均匀随机混搭，兼顾深流派样本与跨职业奇效。
 	var picked: Array[int] = []
 	var used_base: Dictionary = {}
-	var mode_roll: float = rng.randf()
-
 	var focus_tag: String = ""
-	if mode_roll < 0.40:
+	var include_dup_pair: bool = (rng.randf() < 0.60)
+	var use_focus: bool = (rng.randf() < 0.40)
+
+	if include_dup_pair:
+		var dup_idx: int = rng.randi_range(0, total_cards - 1)
+		picked.append(dup_idx)
+		picked.append(dup_idx)
+		used_base[_pool_base_idxs[dup_idx]] = true
+		if use_focus:
+			var ddef: CardDefinition = _pool_defs[dup_idx]
+			var d_tags: Array[String] = []
+			for tg in ddef.mechanic_tags:
+				if tg != "common" and _tag_buckets.has(tg):
+					d_tags.append(tg)
+			if not d_tags.is_empty():
+				focus_tag = d_tags[rng.randi_range(0, d_tags.size() - 1)]
+	elif use_focus:
 		var seed_idx: int = rng.randi_range(0, total_cards - 1)
 		picked.append(seed_idx)
 		used_base[_pool_base_idxs[seed_idx]] = true
@@ -256,11 +304,12 @@ func _sample_10_cards(rng: SeededRNG, total_cards: int) -> Array[int]:
 		if not non_common_tags.is_empty():
 			focus_tag = non_common_tags[rng.randi_range(0, non_common_tags.size() - 1)]
 
+	var focus_limit: int = 5 if include_dup_pair else 4
 	var guard: int = 0
 	while picked.size() < DECK_CONSTRUCTED_COUNT and guard < 240:
 		guard += 1
 		var cand: int = -1
-		if not focus_tag.is_empty() and picked.size() < 4 and rng.randf() < 0.55:
+		if not focus_tag.is_empty() and picked.size() < focus_limit and rng.randf() < 0.55:
 			var tb: Array = _tag_buckets[focus_tag]
 			cand = int(tb[rng.randi_range(0, tb.size() - 1)])
 		else:
@@ -441,8 +490,10 @@ func _scan_hand_context(ctrl: CombatController) -> Dictionary:
 		if c.definition.has_tag("block"):
 			has_block_card = true
 		for eff in c.definition.get_effects(c.is_effectively_upgraded(ctrl.state)):
-			if eff is Dictionary and int((eff as Dictionary).get("hits", 1)) >= 2:
-				has_multi_hit = true
+			if eff is Dictionary:
+				var raw_hits: Variant = (eff as Dictionary).get("hits", 1)
+				if raw_hits is Dictionary or int(raw_hits) >= 2:
+					has_multi_hit = true
 
 	var p: UnitState = ctrl.state.player
 	var block_synergy: bool = has_body_slam or p.get_status("barricade") > 0 or p.get_status("blur") > 0 or p.get_status("juggernaut") > 0
@@ -500,26 +551,60 @@ func _evaluate_card_play(
 	var est_forge: int = 0
 	var est_summon: int = 0
 	var est_doom: int = 0
+	var est_souls: int = 0
+	var est_gen_cards: int = 0
+	var est_orb_slots: int = 0
+	var est_claw_scale: int = 0
+	var est_utility_bonus: float = 0.0
 	var does_kill_osty: bool = false
 	var does_exhaust_hand: bool = false
 	var does_discard_hand: bool = false
 	var multiplies_poison: bool = false
+	var triggers_poison: bool = false
 
-	# 预扫动作效果估算数值（用 ValueResolver 精确解析 X 费与动态段数，覆盖全部五职业新机制！）
+	# 唯一不可叠加二元开关能力牌：若身上已激活，则第 2 张完全无额外收益，拒绝白花费用打出（真实体现冗余卡手！）
+	if cid in UNIQUE_NON_STACK_POWERS and p.get_status(cid) > 0:
+		return {"score": -10.0, "target": best_target}
+
+	# 预扫动作效果估算数值（先按实时条件展平 conditional.then_actions / else_actions，并全量走 ValueResolver 杜绝 int(dict) 异常！）
 	var x_mult: int = maxi(1, st.energy) if def.is_x_cost else 1
-	var eval_ctx: Dictionary = {"card": card, "target_enemy": st.enemies[alive_indices[0]], "x_paid": st.energy, "x_star_paid": st.stars}
+	var est_other_hand: int = maxi(0, st.hand.size() - 1)
+	var eval_ctx: Dictionary = {
+		"card": card,
+		"target_enemy": st.enemies[alive_indices[0]],
+		"x_paid": st.energy,
+		"x_star_paid": st.stars,
+		"last_exhausted_count": est_other_hand,
+		"last_discarded_count": est_other_hand
+	}
 	var est_enemy_str_down: int = 0
-	for raw_e in effects:
-		if not (raw_e is Dictionary):
+	var flat_effects: Array[Dictionary] = []
+	var eff_q: Array = effects.duplicate()
+	while not eff_q.is_empty():
+		var item_e: Variant = eff_q.pop_front()
+		if not (item_e is Dictionary):
 			continue
-		var act: Dictionary = raw_e
+		var d_e: Dictionary = item_e
+		if str(d_e.get("type", "")) == "conditional":
+			var conds_v: Variant = d_e.get("conditions", [])
+			var cond_ok: bool = ConditionEvaluator.evaluate_all(conds_v if conds_v is Array else [], st, eval_ctx)
+			var branch: Variant = d_e.get("then_actions", d_e.get("then_effects", [])) if cond_ok else d_e.get("else_actions", d_e.get("else_effects", []))
+			if branch is Array:
+				for sub_a in (branch as Array):
+					eff_q.append(sub_a)
+		else:
+			flat_effects.append(d_e)
+
+	for act in flat_effects:
 		var atype: String = str(act.get("type", ""))
 		match atype:
 			"damage", "damage_all", "damage_random", "osty_damage":
+				if atype == "osty_damage" and not st.is_osty_alive():
+					continue
 				var base_a: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, eval_ctx))
 				if not (act.get("amount", 0) is Dictionary and str((act.get("amount", 0) as Dictionary).get("source", "")) == "card_bonus_damage"):
 					base_a += card.bonus_damage
-				var hits: int = maxi(1, int(ValueResolver.resolve_int(act.get("hits", 1), st, eval_ctx)))
+				var hits: int = maxi(0, int(ValueResolver.resolve_int(act.get("hits", 1), st, eval_ctx)))
 				if atype == "damage_all" or str(act.get("target", def.target)) == "all_enemies":
 					est_aoe_dmg += maxi(0, base_a) * hits
 				else:
@@ -527,22 +612,30 @@ func _evaluate_card_play(
 			"block":
 				var b_amt: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, eval_ctx)) + card.bonus_block
 				est_block += DamageCalculator.calculate_block_gain(b_amt, p) * (x_mult if def.is_x_cost else 1)
-			"draw":
-				est_draw += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx)))
+			"draw", "draw_and_retain", "draw_until_non_attack", "draw_and_if_type", "scrape_draw":
+				est_draw += maxi(1, int(ValueResolver.resolve_int(act.get("amount", act.get("count", 2)), st, eval_ctx)))
 			"gain_energy":
 				est_energy += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx)))
+			"double_energy":
+				est_energy += maxi(1, st.energy - cost)
 			"channel_orb":
 				est_orbs += maxi(1, int(ValueResolver.resolve_int(act.get("count", 1), st, eval_ctx)))
-			"evoke_orb", "evoke_all_orbs":
+			"evoke_orb", "evoke_all_orbs", "trigger_orb_passives":
 				est_evoke += maxi(1, int(ValueResolver.resolve_int(act.get("times", 1), st, eval_ctx)))
-			"gain_stars":
+			"add_orb_slots":
+				est_orb_slots += int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx))
+			"gain_stars", "schedule_next_turn_stars":
 				est_stars += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx)))
 			"forge":
 				est_forge += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 5), st, eval_ctx)))
-			"summon_osty":
+			"summon_sovereign_blade":
+				est_forge += 6
+			"summon_osty", "schedule_next_turn_summon":
 				est_summon += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 4), st, eval_ctx))) * maxi(1, int(ValueResolver.resolve_int(act.get("times", 1), st, eval_ctx)))
 			"kill_osty":
 				does_kill_osty = true
+			"add_claw_bonus":
+				est_claw_scale += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 2), st, eval_ctx)))
 			"apply_status":
 				var st_id: String = str(act.get("status", ""))
 				var st_amt: int = int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx))
@@ -566,13 +659,35 @@ func _evaluate_card_play(
 			"multiply_status":
 				if str(act.get("status", "")) == "poison":
 					multiplies_poison = true
+			"trigger_poison":
+				triggers_poison = true
+			"trigger_doom_execute":
+				est_utility_bonus += 22.0
 			"lose_hp":
-				est_self_hp_loss += int(act.get("amount", 0))
-			"create_card":
+				est_self_hp_loss += maxi(0, int(ValueResolver.resolve_int(act.get("amount", 0), st, eval_ctx)))
+			"add_named_card_to_hand", "fill_hand_with_card", "create_card":
 				var c_cid: String = str(act.get("card_id", ""))
+				var raw_cnt: Variant = act.get("count", act.get("amount", 1))
+				var c_cnt: int = 1
+				if raw_cnt is Dictionary and str((raw_cnt as Dictionary).get("source", "")) == "last_discarded_count":
+					c_cnt = maxi(1, st.hand.size() - 1)
+				elif atype == "fill_hand_with_card":
+					c_cnt = maxi(1, 10 - st.hand.size())
+				else:
+					c_cnt = maxi(1, int(ValueResolver.resolve_int(raw_cnt, st, eval_ctx)))
 				if c_cid == "shiv" or c_cid == "ink_shiv":
-					est_shivs += maxi(1, int(act.get("amount", 1)))
-			"exhaust_hand", "exhaust_random", "exhaust_all", "exhaust_non_attack":
+					est_shivs += c_cnt
+				elif c_cid == "soul":
+					est_souls += c_cnt
+				elif c_cid not in ["burn", "wound", "slimed", "dazed", "void", "debris"]:
+					est_gen_cards += c_cnt
+			"generate_random_card", "add_copy_to_pile", "copy_hand_card", "transform_hand_one", "transform_hand_cards", "transform_hand_any_all", "transform_draw_cards":
+				est_gen_cards += maxi(1, int(ValueResolver.resolve_int(act.get("count", act.get("amount", 1)), st, eval_ctx)))
+			"move_discard_cards_to_hand", "move_discard_random_to_hand", "return_zero_cost_from_discard":
+				est_utility_bonus += 18.0 if not st.discard_pile.is_empty() else 2.0
+			"play_hand_skill_times", "play_top_draw", "play_random_draw_attack", "play_random_hand_attack":
+				est_utility_bonus += 22.0
+			"exhaust_hand", "exhaust_random", "exhaust_all", "exhaust_non_attack", "exhaust_random_draw", "exhaust_all_status_and_damage":
 				does_exhaust_hand = true
 			"discard_hand", "discard_random":
 				does_discard_hand = true
@@ -644,11 +759,11 @@ func _evaluate_card_play(
 		return {"score": -10.0, "target": best_target}
 	if cid == "limit_break" and p.get_status("strength") <= 0:
 		return {"score": -10.0, "target": best_target}
-	if multiplies_poison:
+	if multiplies_poison or triggers_poison:
 		var cur_p: int = st.enemies[best_target].get_status("poison")
 		if cur_p <= 1:
 			return {"score": -10.0, "target": best_target}
-		score += float(cur_p) * 14.0
+		score += float(cur_p) * (14.0 if multiplies_poison else 6.0)
 	if def.is_x_cost and st.energy <= 0:
 		return {"score": -10.0, "target": best_target}
 	if def.is_x_star_cost and st.stars <= 0:
@@ -704,6 +819,16 @@ func _evaluate_card_play(
 	if est_shivs > 0:
 		var shiv_unit: float = 4.0 + float(p.get_status("strength") + p.get_status("accuracy"))
 		score += float(est_shivs) * (shiv_unit * 1.7 + 3.0)
+	if est_souls > 0:
+		score += float(est_souls) * (14.0 + float(p.get_status("haunt") + p.get_status("devour_life")) * 6.0)
+	if est_gen_cards > 0:
+		var gen_bonus: float = 10.0 + float(p.get_status("arsenal") * 12 + p.get_status("pillar_of_creation") * 4)
+		score += float(est_gen_cards) * gen_bonus
+	if est_claw_scale > 0:
+		score += float(est_claw_scale) * 4.5
+	if est_orb_slots > 0:
+		score += float(est_orb_slots) * (14.0 if not st.orbs.is_empty() else 6.0)
+	score += est_utility_bonus
 	if est_str > 0:
 		score += float(est_str) * (16.0 if bool(ctx_info["has_multi_hit"]) else 11.5)
 	if est_dex > 0:

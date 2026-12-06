@@ -2247,6 +2247,33 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_true(not badge_cv._tier_badge_panel.visible, "无排名数据(0)时角标应自动隐藏")
 	badge_cv.free()
 
+	# 8. 校验【相关性包含自身这张牌 + 唯一开关去冗余 + 零误杀/全量前置机制门控】
+	var barricade_deck: Array[String] = ["strike", "defend", "barricade", "body_slam", "shrug_it_off"]
+	var bar_res: Dictionary = svc.compute_tiered_clusters(barricade_deck, card_db)
+	var bar_ranks: Dictionary = bar_res.get("ranks", {})
+	_assert_true(int(bar_ranks.get("barricade", 0)) > 50, "唯一不可叠加开关能力牌 barricade 已有 1 张时，第 2 张必须移出前 50 高协同档（实际排名=%d）" % int(bar_ranks.get("barricade", 0)))
+	# bulk_up（减 1 球位换 2 力 2 敏）在无球卡组不得被误杀
+	var bulk_roles: Dictionary = svc._extract_card_mechanic_roles(card_db.get_card("bulk_up"))
+	_assert_true((bulk_roles.get("requires_only", {}) as Dictionary).is_empty(), "bulk_up（扣球位加力敏）在无球卡组不得被误判为需要充能球")
+	# blade_dance 必须被识别为提供 shiv，且无小刀卡组下精准/幻影之刃被门控、有刀刃之舞后立刻解锁
+	var bd_roles: Dictionary = svc._extract_card_mechanic_roles(card_db.get_card("blade_dance"))
+	_assert_true(bool((bd_roles.get("provides", {}) as Dictionary).get("shiv", false)), "blade_dance 必须被识别为提供 shiv 机制产出")
+	# 无球/无虚无/无灵魂/无灾厄/无毒/无奥斯提卡组下，纯 0 收益消费牌必须全部移出前 2 档（Top-20）
+	var clean_deck: Array[String] = ["strike", "defend", "spectrum_shift", "supermassive", "begone"]
+	var clean_res: Dictionary = svc.compute_tiered_clusters(clean_deck, card_db)
+	var clean_ranks: Dictionary = clean_res.get("ranks", {})
+	for dead_cid in ["loop", "barrage", "synchronize", "voltaic", "hailstorm", "calcify", "bone_shards", "pull_from_below", "banshees_cry", "spirit_of_ash", "haunt", "times_up", "mirage", "accelerant"]:
+		var drk: int = int(clean_ranks.get(dead_cid, 999))
+		_assert_true(drk > 50, "无前置机制卡组下纯 0 收益牌 %s 不得进入前 50 高协同档（实际排名=%d）" % [dead_cid, drk])
+	# 当新 64 万场含对角线自协同矩阵已生成时，额外校验：无 coop 污染 + 自协同非全零 + 爪击自协同为正
+	var sim_meta_chk: Dictionary = svc.get_simulation_meta()
+	if bool(sim_meta_chk.get("includes_self_synergy", false)):
+		_assert_true(not svc.get_card_entry("coop_blaze").has("win_rate"), "单人纯净协同矩阵严禁混入联机专属卡 coop_*")
+		var claw_self: float = svc.get_pair_synergy("claw", "claw")
+		_assert_true(claw_self > 0.0, "爪击(claw) 对角线真实自协同必须为正（实际=%.3f）" % claw_self)
+		var bar_self: float = svc.get_pair_synergy("barricade", "barricade")
+		_assert_true(bar_self <= 0.1, "壁垒(barricade) 唯一开关牌拿第 2 张不得具备高正自协同（实际=%.3f）" % bar_self)
+
 
 func _card_effects_flat(def: CardDefinition) -> Array[Dictionary]:
 	## 展开单卡全部效果与条件子效果，供初始卡组闭环自洽规则静态审计使用
@@ -2258,7 +2285,7 @@ func _card_effects_flat(def: CardDefinition) -> Array[Dictionary]:
 			continue
 		var d: Dictionary = item
 		out.append(d)
-		for sub_key in ["actions", "then_effects", "else_effects"]:
+		for sub_key in ["actions", "then_actions", "else_actions", "then_effects", "else_effects"]:
 			var sub: Variant = d.get(sub_key, null)
 			if sub is Array:
 				for child in sub:

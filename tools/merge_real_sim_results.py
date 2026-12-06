@@ -524,6 +524,9 @@ def main() -> int:
                     "n": 0,
                     "wins": 0,
                     "score": 0.0,
+                    "single_n": 0,
+                    "single_wins": 0.0,
+                    "single_score": 0.0,
                     "hp_pct": 0.0,
                     "win_turns": 0,
                     "b_wins": {b: 0 for b in BENCH_ORDER},
@@ -535,6 +538,9 @@ def main() -> int:
             dst["n"] += int(cs.get("n", 0))
             dst["wins"] += int(cs.get("wins", 0))
             dst["score"] += float(cs.get("score", 0.0))
+            dst["single_n"] += int(cs.get("single_n", 0))
+            dst["single_wins"] += float(cs.get("single_wins", 0.0))
+            dst["single_score"] += float(cs.get("single_score", 0.0))
             dst["hp_pct"] += float(cs.get("hp_pct", 0.0))
             dst["win_turns"] += int(cs.get("win_turns", 0))
             for b in BENCH_ORDER:
@@ -614,9 +620,11 @@ def main() -> int:
     global_mean_sc = global_sc_sum / float(len(BENCH_ORDER))
     print(f"  全局平均基准: 平均胜率={global_mean_wr*100:.2f}% | 平均实战分={global_mean_sc:.2f}")
 
-    # 单变体统计均值
+    # 单变体统计均值（同时提取严格 1-copy 无偏单卡基线供 2-copy 自协同对角线建模）
     var_avg_wr: dict[str, float] = {}
     var_avg_score: dict[str, float] = {}
+    var_single_wr: dict[str, float] = {}
+    var_single_score: dict[str, float] = {}
     base_ids_set: set[str] = set()
     has_upgraded_variants = False
 
@@ -631,6 +639,12 @@ def main() -> int:
         n_fights = n * len(BENCH_ORDER)
         var_avg_wr[vid] = cs["wins"] / n_fights
         var_avg_score[vid] = cs["score"] / n
+        if cs["single_n"] > 0:
+            var_single_wr[vid] = cs["single_wins"] / cs["single_n"]
+            var_single_score[vid] = cs["single_score"] / cs["single_n"]
+        else:
+            var_single_wr[vid] = var_avg_wr[vid]
+            var_single_score[vid] = var_avg_score[vid]
 
     base_ids = sorted(base_ids_set)
     n_base = len(base_ids)
@@ -649,9 +663,11 @@ def main() -> int:
     #    只有真正擦出远超常态 1+1>2 专属化学反应的机制组合才能脱颖而出！
     #    （同时严守符号一致性：原始交互 <= 0 时绝不通过去中心化抬成正协同！）
     # =========================================================================
-    # 411 卡(84,255 对)大样本高维去噪：提高贝叶斯收缩(K=65)与 Wald 显著性门控(z0=1.85)，彻底清洗单对假阳性噪声毛刺
+    # 411 卡(84,255 异卡对 + 411 同卡自协同对)大样本高维去噪：提高贝叶斯收缩(K=65)与 Wald 显著性门控(z0=1.85)
     PRIOR_K = 65.0
     Z_GATE = 1.85
+    SELF_PRIOR_K = 45.0
+    SELF_Z_GATE = 1.65
 
     def safe_logit(p: float) -> float:
         pc = min(0.975, max(0.025, p))
@@ -661,20 +677,27 @@ def main() -> int:
     g_logit_sc = safe_logit(global_mean_sc / 100.0)
 
     def calc_variant_denoised_logit_lift(va: str, vb: str) -> tuple[float, int]:
-        pkey = (va, vb) if va < vb else (vb, va)
+        is_self = (va == vb)
+        pkey = (va, vb) if va <= vb else (vb, va)
         slot = pair_agg.get(pkey)
         if slot is None or slot[0] <= 0:
             return 0.0, 0
         pn, pw, ps = slot[0], slot[1], slot[2]
-        sc_a = var_avg_score.get(va, global_mean_sc) / 100.0
-        sc_b = var_avg_score.get(vb, global_mean_sc) / 100.0
-        wr_a = var_avg_wr.get(va, global_mean_wr)
-        wr_b = var_avg_wr.get(vb, global_mean_wr)
+        if is_self:
+            sc_a = var_single_score.get(va, global_mean_sc) / 100.0
+            sc_b = sc_a
+            wr_a = var_single_wr.get(va, global_mean_wr)
+            wr_b = wr_a
+        else:
+            sc_a = var_avg_score.get(va, global_mean_sc) / 100.0
+            sc_b = var_avg_score.get(vb, global_mean_sc) / 100.0
+            wr_a = var_avg_wr.get(va, global_mean_wr)
+            wr_b = var_avg_wr.get(vb, global_mean_wr)
 
         obs_sc = (ps / pn) / 100.0
         obs_wr = pw / pn
 
-        # Log-Odds 超加性期望基准（完全消除低基数/高基数非线性伪协同！）
+        # Log-Odds 超加性期望基准（完全消除低基数/高基数非线性伪协同；同卡 2-copy 使用 2*logit(p_A1)-logit(mu)！）
         exp_logit_sc = safe_logit(sc_a) + safe_logit(sc_b) - g_logit_sc
         exp_logit_wr = safe_logit(wr_a) + safe_logit(wr_b) - g_logit_wr
         delta_logit_sc = safe_logit(obs_sc) - exp_logit_sc
@@ -682,12 +705,14 @@ def main() -> int:
         raw_logit_lift = delta_logit_sc * 0.55 + delta_logit_wr * 0.45
 
         # 经验贝叶斯大样本收缩 + Wald 统计显著性门控（过滤随机噪声配对）
-        shrink = pn / (pn + PRIOR_K)
+        prior_k = SELF_PRIOR_K if is_self else PRIOR_K
+        z_gate = SELF_Z_GATE if is_self else Z_GATE
+        shrink = pn / (pn + prior_k)
         p_hat = min(0.95, max(0.05, (obs_wr + wr_a + wr_b) / 3.0))
         eff_trials = max(4.0, pn * float(len(BENCH_ORDER)))
         se_logit = math.sqrt(1.0 / (eff_trials * p_hat * (1.0 - p_hat)))
         z_stat = abs(raw_logit_lift) / max(0.08, se_logit)
-        sig_gate = (z_stat * z_stat) / (z_stat * z_stat + Z_GATE * Z_GATE)
+        sig_gate = (z_stat * z_stat) / (z_stat * z_stat + z_gate * z_gate)
 
         clean_lift = raw_logit_lift * shrink * sig_gate
         return clean_lift, int(pn)
@@ -695,7 +720,7 @@ def main() -> int:
     def calc_win_deck_ppmi(base_a: str, base_b: str) -> float:
         if win_deck_total < 20.0:
             return 0.0
-        bkey = (base_a, base_b) if base_a < base_b else (base_b, base_a)
+        bkey = (base_a, base_b) if base_a <= base_b else (base_b, base_a)
         n_ab = win_pair_agg.get(bkey, 0.0)
         if n_ab <= 0.0:
             return 0.0
@@ -711,13 +736,29 @@ def main() -> int:
         conf = n_ab / (n_ab + 36.0)
         return math.log2(ratio) * conf
 
-    # 第 1 步：计算原始去噪 Log-Odds + PPMI 矩阵
+    # 第 1 步：计算原始去噪 Log-Odds + PPMI 矩阵（含对角线 i==j 同卡自协同！）
     raw_syn_matrix: list[list[float]] = [[0.0] * n_base for _ in range(n_base)]
     pair_meta: dict[tuple[int, int], tuple[int, str, float, float]] = {}
 
     for i in range(n_base):
         cid = base_ids[i]
         a_vars = [v for v in [cid + "+", cid] if v in card_agg]
+        # 1a. 对角线同卡自协同 (i, i)
+        best_self_lift = -999.0
+        best_self_pn = 0
+        for va in a_vars:
+            nl_s, pn_s = calc_variant_denoised_logit_lift(va, va)
+            if nl_s > best_self_lift or (nl_s == best_self_lift and pn_s > best_self_pn):
+                best_self_lift = nl_s
+                best_self_pn = pn_s
+        if best_self_lift < -900.0:
+            best_self_lift = 0.0
+        ppmi_self = calc_win_deck_ppmi(cid, cid)
+        combined_self = (best_self_lift * 1.45 + ppmi_self * 0.25) if best_self_lift > 0.0 else (best_self_lift * 1.45)
+        raw_syn_matrix[i][i] = combined_self
+        pair_meta[(i, i)] = (best_self_pn, "+|+", best_self_lift, ppmi_self)
+
+        # 1b. 异卡对协同 (i, j)
         for j in range(i + 1, n_base):
             other = base_ids[j]
             b_vars = [v for v in [other + "+", other] if v in card_agg]
@@ -754,6 +795,20 @@ def main() -> int:
 
     syn_matrix: list[list[float]] = [[0.0] * n_base for _ in range(n_base)]
     for i in range(n_base):
+        # 2a. 对角线自协同映射至与异卡协同完全一致的无偏量纲 [-1.2, +2.2]
+        r_self = raw_syn_matrix[i][i]
+        z_ii = (r_self - row_mean[i]) / row_std[i]
+        if r_self <= 0.0:
+            # 负自协同（如重复拿唯一开关牌/卡手牌）保留真实负信号
+            clean_self = min(0.0, max(-1.2, min(z_ii * 0.28, r_self * 1.25)))
+        else:
+            if z_ii <= 0.25:
+                clean_self = max(0.0, z_ii * 0.12)
+            else:
+                clean_self = (z_ii - 0.15) * 0.34
+        syn_matrix[i][i] = max(-1.2, min(2.2, clean_self))
+
+        # 2b. 异卡对双向去 Hub 净协同
         for j in range(i + 1, n_base):
             r_val = raw_syn_matrix[i][j]
             z_ij = (r_val - row_mean[i]) / row_std[i]
@@ -772,18 +827,43 @@ def main() -> int:
             syn_matrix[i][j] = clean_v
             syn_matrix[j][i] = clean_v
 
-    # 控制台打印 Top 20 纯净去伪协同组合，便于云端直接验收！
+    # 控制台打印 Top 20 纯净去伪协同组合、自协同 Top/Bottom 与修复验收！
     top_pairs_check = []
     for i in range(n_base):
         for j in range(i + 1, n_base):
             pn_c = pair_meta[(i, j)][0]
             top_pairs_check.append((syn_matrix[i][j], pn_c, base_ids[i], base_ids[j], raw_syn_matrix[i][j]))
     top_pairs_check.sort(key=lambda x: (-x[0], -x[1]))
-    print("\n[Phase 6.3 纯净去伪协同 Top-20 组合核验]")
+    print("\n[Phase 6.4 纯净去伪协同 Top-20 组合核验]")
     for rank_i, (cv, pnc, ca, cb, rv) in enumerate(top_pairs_check[:20], 1):
         na = card_meta.get(ca, {}).get("name", ca)
         nb = card_meta.get(cb, {}).get("name", cb)
         print(f"  #{rank_i:2d} {na}({ca}) + {nb}({cb}) | 纯净协同={cv:+.3f} (raw={rv:+.3f}, 共现={pnc})")
+
+    self_check = []
+    for i in range(n_base):
+        pn_s = pair_meta[(i, i)][0]
+        self_check.append((syn_matrix[i][i], pn_s, base_ids[i], raw_syn_matrix[i][i]))
+    self_check.sort(key=lambda x: (-x[0], -x[1]))
+    print("\n[Phase 6.4 同卡自协同 Top-15（拿第 2 张最赚）]")
+    for rank_i, (cv, pns, ca, rv) in enumerate(self_check[:15], 1):
+        na = card_meta.get(ca, {}).get("name", ca)
+        print(f"  #{rank_i:2d} {na}({ca}) ×2 | 自协同={cv:+.3f} (raw={rv:+.3f}, 双拷贝样本={pns})")
+    print("\n[Phase 6.4 同卡自协同 Bottom-15（拿第 2 张最亏/冗余）]")
+    for rank_i, (cv, pns, ca, rv) in enumerate(reversed(self_check[-15:]), 1):
+        na = card_meta.get(ca, {}).get("name", ca)
+        print(f"  #{rank_i:2d} {na}({ca}) ×2 | 自协同={cv:+.3f} (raw={rv:+.3f}, 双拷贝样本={pns})")
+
+    print("\n[Phase 6.4 原缺陷牌修复验收]")
+    for probe_id in ["eradicate", "fiend_fire", "whirlwind", "blade_dance", "bone_shards", "well_laid_plans", "claw", "barricade"]:
+        if probe_id in id_to_pos:
+            pi = id_to_pos[probe_id]
+            v_u = probe_id + "+"
+            wr_p = var_avg_wr.get(v_u, 0.0) * 100.0
+            sc_p = var_avg_score.get(v_u, 0.0)
+            p_top = sorted([(syn_matrix[pi][j], base_ids[j]) for j in range(n_base) if j != pi], key=lambda x: -x[0])[:5]
+            p_str = ", ".join(f"{card_meta.get(oid, {}).get('name', oid)}({v:+.2f})" for v, oid in p_top)
+            print(f"  {card_meta.get(probe_id, {}).get('name', probe_id)}({probe_id}): 胜率={wr_p:5.1f}% 分={sc_p:5.1f} 自协同={syn_matrix[pi][pi]:+.3f} | Top5: {p_str}")
 
     # 计算 12 维高胜率构筑潜空间向量
     emb_list = compute_spectral_embeddings(syn_matrix, dim=12)
@@ -859,6 +939,7 @@ def main() -> int:
             "avg_hp_pct": round(hp_all, 4),
             "avg_win_turns": round(turns_all, 2),
             "appearances": int(tot_n),
+            "self_synergy": round(syn_matrix[i][i], 3),
             "bench_stats": bm_all,
             "top_synergy": top5,
         }
@@ -919,7 +1000,7 @@ def main() -> int:
         if rn > 1e-8:
             r_cent_v = [x / rn for x in r_cent_v]
         for ci, cid in enumerate(base_ids):
-            vals = [syn_matrix[ci][id_to_pos[s]] for s in sigs if s != cid]
+            vals = [syn_matrix[ci][id_to_pos[s]] for s in sigs]
             mean_s = sum(vals) / max(1, len(vals)) if vals else 0.0
             top_s = max(vals) if vals else 0.0
             ev = embeddings_out.get(cid, [])
@@ -946,7 +1027,8 @@ def main() -> int:
             "method": "godot_4_3_denoised_logit_mutual_z_pure_synergy_and_winning_deck_role_clustering",
             "upgraded_only_simulation": True,
             "includes_upgraded_variants": True,
-            "pair_aggregation_rule": "mutual_z_doubly_centered(wald_gated_eb_logit_lift(K=45) + winning_deck_ppmi) [zero_hub_bias]",
+            "includes_self_synergy": True,
+            "pair_aggregation_rule": "mutual_z_doubly_centered(wald_gated_eb_logit_lift(K=65,self_K=45) + winning_deck_ppmi) [zero_hub_bias + diagonal_self_synergy]",
             "legacy_baseline_archive": "docs/data_tables/archive/card_synergy_clusters_v6.1_raw_linear.json",
             "role_clustering_method": "spherical_kmeans_on_top_winning_decks(k=6, common_or_uncommon_signatures)",
             "simulated_decks": total_decks,
