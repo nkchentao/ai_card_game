@@ -73,7 +73,9 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 		"block":
 			var base_blk: int = ValueResolver.resolve_int(eff.get("amount", 0), st, ctx)
 			var from_card: bool = (card != null)
-			var final_blk: int = DamageCalculator.calculate_block_gain(base_blk, st.player)
+			# 《杀戮尖塔》核心规则：只有从打出的卡牌自身获得的格挡才受敏捷(Dexterity)/脆弱(Frail)/双倍格挡加成；
+			# 能力与被动规则触发的格挡（如余像、无惧疼痛、狂怒、绯红披风等，from_card == false）不受敏捷与脆弱影响，精确获得原始数值！
+			var final_blk: int = DamageCalculator.calculate_block_gain(base_blk, st.player) if from_card else maxi(0, base_blk)
 			# 坚定不移（unmovable）：每回合第一次从卡牌获得护甲翻倍
 			if from_card and st.player.get_status("unmovable") > 0 and not st.first_card_block_used_this_turn and final_blk > 0:
 				st.first_card_block_used_this_turn = true

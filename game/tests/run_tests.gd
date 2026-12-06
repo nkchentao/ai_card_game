@@ -2491,3 +2491,30 @@ func _test_combat_end_and_unified_card_frame() -> void:
 	mv_rt.show_branch_map(g_rt, [0], 0, ["strike", "defend", "bash", "rupture", "bloodletting"], "测试员", 3, 70, 80, 150, {}, false, false, -1, "")
 	_assert_true(not mv_rt._reenter_room_btn.visible, "无可返回房间时地图顶栏不应显示返回房间按钮")
 	mv_rt.free()
+
+	# 10. Phase 6.4.3 余像(afterimage)等能力规则格挡不受敏捷/脆弱影响回归校验（绝不把 +3 敏捷算成每打1牌加4格挡！）
+	var c_ai := CombatController.new(card_db, enemy_db)
+	c_ai.start_combat(["afterimage", "strike", "strike", "defend", "strike"], ["phrog_parasite"], 3410)
+	c_ai.state.energy = 10
+	c_ai.state.player.set_status("dexterity", 3)
+	var ai_c: CardInstance = _find_card_in_hand(c_ai, "afterimage")
+	_assert_true(ai_c != null, "起手应包含余像用于敏捷隔离回归测试")
+	if ai_c != null:
+		c_ai.play_card(ai_c.uid, 0)
+	c_ai.state.player.block = 0
+	var s_ai1: CardInstance = _find_card_in_hand(c_ai, "strike")
+	if s_ai1 != null:
+		c_ai.play_card(s_ai1.uid, 0)
+	_assert_eq(c_ai.state.player.block, 1, "携带 +3 敏捷时，余像触发的被动格挡必须精准为 +1（绝不可错误加上敏捷变成 +4！）")
+	c_ai.state.player.set_status("frail", 2)
+	c_ai.state.player.block = 0
+	var s_ai2: CardInstance = _find_card_in_hand(c_ai, "strike")
+	if s_ai2 != null:
+		c_ai.play_card(s_ai2.uid, 0)
+	_assert_eq(c_ai.state.player.block, 1, "身中脆弱时，余像触发的被动格挡仍必须精准为 +1（不被脆弱削减为 0）")
+	c_ai.state.player.set_status("frail", 0)
+	c_ai.state.player.block = 0
+	var d_ai: CardInstance = _find_card_in_hand(c_ai, "defend")
+	if d_ai != null:
+		c_ai.play_card(d_ai.uid, 0)
+	_assert_eq(c_ai.state.player.block, 9, "+3 敏捷下打出防御(5+3=8)再触发余像(+1)，总格挡应精准为 9")
