@@ -413,7 +413,7 @@ func setup_static(def: CardDefinition, p_upgraded: bool = false, card_db: CardDa
 
 
 func set_cluster_tier_badge(source_tier: String) -> void:
-	## 在奖励选牌与商店中为小/中/大聚类推荐牌展示右上角极简角标（小 / 中 / 大），全局随机牌隐藏
+	## 在奖励选牌与商店中为小/中/大/超大聚类推荐牌展示右上角极简角标（小 / 中 / 大 / 超），全局随机牌隐藏
 	if _tier_badge_panel == null or _tier_badge_label == null:
 		return
 	var txt: String = ""
@@ -432,6 +432,10 @@ func set_cluster_tier_badge(source_tier: String) -> void:
 			txt = "大"
 			bg_col = Color("#15803d")
 			rim_col = Color("#86efac")
+		"xlarge":
+			txt = "超"
+			bg_col = Color("#6d28d9")
+			rim_col = Color("#d8b4fe")
 		_:
 			_tier_badge_panel.visible = false
 			return
