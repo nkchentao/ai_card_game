@@ -2000,6 +2000,24 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 			poison_hits += 1
 	_assert_true(poison_hits >= 2, "剧毒牌组整体胜率相关性前 20 名中应涌现剧毒核心协同卡（实际命中=%d）" % poison_hits)
 
+	# 3.2 校验双核混搭构筑不糊成一团（剧毒 + 冰霜充能球双核卡组：第 2 档 Top 20 中应同时涌现剧毒与冰球/充能协同卡）
+	var dual_deck: Array[String] = [
+		"deadly_poison", "bouncing_flask", "accelerant",
+		"coolheaded", "glacier", "hailstorm"
+	]
+	var dual_tiers: Dictionary = svc.compute_tiered_clusters(dual_deck, card_db, "")
+	var dual_top20: Array = dual_tiers.get("medium", [])
+	var dual_poison_hits: int = 0
+	var dual_orb_hits: int = 0
+	for dcid in dual_top20:
+		var ddef: CardDefinition = card_db.get_card(str(dcid))
+		if ddef != null:
+			if ddef.has_tag("poison"):
+				dual_poison_hits += 1
+			if ddef.uses_orbs():
+				dual_orb_hits += 1
+	_assert_true(dual_poison_hits >= 1 and dual_orb_hits >= 1, "双核混搭构筑(剧毒+冰霜球)的第 2 档 Top 20 必须同时保留两个核心的高协同推荐（毒=%d, 球=%d）" % [dual_poison_hits, dual_orb_hits])
+
 	# 3.5 校验 Phase 6.3.7 铁律：获胜相关性聚类只看升级版模型，且升级版(+)与未升级版 100% 当作同一张牌来看
 	_assert_true(svc.is_upgraded_only_model(), "获胜相关性聚类模型必须严格只基于纯升级版(+)真战仿真数据构建")
 	var base_deck: Array[String] = ["strike_silent", "defend_silent", "deadly_poison", "poisoned_stab", "bouncing_flask"]

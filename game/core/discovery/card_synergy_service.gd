@@ -448,12 +448,9 @@ func compute_tiered_clusters(
 		var seen_cnt: int = int(deck_counts.get(base_id, 0)) + 1
 		deck_counts[base_id] = seen_cnt
 
-		# 单卡在卡组中的方向核心权重：升级版与未升级版权重完全一致（当作同一张牌）；能力/金卡(×1.18) 略高，多拷贝边际递减防垄断
+		# 单卡在卡组中的方向权重（绝对公平原则：彻底取消金卡/能力牌人为偏置！）：
+		# 每张玩家主动选入的非基础牌（无论白/蓝/金）100% 平等发声，仅对同名多拷贝做边际递减防止垄断
 		var w: float = 1.0
-		if card_db != null:
-			var d_def: CardDefinition = card_db.get_card(base_id)
-			if d_def != null and (d_def.type == "power" or d_def.rarity in ["rare", "ancient"]):
-				w *= 1.18
 		if seen_cnt == 2:
 			w *= 0.72
 		elif seen_cnt >= 3:
@@ -479,30 +476,10 @@ func compute_tiered_clusters(
 						"mat_idx": int(_matrix_id_to_idx.get(sid, -1))
 					})
 
-	# 2. 聚合整套卡组的高胜率构筑潜空间质心向量 v_D（单位化）
-	var deck_centroid := PackedFloat32Array()
-	var has_centroid: bool = false
-	if _embed_dim > 0 and not deck_items.is_empty():
-		deck_centroid.resize(_embed_dim)
-		for d in range(_embed_dim):
-			deck_centroid[d] = 0.0
-		for item in deck_items:
-			var did: String = str(item["id"])
-			var w: float = float(item["weight"])
-			if _embeddings.has(did):
-				var ev: PackedFloat32Array = _embeddings[did]
-				for d in range(mini(_embed_dim, ev.size())):
-					deck_centroid[d] += ev[d] * w
-		var c_norm_sq: float = 0.0
-		for d in range(_embed_dim):
-			c_norm_sq += deck_centroid[d] * deck_centroid[d]
-		if c_norm_sq > 1e-8:
-			var inv_n: float = 1.0 / sqrt(c_norm_sq)
-			for d in range(_embed_dim):
-				deck_centroid[d] *= inv_n
-			has_centroid = true
+	# 2. 聚合整套卡组的高胜率构筑潜空间原型向量（支持单核质心 & 双核子原型，避免双核混搭被单质心糊成空白！）
+	var deck_prototypes: Array[PackedFloat32Array] = _extract_deck_prototypes(deck_items)
 
-	# 3. 把当前卡组作为一个整体，实时为全牌库每张候选牌打分（100% 跨职业开放！）
+	# 3. 把当前卡组作为一个整体，实时为全牌库每张候选牌打分（100% 跨职业开放、零强牌裸胜率偏置！）
 	for cid in all_candidates:
 		var c_mat_idx: int = int(_matrix_id_to_idx.get(cid, -1))
 		var c_entry: Dictionary = _card_clusters.get(cid, {})
@@ -513,11 +490,12 @@ func compute_tiered_clusters(
 			votes[cid] = wr_delta
 			continue
 
-		# (A) 全卡组稠密净协同均值 + (B) 核心引擎 Top-2 爆发共鸣
+		# (A) 全卡组稠密净协同均值 + (B) 局部核心 Top-3 强共鸣（双核混搭时保护各核局部高密度配合，杂牌摆烂不喂强牌）
 		var pair_weighted_sum: float = 0.0
 		var pair_weight_tot: float = 0.0
 		var top1_syn: float = -9.0
 		var top2_syn: float = -9.0
+		var top3_syn: float = -9.0
 
 		if c_mat_idx >= 0 and c_mat_idx < _synergy_matrix.size():
 			var row_vec: PackedFloat32Array = _synergy_matrix[c_mat_idx]
@@ -533,31 +511,37 @@ func compute_tiered_clusters(
 				pair_weighted_sum += s_val * w
 				pair_weight_tot += w
 				if s_val > top1_syn:
+					top3_syn = top2_syn
 					top2_syn = top1_syn
 					top1_syn = s_val
 				elif s_val > top2_syn:
+					top3_syn = top2_syn
 					top2_syn = s_val
+				elif s_val > top3_syn:
+					top3_syn = s_val
 
 		var mean_pair_syn: float = (pair_weighted_sum / pair_weight_tot) if pair_weight_tot > 1e-6 else 0.0
 		var core_pair_syn: float = 0.0
-		if top1_syn > -8.0 and top2_syn > -8.0:
+		if top1_syn > -8.0 and top2_syn > -8.0 and top3_syn > -8.0:
+			core_pair_syn = top1_syn * 0.50 + top2_syn * 0.30 + top3_syn * 0.20
+		elif top1_syn > -8.0 and top2_syn > -8.0:
 			core_pair_syn = top1_syn * 0.60 + top2_syn * 0.40
 		elif top1_syn > -8.0:
 			core_pair_syn = top1_syn
 
-		# (C) 整体卡组胜利潜空间余弦相似度 cos(v_c, v_D)
+		# (C) 潜空间原型余弦匹配（单核取单质心余弦；双核取 0.80*max + 0.20*min，精准回馈双核组件与跨界桥梁牌）
 		var emb_cos: float = 0.0
-		if has_centroid and _embeddings.has(cid):
+		if not deck_prototypes.is_empty() and _embeddings.has(cid):
 			var cev: PackedFloat32Array = _embeddings[cid]
-			var dot_v: float = 0.0
-			for d in range(mini(_embed_dim, cev.size())):
-				dot_v += cev[d] * deck_centroid[d]
-			emb_cos = dot_v
+			if deck_prototypes.size() == 1:
+				emb_cos = _vec_dot(cev, deck_prototypes[0])
+			else:
+				var c1: float = _vec_dot(cev, deck_prototypes[0])
+				var c2: float = _vec_dot(cev, deck_prototypes[1])
+				emb_cos = maxf(c1, c2) * 0.80 + minf(c1, c2) * 0.20
 
-		# Phase 6.3 纯净去伪协同综合评分（零单卡强牌霸榜偏置！）：
-		# - 彻底剥离单卡基准胜率项（wr_delta 仅在完全无构筑牌的空卡组时兜底），
-		# - 依赖双向去 Hub Mutual-Z 稠密净协同 + 卡组核心 Top-2 引擎共鸣 + 12 维纯净套路空间！
-		var total_rel: float = mean_pair_syn * 0.45 + core_pair_syn * 0.30 + emb_cos * 0.25
+		# 纯净公平协同综合评分（彻底零单卡裸强度偏置，玩家选什么就得到什么因果！）：
+		var total_rel: float = mean_pair_syn * 0.40 + core_pair_syn * 0.35 + emb_cos * 0.25
 
 		# (D) 过量重复冗余惩罚（防能力牌/普通牌满编后仍霸占小聚类）
 		var owned_cnt: int = int(deck_counts.get(cid, 0))
@@ -626,6 +610,119 @@ func compute_tiered_clusters(
 		"votes": votes,
 		"non_basic_count": non_basic_count
 	}
+
+
+func _vec_dot(a: PackedFloat32Array, b: PackedFloat32Array) -> float:
+	var lim: int = mini(a.size(), b.size())
+	var s: float = 0.0
+	for d in range(lim):
+		s += a[d] * b[d]
+	return s
+
+
+func _normalize_vec(v: PackedFloat32Array) -> PackedFloat32Array:
+	var n2: float = 0.0
+	for x in v:
+		n2 += x * x
+	if n2 <= 1e-8:
+		return PackedFloat32Array()
+	var inv_n: float = 1.0 / sqrt(n2)
+	var out := PackedFloat32Array()
+	out.resize(v.size())
+	for i in range(v.size()):
+		out[i] = v[i] * inv_n
+	return out
+
+
+func _extract_deck_prototypes(deck_items: Array[Dictionary]) -> Array[PackedFloat32Array]:
+	## 从玩家当前整套卡组的 12 维潜空间向量中提取 1 个单核质心或 2 个清晰分化的双核子原型（确定性球面 2-Means）：
+	## - 只有当卡组 >= 4 张带向量牌、两簇各 >= 2 张且两簇质心余弦 < 0.55 时才启用双核；
+	## - 防止单核流派被误拆，也防止认真搭的双核构筑被平均质心糊成空白！
+	var out: Array[PackedFloat32Array] = []
+	if _embed_dim <= 0 or deck_items.is_empty():
+		return out
+
+	var valid_vecs: Array[PackedFloat32Array] = []
+	var valid_ws: Array[float] = []
+	var sum_all := PackedFloat32Array()
+	sum_all.resize(_embed_dim)
+	for d in range(_embed_dim):
+		sum_all[d] = 0.0
+
+	for item in deck_items:
+		var did: String = str(item["id"])
+		if _embeddings.has(did):
+			var ev: PackedFloat32Array = _embeddings[did]
+			var w: float = float(item["weight"])
+			valid_vecs.append(ev)
+			valid_ws.append(w)
+			for d in range(mini(_embed_dim, ev.size())):
+				sum_all[d] += ev[d] * w
+
+	var single_c: PackedFloat32Array = _normalize_vec(sum_all)
+	if single_c.is_empty():
+		return out
+
+	var m: int = valid_vecs.size()
+	if m < 4:
+		out.append(single_c)
+		return out
+
+	# 寻找相距最远的一对牌作为确定性双核分裂种子
+	var seed_a: int = 0
+	var seed_b: int = 1
+	var min_sim: float = 2.0
+	for i in range(m):
+		for j in range(i + 1, m):
+			var sim: float = _vec_dot(valid_vecs[i], valid_vecs[j])
+			if sim < min_sim:
+				min_sim = sim
+				seed_a = i
+				seed_b = j
+
+	if min_sim >= 0.45:
+		out.append(single_c)
+		return out
+
+	var c0: PackedFloat32Array = valid_vecs[seed_a]
+	var c1: PackedFloat32Array = valid_vecs[seed_b]
+	var cnt0: int = 0
+	var cnt1: int = 0
+	for _iter in range(6):
+		var s0 := PackedFloat32Array()
+		var s1 := PackedFloat32Array()
+		s0.resize(_embed_dim)
+		s1.resize(_embed_dim)
+		for d in range(_embed_dim):
+			s0[d] = 0.0
+			s1[d] = 0.0
+		cnt0 = 0
+		cnt1 = 0
+		for i in range(m):
+			var ev: PackedFloat32Array = valid_vecs[i]
+			var w: float = valid_ws[i]
+			if _vec_dot(ev, c0) >= _vec_dot(ev, c1):
+				cnt0 += 1
+				for d in range(_embed_dim):
+					s0[d] += ev[d] * w
+			else:
+				cnt1 += 1
+				for d in range(_embed_dim):
+					s1[d] += ev[d] * w
+		var nc0: PackedFloat32Array = _normalize_vec(s0)
+		var nc1: PackedFloat32Array = _normalize_vec(s1)
+		if nc0.is_empty() or nc1.is_empty():
+			out.append(single_c)
+			return out
+		c0 = nc0
+		c1 = nc1
+
+	if cnt0 >= 2 and cnt1 >= 2 and _vec_dot(c0, c1) < 0.55:
+		out.append(c0)
+		out.append(c1)
+	else:
+		out.append(single_c)
+	return out
 
 
 static func calc_rarity_card_weight(rarity: String, stage_index: int = 0, difficulty_level: int = 3) -> float:
