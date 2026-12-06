@@ -952,19 +952,21 @@ func set_map_peek_open(is_open: bool) -> void:
 		_refresh_fullscreen_btn_text()
 
 
+func should_enable_fullscreen_hotspot() -> bool:
+	# 只有页面不可见、地图预览接管热区、或全屏牌堆查看遮盖顶栏时才隐藏战斗热区；
+	# _result_overlay（offset_top = 44）与 _choice_overlay（IGNORE）均完整露出顶栏 [全屏] 按钮，必须保持热区常开！
+	if not visible or _map_peek_open:
+		return false
+	if _pile_overlay != null and _pile_overlay.visible:
+		return false
+	return true
+
+
 func _process(delta: float) -> void:
-	var has_modal: bool = (
-		_map_peek_open
-		or (_choice_overlay != null and _choice_overlay.visible)
-		or (_pile_overlay != null and _pile_overlay.visible)
-		or (_result_overlay != null and _result_overlay.visible)
-	)
-	if not visible or has_modal:
-		FullscreenHelper.sync_web_button_hotspot("combat", _fullscreen_btn, false)
-		if not visible:
-			return
-	else:
-		FullscreenHelper.sync_web_button_hotspot("combat", _fullscreen_btn, true)
+	var fs_active: bool = should_enable_fullscreen_hotspot()
+	FullscreenHelper.sync_web_button_hotspot("combat", _fullscreen_btn, fs_active)
+	if not visible:
+		return
 	_fs_poll_accum += delta
 	if _fs_poll_accum >= 0.20:
 		_fs_poll_accum = 0.0
@@ -996,10 +998,7 @@ func _process(delta: float) -> void:
 
 
 func _on_fullscreen_pressed() -> void:
-	# Web 端由原生 DOM 透明热区同步触发，避免与 Godot 异步事件双触发反转；非 Web 端走 DisplayServer
-	if OS.has_feature("web"):
-		call_deferred("_refresh_fullscreen_btn_text")
-		return
+	# Web 端主走原生 DOM 透明热区，Godot 侧作为统一兜底入口（JS 侧 380ms 防抖锁严防双触发反转）
 	FullscreenHelper.toggle_fullscreen()
 	call_deferred("_refresh_fullscreen_btn_text")
 
@@ -1007,12 +1006,7 @@ func _on_fullscreen_pressed() -> void:
 func _refresh_fullscreen_btn_text() -> void:
 	if _fullscreen_btn != null:
 		_fullscreen_btn.set_label("退出" if FullscreenHelper.is_fullscreen() else "全屏")
-	var has_modal: bool = (
-		(_choice_overlay != null and _choice_overlay.visible)
-		or (_pile_overlay != null and _pile_overlay.visible)
-		or (_result_overlay != null and _result_overlay.visible)
-	)
-	FullscreenHelper.sync_web_button_hotspot("combat", _fullscreen_btn, visible and not has_modal)
+	FullscreenHelper.sync_web_button_hotspot("combat", _fullscreen_btn, should_enable_fullscreen_hotspot())
 
 
 func _rebuild_enemy_stages() -> void:

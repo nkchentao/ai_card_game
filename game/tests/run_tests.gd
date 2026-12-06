@@ -2518,3 +2518,48 @@ func _test_combat_end_and_unified_card_frame() -> void:
 	if d_ai != null:
 		c_ai.play_card(d_ai.uid, 0)
 	_assert_eq(c_ai.state.player.block, 9, "+3 敏捷下打出防御(5+3=8)再触发余像(+1)，总格挡应精准为 9")
+
+	# 11. Phase 6.4.4 全屏按钮原生热区在战利品/手牌选择/商店弹窗/休息处弹窗下绝不被误关回归校验
+	var cv_fs := CombatView.new()
+	cv_fs.setup(card_db, enemy_db)
+	cv_fs.visible = true
+	cv_fs.start_encounter(["strike", "defend", "bash", "strike", "defend"], ["phrog_parasite"], 3411, "测试员")
+	_assert_true(cv_fs.should_enable_fullscreen_hotspot(), "战斗正常画面下必须开启全屏原生热区")
+	cv_fs._result_overlay.visible = true
+	_assert_true(cv_fs.should_enable_fullscreen_hotspot(), "战利品/选牌结算画面（offset_top=44 露出顶栏）必须继续开启全屏原生热区，严禁误关导致点击无反应")
+	cv_fs._choice_overlay.visible = true
+	_assert_true(cv_fs.should_enable_fullscreen_hotspot(), "手牌选择暗幕下顶栏可见，必须继续开启全屏原生热区")
+	cv_fs._pile_overlay.visible = true
+	_assert_true(not cv_fs.should_enable_fullscreen_hotspot(), "全屏查看牌堆盖住顶栏时应隐藏战斗全屏热区")
+	cv_fs._pile_overlay.visible = false
+	cv_fs.set_map_peek_open(true)
+	_assert_true(not cv_fs.should_enable_fullscreen_hotspot(), "战斗内预览地图时由 RunMapView 接管，战斗热区应暂时让位")
+	cv_fs.free()
+
+	var sv_fs := ShopView.new()
+	sv_fs.setup(card_db, null)
+	sv_fs.visible = true
+	sv_fs.open_shop(["strike", "defend", "bash", "strike", "defend"], 200, 60, 80, 75, 3412, 3)
+	sv_fs._buy_confirm_overlay.visible = true
+	sv_fs._remove_overlay.visible = true
+	sv_fs._deck_overlay.visible = true
+	_assert_true(sv_fs.should_enable_fullscreen_hotspot(), "商店所有弹窗均露出顶栏(offset_top=46)，必须始终保持全屏原生热区开启")
+	sv_fs.free()
+
+	var rv_fs := RestSiteView.new()
+	rv_fs.setup(card_db)
+	rv_fs.visible = true
+	rv_fs.open_rest_site("营火休息处", ["strike", "defend", "bash", "strike", "defend"], 50, 80, 120)
+	rv_fs._rest_confirm_overlay.visible = true
+	rv_fs._smith_overlay.visible = true
+	rv_fs._deck_overlay.visible = true
+	_assert_true(rv_fs.should_enable_fullscreen_hotspot(), "休息处所有弹窗均露出顶栏(offset_top=46)，必须始终保持全屏原生热区开启")
+	rv_fs.free()
+
+	var mv_fs := RunMapView.new()
+	mv_fs.setup(card_db, enemy_db, null)
+	mv_fs.visible = true
+	_assert_true(mv_fs.should_enable_fullscreen_hotspot(), "地图主界面必须开启全屏原生热区")
+	mv_fs._treasure_overlay.visible = true
+	_assert_true(not mv_fs.should_enable_fullscreen_hotspot(), "地图全屏宝箱弹窗盖住顶栏时应隐藏地图全屏热区避免误触")
+	mv_fs.free()

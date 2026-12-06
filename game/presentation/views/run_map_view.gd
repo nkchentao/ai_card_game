@@ -426,14 +426,17 @@ func _make_selectable_choice_tile(title: String, desc: String, accent: Color, mi
 	return card
 
 
+func should_enable_fullscreen_hotspot() -> bool:
+	if not visible:
+		return false
+	var has_full_modal: bool = (_deck_overlay != null and _deck_overlay.visible) or (_growth_overlay != null and _growth_overlay.visible) or (_treasure_overlay != null and _treasure_overlay.visible)
+	return not has_full_modal
+
+
 func _process(delta: float) -> void:
-	var has_modal: bool = (_deck_overlay != null and _deck_overlay.visible) or (_growth_overlay != null and _growth_overlay.visible) or (_treasure_overlay != null and _treasure_overlay.visible)
-	if not visible or has_modal:
-		FullscreenHelper.sync_web_button_hotspot("map", _fullscreen_btn, false)
-		if not visible:
-			return
-	else:
-		FullscreenHelper.sync_web_button_hotspot("map", _fullscreen_btn, true)
+	FullscreenHelper.sync_web_button_hotspot("map", _fullscreen_btn, should_enable_fullscreen_hotspot())
+	if not visible:
+		return
 
 	_fs_poll_accum += delta
 	if _fs_poll_accum >= 0.20:
@@ -1013,6 +1016,7 @@ func _on_fullscreen_pressed() -> void:
 func _refresh_fullscreen_btn_text() -> void:
 	if _fullscreen_btn != null:
 		_fullscreen_btn.text = "退出全屏" if FullscreenHelper.is_fullscreen() else "全屏"
+	FullscreenHelper.sync_web_button_hotspot("map", _fullscreen_btn, should_enable_fullscreen_hotspot())
 
 
 func _make_btn(text: String, min_size: Vector2, bg_c: Color, border_c: Color) -> Button:

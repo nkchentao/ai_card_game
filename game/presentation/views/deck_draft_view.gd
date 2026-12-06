@@ -808,10 +808,7 @@ func _process(delta: float) -> void:
 
 
 func _on_fullscreen_pressed() -> void:
-	# Web 端由原生 DOM 透明热区同步触发，防止重复切换；桌面/原生 App 走 DisplayServer
-	if OS.has_feature("web"):
-		call_deferred("_refresh_fullscreen_btn_text")
-		return
+	# Web 端主走原生 DOM 透明热区，Godot 侧作为统一兜底入口（JS 侧 380ms 防抖锁严防双触发反转）
 	FullscreenHelper.toggle_fullscreen()
 	call_deferred("_refresh_fullscreen_btn_text")
 

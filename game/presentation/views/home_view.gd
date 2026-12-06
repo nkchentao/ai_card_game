@@ -216,6 +216,7 @@ func _on_fullscreen_pressed() -> void:
 func _refresh_fullscreen_btn_text() -> void:
 	if _fullscreen_btn != null:
 		_fullscreen_btn.text = FullscreenHelper.get_button_text()
+	FullscreenHelper.sync_web_button_hotspot("home", _fullscreen_btn, visible)
 
 
 func _make_styled_button(text_val: String, min_sz: Vector2, bg_col: Color, border_col: Color) -> Button:

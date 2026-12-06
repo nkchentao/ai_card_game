@@ -83,14 +83,15 @@ func reopen_existing_state() -> void:
 	_refresh_fullscreen_btn_text()
 
 
+func should_enable_fullscreen_hotspot() -> bool:
+	# 休息处所有子遮罩均 offset_top = 46，顶栏 [全屏] 按钮始终暴露可点，只要页面可见即保持热区启用
+	return visible
+
+
 func _process(delta: float) -> void:
-	var has_modal: bool = (_rest_confirm_overlay != null and _rest_confirm_overlay.visible) or (_smith_overlay != null and _smith_overlay.visible) or (_preview_overlay != null and _preview_overlay.visible) or (_deck_overlay != null and _deck_overlay.visible)
-	if not visible or has_modal:
-		FullscreenHelper.sync_web_button_hotspot("rest", _fullscreen_btn, false)
-		if not visible:
-			return
-	else:
-		FullscreenHelper.sync_web_button_hotspot("rest", _fullscreen_btn, true)
+	FullscreenHelper.sync_web_button_hotspot("rest", _fullscreen_btn, should_enable_fullscreen_hotspot())
+	if not visible:
+		return
 
 	_fs_poll_accum += delta
 	if _fs_poll_accum >= 0.20:
@@ -724,6 +725,7 @@ func _on_fullscreen_pressed() -> void:
 func _refresh_fullscreen_btn_text() -> void:
 	if _fullscreen_btn != null:
 		_fullscreen_btn.text = "退出全屏" if FullscreenHelper.is_fullscreen() else "全屏"
+	FullscreenHelper.sync_web_button_hotspot("rest", _fullscreen_btn, should_enable_fullscreen_hotspot())
 
 
 func _make_pill(txt: String, bg_c: Color, rim_c: Color, txt_c: Color, parent: Control) -> Label:
