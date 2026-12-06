@@ -23,20 +23,24 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 		child.queue_free()
 
 	var order: Array[String] = [
-		"strength", "dexterity", "poison", "vulnerable", "weak", "thorns", "blur", "plating", "barricade", "corruption",
+		"strength", "dexterity", "focus", "poison", "doom", "vulnerable", "weak", "frail", "debilitate", "thorns", "blur", "plating", "barricade", "corruption", "buffer", "vigor", "reflect",
 		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "tracking", "strangle",
 		"afterimage", "noxious_fumes", "infinite_blades", "tools_of_the_trade", "serpent_form", "speedster",
 		"corrosive_wave", "burst", "master_planner", "wraith_form",
-		"next_turn_block", "next_turn_draw", "next_turn_energy", "next_turn_double_damage", "double_damage", "double_block_turn", "next_skill_free",
+		"next_turn_block", "next_turn_draw", "draw_card_next_turn", "next_turn_energy", "next_turn_stars", "next_turn_double_damage", "double_damage", "double_block_turn", "next_skill_free", "next_attack_free", "next_power_free", "next_ethereal_free",
 		"vicious", "rupture", "demon_form", "juggernaut", "feel_no_pain", "dark_embrace",
 		"inferno", "crimson_mantle", "pyre", "flame_barrier", "rage", "one_two_punch",
 		"cruelty", "unmovable", "colossus", "hellraiser", "aggression", "stampede", "juggling",
+		"biased_cognition", "loop", "hailstorm", "creative_ai", "echo_form", "machine_learning", "storm", "thunder", "coolant", "consuming_shadow", "feral", "iteration", "lightning_rod", "signal_boost", "spinner", "subroutine", "trash_to_treasure", "smokestack",
+		"arsenal", "black_hole", "child_of_stars", "conqueror_double", "furnace", "genesis", "monarchs_gaze", "monologue", "orbit", "pale_blue_dot", "parry", "pillar_of_creation", "royalties", "seeking_edge", "spectrum_shift", "sword_sage", "the_sealed_throne", "tyranny", "void_form",
+		"calcify", "borrowed_time_cost", "call_of_the_void", "countdown", "danse_macabre", "demesne", "devour_life", "forbidden_grimoire", "haunt", "lethality", "necro_mastery", "neurosurge", "oblivion", "pagestorm", "reaper_form", "sentry_mode", "shroud", "sic_em", "sleight_of_flesh", "spirit_of_ash",
+		"coop_tank", "coop_hibernate", "coop_soulbound", "coop_sneaky", "coop_concoct",
 		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex",
-		"ritual", "metallicize", "artifact", "frail",
+		"ritual", "metallicize", "artifact", "temp_strength_down",
 		"plow", "ringing", "slippery", "asleep", "steam_eruption", "withering_presence", "sandpit", "sloth", "mind_rot", "disintegration"
 	]
 	for sid in statuses.keys():
-		if str(sid) in ["temp_strength", "temp_dexterity", "temp_focus", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]:
+		if is_hidden_status(str(sid)):
 			continue
 		if not order.has(str(sid)):
 			order.append(str(sid))
@@ -66,7 +70,11 @@ static func create_status_glyph(status_id: String, value: int = 1) -> Control:
 
 
 static func is_hidden_status(sid: String) -> bool:
-	return sid in ["temp_strength", "temp_dexterity", "temp_focus", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]
+	return sid in [
+		"temp_strength", "temp_dexterity", "temp_focus",
+		"temp_strength_loss", "temp_dexterity_loss",
+		"enemy_temp_strength_down", "dampen_aura", "hex_aura"
+	]
 
 
 static func is_debuff_status(sid: String, val: int) -> bool:
@@ -74,8 +82,27 @@ static func is_debuff_status(sid: String, val: int) -> bool:
 		return true
 	return sid in [
 		"vulnerable", "weak", "frail", "poison", "doom", "debilitate", "strangle", "no_draw", "slow", "dampen", "hex", "wraith_form",
-		"ringing", "sloth", "mind_rot", "disintegration", "sandpit", "biased_cognition"
+		"ringing", "sloth", "mind_rot", "disintegration", "sandpit", "biased_cognition",
+		"borrowed_time_cost", "neurosurge", "oblivion", "temp_strength_down"
 	]
+
+
+static func has_dedicated_glyph(status_id: String) -> bool:
+	## 校验该状态是否拥有专属矢量图标（绝不回退默认通用四角星）
+	return _TransparentGlyph.has_explicit_glyph(status_id)
+
+
+static func has_registered_meta(status_id: String) -> bool:
+	## 校验该状态是否同时拥有显式中文名称、清晰动态描述与专属矢量图标
+	var tmp := _StatusIconItem.new(status_id, 2, {})
+	var cname: String = tmp._cn_name()
+	var cdesc: String = tmp._desc()
+	tmp.free()
+	if cname.is_empty() or cname == status_id:
+		return false
+	if cdesc.is_empty() or cdesc.begins_with("持续生效的战斗能力"):
+		return false
+	return has_dedicated_glyph(status_id)
 
 
 static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dictionary = {}) -> Dictionary:
@@ -83,16 +110,20 @@ static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dicti
 	var buffs: Array[Dictionary] = []
 	var debuffs: Array[Dictionary] = []
 	var order: Array[String] = [
-		"strength", "dexterity", "poison", "vulnerable", "weak", "frail", "thorns", "blur", "plating", "metallicize",
-		"ritual", "artifact", "barricade", "corruption",
+		"strength", "dexterity", "focus", "poison", "doom", "vulnerable", "weak", "frail", "debilitate", "thorns", "blur", "plating", "metallicize",
+		"ritual", "artifact", "barricade", "corruption", "buffer", "vigor", "reflect",
 		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "tracking", "strangle",
 		"afterimage", "noxious_fumes", "infinite_blades", "tools_of_the_trade", "serpent_form", "speedster",
 		"corrosive_wave", "burst", "master_planner", "wraith_form",
-		"next_turn_block", "next_turn_draw", "next_turn_energy", "next_turn_double_damage", "double_damage", "double_block_turn", "next_skill_free",
+		"next_turn_block", "next_turn_draw", "draw_card_next_turn", "next_turn_energy", "next_turn_stars", "next_turn_double_damage", "double_damage", "double_block_turn", "next_skill_free", "next_attack_free", "next_power_free", "next_ethereal_free",
 		"vicious", "rupture", "demon_form", "juggernaut", "feel_no_pain", "dark_embrace",
 		"inferno", "crimson_mantle", "pyre", "flame_barrier", "rage", "one_two_punch",
 		"cruelty", "unmovable", "colossus", "hellraiser", "aggression", "stampede", "juggling",
-		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex",
+		"biased_cognition", "loop", "hailstorm", "creative_ai", "echo_form", "machine_learning", "storm", "thunder", "coolant", "consuming_shadow", "feral", "iteration", "lightning_rod", "signal_boost", "spinner", "subroutine", "trash_to_treasure", "smokestack",
+		"arsenal", "black_hole", "child_of_stars", "conqueror_double", "furnace", "genesis", "monarchs_gaze", "monologue", "orbit", "pale_blue_dot", "parry", "pillar_of_creation", "royalties", "seeking_edge", "spectrum_shift", "sword_sage", "the_sealed_throne", "tyranny", "void_form",
+		"calcify", "borrowed_time_cost", "call_of_the_void", "countdown", "danse_macabre", "demesne", "devour_life", "forbidden_grimoire", "haunt", "lethality", "necro_mastery", "neurosurge", "oblivion", "pagestorm", "reaper_form", "sentry_mode", "shroud", "sic_em", "sleight_of_flesh", "spirit_of_ash",
+		"coop_tank", "coop_hibernate", "coop_soulbound", "coop_sneaky", "coop_concoct",
+		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex", "temp_strength_down",
 		"plow", "ringing", "slippery", "asleep", "steam_eruption", "withering_presence", "sandpit", "sloth", "mind_rot", "disintegration"
 	]
 	for raw_k in statuses.keys():
@@ -113,6 +144,7 @@ static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dicti
 			"id": sid,
 			"name": tmp._cn_name(),
 			"value": tmp._display_value(),
+			"show_number": tmp._should_show_number(),
 			"desc": tmp._desc(),
 			"is_debuff": is_debuff_status(sid, val)
 		}
@@ -174,7 +206,9 @@ class _StatusIconItem extends HBoxContainer:
 		if value == 1 and status_id in [
 			"barricade", "corruption", "painful_stabs", "dampen", "hex", "no_draw", "colossus",
 			"unmovable", "hellraiser", "fan_of_knives", "well_laid_plans", "tracking",
-			"master_planner", "double_damage", "next_turn_double_damage", "double_block_turn"
+			"master_planner", "double_damage", "next_turn_double_damage", "double_block_turn",
+			"reflect", "conqueror_double", "seeking_edge", "forbidden_grimoire", "reaper_form",
+			"necro_mastery", "coop_hibernate", "coop_soulbound", "coop_tank"
 		]:
 			return false
 		return true
@@ -350,6 +384,156 @@ class _StatusIconItem extends HBoxContainer:
 				return "思维腐化"
 			"disintegration":
 				return "衰败"
+			# --- 故障机器人（Defect）全部能力与机制状态 ---
+			"focus":
+				return "集中"
+			"biased_cognition":
+				return "偏差认知"
+			"loop":
+				return "循环"
+			"hailstorm":
+				return "冰雹风暴"
+			"buffer":
+				return "缓冲"
+			"creative_ai":
+				return "创造性AI"
+			"echo_form":
+				return "回响形态"
+			"machine_learning":
+				return "机器学习"
+			"storm":
+				return "雷暴"
+			"thunder":
+				return "雷霆"
+			"coolant":
+				return "冷却剂"
+			"consuming_shadow":
+				return "吞噬暗影"
+			"feral":
+				return "野性"
+			"iteration":
+				return "迭代"
+			"lightning_rod":
+				return "引雷针"
+			"signal_boost":
+				return "信号增强"
+			"spinner":
+				return "旋转工艺"
+			"subroutine":
+				return "子程序"
+			"trash_to_treasure":
+				return "化废为宝"
+			"smokestack":
+				return "烟囱"
+			"next_power_free":
+				return "人工合成"
+			"vigor":
+				return "活力"
+			"reflect":
+				return "倒映"
+			# --- 储君（Regent）全部能力与机制状态 ---
+			"arsenal":
+				return "武器库"
+			"black_hole":
+				return "黑洞"
+			"child_of_stars":
+				return "群星之子"
+			"conqueror_double":
+				return "征服者"
+			"furnace":
+				return "熔炉"
+			"genesis":
+				return "创世纪"
+			"monarchs_gaze":
+				return "王之凝视"
+			"monologue":
+				return "独白"
+			"orbit":
+				return "环绕轨道"
+			"pale_blue_dot":
+				return "暗淡蓝点"
+			"parry":
+				return "招架"
+			"pillar_of_creation":
+				return "创世之柱"
+			"royalties":
+				return "王国资产"
+			"seeking_edge":
+				return "追踪之刃"
+			"spectrum_shift":
+				return "光谱偏移"
+			"sword_sage":
+				return "剑圣"
+			"the_sealed_throne":
+				return "封印王座"
+			"tyranny":
+				return "暴政"
+			"void_form":
+				return "虚空形态"
+			"next_turn_stars":
+				return "下回合星星"
+			# --- 亡灵契约师（Necrobinder）全部能力与机制状态 ---
+			"doom":
+				return "灾厄"
+			"calcify":
+				return "钙化"
+			"borrowed_time_cost":
+				return "预借时间"
+			"call_of_the_void":
+				return "虚空之唤"
+			"countdown":
+				return "倒数计时"
+			"danse_macabre":
+				return "死亡之舞"
+			"debilitate":
+				return "摧残"
+			"demesne":
+				return "领域"
+			"devour_life":
+				return "吞噬生命"
+			"forbidden_grimoire":
+				return "禁忌魔典"
+			"haunt":
+				return "纠缠"
+			"lethality":
+				return "致死性"
+			"necro_mastery":
+				return "亡灵精通"
+			"neurosurge":
+				return "精神过载"
+			"next_ethereal_free":
+				return "刺破帷幕"
+			"oblivion":
+				return "湮灭"
+			"pagestorm":
+				return "书页风暴"
+			"reaper_form":
+				return "死神形态"
+			"sentry_mode":
+				return "哨卫模式"
+			"shroud":
+				return "厄运之衣"
+			"sic_em":
+				return "紧追不放"
+			"sleight_of_flesh":
+				return "血肉戏法"
+			"spirit_of_ash":
+				return "灰烬之灵"
+			# --- 联机合作专属能力与通用临时状态 ---
+			"coop_concoct":
+				return "涂毒调配"
+			"coop_hibernate":
+				return "冬眠"
+			"coop_sneaky":
+				return "暗影掩护"
+			"coop_soulbound":
+				return "灵魂绑定"
+			"coop_tank":
+				return "坦克"
+			"draw_card_next_turn":
+				return "谋划"
+			"temp_strength_down":
+				return "临时降力"
 			_:
 				var dyn_name: String = str(meta.get("name", ""))
 				return dyn_name if not dyn_name.is_empty() else status_id
@@ -516,14 +700,193 @@ class _StatusIconItem extends HBoxContainer:
 				return "魔法骑士存活期间，你所有手牌被临时降级。"
 			"hex":
 				return "幽灵骑士存活期间，你所有手牌附带虚无（回合末未使用则消耗）。"
+			# --- 故障机器人（Defect）全部能力与机制描述 ---
+			"focus":
+				return "充能球的被动与激发效果提高 %+d 点。" % value
+			"biased_cognition":
+				return "在你的回合开始时，失去 %d 点集中。" % value
+			"loop":
+				return "在你的回合开始时，额外触发你最右侧充能球的被动能力 %d 次。" % value
+			"hailstorm":
+				return "在你的回合结束时，如果你有冰霜充能球，对所有敌人造成 %d 点伤害。" % value
+			"buffer":
+				return "抵挡下 %d 次你受到的生命值伤害。" % value
+			"creative_ai":
+				return "在你的回合开始时，将 %d 张随机能力牌加入你的手牌。" % value
+			"echo_form":
+				return "你每回合打出的前 %d 张牌会被额外打出一次。" % value
+			"machine_learning":
+				return "在你的回合开始时，额外抽 %d 张牌。" % value
+			"storm":
+				return "每当你打出一张能力牌时，生成 %d 个闪电充能球。" % value
+			"thunder":
+				return "每当你激发闪电充能球时，对被命中的敌人额外造成 %d 点伤害。" % value
+			"coolant":
+				return "在你的回合开始时，你每有一种不同的充能球，获得 %d 点格挡。" % value
+			"consuming_shadow":
+				return "在你的回合结束时，激发你最左侧的充能球 %d 次。" % value
+			"feral":
+				return "你每回合打出的前 %d 张 0 费攻击牌会放回你的手牌。" % value
+			"iteration":
+				return "每回合你第一次抽到状态牌时，额外抽 %d 张牌。" % value
+			"lightning_rod":
+				return "在下 %d 个回合开始时，生成 1 个闪电充能球。" % value
+			"signal_boost":
+				return "你的下 %d 张能力牌会被额外打出一次。" % value
+			"spinner":
+				return "在你的回合开始时，生成 %d 个玻璃充能球。" % value
+			"subroutine":
+				return "每当你打出一张能力牌时，获得 %d 点能量。" % value
+			"trash_to_treasure":
+				return "每当你生成状态牌时，随机生成 %d 个充能球。" % value
+			"smokestack":
+				return "每当你生成 1 张状态牌时，对所有敌人造成 %d 点伤害。" % value
+			"next_power_free":
+				return "你打出的下 %d 张能力牌耗能变为 0。" % value
+			"vigor":
+				return "你的下一次攻击额外造成 %d 点伤害。" % value
+			"reflect":
+				return "本回合将你格挡掉的攻击伤害反弹给攻击者。"
+			# --- 储君（Regent）全部能力与机制描述 ---
+			"arsenal":
+				return "每当你生成一张牌时，获得 %d 点力量。" % value
+			"black_hole":
+				return "每当你获得或花费 1 颗星星时，对所有敌人造成 %d 点伤害。" % value
+			"child_of_stars":
+				return "每当你花费 1 颗星星时，获得 %d 点格挡。" % value
+			"conqueror_double":
+				return "本回合君王之剑对敌人造成双倍伤害。"
+			"furnace":
+				return "在你的回合开始时，铸造 %d（强化君王之剑）。" % value
+			"genesis":
+				return "在你的回合开始时，获得 %d 颗星星。" % value
+			"monarchs_gaze":
+				return "每当你攻击敌人时，该敌人在本回合失去 %d 点力量。" % value
+			"monologue":
+				return "本回合每打出一张牌，在本回合获得 %d 点临时力量。" % value
+			"orbit":
+				return "你每花费 4 点能量，就获得 %d 点能量。" % value
+			"pale_blue_dot":
+				return "若你在单回合内打出至少 5 张牌，下回合开始额外抽 %d 张牌。" % value
+			"parry":
+				return "打出君王之剑时，同时获得 %d 点格挡。" % value
+			"pillar_of_creation":
+				return "每当你生成一张牌时，获得 %d 点格挡。" % value
+			"royalties":
+				return "战斗结束时，额外获得 %d 金币。" % value
+			"seeking_edge":
+				return "君王之剑改为对所有敌人造成伤害。"
+			"spectrum_shift":
+				return "在你的回合开始时，将 %d 张随机无色牌加入你的手牌。" % value
+			"sword_sage":
+				return "君王之剑获得重放 %d（额外重复打出 %d 次）。" % [value, value]
+			"the_sealed_throne":
+				return "你每打出一张牌，获得 %d 颗星星。" % value
+			"tyranny":
+				return "在你的回合开始时，抽 %d 张牌并从手牌中消耗 %d 张牌。" % [value, value]
+			"void_form":
+				return "每回合打出的前 %d 张牌耗能变为 0（免费打出）。" % value
+			"next_turn_stars":
+				return "下回合开始时，额外获得 %d 颗星星。" % value
+			# --- 亡灵契约师（Necrobinder）全部能力与机制描述 ---
+			"doom":
+				return "回合结束时，若生命值 ≤ %d（灾厄层数），立即死亡！" % value
+			"calcify":
+				return "奥斯提的攻击额外造成 %d 点伤害。" % value
+			"borrowed_time_cost":
+				return "本回合你所有手牌的耗能增加 %d 点能量。" % value
+			"call_of_the_void":
+				return "在你的回合开始时，将 %d 张附带虚无的随机牌加入手牌。" % value
+			"countdown":
+				return "在你的回合开始时，给予随机敌人 %d 层灾厄。" % value
+			"danse_macabre":
+				return "每当你打出耗能 ≥ 2 的牌时，获得 %d 点格挡。" % value
+			"debilitate":
+				return "接下来 %d 回合内，该敌人身上的易伤与虚弱效果翻倍。" % value
+			"demesne":
+				return "在你的回合开始时，获得 %d 点能量并额外抽 %d 张牌。" % [value, value]
+			"devour_life":
+				return "每当你打出一张「灵魂」时，召唤 %d 点奥斯提。" % value
+			"forbidden_grimoire":
+				return "战斗结束时，你可以从牌组中选择 1 张牌永久移除。"
+			"haunt":
+				return "每当你打出一张「灵魂」时，随机一名敌人失去 %d 点生命。" % value
+			"lethality":
+				return "每回合打出的第一张攻击牌额外造成 %d%% 伤害。" % value
+			"necro_mastery":
+				return "每当奥斯提失去生命值时，所有敌人失去等量生命值。"
+			"neurosurge":
+				return "在你的回合开始时，给予自身 %d 层灾厄。" % value
+			"next_ethereal_free":
+				return "你打出的下 %d 张虚无牌耗能变为 0。" % value
+			"oblivion":
+				return "本回合你每打出一张牌，给予该敌人 %d 层灾厄。" % value
+			"pagestorm":
+				return "每当你抽到一张虚无牌时，额外抽 %d 张牌。" % value
+			"reaper_form":
+				return "每当你的攻击造成伤害时，同时给予等量的灾厄。"
+			"sentry_mode":
+				return "在你的回合开始时，将 %d 张「扫荡凝视」加入手牌。" % value
+			"shroud":
+				return "每当你给予敌人灾厄时，获得 %d 点格挡。" % value
+			"sic_em":
+				return "本回合内，每当奥斯提攻击这名敌人时，召唤 %d 点奥斯提。" % value
+			"sleight_of_flesh":
+				return "每当你给予敌人负面状态时，对其造成 %d 点伤害。" % value
+			"spirit_of_ash":
+				return "每当你打出一张虚无牌时，获得 %d 点格挡。" % value
+			# --- 联机合作专属能力与通用临时状态描述 ---
+			"coop_concoct":
+				return "本回合你的每次攻击额外给予目标 %d 层中毒。" % value
+			"coop_hibernate":
+				return "你的冰霜充能球触发被动与激发时，同时为全体队友提供格挡。"
+			"coop_sneaky":
+				return "每当其他队友打出一张攻击牌时，你获得 %d 点格挡。" % value
+			"coop_soulbound":
+				return "与队友灵魂绑定：你生成灵魂或抽满牌时，也向队友抽牌堆加入灵魂。"
+			"coop_tank":
+				return "你受到的敌人伤害提高 50%，但全体队友受到的敌人伤害降低 50%。"
+			"draw_card_next_turn":
+				return "下回合开始时，额外抽 %d 张牌。" % value
+			"temp_strength_down":
+				return "本回合临时降低 %d 点力量，回合结束后自动恢复。" % value
 			_:
 				return "持续生效的战斗能力（当前数值：%d）。" % value
 
 
 class _TransparentGlyph extends Control:
 	## 100% 透明背景、无黑框、无黑底板的纯净矢量能力/状态图标
+	const EXPLICIT_GLYPH_IDS: Array[String] = [
+		"vulnerable", "strength", "weak", "vicious", "rupture", "demon_form", "juggernaut", "feel_no_pain",
+		"dark_embrace", "flame_barrier", "rage", "inferno", "crimson_mantle", "pyre", "one_two_punch",
+		"hellraiser", "aggression", "stampede", "juggling", "plating", "barricade", "corruption", "cruelty",
+		"unmovable", "colossus", "slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis",
+		"intangible", "dampen", "hex", "next_attack_free", "no_draw", "poison", "noxious_fumes", "envenom",
+		"accelerant", "corrosive_wave", "dexterity", "thorns", "accuracy", "fan_of_knives", "phantom_blades",
+		"infinite_blades", "blur", "afterimage", "double_block_turn", "next_turn_block", "serpent_form",
+		"strangle", "burst", "next_skill_free", "next_turn_energy", "double_damage", "next_turn_double_damage",
+		"well_laid_plans", "tools_of_the_trade", "master_planner", "next_turn_draw", "speedster", "tracking",
+		"bonus_card_reward", "wraith_form", "frail", "ringing", "plow", "artifact", "ritual", "metallicize",
+		"sloth", "mind_rot", "disintegration", "sandpit", "slippery", "asleep", "steam_eruption", "withering_presence",
+		"focus", "biased_cognition", "loop", "hailstorm", "buffer", "creative_ai", "echo_form", "machine_learning",
+		"storm", "thunder", "coolant", "consuming_shadow", "feral", "iteration", "lightning_rod", "signal_boost",
+		"spinner", "subroutine", "trash_to_treasure", "smokestack", "next_power_free", "vigor", "reflect",
+		"arsenal", "black_hole", "child_of_stars", "conqueror_double", "furnace", "genesis", "monarchs_gaze",
+		"monologue", "orbit", "pale_blue_dot", "parry", "pillar_of_creation", "royalties", "seeking_edge",
+		"spectrum_shift", "sword_sage", "the_sealed_throne", "tyranny", "void_form", "next_turn_stars",
+		"doom", "calcify", "borrowed_time_cost", "call_of_the_void", "countdown", "danse_macabre", "debilitate",
+		"demesne", "devour_life", "forbidden_grimoire", "haunt", "lethality", "necro_mastery", "neurosurge",
+		"next_ethereal_free", "oblivion", "pagestorm", "reaper_form", "sentry_mode", "shroud", "sic_em",
+		"sleight_of_flesh", "spirit_of_ash",
+		"coop_concoct", "coop_hibernate", "coop_sneaky", "coop_soulbound", "coop_tank", "draw_card_next_turn",
+		"temp_strength_down"
+	]
+
 	var status_id: String = ""
 	var value: int = 0
+
+	static func has_explicit_glyph(sid: String) -> bool:
+		return sid in EXPLICIT_GLYPH_IDS
 
 	func _init(p_status_id: String, p_value: int) -> void:
 		status_id = p_status_id
@@ -891,6 +1254,390 @@ class _TransparentGlyph extends Control:
 				draw_colored_polygon(PackedVector2Array([
 					c + Vector2(0, -6), c + Vector2(4, 2), c + Vector2(0, 6), c + Vector2(-4, 2)
 				]), Color("#fb923c"))
+			# === 故障机器人（Defect）专属透明矢量图标 ===
+			"focus":
+				# 集中：青蓝光学聚焦双环+核心光点（负集中转赤红）
+				var fcol: Color = Color("#f87171") if value < 0 else Color("#38bdf8")
+				draw_arc(c, 8.5, 0.0, TAU, 20, fcol, 2.4, true)
+				draw_arc(c, 4.4, 0.0, TAU, 16, Color("#e0f2fe"), 1.8, true)
+				draw_circle(c, 2.0, Color("#fde047") if value >= 0 else Color("#fca5a5"))
+			"biased_cognition":
+				# 偏差认知：紫红裂纹电子芯
+				draw_rect(Rect2(c + Vector2(-7, -7), Vector2(14, 14)), Color("#be123c"), true)
+				draw_polyline(PackedVector2Array([
+					c + Vector2(-6, -6), c + Vector2(-1, -1), c + Vector2(2, -4), c + Vector2(6, 5)
+				]), Color("#f0abfc"), 2.2, true)
+				draw_circle(c + Vector2(-3, 3), 2.0, Color("#38bdf8"))
+			"loop":
+				# 循环：青蓝双弧循环箭头
+				draw_arc(c, 7.6, 0.35, PI - 0.35, 16, Color("#38bdf8"), 2.8, true)
+				draw_arc(c, 7.6, PI + 0.35, TAU - 0.35, 16, Color("#22d3ee"), 2.8, true)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(8.5, -1), c + Vector2(5, -5), c + Vector2(10, -5)]), Color("#e0f2fe"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-8.5, 1), c + Vector2(-5, 5), c + Vector2(-10, 5)]), Color("#e0f2fe"))
+			"hailstorm":
+				# 冰雹风暴：冰晶六芒菱霜风暴
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(5, -2), c + Vector2(0, 6), c + Vector2(-5, -2)]), Color("#7dd3fc"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-6, 1), c + Vector2(-2, 5), c + Vector2(-6, 10), c + Vector2(-10, 5)]), Color("#38bdf8"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(6, 1), c + Vector2(10, 5), c + Vector2(6, 10), c + Vector2(2, 5)]), Color("#bae6fd"))
+			"buffer":
+				# 缓冲：双层高亮脉冲防罩
+				draw_arc(c, 9.0, 0.0, TAU, 22, Color("#60a5fa"), 2.8, true)
+				draw_arc(c, 5.5, 0.0, TAU, 18, Color("#bae6fd"), 2.0, true)
+				draw_circle(c, 2.2, Color("#ffffff"))
+			"creative_ai":
+				# 创造性AI：电蓝神经芯片节点
+				draw_rect(Rect2(c + Vector2(-6, -6), Vector2(12, 12)), Color("#0284c7"), true)
+				draw_line(c + Vector2(-10, -3), c + Vector2(10, -3), Color("#7dd3fc"), 1.6, true)
+				draw_line(c + Vector2(-10, 3), c + Vector2(10, 3), Color("#7dd3fc"), 1.6, true)
+				draw_circle(c, 3.2, Color("#fde047"))
+			"echo_form":
+				# 回响形态：天蓝三重叠影波纹
+				draw_circle(c + Vector2(-3.5, 2), 5.2, Color("#0284c7"))
+				draw_circle(c + Vector2(0, 0), 5.6, Color("#38bdf8"))
+				draw_circle(c + Vector2(3.5, -2), 5.2, Color("#bae6fd"))
+			"machine_learning":
+				# 机器学习：青绿数据芯片+上行抽牌尖
+				draw_rect(Rect2(c + Vector2(-6, -2), Vector2(12, 10)), Color("#0d9488"), true)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(7, -2), c + Vector2(-7, -2)]), Color("#5eead4"))
+				draw_circle(c + Vector2(0, 3), 2.2, Color("#fef08a"))
+			"storm":
+				# 雷暴：电蓝积雨云+金雷
+				draw_circle(c + Vector2(-4, -3), 4.8, Color("#38bdf8"))
+				draw_circle(c + Vector2(3, -3), 5.2, Color("#0284c7"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(1, -2), c + Vector2(-4, 4), c + Vector2(0, 4), c + Vector2(-2, 10), c + Vector2(5, 2), c + Vector2(1, 2)]), Color("#fde047"))
+			"thunder":
+				# 雷霆：明黄粗壮落雷叉
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(3, -10), c + Vector2(-7, 1), c + Vector2(-1, 1),
+					c + Vector2(-4, 10), c + Vector2(7, -2), c + Vector2(1, -2)
+				]), Color("#facc15"))
+				draw_arc(c, 9.0, -0.7, 0.7, 8, Color("#38bdf8"), 1.8, true)
+			"coolant":
+				# 冷却剂：冰青液滴护瓶
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(7, 2), c + Vector2(5, 8), c + Vector2(-5, 8), c + Vector2(-7, 2)]), Color("#06b6d4"))
+				draw_circle(c + Vector2(-1.5, 3), 2.5, Color("#cffafe"))
+			"consuming_shadow":
+				# 吞噬暗影：深紫黑涡吞噬环
+				draw_circle(c, 8.6, Color("#581c87"))
+				draw_arc(c, 7.6, 0.0, PI * 1.4, 14, Color("#c084fc"), 2.4, true)
+				draw_circle(c, 3.6, Color("#0f172a"))
+			"feral":
+				# 野性：炽橙三道机甲利爪回收弧
+				draw_line(c + Vector2(-8, -6), c + Vector2(-2, 7), Color("#fb923c"), 2.6, true)
+				draw_line(c + Vector2(-1, -8), c + Vector2(4, 7), Color("#facc15"), 2.6, true)
+				draw_line(c + Vector2(5, -6), c + Vector2(9, 5), Color("#f97316"), 2.4, true)
+			"iteration":
+				# 迭代：双环递推节点
+				draw_arc(c + Vector2(-3.5, 0), 5.2, 0.0, TAU, 16, Color("#38bdf8"), 2.2, true)
+				draw_arc(c + Vector2(3.5, 0), 5.2, 0.0, TAU, 16, Color("#2dd4bf"), 2.2, true)
+			"lightning_rod":
+				# 引雷针：银蓝避雷尖塔+顶金火花
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(4, 9), c + Vector2(-4, 9)]), Color("#94a3b8"))
+				draw_circle(c + Vector2(0, -7), 3.0, Color("#fde047"))
+				draw_line(c + Vector2(-7, -3), c + Vector2(7, -3), Color("#38bdf8"), 2.0, true)
+			"signal_boost":
+				# 信号增强：发射塔+三道波弧
+				draw_line(c + Vector2(0, -2), c + Vector2(0, 9), Color("#38bdf8"), 2.8, true)
+				draw_circle(c + Vector2(0, -3), 2.6, Color("#fde047"))
+				draw_arc(c + Vector2(0, -3), 5.8, -PI * 0.8, -PI * 0.2, 10, Color("#7dd3fc"), 2.0, true)
+				draw_arc(c + Vector2(0, -3), 9.0, -PI * 0.85, -PI * 0.15, 12, Color("#bae6fd"), 2.0, true)
+			"spinner":
+				# 旋转工艺：晶蓝玻璃三叶涡轮
+				for si in range(3):
+					var ang: float = float(si) * TAU / 3.0 - PI * 0.5
+					var tip: Vector2 = c + Vector2(cos(ang), sin(ang)) * 9.0
+					var side: Vector2 = c + Vector2(cos(ang + 0.55), sin(ang + 0.55)) * 5.0
+					draw_colored_polygon(PackedVector2Array([c, tip, side]), Color("#67e8f9"))
+				draw_circle(c, 2.8, Color("#ecfeff"))
+			"subroutine":
+				# 子程序：青色代码括号+金能芯
+				draw_polyline(PackedVector2Array([c + Vector2(-4, -8), c + Vector2(-9, 0), c + Vector2(-4, 8)]), Color("#22d3ee"), 2.4, true)
+				draw_polyline(PackedVector2Array([c + Vector2(4, -8), c + Vector2(9, 0), c + Vector2(4, 8)]), Color("#22d3ee"), 2.4, true)
+				draw_circle(c, 3.4, Color("#fde047"))
+			"trash_to_treasure":
+				# 化废为宝：翠金回收三角
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(9, 7), c + Vector2(-9, 7)]), Color("#10b981"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(4.5, 4), c + Vector2(-4.5, 4)]), Color("#fde047"))
+			"smokestack":
+				# 烟囱：铁灰双烟管+赤橙火花
+				draw_rect(Rect2(c + Vector2(-7, -2), Vector2(5, 11)), Color("#64748b"), true)
+				draw_rect(Rect2(c + Vector2(2, 0), Vector2(5, 9)), Color("#94a3b8"), true)
+				draw_circle(c + Vector2(-4, -6), 3.2, Color("#fb923c"))
+				draw_circle(c + Vector2(3, -5), 2.8, Color("#fde047"))
+			"next_power_free":
+				# 人工合成：亮蓝菱核+电金十字
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(8, 0), c + Vector2(0, 10), c + Vector2(-8, 0)]), Color("#38bdf8"))
+				draw_line(c + Vector2(-4, 0), c + Vector2(4, 0), Color("#fef08a"), 2.2, true)
+				draw_line(c + Vector2(0, -4), c + Vector2(0, 4), Color("#fef08a"), 2.2, true)
+			"vigor":
+				# 活力：炽橙金焰拳芒
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(5, -3), c + Vector2(10, -2), c + Vector2(5, 3),
+					c + Vector2(7, 10), c + Vector2(0, 6), c + Vector2(-7, 10), c + Vector2(-5, 3),
+					c + Vector2(-10, -2), c + Vector2(-5, -3)
+				]), Color("#f97316"))
+				draw_circle(c, 3.6, Color("#fef08a"))
+			"reflect":
+				# 倒映：银青菱形镜盾+反光斜线
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(8, 0), c + Vector2(0, 10), c + Vector2(-8, 0)]), Color("#94a3b8"))
+				draw_line(c + Vector2(-4, 2), c + Vector2(3, -5), Color("#ecfeff"), 2.4, true)
+				draw_line(c + Vector2(-1, 5), c + Vector2(5, -1), Color("#38bdf8"), 2.0, true)
+			# === 储君（Regent）专属透明矢量图标 ===
+			"arsenal":
+				# 武器库：鎏金双刃交叉剑徽
+				draw_line(c + Vector2(-8, -8), c + Vector2(8, 8), Color("#fbbf24"), 3.0, true)
+				draw_line(c + Vector2(8, -8), c + Vector2(-8, 8), Color("#f59e0b"), 3.0, true)
+				draw_circle(c, 3.0, Color("#fef9c3"))
+			"black_hole":
+				# 黑洞：深紫暗核+金橙吸积环
+				draw_arc(c, 8.6, 0.0, TAU, 22, Color("#a855f7"), 2.6, true)
+				draw_arc(c, 6.0, -0.4, PI + 0.4, 16, Color("#fb923c"), 2.2, true)
+				draw_circle(c, 4.4, Color("#0f172a"))
+			"child_of_stars":
+				# 群星之子：星蓝护盾内嵌亮金星
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(8, -5), c + Vector2(6, 5), c + Vector2(0, 10), c + Vector2(-6, 5), c + Vector2(-8, -5)
+				]), Color("#6366f1"))
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -5), c + Vector2(2, -1), c + Vector2(5, 0), c + Vector2(2, 1),
+					c + Vector2(0, 5), c + Vector2(-2, 1), c + Vector2(-5, 0), c + Vector2(-2, -1)
+				]), Color("#fde047"))
+			"conqueror_double":
+				# 征服者：炽金王冠双剑芒
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-9, 6), c + Vector2(-8, -5), c + Vector2(-3, 0), c + Vector2(0, -8),
+					c + Vector2(3, 0), c + Vector2(8, -5), c + Vector2(9, 6)
+				]), Color("#f59e0b"))
+				draw_line(c + Vector2(-7, 8), c + Vector2(7, 8), Color("#fef08a"), 2.2, true)
+			"furnace":
+				# 熔炉：铁砧+炽红锻火
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-9, 1), c + Vector2(9, 1), c + Vector2(6, 9), c + Vector2(-6, 9)]), Color("#64748b"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(6, 0), c + Vector2(-6, 0)]), Color("#f97316"))
+				draw_circle(c + Vector2(0, -3), 2.4, Color("#fde047"))
+			"genesis", "next_turn_stars":
+				# 创世纪/下回合星星：耀金太阳星环+射线
+				draw_circle(c, 5.4, Color("#facc15"))
+				for gi in range(6):
+					var ga: float = float(gi) * TAU / 6.0
+					draw_line(c + Vector2(cos(ga), sin(ga)) * 6.5, c + Vector2(cos(ga), sin(ga)) * 9.8, Color("#fef08a"), 2.0, true)
+			"monarchs_gaze":
+				# 王之凝视：皇金威严之眼
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-10, 0), c + Vector2(0, -6.5), c + Vector2(10, 0), c + Vector2(0, 6.5)]), Color("#fbbf24"))
+				draw_circle(c, 3.6, Color("#7c2d12"))
+				draw_circle(c, 1.5, Color("#fef9c3"))
+			"monologue":
+				# 独白：金白声波面具
+				draw_circle(c, 7.6, Color("#eab308"))
+				draw_circle(c + Vector2(-2.6, -1.5), 1.6, Color("#1e293b"))
+				draw_circle(c + Vector2(2.6, -1.5), 1.6, Color("#1e293b"))
+				draw_arc(c + Vector2(0, 2.5), 3.0, 0.2, PI - 0.2, 10, Color("#fef9c3"), 1.8, true)
+			"orbit":
+				# 环绕轨道：行星+倾斜椭圆卫星轨
+				draw_arc(c, 8.5, 0.0, TAU, 20, Color("#38bdf8"), 2.0, true)
+				draw_circle(c, 4.0, Color("#f59e0b"))
+				draw_circle(c + Vector2(7.0, -4.5), 2.4, Color("#fef08a"))
+			"pale_blue_dot":
+				# 暗淡蓝点：浩瀚深蓝圈+微小湛蓝地球点
+				draw_arc(c, 8.6, 0.0, TAU, 20, Color("#1d4ed8"), 2.0, true)
+				draw_circle(c, 4.2, Color("#38bdf8"))
+				draw_circle(c + Vector2(-1.2, -1.2), 1.4, Color("#ecfeff"))
+			"parry":
+				# 招架：金刃斜劈银蓝盾
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -9), c + Vector2(7, -4), c + Vector2(5, 6), c + Vector2(0, 10), c + Vector2(-5, 6), c + Vector2(-7, -4)
+				]), Color("#38bdf8"))
+				draw_line(c + Vector2(-8, 7), c + Vector2(8, -7), Color("#fde047"), 2.8, true)
+			"pillar_of_creation":
+				# 创世之柱：星云双光柱
+				draw_rect(Rect2(c + Vector2(-7, -8), Vector2(5, 17)), Color("#818cf8"), true)
+				draw_rect(Rect2(c + Vector2(2, -10), Vector2(5, 19)), Color("#c084fc"), true)
+				draw_circle(c + Vector2(4.5, -6), 2.2, Color("#fef08a"))
+			"royalties":
+				# 王国资产：三枚叠放闪耀金币
+				draw_circle(c + Vector2(-3, 3), 5.2, Color("#d97706"))
+				draw_circle(c + Vector2(2, -1), 5.4, Color("#facc15"))
+				draw_circle(c + Vector2(2, -1), 2.4, Color("#fef9c3"))
+			"seeking_edge":
+				# 追踪之刃：三道扇形鎏金剑气
+				draw_line(c + Vector2(-8, 6), c + Vector2(-2, -8), Color("#fbbf24"), 2.4, true)
+				draw_line(c + Vector2(0, 8), c + Vector2(0, -10), Color("#fef08a"), 2.6, true)
+				draw_line(c + Vector2(8, 6), c + Vector2(2, -8), Color("#f59e0b"), 2.4, true)
+			"spectrum_shift":
+				# 光谱偏移：三棱镜折射红金青三束彩虹光
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-2, -8), c + Vector2(5, 7), c + Vector2(-9, 7)]), Color("#e2e8f0"))
+				draw_line(c + Vector2(2, -2), c + Vector2(10, -7), Color("#f43f5e"), 2.0, true)
+				draw_line(c + Vector2(3, 1), c + Vector2(10, 0), Color("#facc15"), 2.0, true)
+				draw_line(c + Vector2(4, 4), c + Vector2(10, 7), Color("#38bdf8"), 2.0, true)
+			"sword_sage":
+				# 剑圣：圣金长剑+光轮
+				draw_arc(c, 8.2, 0.0, TAU, 20, Color("#f59e0b"), 2.0, true)
+				draw_line(c + Vector2(0, -10), c + Vector2(0, 9), Color("#fef08a"), 3.0, true)
+				draw_line(c + Vector2(-5, 3), c + Vector2(5, 3), Color("#fbbf24"), 2.4, true)
+			"the_sealed_throne":
+				# 封印王座：皇紫高背王座+金星顶
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-7, -8), c + Vector2(7, -8), c + Vector2(6, 9), c + Vector2(-6, 9)
+				]), Color("#7e22ce"))
+				draw_rect(Rect2(c + Vector2(-9, 2), Vector2(18, 4)), Color("#f59e0b"), true)
+				draw_circle(c + Vector2(0, -4), 2.8, Color("#fde047"))
+			"tyranny":
+				# 暴政：猩红尖刺铁冠
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-9, 7), c + Vector2(-8, -6), c + Vector2(-3, 0), c + Vector2(0, -9),
+					c + Vector2(3, 0), c + Vector2(8, -6), c + Vector2(9, 7)
+				]), Color("#dc2626"))
+				draw_circle(c + Vector2(0, 3), 2.2, Color("#fde047"))
+			"void_form":
+				# 虚空形态：深邃紫黑星环+苍白内核
+				draw_circle(c, 9.0, Color("#3b0764"))
+				draw_arc(c, 7.6, 0.0, TAU, 20, Color("#c084fc"), 2.4, true)
+				draw_circle(c, 3.2, Color("#e9d5ff"))
+			# === 亡灵契约师（Necrobinder）专属透明矢量图标 ===
+			"doom":
+				# 灾厄：幽紫骷髅沙漏判死印
+				draw_circle(c + Vector2(0, -2), 6.8, Color("#9333ea"))
+				draw_rect(Rect2(c + Vector2(-4, 3), Vector2(8, 5)), Color("#7e22ce"), true)
+				draw_circle(c + Vector2(-2.5, -2.5), 1.8, Color("#fef08a"))
+				draw_circle(c + Vector2(2.5, -2.5), 1.8, Color("#fef08a"))
+			"calcify":
+				# 钙化：骨白尖锐骨爪强化纹
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-7, 8), c + Vector2(-5, -8), c + Vector2(-1, 6)]), Color("#f1f5f9"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-2, 8), c + Vector2(0, -10), c + Vector2(3, 6)]), Color("#ffffff"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(3, 8), c + Vector2(6, -7), c + Vector2(8, 7)]), Color("#cbd5e1"))
+			"borrowed_time_cost":
+				# 预借时间：紫红裂痕倒转钟面
+				draw_arc(c, 8.4, 0.0, TAU, 20, Color("#f43f5e"), 2.4, true)
+				draw_line(c, c + Vector2(0, -5), Color("#fecdd3"), 2.0, true)
+				draw_line(c, c + Vector2(-4, 3), Color("#c084fc"), 2.0, true)
+			"call_of_the_void":
+				# 虚空之唤：紫青召唤拱门+灵火
+				draw_arc(c + Vector2(0, 2), 7.5, PI, TAU, 16, Color("#a855f7"), 3.0, true)
+				draw_line(c + Vector2(-7.5, 2), c + Vector2(-7.5, 9), Color("#a855f7"), 2.8, true)
+				draw_line(c + Vector2(7.5, 2), c + Vector2(7.5, 9), Color("#a855f7"), 2.8, true)
+				draw_circle(c + Vector2(0, 3), 3.0, Color("#2dd4bf"))
+			"countdown":
+				# 倒数计时：幽绿紫倒数钟盘
+				draw_circle(c, 8.2, Color("#4c1d95"))
+				draw_arc(c, 8.2, -PI * 0.5, PI * 0.7, 16, Color("#34d399"), 2.6, true)
+				draw_line(c, c + Vector2(4, -3), Color("#fde047"), 2.0, true)
+			"danse_macabre":
+				# 死亡之舞：苍骨紫绸护盾
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, -10), c + Vector2(8, -4), c + Vector2(6, 6), c + Vector2(0, 10), c + Vector2(-6, 6), c + Vector2(-8, -4)
+				]), Color("#7e22ce"))
+				draw_circle(c, 3.6, Color("#f1f5f9"))
+			"debilitate":
+				# 摧残：猩紫双碎裂重压印
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-9, -8), c + Vector2(9, -8), c + Vector2(0, 1)]), Color("#e11d48"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-9, 1), c + Vector2(9, 1), c + Vector2(0, 10)]), Color("#a855f7"))
+			"demesne":
+				# 领域：幽碧六角冥界法阵
+				draw_arc(c, 8.6, 0.0, TAU, 6, Color("#10b981"), 2.4, true)
+				draw_circle(c, 3.4, Color("#a7f3d0"))
+			"devour_life":
+				# 吞噬生命：翠紫骨手托灵魂
+				draw_circle(c + Vector2(0, -3), 4.6, Color("#34d399"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-7, 2), c + Vector2(-3, 9), c + Vector2(3, 9), c + Vector2(7, 2), c + Vector2(0, 5)]), Color("#e2e8f0"))
+			"forbidden_grimoire":
+				# 禁忌魔典：深紫金扣古魔书
+				draw_rect(Rect2(c + Vector2(-7, -8), Vector2(14, 17)), Color("#6b21a8"), true)
+				draw_line(c + Vector2(-4, -8), c + Vector2(-4, 9), Color("#fde047"), 2.0, true)
+				draw_circle(c + Vector2(2, 0), 2.5, Color("#34d399"))
+			"haunt":
+				# 纠缠：双团幽青鬼火环绕
+				draw_circle(c + Vector2(-4, -2), 4.2, Color("#2dd4bf"))
+				draw_circle(c + Vector2(4, 3), 4.2, Color("#a855f7"))
+				draw_circle(c + Vector2(-4, -2), 1.6, Color("#ecfeff"))
+			"lethality":
+				# 致死性：血紫十字斩刃准星
+				draw_arc(c, 7.6, 0.0, TAU, 18, Color("#e11d48"), 2.2, true)
+				draw_line(c + Vector2(-9, 0), c + Vector2(9, 0), Color("#fda4af"), 2.0, true)
+				draw_line(c + Vector2(0, -9), c + Vector2(0, 9), Color("#fda4af"), 2.0, true)
+			"necro_mastery":
+				# 亡灵精通：碧绿骷髅王冠
+				draw_circle(c + Vector2(0, 1), 6.5, Color("#10b981"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-6, -4), c + Vector2(-3, -9), c + Vector2(0, -5), c + Vector2(3, -9), c + Vector2(6, -4)]), Color("#fde047"))
+				draw_circle(c + Vector2(-2.2, 1), 1.5, Color("#0f172a"))
+				draw_circle(c + Vector2(2.2, 1), 1.5, Color("#0f172a"))
+			"neurosurge":
+				# 精神过载：电紫脑波激电
+				draw_circle(c, 7.8, Color("#7c3aed"))
+				draw_polyline(PackedVector2Array([c + Vector2(-6, 1), c + Vector2(-2, -4), c + Vector2(2, 4), c + Vector2(6, -2)]), Color("#fef08a"), 2.2, true)
+			"next_ethereal_free":
+				# 刺破帷幕：青白撕裂灵纱利刃
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -8), c + Vector2(7, -8), c + Vector2(5, 8), c + Vector2(-5, 8)]), Color("#6366f1"))
+				draw_line(c + Vector2(-8, 8), c + Vector2(8, -8), Color("#67e8f9"), 3.0, true)
+			"oblivion":
+				# 湮灭：深黑紫坍缩六芒星
+				draw_circle(c, 8.2, Color("#1e1b4b"))
+				draw_arc(c, 8.2, 0.0, TAU, 18, Color("#c026d3"), 2.4, true)
+				draw_line(c + Vector2(-6, -6), c + Vector2(6, 6), Color("#e879f9"), 2.0, true)
+				draw_line(c + Vector2(6, -6), c + Vector2(-6, 6), Color("#e879f9"), 2.0, true)
+			"pagestorm":
+				# 书页风暴：青紫飞舞灵页
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-8, -5), c + Vector2(0, -9), c + Vector2(3, 1), c + Vector2(-5, 5)]), Color("#a78bfa"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-2, -1), c + Vector2(7, -4), c + Vector2(9, 6), c + Vector2(0, 9)]), Color("#5eead4"))
+			"reaper_form":
+				# 死神形态：死神寒光弯月镰刀
+				draw_line(c + Vector2(-6, 9), c + Vector2(5, -7), Color("#94a3b8"), 2.6, true)
+				draw_arc(c + Vector2(0, -2), 7.8, -PI * 0.85, -PI * 0.05, 14, Color("#c084fc"), 3.2, true)
+			"sentry_mode":
+				# 哨卫模式：幽绿全视侦测之眼
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-10, 0), c + Vector2(0, -7), c + Vector2(10, 0), c + Vector2(0, 7)]), Color("#10b981"))
+				draw_circle(c, 3.4, Color("#0f172a"))
+				draw_circle(c, 1.5, Color("#a7f3d0"))
+			"shroud":
+				# 厄运之衣：暗青紫护体斗篷
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(8, 8), c + Vector2(0, 5), c + Vector2(-8, 8)]), Color("#6d28d9"))
+				draw_circle(c + Vector2(0, -4), 2.5, Color("#5eead4"))
+			"sic_em":
+				# 紧追不放：骨白上下交错獠牙
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-8, -7), c + Vector2(-4, 0), c + Vector2(0, -7), c + Vector2(4, 0), c + Vector2(8, -7)]), Color("#f8fafc"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-8, 7), c + Vector2(-4, 0), c + Vector2(0, 7), c + Vector2(4, 0), c + Vector2(8, 7)]), Color("#cbd5e1"))
+			"sleight_of_flesh":
+				# 血肉戏法：猩紫爆裂符印
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(8, -2), c + Vector2(5, 9), c + Vector2(-5, 9), c + Vector2(-8, -2)]), Color("#be123c"))
+				draw_circle(c, 3.2, Color("#f0abfc"))
+			"spirit_of_ash":
+				# 灰烬之灵：银青灵灰护罩
+				draw_circle(c, 7.6, Color("#94a3b8"))
+				draw_arc(c, 8.6, 0.0, TAU, 18, Color("#5eead4"), 2.0, true)
+				draw_circle(c + Vector2(0, -1), 2.6, Color("#f8fafc"))
+			# === 联机合作专属与临时降力矢量图标 ===
+			"coop_concoct":
+				# 涂毒调配：翠紫炼金毒瓶
+				draw_circle(c + Vector2(0, 2), 6.8, Color("#22c55e"))
+				draw_rect(Rect2(c + Vector2(-3, -9), Vector2(6, 5)), Color("#c084fc"), true)
+				draw_circle(c + Vector2(-2, 2), 2.0, Color("#ecfccb"))
+			"coop_hibernate":
+				# 冬眠：冰蓝双层群体雪花盾
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(8, -4), c + Vector2(6, 6), c + Vector2(0, 10), c + Vector2(-6, 6), c + Vector2(-8, -4)]), Color("#0284c7"))
+				draw_line(c + Vector2(-5, 0), c + Vector2(5, 0), Color("#e0f2fe"), 2.0, true)
+				draw_line(c + Vector2(0, -5), c + Vector2(0, 5), Color("#e0f2fe"), 2.0, true)
+			"coop_sneaky":
+				# 暗影掩护：暗青协防影盾
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-2, -9), c + Vector2(7, -3), c + Vector2(5, 7), c + Vector2(-2, 10), c + Vector2(-8, 4), c + Vector2(-8, -5)]), Color("#0f766e"))
+				draw_circle(c, 3.0, Color("#5eead4"))
+			"coop_soulbound":
+				# 灵魂绑定：幽青双环相连锁链
+				draw_arc(c + Vector2(-3.5, 0), 4.8, 0.0, TAU, 16, Color("#2dd4bf"), 2.4, true)
+				draw_arc(c + Vector2(3.5, 0), 4.8, 0.0, TAU, 16, Color("#a855f7"), 2.4, true)
+			"coop_tank":
+				# 坦克：鎏金重型嘲讽塔盾
+				draw_rect(Rect2(c + Vector2(-7, -9), Vector2(14, 15)), Color("#f59e0b"), true)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-7, 6), c + Vector2(7, 6), c + Vector2(0, 11)]), Color("#d97706"))
+				draw_line(c + Vector2(0, -6), c + Vector2(0, 6), Color("#fef9c3"), 2.4, true)
+			"draw_card_next_turn":
+				# 谋划：青蓝双牌卷轴
+				draw_rect(Rect2(c + Vector2(-7, -6), Vector2(9, 13)), Color("#0284c7"), true)
+				draw_rect(Rect2(c + Vector2(-2, -8), Vector2(9, 13)), Color("#38bdf8"), true)
+			"temp_strength_down":
+				# 临时降力：猩红向下断力箭头
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0, 10), c + Vector2(8, 0), c + Vector2(3.5, 0),
+					c + Vector2(3.5, -9), c + Vector2(-3.5, -9), c + Vector2(-3.5, 0), c + Vector2(-8, 0)
+				]), Color("#f87171"))
+				draw_line(c + Vector2(-6, -4), c + Vector2(6, 4), Color("#fecaca"), 1.8, true)
 			_:
 				# 未来 AI 生成新能力牌默认透明金星徽记
 				draw_colored_polygon(PackedVector2Array([

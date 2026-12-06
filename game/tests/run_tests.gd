@@ -1258,6 +1258,63 @@ func _test_power_status_icons_and_stacking() -> void:
 	_assert_true(bar.get_child_count() >= 4, "状态栏应正确渲染多个透明无黑框能力图标与右侧核心数值")
 	bar.free()
 
+	# 4. 全量铁律门禁：遍历全部 467 张卡牌与全部 99 只怪物中出现的每一个可见状态，必须 100% 具备专属图标 + 能力牌中文名 + 清晰动态描述（严禁退回通用金星或英文原键！）
+	var discovered_statuses: Dictionary = {}
+	for cdef in card_db.get_all_cards():
+		for eff in _card_effects_flat(cdef):
+			var st_id: String = str(eff.get("status", ""))
+			if not st_id.is_empty():
+				discovered_statuses[st_id] = true
+			var icon_id: String = str(eff.get("status_icon", ""))
+			if not icon_id.is_empty():
+				discovered_statuses[icon_id] = true
+	for edef in enemy_db.get_all_enemies():
+		for raw_k in edef.initial_statuses.keys():
+			var isk: String = str(raw_k)
+			if not isk.is_empty():
+				discovered_statuses[isk] = true
+		for intent in edef.intents:
+			var acts: Variant = intent.get("actions", [])
+			if acts is Array:
+				for act in acts:
+					if act is Dictionary:
+						var ast: String = str((act as Dictionary).get("status", ""))
+						if not ast.is_empty():
+							discovered_statuses[ast] = true
+	# 补充常见引擎内置状态
+	for extra_sid in ["focus", "doom", "next_turn_stars", "temp_strength_down", "buffer", "vigor", "reflect"]:
+		discovered_statuses[extra_sid] = true
+
+	var missing_meta_statuses: Array[String] = []
+	for raw_sid in discovered_statuses.keys():
+		var sid: String = str(raw_sid)
+		if StatusBadgeBar.is_hidden_status(sid):
+			continue
+		if not StatusBadgeBar.has_registered_meta(sid):
+			missing_meta_statuses.append(sid)
+	_assert_eq(missing_meta_statuses.size(), 0, "全库所有状态必须 100% 具备专属矢量图标、中文名称与清晰描述（缺失=%s）" % str(missing_meta_statuses))
+
+	# 抽样校验五职业典型能力状态的中文名与描述精准匹配（如黑洞/循环/招架/钙化/光谱偏移/集中/灾厄）
+	var sample_entries: Dictionary = StatusBadgeBar.collect_unit_status_entries({
+		"black_hole": 3, "loop": 2, "parry": 10, "calcify": 4, "spectrum_shift": 1, "focus": 5, "doom": 18
+	})
+	var s_buffs: Array = sample_entries.get("buffs", [])
+	var s_debuffs: Array = sample_entries.get("debuffs", [])
+	_assert_eq(s_buffs.size(), 6, "黑洞/循环/招架/钙化/光谱偏移/正集中 应全部归类为正面状态")
+	_assert_eq(s_debuffs.size(), 1, "灾厄应归类为负面状态")
+	var name_map: Dictionary = {}
+	for e in s_buffs:
+		name_map[str((e as Dictionary)["id"])] = str((e as Dictionary)["name"])
+	for e in s_debuffs:
+		name_map[str((e as Dictionary)["id"])] = str((e as Dictionary)["name"])
+	_assert_eq(str(name_map.get("black_hole", "")), "黑洞", "black_hole 必须显示能力牌原名【黑洞】")
+	_assert_eq(str(name_map.get("loop", "")), "循环", "loop 必须显示能力牌原名【循环】")
+	_assert_eq(str(name_map.get("parry", "")), "招架", "parry 必须显示能力牌原名【招架】")
+	_assert_eq(str(name_map.get("calcify", "")), "钙化", "calcify 必须显示能力牌原名【钙化】")
+	_assert_eq(str(name_map.get("spectrum_shift", "")), "光谱偏移", "spectrum_shift 必须显示能力牌原名【光谱偏移】")
+	_assert_eq(str(name_map.get("focus", "")), "集中", "focus 必须显示【集中】")
+	_assert_eq(str(name_map.get("doom", "")), "灾厄", "doom 必须显示【灾厄】")
+
 
 func _test_silent_sts2_full_pack_and_mechanics() -> void:
 	## 校验《杀戮尖塔 2》静默猎手 86 张独立插件卡包、全部普通/升级版实机打出与全部核心机制精确数值

@@ -1226,13 +1226,13 @@ func _show_unit_inspect(unit: UnitState, is_hero: bool) -> void:
 
 	for b in buffs:
 		var bd: Dictionary = b
-		var title_s: String = "%s %d" % [str(bd["name"]), int(bd["value"])]
+		var title_s: String = "%s %d" % [str(bd["name"]), int(bd["value"])] if bool(bd.get("show_number", true)) else str(bd["name"])
 		_unit_inspect_flow.add_child(_make_inspect_item_card(title_s, str(bd["desc"]), Color("#4ade80"), Color(0.04, 0.11, 0.08, 0.88), str(bd.get("id", "")), int(bd.get("value", 1))))
 		item_count += 1
 
 	for d in debuffs:
 		var dd: Dictionary = d
-		var title_s: String = "%s %d" % [str(dd["name"]), int(dd["value"])]
+		var title_s: String = "%s %d" % [str(dd["name"]), int(dd["value"])] if bool(dd.get("show_number", true)) else str(dd["name"])
 		_unit_inspect_flow.add_child(_make_inspect_item_card(title_s, str(dd["desc"]), Color("#fb7185"), Color(0.14, 0.04, 0.06, 0.88), str(dd.get("id", "")), int(dd.get("value", 1))))
 		item_count += 1
 

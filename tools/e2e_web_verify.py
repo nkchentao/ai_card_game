@@ -271,21 +271,26 @@ def main() -> int:
                 m_page.on("console", on_console)
                 m_page.goto(url, wait_until="domcontentloaded", timeout=45000)
                 m_page.wait_for_selector("#canvas", timeout=45000)
-                time.sleep(3.5)
-                # 校验 Canvas 物理/CSS 盒模型完全贴合视口（绝不比屏幕宽出 1.5 倍把右侧裁掉！）
-                rect_info = m_page.evaluate("""() => {
-                    const c = document.getElementById('canvas');
-                    const r = c ? c.getBoundingClientRect() : null;
-                    return {
-                        innerW: window.innerWidth,
-                        innerH: window.innerHeight,
-                        dpr: window.devicePixelRatio,
-                        cssW: r ? Math.round(r.width) : 0,
-                        cssH: r ? Math.round(r.height) : 0,
-                        bufW: c ? c.width : 0,
-                        bufH: c ? c.height : 0
-                    };
-                }""")
+                # 轮询等待 Godot WASM 在 3x 高分屏视口下完成 Canvas 物理缓冲区初始化（最长 24s，彻底消除 CI 偶发超时）
+                rect_info = None
+                for _wait_i in range(48):
+                    rect_info = m_page.evaluate("""() => {
+                        const c = document.getElementById('canvas');
+                        const r = c ? c.getBoundingClientRect() : null;
+                        return {
+                            innerW: window.innerWidth,
+                            innerH: window.innerHeight,
+                            dpr: window.devicePixelRatio,
+                            cssW: r ? Math.round(r.width) : 0,
+                            cssH: r ? Math.round(r.height) : 0,
+                            bufW: c ? c.width : 0,
+                            bufH: c ? c.height : 0
+                        };
+                    }""")
+                    if rect_info["bufW"] >= rect_info["innerW"] * 2:
+                        break
+                    time.sleep(0.5)
+                time.sleep(1.0)
                 print(f"[e2e] 手机 3x 横屏 Canvas 几何校验: {rect_info}")
                 if abs(rect_info["cssW"] - rect_info["innerW"]) > 4 or abs(rect_info["cssH"] - rect_info["innerH"]) > 4:
                     fatal_errors.append(f"手机横屏 Canvas CSS 尺寸与视口失配（疑似裁切）: {rect_info}")
