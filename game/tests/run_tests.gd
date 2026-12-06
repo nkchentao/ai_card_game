@@ -2705,14 +2705,14 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 		if str(ev.get("type", "")) == "damage_dealt" and str(ev.get("aoe_card_id", "")) == "black_hole":
 			bh_gain_hits += 1
 	_assert_eq(bh_gain_hits, 4, "获得 2 颗星星打 2 只怪必须精准触发 2波×2怪=4 次独立黑洞伤害事件")
-	# 给敌人 1 挂 1 层缓冲(Buffer)，然后一次性消耗 3 颗星星 -> 第 1 次破缓冲，第 2、3 次精准造成 3+3=6 点伤害！
+	# 给敌人 1 挂 2 层滑溜(Slippery)，然后一次性消耗 3 颗星星 -> 前 2 次各压为 1 伤并各耗 1 层滑溜，第 3 次打出完整 3 伤（合计 1+1+3=5 伤）！
 	c_bh.state.stars = 3
-	c_bh.state.enemies[1].set_status("buffer", 1)
+	c_bh.state.enemies[1].set_status("slippery", 2)
 	var bh_hp1_e1: int = c_bh.state.enemies[1].hp
 	var sp_evs: Array[Dictionary] = []
 	c_bh.spend_stars(3, sp_evs)
-	_assert_eq(c_bh.state.enemies[1].get_status("buffer"), 0, "消耗 3 颗星星时黑洞第 1 次伤害应消耗掉 1 层缓冲")
-	_assert_eq(bh_hp1_e1 - c_bh.state.enemies[1].hp, 6, "消耗 3 颗星星触发 3 次独立 3 伤：1 层缓冲挡掉第 1 次后，第 2、3 次仍必须精准造成 6 点伤害！")
+	_assert_eq(c_bh.state.enemies[1].get_status("slippery"), 0, "消耗 3 颗星星时黑洞前 2 次独立伤害必须依次消耗掉 2 层滑溜")
+	_assert_eq(bh_hp1_e1 - c_bh.state.enemies[1].hp, 5, "消耗 3 颗星星触发 3 次独立 3 伤：前 2 次被滑溜各压为 1 伤，第 3 次打出 3 伤，合计必须精准为 5 点！")
 
 	# 5. 亡灵契约师奥斯提骷髅手动态显现（打出召唤牌前隐藏，打出后立即显现）+ 替主抗伤 + 灾厄斩杀
 	var cv_nec := CombatView.new()
