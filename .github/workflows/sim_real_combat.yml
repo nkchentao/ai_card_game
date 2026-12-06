@@ -11,9 +11,14 @@ on:
         description: "基础随机种子"
         required: false
         default: "20261207"
+      reuse_shards_run_id:
+        description: "可选：直接复用已有 workflow run 的 16 核真战分片，跳过耗时仿真，仅快速重跑合并与验收"
+        required: false
+        default: ""
 
 permissions:
   contents: write
+  actions: read
 
 env:
   GODOT_VERSION: "4.3"
@@ -22,6 +27,7 @@ env:
 jobs:
   simulate_shards:
     name: 云端并发真战分片 ${{ matrix.runner_idx }}
+    if: ${{ inputs.reuse_shards_run_id == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
@@ -93,6 +99,7 @@ jobs:
   merge_and_publish:
     name: 合并 16 核 64 万场真战并验收发布
     needs: simulate_shards
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -101,12 +108,22 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: 下载全部 16 核真战分片
+      - name: 下载本次 16 核真战分片
+        if: ${{ inputs.reuse_shards_run_id == '' }}
         uses: actions/download-artifact@v4
         with:
           pattern: sim-shards-*
           path: /tmp/all_shards
           merge-multiple: true
+
+      - name: 复用指定历史 Run 的 16 核真战分片
+        if: ${{ inputs.reuse_shards_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/all_shards_raw /tmp/all_shards
+          gh run download "${{ inputs.reuse_shards_run_id }}" --pattern "sim-shards-*" --dir /tmp/all_shards_raw
+          find /tmp/all_shards_raw -name "sim_shard_*.json" -exec mv {} /tmp/all_shards/ \;
 
       - name: 检查分片完整性
         run: |

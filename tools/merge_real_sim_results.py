@@ -668,6 +668,12 @@ def main() -> int:
     Z_GATE = 1.85
     SELF_PRIOR_K = 45.0
     SELF_Z_GATE = 1.65
+    # 引擎内严格布尔判定(get_status > 0)的唯一开关能力牌：第 2 张无叠加效果，严防低单卡胜率饱和伪正自协同
+    UNIQUE_NON_STACK_POWERS = {
+        "barricade", "corruption", "well_laid_plans", "unmovable",
+        "reaper_form", "feral", "tracking", "hellraiser",
+        "master_planner", "forbidden_grimoire",
+    }
 
     def safe_logit(p: float) -> float:
         pc = min(0.975, max(0.025, p))
@@ -697,9 +703,18 @@ def main() -> int:
         obs_sc = (ps / pn) / 100.0
         obs_wr = pw / pn
 
-        # Log-Odds 超加性期望基准（完全消除低基数/高基数非线性伪协同；同卡 2-copy 使用 2*logit(p_A1)-logit(mu)！）
-        exp_logit_sc = safe_logit(sc_a) + safe_logit(sc_b) - g_logit_sc
-        exp_logit_wr = safe_logit(wr_a) + safe_logit(wr_b) - g_logit_wr
+        # Log-Odds 超加性期望基准：
+        # - 异卡对：logit(A) + logit(B) - logit(mu)；
+        # - 同卡 2-copy 自协同：取 max(logit(A1), 2*logit(A1) - logit(mu))！
+        #   彻底根除低单卡胜率牌的 Floor Saturation 伪正自协同（拿第 2 张牌连 1 张时都打不过绝不能算正自协同！）
+        if is_self:
+            l_sc_a = safe_logit(sc_a)
+            l_wr_a = safe_logit(wr_a)
+            exp_logit_sc = max(l_sc_a, 2.0 * l_sc_a - g_logit_sc)
+            exp_logit_wr = max(l_wr_a, 2.0 * l_wr_a - g_logit_wr)
+        else:
+            exp_logit_sc = safe_logit(sc_a) + safe_logit(sc_b) - g_logit_sc
+            exp_logit_wr = safe_logit(wr_a) + safe_logit(wr_b) - g_logit_wr
         delta_logit_sc = safe_logit(obs_sc) - exp_logit_sc
         delta_logit_wr = safe_logit(obs_wr) - exp_logit_wr
         raw_logit_lift = delta_logit_sc * 0.55 + delta_logit_wr * 0.45
@@ -796,6 +811,7 @@ def main() -> int:
     syn_matrix: list[list[float]] = [[0.0] * n_base for _ in range(n_base)]
     for i in range(n_base):
         # 2a. 对角线自协同映射至与异卡协同完全一致的无偏量纲 [-1.2, +2.2]
+        cid_i = base_ids[i]
         r_self = raw_syn_matrix[i][i]
         z_ii = (r_self - row_mean[i]) / row_std[i]
         if r_self <= 0.0:
@@ -806,6 +822,8 @@ def main() -> int:
                 clean_self = max(0.0, z_ii * 0.12)
             else:
                 clean_self = (z_ii - 0.15) * 0.34
+        if cid_i in UNIQUE_NON_STACK_POWERS:
+            clean_self = min(0.0, clean_self)
         syn_matrix[i][i] = max(-1.2, min(2.2, clean_self))
 
         # 2b. 异卡对双向去 Hub 净协同
@@ -855,15 +873,18 @@ def main() -> int:
         print(f"  #{rank_i:2d} {na}({ca}) ×2 | 自协同={cv:+.3f} (raw={rv:+.3f}, 双拷贝样本={pns})")
 
     print("\n[Phase 6.4 原缺陷牌修复验收]")
-    for probe_id in ["eradicate", "fiend_fire", "whirlwind", "blade_dance", "bone_shards", "well_laid_plans", "claw", "barricade"]:
+    for probe_id in ["eradicate", "fiend_fire", "whirlwind", "blade_dance", "bone_shards", "well_laid_plans", "claw", "barricade", "forbidden_grimoire"]:
         if probe_id in id_to_pos:
             pi = id_to_pos[probe_id]
             v_u = probe_id + "+"
             wr_p = var_avg_wr.get(v_u, 0.0) * 100.0
             sc_p = var_avg_score.get(v_u, 0.0)
+            s1_sc = var_single_score.get(v_u, sc_p)
+            slot2 = pair_agg.get((v_u, v_u))
+            s2_sc = (slot2[2] / slot2[0]) if (slot2 and slot2[0] > 0) else sc_p
             p_top = sorted([(syn_matrix[pi][j], base_ids[j]) for j in range(n_base) if j != pi], key=lambda x: -x[0])[:5]
             p_str = ", ".join(f"{card_meta.get(oid, {}).get('name', oid)}({v:+.2f})" for v, oid in p_top)
-            print(f"  {card_meta.get(probe_id, {}).get('name', probe_id)}({probe_id}): 胜率={wr_p:5.1f}% 分={sc_p:5.1f} 自协同={syn_matrix[pi][pi]:+.3f} | Top5: {p_str}")
+            print(f"  {card_meta.get(probe_id, {}).get('name', probe_id)}({probe_id}): 胜率={wr_p:5.1f}% 分={sc_p:5.1f} (1张={s1_sc:5.1f}->2张={s2_sc:5.1f}) 自协同={syn_matrix[pi][pi]:+.3f} | Top5: {p_str}")
 
     # 计算 12 维高胜率构筑潜空间向量
     emb_list = compute_spectral_embeddings(syn_matrix, dim=12)
