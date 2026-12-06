@@ -40,7 +40,7 @@ static func calc_scaled_enemy_hp(base_hp: int, player_count: int, act_index: int
 	if n <= 1:
 		return base_hp
 	var mult: float = float(n) * get_act_hp_multiplier(act_index, is_boss)
-	return maxi(1, int(floor(float(base_hp) * mult)))
+	return maxi(1, int(floor(float(base_hp) * mult + 1e-6)))
 
 
 static func calc_scaled_enemy_block(base_block: int, player_count: int, act_index: int, is_boss: bool = false) -> int:
@@ -48,7 +48,7 @@ static func calc_scaled_enemy_block(base_block: int, player_count: int, act_inde
 	if n <= 1 or base_block <= 0:
 		return base_block
 	var mult: float = float(n) * get_act_hp_multiplier(act_index, is_boss)
-	return maxi(1, int(floor(float(base_block) * mult)))
+	return maxi(1, int(floor(float(base_block) * mult + 1e-6)))
 
 
 static func calc_scaled_defense_status(base_stacks: int, player_count: int) -> int:

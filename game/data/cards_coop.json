@@ -13,6 +13,7 @@
       "target": "self",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_tank.svg",
+      "vfx_preset": "golden_fortress",
       "mechanic_tags": ["block"],
       "description_template": "你受到的敌人伤害提高 50%，但所有队友受到的敌人伤害降低 50%。",
       "effects": [
@@ -33,6 +34,7 @@
       "target": "ally",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_blaze.svg",
+      "vfx_preset": "titan_surge",
       "mechanic_tags": ["strength"],
       "description_template": "使一名队友获得 5 点力量。",
       "effects": [
@@ -55,6 +57,7 @@
       "target": "enemy",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_midnight.svg",
+      "vfx_preset": "meteor_bludgeon",
       "mechanic_tags": ["exhaust", "strength"],
       "description_template": "本场战斗中全队每消耗 1 张牌，此牌耗能减 1。造成 99 点伤害。",
       "cost_modifiers": [
@@ -80,6 +83,7 @@
       "target": "enemy",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_outrage.svg",
+      "vfx_preset": "savage_flurry",
       "mechanic_tags": ["strength"],
       "description_template": "造成 9 点伤害。将一张此牌的复制洗入所有玩家的弃牌堆。",
       "effects": [
@@ -105,6 +109,7 @@
       "sly": true,
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_sneaky.svg",
+      "vfx_preset": "battle_focus",
       "mechanic_tags": ["block"],
       "description_template": "奇巧。每当其他队友打出一张攻击牌时，你获得 1 点格挡。",
       "effects": [
@@ -127,6 +132,7 @@
       "target": "all_allies",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_blade_symphony.svg",
+      "vfx_preset": "savage_flurry",
       "mechanic_tags": ["draw", "common"],
       "description_template": "向所有其他队友的手牌中加入 2 张小刀。",
       "effects": [
@@ -149,6 +155,7 @@
       "target": "ally",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_concoct.svg",
+      "vfx_preset": "corruption_abyss",
       "mechanic_tags": ["weak", "vulnerable"],
       "description_template": "本回合内，指定队友的每次攻击附加 3 层中毒。",
       "effects": [
@@ -172,6 +179,7 @@
       "retain": true,
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_fade.svg",
+      "vfx_preset": "golden_fortress",
       "mechanic_tags": ["block"],
       "description_template": "保留。使一名队友本回合获得 6 点临时敏捷。",
       "effects": [
@@ -197,6 +205,7 @@
       "exhaust_self": true,
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_ignition.svg",
+      "vfx_preset": "thunder_judgment",
       "mechanic_tags": ["energy"],
       "description_template": "为一名队友生成 1 个等离子充能球（并使其立获 1 点能量）。消耗。",
       "effects": [
@@ -222,6 +231,7 @@
       "target": "self",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_hibernate.svg",
+      "vfx_preset": "golden_fortress",
       "mechanic_tags": ["block"],
       "description_template": "生成 2 个冰霜球。你的冰霜球触发被动与激发时同时为所有队友提供格挡。",
       "effects": [
@@ -243,6 +253,7 @@
       "target": "all_allies",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_energy_search.svg",
+      "vfx_preset": "thunder_judgment",
       "mechanic_tags": ["energy", "draw"],
       "description_template": "所有玩家获得 1 点能量并抽 1 张牌。",
       "effects": [
@@ -264,6 +275,7 @@
       "target": "all_allies",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_plot.svg",
+      "vfx_preset": "battle_focus",
       "mechanic_tags": ["draw"],
       "description_template": "下回合开始时，全队所有玩家额外抽 2 张牌。",
       "effects": [
@@ -286,6 +298,7 @@
       "target": "ally",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_constellation.svg",
+      "vfx_preset": "demon_ascension",
       "mechanic_tags": ["block", "energy", "draw"],
       "description_template": "使一名队友获得 1 点能量、抽 1 张牌并获得 9 点格挡。",
       "effects": [
@@ -312,6 +325,7 @@
       "target": "all_allies",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_legion_of_bone.svg",
+      "vfx_preset": "golden_fortress",
       "mechanic_tags": ["block"],
       "description_template": "全队所有玩家召唤 6（召出奥斯提骷髅手替主抗伤）。",
       "effects": [
@@ -335,6 +349,7 @@
       "exhaust_self": true,
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_glimpse_beyond.svg",
+      "vfx_preset": "corruption_abyss",
       "mechanic_tags": ["draw", "exhaust"],
       "description_template": "向全队所有玩家的抽牌堆洗入 3 张灵魂。消耗。",
       "effects": [
@@ -357,6 +372,7 @@
       "target": "ally",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_soulbound.svg",
+      "vfx_preset": "corruption_abyss",
       "mechanic_tags": ["draw"],
       "description_template": "与一名队友缔结绑定：每当你造出灵魂或抽满牌时，也向其抽牌堆加入 1 张灵魂（立即各加 1 张）。",
       "effects": [
@@ -382,6 +398,7 @@
       "target": "enemy",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_underworld.svg",
+      "vfx_preset": "corruption_abyss",
       "mechanic_tags": ["vulnerable", "weak"],
       "description_template": "对目标施加等同于本回合队友累计攻击伤害（最低 12）的灾厄。",
       "effects": [
@@ -404,6 +421,7 @@
       "target": "all_allies",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_beacon_of_hope.svg",
+      "vfx_preset": "flame_barrier_ring",
       "mechanic_tags": ["block"],
       "description_template": "每回合结束时，全队所有存活玩家获得 5 点格挡。",
       "effects": [
@@ -426,6 +444,7 @@
       "target": "ally",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_i_believe_in_you.svg",
+      "vfx_preset": "titan_surge",
       "mechanic_tags": ["energy", "strength"],
       "description_template": "使一名队友获得 1 点能量、抽 1 张牌并获得 2 点本回合力量。",
       "effects": [
@@ -454,6 +473,7 @@
       "target": "all_allies",
       "multiplayer_only": true,
       "art_path": "res://assets/art/cards/coop_huddle_up.svg",
+      "vfx_preset": "golden_fortress",
       "mechanic_tags": ["block"],
       "description_template": "全队所有存活玩家获得 8 点格挡。",
       "effects": [
