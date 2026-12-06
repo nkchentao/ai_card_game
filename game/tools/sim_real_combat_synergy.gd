@@ -782,22 +782,32 @@ func _enemy_single_incoming(enemy: UnitState, st: CombatState) -> int:
 
 func _resolve_hand_choice_ai(ctrl: CombatController) -> void:
 	var pending: Dictionary = ctrl.state.pending_hand_choice
-	var kind: String = str(pending.get("kind", "discard"))
+	var source: String = str(pending.get("choice_source", "hand"))
+	var kind: String = str(pending.get("choice_kind", pending.get("kind", "discard")))
 	var need: int = maxi(1, int(pending.get("select_count", 1)))
-	var hand: Array[CardInstance] = ctrl.state.hand
-	if hand.is_empty():
+	var pool: Array[CardInstance] = ctrl.state.discard_pile if source == "discard" else (ctrl.state.draw_pile if source == "draw" else ctrl.state.hand)
+	if pool.is_empty():
 		ctrl.submit_hand_selections([])
 		return
 
+	var filter_type: String = str(pending.get("filter_type", ""))
+	var filter_upg: bool = bool(pending.get("filter_upgradable", false))
+	var filter_colorless: bool = bool(pending.get("filter_colorless", false))
 	var scored: Array[Dictionary] = []
-	for c in hand:
+	for c in pool:
+		if not filter_type.is_empty() and filter_type != "any" and c.definition.type != filter_type:
+			continue
+		if filter_upg and c.upgraded:
+			continue
+		if filter_colorless and not (c.definition.card_pool in ["neutral", "token"] or c.definition.id == "sovereign_blade"):
+			continue
 		var cid: String = c.definition.id
 		var prio: float = 0.0
-		if kind == "exhaust":
-			# 消耗：最优先烧状态牌(灼伤/伤口) -> 哨卫(被消耗给2费) -> 打击/防御 -> 低价值普通牌
+		if kind in ["exhaust", "exhaust_draw", "transform", "transform_draw"]:
+			# 消耗或变形：最优先烧/变状态牌(灼伤/伤口) -> 哨卫 -> 打击/防御 -> 低价值普通牌
 			if c.definition.unplayable or cid in ["burn", "wound", "slimed", "dazed"]:
 				prio = 150.0
-			elif cid == "sentinel":
+			elif cid == "sentinel" and kind == "exhaust":
 				prio = 135.0
 			elif cid in BASIC_IDS:
 				prio = 65.0
@@ -818,7 +828,7 @@ func _resolve_hand_choice_ai(ctrl: CombatController) -> void:
 			else:
 				prio = 8.0
 		else:
-			# 升级 / 复制 / 留牌 / 放回牌顶：反向优先挑最贵最核心的非基础牌！
+			# 升级 / 复制 / 取回手牌 / 放回牌顶 / 技能连打：反向优先挑最贵最核心的非基础牌！
 			if cid in BASIC_IDS or c.definition.unplayable:
 				prio = -50.0
 			else:

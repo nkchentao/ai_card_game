@@ -149,6 +149,16 @@ var _choice_confirm_btn: Button = null
 var _choice_required_count: int = 1
 var _choice_current_kind: String = "discard"
 
+# 弃牌堆 / 抽牌堆全屏选牌网格（如坟冢爆射、全息影像、清淤、头槌、冲锋！！、洁净、既定事项）
+var _pile_choice_overlay: ColorRect = null
+var _pile_choice_title_label: Label = null
+var _pile_choice_subtitle_label: Label = null
+var _pile_choice_grid: GridContainer = null
+var _pile_choice_confirm_btn: Button = null
+var _pile_choice_selected_uids: Array[int] = []
+var _pile_choice_card_views: Dictionary = {} # uid -> CardView
+var _pile_choice_card_badges: Dictionary = {} # uid -> PanelContainer
+
 var _pile_overlay: ColorRect = null
 var _pile_panel: PanelContainer = null
 var _pile_title_label: Label = null
@@ -663,6 +673,83 @@ func _build_overlays() -> void:
 	_choice_confirm_btn.add_theme_color_override("font_disabled_color", Color("#94a3b8"))
 	_choice_confirm_btn.pressed.connect(_on_hand_choice_confirmed)
 	_choice_confirm_bar.add_child(_choice_confirm_btn)
+
+	# 1.5 《杀戮尖塔》弃牌堆 / 抽牌堆全屏通透大卡选牌网格（无外框，右下角绿底确认，顶栏完整露出）
+	_pile_choice_overlay = ColorRect.new()
+	_pile_choice_overlay.anchor_left = 0.0
+	_pile_choice_overlay.anchor_top = 0.0
+	_pile_choice_overlay.anchor_right = 1.0
+	_pile_choice_overlay.anchor_bottom = 1.0
+	_pile_choice_overlay.offset_top = 46
+	_pile_choice_overlay.color = Color(0.02, 0.04, 0.09, 0.90)
+	_pile_choice_overlay.z_index = 240
+	_pile_choice_overlay.visible = false
+	add_child(_pile_choice_overlay)
+
+	var pc_margin := MarginContainer.new()
+	pc_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pc_margin.add_theme_constant_override("margin_left", 24)
+	pc_margin.add_theme_constant_override("margin_right", 24)
+	pc_margin.add_theme_constant_override("margin_top", 14)
+	pc_margin.add_theme_constant_override("margin_bottom", 84)
+	_pile_choice_overlay.add_child(pc_margin)
+
+	var pc_vbox := VBoxContainer.new()
+	pc_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pc_vbox.add_theme_constant_override("separation", 10)
+	pc_margin.add_child(pc_vbox)
+
+	_pile_choice_title_label = Label.new()
+	_pile_choice_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pile_choice_title_label.add_theme_font_size_override("font_size", 24)
+	_pile_choice_title_label.add_theme_color_override("font_color", Color("#fef08a"))
+	_pile_choice_title_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	_pile_choice_title_label.add_theme_constant_override("outline_size", 5)
+	pc_vbox.add_child(_pile_choice_title_label)
+
+	_pile_choice_subtitle_label = Label.new()
+	_pile_choice_subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pile_choice_subtitle_label.add_theme_font_size_override("font_size", 14)
+	_pile_choice_subtitle_label.add_theme_color_override("font_color", Color("#cbd5e1"))
+	pc_vbox.add_child(_pile_choice_subtitle_label)
+
+	var pc_scroll := ScrollContainer.new()
+	pc_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pc_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pc_vbox.add_child(pc_scroll)
+
+	var pc_center := CenterContainer.new()
+	pc_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc_scroll.add_child(pc_center)
+
+	_pile_choice_grid = GridContainer.new()
+	_pile_choice_grid.columns = 6
+	_pile_choice_grid.add_theme_constant_override("h_separation", 10)
+	_pile_choice_grid.add_theme_constant_override("v_separation", 14)
+	pc_center.add_child(_pile_choice_grid)
+
+	_pile_choice_confirm_btn = Button.new()
+	_pile_choice_confirm_btn.text = "确认选择"
+	_pile_choice_confirm_btn.disabled = true
+	_pile_choice_confirm_btn.anchor_left = 1.0
+	_pile_choice_confirm_btn.anchor_right = 1.0
+	_pile_choice_confirm_btn.anchor_top = 1.0
+	_pile_choice_confirm_btn.anchor_bottom = 1.0
+	_pile_choice_confirm_btn.offset_left = -224
+	_pile_choice_confirm_btn.offset_right = -24
+	_pile_choice_confirm_btn.offset_top = -68
+	_pile_choice_confirm_btn.offset_bottom = -18
+	_pile_choice_confirm_btn.add_theme_font_size_override("font_size", 18)
+	_pile_choice_confirm_btn.add_theme_stylebox_override("normal", cfm_st.duplicate())
+	_pile_choice_confirm_btn.add_theme_stylebox_override("hover", cfm_h.duplicate())
+	_pile_choice_confirm_btn.add_theme_stylebox_override("pressed", cfm_h.duplicate())
+	_pile_choice_confirm_btn.add_theme_stylebox_override("disabled", cfm_dis.duplicate())
+	_pile_choice_confirm_btn.add_theme_color_override("font_color", Color("#ffffff"))
+	_pile_choice_confirm_btn.add_theme_color_override("font_disabled_color", Color("#94a3b8"))
+	_pile_choice_confirm_btn.pressed.connect(_on_pile_choice_confirmed)
+	_pile_choice_overlay.add_child(_pile_choice_confirm_btn)
 
 	# 2. 《杀戮尖塔》全屏无大框牌堆实体卡墙 / 战报查看界面（100% 利用横屏空间）
 	_pile_overlay = ColorRect.new()
@@ -2552,6 +2639,7 @@ func _sync_hand_interaction_lock() -> void:
 	var blocked: bool = (
 		_controller.state.phase != CombatState.Phase.PLAYER_TURN
 		or _choice_overlay.visible
+		or (_pile_choice_overlay != null and _pile_choice_overlay.visible)
 		or _pile_overlay.visible
 		or _result_overlay.visible
 	)
@@ -2562,6 +2650,11 @@ func _exit_hand_choice_ui() -> void:
 	_choice_overlay.visible = false
 	if _choice_confirm_bar != null:
 		_choice_confirm_bar.visible = false
+	if _pile_choice_overlay != null:
+		_pile_choice_overlay.visible = false
+	_pile_choice_selected_uids.clear()
+	_pile_choice_card_views.clear()
+	_pile_choice_card_badges.clear()
 	_hand_arc.exit_selection_mode()
 	_hand_arc.z_index = 0
 
@@ -2572,28 +2665,48 @@ func _choice_action_verb(kind: String) -> String:
 			return "丢弃"
 		"upgrade":
 			return "升级"
-		"nightmare":
+		"nightmare", "copy_to_hand":
 			return "复制"
 		"grant_sly":
 			return "赋予奇巧"
+		"transform", "transform_draw":
+			return "变化"
+		"put_to_top_draw", "discard_to_top_draw":
+			return "放回牌顶"
+		"play_skill_times":
+			return "连打"
+		"discard_to_hand", "draw_to_hand":
+			return "取回"
+		"exhaust_draw":
+			return "消耗"
 		_:
 			return "消耗"
 
 
 func _show_hand_choice_modal() -> void:
-	## 《杀戮尖塔》无弹窗原位手牌选择确认界面：就在当前底部手牌中点选，牌飞升至中央待确认槽后点确认！
+	## 统一选牌分发：手牌选牌走底部原位抬升选择；弃牌堆/抽牌堆选牌走全屏通透大卡选牌网格！
 	var pending: Dictionary = _controller.state.pending_hand_choice
+	var choice_source: String = str(pending.get("choice_source", "hand"))
 	_choice_current_kind = str(pending.get("choice_kind", "discard"))
+	if choice_source in ["discard", "draw"]:
+		_show_pile_choice_modal(pending, choice_source)
+		return
+
+	if _pile_choice_overlay != null:
+		_pile_choice_overlay.visible = false
 	var verb: String = _choice_action_verb(_choice_current_kind)
 
-	# 筛选可选手牌白名单（如武装只能选未升级牌、手上技法只能选技能牌）
+	# 筛选可选手牌白名单（如武装只能选未升级牌、抉择/手上技法只能选技能牌、传承之锤选无色牌）
 	var filter_type: String = str(pending.get("filter_type", ""))
 	var filter_upg: bool = bool(pending.get("filter_upgradable", false))
+	var filter_colorless: bool = bool(pending.get("filter_colorless", false))
 	var eligible: Dictionary = {}
 	for c in _controller.state.hand:
 		if not filter_type.is_empty() and filter_type != "any" and c.definition.type != filter_type:
 			continue
 		if filter_upg and c.upgraded:
+			continue
+		if filter_colorless and not (c.definition.card_pool in ["neutral", "token"] or c.definition.id == "sovereign_blade"):
 			continue
 		eligible[c.uid] = true
 
@@ -2706,6 +2819,173 @@ func _on_hand_choice_confirmed() -> void:
 	_exit_hand_choice_ui()
 	_next_draw_delay = 0.16
 	_controller.submit_hand_selections(chosen_uids)
+	_refresh_all()
+
+
+func _show_pile_choice_modal(pending: Dictionary, choice_source: String) -> void:
+	## 《杀戮尖塔》弃牌堆 / 抽牌堆全屏选牌网格（点选高亮，再点取消，满额点右下角确认）
+	_choice_overlay.visible = false
+	if _choice_confirm_bar != null:
+		_choice_confirm_bar.visible = false
+	_hand_arc.exit_selection_mode()
+	_hand_arc.z_index = 0
+
+	var raw_pile: Array[CardInstance] = _controller.state.discard_pile if choice_source == "discard" else _controller.state.draw_pile
+	var display_pile: Array[CardInstance] = raw_pile.duplicate()
+	# 抽牌堆按类型/费用/名称排序展示，绝不剧透下回合抽牌顺序；弃牌堆保持最新弃置在前方便寻找
+	if choice_source == "draw":
+		display_pile.sort_custom(func(a: CardInstance, b: CardInstance) -> bool:
+			if a.definition.type != b.definition.type:
+				return a.definition.type < b.definition.type
+			if a.get_base_cost() != b.get_base_cost():
+				return a.get_base_cost() < b.get_base_cost()
+			return a.definition.name < b.definition.name
+		)
+	else:
+		display_pile.reverse()
+
+	var verb: String = _choice_action_verb(_choice_current_kind)
+	_choice_required_count = mini(maxi(1, int(pending.get("select_count", 1))), maxi(1, display_pile.size()))
+	_pile_choice_selected_uids.clear()
+	_pile_choice_card_views.clear()
+	_pile_choice_card_badges.clear()
+
+	_pile_choice_title_label.text = str(pending.get("prompt", "请选择 %d 张牌%s" % [_choice_required_count, verb]))
+	var src_cn: String = "弃牌堆" if choice_source == "discard" else "抽牌堆（已隐藏真实抽序）"
+	_pile_choice_subtitle_label.text = "%s共 %d 张 · 点击卡牌选中（再点取消），选满 %d 张后点击右下角确认" % [src_cn, display_pile.size(), _choice_required_count]
+
+	for child in _pile_choice_grid.get_children():
+		child.queue_free()
+
+	var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1280.0
+	var avail_w: float = maxf(vp_w - 72.0, 960.0)
+	var h_sep: float = 10.0
+	var cols: int = clampi(int(floor((avail_w + h_sep) / (196.0 + h_sep))), 5, 8)
+	_pile_choice_grid.columns = cols
+	var slot_w: float = floor((avail_w - float(cols - 1) * h_sep) / float(cols))
+	var card_scale: float = clampf(slot_w / (CardView.DEFAULT_SIZE.x + 14.0), 0.94, 1.24)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * card_scale + 24.0)
+	var pad_x: float = floor((slot_w - CardView.DEFAULT_SIZE.x * card_scale) * 0.5)
+
+	for c in display_pile:
+		var slot := Control.new()
+		slot.custom_minimum_size = Vector2(slot_w, slot_h)
+		slot.size = Vector2(slot_w, slot_h)
+		slot.mouse_filter = Control.MOUSE_FILTER_PASS
+		_pile_choice_grid.add_child(slot)
+
+		var cv := CardView.new()
+		cv.show_keyword_tooltip_on_select = false
+		cv.enable_hover_zoom = false
+		cv.set_scroll_friendly(true)
+		cv.custom_minimum_size = CardView.DEFAULT_SIZE
+		cv.size = CardView.DEFAULT_SIZE
+		cv.pivot_offset = Vector2.ZERO
+		cv.scale = Vector2(card_scale, card_scale)
+		cv.position = Vector2(pad_x, 14.0)
+		var eff_cost: int = c.get_effective_cost(_controller.state)
+		var desc: String = _controller.preview_card_description(c, -1)
+		cv.setup(
+			c.definition,
+			_card_db,
+			desc,
+			c.uid,
+			eff_cost,
+			c.get_display_name(),
+			c.upgraded,
+			(not c.definition.is_x_cost) and (eff_cost < c.definition.cost)
+		)
+		cv.set_card_state(false, true)
+		cv.card_clicked.connect(_on_pile_choice_card_clicked)
+		slot.add_child(cv)
+
+		# 选中态翡翠勾选徽章（默认隐藏）
+		var chk := PanelContainer.new()
+		chk.visible = false
+		chk.z_index = 12
+		chk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chk.position = Vector2(pad_x + CardView.DEFAULT_SIZE.x * card_scale - 34.0, 6.0)
+		chk.custom_minimum_size = Vector2(30, 30)
+		var chk_st := StyleBoxFlat.new()
+		chk_st.bg_color = Color("#16a34a")
+		chk_st.border_color = Color("#bbf7d0")
+		chk_st.set_border_width_all(2)
+		chk_st.set_corner_radius_all(15)
+		chk.add_theme_stylebox_override("panel", chk_st)
+		var chk_lbl := Label.new()
+		chk_lbl.text = "✓"
+		chk_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		chk_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		chk_lbl.add_theme_font_size_override("font_size", 16)
+		chk_lbl.add_theme_color_override("font_color", Color("#ffffff"))
+		chk.add_child(chk_lbl)
+		slot.add_child(chk)
+
+		_pile_choice_card_views[c.uid] = cv
+		_pile_choice_card_badges[c.uid] = chk
+
+	move_child(_pile_choice_overlay, get_child_count() - 1)
+	_pile_choice_overlay.visible = true
+	_refresh_pile_choice_selection_ui()
+	_sync_hand_interaction_lock()
+
+
+func _on_pile_choice_card_clicked(cv: CardView) -> void:
+	if cv == null or _pile_choice_overlay == null or not _pile_choice_overlay.visible:
+		return
+	var uid: int = cv.card_uid
+	if _pile_choice_selected_uids.has(uid):
+		_pile_choice_selected_uids.erase(uid)
+	else:
+		if _choice_required_count == 1:
+			_pile_choice_selected_uids.clear()
+			_pile_choice_selected_uids.append(uid)
+		elif _pile_choice_selected_uids.size() < _choice_required_count:
+			_pile_choice_selected_uids.append(uid)
+		else:
+			# 选满多张时，自动顶替最早选中的那张，手机操作零阻力
+			_pile_choice_selected_uids.remove_at(0)
+			_pile_choice_selected_uids.append(uid)
+	_refresh_pile_choice_selection_ui()
+
+
+func _refresh_pile_choice_selection_ui() -> void:
+	var verb: String = _choice_action_verb(_choice_current_kind)
+	for raw_uid in _pile_choice_card_views.keys():
+		var uid: int = int(raw_uid)
+		var cv: CardView = _pile_choice_card_views[uid]
+		var chk: PanelContainer = _pile_choice_card_badges.get(uid, null)
+		var picked: bool = _pile_choice_selected_uids.has(uid)
+		if cv != null and is_instance_valid(cv):
+			cv.set_card_state(picked, true)
+			cv.position.y = 4.0 if picked else 14.0
+		if chk != null and is_instance_valid(chk):
+			chk.visible = picked
+	var cur_n: int = _pile_choice_selected_uids.size()
+	var ready: bool = (cur_n >= _choice_required_count)
+	_pile_choice_confirm_btn.disabled = not ready
+	if ready:
+		_pile_choice_confirm_btn.text = "确认%s (%d/%d)" % [verb, cur_n, _choice_required_count]
+	else:
+		_pile_choice_confirm_btn.text = "还需选择 %d 张 (%d/%d)" % [_choice_required_count - cur_n, cur_n, _choice_required_count]
+
+
+func _on_pile_choice_confirmed() -> void:
+	if _controller == null or _controller.state.phase != CombatState.Phase.PENDING_HAND_CHOICE:
+		return
+	if _pile_choice_selected_uids.size() < _choice_required_count:
+		return
+	var chosen_uids: Array[int] = _pile_choice_selected_uids.duplicate()
+	var src: String = str(_controller.state.pending_hand_choice.get("choice_source", "discard"))
+	if not _pending_source_card_snap.is_empty():
+		_launch_played_card_flight(_pending_source_card_snap, false, false)
+		_pending_source_card_snap.clear()
+	_exit_hand_choice_ui()
+	_controller.submit_hand_selections(chosen_uids)
+	if src == "discard":
+		_pulse_pile_button(_discard_pile_btn)
+	elif src == "draw":
+		_pulse_pile_button(_draw_pile_btn)
 	_refresh_all()
 
 

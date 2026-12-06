@@ -2866,8 +2866,11 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 			smoke_c.state.hand.append(ci)
 		if smoke_c.can_play_card(ci.uid):
 			smoke_c.play_card(ci.uid, 0)
-			if smoke_c.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and not smoke_c.state.hand.is_empty():
-				smoke_c.submit_hand_selection(smoke_c.state.hand[0].uid)
+			if smoke_c.state.phase == CombatState.Phase.PENDING_HAND_CHOICE:
+				var p_src: String = str(smoke_c.state.pending_hand_choice.get("choice_source", "hand"))
+				var p_arr: Array[CardInstance] = smoke_c.state.discard_pile if p_src == "discard" else (smoke_c.state.draw_pile if p_src == "draw" else smoke_c.state.hand)
+				if not p_arr.is_empty():
+					smoke_c.submit_hand_selection(p_arr[0].uid)
 
 	# 3. 故障机器人精确机制校验：默认初始 1 个充能球槽位 + 扩容增槽 + 闪电球 + 集中增幅 + 双重激发
 	var c_def := CombatController.new(card_db, enemy_db)
@@ -2955,6 +2958,74 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 	c_bh.spend_stars(3, sp_evs)
 	_assert_eq(c_bh.state.enemies[1].get_status("slippery"), 0, "消耗 3 颗星星时黑洞前 2 次独立伤害必须依次消耗掉 2 层滑溜")
 	_assert_eq(bh_hp1_e1 - c_bh.state.enemies[1].hp, 5, "消耗 3 颗星星触发 3 次独立 3 伤：前 2 次被滑溜各压为 1 伤，第 3 次打出 3 伤，合计必须精准为 5 点！")
+
+	# 4.6 选牌交互回归校验：储君「下去！」选定手牌变形 + 亡灵契约师「坟冢爆射」/故障机器人「全息影像」/「头槌」选定弃牌堆牌 + 「洁净」/「冲锋！！」选定抽牌堆牌
+	# (a) 储君「下去！」(begone)：手牌>=2张时必须暂停等待玩家亲手选择变形目标
+	var c_bg := CombatController.new(card_db, enemy_db)
+	c_bg.start_combat(["begone", "strike", "defend", "bash", "strike"], ["phrog_parasite"], 7021)
+	c_bg.state.energy = 5
+	var bg_c: CardInstance = _find_card_in_hand(c_bg, "begone")
+	var bg_def: CardInstance = _find_card_in_hand(c_bg, "defend")
+	var bg_bash: CardInstance = _find_card_in_hand(c_bg, "bash")
+	_assert_true(bg_c != null and bg_def != null and bg_bash != null, "下去！测试起手应包含 begone、defend 与 bash")
+	if bg_c != null and bg_def != null:
+		c_bg.play_card(bg_c.uid, 0)
+		_assert_eq(c_bg.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "打出储君「下去！」且手牌>=2张时必须进入玩家选牌挂起态")
+		_assert_eq(str(c_bg.state.pending_hand_choice.get("choice_source", "")), "hand", "「下去！」选牌来源必须为手牌")
+		_assert_eq(str(c_bg.state.pending_hand_choice.get("choice_kind", "")), "transform", "「下去！」选牌动作必须为 transform")
+		c_bg.submit_hand_selections([bg_def.uid])
+		_assert_eq(c_bg.state.phase, CombatState.Phase.PLAYER_TURN, "提交选中手牌后应恢复玩家回合")
+		_assert_true(_find_card_in_hand(c_bg, "minion_strike") != null, "选中的防御必须精准变化为「仆从打击」")
+		_assert_true(_find_card_in_hand(c_bg, "bash") != null, "未被选中的痛击必须保持原样")
+
+	# (b) 亡灵契约师「坟冢爆射」(graveblast) + CombatView 全屏弃牌堆选牌网格交互闭环
+	var cv_gb := CombatView.new()
+	cv_gb.setup(card_db, enemy_db)
+	cv_gb.start_encounter(["graveblast", "strike", "defend", "bash", "spur"], ["phrog_parasite"], 7022, "维克托")
+	cv_gb._controller.state.energy = 5
+	# 向弃牌堆放入 3 张指定牌（包括想要精准捞回的 spur）
+	var d_spur := CardInstance.new(8801, card_db.get_card("spur"), false)
+	var d_stk := CardInstance.new(8802, card_db.get_card("strike"), false)
+	var d_def := CardInstance.new(8803, card_db.get_card("defend"), false)
+	cv_gb._controller.state.discard_pile = [d_stk, d_spur, d_def]
+	var gb_c: CardInstance = _find_card_in_hand(cv_gb._controller, "graveblast")
+	_assert_true(gb_c != null, "坟冢爆射测试起手应包含 graveblast")
+	if gb_c != null:
+		cv_gb._controller.play_card(gb_c.uid, 0)
+		cv_gb._refresh_all()
+		_assert_eq(cv_gb._controller.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "弃牌堆>=2张时打出「坟冢爆射」必须进入弃牌堆选牌挂起态")
+		_assert_eq(str(cv_gb._controller.state.pending_hand_choice.get("choice_source", "")), "discard", "「坟冢爆射」选牌来源必须为 discard")
+		_assert_true(cv_gb._pile_choice_overlay.visible, "进入弃牌堆选牌态后 CombatView 必须展示全屏大卡选牌网格")
+		_assert_true(cv_gb._pile_choice_confirm_btn.disabled, "未点选弃牌堆卡牌前右下角确认按钮必须禁用")
+		cv_gb._on_pile_choice_card_clicked(cv_gb._pile_choice_card_views[d_spur.uid])
+		_assert_true(not cv_gb._pile_choice_confirm_btn.disabled, "选中弃牌堆中的增生后右下角确认按钮必须激活")
+		cv_gb._on_pile_choice_confirmed()
+		_assert_true(not cv_gb._pile_choice_overlay.visible, "确认取回后弃牌堆选牌网格必须关闭")
+		_assert_true(cv_gb._controller.state.find_hand_card(d_spur.uid) != null, "玩家选中的「增生」必须精准从弃牌堆回到手牌")
+		_assert_true(cv_gb._controller.state.find_discard_card(d_spur.uid) == null, "取回后该卡不得残留在弃牌堆")
+	cv_gb.free()
+
+	# (c) 亡灵契约师「洁净」(cleanse) 与储君「冲锋！！」(charge) 抽牌堆选牌校验
+	var c_cl := CombatController.new(card_db, enemy_db)
+	c_cl.start_combat(["cleanse", "charge", "strike", "defend", "bash", "strike", "defend", "spur"], ["phrog_parasite"], 7023)
+	c_cl.state.energy = 10
+	var cl_c: CardInstance = _find_card_in_hand(c_cl, "cleanse")
+	if cl_c == null:
+		cl_c = CardInstance.new(8901, card_db.get_card("cleanse"), false)
+		c_cl.state.hand.append(cl_c)
+	_assert_true(c_cl.state.draw_pile.size() >= 2, "抽牌堆应至少有 2 张牌用于验证洁净选牌消耗")
+	var target_exh_uid: int = c_cl.state.draw_pile[0].uid
+	c_cl.play_card(cl_c.uid, 0)
+	_assert_eq(c_cl.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "抽牌堆>=2张时打出「洁净」必须进入抽牌堆选牌态")
+	_assert_eq(str(c_cl.state.pending_hand_choice.get("choice_source", "")), "draw", "「洁净」选牌来源必须为 draw")
+	c_cl.submit_hand_selections([target_exh_uid])
+	_assert_true(c_cl.state.find_draw_card(target_exh_uid) == null, "「洁净」选中的抽牌堆卡牌必须精准被移除消耗")
+	var exh_hit: bool = false
+	for ec in c_cl.state.exhaust_pile:
+		if ec.uid == target_exh_uid:
+			exh_hit = true
+			break
+	_assert_true(exh_hit, "「洁净」选中的卡牌必须精准进入消耗堆")
 
 	# 5. 亡灵契约师奥斯提骷髅手动态显现（打出召唤牌前隐藏，打出后立即显现）+ 替主抗伤 + 灾厄斩杀
 	var cv_nec := CombatView.new()

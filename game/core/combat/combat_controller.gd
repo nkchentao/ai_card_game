@@ -253,7 +253,8 @@ func submit_hand_selection(selected_card_uid: int) -> Array[Dictionary]:
 	if need <= 1:
 		return submit_hand_selections([selected_card_uid])
 	var pending: Dictionary = state.pending_hand_choice
-	var selected: CardInstance = state.find_hand_card(selected_card_uid)
+	var choice_source: String = str(pending.get("choice_source", "hand"))
+	var selected: CardInstance = state.find_card_in_source(choice_source, selected_card_uid)
 	if selected == null:
 		return []
 	var events: Array[Dictionary] = []
@@ -261,8 +262,9 @@ func submit_hand_selection(selected_card_uid: int) -> Array[Dictionary]:
 	var ctx: Dictionary = pending.get("ctx", {})
 	_apply_single_hand_choice(selected, choice_kind, pending, ctx, events)
 	pending["select_count"] = need - 1
-	pending["prompt"] = "请选择 %d 张手牌丢弃" % (need - 1) if choice_kind == "discard" else str(pending.get("prompt", "请选择手牌"))
-	if state.hand.is_empty():
+	pending["prompt"] = "请选择 %d 张手牌丢弃" % (need - 1) if choice_kind == "discard" else str(pending.get("prompt", "请选择卡牌"))
+	var src_empty: bool = (state.discard_pile.is_empty() if choice_source == "discard" else (state.draw_pile.is_empty() if choice_source == "draw" else state.hand.is_empty()))
+	if src_empty:
 		var rem: Array = pending.get("remaining_actions", [])
 		var src_c: CardInstance = pending.get("source_card", null)
 		state.pending_hand_choice.clear()
@@ -277,17 +279,18 @@ func submit_hand_selection(selected_card_uid: int) -> Array[Dictionary]:
 
 
 func submit_hand_selections(selected_card_uids: Array[int]) -> Array[Dictionary]:
-	## 《杀戮尖塔》批量原位手牌选择确认：一次性提交全部选中卡牌并继续后续动作结算
+	## 《杀戮尖塔》批量卡牌选择确认（统一支持手牌原位选择 + 弃牌堆/抽牌堆全屏选牌网格）
 	var events: Array[Dictionary] = []
 	if state.phase != CombatState.Phase.PENDING_HAND_CHOICE:
 		return events
 	var pending: Dictionary = state.pending_hand_choice
+	var choice_source: String = str(pending.get("choice_source", "hand"))
 	var chosen: Array[CardInstance] = []
 	var seen: Dictionary = {}
 	for uid in selected_card_uids:
 		if seen.has(uid):
 			continue
-		var c: CardInstance = state.find_hand_card(uid)
+		var c: CardInstance = state.find_card_in_source(choice_source, uid)
 		if c != null:
 			seen[uid] = true
 			chosen.append(c)
@@ -303,7 +306,11 @@ func submit_hand_selections(selected_card_uids: Array[int]) -> Array[Dictionary]
 	state.phase = CombatState.Phase.PLAYER_TURN
 
 	for selected in chosen:
-		if state.hand.has(selected):
+		var still_present: bool = (
+			state.discard_pile.has(selected) if choice_source == "discard"
+			else (state.draw_pile.has(selected) if choice_source == "draw" else state.hand.has(selected))
+		)
+		if still_present:
 			_apply_single_hand_choice(selected, choice_kind, pending, ctx, events)
 
 	if not remaining_actions.is_empty() and not state.is_combat_over():
@@ -324,28 +331,104 @@ func _apply_single_hand_choice(
 		ctx: Dictionary,
 		events: Array[Dictionary]
 	) -> void:
-	if choice_kind == "upgrade":
-		selected.upgrade_in_combat()
-		events.append({
-			"type": "card_upgraded",
-			"card_uid": selected.uid,
-			"card_name": selected.get_display_name()
-		})
-	elif choice_kind == "discard":
-		discard_card_from_hand(selected, events)
-		ctx["last_discarded_count"] = int(ctx.get("last_discarded_count", 0)) + 1
-	elif choice_kind == "grant_sly":
-		selected.sly_this_turn = true
-	elif choice_kind == "nightmare":
-		var c_cnt: int = maxi(1, int(pending.get("copy_count", 3)))
-		state.next_turn_pending_cards.append({
-			"card_id": selected.definition.id,
-			"upgraded": selected.upgraded,
-			"count": c_cnt
-		})
-	else:
-		exhaust_card_from_hand(selected, "hand_choice", events)
-		ctx["last_exhausted_count"] = int(ctx.get("last_exhausted_count", 0)) + 1
+	match choice_kind:
+		"upgrade":
+			selected.upgrade_in_combat()
+			events.append({
+				"type": "card_upgraded",
+				"card_uid": selected.uid,
+				"card_name": selected.get_display_name()
+			})
+		"discard":
+			discard_card_from_hand(selected, events)
+			ctx["last_discarded_count"] = int(ctx.get("last_discarded_count", 0)) + 1
+		"grant_sly":
+			selected.sly_this_turn = true
+		"nightmare":
+			var c_cnt: int = maxi(1, int(pending.get("copy_count", 3)))
+			state.next_turn_pending_cards.append({
+				"card_id": selected.definition.id,
+				"upgraded": selected.upgraded,
+				"count": c_cnt
+			})
+		"transform":
+			var into_id: String = str(pending.get("into_card_id", "minion_strike"))
+			var into_upg: bool = bool(pending.get("into_upgraded", false))
+			var into_def: CardDefinition = card_db.get_card(into_id)
+			var h_idx: int = state.hand.find(selected)
+			if into_def != null and h_idx >= 0:
+				var old_name: String = selected.get_display_name()
+				var new_inst := CardInstance.new(selected.uid, into_def, into_upg)
+				state.hand[h_idx] = new_inst
+				events.append({
+					"type": "card_transformed",
+					"card_uid": selected.uid,
+					"from_card_name": old_name,
+					"into_card_id": into_def.id,
+					"into_card_name": new_inst.get_display_name()
+				})
+		"put_to_top_draw":
+			if state.hand.has(selected):
+				state.hand.erase(selected)
+				state.draw_pile.append(selected)
+				events.append({"type": "card_moved_to_draw_top", "card_id": selected.definition.id, "card_name": selected.get_display_name()})
+		"copy_to_hand":
+			var copy_n: int = maxi(1, int(pending.get("copy_count", 1)))
+			for _ci in range(copy_n):
+				create_card_into_pile(selected.definition, "hand", false, events, selected.upgraded)
+		"play_skill_times":
+			var rep_sk: int = maxi(1, int(pending.get("play_times", 3)))
+			if state.hand.has(selected):
+				state.hand.erase(selected)
+				for _rs in range(rep_sk):
+					if state.is_combat_over():
+						break
+					var rctx: Dictionary = {
+						"card": selected,
+						"target_enemy": _pick_random_alive_enemy(),
+						"x_paid": state.energy if selected.definition.is_x_cost else 0,
+						"is_repeat": true
+					}
+					ActionExecutor.execute_actions(selected.get_active_effects(state), self, rctx, events)
+				_finalize_played_card_destination(selected, false, events)
+		"discard_to_hand":
+			if state.discard_pile.has(selected) and state.hand.size() < CombatState.MAX_HAND_SIZE:
+				state.discard_pile.erase(selected)
+				state.hand.append(selected)
+				events.append({"type": "card_drawn", "card_id": selected.definition.id, "card_name": selected.get_display_name(), "card_uid": selected.uid})
+		"discard_to_top_draw":
+			if state.discard_pile.has(selected):
+				state.discard_pile.erase(selected)
+				state.draw_pile.append(selected)
+				events.append({"type": "card_moved_to_draw_top", "card_id": selected.definition.id, "card_name": selected.get_display_name()})
+		"transform_draw":
+			var td_id: String = str(pending.get("into_card_id", "minion_dive_bomb"))
+			var td_upg: bool = bool(pending.get("into_upgraded", false))
+			var td_def: CardDefinition = card_db.get_card(td_id)
+			var d_idx: int = state.draw_pile.find(selected)
+			if td_def != null and d_idx >= 0:
+				var old_dn: String = selected.get_display_name()
+				var new_d := CardInstance.new(selected.uid, td_def, td_upg)
+				state.draw_pile[d_idx] = new_d
+				events.append({
+					"type": "card_transformed",
+					"card_uid": selected.uid,
+					"from_card_name": old_dn,
+					"into_card_id": td_def.id,
+					"into_card_name": new_d.get_display_name()
+				})
+		"exhaust_draw":
+			if state.draw_pile.has(selected):
+				state.draw_pile.erase(selected)
+				_move_card_to_exhaust(selected, "cleanse", events)
+		"draw_to_hand":
+			if state.draw_pile.has(selected) and state.hand.size() < CombatState.MAX_HAND_SIZE:
+				state.draw_pile.erase(selected)
+				state.hand.append(selected)
+				events.append({"type": "card_drawn", "card_id": selected.definition.id, "card_name": selected.get_display_name(), "card_uid": selected.uid})
+		_:
+			exhaust_card_from_hand(selected, "hand_choice", events)
+			ctx["last_exhausted_count"] = int(ctx.get("last_exhausted_count", 0)) + 1
 
 
 func end_player_turn() -> Array[Dictionary]:
@@ -1351,8 +1434,9 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 	if _check_combat_end(events):
 		return
 	if not state.is_combat_over():
-		var extra_draw: int = state.player.get_status("next_turn_draw") + state.player.get_status("machine_learning") + state.player.get_status("demesne") + state.next_turn_choose_draw
+		var choose_draw_cnt: int = state.next_turn_choose_draw
 		state.next_turn_choose_draw = 0
+		var extra_draw: int = state.player.get_status("next_turn_draw") + state.player.get_status("machine_learning") + state.player.get_status("demesne")
 		if state.player.get_status("next_turn_draw") > 0:
 			state.player.set_status("next_turn_draw", 0)
 		var mind_rot: int = state.player.get_status("mind_rot")
@@ -1366,6 +1450,28 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 			draw_single_card(events)
 			if not state.hand.is_empty():
 				exhaust_card_from_hand(state.hand[state.hand.size() - 1], "tyranny", events)
+		# 既定事项（foregone_conclusion）：从抽牌堆亲自挑选 N 张牌放入手牌
+		if choose_draw_cnt > 0 and not state.is_combat_over() and state.phase == CombatState.Phase.PLAYER_TURN:
+			var cd_room: int = maxi(0, CombatState.MAX_HAND_SIZE - state.hand.size())
+			var cd_take: int = mini(choose_draw_cnt, mini(state.draw_pile.size(), cd_room))
+			if cd_take > 0:
+				if state.draw_pile.size() <= cd_take:
+					for _cdi in range(cd_take):
+						var dp_c: CardInstance = state.draw_pile.pop_back()
+						state.hand.append(dp_c)
+						events.append({"type": "card_drawn", "card_id": dp_c.definition.id, "card_name": dp_c.get_display_name(), "card_uid": dp_c.uid})
+				else:
+					state.phase = CombatState.Phase.PENDING_HAND_CHOICE
+					state.pending_hand_choice = {
+						"choice_source": "draw",
+						"choice_kind": "draw_to_hand",
+						"select_count": cd_take,
+						"source_card": null,
+						"remaining_actions": [],
+						"ctx": {},
+						"prompt": "既定事项：请从抽牌堆中选择 %d 张牌放入你的手牌" % cd_take
+					}
+					events.append({"type": "hand_choice_required", "choice_source": "draw", "choice_kind": "draw_to_hand", "select_count": cd_take})
 		_check_combat_end(events)
 
 

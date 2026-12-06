@@ -504,10 +504,10 @@
       "target": "enemy",
       "exhaust_self": false,
       "art_path": "res://assets/cards/card_headbutt.svg",
-      "upgrade": {"description_template": "造成 {damage} 点伤害。\n将弃牌堆顶的 1 张牌放回抽牌堆顶。", "effects": [{"type": "damage", "amount": 12}, {"type": "move_discard_to_top_draw"}]},
+      "upgrade": {"description_template": "造成 {damage} 点伤害。\n选择弃牌堆中的 1 张牌放回抽牌堆顶。", "effects": [{"type": "damage", "amount": 12}, {"type": "move_discard_to_top_draw"}]},
       "mechanic_tags": ["common", "draw"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害。\n将弃牌堆顶的 1 张牌放回抽牌堆顶。",
+      "description_template": "造成 {damage} 点伤害。\n选择弃牌堆中的 1 张牌放回抽牌堆顶。",
       "effects": [
         {"type": "damage", "amount": 9},
         {"type": "move_discard_to_top_draw"}

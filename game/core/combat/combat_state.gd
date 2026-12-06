@@ -156,5 +156,29 @@ func find_hand_card(card_uid: int) -> CardInstance:
 	return null
 
 
+func find_discard_card(card_uid: int) -> CardInstance:
+	for c in discard_pile:
+		if c.uid == card_uid:
+			return c
+	return null
+
+
+func find_draw_card(card_uid: int) -> CardInstance:
+	for c in draw_pile:
+		if c.uid == card_uid:
+			return c
+	return null
+
+
+func find_card_in_source(source: String, card_uid: int) -> CardInstance:
+	match source:
+		"discard":
+			return find_discard_card(card_uid)
+		"draw":
+			return find_draw_card(card_uid)
+		_:
+			return find_hand_card(card_uid)
+
+
 func is_combat_over() -> bool:
 	return phase == Phase.VICTORY or phase == Phase.DEFEAT

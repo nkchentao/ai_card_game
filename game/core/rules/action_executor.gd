@@ -261,14 +261,29 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 						})
 
 		"move_discard_to_top_draw":
-			if not st.discard_pile.is_empty():
+			if st.discard_pile.is_empty():
+				return false
+			if st.discard_pile.size() == 1:
 				var picked: CardInstance = st.discard_pile.pop_back()
 				st.draw_pile.append(picked)
 				events.append({
 					"type": "card_moved_to_draw_top",
 					"card_id": picked.definition.id,
-					"card_name": picked.definition.name
+					"card_name": picked.get_display_name()
 				})
+			else:
+				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
+				st.pending_hand_choice = {
+					"choice_source": "discard",
+					"choice_kind": "discard_to_top_draw",
+					"select_count": 1,
+					"source_card": card,
+					"remaining_actions": remaining_actions.duplicate(true),
+					"ctx": ctx.duplicate(false),
+					"prompt": "请从弃牌堆中选择 1 张牌放回抽牌堆顶"
+				}
+				events.append({"type": "hand_choice_required", "choice_source": "discard", "choice_kind": "discard_to_top_draw", "select_count": 1})
+				return true
 
 		"move_discard_random_to_hand":
 			var match_type: String = str(eff.get("card_type", "attack"))
@@ -656,30 +671,70 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				ctx["put_self_to_top_draw"] = true
 
 		"put_hand_to_top_draw":
-			if not st.hand.is_empty():
+			if st.hand.is_empty():
+				return false
+			if st.hand.size() == 1:
 				var top_c: CardInstance = st.hand.pop_back()
 				st.draw_pile.append(top_c)
 				events.append({"type": "card_moved_to_draw_top", "card_id": top_c.definition.id, "card_name": top_c.get_display_name()})
+			else:
+				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
+				st.pending_hand_choice = {
+					"choice_source": "hand",
+					"choice_kind": "put_to_top_draw",
+					"select_count": 1,
+					"source_card": card,
+					"remaining_actions": remaining_actions.duplicate(true),
+					"ctx": ctx.duplicate(false),
+					"prompt": "请从手牌中选择 1 张放回抽牌堆顶"
+				}
+				events.append({"type": "hand_choice_required", "choice_source": "hand", "choice_kind": "put_to_top_draw", "select_count": 1})
+				return true
 
 		"copy_hand_card":
 			var copy_cnt_h: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
-			if not st.hand.is_empty():
-				var target_copy: CardInstance = st.hand[st.hand.size() - 1]
+			if st.hand.is_empty():
+				return false
+			var colorless_only: bool = bool(eff.get("colorless_only", false)) or (card != null and card.definition.id == "heirloom_hammer")
+			var copy_cands: Array[CardInstance] = []
+			if colorless_only:
 				for hc in st.hand:
-					if hc.definition.card_pool == "token" or hc.definition.id == "sovereign_blade":
-						target_copy = hc
-						break
+					if hc.definition.card_pool in ["neutral", "token"] or hc.definition.id == "sovereign_blade":
+						copy_cands.append(hc)
+			if copy_cands.is_empty() and not colorless_only:
+				copy_cands = st.hand.duplicate()
+			if copy_cands.is_empty():
+				return false
+			if copy_cands.size() == 1:
+				var target_copy: CardInstance = copy_cands[0]
 				for _ci in range(copy_cnt_h):
 					controller.create_card_into_pile(target_copy.definition, "hand", false, events, target_copy.upgraded)
+			else:
+				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
+				st.pending_hand_choice = {
+					"choice_source": "hand",
+					"choice_kind": "copy_to_hand",
+					"select_count": 1,
+					"copy_count": copy_cnt_h,
+					"filter_colorless": colorless_only,
+					"source_card": card,
+					"remaining_actions": remaining_actions.duplicate(true),
+					"ctx": ctx.duplicate(false),
+					"prompt": "请从手牌中选择 1 张%s复制加入手牌" % ("无色牌" if colorless_only else "牌")
+				}
+				events.append({"type": "hand_choice_required", "choice_source": "hand", "choice_kind": "copy_to_hand", "select_count": 1})
+				return true
 
 		"play_hand_skill_times":
 			var rep_sk: int = maxi(1, ValueResolver.resolve_int(eff.get("times", 3), st, ctx))
-			var sk_pick: CardInstance = null
+			var skill_cands: Array[CardInstance] = []
 			for hc in st.hand:
 				if hc.definition.type == "skill" and not hc.definition.unplayable:
-					sk_pick = hc
-					break
-			if sk_pick != null:
+					skill_cands.append(hc)
+			if skill_cands.is_empty():
+				return false
+			if skill_cands.size() == 1:
+				var sk_pick: CardInstance = skill_cands[0]
 				st.hand.erase(sk_pick)
 				for _rs in range(rep_sk):
 					if st.is_combat_over():
@@ -687,28 +742,78 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					var rctx: Dictionary = {"card": sk_pick, "target_enemy": controller._pick_random_alive_enemy(), "x_paid": st.energy if sk_pick.definition.is_x_cost else 0, "is_repeat": true}
 					execute_actions(sk_pick.get_active_effects(st), controller, rctx, events)
 				controller._finalize_played_card_destination(sk_pick, false, events)
+			else:
+				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
+				st.pending_hand_choice = {
+					"choice_source": "hand",
+					"choice_kind": "play_skill_times",
+					"select_count": 1,
+					"filter_type": "skill",
+					"play_times": rep_sk,
+					"source_card": card,
+					"remaining_actions": remaining_actions.duplicate(true),
+					"ctx": ctx.duplicate(false),
+					"prompt": "请从手牌中选择 1 张技能牌连续打出 %d 次" % rep_sk
+				}
+				events.append({"type": "hand_choice_required", "choice_source": "hand", "choice_kind": "play_skill_times", "select_count": 1})
+				return true
 
 		"transform_draw_cards":
 			var td_cnt: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
 			var td_into: String = str(eff.get("into_card_id", "minion_dive_bomb"))
 			var td_upg: bool = bool(eff.get("upgraded", false))
 			var td_def: CardDefinition = controller.card_db.get_card(td_into)
-			if td_def != null:
-				for _ti in range(mini(td_cnt, st.draw_pile.size())):
-					var idx_d: int = st.draw_pile.size() - 1 - _ti
-					if idx_d >= 0:
-						var old_d: CardInstance = st.draw_pile[idx_d]
-						st.draw_pile[idx_d] = CardInstance.new(old_d.uid, td_def, td_upg)
+			if td_def == null or st.draw_pile.is_empty():
+				return false
+			var actual_td: int = mini(td_cnt, st.draw_pile.size())
+			if st.draw_pile.size() <= actual_td:
+				for idx_d in range(st.draw_pile.size()):
+					var old_d: CardInstance = st.draw_pile[idx_d]
+					st.draw_pile[idx_d] = CardInstance.new(old_d.uid, td_def, td_upg)
+					events.append({"type": "card_transformed", "card_uid": old_d.uid, "from_card_name": old_d.get_display_name(), "into_card_id": td_def.id, "into_card_name": st.draw_pile[idx_d].get_display_name()})
+			else:
+				var td_disp: String = td_def.name + ("+" if td_upg else "")
+				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
+				st.pending_hand_choice = {
+					"choice_source": "draw",
+					"choice_kind": "transform_draw",
+					"select_count": actual_td,
+					"into_card_id": td_into,
+					"into_upgraded": td_upg,
+					"source_card": card,
+					"remaining_actions": remaining_actions.duplicate(true),
+					"ctx": ctx.duplicate(false),
+					"prompt": "请从抽牌堆中选择 %d 张牌变化为「%s」" % [actual_td, td_disp]
+				}
+				events.append({"type": "hand_choice_required", "choice_source": "draw", "choice_kind": "transform_draw", "select_count": actual_td})
+				return true
 
 		"transform_hand_one":
 			var th_into: String = str(eff.get("into_card_id", "minion_strike"))
 			var th_upg: bool = bool(eff.get("upgraded", false))
 			var th_def: CardDefinition = controller.card_db.get_card(th_into)
-			if th_def != null and not st.hand.is_empty():
-				var idx_h: int = st.hand.size() - 1
-				var old_h: CardInstance = st.hand[idx_h]
-				st.hand[idx_h] = CardInstance.new(old_h.uid, th_def, th_upg)
-				events.append({"type": "card_transformed", "card_uid": old_h.uid, "from_card_name": old_h.get_display_name(), "into_card_id": th_def.id, "into_card_name": st.hand[idx_h].get_display_name()})
+			if th_def == null or st.hand.is_empty():
+				return false
+			if st.hand.size() == 1:
+				var old_h: CardInstance = st.hand[0]
+				st.hand[0] = CardInstance.new(old_h.uid, th_def, th_upg)
+				events.append({"type": "card_transformed", "card_uid": old_h.uid, "from_card_name": old_h.get_display_name(), "into_card_id": th_def.id, "into_card_name": st.hand[0].get_display_name()})
+			else:
+				var th_disp: String = th_def.name + ("+" if th_upg else "")
+				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
+				st.pending_hand_choice = {
+					"choice_source": "hand",
+					"choice_kind": "transform",
+					"select_count": 1,
+					"into_card_id": th_into,
+					"into_upgraded": th_upg,
+					"source_card": card,
+					"remaining_actions": remaining_actions.duplicate(true),
+					"ctx": ctx.duplicate(false),
+					"prompt": "请从手牌中选择 1 张变化为「%s」" % th_disp
+				}
+				events.append({"type": "hand_choice_required", "choice_source": "hand", "choice_kind": "transform", "select_count": 1})
+				return true
 
 		"transform_hand_any_all":
 			var tha_into: String = str(eff.get("into_card_id", "minion_sacrifice"))
@@ -862,20 +967,51 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				cands_u.remove_at(pick_u)
 
 		"exhaust_random_draw":
-			if not st.draw_pile.is_empty():
-				var idx_ex: int = controller.rng.randi_range(0, st.draw_pile.size() - 1)
-				var ex_c: CardInstance = st.draw_pile[idx_ex]
-				st.draw_pile.remove_at(idx_ex)
+			if st.draw_pile.is_empty():
+				return false
+			if st.draw_pile.size() == 1:
+				var ex_c: CardInstance = st.draw_pile.pop_back()
 				controller._move_card_to_exhaust(ex_c, "cleanse", events)
+			else:
+				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
+				st.pending_hand_choice = {
+					"choice_source": "draw",
+					"choice_kind": "exhaust_draw",
+					"select_count": 1,
+					"source_card": card,
+					"remaining_actions": remaining_actions.duplicate(true),
+					"ctx": ctx.duplicate(false),
+					"prompt": "请从抽牌堆中选择 1 张牌将其消耗"
+				}
+				events.append({"type": "hand_choice_required", "choice_source": "draw", "choice_kind": "exhaust_draw", "select_count": 1})
+				return true
 
 		"move_discard_cards_to_hand":
 			var m_cnt: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
-			for _mi in range(m_cnt):
-				if st.discard_pile.is_empty() or st.hand.size() >= CombatState.MAX_HAND_SIZE:
-					break
-				var picked_d: CardInstance = st.discard_pile.pop_back()
-				st.hand.append(picked_d)
-				events.append({"type": "card_drawn", "card_id": picked_d.definition.id, "card_name": picked_d.get_display_name(), "card_uid": picked_d.uid})
+			var hand_room: int = maxi(0, CombatState.MAX_HAND_SIZE - st.hand.size())
+			var can_take: int = mini(m_cnt, mini(st.discard_pile.size(), hand_room))
+			if can_take <= 0:
+				return false
+			if st.discard_pile.size() <= can_take:
+				for _mi in range(can_take):
+					if st.discard_pile.is_empty() or st.hand.size() >= CombatState.MAX_HAND_SIZE:
+						break
+					var picked_d: CardInstance = st.discard_pile.pop_back()
+					st.hand.append(picked_d)
+					events.append({"type": "card_drawn", "card_id": picked_d.definition.id, "card_name": picked_d.get_display_name(), "card_uid": picked_d.uid})
+			else:
+				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
+				st.pending_hand_choice = {
+					"choice_source": "discard",
+					"choice_kind": "discard_to_hand",
+					"select_count": can_take,
+					"source_card": card,
+					"remaining_actions": remaining_actions.duplicate(true),
+					"ctx": ctx.duplicate(false),
+					"prompt": "请从弃牌堆中选择 %d 张牌放入你的手牌" % can_take
+				}
+				events.append({"type": "hand_choice_required", "choice_source": "discard", "choice_kind": "discard_to_hand", "select_count": can_take})
+				return true
 
 		"play_exhausted_ethereal":
 			var snap_eth: Array[CardInstance] = []
