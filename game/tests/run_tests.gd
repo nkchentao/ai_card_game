@@ -1972,20 +1972,26 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	var medium_pool: Array = tiers.get("medium", [])
 	var large_pool: Array = tiers.get("large", [])
 	var xlarge_pool: Array = tiers.get("xlarge", [])
+	var xxlarge_pool: Array = tiers.get("xxlarge", [])
 	_assert_eq(small_pool.size(), 10, "小聚类卡牌数量硬约束：应精准为 10 张（>=10，实际=%d）" % small_pool.size())
 	_assert_eq(medium_pool.size(), 20, "中聚类卡牌数量硬约束：应精准为 20 张（实际=%d）" % medium_pool.size())
 	_assert_eq(large_pool.size(), 50, "大聚类卡牌数量硬约束：应精准为 50 张（实际=%d）" % large_pool.size())
 	_assert_eq(xlarge_pool.size(), 70, "超大聚类卡牌数量硬约束：应精准为 70 张（实际=%d）" % xlarge_pool.size())
+	_assert_eq(xxlarge_pool.size(), 120, "超超大聚类卡牌数量硬约束：应精准为 120 张（实际=%d）" % xxlarge_pool.size())
 	for cid in small_pool:
 		_assert_true(medium_pool.has(cid), "逐层嵌套约束：中聚类(20)必须完整包含小聚类(10)中的所有卡牌: %s" % str(cid))
 	for cid in medium_pool:
 		_assert_true(large_pool.has(cid), "逐层嵌套约束：大聚类(50)必须完整包含中聚类(20)中的所有卡牌: %s" % str(cid))
 	for cid in large_pool:
 		_assert_true(xlarge_pool.has(cid), "逐层嵌套约束：超大聚类(70)必须完整包含大聚类(50)中的所有卡牌: %s" % str(cid))
+	for cid in xlarge_pool:
+		_assert_true(xxlarge_pool.has(cid), "逐层嵌套约束：超超大聚类(120)必须完整包含超大聚类(70)中的所有卡牌: %s" % str(cid))
 	var single_xl: Array[Dictionary] = svc.get_card_xlarge_cluster("deadly_poison")
 	_assert_eq(single_xl.size(), 70, "单卡超大聚类查询必须精确返回胜率相关性最强的 70 张牌（实际=%d）" % single_xl.size())
-	if single_xl.size() >= 2:
-		_assert_true(float(single_xl[0]["score"]) >= float(single_xl[single_xl.size() - 1]["score"]), "单卡超大聚类 70 张牌必须按胜率净协同降序排列")
+	var single_xxl: Array[Dictionary] = svc.get_card_xxlarge_cluster("deadly_poison")
+	_assert_eq(single_xxl.size(), 120, "单卡超超大聚类查询必须精确返回胜率相关性最强的 120 张牌（实际=%d）" % single_xxl.size())
+	if single_xxl.size() >= 2:
+		_assert_true(float(single_xxl[0]["score"]) >= float(single_xxl[single_xxl.size() - 1]["score"]), "单卡超超大聚类 120 张牌必须按胜率净协同降序排列")
 	_assert_true(svc.has_dense_matrix(), "CardSynergyService 必须成功构建或加载全量稠密净协同矩阵")
 	var poison_hits: int = 0
 	for cid in medium_pool:
@@ -2025,7 +2031,8 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_eq(int(r_tiers.get("medium", 0)), 1, "战后 5 选 1 必须恰好有 1 张随机来自中聚类(20)")
 	_assert_eq(int(r_tiers.get("large", 0)), 1, "战后 5 选 1 必须恰好有 1 张随机来自大聚类(50)")
 	_assert_eq(int(r_tiers.get("xlarge", 0)), 1, "战后 5 选 1 必须恰好有 1 张随机来自超大聚类(70)")
-	_assert_eq(int(r_tiers.get("global", 0)), 2, "战后 5 选 1 必须恰好有 2 张来自全局随机")
+	_assert_eq(int(r_tiers.get("xxlarge", 0)), 1, "战后 5 选 1 必须恰好有 1 张随机来自超超大聚类(120)")
+	_assert_eq(int(r_tiers.get("global", 0)), 1, "战后 5 选 1 必须恰好有 1 张来自全局随机")
 
 	# 5. 校验商店 6 张在售卡牌：全新局下精确包含 1 中 + 1 大 + 4 全局，去重且已出现频次衰减生效 + 商店升级版出现率大幅降低
 	svc.reset_run_seen_cards()
@@ -2045,7 +2052,8 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_eq(int(s_tiers.get("medium", 0)), 1, "商店 6 张卡应恰好有 1 张随机来自中聚类(20)")
 	_assert_eq(int(s_tiers.get("large", 0)), 1, "商店 6 张卡应恰好有 1 张随机来自大聚类(50)")
 	_assert_eq(int(s_tiers.get("xlarge", 0)), 1, "商店 6 张卡应恰好有 1 张随机来自超大聚类(70)")
-	_assert_eq(int(s_tiers.get("global", 0)), 3, "商店 6 张卡应恰好有 3 张来自全局随机")
+	_assert_eq(int(s_tiers.get("xxlarge", 0)), 1, "商店 6 张卡应恰好有 1 张随机来自超超大聚类(120)")
+	_assert_eq(int(s_tiers.get("global", 0)), 2, "商店 6 张卡应恰好有 2 张来自全局随机")
 
 	# 5.2 校验商店升级版出现概率已大幅压低（300 张商店样本中升级率应 <= 10%，理论值约 4%）
 	var shop_upg_cnt: int = 0
@@ -2076,16 +2084,17 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 			seen_pick_b += 1
 	_assert_true(seen_pick_b > seen_pick_a * 5, "未出现过的卡牌抽中次数应大幅高于已出现 1 次的卡牌（未见=%d vs 已见1次=%d）" % [seen_pick_b, seen_pick_a])
 
-	# 模拟中/大/超大聚类池全部卡牌均已频繁出现(2次) -> 本次全部聚类槽位必须自动取消并全部让位给全局新牌！
+	# 模拟中/大/超大/超超大聚类池全部卡牌均已频繁出现(2次) -> 本次全部聚类槽位必须自动取消并全部让位给全局新牌！
 	svc.reset_run_seen_cards()
-	svc.record_cards_seen(xlarge_pool)
-	svc.record_cards_seen(xlarge_pool)
+	svc.record_cards_seen(xxlarge_pool)
+	svc.record_cards_seen(xxlarge_pool)
 	var rng_cancel := SeededRNG.new(20260588)
 	var canceled_rewards: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_cancel, 1, 3, 5, poison_deck, svc, "plague_alchemist")
 	_assert_eq(canceled_rewards.size(), 5, "聚类槽位取消后仍应稳稳发出 5 张全局新卡")
 	var c_med: int = 0
 	var c_lrg: int = 0
 	var c_xlrg: int = 0
+	var c_xxlrg: int = 0
 	var c_glb: int = 0
 	for cr in canceled_rewards:
 		var cst: String = str(cr.get("source_tier", ""))
@@ -2095,12 +2104,15 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 			c_lrg += 1
 		elif cst == "xlarge":
 			c_xlrg += 1
+		elif cst == "xxlarge":
+			c_xxlrg += 1
 		else:
 			c_glb += 1
 	_assert_eq(c_med, 0, "中聚类卡牌频繁重复时必须自动取消本次中聚类槽位")
 	_assert_eq(c_lrg, 0, "大聚类卡牌频繁重复时必须自动取消本次大聚类槽位")
 	_assert_eq(c_xlrg, 0, "超大聚类卡牌频繁重复时必须自动取消本次超大聚类槽位")
-	_assert_eq(c_glb, 5, "中/大/超大聚类槽位取消后 5 张奖励应全部转为全局池发新卡")
+	_assert_eq(c_xxlrg, 0, "超超大聚类卡牌频繁重复时必须自动取消本次超超大聚类槽位")
+	_assert_eq(c_glb, 5, "中/大/超大/超超大聚类槽位取消后 5 张奖励应全部转为全局池发新卡")
 	svc.reset_run_seen_cards()
 	_assert_eq(svc.get_run_seen_counts().size(), 0, "开新局 reset_run_seen_cards() 必须彻底清零已见卡牌账本")
 
@@ -2119,6 +2131,8 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "大", "大聚类卡牌必须显示【大】角标")
 	badge_cv.set_cluster_tier_badge("xlarge")
 	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "超", "超大聚类卡牌必须显示【超】角标")
+	badge_cv.set_cluster_tier_badge("xxlarge")
+	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "巨", "超超大聚类卡牌必须显示【巨】角标")
 	badge_cv.set_cluster_tier_badge("global")
 	_assert_true(not badge_cv._tier_badge_panel.visible, "全局随机卡牌不得显示聚类角标")
 	badge_cv.free()

@@ -39,6 +39,7 @@ const SMALL_CLUSTER_SIZE: int = 10
 const MEDIUM_CLUSTER_SIZE: int = 20
 const LARGE_CLUSTER_SIZE: int = 50
 const XLARGE_CLUSTER_SIZE: int = 70
+const XXLARGE_CLUSTER_SIZE: int = 120
 
 var _loaded: bool = false
 var _simulation_meta: Dictionary = {}
@@ -340,6 +341,11 @@ func get_card_xlarge_cluster(card_id: String, limit: int = XLARGE_CLUSTER_SIZE) 
 	return out
 
 
+func get_card_xxlarge_cluster(card_id: String, limit: int = XXLARGE_CLUSTER_SIZE) -> Array[Dictionary]:
+	## 返回单张牌基于 411×411 稠密胜率净协同矩阵计算出的相关性最强 Top-120【超超大聚类】列表：[{id, score}]
+	return get_card_xlarge_cluster(card_id, limit)
+
+
 func get_pair_synergy(card_a: String, card_b: String) -> float:
 	var ba: String = strip_upgrade_suffix(card_a)
 	var bb: String = strip_upgrade_suffix(card_b)
@@ -573,18 +579,20 @@ func compute_tiered_clusters(
 		return a < b
 	)
 
-	# 5. 严格执行【逐层嵌套包含】四层划分：
-	#    小聚类 = 前 10 张（>=10），中聚类 = 前 20 张（含小），大聚类 = 前 50 张（含小和中），超大聚类 = 前 70 张（含小、中和大）
+	# 5. 严格执行【逐层嵌套包含】五层划分：
+	#    小(10) ⊂ 中(20) ⊂ 大(50) ⊂ 超大(70) ⊂ 超超大(120) ⊂ 全局(401)
 	var total: int = ranked.size()
 	var small_n: int = mini(total, maxi(MIN_SMALL_CLUSTER_SIZE, SMALL_CLUSTER_SIZE))
 	var medium_n: int = mini(total, maxi(small_n, MEDIUM_CLUSTER_SIZE))
 	var large_n: int = mini(total, maxi(medium_n, LARGE_CLUSTER_SIZE))
 	var xlarge_n: int = mini(total, maxi(large_n, XLARGE_CLUSTER_SIZE))
+	var xxlarge_n: int = mini(total, maxi(xlarge_n, XXLARGE_CLUSTER_SIZE))
 
 	var small_pool: Array[String] = []
 	var medium_pool: Array[String] = []
 	var large_pool: Array[String] = []
 	var xlarge_pool: Array[String] = []
+	var xxlarge_pool: Array[String] = []
 
 	for i in range(total):
 		var cid: String = ranked[i]
@@ -596,6 +604,8 @@ func compute_tiered_clusters(
 			large_pool.append(cid)
 		if i < xlarge_n:
 			xlarge_pool.append(cid)
+		if i < xxlarge_n:
+			xxlarge_pool.append(cid)
 
 	if medium_pool.is_empty():
 		medium_pool = ranked.duplicate()
@@ -603,12 +613,15 @@ func compute_tiered_clusters(
 		large_pool = ranked.duplicate()
 	if xlarge_pool.is_empty():
 		xlarge_pool = ranked.duplicate()
+	if xxlarge_pool.is_empty():
+		xxlarge_pool = ranked.duplicate()
 
 	return {
 		"small": small_pool,
 		"medium": medium_pool,
 		"large": large_pool,
 		"xlarge": xlarge_pool,
+		"xxlarge": xxlarge_pool,
 		"global": ranked,
 		"votes": votes,
 		"non_basic_count": non_basic_count

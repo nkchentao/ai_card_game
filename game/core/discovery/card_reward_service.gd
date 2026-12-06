@@ -59,14 +59,15 @@ static func _roll_tiered_synergy_cards(
 	var medium_pool: Array[String] = clusters.get("medium", [])
 	var large_pool: Array[String] = clusters.get("large", [])
 	var xlarge_pool: Array[String] = clusters.get("xlarge", [])
+	var xxlarge_pool: Array[String] = clusters.get("xxlarge", [])
 	var global_pool: Array[String] = clusters.get("global", [])
 	var seen_counts: Dictionary = synergy_svc.get_run_seen_counts()
 
-	# 规划槽位：获胜相关性聚类取【中聚类(20) 1 张 + 大聚类(50) 1 张 + 超大聚类(70) 1 张】，其余为全局随机
-	# 战后 5 选 1 = 1 medium + 1 large + 1 xlarge + 2 global
-	# 商店 6 卡 = 1 medium + 1 large + 1 xlarge + 3 global
+	# 规划槽位：中聚类(20) 1 张 + 大聚类(50) 1 张 + 超大聚类(70) 1 张 + 超超大聚类(120) 1 张，其余为全局随机
+	# 战后 5 选 1 = 1 medium + 1 large + 1 xlarge + 1 xxlarge + 1 global
+	# 商店 6 卡 = 1 medium + 1 large + 1 xlarge + 1 xxlarge + 2 global
 	var slot_plan: Array[String] = []
-	var cluster_tiers: Array[String] = ["medium", "large", "xlarge"]
+	var cluster_tiers: Array[String] = ["medium", "large", "xlarge", "xxlarge"]
 	for i in range(count):
 		if i < cluster_tiers.size():
 			slot_plan.append(cluster_tiers[i])
@@ -89,14 +90,16 @@ static func _roll_tiered_synergy_cards(
 				target_pool = large_pool
 			"xlarge":
 				target_pool = xlarge_pool
+			"xxlarge":
+				target_pool = xxlarge_pool
 			_:
 				target_pool = global_pool
 
 		var force_high: bool = (i == slot_plan.size() - 1 and not has_high_rarity)
 
 		# Phase 6.3.9 + 8.2 聚类高频防刷屏熔断机制：
-		# 1) 若中/大/超大聚类池内剩余有效牌中几乎全为高频熟面孔，直接取消本次聚类位置改走全局池！
-		var is_cluster_slot: bool = (tier_name == "small" or tier_name == "medium" or tier_name == "large" or tier_name == "xlarge")
+		# 1) 若中/大/超大/超超大聚类池内剩余有效牌中几乎全为高频熟面孔，直接取消本次聚类位置改走全局池！
+		var is_cluster_slot: bool = (tier_name in ["small", "medium", "large", "xlarge", "xxlarge"])
 		if is_cluster_slot and _should_cancel_cluster_pool(target_pool, picked_ids, seen_counts):
 			tier_name = "global"
 			target_pool = global_pool

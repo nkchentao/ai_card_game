@@ -436,6 +436,10 @@ func set_cluster_tier_badge(source_tier: String) -> void:
 			txt = "超"
 			bg_col = Color("#6d28d9")
 			rim_col = Color("#d8b4fe")
+		"xxlarge":
+			txt = "巨"
+			bg_col = Color("#be185d")
+			rim_col = Color("#f9a8d4")
 		_:
 			_tier_badge_panel.visible = false
 			return
