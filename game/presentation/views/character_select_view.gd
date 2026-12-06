@@ -1,10 +1,9 @@
 class_name CharacterSelectView
 extends Control
 
-## Phase 5.5 极简原版风标准模式选角：
-## - 6 张高清英雄立绘无缝从左到右 100% 铺满全屏，图片上绝无任何覆盖文字与名牌遮罩；
-## - 彻底移除底部大框与描述文案；
-## - 严格参考《杀戮尖塔》：左下角小巧【← 返回】、正中底边小巧【◀ 难度 X ▶】、右下角小巧【战斗 →】直接悬浮于全屏画幅之上。
+## Phase 7.1 极简原版风标准模式 12 英雄全屏矩阵选角：
+## - 12 张高清英雄立绘采用 2 行 × 6 列全屏无缝矩阵铺满整个屏幕，立绘本身零文字遮罩；
+## - 底部仅保留极简悬浮控件：左下【← 返回】、中下当前选中角色与代表牌微标 + 【◀ 难度 X ▶】、右下【战斗 →】、右上【全屏】。
 signal back_to_home_requested()
 signal character_confirmed(role_id: String, deck_ids: Array, hero_title: String, difficulty_level: int)
 
@@ -18,6 +17,7 @@ var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
 var _role_card_panels: Array[PanelContainer] = []
 var _role_textures: Array[TextureRect] = []
+var _selected_role_lbl: Label = null
 var _diff_value_lbl: Label = null
 var _diff_prev_btn: Button = null
 var _diff_next_btn: Button = null
@@ -54,18 +54,20 @@ func _process(delta: float) -> void:
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# 1. 6 张高清英雄立绘从左到右无缝 100% 铺满整个屏幕（零外边距、零文字遮挡）
-	var heroes_row := HBoxContainer.new()
-	heroes_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	heroes_row.add_theme_constant_override("separation", 0)
-	add_child(heroes_row)
+	# 1. 12 张高清英雄立绘采用 2 行 × 6 列全屏无缝矩阵 100% 铺满整个屏幕（零外边距、立绘上零遮挡文字）
+	var heroes_grid := GridContainer.new()
+	heroes_grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	heroes_grid.columns = 6 if _roles.size() > 6 else maxi(1, _roles.size())
+	heroes_grid.add_theme_constant_override("h_separation", 0)
+	heroes_grid.add_theme_constant_override("v_separation", 0)
+	add_child(heroes_grid)
 
 	_role_card_panels.clear()
 	_role_textures.clear()
 	for i in range(_roles.size()):
 		var role: Dictionary = _roles[i]
 		var tile: PanelContainer = _build_role_tile(role, i)
-		heroes_row.add_child(tile)
+		heroes_grid.add_child(tile)
 		_role_card_panels.append(tile)
 
 	# 2. 左下角悬浮极简【← 返回】按钮（无底部大框，直接浮于画幅之上）
@@ -83,20 +85,35 @@ func _build_ui() -> void:
 	_back_btn.pressed.connect(func() -> void: back_to_home_requested.emit())
 	add_child(_back_btn)
 
-	# 3. 底部正中央悬浮极简紧凑难度切换（参考《杀戮尖塔》进阶箭头，无多余框与文字）
+	# 3. 底部正中央悬浮极简当前选中角色微标 + 紧凑难度切换（直接浮于画幅之上，无笨重底框）
+	var center_bottom := VBoxContainer.new()
+	center_bottom.anchor_left = 0.5
+	center_bottom.anchor_right = 0.5
+	center_bottom.anchor_top = 1.0
+	center_bottom.anchor_bottom = 1.0
+	center_bottom.offset_left = -240.0
+	center_bottom.offset_right = 240.0
+	center_bottom.offset_top = -84.0
+	center_bottom.offset_bottom = -16.0
+	center_bottom.z_index = 20
+	center_bottom.alignment = BoxContainer.ALIGNMENT_END
+	center_bottom.add_theme_constant_override("separation", 4)
+	center_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center_bottom)
+
+	_selected_role_lbl = Label.new()
+	_selected_role_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_selected_role_lbl.add_theme_font_size_override("font_size", 16)
+	_selected_role_lbl.add_theme_color_override("font_color", Color("#fffbeb"))
+	_selected_role_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.98))
+	_selected_role_lbl.add_theme_constant_override("outline_size", 5)
+	_selected_role_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_bottom.add_child(_selected_role_lbl)
+
 	var diff_bar := HBoxContainer.new()
-	diff_bar.anchor_left = 0.5
-	diff_bar.anchor_right = 0.5
-	diff_bar.anchor_top = 1.0
-	diff_bar.anchor_bottom = 1.0
-	diff_bar.offset_left = -82.0
-	diff_bar.offset_right = 82.0
-	diff_bar.offset_top = -54.0
-	diff_bar.offset_bottom = -18.0
-	diff_bar.z_index = 20
 	diff_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	diff_bar.add_theme_constant_override("separation", 8)
-	add_child(diff_bar)
+	center_bottom.add_child(diff_bar)
 
 	_diff_prev_btn = _make_styled_button("◀", Vector2(34, 34), Color(0.06, 0.09, 0.14, 0.78), Color("#d97706"))
 	_diff_prev_btn.add_theme_font_size_override("font_size", 14)
@@ -217,6 +234,27 @@ func _select_role(idx: int) -> void:
 		p.add_theme_stylebox_override("panel", st)
 		if i < _role_textures.size():
 			_role_textures[i].modulate = Color.WHITE if i == idx else Color(0.68, 0.70, 0.76, 1.0)
+	_refresh_selected_role_label()
+
+
+func _refresh_selected_role_label() -> void:
+	if _selected_role_lbl == null or _selected_role_idx < 0 or _selected_role_idx >= _roles.size():
+		return
+	var role: Dictionary = _roles[_selected_role_idx]
+	var r_name: String = str(role.get("name", ""))
+	var r_col := Color(str(role.get("theme_color", "#fef08a"))).lightened(0.28)
+	var sig_names: PackedStringArray = PackedStringArray()
+	var raw_sigs: Variant = role.get("signature_cards", [])
+	if raw_sigs is Array:
+		for sc in raw_sigs:
+			var sid: String = str(sc)
+			var cdef: CardDefinition = _card_db.get_card(sid) if _card_db != null else null
+			sig_names.append(cdef.name if cdef != null else sid)
+	if sig_names.is_empty():
+		_selected_role_lbl.text = r_name
+	else:
+		_selected_role_lbl.text = "%s   ·   %s" % [r_name, " + ".join(sig_names)]
+	_selected_role_lbl.add_theme_color_override("font_color", r_col)
 
 
 func _refresh_difficulty_ui() -> void:

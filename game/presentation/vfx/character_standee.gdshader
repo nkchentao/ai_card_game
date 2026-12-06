@@ -1,13 +1,13 @@
 shader_type canvas_item;
 
-// 2D 全身角色高精度双色幕(绿幕/品红幕)羽化抠图 + 二次消溢色 + 柔和边缘轮廓光 + 脚稳胸动活体呼吸 + 剪影受击白闪着色器
+// 2D 全身角色高精度三色幕(绿幕/品红幕/纯黑底)羽化抠图 + 二次消溢色 + 柔和边缘轮廓光 + 脚稳胸动活体呼吸 + 剪影受击白闪着色器
 // 严格兼容 Godot 4.3 Compatibility（GLES3 / WebGL2），零 custom_samplers 编译告警
 
 uniform float breathe_speed : hint_range(0.5, 6.0) = 2.4;
 uniform float breathe_phase : hint_range(0.0, 6.283) = 0.0;
 uniform float breathe_strength : hint_range(0.0, 0.04) = 0.017;
 
-// key_mode: 0 = 绿幕(#00FF00)抠图；1 = 品红幕(#FF00FF)抠图（专为绿毒系角色保护翡翠毒液）
+// key_mode: 0 = 绿幕(#00FF00)抠图；1 = 品红幕(#FF00FF)抠图（护绿毒）；2 = 纯黑底(#000000)软抠图（适配新角色黑底立绘）
 uniform int key_mode = 0;
 uniform float key_threshold : hint_range(0.05, 2.5) = 0.10;
 uniform float key_softness : hint_range(0.02, 0.25) = 0.11;
@@ -25,12 +25,22 @@ float compute_key_excess(vec4 c) {
 	if (key_mode == 1) {
 		return min(c.r, c.b) - c.g;
 	}
+	if (key_mode == 2) {
+		return 0.0;
+	}
 	return c.g - max(c.r, c.b);
 }
 
 float compute_key_alpha(vec4 c) {
 	if (key_threshold >= 1.5) {
 		return c.a;
+	}
+	if (key_mode == 2) {
+		// 纯黑底精准软抠图：结合最大通道峰值与饱和度，彻底剔除近纯黑背景(#000000)同时保护角色深色铠甲与霓虹特效
+		float peak = max(c.r, max(c.g, c.b));
+		float sat = peak - min(c.r, min(c.g, c.b));
+		float signal = peak + sat * 0.35;
+		return smoothstep(0.032, 0.135, signal) * c.a;
 	}
 	float ex = compute_key_excess(c);
 	float dom = (key_mode == 1) ? min(c.r, c.b) : c.g;
@@ -77,9 +87,9 @@ void fragment() {
 
 		alpha = smoothstep(0.06, 0.88, alpha);
 
-		// 强力二次溢色消除（绿幕消绿边 / 品红幕消粉紫边）
+		// 强力二次溢色消除（绿幕消绿边 / 品红幕消粉紫边；纯黑底无需削减色彩通道）
 		vec3 rgb = tex.rgb;
-		if (key_threshold < 1.5) {
+		if (key_threshold < 1.5 && key_mode != 2) {
 			float despill_amt = smoothstep(0.008, 0.11, key_excess);
 			if (key_mode == 1) {
 				float cap_rb = rgb.g + 0.04;

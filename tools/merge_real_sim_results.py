@@ -266,22 +266,35 @@ def rebuild_roles_from_winning_decks(
             global_freq[cid] = global_freq.get(cid, 0) + 1
             cluster_freq[ci][cid] = cluster_freq[ci].get(cid, 0) + 1
 
-    # 6 位英雄视觉模板（3 近战 + 3 远程，保留精美立绘与明确战斗风格）
+    # 12 位全职业融合涌现英雄视觉模板（6 老 + 6 新，均衡近战与远程战斗风格）
     combat_styles = {
         "cinder_breaker": "melee_cleave",
         "plague_alchemist": "ranged_poison",
         "serpent_reaper": "ranged_dagger",
-        "aegis_phantom": "ranged_arcane",
+        "aegis_phantom": "ranged_dagger",
         "inferno_warden": "melee_heavy",
+        "demon_blademaster": "melee_slash",
+        "sovereign_smith": "melee_cleave",
+        "frost_automaton": "ranged_arcane",
+        "doom_harbinger": "ranged_arcane",
+        "astral_conjurer": "ranged_arcane",
+        "star_nomad": "melee_slash",
+        "ashen_lich": "ranged_poison",
         "shadow_blade": "melee_slash",
     }
     tag_affinity_by_role = {
-        "cinder_breaker": {"vulnerable", "strength", "attack"},
+        "cinder_breaker": {"vulnerable", "strength", "attack", "star"},
         "plague_alchemist": {"poison"},
-        "serpent_reaper": {"shiv", "discard", "sly"},
-        "aegis_phantom": {"block", "draw", "retain"},
-        "inferno_warden": {"exhaust", "self_damage", "block"},
-        "shadow_blade": {"strength", "shiv", "energy"},
+        "serpent_reaper": {"shiv", "sly"},
+        "aegis_phantom": {"discard", "draw", "sly"},
+        "inferno_warden": {"exhaust", "self_damage", "soul"},
+        "demon_blademaster": {"orb", "focus", "energy"},
+        "sovereign_smith": {"forge", "block", "attack"},
+        "frost_automaton": {"orb", "frost", "focus", "block"},
+        "doom_harbinger": {"doom", "debuff", "weak"},
+        "astral_conjurer": {"star", "create", "draw"},
+        "star_nomad": {"star", "attack", "energy"},
+        "ashen_lich": {"summon", "soul", "block"},
     }
 
     # 计算每个簇的高频套路画像与与各英雄立绘的契合度，做最优 1:1 匹配
@@ -343,13 +356,13 @@ def rebuild_roles_from_winning_decks(
             best_info = next(inf for inf in cluster_infos if inf["ci"] not in used_clusters)
         used_clusters.add(best_info["ci"])
 
-        # 标准模式 6 位角色代表牌严格保持铁甲/静默纯净（故障机器人/储君/亡灵契约师暂不在标准模式生效）
+        # Phase 7.1：标准模式全面开放 5 大职业融合，12 位角色代表牌允许全部 5 职业白/蓝牌（严禁金卡与先古牌！）
         cand_list: list[tuple[float, str]] = []
         for rep, _tf, cid in best_info["scored_cards"]:
             cm_i = card_meta.get(cid, {})
             rar = cm_i.get("rarity", "")
             pid_i = cm_i.get("pool_id", "")
-            if pid_i in ("ironclad", "silent") and rar in ("common", "uncommon") and cid not in used_sigs:
+            if pid_i in ("ironclad", "silent", "defect", "regent", "necrobinder") and rar in ("common", "uncommon") and cid not in used_sigs:
                 cand_list.append((rep, cid))
                 if len(cand_list) >= 14:
                     break
@@ -381,19 +394,29 @@ def rebuild_roles_from_winning_decks(
             for _rep, cid in cand_list:
                 picked_sigs.append(cid)
                 used_sigs.add(cid)
-        # 兜底：若极端情况不足 2 张则允许跨簇标准模式非金卡补足
+        # 兜底：若极端情况不足 2 张则允许跨簇全 5 职业非金非先古卡补足
         if len(picked_sigs) < 2:
             for cid, cm in sorted(card_meta.items()):
-                if cm.get("pool_id") in ("ironclad", "silent") and cm.get("rarity") in ("common", "uncommon") and cid not in used_sigs:
+                if cm.get("pool_id") in ("ironclad", "silent", "defect", "regent", "necrobinder") and cm.get("rarity") in ("common", "uncommon") and cid not in used_sigs:
                     picked_sigs.append(cid)
                     used_sigs.add(cid)
                     if len(picked_sigs) >= 2:
                         break
 
-        # 依据两张代表卡池属性决定基础打击/防御贴合度（完全跨职业组合也自然流畅）
-        silent_votes = sum(1 for s in picked_sigs if card_meta.get(s, {}).get("pool_id") == "silent")
-        base_s = "strike_silent" if silent_votes >= 2 else "strike"
-        base_d = "defend_silent" if silent_votes >= 2 else "defend"
+        # 依据两张代表卡池属性决定基础打击/防御贴合度（全面支持 5 职业基础牌）
+        pool_votes: dict[str, int] = {}
+        for s in picked_sigs:
+            pid_s = str(card_meta.get(s, {}).get("pool_id", "ironclad"))
+            pool_votes[pid_s] = pool_votes.get(pid_s, 0) + 1
+        dom_pool = sorted(pool_votes.items(), key=lambda kv: (-kv[1], kv[0]))[0][0] if pool_votes else "ironclad"
+        base_pair_map = {
+            "ironclad": ("strike", "defend"),
+            "silent": ("strike_silent", "defend_silent"),
+            "defect": ("strike_defect", "defend_defect"),
+            "regent": ("strike_regent", "defend_regent"),
+            "necrobinder": ("strike_necrobinder", "defend_necrobinder"),
+        }
+        base_s, base_d = base_pair_map.get(dom_pool, ("strike", "defend"))
 
         top_tag_keys = sorted(best_info["top_tags"].items(), key=lambda kv: -kv[1])[:2]
         tag_desc = " · ".join(tag_cn_map.get(k, k) for k, _v in top_tag_keys) if top_tag_keys else "综合构筑"

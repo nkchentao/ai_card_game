@@ -22,32 +22,50 @@ var _hero_combat_style: String = "melee_cleave"
 var _hero_theme_color: Color = Color("#d97706")
 
 const ROLE_BATTLE_VISUALS: Dictionary = {
+	# 老 6 位经典涌现角色（复用精修无脸面具全身战斗立绘：key_mode 0=绿幕 / 1=品红幕）
 	"cinder_breaker": {"sprite": "res://assets/art/heroes/battle_raine.jpg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_cleave", "color": "#f97316"},
 	"plague_alchemist": {"sprite": "res://assets/art/heroes/battle_morpheus.jpg", "fallback_svg": "res://assets/art/heroes/battle_morpheus.svg", "key_mode": 1, "style": "ranged_poison", "color": "#22c55e"},
 	"serpent_reaper": {"sprite": "res://assets/art/heroes/battle_rinya.jpg", "fallback_svg": "res://assets/art/heroes/battle_rinya.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#a855f7"},
-	"aegis_phantom": {"sprite": "res://assets/art/heroes/battle_cangqiong.jpg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#38bdf8"},
+	"aegis_phantom": {"sprite": "res://assets/art/heroes/battle_cangqiong.jpg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#38bdf8"},
 	"inferno_warden": {"sprite": "res://assets/art/heroes/battle_asura.jpg", "fallback_svg": "res://assets/art/heroes/battle_asura.svg", "key_mode": 0, "style": "melee_heavy", "color": "#ef4444"},
-	"demon_blademaster": {"sprite": "res://assets/art/heroes/battle_setsuna.jpg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "melee_slash", "color": "#f43f5e"},
-	"shadow_blade": {"sprite": "res://assets/art/heroes/battle_setsuna.jpg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "melee_slash", "color": "#f43f5e"}
+	"demon_blademaster": {"sprite": "res://assets/art/heroes/battle_setsuna.jpg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "melee_slash", "color": "#06b6d4"},
+	# 新 6 位全职业融合涌现角色（全新手绘纯黑底全身战斗立绘：key_mode 2=纯黑底软抠图）
+	"sovereign_smith": {"sprite": "res://assets/art/heroes/battle_augustus.jpg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 2, "style": "melee_cleave", "color": "#f59e0b"},
+	"frost_automaton": {"sprite": "res://assets/art/heroes/battle_zero.jpg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 2, "style": "ranged_arcane", "color": "#0ea5e9"},
+	"doom_harbinger": {"sprite": "res://assets/art/heroes/battle_mora.jpg", "fallback_svg": "res://assets/art/heroes/battle_rinya.svg", "key_mode": 2, "style": "ranged_arcane", "color": "#9333ea"},
+	"astral_conjurer": {"sprite": "res://assets/art/heroes/battle_selene.jpg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 2, "style": "ranged_arcane", "color": "#eab308"},
+	"star_nomad": {"sprite": "res://assets/art/heroes/battle_lyra.jpg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 2, "style": "melee_slash", "color": "#ec4899"},
+	"ashen_lich": {"sprite": "res://assets/art/heroes/battle_viktor.jpg", "fallback_svg": "res://assets/art/heroes/battle_morpheus.svg", "key_mode": 2, "style": "ranged_poison", "color": "#10b981"},
+	# 历史别名兼容
+	"shadow_blade": {"sprite": "res://assets/art/heroes/battle_setsuna.jpg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "melee_slash", "color": "#06b6d4"}
 }
 
 const SPECIAL_FORM_CARDS: Array[String] = [
 	"demon_form", "wraith_form", "serpent_form", "corruption", "barricade",
-	"inferno", "noxious_fumes", "infinite_blades", "afterimage", "accuracy", "juggernaut"
+	"inferno", "noxious_fumes", "infinite_blades", "afterimage", "accuracy", "juggernaut",
+	"echo_form", "creative_ai", "biased_cognition", "buffer", "electrodynamics",
+	"void_form", "divine_right", "the_sealed_throne", "furnace", "orbit",
+	"demesne", "reaper_form", "forbidden_grimoire", "debilitate"
 ]
 const SPECIAL_AOE_CARDS: Array[String] = [
 	"whirlwind", "grand_finale", "fiend_fire", "fan_of_knives", "storm_of_steel",
 	"outbreak", "thunderclap", "corrosive_wave", "dagger_spray", "echoing_slash",
-	"pacts_end", "howl_from_beyond", "conflagration", "breakthrough", "stomp", "inferno"
+	"pacts_end", "howl_from_beyond", "conflagration", "breakthrough", "stomp", "inferno",
+	"hyperbeam", "sweeping_beam", "thunder_strike", "hailstorm", "tempest",
+	"meteor_shower", "seven_stars", "gamma_blast", "supermassive", "starfall", "radiate",
+	"end_of_days", "reap", "blight_strike", "dirge", "scourge"
 ]
 const SPECIAL_BLOOD_CARDS: Array[String] = [
-	"offering", "bloodletting", "hemokinesis", "brand", "rupture", "pacts_end"
+	"offering", "bloodletting", "hemokinesis", "brand", "rupture", "pacts_end",
+	"deaths_door", "bone_shards", "soul_storm", "sacrifice"
 ]
 const SPECIAL_HEAVY_SLAM_CARDS: Array[String] = [
-	"bludgeon", "body_slam", "thrash", "uppercut", "mangle", "giant_rock", "stomp", "break", "feed"
+	"bludgeon", "body_slam", "thrash", "uppercut", "mangle", "giant_rock", "stomp", "break", "feed",
+	"sunder", "meteor_strike", "sovereign_blade", "kingly_kick", "crash_landing", "bury", "rattle"
 ]
 const SPECIAL_FLASH_DASH_CARDS: Array[String] = [
-	"backstab", "assassinate", "finisher", "skewer", "slice", "dash", "pounce", "precise_cut", "murder", "shadow_step"
+	"backstab", "assassinate", "finisher", "skewer", "slice", "dash", "pounce", "precise_cut", "murder", "shadow_step",
+	"claw", "ftl", "beam_cell", "hidden_cache", "astral_pulse", "snap"
 ]
 
 var _stage_title: String = "第 1 关"

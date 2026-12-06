@@ -1,7 +1,7 @@
 extends Control
 
-## Phase 5.0 双模式总路由器：
-## 首页（HomeView）→【标准模式】6 大胜率聚类角色选择（CharacterSelectView）或【套牌模式】自由选牌（DeckDraftView，含角色初始套牌下拉框）
+## Phase 7.1 双模式总路由器：
+## 首页（HomeView）→【标准模式】12 大胜率聚类涌现角色选择（CharacterSelectView）或【套牌模式】全 5 职业自由选牌（DeckDraftView，含 12 角色初始套牌下拉框）
 ## → 三幕四版分支爬塔地图（RunMapView）→ 战斗（三层聚类 5 选 1 奖励）/ 商店（三层聚类 3+3 上架）/ 营火休息处 → 通关！
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
@@ -190,9 +190,9 @@ func _on_start_battle_requested(deck_ids: Array, hero_title: String, _start_stag
 
 
 func _get_active_allowed_pools() -> Array[String]:
-	## 模式卡池隔离铁律：
-	## - 标准模式（standard）：仅启用经典铁甲战士 + 静默猎手，故障机器人/储君/亡灵契约师暂不在标准模式生效；
-	## - 套牌模式（deck）：全面开放 5 大职业（铁甲/静默/故障机器人/储君/亡灵契约师）。
+	## Phase 7.1 全职业融合卡池规则：
+	## - 标准模式（standard）与套牌模式（deck）均全面开放 5 大职业（铁甲/静默/故障机器人/储君/亡灵契约师）全部可发放卡牌；
+	## - 先古之民（ancient）牌仅参与胜率相关性建模，在奖励与商店页面始终被 CardSynergyService.is_eligible_offer_card 严格排除。
 	if _launch_mode == "deck":
 		return CardSynergyService.ALL_PLAYABLE_POOLS.duplicate()
 	return CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()

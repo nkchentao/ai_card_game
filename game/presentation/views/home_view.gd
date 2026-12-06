@@ -1,9 +1,9 @@
 class_name HomeView
 extends Control
 
-## Phase 5.0 首页双模式入口：
-## - 【标准模式】：先从 6 大胜率聚类角色中选择角色，携 4 打击 + 4 防御 + 2 张代表性白卡出发爬塔；
-## - 【套牌模式】：进入全 172 张牌库自由选牌购物车，并可通过下拉框一键加载任意角色的初始卡牌。
+## Phase 7.1 首页双模式入口：
+## - 【标准模式】：从 12 大全职业胜率聚类涌现角色中选择角色，携 4 打击 + 4 防御 + 2 张高协同白/蓝代表牌出发，全 5 职业卡牌融合爬塔；
+## - 【套牌模式】：进入全 5 职业全牌库自由选牌购物车，并可通过下拉框一键加载任意 12 位角色的初始卡牌。
 signal standard_mode_requested()
 signal deck_mode_requested()
 
@@ -125,22 +125,25 @@ func _build_standard_mode_card() -> PanelContainer:
 	title.add_theme_constant_override("outline_size", 5)
 	vbox.add_child(title)
 
-	# 6 位英雄肖像缩略横廊
-	var portrait_strip := HBoxContainer.new()
-	portrait_strip.alignment = BoxContainer.ALIGNMENT_CENTER
-	portrait_strip.add_theme_constant_override("separation", 6)
-	portrait_strip.custom_minimum_size = Vector2(0, 128)
-	vbox.add_child(portrait_strip)
+	# 12 位英雄肖像缩略矩阵（2 行 × 6 列整齐展示全部涌现角色）
+	var portrait_grid := GridContainer.new()
+	portrait_grid.columns = 6
+	portrait_grid.add_theme_constant_override("h_separation", 5)
+	portrait_grid.add_theme_constant_override("v_separation", 5)
+	portrait_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	portrait_grid.custom_minimum_size = Vector2(0, 128)
+	vbox.add_child(portrait_grid)
 
 	var roles: Array[Dictionary] = _synergy_svc.get_roles() if _synergy_svc != null else []
+	var cell_sz: Vector2 = Vector2(58, 60) if roles.size() > 6 else Vector2(62, 122)
 	for role in roles:
 		var frame := PanelContainer.new()
-		frame.custom_minimum_size = Vector2(62, 122)
+		frame.custom_minimum_size = cell_sz
 		var fst := StyleBoxFlat.new()
 		fst.bg_color = Color("#0f172a")
 		fst.border_color = Color(str(role.get("theme_color", "#eab308")))
 		fst.set_border_width_all(2)
-		fst.set_corner_radius_all(6)
+		fst.set_corner_radius_all(5)
 		frame.add_theme_stylebox_override("panel", fst)
 
 		var tex := TextureRect.new()
@@ -151,7 +154,7 @@ func _build_standard_mode_card() -> PanelContainer:
 		if not p_path.is_empty() and ResourceLoader.exists(p_path):
 			tex.texture = load(p_path)
 		frame.add_child(tex)
-		portrait_strip.add_child(frame)
+		portrait_grid.add_child(frame)
 
 	_standard_btn = _make_styled_button("开始", Vector2(0, 48), Color("#b91c1c"), Color("#fde047"))
 	_standard_btn.add_theme_font_size_override("font_size", 18)
@@ -190,7 +193,7 @@ func _build_deck_mode_card() -> PanelContainer:
 	vbox.add_child(spacer)
 
 	var sub := Label.new()
-	sub.text = "172 张全牌库自由构筑"
+	sub.text = "全 5 职业 430+ 卡牌自由构筑"
 	sub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

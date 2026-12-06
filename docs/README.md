@@ -10,12 +10,12 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 00 | 总纲与全局架构 | [00_overview.md](./design/00_overview.md) | Phase 1 定稿 | [00_architecture_principles.md](./implementation/00_architecture_principles.md) | Phase 1 定稿 | Phase 1 已同步 |
 | 01 | 核心战斗系统 | [01_combat_core.md](./design/01_combat_core.md) | Phase 1 定稿 | [01_combat_engine_impl.md](./implementation/01_combat_engine_impl.md) | Phase 5.4 定稿 | Phase 5.4 已同步（ECA规则引擎+STS2全精英/Boss官方机制1:1实装） |
-| 02 | 机制体系与千卡标签 | [02_mechanics_and_cards.md](./design/02_mechanics_and_cards.md) | Phase 2.0 定稿 | [02_card_and_mechanic_impl.md](./implementation/02_card_and_mechanic_impl.md) | Phase 3.1 定稿 | Phase 3.1 已同步（铁甲86+静默86双插件卡包与全升级） |
-| 03 | 卡牌探索与牌池收敛 | [03_card_discovery.md](./design/03_card_discovery.md) | Phase 1 定稿（远期待深化） | [03_card_discovery_impl.md](./implementation/03_card_discovery_impl.md) | Phase 5.6 定稿 | Phase 5.6 已同步（含升级版336变体36000场真战+4形态最大相关性聚类+6角色） |
+| 02 | 机制体系与千卡标签 | [02_mechanics_and_cards.md](./design/02_mechanics_and_cards.md) | Phase 2.0 定稿 | [02_card_and_mechanic_impl.md](./implementation/02_card_and_mechanic_impl.md) | Phase 7.0 定稿 | Phase 7.0 已同步（全 5 职业 447 张卡牌+充能球/星星/铸造/奥斯提/灾厄全实装） |
+| 03 | 卡牌探索与牌池收敛 | [03_card_discovery.md](./design/03_card_discovery.md) | Phase 1 定稿（远期待深化） | [03_card_discovery_impl.md](./implementation/03_card_discovery_impl.md) | Phase 7.1 定稿 | Phase 7.1 已同步（五职业 411 卡 16 万场真战相关性 + K=12 涌现角色 + 标准模式全融合 + 严禁先古牌发牌） |
 | 04 | 关卡与地图节点 | [04_level_and_map.md](./design/04_level_and_map.md) | Phase 1 定稿（远期待深化） | [04_level_and_map_impl.md](./implementation/04_level_and_map_impl.md) | Phase 5.6 定稿 | Phase 5.6 已同步（STS1:1纵向15层+Boss×7轨无交叉广域纯图标地图） |
 | 05 | 难度曲线与敌人 AI | [05_difficulty_scaling.md](./design/05_difficulty_scaling.md) | Phase 1 定稿（远期待深化） | [05_difficulty_scaling_impl.md](./implementation/05_difficulty_scaling_impl.md) | Phase 5.4 定稿 | Phase 5.4 已同步（三幕四版81场遭遇+全精英/Boss官方特性1:1精准对齐） |
 | 06 | 遗物、成长与存档 | [06_relics_and_progression.md](./design/06_relics_and_progression.md) | 草稿 | [06_progression_and_save_impl.md](./implementation/06_progression_and_save_impl.md) | 草稿 | 未开工 |
-| 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | Phase 1.5 定稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | Phase 5.6 定稿 | Phase 5.6 已同步（死亡动画+舒缓战斗节奏+全卡严格等尺寸+STS2极简无框UI） |
+| 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | Phase 1.5 定稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | Phase 7.1 定稿 | Phase 7.1 已同步（12英雄2×6全屏矩阵+6套新立绘与黑底抠图+星星/奥斯提/充能球动态按需UI） |
 
 ---
 

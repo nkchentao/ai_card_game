@@ -380,21 +380,24 @@ func get_vfx_center_global() -> Vector2:
 
 
 func set_hero_appearance(body_tex_path: String, accent_color: Color, chroma_key_mode: int = 0) -> void:
-	## Phase 6.3：按所选角色动态切换《杀戮尖塔 2》无脸面具手绘全身立绘（支持绿幕/品红幕双色精准羽化抠图，零方框！）
+	## Phase 7.1：按所选角色动态切换《杀戮尖塔 2》风格手绘全身立绘（支持绿幕/品红幕/纯黑底三色精准羽化抠图，零方框！）
 	if _character_tex != null and not body_tex_path.is_empty() and ResourceLoader.exists(body_tex_path):
 		_character_tex.texture = load(body_tex_path)
 	if _standee_mat != null:
 		_standee_mat.set_shader_parameter("key_mode", chroma_key_mode)
 		if body_tex_path.ends_with(".svg") or body_tex_path.ends_with(".png"):
 			_standee_mat.set_shader_parameter("key_threshold", 2.0)
+		elif chroma_key_mode == 2:
+			_standee_mat.set_shader_parameter("key_threshold", 0.08)
+			_standee_mat.set_shader_parameter("key_softness", 0.10)
 		else:
 			_standee_mat.set_shader_parameter("key_threshold", 0.11 if chroma_key_mode == 1 else 0.10)
 			_standee_mat.set_shader_parameter("key_softness", 0.12)
 		_standee_mat.set_shader_parameter("rim_color", accent_color.lightened(0.55))
-		_standee_mat.set_shader_parameter("rim_strength", 0.28)
-		_standee_mat.set_shader_parameter("brightness_boost", 1.07)
-		_standee_mat.set_shader_parameter("saturation_boost", 1.10)
-		_standee_mat.set_shader_parameter("shadow_lift", 0.025)
+		_standee_mat.set_shader_parameter("rim_strength", 0.30 if chroma_key_mode == 2 else 0.28)
+		_standee_mat.set_shader_parameter("brightness_boost", 1.10 if chroma_key_mode == 2 else 1.07)
+		_standee_mat.set_shader_parameter("saturation_boost", 1.12 if chroma_key_mode == 2 else 1.10)
+		_standee_mat.set_shader_parameter("shadow_lift", 0.015 if chroma_key_mode == 2 else 0.025)
 	if _hp_bar_frame_style != null:
 		_hp_bar_frame_style.border_color = accent_color.lightened(0.15)
 

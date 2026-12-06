@@ -1922,32 +1922,42 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 		var top_list: Array[Dictionary] = svc.get_card_top_cluster(def.id)
 		_assert_true(top_list.size() >= 1 and top_list.size() <= 5, "卡牌 %s 的最高胜率聚类数量必须在 1~5 之间（实际=%d）" % [def.id, top_list.size()])
 
-	# 2. 校验 6 大获胜卡组聚类涌现角色：立绘有效 + 初始牌组严格为 4 打击 + 4 防御 + 2 张白/蓝代表牌（严禁金卡！）
+	# 2. 校验 12 大五职业全范围胜率聚类涌现角色：立绘有效 + 战斗视觉覆盖 + 初始牌组严格为 4 打击 + 4 防御 + 2 张互不重复白/蓝代表牌（严禁金卡与先古牌！）
 	var roles: Array[Dictionary] = svc.get_roles()
-	_assert_eq(roles.size(), 6, "获胜卡组聚类应产出 6 位原创角色")
+	_assert_eq(roles.size(), 12, "全职业胜率聚类应产出 12 位原创涌现角色")
+	var valid_strikes: Array[String] = ["strike", "strike_silent", "strike_defect", "strike_regent", "strike_necrobinder"]
+	var valid_defends: Array[String] = ["defend", "defend_silent", "defend_defect", "defend_regent", "defend_necrobinder"]
+	var used_sig_cards: Dictionary = {}
 	for role in roles:
 		var rid: String = str(role.get("id", ""))
 		var p_path: String = str(role.get("portrait_path", ""))
-		_assert_true(not p_path.is_empty() and ResourceLoader.exists(p_path), "角色 %s 立绘必须存在: %s" % [rid, p_path])
+		_assert_true(not p_path.is_empty() and ResourceLoader.exists(p_path), "角色 %s 选角立绘必须存在: %s" % [rid, p_path])
+		_assert_true(CombatView.ROLE_BATTLE_VISUALS.has(rid), "CombatView.ROLE_BATTLE_VISUALS 必须覆盖角色: %s" % rid)
+		if CombatView.ROLE_BATTLE_VISUALS.has(rid):
+			var bpath: String = str((CombatView.ROLE_BATTLE_VISUALS[rid] as Dictionary).get("sprite", ""))
+			_assert_true(not bpath.is_empty() and ResourceLoader.exists(bpath), "角色 %s 战斗全身立绘必须存在: %s" % [rid, bpath])
 		var starter: Array[String] = svc.get_role_starter_deck(rid)
 		_assert_eq(starter.size(), 10, "角色 %s 初始牌组必须精确为 10 张" % rid)
 		var strike_cnt: int = 0
 		var defend_cnt: int = 0
 		var sig_cnt: int = 0
 		for cid in starter:
-			if cid == "strike" or cid == "strike_silent":
+			if cid in valid_strikes:
 				strike_cnt += 1
-			elif cid == "defend" or cid == "defend_silent":
+			elif cid in valid_defends:
 				defend_cnt += 1
 			else:
 				sig_cnt += 1
 				var sdef: CardDefinition = card_db.get_card(cid)
 				_assert_true(sdef != null, "角色 %s 初始代表卡 %s 必须存在" % [rid, cid])
+				_assert_true(not used_sig_cards.has(cid), "12 位角色的 24 张初始代表牌必须互不重复: %s" % cid)
+				used_sig_cards[cid] = rid
 				if sdef != null:
-					_assert_true(sdef.rarity in ["common", "uncommon"], "角色 %s 初始代表卡 %s 必须为 common 白卡或 uncommon 蓝卡，严禁金卡（实际=%s）" % [rid, cid, sdef.rarity])
+					_assert_true(sdef.rarity in ["common", "uncommon"], "角色 %s 初始代表卡 %s 必须为 common 白卡或 uncommon 蓝卡，严禁金卡/先古牌（实际=%s）" % [rid, cid, sdef.rarity])
 		_assert_eq(strike_cnt, 4, "角色 %s 必须恰好包含 4 张打击" % rid)
 		_assert_eq(defend_cnt, 4, "角色 %s 必须恰好包含 4 张防御" % rid)
 		_assert_eq(sig_cnt, 2, "角色 %s 必须恰好包含 2 张代表性蓝/白牌" % rid)
+	_assert_eq(used_sig_cards.size(), 24, "12 位角色合计必须持有 24 张互不重复的白/蓝代表牌")
 
 	# 3. 校验 Phase 6.0 整体卡组胜率相关性与逐层嵌套分层（小=10 / 中=20含小 / 大=50含小与中，100% 跨职业开放）
 	var poison_deck: Array[String] = [
@@ -2111,24 +2121,28 @@ func _test_home_character_select_and_dropdown() -> void:
 	_assert_true(home._standard_btn != null and home._deck_btn != null, "首页必须同时提供标准模式与套牌模式两大入口按钮")
 	home.free()
 
-	# 2. 标准模式选角 CharacterSelectView（6 张纯图零文字铺满全屏 + 底部极简悬浮返回/难度/战斗）
+	# 2. 标准模式选角 CharacterSelectView（2×6 共 12 张纯图零遮挡铺满全屏 + 底部极简悬浮返回/角色提示/难度/战斗）
 	var csel := CharacterSelectView.new()
 	csel.setup(card_db, svc)
-	_assert_eq(csel._role_card_panels.size(), 6, "选角页必须渲染全部 6 位角色立绘")
+	_assert_eq(csel._role_card_panels.size(), 12, "选角页必须渲染全部 12 位角色立绘（2行×6列矩阵）")
 	csel._select_role(4) # 切换至第 5 位角色：狱焰血壁 · 阿修罗
 	_assert_eq(csel.get_selected_role_id(), "inferno_warden", "切换选中角色后应正确同步至 inferno_warden")
+	csel._select_role(6) # 切换至第 7 位新角色：星锻君王 · 奥古斯都
+	_assert_eq(csel.get_selected_role_id(), "sovereign_smith", "切换选中角色后应正确同步至 sovereign_smith")
+	csel._select_role(11) # 切换至第 12 位新角色：骸骨召灵 · 维克托
+	_assert_eq(csel.get_selected_role_id(), "ashen_lich", "切换选中角色后应正确同步至 ashen_lich")
 	csel._diff_next_btn.pressed.emit()
 	_assert_eq(csel._selected_difficulty, 4, "点击悬浮难度右箭头应将难度从 3 切换至 4")
 	csel._diff_prev_btn.pressed.emit()
 	_assert_eq(csel._selected_difficulty, 3, "点击悬浮难度左箭头应将难度切回 3")
 	csel.free()
 
-	# 3. 套牌模式 DeckDraftView 推荐套牌下拉框（各角色初始卡牌）
+	# 3. 套牌模式 DeckDraftView 推荐套牌下拉框（全部 12 位角色初始卡牌）
 	var draft := DeckDraftView.new()
 	draft.setup(card_db, enemy_db, svc)
 	var dd: OptionButton = draft.get_role_dropdown()
 	_assert_true(dd != null, "套牌模式必须包含角色初始套牌 OptionButton 下拉框")
-	_assert_eq(dd.item_count, 7, "角色初始套牌下拉框应包含 1 项提示标题 + 6 位角色共 7 项")
+	_assert_eq(dd.item_count, 13, "角色初始套牌下拉框应包含 1 项提示标题 + 12 位角色共 13 项")
 	_assert_true(draft.apply_role_starter_preset(1), "下拉框选择第 2 位角色（幽冥毒主·墨菲斯）应成功加载初始牌组")
 	var loaded_deck: Array[String] = draft.get_draft_deck_ids()
 	_assert_eq(loaded_deck.size(), 10, "套牌模式选中墨菲斯后购物车牌组应精确为 10 张")
@@ -2693,20 +2707,28 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 	_assert_eq(cv_nec._controller.state.enemies[0].hp, 0, "灾厄层数 >= 当前生命值时敌人必须被灾厄斩杀归 0")
 	cv_nec.free()
 
-	# 6. 模式隔离与先古之民发牌过滤回归（标准模式 100% 不发三新职业且绝不发先古牌；套牌模式允许五职业但仍绝不发先古牌）
+	# 6. Phase 7.1 标准模式全 5 职业融合 & 先古之民绝不发放回归校验：
+	#    标准模式已全面开放铁甲/静默/故障机器人/储君/亡灵契约师全部 5 职业卡牌，但奖励与商店依然 100% 绝不发任何先古之民(ancient)牌！
 	var svc := CardSynergyService.new()
 	svc.load_from_file()
+	_assert_eq(CardSynergyService.STANDARD_ALLOWED_POOLS.size(), 5, "标准模式必须全面融入全部 5 大职业卡池")
 	var rng_iso := SeededRNG.new(7020)
-	for _t in range(25):
+	var seen_std_pools: Dictionary = {}
+	for _t in range(40):
+		svc.reset_run_seen_cards()
 		var std_rew: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 1, 3, 5, ["strike", "defend", "bash"], svc, "cinder_breaker", false, false, CardSynergyService.STANDARD_ALLOWED_POOLS)
 		for it in std_rew:
 			var d: CardDefinition = it["def"]
-			_assert_true(d.get_card_pool() in ["ironclad", "silent"], "标准模式卡牌奖励绝不得出现新三职业卡牌: %s(%s)" % [d.id, d.get_card_pool()])
+			seen_std_pools[d.get_card_pool()] = true
+			_assert_true(d.get_card_pool() in CardSynergyService.ALL_PLAYABLE_POOLS, "标准模式卡牌奖励应来自 5 大正式职业池: %s(%s)" % [d.id, d.get_card_pool()])
 			_assert_true(d.rarity != "ancient", "标准模式卡牌奖励绝不得出现先古之民卡牌: %s" % d.id)
-		var deck_shop: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 6, ["zap", "venerate", "bodyguard"], svc, "", CardSynergyService.ALL_PLAYABLE_POOLS)
+		var deck_shop: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 6, ["zap", "venerate", "bodyguard"], svc, "", CardSynergyService.STANDARD_ALLOWED_POOLS)
 		for sit in deck_shop:
 			var sd: CardDefinition = sit["def"]
+			seen_std_pools[sd.get_card_pool()] = true
 			_assert_true(sd.rarity != "ancient", "商店页面绝不得出现先古之民卡牌: %s" % sd.id)
+	for req_pool in ["ironclad", "silent", "defect", "regent", "necrobinder"]:
+		_assert_true(seen_std_pools.has(req_pool), "标准模式全融合抽样中必须能刷出全部 5 职业卡牌（缺失=%s）" % req_pool)
 
 	# 7. 套牌模式 DeckDraftView 五职业过滤器齐全验证
 	var draft_v := DeckDraftView.new()

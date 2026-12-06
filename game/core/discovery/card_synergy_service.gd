@@ -28,8 +28,9 @@ const BASIC_EXCLUDED_IDS: Array[String] = [
 	"strike_regent", "defend_regent",
 	"strike_necrobinder", "defend_necrobinder"
 ]
-const STANDARD_ALLOWED_POOLS: Array[String] = ["ironclad", "silent"]
 const ALL_PLAYABLE_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
+# Phase 7.1：标准模式全面融合全部 12 位涌现角色与全部 5 大职业卡牌（先古之民 ancient 牌依然严禁在奖励与商店出现！）
+const STANDARD_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
 
 const MIN_SMALL_CLUSTER_SIZE: int = 10
 const SMALL_CLUSTER_SIZE: int = 10
@@ -343,7 +344,7 @@ static func is_eligible_synergy_card(def: CardDefinition) -> bool:
 static func is_eligible_offer_card(def: CardDefinition, allowed_pools: Array[String] = []) -> bool:
 	## 卡牌奖励与商店发牌资格：
 	## 1) 严禁给出先古之民(ancient)卡牌（先古牌可参与相关性计算，但绝不在奖励与商店出现）；
-	## 2) 标准模式仅允许 STANDARD_ALLOWED_POOLS（铁甲/静默），套牌模式可开放全 5 职业。
+	## 2) 标准模式与套牌模式均已开放全 5 职业（铁甲/静默/故障机器人/储君/亡灵契约师），仅严禁先古之民(ancient)牌在奖励与商店发放。
 	if not is_eligible_synergy_card(def):
 		return false
 	if def.rarity == "ancient":
