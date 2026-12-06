@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0a1228"/><stop offset="55%" stop-color="#12244a"/><stop offset="100%" stop-color="#080e1f"/></linearGradient>
+    <radialGradient id="core" cx="50%" cy="50%" r="42%"><stop offset="0%" stop-color="#e0f7ff"/><stop offset="40%" stop-color="#38bdf8" stop-opacity="0.85"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/></radialGradient>
+    <linearGradient id="cardc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg)"/>
+  <rect width="240" height="160" fill="url(#core)"/>
+  <g stroke="#38bdf8" stroke-width="2.2" fill="none" opacity="0.75">
+    <path d="M18 22 Q72 44 114 76"/><path d="M222 24 Q168 48 126 76"/>
+    <path d="M16 138 Q72 116 114 84"/><path d="M224 138 Q166 112 126 84"/>
+    <path d="M120 10 Q114 44 120 68"/><path d="M120 150 Q126 116 120 92"/>
+  </g>
+  <polygon points="18,16 44,12 49,38 23,42" fill="url(#cardc)" stroke="#090d16" stroke-width="2.5"/>
+  <polygon points="196,14 222,22 214,48 188,40" fill="url(#cardc)" stroke="#090d16" stroke-width="2.5"/>
+  <polygon points="22,118 48,112 54,138 28,144" fill="#60a5fa" stroke="#090d16" stroke-width="2.5"/>
+  <polygon points="190,114 216,120 208,146 182,140" fill="#60a5fa" stroke="#090d16" stroke-width="2.5"/>
+  <polygon points="108,8 132,8 130,30 110,30" fill="#bae6fd" stroke="#090d16" stroke-width="2.2"/>
+  <polygon points="120,42 152,80 120,118 88,80" fill="#1e3a8a" stroke="#090d16" stroke-width="3"/>
+  <circle cx="120" cy="80" r="22" fill="#38bdf8" stroke="#090d16" stroke-width="3"/>
+  <circle cx="120" cy="80" r="11" fill="#fef9c3" stroke="#090d16" stroke-width="2"/>
+  <circle cx="120" cy="80" r="35" fill="none" stroke="#fde047" stroke-width="2"/>
+</svg>

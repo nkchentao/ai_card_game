@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg_pk" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#1a1033"/><stop offset="65%" stop-color="#3b126b"/><stop offset="100%" stop-color="#164e63"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_pk)"/>
+  <circle cx="196" cy="72" r="34" fill="none" stroke="#5eead4" stroke-width="3" opacity="0.65"/>
+  <circle cx="196" cy="72" r="20" fill="none" stroke="#f5f3ff" stroke-width="2.5"/>
+  <line x1="24" y1="52" x2="104" y2="52" stroke="#c084fc" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="16" y1="104" x2="90" y2="104" stroke="#5eead4" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="14" y="68" width="54" height="32" rx="6" fill="#dfd6c3" stroke="#0b0714" stroke-width="3.2"/>
+  <path d="M62,62 L114,58 L120,104 L62,108 Z" fill="#f5f0e1" stroke="#0b0714" stroke-width="3.4" stroke-linejoin="round"/>
+  <rect x="112" y="62" width="76" height="18" rx="7" fill="#faf6ec" stroke="#0b0714" stroke-width="3.2"/>
+  <line x1="140" y1="62" x2="140" y2="80" stroke="#0b0714" stroke-width="2.5"/>
+  <line x1="164" y1="62" x2="164" y2="80" stroke="#0b0714" stroke-width="2.5"/>
+  <rect x="102" y="82" width="24" height="12" rx="4" fill="#dfd6c3" stroke="#0b0714" stroke-width="2.6"/>
+  <rect x="98" y="94" width="22" height="12" rx="4" fill="#cfc5ae" stroke="#0b0714" stroke-width="2.6"/>
+  <polygon points="196,42 204,64 226,72 204,80 196,102 188,80 176,72 188,64" fill="#ccfbf1" stroke="#0b0714" stroke-width="2.2"/>
+</svg>

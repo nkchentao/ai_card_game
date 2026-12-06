@@ -105,11 +105,12 @@ static func roll_shop_cards(
 		count: int = 6,
 		deck_ids: Array[String] = [],
 		synergy_svc: CardSynergyService = null,
-		role_id: String = ""
+		role_id: String = "",
+		allowed_pools: Array[String] = []
 	) -> Array[Dictionary]:
-	## 生成商店 6 张在售卡牌：2 张来自当前牌组纯升级版获胜相关性聚类（中聚类随机 1 张 + 大聚类随机 1 张）+ 4 张全局随机，升级版出现概率大幅压低（4%~6%），升级与未升级版视为同一张牌去重并按本局已见衰减加权
+	## 生成商店 6 张在售卡牌：2 张来自当前牌组纯升级版获胜相关性聚类（中聚类随机 1 张 + 大聚类随机 1 张）+ 4 张全局随机，升级版出现概率大幅压低（4%~6%），严禁发放先古之民卡牌，并按当前模式隔离职业池
 	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(
-		card_db, rng, 2, difficulty_level, count, deck_ids, synergy_svc, role_id, true, true
+		card_db, rng, 2, difficulty_level, count, deck_ids, synergy_svc, role_id, true, true, allowed_pools
 	)
 	var stock: Array[Dictionary] = []
 	for i in range(rolled.size()):

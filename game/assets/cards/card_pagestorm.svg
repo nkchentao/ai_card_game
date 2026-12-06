@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_ps" cx="50%" cy="45%" r="72%">
+      <stop offset="0%" stop-color="#312e81"/><stop offset="55%" stop-color="#15122b"/><stop offset="100%" stop-color="#07060f"/>
+    </radialGradient>
+    <linearGradient id="pg_ps" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdfa"/><stop offset="65%" stop-color="#99f6e4"/><stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_ps)"/>
+  <path d="M42,26 C110,10 198,28 192,58 C186,88 54,78 58,104 C62,126 164,122 184,108" fill="none" stroke="#5eead4" stroke-width="3" opacity="0.55" stroke-linecap="round"/>
+  <path d="M64,132 L120,144 L176,132 L166,118 L120,128 L74,118 Z" fill="#4c1d95" stroke="#0b0714" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M74,118 L120,128 L120,144 L64,132 Z" fill="#e2e8f0" stroke="#0b0714" stroke-width="2.5"/>
+  <path d="M166,118 L120,128 L120,144 L176,132 Z" fill="#cbd5e1" stroke="#0b0714" stroke-width="2.5"/>
+  <polygon points="32,38 66,24 76,50 42,64" fill="url(#pg_ps)" stroke="#0b0714" stroke-width="2.5"/>
+  <polygon points="92,16 128,12 132,42 96,46" fill="url(#pg_ps)" stroke="#0b0714" stroke-width="2.5"/>
+  <polygon points="160,22 198,32 190,62 152,52" fill="url(#pg_ps)" stroke="#0b0714" stroke-width="2.5"/>
+  <polygon points="58,74 96,62 104,90 66,102" fill="url(#pg_ps)" stroke="#0b0714" stroke-width="2.5"/>
+  <polygon points="128,60 168,68 160,96 120,88" fill="url(#pg_ps)" stroke="#0b0714" stroke-width="2.5"/>
+  <polygon points="184,78 214,68 220,96 190,106" fill="#c4b5fd" stroke="#0b0714" stroke-width="2.4"/>
+  <polygon points="22,88 48,80 54,104 28,112" fill="#a78bfa" stroke="#0b0714" stroke-width="2.4"/>
+  <line x1="100" y1="24" x2="122" y2="22" stroke="#312e81" stroke-width="2"/>
+  <line x1="101" y1="32" x2="124" y2="30" stroke="#312e81" stroke-width="2"/>
+  <line x1="134" y1="72" x2="158" y2="76" stroke="#312e81" stroke-width="2"/>
+  <circle cx="120" cy="104" r="4" fill="#ccfbf1"/><circle cx="84" cy="46" r="3" fill="#c084fc"/>
+</svg>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="cu_bg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#172554"/>
+    <stop offset="65%" stop-color="#311b0f"/>
+    <stop offset="100%" stop-color="#0f0906"/>
+  </linearGradient>
+  <linearGradient id="cu_mass" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#fbbf24"/>
+    <stop offset="50%" stop-color="#9a3412"/>
+    <stop offset="100%" stop-color="#1c1917"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#cu_bg)"/>
+<line x1="54" y1="4" x2="54" y2="86" stroke="#f59e0b" stroke-width="3" opacity="0.5"/>
+<line x1="74" y1="0" x2="74" y2="70" stroke="#fef08a" stroke-width="2.2" opacity="0.65"/>
+<line x1="166" y1="0" x2="166" y2="72" stroke="#fef08a" stroke-width="2.2" opacity="0.65"/>
+<line x1="186" y1="6" x2="186" y2="88" stroke="#f59e0b" stroke-width="3" opacity="0.5"/>
+<polygon points="0,118 240,118 240,160 0,160" fill="#1c1917" stroke="#090d1a" stroke-width="2.5"/>
+<path d="M120 122 L84 134 L52 156 M120 122 L158 136 L194 156 M120 122 L114 158" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="120" cy="120" rx="98" ry="18" fill="none" stroke="#fbbf24" stroke-width="3.5" opacity="0.85"/>
+<ellipse cx="120" cy="120" rx="66" ry="12" fill="#f97316" opacity="0.45"/>
+<path d="M86 0 L154 0 L166 86 L150 112 L90 112 L74 86 Z" fill="url(#cu_mass)" stroke="#090d1a" stroke-width="3.2" stroke-linejoin="round"/>
+<polygon points="94,16 146,16 154,84 86,84" fill="#292524" stroke="#f59e0b" stroke-width="2"/>
+<polygon points="120,30 136,54 120,78 104,54" fill="#facc15" stroke="#090d1a" stroke-width="2.2"/>
+<rect x="84" y="92" width="72" height="16" rx="3" fill="#eab308" stroke="#090d1a" stroke-width="2.5"/>
+<polygon points="34,108 50,96 58,110 42,118" fill="#44403c" stroke="#090d1a" stroke-width="2.2"/>
+<polygon points="186,104 204,92 212,108 194,116" fill="#44403c" stroke="#090d1a" stroke-width="2.2"/>
+<polygon points="64,96 72,86 78,98" fill="#fde047"/>
+<polygon points="164,96 172,84 178,98" fill="#fde047"/>
+</svg>

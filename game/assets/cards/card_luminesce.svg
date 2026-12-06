@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="lm_bg" cx="50%" cy="58%" r="70%">
+    <stop offset="0%" stop-color="#0e7490"/>
+    <stop offset="55%" stop-color="#0f172a"/>
+    <stop offset="100%" stop-color="#020617"/>
+  </radialGradient>
+  <linearGradient id="lm_petal" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#ecfeff"/>
+    <stop offset="55%" stop-color="#22d3ee"/>
+    <stop offset="100%" stop-color="#0369a1"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#lm_bg)"/>
+<polygon points="92,0 114,0 110,104 96,104" fill="#67e8f9" opacity="0.4"/>
+<polygon points="126,0 148,0 144,104 130,104" fill="#67e8f9" opacity="0.4"/>
+<line x1="103" y1="4" x2="103" y2="96" stroke="#ecfeff" stroke-width="3"/>
+<line x1="137" y1="4" x2="137" y2="96" stroke="#ecfeff" stroke-width="3"/>
+<path d="M120 132 C72 132 42 106 38 78 C66 84 94 100 120 132 Z" fill="#0284c7" stroke="#090d1a" stroke-width="2.6"/>
+<path d="M120 132 C168 132 198 106 202 78 C174 84 146 100 120 132 Z" fill="#0284c7" stroke="#090d1a" stroke-width="2.6"/>
+<path d="M120 132 C84 114 66 78 74 48 C96 66 112 96 120 132 Z" fill="url(#lm_petal)" stroke="#090d1a" stroke-width="2.6"/>
+<path d="M120 132 C156 114 174 78 166 48 C144 66 128 96 120 132 Z" fill="url(#lm_petal)" stroke="#090d1a" stroke-width="2.6"/>
+<path d="M120 134 C100 100 102 60 120 34 C138 60 140 100 120 134 Z" fill="#ecfeff" stroke="#090d1a" stroke-width="2.8"/>
+<circle cx="120" cy="86" r="11" fill="#ffffff"/>
+<circle cx="64" cy="38" r="3.5" fill="#a5f3fc"/>
+<circle cx="178" cy="40" r="3.5" fill="#a5f3fc"/>
+<ellipse cx="120" cy="140" rx="66" ry="10" fill="none" stroke="#67e8f9" stroke-width="2.2" opacity="0.65"/>
+</svg>

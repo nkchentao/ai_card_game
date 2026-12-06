@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="bg_sky" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#2e1065"/>
+    <stop offset="55%" stop-color="#171036"/>
+    <stop offset="100%" stop-color="#090714"/>
+  </linearGradient>
+  <linearGradient id="bg_gold" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#fef08a"/>
+    <stop offset="55%" stop-color="#eab308"/>
+    <stop offset="100%" stop-color="#92400e"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#bg_sky)"/>
+<polygon points="110,160 110,136 146,136 146,112 184,112 184,88 240,88 240,160" fill="#1e1b4b" stroke="#090d1a" stroke-width="2.5"/>
+<path d="M104 28 Q144 68 122 124" fill="none" stroke="#c084fc" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+<path d="M124 22 Q168 68 142 132" fill="none" stroke="#facc15" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+<path d="M144 34 Q176 74 158 126" fill="none" stroke="#e9d5ff" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+<path d="M-6 26 L52 40 L64 78 L-6 96 Z" fill="#3b0764" stroke="#090d1a" stroke-width="3"/>
+<polygon points="46,38 62,42 70,76 54,82" fill="url(#bg_gold)" stroke="#090d1a" stroke-width="2.5"/>
+<path d="M62 46 L108 42 L114 49 L92 56 L116 58 L114 66 L88 66 L104 74 L98 81 L66 74 Z" fill="#f8fafc" stroke="#090d1a" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="80" cy="58" r="4.5" fill="#facc15" stroke="#090d1a" stroke-width="1.8"/>
+<path d="M178 146 L192 94 L212 88 L224 128 L206 146 Z" fill="#4c1d95" stroke="#090d1a" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="196" cy="80" r="12" fill="#1e1b4b" stroke="#090d1a" stroke-width="2.8"/>
+<polygon points="184,72 198,54 210,74" fill="#a855f7" stroke="#090d1a" stroke-width="2.4"/>
+<circle cx="191" cy="80" r="2.5" fill="#fde047"/>
+<circle cx="199" cy="81" r="2.5" fill="#fde047"/>
+<line x1="164" y1="64" x2="176" y2="70" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="168" y1="84" x2="180" y2="86" stroke="#c084fc" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

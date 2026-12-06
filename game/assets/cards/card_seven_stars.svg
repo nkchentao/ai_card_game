@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="ss_bg" cx="52%" cy="36%" r="72%">
+    <stop offset="0%" stop-color="#1e3a8a"/>
+    <stop offset="55%" stop-color="#0f172a"/>
+    <stop offset="100%" stop-color="#040712"/>
+  </radialGradient>
+  <linearGradient id="ss_beam" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+    <stop offset="60%" stop-color="#f59e0b" stop-opacity="0.55"/>
+    <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#ss_bg)"/>
+<ellipse cx="120" cy="58" rx="106" ry="42" fill="#312e81" opacity="0.32"/>
+<polygon points="28,46 36,46 42,158 22,158" fill="url(#ss_beam)" opacity="0.45"/>
+<polygon points="58,34 66,34 72,158 52,158" fill="url(#ss_beam)" opacity="0.5"/>
+<polygon points="90,48 98,48 104,158 84,158" fill="url(#ss_beam)" opacity="0.55"/>
+<polygon points="124,62 132,62 138,158 118,158" fill="url(#ss_beam)" opacity="0.65"/>
+<polygon points="156,88 164,88 170,158 150,158" fill="url(#ss_beam)" opacity="0.55"/>
+<polygon points="194,78 202,78 208,158 188,158" fill="url(#ss_beam)" opacity="0.6"/>
+<polygon points="202,36 210,36 216,158 196,158" fill="url(#ss_beam)" opacity="0.7"/>
+<polyline points="32,46 62,34 94,48 128,62 160,88 198,78 206,36 128,62" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linejoin="round" opacity="0.85"/>
+<polygon points="32,33 35,43 45,46 35,49 32,59 29,49 19,46 29,43" fill="#fef08a" stroke="#090d1a" stroke-width="1.8"/>
+<polygon points="62,20 65,31 76,34 65,37 62,48 59,37 48,34 59,31" fill="#fde047" stroke="#090d1a" stroke-width="1.8"/>
+<polygon points="94,35 97,45 107,48 97,51 94,61 91,51 81,48 91,45" fill="#facc15" stroke="#090d1a" stroke-width="1.8"/>
+<polygon points="128,46 132,58 144,62 132,66 128,78 124,66 112,62 124,58" fill="#ffffff" stroke="#090d1a" stroke-width="2"/>
+<polygon points="160,75 163,85 173,88 163,91 160,101 157,91 147,88 157,85" fill="#fde047" stroke="#090d1a" stroke-width="1.8"/>
+<polygon points="198,64 201,75 212,78 201,81 198,92 195,81 184,78 195,75" fill="#facc15" stroke="#090d1a" stroke-width="1.8"/>
+<polygon points="206,20 210,32 222,36 210,40 206,52 202,40 190,36 202,32" fill="#fef9c3" stroke="#090d1a" stroke-width="2"/>
+<circle cx="32" cy="46" r="3" fill="#ffffff"/>
+<circle cx="62" cy="34" r="3.5" fill="#ffffff"/>
+<circle cx="94" cy="48" r="3" fill="#ffffff"/>
+<circle cx="128" cy="62" r="4.5" fill="#fef08a"/>
+<circle cx="160" cy="88" r="3" fill="#ffffff"/>
+<circle cx="198" cy="78" r="3.5" fill="#ffffff"/>
+<circle cx="206" cy="36" r="4" fill="#ffffff"/>
+</svg>

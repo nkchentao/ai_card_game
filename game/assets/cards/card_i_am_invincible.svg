@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="iai_bg" cx="50%" cy="64%" r="70%">
+    <stop offset="0%" stop-color="#854d0e"/>
+    <stop offset="55%" stop-color="#1e1b4b"/>
+    <stop offset="100%" stop-color="#060714"/>
+  </radialGradient>
+  <radialGradient id="iai_dome" cx="50%" cy="50%" r="55%">
+    <stop offset="0%" stop-color="#fef08a" stop-opacity="0.15"/>
+    <stop offset="75%" stop-color="#facc15" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.85"/>
+  </radialGradient>
+</defs>
+<rect width="240" height="160" fill="url(#iai_bg)"/>
+<path d="M42 152 A78 78 0 0 1 198 152 Z" fill="url(#iai_dome)" stroke="#fef08a" stroke-width="4"/>
+<polygon points="102,152 108,98 120,90 132,98 138,152" fill="#1e293b" stroke="#facc15" stroke-width="2.4"/>
+<circle cx="120" cy="80" r="10" fill="#0f172a" stroke="#fef08a" stroke-width="2.2"/>
+<path d="M92 108 L106 102 L134 102 L148 108" fill="none" stroke="#facc15" stroke-width="3.5" stroke-linecap="round"/>
+<line x1="10" y1="26" x2="66" y2="84" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="68,86 58,82 64,76" fill="#ef4444"/>
+<line x1="38" y1="8" x2="86" y2="66" stroke="#cbd5e1" stroke-width="2.8"/>
+<line x1="228" y1="24" x2="174" y2="82" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="172,84 182,80 176,74" fill="#ef4444"/>
+<line x1="198" y1="10" x2="154" y2="66" stroke="#cbd5e1" stroke-width="2.8"/>
+<polygon points="68,86 60,72 74,78 82,66 78,82 88,90 74,88 64,98" fill="#ffffff"/>
+<polygon points="172,84 180,70 166,76 158,64 162,80 152,88 166,86 176,96" fill="#ffffff"/>
+<circle cx="86" cy="66" r="4.5" fill="#fef08a"/>
+<circle cx="154" cy="66" r="4.5" fill="#fef08a"/>
+</svg>

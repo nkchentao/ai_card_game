@@ -10,7 +10,13 @@ extends SceneTree
 ## 运行方式：
 ##   godot --headless --path game -s res://tools/sim_real_combat_synergy.gd -- --decks=5000 --seed=202601 --out=/tmp/shard_0.json
 
-const BASIC_IDS: Array[String] = ["strike", "defend", "strike_silent", "defend_silent"]
+const BASIC_IDS: Array[String] = [
+	"strike", "defend",
+	"strike_silent", "defend_silent",
+	"strike_defect", "defend_defect",
+	"strike_regent", "defend_regent",
+	"strike_necrobinder", "defend_necrobinder"
+]
 const MAX_TURNS: int = 24
 const MAX_PLAYS_PER_TURN: int = 35
 const PLAYER_START_HP: int = 80
@@ -487,13 +493,21 @@ func _evaluate_card_play(
 	var est_dex: int = 0
 	var est_shivs: int = 0
 	var est_self_hp_loss: int = 0
+	var est_orbs: int = 0
+	var est_evoke: int = 0
+	var est_focus: int = 0
+	var est_stars: int = 0
+	var est_forge: int = 0
+	var est_summon: int = 0
+	var est_doom: int = 0
+	var does_kill_osty: bool = false
 	var does_exhaust_hand: bool = false
 	var does_discard_hand: bool = false
 	var multiplies_poison: bool = false
 
-	# 预扫动作效果估算数值（用 ValueResolver 精确解析 X 费与动态段数，彻底修复旋风斩/串刺/萎靡估值！）
+	# 预扫动作效果估算数值（用 ValueResolver 精确解析 X 费与动态段数，覆盖全部五职业新机制！）
 	var x_mult: int = maxi(1, st.energy) if def.is_x_cost else 1
-	var eval_ctx: Dictionary = {"card": card, "target_enemy": st.enemies[alive_indices[0]], "x_paid": st.energy}
+	var eval_ctx: Dictionary = {"card": card, "target_enemy": st.enemies[alive_indices[0]], "x_paid": st.energy, "x_star_paid": st.stars}
 	var est_enemy_str_down: int = 0
 	for raw_e in effects:
 		if not (raw_e is Dictionary):
@@ -501,27 +515,43 @@ func _evaluate_card_play(
 		var act: Dictionary = raw_e
 		var atype: String = str(act.get("type", ""))
 		match atype:
-			"damage", "damage_all", "damage_random":
+			"damage", "damage_all", "damage_random", "osty_damage":
 				var base_a: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, eval_ctx))
 				if not (act.get("amount", 0) is Dictionary and str((act.get("amount", 0) as Dictionary).get("source", "")) == "card_bonus_damage"):
 					base_a += card.bonus_damage
 				var hits: int = maxi(1, int(ValueResolver.resolve_int(act.get("hits", 1), st, eval_ctx)))
-				if atype == "damage_all" or def.target == "all_enemies":
+				if atype == "damage_all" or str(act.get("target", def.target)) == "all_enemies":
 					est_aoe_dmg += maxi(0, base_a) * hits
 				else:
 					est_single_dmg += maxi(0, base_a) * hits
 			"block":
-				var b_amt: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, eval_ctx))
+				var b_amt: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, eval_ctx)) + card.bonus_block
 				est_block += DamageCalculator.calculate_block_gain(b_amt, p) * (x_mult if def.is_x_cost else 1)
 			"draw":
 				est_draw += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx)))
 			"gain_energy":
 				est_energy += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx)))
+			"channel_orb":
+				est_orbs += maxi(1, int(ValueResolver.resolve_int(act.get("count", 1), st, eval_ctx)))
+			"evoke_orb", "evoke_all_orbs":
+				est_evoke += maxi(1, int(ValueResolver.resolve_int(act.get("times", 1), st, eval_ctx)))
+			"gain_stars":
+				est_stars += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx)))
+			"forge":
+				est_forge += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 5), st, eval_ctx)))
+			"summon_osty":
+				est_summon += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 4), st, eval_ctx))) * maxi(1, int(ValueResolver.resolve_int(act.get("times", 1), st, eval_ctx)))
+			"kill_osty":
+				does_kill_osty = true
 			"apply_status":
 				var st_id: String = str(act.get("status", ""))
 				var st_amt: int = int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx))
 				if st_id == "poison":
 					est_poison += maxi(0, st_amt) * (alive_indices.size() if str(act.get("target", "")) == "all_enemies" else 1)
+				elif st_id == "doom":
+					est_doom += maxi(0, st_amt) * (alive_indices.size() if str(act.get("target", "")) == "all_enemies" else 1)
+				elif st_id in ["focus", "temp_focus"]:
+					est_focus += st_amt
 				elif st_id == "vulnerable":
 					est_vuln += maxi(0, st_amt)
 				elif st_id == "weak":
@@ -621,6 +651,12 @@ func _evaluate_card_play(
 		score += float(cur_p) * 14.0
 	if def.is_x_cost and st.energy <= 0:
 		return {"score": -10.0, "target": best_target}
+	if def.is_x_star_cost and st.stars <= 0:
+		return {"score": -10.0, "target": best_target}
+	if est_evoke > 0 and st.orbs.is_empty() and est_orbs == 0:
+		return {"score": -10.0, "target": best_target}
+	if does_kill_osty and not st.is_osty_alive():
+		return {"score": -10.0, "target": best_target}
 	if def.is_x_cost:
 		# X 费大招若手上还有 0 费/产费/加力/挂易伤牌，延后到它们之后再爆发
 		for hc in st.hand:
@@ -679,6 +715,25 @@ func _evaluate_card_play(
 		score += 18.0 if incoming >= 12 else 7.0
 	if est_enemy_str_down > 0:
 		score += float(est_enemy_str_down) * (9.0 if incoming >= 10 else 5.5)
+
+	# F2. 三大新职业专属战术估值（充能球/集中、星星/铸造、奥斯提召唤/灾厄）
+	if est_orbs > 0:
+		score += float(est_orbs) * (15.0 + float(maxi(0, p.get_status("focus"))) * 4.0)
+	if est_evoke > 0 and not st.orbs.is_empty():
+		score += float(est_evoke) * (14.0 + float(maxi(0, p.get_status("focus"))) * 3.5)
+	if est_focus > 0:
+		score += float(est_focus) * (22.0 if not st.orbs.is_empty() else 12.0)
+	if est_stars > 0:
+		score += float(est_stars) * 16.0
+	if est_forge > 0:
+		score += float(est_forge) * 3.2
+	if est_summon > 0:
+		var osty_need: float = 4.6 if (not st.is_osty_alive() or incoming > p.block) else 3.0
+		score += float(est_summon) * osty_need
+	if est_doom > 0:
+		var tgt_e_d: UnitState = st.enemies[best_target]
+		var doom_mult: float = 4.2 if (tgt_e_d.get_status("doom") + est_doom >= tgt_e_d.hp) else 2.2
+		score += float(est_doom) * doom_mult
 
 	# G. 消耗滤牌 & 弃牌联动估值（在 16 张含 6 废牌 + 抽 4 张下价值立显）
 	if does_exhaust_hand:

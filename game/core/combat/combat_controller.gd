@@ -94,7 +94,8 @@ func start_combat(
 		state.enemies.append(enemy)
 		_enemy_defs[enemy.id] = edef
 
-	# 构建抽牌堆（支持 "card_id+" 升级后缀与固有牌置顶）
+	# 构建抽牌堆（支持 "card_id+" 升级后缀与固有牌置顶），并自动检测是否解锁星星/充能球界面
+	# 注意：奥斯提（Osty）骷髅手严格遵循“首次打出召唤牌后才显现”，进战绝不提前开启！
 	var innate_cards: Array[CardInstance] = []
 	var normal_cards: Array[CardInstance] = []
 	for raw_cid in deck_ids:
@@ -102,6 +103,12 @@ func start_combat(
 		var clean_cid: String = raw_cid.substr(0, raw_cid.length() - 1) if is_upg else raw_cid
 		var cdef: CardDefinition = card_db.get_card(clean_cid)
 		if cdef != null:
+			if cdef.uses_stars():
+				state.stars_ui_unlocked = true
+			if cdef.uses_orbs():
+				state.orb_ui_unlocked = true
+				if state.orb_slots <= 0:
+					state.orb_slots = CombatState.DEFAULT_ORB_SLOTS
 			var inst := CardInstance.new(_next_card_uid, cdef, is_upg)
 			_next_card_uid += 1
 			if inst.is_innate():
@@ -142,8 +149,11 @@ func get_unplayable_reason(card_uid: int) -> String:
 	var eff_cost: int = card.get_effective_cost(state)
 	if not card.definition.is_x_cost and eff_cost > state.energy:
 		return "能量不足"
+	var eff_star: int = card.get_effective_star_cost(state)
+	if not card.definition.is_x_star_cost and eff_star > state.stars:
+		return "星星不足"
 	var primary: UnitState = state.get_primary_enemy()
-	if card.definition.needs_enemy_target() and (primary == null or not primary.is_targetable()):
+	if card.definition.needs_enemy_target() and card.get_effective_target(state) == "enemy" and (primary == null or not primary.is_targetable()):
 		return "无可选目标"
 	if not card.definition.play_conditions.is_empty():
 		var ctx: Dictionary = {"card": card, "target_enemy": state.get_primary_enemy()}
@@ -166,10 +176,12 @@ func play_card(card_uid: int, target_enemy_index: int = 0) -> Array[Dictionary]:
 
 	var card: CardInstance = state.find_hand_card(card_uid)
 	var target_enemy: UnitState = _resolve_target_enemy(target_enemy_index)
-	if card.definition.needs_enemy_target() and (target_enemy == null or not target_enemy.is_alive()):
+	if card.definition.needs_enemy_target() and card.get_effective_target(state) == "enemy" and (target_enemy == null or not target_enemy.is_alive()):
 		return events
 
+	var used_void_free: bool = (state.free_plays_left_this_turn > 0 and not card.definition.is_x_cost and not card.definition.is_x_star_cost)
 	var x_paid: int = 0
+	var x_star_paid: int = 0
 	var cost: int = 0
 	if card.definition.is_x_cost:
 		x_paid = state.energy
@@ -177,15 +189,41 @@ func play_card(card_uid: int, target_enemy_index: int = 0) -> Array[Dictionary]:
 		state.energy = 0
 	else:
 		cost = card.get_effective_cost(state)
-		# 若消耗了“下一张攻击牌免费”或“下一张技能牌免费”状态，在此扣减 1 层
-		if card.definition.type == "attack" and not card.free_this_turn and state.player.get_status("next_attack_free") > 0:
-			state.player.add_status("next_attack_free", -1)
-		elif card.definition.type == "skill" and not card.free_this_turn and state.player.get_status("next_skill_free") > 0:
-			state.player.add_status("next_skill_free", -1)
+		if used_void_free:
+			state.free_plays_left_this_turn = maxi(0, state.free_plays_left_this_turn - 1)
+		else:
+			# 若消耗了“下一张攻击/技能/能力/虚无牌免费”状态，在此扣减 1 层
+			if card.definition.type == "attack" and not card.free_this_turn and state.player.get_status("next_attack_free") > 0:
+				state.player.add_status("next_attack_free", -1)
+			elif card.definition.type == "skill" and not card.free_this_turn and state.player.get_status("next_skill_free") > 0:
+				state.player.add_status("next_skill_free", -1)
+			elif card.definition.type == "power" and not card.free_this_turn and state.player.get_status("next_power_free") > 0:
+				state.player.add_status("next_power_free", -1)
+			elif card.is_ethereal(state) and not card.free_this_turn and state.player.get_status("next_ethereal_free") > 0:
+				state.player.add_status("next_ethereal_free", -1)
 		state.energy = maxi(0, state.energy - cost)
 
+	if cost > 0:
+		state.energy_spent_this_turn += cost
+		var orb_en_pwr: int = state.player.get_status("orbit")
+		if orb_en_pwr > 0:
+			state.energy_spent_orbit_acc += cost
+			while state.energy_spent_orbit_acc >= 4:
+				state.energy_spent_orbit_acc -= 4
+				state.energy += orb_en_pwr
+				events.append({"type": "energy_changed", "delta": orb_en_pwr, "energy": state.energy})
+
+	if card.definition.is_x_star_cost:
+		x_star_paid = state.stars
+		if x_star_paid > 0:
+			spend_stars(x_star_paid, events)
+	else:
+		var star_c: int = 0 if used_void_free else card.get_effective_star_cost(state)
+		if star_c > 0:
+			spend_stars(star_c, events)
+
 	state.hand.erase(card)
-	_execute_card_play_pipeline(card, target_enemy, cost, x_paid, false, events)
+	_execute_card_play_pipeline(card, target_enemy, cost, x_paid, false, events, x_star_paid)
 	_check_combat_end(events)
 	events_emitted.emit(events)
 	return events
@@ -320,6 +358,34 @@ func end_player_turn() -> Array[Dictionary]:
 	# 1. 回合结束前触发通用规则（惊逃随机打手牌攻击等）
 	dispatch_trigger("on_turn_end", {"turn": state.turn_number}, events)
 
+	# 1.5 故障机器人充能球回合末被动（闪电/冰霜/黑暗/玻璃）+ 冰雹风暴 + 吞噬暗影
+	if not state.is_combat_over():
+		_trigger_end_of_turn_orbs(events)
+		var hail_v: int = state.player.get_status("hailstorm")
+		if hail_v > 0 and state.has_orb_type("frost"):
+			for e_h in state.enemies:
+				if e_h.is_alive():
+					apply_attack_damage(state.player, e_h, hail_v, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "hailstorm"})
+		var cs_v: int = state.player.get_status("consuming_shadow")
+		if cs_v > 0 and not state.orbs.is_empty():
+			for _csi in range(cs_v):
+				if not state.orbs.is_empty() and not state.is_combat_over():
+					evoke_front_orb(1, events, true)
+		# 所向无敌（i_am_invincible）：回合结束时若位于抽牌堆顶部，自动打出
+		if not state.draw_pile.is_empty() and not state.is_combat_over():
+			var top_d: CardInstance = state.draw_pile[state.draw_pile.size() - 1]
+			if top_d.definition.id == "i_am_invincible":
+				state.draw_pile.pop_back()
+				_execute_card_play_pipeline(top_d, _pick_random_alive_enemy(), 0, 0, false, events)
+		# 暗淡蓝点（pale_blue_dot）：本回合打牌 >= 5 下回合多抽
+		var pbd_v: int = state.player.get_status("pale_blue_dot")
+		if pbd_v > 0 and state.cards_played_this_turn >= 5:
+			state.player.add_status("next_turn_draw", pbd_v)
+		# 玩家自身灾厄（精神过载 Neurosurge）：回合末若灾厄 >= 当前生命则被斩杀
+		var p_doom: int = state.player.get_status("doom")
+		if p_doom > 0 and state.player.is_alive() and p_doom >= state.player.hp:
+			apply_direct_hp_loss(state.player, state.player.hp, false, events)
+
 	# 2. 覆甲（Plating）在回合结束时提供护甲
 	var plating: int = state.player.get_status("plating")
 	if plating > 0 and not state.is_combat_over():
@@ -349,8 +415,8 @@ func end_player_turn() -> Array[Dictionary]:
 		events_emitted.emit(events)
 		return events
 
-	# 4. 剩余手牌处理（灼伤回合末扣血、虚无/恶咒牌消耗、保留/计划妥当留手，其余进弃牌堆）
-	var keep_all: bool = (state.player.get_status("well_laid_plans") > 0)
+	# 4. 剩余手牌处理（灼伤回合末扣血、虚无/恶咒牌消耗、保留/汇流/计划妥当留手，其余进弃牌堆）
+	var keep_all: bool = (state.player.get_status("well_laid_plans") > 0 or state.retain_hand_this_turn)
 	var retained_hand: Array[CardInstance] = []
 	while not state.hand.is_empty():
 		var c: CardInstance = state.hand.pop_back()
@@ -521,6 +587,52 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 	var blocked: int = mini(defender.block, eff_amount)
 	defender.block -= blocked
 	var hp_damage: int = eff_amount - blocked
+
+	# 倒映（Reflect）：玩家格挡掉的攻击伤害反弹给攻击者
+	if defender.is_player and blocked > 0 and defender.get_status("reflect") > 0 and attacker != null and not attacker.is_player and attacker.is_alive():
+		apply_attack_damage(defender, attacker, blocked, events)
+
+	# 亡灵契约师奥斯提（Die For You）：存活的奥斯提优先替玩家承受未格挡攻击伤害，溢出部分才扣到玩家身上！
+	if defender.is_player and hp_damage > 0 and attacker != null and not attacker.is_player and state.is_osty_alive():
+		var osty_take: int = mini(state.osty_hp, hp_damage)
+		state.osty_hp -= osty_take
+		hp_damage -= osty_take
+		events.append({
+			"type": "osty_damaged",
+			"amount": osty_take,
+			"osty_hp": state.osty_hp,
+			"osty_max_hp": state.osty_max_hp,
+			"osty_died": (state.osty_hp <= 0)
+		})
+		if state.osty_hp <= 0:
+			state.any_death_combat += 1
+		# 亡灵精通（necro_mastery）：奥斯提失去生命时，所有敌人失去等量生命
+		if osty_take > 0 and defender.get_status("necro_mastery") > 0:
+			for e_nm in state.enemies:
+				if e_nm.is_alive():
+					e_nm.hp = maxi(0, e_nm.hp - osty_take)
+					events.append({
+						"type": "damage_dealt",
+						"source_id": "osty",
+						"target_id": e_nm.id,
+						"raw_amount": osty_take,
+						"blocked": 0,
+						"hp_damage": osty_take,
+						"target_hp": e_nm.hp,
+						"target_block": e_nm.block,
+						"is_aoe": true,
+						"aoe_wave": 0,
+						"aoe_card_id": "necro_mastery"
+					})
+					if e_nm.hp <= 0:
+						_handle_enemy_zero_hp(e_nm, events)
+
+	# 缓冲（Buffer）：阻止下 1 次玩家受到的生命值损伤
+	if defender.is_player and hp_damage > 0 and defender.get_status("buffer") > 0:
+		var next_buf: int = defender.add_status("buffer", -1)
+		hp_damage = 0
+		events.append({"type": "status_changed", "unit_id": defender.id, "status": "buffer", "delta": -1, "value": next_buf, "trigger": "buffer_blocked"})
+
 	defender.hp = maxi(0, defender.hp - hp_damage)
 	var dmg_ev: Dictionary = {
 		"type": "damage_dealt",
@@ -694,7 +806,7 @@ static func _is_negative_status(status_id: String, delta: int) -> bool:
 	if delta <= 0:
 		return false
 	return status_id in [
-		"vulnerable", "weak", "frail", "poison", "strangle", "no_draw",
+		"vulnerable", "weak", "frail", "poison", "doom", "debilitate", "strangle", "no_draw",
 		"ringing", "sloth", "mind_rot", "disintegration", "sandpit",
 		"dampen", "hex", "slow"
 	]
@@ -789,6 +901,19 @@ func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigge
 		})
 		return
 
+	if status_id == "temp_focus":
+		var next_f: int = unit.add_status("focus", delta)
+		unit.add_status("temp_focus", delta)
+		events.append({
+			"type": "status_changed",
+			"unit_id": unit.id,
+			"status": "focus",
+			"delta": delta,
+			"value": next_f,
+			"trigger": trigger_tag
+		})
+		return
+
 	var new_val: int = unit.add_status(status_id, delta)
 	events.append({
 		"type": "status_changed",
@@ -798,6 +923,19 @@ func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigge
 		"value": new_val,
 		"trigger": trigger_tag
 	})
+
+	# 灾厄（Doom）施加联动：标记本回合施加过灾厄 + 厄运之衣(Shroud)加格挡
+	if status_id == "doom" and delta > 0 and not unit.is_player:
+		state.doom_applied_this_turn = true
+		var shroud_v: int = state.player.get_status("shroud")
+		if shroud_v > 0:
+			state.player.block += shroud_v
+			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": shroud_v, "total_block": state.player.block})
+
+	# 血肉戏法（Sleight of Flesh）：每当你给予敌人负面状态时，使其受到伤害
+	if not unit.is_player and _is_negative_status(status_id, delta) and state.player != null and state.player.get_status("sleight_of_flesh") > 0 and unit.is_alive():
+		var sof_dmg: int = state.player.get_status("sleight_of_flesh")
+		apply_attack_damage(state.player, unit, sof_dmg, events)
 
 	# 派发通用 on_status_applied 事件（例如凶恶：怪物得易伤 -> 抽牌，或任意配置动作！）
 	if delta > 0:
@@ -826,12 +964,38 @@ func draw_single_card(events: Array[Dictionary]) -> CardInstance:
 		return null
 	state.hand.append(drawn)
 	state.cards_drawn_this_combat += 1
+	if not _is_initial_turn_draw:
+		state.cards_drawn_this_turn += 1
+	if drawn.definition.uses_stars():
+		state.stars_ui_unlocked = true
+	if drawn.definition.uses_orbs():
+		_ensure_orb_slots_unlocked()
+	# 虚空（Void）状态牌抽到时失去 1 点能量
+	if drawn.definition.id == "void":
+		state.energy = maxi(0, state.energy - 1)
+		events.append({"type": "energy_changed", "delta": -1, "energy": state.energy})
+	# 王者之拳（Kingly Punch）：每次抽到伤害永久 +4/+6；王者之踢（Kingly Kick）：每次抽到耗能 -1
+	if drawn.definition.id == "kingly_punch":
+		drawn.bonus_damage += (6 if drawn.is_effectively_upgraded(state) else 4)
+	elif drawn.definition.id == "kingly_kick":
+		drawn.combat_cost_modifier -= 1
 	events.append({
 		"type": "card_drawn",
 		"card_id": drawn.definition.id,
 		"card_name": drawn.get_display_name(),
 		"card_uid": drawn.uid
 	})
+	# 迭代（Iteration）：每回合第一次抽到状态牌时抽 N 张牌
+	if drawn.definition.type == "status":
+		state.status_drawn_this_turn += 1
+		var iter_v: int = state.player.get_status("iteration")
+		if iter_v > 0 and state.status_drawn_this_turn == 1:
+			draw_cards(iter_v, events)
+	# 书页风暴（Pagestorm）：每当抽到虚无牌时抽 N 张牌
+	if drawn.is_ethereal(state):
+		var ps_v: int = state.player.get_status("pagestorm")
+		if ps_v > 0:
+			draw_cards(ps_v, events)
 	# 派发抽牌触发（如地狱狂徒抽到含“打击”牌自动打出、速行者回合进行中抽牌群伤、腐蚀波抽牌上毒）
 	dispatch_trigger("on_card_drawn", {
 		"card_id": drawn.definition.id,
@@ -839,6 +1003,7 @@ func draw_single_card(events: Array[Dictionary]) -> CardInstance:
 		"card_type": drawn.definition.type,
 		"card_name": drawn.definition.name,
 		"card_instance": drawn,
+		"is_ethereal": drawn.is_ethereal(state),
 		"during_turn": not _is_initial_turn_draw
 	}, events)
 	return drawn
@@ -851,10 +1016,17 @@ func exhaust_card_from_hand(card: CardInstance, reason: String, events: Array[Di
 	_move_card_to_exhaust(card, reason, events)
 
 
-func create_card_into_pile(def: CardDefinition, pile: String, free_this_turn: bool, events: Array[Dictionary], is_upgraded: bool = false) -> CardInstance:
+func create_card_into_pile(def: CardDefinition, pile: String, free_this_turn: bool, events: Array[Dictionary], is_upgraded: bool = false, is_ethereal_override: bool = false) -> CardInstance:
 	var inst := CardInstance.new(_next_card_uid, def, is_upgraded)
 	_next_card_uid += 1
 	inst.free_this_turn = free_this_turn
+	if is_ethereal_override:
+		inst.ethereal_combat = true
+	if def.uses_stars():
+		state.stars_ui_unlocked = true
+	if def.uses_orbs():
+		_ensure_orb_slots_unlocked()
+	state.cards_generated_combat += 1
 	match pile:
 		"hand":
 			if state.hand.size() < CombatState.MAX_HAND_SIZE:
@@ -866,6 +1038,32 @@ func create_card_into_pile(def: CardDefinition, pile: String, free_this_turn: bo
 			state.draw_pile.append(inst)
 		_:
 			state.discard_pile.append(inst)
+
+	# 创世之柱（Pillar of Creation）：每次生成牌加格挡；武器库（Arsenal）：每次生成牌加力量
+	if state.player != null and state.player.is_alive():
+		var poc_v: int = state.player.get_status("pillar_of_creation")
+		if poc_v > 0:
+			state.player.block += poc_v
+			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": poc_v, "total_block": state.player.block})
+		var ars_v: int = state.player.get_status("arsenal")
+		if ars_v > 0:
+			apply_status_to_unit(state.player, "strength", ars_v, "arsenal", events)
+		# 生成状态牌联动：烟囱(Smokestack)群伤 / 化废为宝(Trash to Treasure)生成随机球 / 火箭飞拳减费
+		if def.type == "status":
+			var sm_v: int = state.player.get_status("smokestack")
+			if sm_v > 0:
+				for e_s in state.enemies:
+					if e_s.is_alive():
+						apply_attack_damage(state.player, e_s, sm_v, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "smokestack"})
+			var ttt_v: int = state.player.get_status("trash_to_treasure")
+			if ttt_v > 0:
+				var pool_o: Array[String] = ["lightning", "frost", "dark", "plasma", "glass"]
+				for _ti in range(ttt_v):
+					channel_orb(pool_o[rng.randi_range(0, pool_o.size() - 1)], events)
+			for p_ref in [state.hand, state.draw_pile, state.discard_pile]:
+				for rp_c in p_ref:
+					if (rp_c as CardInstance).definition.id == "rocket_punch":
+						(rp_c as CardInstance).temp_cost_modifier -= 1
 	return inst
 
 
@@ -884,13 +1082,23 @@ func _execute_card_play_pipeline(
 		cost: int,
 		x_paid: int,
 		force_exhaust: bool,
-		events: Array[Dictionary]
+		events: Array[Dictionary],
+		x_star_paid: int = 0
 	) -> void:
+	var prev_cards_played: int = state.cards_played_this_turn
+	var is_eth: bool = card.is_ethereal(state)
 	state.cards_played_this_turn += 1
+	card.played_count_this_turn += 1
 	if card.definition.type == "attack":
 		state.attacks_played_this_turn += 1
 	elif card.definition.type == "skill":
 		state.skills_played_this_turn += 1
+	elif card.definition.type == "power":
+		state.powers_played_this_turn += 1
+	if is_eth:
+		state.ethereal_played_combat += 1
+	if card.definition.id == "rocket_punch":
+		card.temp_cost_modifier = 0
 
 	events.append({
 		"type": "card_played",
@@ -898,7 +1106,7 @@ func _execute_card_play_pipeline(
 		"card_name": card.get_display_name(),
 		"card_uid": card.uid,
 		"card_type": card.definition.type,
-		"card_target": card.definition.target,
+		"card_target": card.get_effective_target(state),
 		"vfx_preset": card.definition.vfx_preset,
 		"cost": cost,
 		"energy_left": state.energy
@@ -907,12 +1115,92 @@ func _execute_card_play_pipeline(
 	var ctx: Dictionary = {
 		"card": card,
 		"target_enemy": target_enemy,
-		"x_paid": x_paid
+		"x_paid": x_paid,
+		"x_star_paid": x_star_paid
 	}
 	var suspended: bool = ActionExecutor.execute_actions(card.get_active_effects(state), self, ctx, events)
+
+	# 招架（Parry）：打出君王之剑时获得格挡
+	if card.definition.id == "sovereign_blade" and state.player.get_status("parry") > 0:
+		var parry_blk: int = state.player.get_status("parry")
+		state.player.block += parry_blk
+		events.append({"type": "block_gained", "unit_id": state.player.id, "amount": parry_blk, "total_block": state.player.block})
+
+	# 重放（Replay / 剑圣 / 回响形态 / 信号增强）：自动额外执行一次卡牌效果
+	if not suspended and not state.is_combat_over():
+		var extra_replays: int = card.replay_count
+		if card.definition.id == "sovereign_blade":
+			extra_replays += state.player.get_status("sword_sage")
+		if prev_cards_played < state.player.get_status("echo_form"):
+			extra_replays += 1
+		if card.definition.type == "power" and state.player.get_status("signal_boost") > 0:
+			extra_replays += 1
+			state.player.add_status("signal_boost", -1)
+		for _rp in range(extra_replays):
+			if state.is_combat_over():
+				break
+			var rep_tgt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else _pick_random_alive_enemy()
+			var rctx: Dictionary = {"card": card, "target_enemy": rep_tgt, "x_paid": x_paid, "x_star_paid": x_star_paid, "is_repeat": true}
+			ActionExecutor.execute_actions(card.get_active_effects(state), self, rctx, events)
+			if card.definition.id == "sovereign_blade" and state.player.get_status("parry") > 0:
+				var pb2: int = state.player.get_status("parry")
+				state.player.block += pb2
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": pb2, "total_block": state.player.block})
+
 	# 首张小刀伤害结算后再递增 shivs_played_this_turn，确保幻影之刃首刀增伤与预览 100% 同源
 	if card.definition.type == "attack" and card.definition.name.contains("小刀"):
 		state.shivs_played_this_turn += 1
+
+	# 三大新职业全局出牌被动联动
+	if not state.is_combat_over() and state.player != null and state.player.is_alive():
+		if card.definition.type == "power":
+			var sub_v: int = state.player.get_status("subroutine")
+			if sub_v > 0:
+				state.energy += sub_v
+				events.append({"type": "energy_changed", "delta": sub_v, "energy": state.energy})
+			var stm_v: int = state.player.get_status("storm")
+			for _si in range(stm_v):
+				channel_orb("lightning", events)
+		var st_v: int = state.player.get_status("the_sealed_throne")
+		if st_v > 0:
+			gain_stars(st_v, events)
+		var mono_v: int = state.player.get_status("monologue")
+		if mono_v > 0:
+			apply_status_to_unit(state.player, "temp_strength", mono_v, "monologue", events)
+		var dm_v: int = state.player.get_status("danse_macabre")
+		if dm_v > 0 and cost >= 2:
+			state.player.block += dm_v
+			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": dm_v, "total_block": state.player.block})
+		var soa_v: int = state.player.get_status("spirit_of_ash")
+		if soa_v > 0 and is_eth:
+			state.player.block += soa_v
+			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": soa_v, "total_block": state.player.block})
+		if card.definition.id == "soul":
+			var dl_v: int = state.player.get_status("devour_life")
+			if dl_v > 0:
+				summon_osty(dl_v, events)
+			var hnt_v: int = state.player.get_status("haunt")
+			if hnt_v > 0:
+				var rnd_e_h: UnitState = _pick_random_alive_enemy()
+				if rnd_e_h != null:
+					rnd_e_h.hp = maxi(0, rnd_e_h.hp - hnt_v)
+					events.append({"type": "damage_dealt", "source_id": "haunt", "target_id": rnd_e_h.id, "raw_amount": hnt_v, "blocked": 0, "hp_damage": hnt_v, "target_hp": rnd_e_h.hp, "target_block": rnd_e_h.block})
+					if rnd_e_h.hp <= 0:
+						_handle_enemy_zero_hp(rnd_e_h, events)
+		# 湮灭（Oblivion）：本回合每打出一张牌给带湮灭标记的敌人加灾厄
+		for e_ob in state.enemies:
+			if e_ob.is_alive() and e_ob.get_status("oblivion") > 0:
+				apply_status_to_unit(e_ob, "doom", e_ob.get_status("oblivion"), "oblivion", events)
+		# 如此甚好（Make It So）：本回合每打出 3 张技能牌，从弃牌堆/抽牌堆回手
+		if card.definition.type == "skill" and state.skills_played_this_turn > 0 and state.skills_played_this_turn % 3 == 0:
+			_recall_cards_by_id_to_hand("make_it_so", events)
+		# 得力助手（Right Hand Hand）：每打出 >= 2 费牌，从弃牌堆放回手牌
+		if cost >= 2:
+			_recall_cards_by_id_to_hand("right_hand_hand", events)
+		# 野性（Feral）：每回合第一张 0 费攻击牌放回手牌
+		if card.definition.type == "attack" and cost == 0 and state.player.get_status("feral") > 0 and not state.feral_used_this_turn:
+			state.feral_used_this_turn = true
+			ctx["return_self_to_hand"] = true
 
 	# 通用敌人被动响应：旧日雕像「缓慢」(Slow)、三头蜥蜴「激怒」(Enrage)、紧勒「strangle」出牌失血
 	for e in state.enemies:
@@ -966,7 +1254,18 @@ func _execute_card_play_pipeline(
 
 	if not suspended:
 		var corrupt_exhaust: bool = (card.definition.type == "skill" and state.player.get_status("corruption") > 0)
-		_finalize_played_card_destination(card, force_exhaust or corrupt_exhaust, events)
+		if bool(ctx.get("return_self_to_hand", false)) and not force_exhaust and not corrupt_exhaust and state.hand.size() < CombatState.MAX_HAND_SIZE:
+			card.free_this_turn = false
+			state.hand.append(card)
+			events.append({"type": "card_drawn", "card_id": card.definition.id, "card_name": card.get_display_name(), "card_uid": card.uid})
+		elif bool(ctx.get("put_self_to_top_draw", false)) and not force_exhaust and not corrupt_exhaust:
+			card.free_this_turn = false
+			state.draw_pile.append(card)
+			events.append({"type": "card_moved_to_draw_top", "card_id": card.definition.id, "card_name": card.get_display_name()})
+		else:
+			_finalize_played_card_destination(card, force_exhaust or corrupt_exhaust, events)
+		if bool(ctx.get("end_turn_after_play", false)) and not state.is_combat_over():
+			end_player_turn()
 
 
 func _begin_player_turn(events: Array[Dictionary]) -> void:
@@ -984,6 +1283,9 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 		state.player.block = 0
 	if state.player.get_status("colossus") > 0:
 		state.player.set_status("colossus", 0)
+	if state.player.get_status("reflect") > 0:
+		state.player.set_status("reflect", 0)
+	state.free_plays_left_this_turn = state.player.get_status("void_form")
 
 	# 闪躲翻滚（next_turn_block）：下回合开始获得格挡
 	var nt_blk: int = state.player.get_status("next_turn_block")
@@ -1044,15 +1346,26 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 	dispatch_trigger("on_turn_start", {"turn": state.turn_number}, events)
 	if _check_combat_end(events):
 		return
+	# 三大新职业回合开始能力与预约结算
+	_run_start_of_turn_class_passives(events)
+	if _check_combat_end(events):
+		return
 	if not state.is_combat_over():
-		var extra_draw: int = state.player.get_status("next_turn_draw")
-		if extra_draw > 0:
+		var extra_draw: int = state.player.get_status("next_turn_draw") + state.player.get_status("machine_learning") + state.player.get_status("demesne") + state.next_turn_choose_draw
+		state.next_turn_choose_draw = 0
+		if state.player.get_status("next_turn_draw") > 0:
 			state.player.set_status("next_turn_draw", 0)
 		var mind_rot: int = state.player.get_status("mind_rot")
 		var draw_cnt: int = maxi(1, state.base_turn_draw + extra_draw - mind_rot)
 		_is_initial_turn_draw = true
 		draw_cards(draw_cnt, events)
 		_is_initial_turn_draw = false
+		# 暴政（Tyranny）：回合开始抽 1 张并消耗 1 张手牌
+		var tyr_v: int = state.player.get_status("tyranny")
+		for _tyi in range(tyr_v):
+			draw_single_card(events)
+			if not state.hand.is_empty():
+				exhaust_card_from_hand(state.hand[state.hand.size() - 1], "tyranny", events)
 		_check_combat_end(events)
 
 
@@ -1122,6 +1435,7 @@ func _pop_top_draw_card(events: Array[Dictionary]) -> CardInstance:
 
 
 func _handle_enemy_zero_hp(enemy: UnitState, events: Array[Dictionary]) -> void:
+	state.any_death_combat += 1
 	# 1. 魔法骑士 / 幽灵骑士阵亡时，立即解除其施加给玩家的「抑制」或「恶咒」光环
 	if enemy.get_status("dampen_aura") > 0:
 		enemy.set_status("dampen_aura", 0)
@@ -1386,6 +1700,9 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 				"move_name": str(enemy.current_intent.get("name", ""))
 			})
 
+	# 敌人回合末：灾厄（Doom）斩杀判定（敌人身上灾厄 >= 当前生命值时直接死亡！）
+	check_doom_executions(events)
+
 
 func _resolve_target_enemy(target_enemy_index: int) -> UnitState:
 	if target_enemy_index >= 0 and target_enemy_index < state.enemies.size():
@@ -1425,6 +1742,410 @@ func _check_combat_end(events: Array[Dictionary]) -> bool:
 	if not any_enemy_remaining:
 		state.phase = CombatState.Phase.VICTORY
 		state.pending_hand_choice.clear()
-		events.append({"type": "combat_ended", "result": "victory"})
+		if state.player != null and state.player.get_status("royalties") > 0:
+			state.bonus_gold_at_end += state.player.get_status("royalties")
+		events.append({"type": "combat_ended", "result": "victory", "bonus_gold": state.bonus_gold_at_end})
 		return true
 	return false
+
+
+# === Phase 7.0：故障机器人充能球 / 储君星星与君王之剑 / 亡灵契约师奥斯提与灾厄 ===
+
+func _ensure_orb_slots_unlocked() -> void:
+	state.orb_ui_unlocked = true
+	if state.orb_slots <= 0:
+		state.orb_slots = CombatState.DEFAULT_ORB_SLOTS
+
+
+func modify_orb_slots(delta: int, events: Array[Dictionary]) -> void:
+	_ensure_orb_slots_unlocked()
+	state.orb_slots = clampi(state.orb_slots + delta, 0, CombatState.MAX_ORB_SLOTS)
+	while state.orbs.size() > state.orb_slots:
+		state.orbs.pop_back()
+	events.append({"type": "orbs_changed", "orb_slots": state.orb_slots, "orbs": state.orbs.duplicate(true)})
+
+
+func channel_orb(orb_type: String, events: Array[Dictionary]) -> void:
+	_ensure_orb_slots_unlocked()
+	if state.orb_slots <= 0:
+		return
+	if state.orbs.size() >= state.orb_slots:
+		evoke_front_orb(1, events, false)
+	var focus: int = state.player.get_status("focus") if state.player != null else 0
+	var init_charge: int = 0
+	if orb_type == "dark":
+		init_charge = maxi(0, 6 + focus)
+	elif orb_type == "glass":
+		init_charge = maxi(1, 4 + focus)
+	state.orbs.append({"type": orb_type, "charge": init_charge})
+	state.channeled_orbs_combat += 1
+	if orb_type == "lightning":
+		state.lightning_channeled_combat += 1
+	events.append({"type": "orb_channeled", "orb_type": orb_type, "orb_slots": state.orb_slots, "orbs": state.orbs.duplicate(true)})
+
+
+func evoke_front_orb(times: int, events: Array[Dictionary], from_left: bool = false) -> void:
+	if state.orbs.is_empty() or times <= 0:
+		return
+	var idx: int = (state.orbs.size() - 1) if from_left else 0
+	var orb: Dictionary = state.orbs[idx]
+	state.orbs.remove_at(idx)
+	for _t in range(times):
+		if state.is_combat_over():
+			break
+		_execute_orb_evoke_effect(orb, events)
+	events.append({"type": "orbs_changed", "orb_slots": state.orb_slots, "orbs": state.orbs.duplicate(true)})
+
+
+func evoke_all_orbs(times: int, events: Array[Dictionary]) -> void:
+	while not state.orbs.is_empty() and not state.is_combat_over():
+		evoke_front_orb(times, events, false)
+
+
+func _execute_orb_evoke_effect(orb: Dictionary, events: Array[Dictionary]) -> void:
+	var ot: String = str(orb.get("type", "lightning"))
+	var focus: int = state.player.get_status("focus") if state.player != null else 0
+	match ot:
+		"lightning":
+			var dmg: int = maxi(0, 8 + focus)
+			var tgt: UnitState = _pick_random_alive_enemy()
+			if tgt != null and dmg > 0:
+				apply_attack_damage(state.player, tgt, dmg, events)
+				var th_v: int = state.player.get_status("thunder")
+				if th_v > 0 and tgt.is_alive():
+					apply_attack_damage(state.player, tgt, th_v, events)
+		"frost":
+			var blk: int = maxi(0, 5 + focus)
+			if blk > 0:
+				state.player.block += blk
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": blk, "total_block": state.player.block})
+		"dark":
+			var dk_dmg: int = maxi(0, int(orb.get("charge", 6)))
+			var lowest: UnitState = _pick_lowest_hp_enemy()
+			if lowest != null and dk_dmg > 0:
+				apply_attack_damage(state.player, lowest, dk_dmg, events)
+		"plasma":
+			state.energy += 2
+			events.append({"type": "energy_changed", "delta": 2, "energy": state.energy})
+		"glass":
+			var gl_dmg: int = maxi(0, int(orb.get("charge", 4)) * 2)
+			if gl_dmg > 0:
+				for e in state.enemies:
+					if e.is_alive():
+						apply_attack_damage(state.player, e, gl_dmg, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "glass_orb"})
+	events.append({"type": "orb_evoked", "orb_type": ot})
+
+
+func trigger_orb_passives(filter_mode: String, preferred_enemy: UnitState, events: Array[Dictionary]) -> void:
+	if state.orbs.is_empty():
+		return
+	if filter_mode == "front":
+		_execute_orb_passive_effect(state.orbs[0], preferred_enemy, events)
+		if str(state.orbs[0].get("type", "")) == "glass" and int(state.orbs[0].get("charge", 0)) <= 0:
+			state.orbs.remove_at(0)
+	else:
+		var i: int = 0
+		while i < state.orbs.size():
+			if state.is_combat_over():
+				break
+			var orb: Dictionary = state.orbs[i]
+			var ot: String = str(orb.get("type", ""))
+			if filter_mode == "all" or filter_mode == ot:
+				_execute_orb_passive_effect(orb, preferred_enemy, events)
+				if ot == "glass" and int(orb.get("charge", 0)) <= 0:
+					state.orbs.remove_at(i)
+					continue
+			i += 1
+	events.append({"type": "orbs_changed", "orb_slots": state.orb_slots, "orbs": state.orbs.duplicate(true)})
+
+
+func _execute_orb_passive_effect(orb: Dictionary, preferred_enemy: UnitState, events: Array[Dictionary]) -> void:
+	var ot: String = str(orb.get("type", "lightning"))
+	var focus: int = state.player.get_status("focus") if state.player != null else 0
+	match ot:
+		"lightning":
+			var dmg: int = maxi(0, 3 + focus)
+			var tgt: UnitState = preferred_enemy if (preferred_enemy != null and preferred_enemy.is_alive()) else _pick_random_alive_enemy()
+			if tgt != null and dmg > 0:
+				apply_attack_damage(state.player, tgt, dmg, events)
+		"frost":
+			var blk: int = maxi(0, 2 + focus)
+			if blk > 0:
+				state.player.block += blk
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": blk, "total_block": state.player.block})
+		"dark":
+			var inc: int = maxi(0, 6 + focus)
+			orb["charge"] = int(orb.get("charge", 6)) + inc
+		"plasma":
+			state.energy += 1
+			events.append({"type": "energy_changed", "delta": 1, "energy": state.energy})
+		"glass":
+			var gd: int = maxi(0, int(orb.get("charge", 4)))
+			if gd > 0:
+				for e in state.enemies:
+					if e.is_alive():
+						apply_attack_damage(state.player, e, gd, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "glass_orb"})
+			orb["charge"] = maxi(0, gd - 1)
+
+
+func _trigger_end_of_turn_orbs(events: Array[Dictionary]) -> void:
+	var i: int = 0
+	while i < state.orbs.size():
+		if state.is_combat_over():
+			break
+		var orb: Dictionary = state.orbs[i]
+		var ot: String = str(orb.get("type", ""))
+		if ot != "plasma":
+			_execute_orb_passive_effect(orb, null, events)
+			if ot == "glass" and int(orb.get("charge", 0)) <= 0:
+				state.orbs.remove_at(i)
+				continue
+		i += 1
+	if not state.orbs.is_empty():
+		events.append({"type": "orbs_changed", "orb_slots": state.orb_slots, "orbs": state.orbs.duplicate(true)})
+
+
+func _pick_lowest_hp_enemy() -> UnitState:
+	var best: UnitState = null
+	for e in state.enemies:
+		if e.is_alive():
+			if best == null or e.hp < best.hp:
+				best = e
+	return best
+
+
+func gain_stars(amount: int, events: Array[Dictionary]) -> void:
+	state.stars_ui_unlocked = true
+	state.stars = maxi(0, state.stars + amount)
+	if amount > 0:
+		state.stars_gained_this_turn += amount
+	events.append({"type": "stars_changed", "delta": amount, "stars": state.stars})
+	if amount > 0 and state.player != null and state.player.get_status("black_hole") > 0:
+		var bh_d: int = state.player.get_status("black_hole")
+		for e in state.enemies:
+			if e.is_alive():
+				apply_attack_damage(state.player, e, bh_d, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "black_hole"})
+
+
+func spend_stars(amount: int, events: Array[Dictionary]) -> void:
+	if amount <= 0:
+		return
+	state.stars_ui_unlocked = true
+	var actual: int = mini(state.stars, amount)
+	state.stars -= actual
+	state.stars_spent_this_turn += actual
+	state.stars_spent_this_combat += actual
+	events.append({"type": "stars_changed", "delta": -actual, "stars": state.stars})
+	if actual > 0 and state.player != null and state.player.is_alive():
+		var cos_v: int = state.player.get_status("child_of_stars")
+		if cos_v > 0:
+			var blk_s: int = cos_v * actual
+			state.player.block += blk_s
+			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": blk_s, "total_block": state.player.block})
+		var bh_v: int = state.player.get_status("black_hole")
+		if bh_v > 0:
+			for e in state.enemies:
+				if e.is_alive():
+					apply_attack_damage(state.player, e, bh_v, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "black_hole"})
+
+
+func forge_sovereign_blade(amount: int, events: Array[Dictionary]) -> void:
+	state.sovereign_blade_bonus += amount
+	state.forge_count_combat += 1
+	var has_blade: bool = false
+	for pile in [state.hand, state.draw_pile, state.discard_pile]:
+		for ci in pile:
+			if (ci as CardInstance).definition.id == "sovereign_blade":
+				has_blade = true
+				break
+		if has_blade:
+			break
+	if not has_blade:
+		var sb_def: CardDefinition = card_db.get_card("sovereign_blade")
+		if sb_def != null:
+			create_card_into_pile(sb_def, "hand", false, events)
+	events.append({"type": "blade_forged", "amount": amount, "total_bonus": state.sovereign_blade_bonus})
+
+
+func bring_sovereign_blade_to_hand(events: Array[Dictionary]) -> void:
+	for ci in state.hand:
+		if ci.definition.id == "sovereign_blade":
+			return
+	for pile in [state.draw_pile, state.discard_pile, state.exhaust_pile]:
+		for ci in pile:
+			if (ci as CardInstance).definition.id == "sovereign_blade":
+				pile.erase(ci)
+				if state.hand.size() < CombatState.MAX_HAND_SIZE:
+					state.hand.append(ci)
+					events.append({"type": "card_drawn", "card_id": ci.definition.id, "card_name": ci.get_display_name(), "card_uid": ci.uid})
+				return
+	var sb_def: CardDefinition = card_db.get_card("sovereign_blade")
+	if sb_def != null:
+		create_card_into_pile(sb_def, "hand", false, events)
+
+
+func summon_osty(amount: int, events: Array[Dictionary]) -> void:
+	if amount <= 0:
+		return
+	var first_appear: bool = not state.osty_summoned
+	state.osty_summoned = true
+	state.osty_max_hp += amount
+	state.osty_hp += amount
+	events.append({
+		"type": "osty_summoned",
+		"amount": amount,
+		"osty_hp": state.osty_hp,
+		"osty_max_hp": state.osty_max_hp,
+		"first_appear": first_appear
+	})
+
+
+func heal_osty(amount: int, events: Array[Dictionary]) -> void:
+	if not state.osty_summoned or amount <= 0:
+		return
+	var before: int = state.osty_hp
+	state.osty_hp = mini(state.osty_max_hp, state.osty_hp + amount)
+	events.append({"type": "osty_healed", "amount": state.osty_hp - before, "osty_hp": state.osty_hp, "osty_max_hp": state.osty_max_hp})
+
+
+func kill_osty(events: Array[Dictionary]) -> void:
+	if not state.is_osty_alive():
+		return
+	var lost: int = state.osty_hp
+	state.osty_hp = 0
+	state.any_death_combat += 1
+	events.append({"type": "osty_damaged", "amount": lost, "osty_hp": 0, "osty_max_hp": state.osty_max_hp, "osty_died": true})
+
+
+func check_doom_executions(events: Array[Dictionary]) -> void:
+	for e in state.enemies:
+		if e.is_alive():
+			var d_val: int = e.get_status("doom")
+			if d_val > 0 and d_val >= e.hp:
+				var kill_hp: int = e.hp
+				e.hp = 0
+				events.append({
+					"type": "damage_dealt",
+					"source_id": "doom",
+					"target_id": e.id,
+					"raw_amount": kill_hp,
+					"blocked": 0,
+					"hp_damage": kill_hp,
+					"target_hp": 0,
+					"target_block": e.block,
+					"is_doom_execute": true
+				})
+				_handle_enemy_zero_hp(e, events)
+
+
+func _recall_cards_by_id_to_hand(target_card_id: String, events: Array[Dictionary]) -> void:
+	var found: Array[CardInstance] = []
+	for dc in state.discard_pile:
+		if dc.definition.id == target_card_id:
+			found.append(dc)
+	for c in found:
+		if state.hand.size() >= CombatState.MAX_HAND_SIZE:
+			break
+		state.discard_pile.erase(c)
+		state.hand.append(c)
+		events.append({"type": "card_drawn", "card_id": c.definition.id, "card_name": c.get_display_name(), "card_uid": c.uid})
+
+
+func _run_start_of_turn_class_passives(events: Array[Dictionary]) -> void:
+	if state.player == null or not state.player.is_alive():
+		return
+	# 等离子充能球回合开始产能量
+	for orb in state.orbs:
+		if str(orb.get("type", "")) == "plasma":
+			_execute_orb_passive_effect(orb, null, events)
+	# 偏差认知（Biased Cognition）：回合开始失集中
+	var bc_v: int = state.player.get_status("biased_cognition")
+	if bc_v > 0:
+		apply_status_to_unit(state.player, "focus", -bc_v, "biased_cognition", events)
+	# 循环（Loop）：回合开始触发最右侧球被动 N 次
+	var lp_v: int = state.player.get_status("loop")
+	if lp_v > 0 and not state.orbs.is_empty():
+		for _li in range(lp_v):
+			if not state.orbs.is_empty() and not state.is_combat_over():
+				trigger_orb_passives("front", null, events)
+	# 冷却剂（Coolant）：每种不同球获得格挡
+	var cl_v: int = state.player.get_status("coolant")
+	if cl_v > 0:
+		var u_o: int = state.get_unique_orb_types_count()
+		if u_o > 0:
+			var c_blk: int = cl_v * u_o
+			state.player.block += c_blk
+			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": c_blk, "total_block": state.player.block})
+	# 旋转工艺（Spinner）：回合开始生成玻璃球
+	var sp_v: int = state.player.get_status("spinner")
+	for _spi in range(sp_v):
+		channel_orb("glass", events)
+	# 引雷针（Lightning Rod）：下 N 回合生成闪电球
+	var lr_v: int = state.player.get_status("lightning_rod")
+	if lr_v > 0:
+		state.player.add_status("lightning_rod", -1)
+		channel_orb("lightning", events)
+	# 创造性 AI（Creative AI）：回合开始随机生成能力牌
+	var cai_v: int = state.player.get_status("creative_ai")
+	for _ci in range(cai_v):
+		var rp: CardDefinition = pick_random_card_def("power")
+		if rp != null:
+			create_card_into_pile(rp, "hand", false, events)
+	# 预约星星 / 创世纪（Genesis）
+	var gen_stars: int = state.next_turn_stars + state.player.get_status("genesis")
+	state.next_turn_stars = 0
+	if gen_stars > 0:
+		gain_stars(gen_stars, events)
+	# 熔炉（Furnace）：回合开始铸造
+	var fur_v: int = state.player.get_status("furnace")
+	if fur_v > 0:
+		forge_sovereign_blade(fur_v, events)
+	# 光谱偏移（Spectrum Shift）：回合开始加入随机衍生/无色牌
+	var ss_v: int = state.player.get_status("spectrum_shift")
+	for _ssi in range(ss_v):
+		var rc: CardDefinition = pick_random_card_def("any")
+		if rc != null:
+			create_card_into_pile(rc, "hand", false, events)
+	# 轰击（Bombardment）：在消耗堆中时回合开始自动打出
+	var bomb_list: Array[CardInstance] = []
+	for ec in state.exhaust_pile:
+		if ec.definition.id == "bombardment":
+			bomb_list.append(ec)
+	for bc in bomb_list:
+		if state.is_combat_over():
+			break
+		var bctx: Dictionary = {"card": bc, "target_enemy": _pick_random_alive_enemy(), "x_paid": 0}
+		ActionExecutor.execute_actions(bc.get_active_effects(state), self, bctx, events)
+	# 预约召唤（Invoke）
+	if state.next_turn_summon > 0:
+		var ns_v: int = state.next_turn_summon
+		state.next_turn_summon = 0
+		summon_osty(ns_v, events)
+	# 倒数计时（Countdown）：随机敌人加灾厄
+	var cd_v: int = state.player.get_status("countdown")
+	if cd_v > 0:
+		var rnd_e_cd: UnitState = _pick_random_alive_enemy()
+		if rnd_e_cd != null:
+			apply_status_to_unit(rnd_e_cd, "doom", cd_v, "countdown", events)
+	# 领域（Demesne）：回合开始 +1 能量
+	var dem_v: int = state.player.get_status("demesne")
+	if dem_v > 0:
+		state.energy += dem_v
+		events.append({"type": "energy_changed", "delta": dem_v, "energy": state.energy})
+	# 虚空之唤（Call of the Void）：回合开始加随机虚无牌
+	var cov_v: int = state.player.get_status("call_of_the_void")
+	for _covi in range(cov_v):
+		var rcv: CardDefinition = pick_random_card_def("any")
+		if rcv != null:
+			create_card_into_pile(rcv, "hand", false, events, false, true)
+	# 精神过载（Neurosurge）：回合开始给自己加灾厄
+	var ns_doom: int = state.player.get_status("neurosurge")
+	if ns_doom > 0:
+		apply_status_to_unit(state.player, "doom", ns_doom, "neurosurge", events)
+	# 哨卫模式（Sentry Mode）：回合开始加扫荡凝视
+	var smode_v: int = state.player.get_status("sentry_mode")
+	if smode_v > 0:
+		var sg_def: CardDefinition = card_db.get_card("sweeping_gaze")
+		if sg_def != null:
+			for _smi in range(smode_v):
+				create_card_into_pile(sg_def, "hand", false, events)

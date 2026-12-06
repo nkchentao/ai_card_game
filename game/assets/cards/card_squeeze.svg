@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_sqz" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#991b1b"/><stop offset="52%" stop-color="#2e0d3d"/><stop offset="100%" stop-color="#08040e"/>
+    </radialGradient>
+    <radialGradient id="orb_sqz" cx="45%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#ef4444"/><stop offset="100%" stop-color="#7f1d1d"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_sqz)"/>
+  <circle cx="120" cy="74" r="38" fill="url(#orb_sqz)" stroke="#0b0714" stroke-width="3.2"/>
+  <polyline points="104,50 118,70 108,88 126,102" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <path d="M94,158 L98,118 L142,118 L146,158 Z" fill="#dfd6c3" stroke="#0b0714" stroke-width="3.2"/>
+  <path d="M76,120 C72,96 86,84 120,84 C154,84 168,96 164,120 Z" fill="#e8e0cf" stroke="#0b0714" stroke-width="3.2"/>
+  <path d="M74,94 C64,66 78,42 104,44 L106,58 C88,58 84,72 90,92 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="3"/>
+  <path d="M166,94 C176,66 162,42 136,44 L134,58 C152,58 156,72 150,92 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="3"/>
+  <path d="M98,94 L96,62 L110,62 L112,94 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="2.8"/>
+  <path d="M128,94 L130,62 L144,62 L142,94 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="2.8"/>
+  <path d="M52,32 Q74,48 84,56 M188,32 Q166,48 156,56 M120,12 L120,34" stroke="#fca5a5" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="56" cy="24" r="4.5" fill="#f43f5e"/><circle cx="184" cy="24" r="4.5" fill="#f43f5e"/><circle cx="120" cy="10" r="4" fill="#fef08a"/>
+</svg>

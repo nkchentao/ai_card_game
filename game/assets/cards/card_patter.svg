@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="pt_bg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#0f172a"/>
+    <stop offset="65%" stop-color="#1e3a8a"/>
+    <stop offset="100%" stop-color="#1e1b4b"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#pt_bg)"/>
+<line x1="38" y1="10" x2="28" y2="36" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="74" y1="6" x2="62" y2="42" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
+<line x1="116" y1="8" x2="106" y2="44" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="154" y1="12" x2="144" y2="48" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+<line x1="196" y1="6" x2="184" y2="42" stroke="#fef9c3" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="222" y1="26" x2="210" y2="60" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M36 108 C54 64 186 64 204 108 Q162 96 120 108 Q78 96 36 108 Z" fill="#38bdf8" fill-opacity="0.36" stroke="#bae6fd" stroke-width="3.2" stroke-linejoin="round"/>
+<line x1="120" y1="74" x2="120" y2="148" stroke="#eab308" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M120 148 C120 156 132 156 132 148" fill="none" stroke="#eab308" stroke-width="3.5" stroke-linecap="round"/>
+<ellipse cx="76" cy="82" rx="12" ry="4" fill="none" stroke="#fef08a" stroke-width="2.2"/>
+<ellipse cx="144" cy="76" rx="14" ry="4.5" fill="none" stroke="#facc15" stroke-width="2.4"/>
+<ellipse cx="178" cy="90" rx="10" ry="3.5" fill="none" stroke="#fef08a" stroke-width="2"/>
+<circle cx="76" cy="74" r="3" fill="#ffffff"/>
+<circle cx="144" cy="66" r="3.5" fill="#fef08a"/>
+<circle cx="106" cy="68" r="2.8" fill="#fb923c"/>
+</svg>

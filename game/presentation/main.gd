@@ -189,7 +189,20 @@ func _on_start_battle_requested(deck_ids: Array, hero_title: String, _start_stag
 	_begin_new_run(deck_ids, hero_title, difficulty_level)
 
 
+func _get_active_allowed_pools() -> Array[String]:
+	## 模式卡池隔离铁律：
+	## - 标准模式（standard）：仅启用经典铁甲战士 + 静默猎手，故障机器人/储君/亡灵契约师暂不在标准模式生效；
+	## - 套牌模式（deck）：全面开放 5 大职业（铁甲/静默/故障机器人/储君/亡灵契约师）。
+	if _launch_mode == "deck":
+		return CardSynergyService.ALL_PLAYABLE_POOLS.duplicate()
+	return CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
+
+
 func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int = 3) -> void:
+	var active_pools: Array[String] = _get_active_allowed_pools()
+	_combat_view.set_allowed_card_pools(active_pools)
+	_shop_view.set_allowed_card_pools(active_pools)
+	_map_view.set_allowed_card_pools(active_pools)
 	_last_deck_ids.clear()
 	for cid in deck_ids:
 		_last_deck_ids.append(str(cid))

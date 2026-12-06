@@ -45,8 +45,18 @@ TYPE_CN = {
 
 def load_card_meta(repo_root: Path) -> dict[str, dict]:
     meta: dict[str, dict] = {}
-    for fname, pool_cn in [("cards_ironclad.json", "铁甲战士"), ("cards_silent.json", "静默猎手")]:
-        data = json.loads((repo_root / "game/data" / fname).read_text(encoding="utf-8"))
+    pack_specs = [
+        ("cards_ironclad.json", "铁甲战士", "ironclad"),
+        ("cards_silent.json", "静默猎手", "silent"),
+        ("cards_defect.json", "故障机器人", "defect"),
+        ("cards_regent.json", "储君", "regent"),
+        ("cards_necrobinder.json", "亡灵契约师", "necrobinder"),
+    ]
+    for fname, pool_cn, pool_id in pack_specs:
+        fpath = repo_root / "game/data" / fname
+        if not fpath.exists():
+            continue
+        data = json.loads(fpath.read_text(encoding="utf-8"))
         for c in data.get("cards", []):
             cid = str(c.get("id", ""))
             if not cid or cid in meta:
@@ -55,7 +65,7 @@ def load_card_meta(repo_root: Path) -> dict[str, dict]:
                 "id": cid,
                 "name": str(c.get("name", cid)),
                 "pool": pool_cn,
-                "pool_id": "ironclad" if pool_cn == "铁甲战士" else "silent",
+                "pool_id": pool_id,
                 "type": str(c.get("type", "skill")),
                 "type_cn": TYPE_CN.get(str(c.get("type", "")), str(c.get("type", ""))),
                 "rarity": str(c.get("rarity", "common")),
@@ -333,11 +343,13 @@ def rebuild_roles_from_winning_decks(
             best_info = next(inf for inf in cluster_infos if inf["ci"] not in used_clusters)
         used_clusters.add(best_info["ci"])
 
-        # 从该获胜卡组簇排名前 14 的白/蓝候选牌中，优选【簇内高频代表性 + 同簇共现 + 真战净协同】最默契的一对 (c1, c2)！
+        # 标准模式 6 位角色代表牌严格保持铁甲/静默纯净（故障机器人/储君/亡灵契约师暂不在标准模式生效）
         cand_list: list[tuple[float, str]] = []
         for rep, _tf, cid in best_info["scored_cards"]:
-            rar = card_meta.get(cid, {}).get("rarity", "")
-            if rar in ("common", "uncommon") and cid not in used_sigs:
+            cm_i = card_meta.get(cid, {})
+            rar = cm_i.get("rarity", "")
+            pid_i = cm_i.get("pool_id", "")
+            if pid_i in ("ironclad", "silent") and rar in ("common", "uncommon") and cid not in used_sigs:
                 cand_list.append((rep, cid))
                 if len(cand_list) >= 14:
                     break
@@ -369,10 +381,10 @@ def rebuild_roles_from_winning_decks(
             for _rep, cid in cand_list:
                 picked_sigs.append(cid)
                 used_sigs.add(cid)
-        # 兜底：若极端情况不足 2 张则允许跨簇非金卡补足
+        # 兜底：若极端情况不足 2 张则允许跨簇标准模式非金卡补足
         if len(picked_sigs) < 2:
             for cid, cm in sorted(card_meta.items()):
-                if cm.get("rarity") in ("common", "uncommon") and cid not in used_sigs:
+                if cm.get("pool_id") in ("ironclad", "silent") and cm.get("rarity") in ("common", "uncommon") and cid not in used_sigs:
                     picked_sigs.append(cid)
                     used_sigs.add(cid)
                     if len(picked_sigs) >= 2:
@@ -1133,7 +1145,7 @@ tr:hover td{{background:#162238;}}
 <h2>三、全牌库纯升级版(+)真战净协同总表</h2>
 <div class="bar">
   <input id="q" placeholder="搜索卡牌名 / 协同伙伴名..." oninput="render()">
-  <select id="fPool" onchange="render()"><option value="">全部职业</option><option value="铁甲战士">铁甲战士</option><option value="静默猎手">静默猎手</option></select>
+  <select id="fPool" onchange="render()"><option value="">全部职业</option><option value="铁甲战士">铁甲战士</option><option value="静默猎手">静默猎手</option><option value="故障机器人">故障机器人</option><option value="储君">储君</option><option value="亡灵契约师">亡灵契约师</option></select>
   <select id="fRar" onchange="render()"><option value="">全部稀有度</option><option value="common">白卡</option><option value="uncommon">蓝卡</option><option value="rare">金卡</option></select>
   <button class="blue" onclick="copyTableForDocs()">一键复制（粘贴进 Google Doc）</button>
   <button class="primary" onclick="downloadCSV()">下载 CSV</button>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="cq_bg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#7f1d1d"/>
+    <stop offset="55%" stop-color="#1e1b4b"/>
+    <stop offset="100%" stop-color="#090714"/>
+  </linearGradient>
+  <linearGradient id="cq_cape" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#dc2626"/>
+    <stop offset="100%" stop-color="#7f1d1d"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#cq_bg)"/>
+<path d="M120 120 C76 92 60 44 106 16 C98 46 112 64 120 76 C128 64 142 46 134 16 C180 44 164 92 120 120 Z" fill="#f97316" opacity="0.55"/>
+<path d="M98 70 L28 96 L42 146 L108 128 Z" fill="url(#cq_cape)" stroke="#090d1a" stroke-width="2.8" stroke-linejoin="round"/>
+<path d="M52 148 Q120 126 188 148 L194 160 L46 160 Z" fill="#334155" stroke="#090d1a" stroke-width="2.6"/>
+<polyline points="116,136 124,148 118,160" fill="none" stroke="#090d1a" stroke-width="3"/>
+<polygon points="96,68 134,68 128,112 102,112" fill="#1e293b" stroke="#facc15" stroke-width="2.4"/>
+<polygon points="102,112 114,112 104,154 90,154" fill="#0f172a" stroke="#090d1a" stroke-width="2.4"/>
+<polygon points="118,112 132,112 146,134 134,142 120,126" fill="#0f172a" stroke="#090d1a" stroke-width="2.4"/>
+<circle cx="115" cy="54" r="10" fill="#0f172a" stroke="#facc15" stroke-width="2.2"/>
+<polygon points="104,48 108,36 115,43 122,36 126,48" fill="#facc15" stroke="#090d1a" stroke-width="1.8"/>
+<polygon points="136,76 154,58 162,64 144,84" fill="#eab308" stroke="#090d1a" stroke-width="2.2"/>
+<polygon points="154,56 208,10 170,66" fill="#fef08a" stroke="#090d1a" stroke-width="2.8" stroke-linejoin="round"/>
+<path d="M166 46 Q188 18 214 8 Q196 36 174 58 Z" fill="#f97316" opacity="0.7"/>
+</svg>

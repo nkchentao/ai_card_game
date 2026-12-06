@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#091722"/><stop offset="60%" stop-color="#0f2c3f"/><stop offset="100%" stop-color="#071018"/></linearGradient>
+    <linearGradient id="cell" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#bef264"/></linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg)"/>
+  <ellipse cx="120" cy="86" rx="76" ry="56" fill="#0891b2" opacity="0.2"/>
+  <rect x="76" y="32" width="88" height="108" rx="10" fill="#1e293b" stroke="#090d16" stroke-width="3.5"/>
+  <rect x="100" y="18" width="40" height="16" rx="4" fill="#94a3b8" stroke="#090d16" stroke-width="3"/>
+  <rect x="88" y="112" width="64" height="18" rx="3" fill="url(#cell)" stroke="#090d16" stroke-width="2"/>
+  <rect x="88" y="88" width="64" height="18" rx="3" fill="url(#cell)" stroke="#090d16" stroke-width="2"/>
+  <rect x="88" y="64" width="64" height="18" rx="3" fill="url(#cell)" stroke="#090d16" stroke-width="2"/>
+  <rect x="88" y="40" width="64" height="18" rx="3" fill="#38bdf8" stroke="#090d16" stroke-width="2"/>
+  <polyline points="26,56 54,40 48,58 76,46" fill="none" stroke="#fde047" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="214,104 186,88 192,106 164,94" fill="none" stroke="#fde047" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <polygon points="122,48 106,82 119,82 112,114 136,76 122,76" fill="#fef08a" stroke="#090d16" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

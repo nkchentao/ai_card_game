@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg_unl" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1a0b2e"/><stop offset="55%" stop-color="#4c1d95"/><stop offset="100%" stop-color="#7e22ce"/>
+    </linearGradient>
+    <linearGradient id="fist_unl" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fffbeb"/><stop offset="55%" stop-color="#d6ccb8"/><stop offset="100%" stop-color="#786c5a"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_unl)"/>
+  <ellipse cx="178" cy="50" rx="46" ry="36" fill="#e9d5ff" opacity="0.28"/>
+  <path d="M14,148 L96,92 L116,118 L32,160 Z" fill="#a855f7" opacity="0.45"/>
+  <line x1="16" y1="114" x2="92" y2="70" stroke="#e9d5ff" stroke-width="3" stroke-linecap="round"/>
+  <line x1="24" y1="138" x2="102" y2="96" stroke="#c084fc" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="54" y1="152" x2="134" y2="114" stroke="#5eead4" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M52,130 L108,84 L132,110 L76,154 Z" fill="url(#fist_unl)" stroke="#0b0714" stroke-width="3.4" stroke-linejoin="round"/>
+  <polygon points="104,76 144,40 184,48 192,84 156,114 118,108" fill="url(#fist_unl)" stroke="#0b0714" stroke-width="3.6" stroke-linejoin="round"/>
+  <polygon points="134,42 152,32 162,56 144,64" fill="#faf6ec" stroke="#0b0714" stroke-width="2.8"/>
+  <polygon points="154,36 174,34 178,60 160,64" fill="#faf6ec" stroke="#0b0714" stroke-width="2.8"/>
+  <polygon points="174,42 194,48 192,72 174,70" fill="#efe7d6" stroke="#0b0714" stroke-width="2.8"/>
+  <path d="M120,86 L156,74 L168,94 L134,108 Z" fill="#dfd6c3" stroke="#0b0714" stroke-width="3"/>
+  <polygon points="196,26 218,12 212,38 234,46 208,58 218,80 194,68 186,44" fill="#f5f3ff" stroke="#0b0714" stroke-width="2.4" stroke-linejoin="round"/>
+  <circle cx="212" cy="24" r="3.5" fill="#5eead4"/><circle cx="224" cy="68" r="4" fill="#c084fc"/>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1e0b2e"/><stop offset="50%" stop-color="#112240"/><stop offset="100%" stop-color="#082f49"/></linearGradient>
+    <linearGradient id="jet" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0.1"/></linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg)"/>
+  <path d="M12 46 Q46 80 12 114 L52 102 Q66 80 52 58 Z" fill="#7e22ce" stroke="#090d16" stroke-width="2.5"/>
+  <polygon points="136,52 236,36 220,80 236,124 136,108" fill="url(#jet)"/>
+  <polygon points="140,66 216,60 202,80 216,100 140,94" fill="#fef08a" opacity="0.85"/>
+  <path d="M52 44 L132 34 L148 56 L148 104 L132 126 L52 116 Z" fill="#334155" stroke="#090d16" stroke-width="3.5"/>
+  <circle cx="96" cy="80" r="30" fill="#0f172a" stroke="#090d16" stroke-width="3"/>
+  <polygon points="96,52 104,74 124,80 104,86 96,108 88,86 68,80 88,74" fill="#38bdf8" stroke="#090d16" stroke-width="2"/>
+  <circle cx="96" cy="80" r="8" fill="#fef08a" stroke="#090d16" stroke-width="2"/>
+  <circle cx="28" cy="80" r="10" fill="#1e052b" stroke="#c084fc" stroke-width="2.5"/>
+</svg>

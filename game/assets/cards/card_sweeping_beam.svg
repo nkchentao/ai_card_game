@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#091326"/><stop offset="60%" stop-color="#142a4f"/><stop offset="100%" stop-color="#0b101d"/></linearGradient>
+    <linearGradient id="fan" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#38bdf8" stop-opacity="0.8"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0.2"/></linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg)"/>
+  <polygon points="120,24 14,132 226,132" fill="url(#fan)"/>
+  <line x1="120" y1="24" x2="18" y2="130" stroke="#e0f2fe" stroke-width="4"/>
+  <line x1="120" y1="24" x2="222" y2="130" stroke="#e0f2fe" stroke-width="4"/>
+  <rect x="92" y="8" width="56" height="26" rx="8" fill="#334155" stroke="#090d16" stroke-width="3"/>
+  <circle cx="120" cy="21" r="9" fill="#fef08a" stroke="#090d16" stroke-width="2"/>
+  <path d="M12 134 Q120 150 228 134" fill="none" stroke="#fde047" stroke-width="7" stroke-linecap="round"/>
+  <path d="M24 134 Q120 146 216 134" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

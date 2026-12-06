@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="kk_bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#0f172a"/>
+    <stop offset="55%" stop-color="#312e81"/>
+    <stop offset="100%" stop-color="#451a03"/>
+  </linearGradient>
+  <linearGradient id="kk_wave" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="45%" stop-color="#fde047"/>
+    <stop offset="100%" stop-color="#f97316"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#kk_bg)"/>
+<path d="M138 14 C216 32 232 104 166 150 C200 106 192 52 138 14 Z" fill="url(#kk_wave)" stroke="#090d1a" stroke-width="2.4"/>
+<path d="M116 26 C182 46 192 104 140 140" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+<polygon points="8,128 96,74 114,104 28,158" fill="#1e3a8a" stroke="#090d1a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M90 70 L146 36 L176 74 L152 96 L112 106 Z" fill="#facc15" stroke="#090d1a" stroke-width="3.2" stroke-linejoin="round"/>
+<polygon points="82,78 52,58 76,62 60,44 96,68" fill="#e0f2fe" stroke="#090d1a" stroke-width="2"/>
+<line x1="146" y1="38" x2="174" y2="72" stroke="#92400e" stroke-width="4"/>
+<line x1="18" y1="42" x2="74" y2="42" stroke="#fde047" stroke-width="2.5" opacity="0.6"/>
+<line x1="12" y1="72" x2="58" y2="72" stroke="#7dd3fc" stroke-width="2.5" opacity="0.6"/>
+<polygon points="196,68 200,78 210,82 200,86 196,96 192,86 182,82 192,78" fill="#ffffff"/>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="hd_bg" x1="0%" y1="100%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#0f172a"/>
+    <stop offset="55%" stop-color="#1e3a8a"/>
+    <stop offset="100%" stop-color="#0284c7"/>
+  </linearGradient>
+  <linearGradient id="hd_metal" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#fef9c3"/>
+    <stop offset="50%" stop-color="#f59e0b"/>
+    <stop offset="100%" stop-color="#78350f"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#hd_bg)"/>
+<ellipse cx="146" cy="62" rx="54" ry="18" transform="rotate(-38 146 62)" fill="none" stroke="#7dd3fc" stroke-width="3" opacity="0.7"/>
+<ellipse cx="106" cy="96" rx="70" ry="22" transform="rotate(-38 106 96)" fill="none" stroke="#facc15" stroke-width="3.5" opacity="0.65"/>
+<polygon points="10,156 54,104 82,134 26,160" fill="#f97316" opacity="0.85"/>
+<polygon points="26,154 60,114 74,128 38,156" fill="#fef08a"/>
+<polygon points="214,16 116,136 52,82" fill="url(#hd_metal)" stroke="#090d1a" stroke-width="3.2" stroke-linejoin="round"/>
+<path d="M70 68 Q106 86 130 118" fill="none" stroke="#090d1a" stroke-width="4.2" stroke-linecap="round"/>
+<path d="M98 52 Q128 70 150 96" fill="none" stroke="#090d1a" stroke-width="3.8" stroke-linecap="round"/>
+<path d="M128 38 Q152 52 170 72" fill="none" stroke="#090d1a" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M160 28 Q176 38 188 50" fill="none" stroke="#090d1a" stroke-width="3" stroke-linecap="round"/>
+<path d="M78 64 Q112 80 134 110" fill="none" stroke="#fef9c3" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M106 48 Q134 64 154 88" fill="none" stroke="#fef9c3" stroke-width="2.2" stroke-linecap="round"/>
+<polygon points="214,6 217,14 226,16 217,19 214,28 211,19 202,16 211,14" fill="#ffffff"/>
+</svg>

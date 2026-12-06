@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg_cln" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#134e4a"/><stop offset="55%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#0b0714"/>
+    </linearGradient>
+    <linearGradient id="ray_cln" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="65%" stop-color="#99f6e4"/><stop offset="100%" stop-color="#5eead4" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_cln)"/>
+  <polygon points="86,0 154,0 174,160 66,160" fill="url(#ray_cln)" opacity="0.85"/>
+  <polygon points="104,0 136,0 144,160 96,160" fill="#ffffff" opacity="0.7"/>
+  <circle cx="42" cy="126" r="28" fill="#2e1065" stroke="#0b0714" stroke-width="2.8"/>
+  <circle cx="26" cy="104" r="18" fill="#4c1d95" stroke="#0b0714" stroke-width="2.4"/>
+  <circle cx="198" cy="126" r="28" fill="#2e1065" stroke="#0b0714" stroke-width="2.8"/>
+  <circle cx="214" cy="104" r="18" fill="#4c1d95" stroke="#0b0714" stroke-width="2.4"/>
+  <polygon points="120,42 132,74 164,86 132,98 120,130 108,98 76,86 108,74" fill="#f0fdfa" stroke="#0d9488" stroke-width="2.6"/>
+  <circle cx="74" cy="44" r="4" fill="#ccfbf1"/><circle cx="168" cy="48" r="4.5" fill="#ccfbf1"/><circle cx="120" cy="24" r="3.5" fill="#ffffff"/>
+</svg>

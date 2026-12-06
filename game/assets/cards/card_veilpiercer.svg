@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg_vp" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a0d30"/><stop offset="55%" stop-color="#3b126b"/><stop offset="100%" stop-color="#0a1d2b"/>
+    </linearGradient>
+    <linearGradient id="veil_vp" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7e22ce"/><stop offset="60%" stop-color="#3b0764"/><stop offset="100%" stop-color="#1e1033"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_vp)"/>
+  <path d="M104,0 C114,42 126,64 116,102 C110,128 118,144 106,160 L152,160 C162,130 156,98 164,66 C172,34 158,14 166,0 Z" fill="url(#veil_vp)" stroke="#0b0714" stroke-width="3"/>
+  <path d="M126,0 C134,36 140,68 134,104 C128,132 136,146 130,160" fill="none" stroke="#c084fc" stroke-width="2.5" opacity="0.65"/>
+  <polygon points="144,68 178,42 162,74 198,86 158,92 172,118 142,92" fill="#e0f2fe" stroke="#5eead4" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M16,124 L154,68 L160,82 L22,138 Z" fill="#dfd6c3" stroke="#0b0714" stroke-width="3"/>
+  <polygon points="150,60 226,46 160,92 164,74" fill="#f8fafc" stroke="#0b0714" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="158,68 214,52 166,80" fill="#5eead4"/>
+  <path d="M108,82 L134,58 L142,76 L116,104 Z" fill="#a855f7" opacity="0.75" stroke="#0b0714" stroke-width="2.2"/>
+  <line x1="184" y1="36" x2="224" y2="22" stroke="#ccfbf1" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="188" y1="96" x2="228" y2="104" stroke="#c084fc" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="bw_bg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#431407"/>
+    <stop offset="55%" stop-color="#1e293b"/>
+    <stop offset="100%" stop-color="#090d1a"/>
+  </linearGradient>
+  <linearGradient id="bw_wall" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#64748b"/>
+    <stop offset="55%" stop-color="#334155"/>
+    <stop offset="100%" stop-color="#0f172a"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#bw_bg)"/>
+<path d="M42 62 Q68 10 96 46 Q120 4 146 46 Q172 10 198 62 Z" fill="#f97316" opacity="0.75"/>
+<path d="M70 62 Q100 20 120 44 Q142 16 170 62 Z" fill="#fef08a" opacity="0.8"/>
+<path d="M36 44 L66 44 L66 60 L92 60 L92 44 L148 44 L148 60 L174 60 L174 44 L204 44 L198 134 L120 154 L42 134 Z" fill="url(#bw_wall)" stroke="#eab308" stroke-width="3.6" stroke-linejoin="round"/>
+<line x1="46" y1="86" x2="194" y2="86" stroke="#facc15" stroke-width="3.5"/>
+<line x1="120" y1="46" x2="120" y2="150" stroke="#facc15" stroke-width="3.5"/>
+<circle cx="58" cy="74" r="3.5" fill="#fef08a"/>
+<circle cx="182" cy="74" r="3.5" fill="#fef08a"/>
+<circle cx="64" cy="116" r="3.5" fill="#fef08a"/>
+<circle cx="176" cy="116" r="3.5" fill="#fef08a"/>
+<polygon points="120,66 138,88 120,112 102,88" fill="#ea580c" stroke="#fef08a" stroke-width="2.6"/>
+<circle cx="120" cy="89" r="7" fill="#ffffff"/>
+</svg>

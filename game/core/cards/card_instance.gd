@@ -1,17 +1,22 @@
 class_name CardInstance
 extends RefCounted
 
-## 战斗内单张卡牌运行时实例（支持纯 JSON 升级态覆写、魔法骑士抑制降级、幽灵骑士恶咒虚无、动态降费与本场成长）。
+## 战斗内单张卡牌运行时实例（支持纯 JSON 升级态覆写、魔法骑士抑制降级、幽灵骑士恶咒虚无、星费、重放、动态降费与本场成长）。
 var uid: int = 0
 var definition: CardDefinition = null
 var upgraded: bool = false
 var bonus_damage: int = 0
+var bonus_block: int = 0
 var temp_cost_modifier: int = 0
 var combat_cost_modifier: int = 0
 var free_this_turn: bool = false
 var retain_this_turn: bool = false
+var retain_combat: bool = false
+var ethereal_combat: bool = false
 var sly_this_turn: bool = false
 var sly_combat: bool = false
+var replay_count: int = 0
+var played_count_this_turn: int = 0
 
 
 func _init(p_uid: int, p_definition: CardDefinition, p_upgraded: bool = false) -> void:
@@ -37,6 +42,18 @@ func get_base_cost(state: CombatState = null) -> int:
 	return definition.get_cost(is_effectively_upgraded(state))
 
 
+func get_effective_star_cost(state: CombatState = null) -> int:
+	if definition.unplayable:
+		return 0
+	if definition.is_x_star_cost:
+		return state.stars if state != null else 0
+	if free_this_turn:
+		return 0
+	if state != null and state.free_plays_left_this_turn > 0:
+		return 0
+	return maxi(0, definition.get_star_cost(is_effectively_upgraded(state)))
+
+
 func is_cost_reduced_by_upgrade(state: CombatState = null) -> bool:
 	var eff_upg: bool = is_effectively_upgraded(state)
 	return eff_upg and definition.get_cost(true) < definition.cost
@@ -51,7 +68,7 @@ func is_innate(state: CombatState = null) -> bool:
 
 
 func is_ethereal(state: CombatState = null) -> bool:
-	if definition.is_ethereal(is_effectively_upgraded(state)):
+	if ethereal_combat or definition.is_ethereal(is_effectively_upgraded(state)):
 		return true
 	# 幽灵骑士「恶咒」光环存活时，玩家所有手牌获得虚无
 	if state != null and state.player != null and state.player.get_status("hex") > 0:
@@ -60,7 +77,7 @@ func is_ethereal(state: CombatState = null) -> bool:
 
 
 func is_retain(state: CombatState = null) -> bool:
-	if retain_this_turn or definition.is_retain(is_effectively_upgraded(state)):
+	if retain_this_turn or retain_combat or definition.is_retain(is_effectively_upgraded(state)):
 		return true
 	# 幻影之刃（phantom_blades）：所有小刀获得保留
 	if state != null and state.player != null and state.player.get_status("phantom_blades") > 0 and definition.name.contains("小刀"):
@@ -75,6 +92,9 @@ func is_sly(state: CombatState = null) -> bool:
 func get_effective_target(state: CombatState = null) -> String:
 	# 刀扇（fan_of_knives）：所有小刀改为攻击全体敌人
 	if state != null and state.player != null and state.player.get_status("fan_of_knives") > 0 and definition.name.contains("小刀"):
+		return "all_enemies"
+	# 追踪之刃（seeking_edge）：君王之剑改为攻击全体敌人
+	if state != null and state.player != null and state.player.get_status("seeking_edge") > 0 and definition.id == "sovereign_blade":
 		return "all_enemies"
 	return definition.target
 
@@ -94,6 +114,8 @@ func get_effective_cost(state: CombatState = null) -> int:
 		return state.energy if state != null else 0
 	if free_this_turn:
 		return 0
+	if state != null and state.free_plays_left_this_turn > 0:
+		return 0
 	if state != null and state.player != null:
 		# 腐化状态：所有技能牌耗能变为 0
 		if definition.type == "skill" and state.player.get_status("corruption") > 0:
@@ -104,8 +126,16 @@ func get_effective_cost(state: CombatState = null) -> int:
 		# 下一张技能牌免费（如猛扑）
 		if definition.type == "skill" and state.player.get_status("next_skill_free") > 0:
 			return 0
+		# 下一张能力牌免费（人工合成）
+		if definition.type == "power" and state.player.get_status("next_power_free") > 0:
+			return 0
+		# 下一张虚无牌免费（刺破帷幕）
+		if is_ethereal(state) and state.player.get_status("next_ethereal_free") > 0:
+			return 0
 
 	var cost_val: int = get_base_cost(state) + temp_cost_modifier + combat_cost_modifier
+	if state != null and state.player != null and state.player.get_status("borrowed_time_cost") > 0:
+		cost_val += state.player.get_status("borrowed_time_cost")
 	if state != null and not definition.cost_modifiers.is_empty():
 		for mod in definition.cost_modifiers:
 			var src: String = str(mod.get("source", ""))
@@ -119,6 +149,13 @@ func get_effective_cost(state: CombatState = null) -> int:
 					cost_val += state.exhaust_pile.size() * per_unit
 				"hp_loss_count_combat":
 					cost_val += state.hp_loss_count_combat * per_unit
+				"ethereal_played_combat":
+					cost_val += state.ethereal_played_combat * per_unit
+				"any_death_combat":
+					cost_val += state.any_death_combat * per_unit
+				"osty_attacked_this_turn":
+					if state.osty_attacked_this_turn:
+						return 0
 	return maxi(0, cost_val)
 
 

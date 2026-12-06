@@ -13,6 +13,7 @@ var _card_db: CardDatabase = null
 var _synergy_svc: CardSynergyService = null
 var _active_role_id: String = ""
 var _deck_ids: Array[String] = []
+var _allowed_card_pools: Array[String] = CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
 var _gold: int = 99
 var _hp: int = 80
 var _max_hp: int = 80
@@ -56,6 +57,10 @@ func setup(card_db: CardDatabase, synergy_svc: CardSynergyService = null) -> voi
 	_build_ui()
 
 
+func set_allowed_card_pools(pools: Array[String]) -> void:
+	_allowed_card_pools = pools.duplicate()
+
+
 func open_shop(
 		deck_ids: Array[String],
 		gold: int,
@@ -76,7 +81,7 @@ func open_shop(
 	_pending_remove_deck_idx = -1
 	_pending_buy_idx = -1
 	var rng := SeededRNG.new(seed_value)
-	_stock = RunMapService.roll_shop_cards(_card_db, rng, difficulty_level, 6, _deck_ids, _synergy_svc, _active_role_id)
+	_stock = RunMapService.roll_shop_cards(_card_db, rng, difficulty_level, 6, _deck_ids, _synergy_svc, _active_role_id, _allowed_card_pools)
 	_buy_confirm_overlay.visible = false
 	_remove_overlay.visible = false
 	_remove_confirm_overlay.visible = false

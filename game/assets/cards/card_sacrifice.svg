@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_sac" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#7e22ce"/><stop offset="52%" stop-color="#230e3d"/><stop offset="100%" stop-color="#080510"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_sac)"/>
+  <path d="M42,26 L120,10 L198,26 L186,102 C178,130 148,148 120,154 C92,148 62,130 54,102 Z" fill="#6b21a8" opacity="0.42" stroke="#e9d5ff" stroke-width="3"/>
+  <path d="M62,38 L120,26 L178,38 L168,98 C162,120 140,134 120,140 C100,134 78,120 72,98 Z" fill="#a855f7" opacity="0.35" stroke="#5eead4" stroke-width="2.6"/>
+  <polygon points="92,132 108,88 120,96 106,136" fill="#f5f0e1" stroke="#0b0714" stroke-width="2.6"/>
+  <polygon points="148,132 132,88 120,96 134,136" fill="#dfd6c3" stroke="#0b0714" stroke-width="2.6"/>
+  <polygon points="104,76 116,42 128,46 118,80" fill="#faf6ec" stroke="#0b0714" stroke-width="2.6"/>
+  <polygon points="78,78 96,58 104,68 88,88" fill="#e8e0cf" stroke="#0b0714" stroke-width="2.4"/>
+  <polygon points="162,78 144,58 136,68 152,88" fill="#e8e0cf" stroke="#0b0714" stroke-width="2.4"/>
+  <polygon points="120,66 132,84 120,102 108,84" fill="#ffffff" stroke="#5eead4" stroke-width="2.6"/>
+</svg>

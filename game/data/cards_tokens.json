@@ -72,6 +72,198 @@
       }
     },
     {
+      "id": "sovereign_blade",
+      "name": "君王之剑",
+      "type": "attack",
+      "rarity": "token",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "enemy",
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_sovereign_blade.svg",
+      "vfx_preset": "starlight_cleave",
+      "mechanic_tags": ["forge"],
+      "keywords": ["retain"],
+      "description_template": "保留。\n造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 10}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "保留。\n造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 10}
+        ]
+      }
+    },
+    {
+      "id": "soul",
+      "name": "灵魂",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_soul.svg",
+      "mechanic_tags": ["soul", "draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "抽 2 张牌。\n消耗。",
+      "effects": [
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "抽 3 张牌。\n消耗。",
+        "effects": [
+          {"type": "draw", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "sweeping_gaze",
+      "name": "扫荡凝视",
+      "type": "attack",
+      "rarity": "token",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "target": "random_enemy",
+      "is_osty_attack": true,
+      "exhaust_self": true,
+      "ethereal": true,
+      "art_path": "res://assets/cards/card_sweeping_gaze.svg",
+      "mechanic_tags": ["summon", "ethereal", "exhaust"],
+      "keywords": ["ethereal", "exhaust"],
+      "description_template": "虚无，消耗。\n奥斯提对随机一名敌人造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "osty_damage", "target": "random_enemy", "amount": 10}
+      ],
+      "upgrade": {
+        "description_template": "虚无，消耗。\n奥斯提对随机一名敌人造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "osty_damage", "target": "random_enemy", "amount": 15}
+        ]
+      }
+    },
+    {
+      "id": "fuel",
+      "name": "燃料",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_fuel.svg",
+      "mechanic_tags": ["energy", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "获得 1 点能量。\n消耗。",
+      "effects": [
+        {"type": "gain_energy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 2 点能量。\n消耗。",
+        "effects": [
+          {"type": "gain_energy", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "luminesce",
+      "name": "冷光",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "regent",
+      "cost": 0,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_luminesce.svg",
+      "mechanic_tags": ["energy", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留，消耗。\n获得 2 点能量。",
+      "effects": [
+        {"type": "gain_energy", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "保留，消耗。\n获得 3 点能量。",
+        "effects": [
+          {"type": "gain_energy", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "minion_strike",
+      "name": "仆从打击",
+      "type": "attack",
+      "rarity": "token",
+      "card_pool": "regent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_minion_strike.svg",
+      "mechanic_tags": ["draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "造成 {damage} 点伤害。\n抽 1 张牌。\n消耗。",
+      "effects": [
+        {"type": "damage", "amount": 6},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n抽 1 张牌。\n消耗。",
+        "effects": [
+          {"type": "damage", "amount": 9},
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "minion_dive_bomb",
+      "name": "仆从俯冲",
+      "type": "attack",
+      "rarity": "token",
+      "card_pool": "regent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_minion_dive_bomb.svg",
+      "mechanic_tags": ["exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "造成 {damage} 点伤害。\n消耗。",
+      "effects": [
+        {"type": "damage", "amount": 13}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n消耗。",
+        "effects": [
+          {"type": "damage", "amount": 16}
+        ]
+      }
+    },
+    {
+      "id": "minion_sacrifice",
+      "name": "仆从捐躯",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "regent",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_minion_sacrifice.svg",
+      "mechanic_tags": ["block", "exhaust"],
+      "keywords": ["block", "exhaust"],
+      "description_template": "获得 {block} 点格挡。\n消耗。",
+      "effects": [
+        {"type": "block", "amount": 7}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n消耗。",
+        "effects": [
+          {"type": "block", "amount": 10}
+        ]
+      }
+    },
+    {
       "id": "wound",
       "name": "伤口",
       "type": "status",
@@ -102,6 +294,70 @@
       "mechanic_tags": ["common"],
       "keywords": [],
       "description_template": "无法打出。\n回合结束时，你受到 2 点伤害。",
+      "effects": []
+    },
+    {
+      "id": "void",
+      "name": "虚空",
+      "type": "status",
+      "rarity": "token",
+      "card_pool": "token",
+      "cost": 0,
+      "target": "self",
+      "unplayable": true,
+      "ethereal": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_void.svg",
+      "mechanic_tags": ["common"],
+      "keywords": ["ethereal"],
+      "description_template": "无法打出，虚无。\n抽到这张牌时失去 1 点能量。",
+      "effects": []
+    },
+    {
+      "id": "slimed",
+      "name": "黏液",
+      "type": "status",
+      "rarity": "token",
+      "card_pool": "token",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_slimed.svg",
+      "mechanic_tags": ["common", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "消耗。",
+      "effects": []
+    },
+    {
+      "id": "dazed",
+      "name": "晕眩",
+      "type": "status",
+      "rarity": "token",
+      "card_pool": "token",
+      "cost": 0,
+      "target": "self",
+      "unplayable": true,
+      "ethereal": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_dazed.svg",
+      "mechanic_tags": ["common"],
+      "keywords": ["ethereal"],
+      "description_template": "无法打出，虚无。",
+      "effects": []
+    },
+    {
+      "id": "debris",
+      "name": "碎屑",
+      "type": "status",
+      "rarity": "token",
+      "card_pool": "token",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_debris.svg",
+      "mechanic_tags": ["common", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "消耗。",
       "effects": []
     }
   ]

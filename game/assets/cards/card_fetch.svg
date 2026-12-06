@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg_ftc" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#141e38"/><stop offset="55%" stop-color="#271447"/><stop offset="100%" stop-color="#0a0814"/>
+    </linearGradient>
+    <linearGradient id="trl_ftc" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5eead4" stop-opacity="0.1"/><stop offset="100%" stop-color="#5eead4" stop-opacity="0.85"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_ftc)"/>
+  <path d="M24,26 C88,24 140,42 184,74 C132,64 80,58 18,64 Z" fill="url(#trl_ftc)"/>
+  <path d="M164,122 L208,94 L220,112 L176,140 Z" fill="#5eead4" stroke="#0b0714" stroke-width="2.8" stroke-linejoin="round"/>
+  <circle cx="192" cy="116" r="7" fill="#ffffff" stroke="#0d9488" stroke-width="2"/>
+  <path d="M40,42 L112,54 L106,78 L34,68 Z" fill="#dfd6c3" stroke="#0b0714" stroke-width="3.2"/>
+  <path d="M110,48 L158,52 L172,78 L142,96 L104,80 Z" fill="#f5f0e1" stroke="#0b0714" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M154,54 L198,66 L194,78 L152,68 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="2.8"/>
+  <path d="M162,72 L200,90 L192,102 L156,84 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="2.8"/>
+  <path d="M144,88 L176,118 L166,126 L134,96 Z" fill="#dfd6c3" stroke="#0b0714" stroke-width="2.8"/>
+  <line x1="24" y1="92" x2="82" y2="98" stroke="#c084fc" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="46" y1="114" x2="104" y2="118" stroke="#5eead4" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,2366 @@
+{
+  "schema_version": "3.0",
+  "pack_id": "core_necrobinder",
+  "name": "亡灵契约师卡包（STS2）",
+  "version": "3.0.0",
+  "author": "core",
+  "source": "builtin",
+  "pool_name": "necrobinder_sts2_complete",
+  "description": "《杀戮尖塔 2》单人 86 张亡灵契约师完整独立卡包，自包含奥斯提召唤/灾厄斩杀/灵魂虚无标签与冥紫骨灵专属 VFX 预设。",
+  "tags": [
+    {
+      "id": "summon",
+      "name": "奥斯提召唤",
+      "color": "#c084fc",
+      "description": "召唤并强化巨型骷髅手奥斯提，分担生命伤害并发动强力骨灵连击"
+    },
+    {
+      "id": "doom",
+      "name": "灾厄斩杀",
+      "color": "#9333ea",
+      "description": "持续叠加灾厄层数，在回合结束时直接处决生命值不高于灾厄层数的敌人"
+    },
+    {
+      "id": "soul",
+      "name": "灵魂虚无",
+      "color": "#a78bfa",
+      "description": "生成 0 费灵魂过牌并驾驭虚无牌体系，触发灵魂共鸣与虚无减费爆发"
+    }
+  ],
+  "compatibility": {
+    "summon": ["block", "vulnerable", "draw", "soul"],
+    "doom": ["weak", "block", "draw", "vulnerable"],
+    "soul": ["draw", "exhaust", "summon", "energy"]
+  },
+  "vfx_presets": {
+    "doom_reap": {
+      "id": "doom_reap",
+      "name": "冥紫灾厄收割",
+      "screen_shake": {"intensity": 15.0, "duration": 0.34},
+      "screen_flash": {"color": "#9333ea", "alpha": 0.22, "duration": 0.28},
+      "layers": [
+        {
+          "primitive": "demonic_sigil",
+          "anchor": "target_feet",
+          "delay": 0.0,
+          "duration": 0.78,
+          "radius": 150.0,
+          "flatten_y": 0.45,
+          "color": "#7e22ce",
+          "accent_color": "#d8b4fe"
+        },
+        {
+          "primitive": "blood_vortex",
+          "anchor": "target",
+          "delay": 0.04,
+          "duration": 0.66,
+          "radius": 145.0,
+          "count": 6,
+          "color": "#9333ea",
+          "accent_color": "#f3e8ff"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.06,
+          "duration": 0.70,
+          "radius": 165.0,
+          "count": 30,
+          "mode": "rise",
+          "color": "#a855f7",
+          "accent_color": "#e9d5ff"
+        }
+      ]
+    },
+    "bone_crush": {
+      "id": "bone_crush",
+      "name": "奥斯提骨爪重击",
+      "screen_shake": {"intensity": 16.0, "duration": 0.32},
+      "screen_flash": {"color": "#c084fc", "alpha": 0.18, "duration": 0.22},
+      "layers": [
+        {
+          "primitive": "ground_quake",
+          "anchor": "target_feet",
+          "delay": 0.0,
+          "duration": 0.64,
+          "radius": 168.0,
+          "count": 9,
+          "color": "#a855f7",
+          "accent_color": "#f5f3ff"
+        },
+        {
+          "primitive": "slash_flurry",
+          "anchor": "target",
+          "delay": 0.03,
+          "duration": 0.50,
+          "radius": 148.0,
+          "count": 4,
+          "color": "#c084fc",
+          "accent_color": "#ffffff"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "target_feet",
+          "delay": 0.05,
+          "duration": 0.54,
+          "radius": 205.0,
+          "flatten_y": 0.44,
+          "rings": 2,
+          "color": "#9333ea",
+          "accent_color": "#e9d5ff"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.04,
+          "duration": 0.56,
+          "radius": 155.0,
+          "count": 24,
+          "mode": "burst",
+          "color": "#d8b4fe",
+          "accent_color": "#faf5ff"
+        }
+      ]
+    },
+    "soul_vortex": {
+      "id": "soul_vortex",
+      "name": "幽魂冥火涌动",
+      "screen_shake": {"intensity": 9.0, "duration": 0.26},
+      "screen_flash": {"color": "#7c3aed", "alpha": 0.17, "duration": 0.24},
+      "layers": [
+        {
+          "primitive": "demonic_sigil",
+          "anchor": "self",
+          "delay": 0.0,
+          "duration": 0.80,
+          "radius": 142.0,
+          "flatten_y": 1.0,
+          "color": "#6d28d9",
+          "accent_color": "#ddd6fe"
+        },
+        {
+          "primitive": "fortress_dome",
+          "anchor": "self",
+          "delay": 0.05,
+          "duration": 0.68,
+          "radius": 130.0,
+          "color": "#8b5cf6",
+          "accent_color": "#ede9fe"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "self",
+          "delay": 0.04,
+          "duration": 0.72,
+          "radius": 145.0,
+          "count": 26,
+          "mode": "rise",
+          "color": "#a78bfa",
+          "accent_color": "#f5f3ff"
+        }
+      ]
+    }
+  },
+  "cards": [
+    {
+      "id": "strike_necrobinder",
+      "name": "打击",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_strike_necrobinder.svg",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "defend_necrobinder",
+      "name": "防御",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_defend_necrobinder.svg",
+      "mechanic_tags": ["common", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "bodyguard",
+      "name": "护卫",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_bodyguard.svg",
+      "mechanic_tags": ["summon"],
+      "keywords": ["summon"],
+      "description_template": "召唤 5。",
+      "effects": [
+        {"type": "summon_osty", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "召唤 7。",
+        "effects": [
+          {"type": "summon_osty", "amount": 7}
+        ]
+      }
+    },
+    {
+      "id": "unleash",
+      "name": "出击",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "is_osty_attack": true,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_unleash.svg",
+      "mechanic_tags": ["summon"],
+      "keywords": ["osty"],
+      "description_template": "奥斯提造成 {damage} 点伤害。\n这张牌额外造成等量于奥斯提当前生命值的伤害。",
+      "effects": [
+        {"type": "osty_damage", "amount": {"source": "osty_hp", "base": 6, "mult": 1}}
+      ],
+      "upgrade": {
+        "description_template": "奥斯提造成 {damage} 点伤害。\n这张牌额外造成等量于奥斯提当前生命值的伤害。",
+        "effects": [
+          {"type": "osty_damage", "amount": {"source": "osty_hp", "base": 9, "mult": 1}}
+        ]
+      }
+    },
+    {
+      "id": "undeath",
+      "name": "不死",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_undeath.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n在弃牌堆放入一张此牌的复制品。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "add_copy_to_pile", "pile": "discard"}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n在弃牌堆放入一张此牌的复制品。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "add_copy_to_pile", "pile": "discard"}
+        ]
+      }
+    },
+    {
+      "id": "pagestorm",
+      "name": "书页风暴",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_pagestorm.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["soul", "draw"],
+      "keywords": ["ethereal"],
+      "description_template": "每当你抽到一张虚无牌时，抽 1 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "pagestorm", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 0
+      }
+    },
+    {
+      "id": "necro_mastery",
+      "name": "亡灵精通",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_necro_mastery.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["summon"],
+      "keywords": ["summon", "osty"],
+      "description_template": "召唤 5。\n每当奥斯提失去生命值时，所有敌人失去等量生命值。",
+      "effects": [
+        {"type": "summon_osty", "amount": 5},
+        {"type": "apply_status", "target": "self", "status": "necro_mastery", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "召唤 8。\n每当奥斯提失去生命值时，所有敌人失去等量生命值。",
+        "effects": [
+          {"type": "summon_osty", "amount": 8},
+          {"type": "apply_status", "target": "self", "status": "necro_mastery", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "pull_from_below",
+      "name": "亡魂牵引",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_pull_from_below.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["soul"],
+      "keywords": ["ethereal"],
+      "description_template": "本场战斗中每打出过一张虚无牌，此牌就造成 {damage} 点伤害一次。",
+      "effects": [
+        {"type": "damage", "amount": 5, "hits": {"source": "ethereal_played_combat", "base": 0, "mult": 1}}
+      ],
+      "upgrade": {
+        "description_template": "本场战斗中每打出过一张虚无牌，此牌就造成 {damage} 点伤害一次。",
+        "effects": [
+          {"type": "damage", "amount": 7, "hits": {"source": "ethereal_played_combat", "base": 0, "mult": 1}}
+        ]
+      }
+    },
+    {
+      "id": "countdown",
+      "name": "倒数计时",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_countdown.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["doom"],
+      "keywords": ["doom"],
+      "description_template": "在你的回合开始时，给予随机敌人 6 层灾厄。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "countdown", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "在你的回合开始时，给予随机敌人 9 层灾厄。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "countdown", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "high_five",
+      "name": "击掌",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "is_osty_attack": true,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_high_five.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["summon", "vulnerable"],
+      "keywords": ["osty", "vulnerable"],
+      "description_template": "奥斯提对所有敌人造成 {damage} 点伤害并给予它们 2 层易伤。",
+      "effects": [
+        {"type": "osty_damage", "target": "all_enemies", "amount": 11},
+        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "奥斯提对所有敌人造成 {damage} 点伤害并给予它们 3 层易伤。",
+        "effects": [
+          {"type": "osty_damage", "target": "all_enemies", "amount": 13},
+          {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "severance",
+      "name": "切断",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_severance.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["soul", "draw"],
+      "keywords": ["soul"],
+      "description_template": "造成 {damage} 点伤害。\n将一张灵魂分别加入你的抽牌堆、手牌和弃牌堆中。",
+      "effects": [
+        {"type": "damage", "amount": 13},
+        {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"},
+        {"type": "add_copy_to_pile", "card_id": "soul", "pile": "hand"},
+        {"type": "add_copy_to_pile", "card_id": "soul", "pile": "discard"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n将一张灵魂分别加入你的抽牌堆、手牌和弃牌堆中。",
+        "effects": [
+          {"type": "damage", "amount": 18},
+          {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"},
+          {"type": "add_copy_to_pile", "card_id": "soul", "pile": "hand"},
+          {"type": "add_copy_to_pile", "card_id": "soul", "pile": "discard"}
+        ]
+      }
+    },
+    {
+      "id": "veilpiercer",
+      "name": "刺破帷幕",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_veilpiercer.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["soul", "energy"],
+      "keywords": ["ethereal"],
+      "description_template": "造成 {damage} 点伤害。\n你打出的下一张虚无牌耗能变为 0 点能量。",
+      "effects": [
+        {"type": "damage", "amount": 10},
+        {"type": "apply_status", "target": "self", "status": "next_ethereal_free", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你打出的下一张虚无牌耗能变为 0 点能量。",
+        "effects": [
+          {"type": "damage", "amount": 13},
+          {"type": "apply_status", "target": "self", "status": "next_ethereal_free", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "reave",
+      "name": "剥夺",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_reave.svg",
+      "mechanic_tags": ["soul", "draw"],
+      "keywords": ["soul"],
+      "description_template": "造成 {damage} 点伤害。\n将一张灵魂加入你的抽牌堆。",
+      "effects": [
+        {"type": "damage", "amount": 10},
+        {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n将一张灵魂加入你的抽牌堆。",
+        "effects": [
+          {"type": "damage", "amount": 13},
+          {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"}
+        ]
+      }
+    },
+    {
+      "id": "shroud",
+      "name": "厄运之衣",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_shroud.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["doom", "block"],
+      "keywords": ["doom", "block"],
+      "description_template": "每当你给予灾厄时，获得 3 点格挡。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "shroud", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "每当你给予灾厄时，获得 4 点格挡。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "shroud", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "friendship",
+      "name": "友谊",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_friendship.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["energy"],
+      "keywords": ["strength"],
+      "description_template": "失去 2 点力量。\n在每个回合开始时获得 1 点能量。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "strength", "amount": -2},
+        {
+          "type": "register_rule",
+          "rule_id": "friendship",
+          "display_name": "友谊",
+          "trigger": "on_turn_start",
+          "duration": "combat",
+          "actions": [
+            {"type": "gain_energy", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "失去 1 点力量。\n在每个回合开始时获得 1 点能量。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "strength", "amount": -1},
+          {
+            "type": "register_rule",
+            "rule_id": "friendship",
+            "display_name": "友谊",
+            "trigger": "on_turn_start",
+            "duration": "combat",
+            "actions": [
+              {"type": "gain_energy", "amount": 1}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fetch",
+      "name": "取回",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "is_osty_attack": true,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_fetch.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["summon", "draw"],
+      "keywords": ["osty"],
+      "description_template": "奥斯提造成 {damage} 点伤害。\n如果这是这张牌第一次在本回合被打出，则抽 1 张牌。",
+      "effects": [
+        {"type": "osty_damage", "amount": 3},
+        {
+          "type": "conditional",
+          "conditions": [{"type": "card_first_play_this_turn"}],
+          "then_actions": [{"type": "draw", "amount": 1}]
+        }
+      ],
+      "upgrade": {
+        "description_template": "奥斯提造成 {damage} 点伤害。\n如果这是这张牌第一次在本回合被打出，则抽 1 张牌。",
+        "effects": [
+          {"type": "osty_damage", "amount": 6},
+          {
+            "type": "conditional",
+            "conditions": [{"type": "card_first_play_this_turn"}],
+            "then_actions": [{"type": "draw", "amount": 1}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "hang",
+      "name": "吊杀",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_hang.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n让所有“吊杀”牌对这名敌人造成的伤害翻倍。",
+      "effects": [
+        {"type": "damage", "amount": 10},
+        {"type": "double_hang_on_target"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n让所有“吊杀”牌对这名敌人造成的伤害翻倍。",
+        "effects": [
+          {"type": "damage", "amount": 13},
+          {"type": "double_hang_on_target"}
+        ]
+      }
+    },
+    {
+      "id": "devour_life",
+      "name": "吞噬生命",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_devour_life.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["soul", "summon"],
+      "keywords": ["soul", "summon"],
+      "description_template": "每当你打出一张灵魂时，召唤 1。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "devour_life", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "每当你打出一张灵魂时，召唤 2。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "devour_life", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "pull_aggro",
+      "name": "吸引仇恨",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_pull_aggro.svg",
+      "mechanic_tags": ["summon", "block"],
+      "keywords": ["summon", "block"],
+      "description_template": "召唤 4。\n获得 {block} 点格挡。",
+      "effects": [
+        {"type": "summon_osty", "amount": 4},
+        {"type": "block", "amount": 7}
+      ],
+      "upgrade": {
+        "description_template": "召唤 5。\n获得 {block} 点格挡。",
+        "effects": [
+          {"type": "summon_osty", "amount": 5},
+          {"type": "block", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "shared_fate",
+      "name": "命运同担",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_shared_fate.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["weak", "exhaust"],
+      "keywords": ["strength", "exhaust"],
+      "description_template": "失去 2 点力量。\n敌人失去 2 点力量。\n消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "strength", "amount": -2},
+        {"type": "apply_status", "target": "enemy", "status": "strength", "amount": -2}
+      ],
+      "upgrade": {
+        "description_template": "失去 2 点力量。\n敌人失去 3 点力量。\n消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "strength", "amount": -2},
+          {"type": "apply_status", "target": "enemy", "status": "strength", "amount": -3}
+        ]
+      }
+    },
+    {
+      "id": "snap",
+      "name": "响指",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "is_osty_attack": true,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_snap.svg",
+      "mechanic_tags": ["summon"],
+      "keywords": ["osty", "retain"],
+      "description_template": "奥斯提造成 {damage} 点伤害。\n给手牌中的一张牌添加保留。",
+      "effects": [
+        {"type": "osty_damage", "amount": 7},
+        {"type": "grant_hand_retain"}
+      ],
+      "upgrade": {
+        "description_template": "奥斯提造成 {damage} 点伤害。\n给手牌中的一张牌添加保留。",
+        "effects": [
+          {"type": "osty_damage", "amount": 10},
+          {"type": "grant_hand_retain"}
+        ]
+      }
+    },
+    {
+      "id": "sentry_mode",
+      "name": "哨卫模式",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_sentry_mode.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["summon", "soul"],
+      "keywords": ["osty", "ethereal"],
+      "description_template": "在你的回合开始时，将 1 张扫荡凝视加入你的手牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "sentry_mode", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "invoke",
+      "name": "唤起",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_invoke.svg",
+      "mechanic_tags": ["summon", "energy"],
+      "keywords": ["summon"],
+      "description_template": "在下个回合召唤 2 并获得 2 点能量。",
+      "effects": [
+        {"type": "schedule_next_turn_summon", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "在下个回合召唤 3 并获得 3 点能量。",
+        "effects": [
+          {"type": "schedule_next_turn_summon", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "graveblast",
+      "name": "坟冢爆射",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_graveblast.svg",
+      "mechanic_tags": ["draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "造成 {damage} 点伤害。\n将弃牌堆中的一张牌放入你的手牌。\n消耗。",
+      "effects": [
+        {"type": "damage", "amount": 4},
+        {"type": "move_discard_cards_to_hand", "count": 1}
+      ],
+      "upgrade": {
+        "exhaust_self": false,
+        "description_template": "造成 {damage} 点伤害。\n将弃牌堆中的一张牌放入你的手牌。",
+        "effects": [
+          {"type": "damage", "amount": 6},
+          {"type": "move_discard_cards_to_hand", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "bury",
+      "name": "埋葬",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 4,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_bury.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 52}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 63}
+        ]
+      }
+    },
+    {
+      "id": "spur",
+      "name": "增生",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_spur.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["summon"],
+      "keywords": ["retain", "summon", "osty"],
+      "description_template": "保留。\n召唤 3。\n奥斯提回复 5 点生命。",
+      "effects": [
+        {"type": "summon_osty", "amount": 3},
+        {"type": "heal_osty", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "保留。\n召唤 5。\n奥斯提回复 7 点生命。",
+        "effects": [
+          {"type": "summon_osty", "amount": 5},
+          {"type": "heal_osty", "amount": 7}
+        ]
+      }
+    },
+    {
+      "id": "times_up",
+      "name": "大限已至",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_times_up.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["doom"],
+      "keywords": ["doom"],
+      "description_template": "造成等量于该敌人身上灾厄层数的伤害（当前 {damage} 点）。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "target_status", "status": "doom", "base": 0, "mult": 1}}
+      ],
+      "upgrade": {
+        "retain": true,
+        "description_template": "保留。\n造成等量于该敌人身上灾厄层数的伤害（当前 {damage} 点）。"
+      }
+    },
+    {
+      "id": "banshees_cry",
+      "name": "女妖之嚎",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 9,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_banshees_cry.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["soul", "energy"],
+      "keywords": ["ethereal"],
+      "cost_modifiers": [
+        {"source": "ethereal_played_combat", "per_unit": -2}
+      ],
+      "description_template": "对所有敌人造成 {damage} 点伤害。\n本场战斗中每打出过一张虚无牌，此牌的耗能就减少 2 点能量。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 33}
+      ],
+      "upgrade": {
+        "cost": 7
+      }
+    },
+    {
+      "id": "grave_warden",
+      "name": "守墓人",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_grave_warden.svg",
+      "mechanic_tags": ["block", "soul"],
+      "keywords": ["block", "soul"],
+      "description_template": "获得 {block} 点格挡。\n将一张灵魂放入你的抽牌堆中。",
+      "effects": [
+        {"type": "block", "amount": 8},
+        {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n将一张灵魂放入你的抽牌堆中。",
+        "effects": [
+          {"type": "block", "amount": 11},
+          {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"}
+        ]
+      }
+    },
+    {
+      "id": "protector",
+      "name": "守护者",
+      "type": "attack",
+      "rarity": "ancient",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "is_osty_attack": true,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_protector.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["summon"],
+      "keywords": ["osty"],
+      "description_template": "奥斯提造成 {damage} 点伤害。\n额外造成等量于奥斯提最大生命值的伤害。",
+      "effects": [
+        {"type": "osty_damage", "amount": {"source": "osty_max_hp", "base": 10, "mult": 1}}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "奥斯提造成 {damage} 点伤害。\n额外造成等量于奥斯提最大生命值的伤害。",
+        "effects": [
+          {"type": "osty_damage", "amount": {"source": "osty_max_hp", "base": 15, "mult": 1}}
+        ]
+      }
+    },
+    {
+      "id": "the_scythe",
+      "name": "巨镰",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_the_scythe.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "造成 {damage} 点伤害。\n这张牌在本局游戏中的伤害永久性增加 5。\n消耗。",
+      "effects": [
+        {"type": "damage", "amount": 13},
+        {"type": "modify_self_bonus_damage", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n这张牌在本局游戏中的伤害永久性增加 7。\n消耗。",
+        "effects": [
+          {"type": "damage", "amount": 13},
+          {"type": "modify_self_bonus_damage", "amount": 7}
+        ]
+      }
+    },
+    {
+      "id": "eidolon",
+      "name": "幻景",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_eidolon.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["soul", "exhaust"],
+      "keywords": ["ethereal", "exhaust"],
+      "description_template": "打出你消耗牌堆中的所有虚无牌。\n消耗。",
+      "effects": [
+        {"type": "play_exhausted_ethereal"}
+      ],
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "enfeebling_touch",
+      "name": "弱化之触",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "ethereal": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_enfeebling_touch.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["weak", "soul"],
+      "keywords": ["ethereal", "strength"],
+      "description_template": "虚无。\n让一名敌人在本回合内失去 8 点力量。",
+      "effects": [
+        {"type": "apply_status", "target": "enemy", "status": "temp_strength_down", "amount": 8}
+      ],
+      "upgrade": {
+        "description_template": "虚无。\n让一名敌人在本回合内失去 11 点力量。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "temp_strength_down", "amount": 11}
+        ]
+      }
+    },
+    {
+      "id": "right_hand_hand",
+      "name": "得力助手",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "is_osty_attack": true,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_right_hand_hand.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["summon"],
+      "keywords": ["osty"],
+      "description_template": "奥斯提造成 {damage} 点伤害。\n每当你打出耗能为 2 点能量或以上的牌，将此牌从弃牌堆放回你的手牌。",
+      "effects": [
+        {"type": "osty_damage", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "奥斯提造成 {damage} 点伤害。\n每当你打出耗能为 2 点能量或以上的牌，将此牌从弃牌堆放回你的手牌。",
+        "effects": [
+          {"type": "osty_damage", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "melancholy",
+      "name": "忧郁",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_melancholy.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["block", "energy"],
+      "keywords": ["block"],
+      "cost_modifiers": [
+        {"source": "any_death_combat", "per_unit": -1}
+      ],
+      "description_template": "获得 {block} 点格挡。\n每当有任何生物死亡时，这张牌的耗能减少 1 点能量。",
+      "effects": [
+        {"type": "block", "amount": 13}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n每当有任何生物死亡时，这张牌的耗能减少 1 点能量。",
+        "effects": [
+          {"type": "block", "amount": 17}
+        ]
+      }
+    },
+    {
+      "id": "fear",
+      "name": "恐惧",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "ethereal": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_fear.svg",
+      "mechanic_tags": ["vulnerable", "soul"],
+      "keywords": ["ethereal", "vulnerable"],
+      "description_template": "虚无。\n造成 {damage} 点伤害。\n给予 1 层易伤。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "虚无。\n造成 {damage} 点伤害。\n给予 2 层易伤。",
+        "effects": [
+          {"type": "damage", "amount": 8},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "poke",
+      "name": "戳击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "is_osty_attack": true,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_poke.svg",
+      "mechanic_tags": ["summon"],
+      "keywords": ["osty"],
+      "description_template": "奥斯提造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "osty_damage", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "奥斯提造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "osty_damage", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "delay",
+      "name": "拖延",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_delay.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["block", "energy"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n在下个回合，获得 1 点能量。",
+      "effects": [
+        {"type": "block", "amount": 11},
+        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n在下个回合，获得 2 点能量。",
+        "effects": [
+          {"type": "block", "amount": 13},
+          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "dirge",
+      "name": "挽歌",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "is_x_cost": true,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_dirge.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["summon", "soul", "exhaust"],
+      "keywords": ["summon", "soul", "exhaust"],
+      "description_template": "召唤 3，重复 X 次。\n将 X 张灵魂添加到你的抽牌堆中。\n消耗。",
+      "effects": [
+        {"type": "summon_osty", "amount": {"source": "x_cost", "base": 0, "mult": 3}},
+        {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"}
+      ],
+      "upgrade": {
+        "description_template": "召唤 4，重复 X 次。\n将 X 张灵魂添加到你的抽牌堆中。\n消耗。",
+        "effects": [
+          {"type": "summon_osty", "amount": {"source": "x_cost", "base": 0, "mult": 4}},
+          {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"}
+        ]
+      }
+    },
+    {
+      "id": "capture_spirit",
+      "name": "捕捉灵魂",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_capture_spirit.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["soul", "draw"],
+      "keywords": ["soul"],
+      "description_template": "敌人失去 3 点生命。\n将 3 张灵魂加入你的抽牌堆。",
+      "effects": [
+        {"type": "enemy_lose_hp", "target": "enemy", "amount": 3},
+        {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"},
+        {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"},
+        {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"}
+      ],
+      "upgrade": {
+        "description_template": "敌人失去 4 点生命。\n将 4 张灵魂加入你的抽牌堆。",
+        "effects": [
+          {"type": "enemy_lose_hp", "target": "enemy", "amount": 4},
+          {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"},
+          {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"},
+          {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"},
+          {"type": "add_copy_to_pile", "card_id": "soul", "pile": "draw"}
+        ]
+      }
+    },
+    {
+      "id": "debilitate",
+      "name": "摧残",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_debilitate.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["vulnerable", "weak"],
+      "keywords": ["vulnerable", "weak"],
+      "description_template": "造成 {damage} 点伤害。\n在接下来的 2 回合内，该敌人身上的易伤与虚弱效果翻倍。",
+      "effects": [
+        {"type": "damage", "amount": 10},
+        {"type": "apply_status", "target": "enemy", "status": "debilitate", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n在接下来的 3 回合内，该敌人身上的易伤与虚弱效果翻倍。",
+        "effects": [
+          {"type": "damage", "amount": 12},
+          {"type": "apply_status", "target": "enemy", "status": "debilitate", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "sow",
+      "name": "播种",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "all_enemies",
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_sow.svg",
+      "mechanic_tags": ["common"],
+      "keywords": ["retain"],
+      "description_template": "保留。\n对所有敌人造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 8}
+      ],
+      "upgrade": {
+        "description_template": "保留。\n对所有敌人造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 11}
+        ]
+      }
+    },
+    {
+      "id": "reap",
+      "name": "收割",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 3,
+      "target": "enemy",
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_reap.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["common"],
+      "keywords": ["retain"],
+      "description_template": "保留。\n造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 27}
+      ],
+      "upgrade": {
+        "description_template": "保留。\n造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 33}
+        ]
+      }
+    },
+    {
+      "id": "no_escape",
+      "name": "无处可逃",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_no_escape.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["doom"],
+      "keywords": ["doom"],
+      "description_template": "给予 10 层灾厄，敌人身上每有 10 层灾厄，则额外给予这名敌人 5 层灾厄。",
+      "effects": [
+        {
+          "type": "apply_status",
+          "target": "enemy",
+          "status": "doom",
+          "amount": {"source": "target_status_div", "status": "doom", "divisor": 10, "base": 10, "mult": 5}
+        }
+      ],
+      "upgrade": {
+        "description_template": "给予 15 层灾厄，敌人身上每有 10 层灾厄，则额外给予这名敌人 5 层灾厄。",
+        "effects": [
+          {
+            "type": "apply_status",
+            "target": "enemy",
+            "status": "doom",
+            "amount": {"source": "target_status_div", "status": "doom", "divisor": 10, "base": 15, "mult": 5}
+          }
+        ]
+      }
+    },
+    {
+      "id": "end_of_days",
+      "name": "末日降临",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 3,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_end_of_days.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["doom"],
+      "keywords": ["doom"],
+      "description_template": "给予所有敌人 29 层灾厄。\n杀死所有灾厄大于等于当前生命值的敌人。",
+      "effects": [
+        {"type": "apply_status", "target": "all_enemies", "status": "doom", "amount": 29},
+        {"type": "trigger_doom_execute"}
+      ],
+      "upgrade": {
+        "description_template": "给予所有敌人 37 层灾厄。\n杀死所有灾厄大于等于当前生命值的敌人。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "doom", "amount": 37},
+          {"type": "trigger_doom_execute"}
+        ]
+      }
+    },
+    {
+      "id": "afterlife",
+      "name": "来生",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_afterlife.svg",
+      "mechanic_tags": ["summon", "exhaust"],
+      "keywords": ["summon", "exhaust"],
+      "description_template": "召唤 6。\n消耗。",
+      "effects": [
+        {"type": "summon_osty", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "召唤 9。\n消耗。",
+        "effects": [
+          {"type": "summon_osty", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "eradicate",
+      "name": "根除",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "is_x_cost": true,
+      "target": "enemy",
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eradicate.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["energy"],
+      "keywords": ["retain"],
+      "description_template": "保留。\n造成 {damage} 点伤害 X 次。",
+      "effects": [
+        {"type": "damage", "amount": 11, "hits": {"source": "x_cost", "base": 0, "mult": 1}}
+      ],
+      "upgrade": {
+        "description_template": "保留。\n造成 {damage} 点伤害 X 次。",
+        "effects": [
+          {"type": "damage", "amount": 14, "hits": {"source": "x_cost", "base": 0, "mult": 1}}
+        ]
+      }
+    },
+    {
+      "id": "squeeze",
+      "name": "榨取",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 3,
+      "is_osty_attack": true,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_squeeze.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["summon"],
+      "keywords": ["osty"],
+      "description_template": "奥斯提造成 {damage} 点伤害。\n你每有一张奥斯提的攻击牌，这张牌就额外造成 5 点伤害。",
+      "effects": [
+        {"type": "osty_damage", "amount": {"source": "osty_attack_cards_in_deck", "base": 25, "mult": 5}}
+      ],
+      "upgrade": {
+        "description_template": "奥斯提造成 {damage} 点伤害。\n你每有一张奥斯提的攻击牌，这张牌就额外造成 6 点伤害。",
+        "effects": [
+          {"type": "osty_damage", "amount": {"source": "osty_attack_cards_in_deck", "base": 30, "mult": 6}}
+        ]
+      }
+    },
+    {
+      "id": "danse_macabre",
+      "name": "死亡之舞",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_danse_macabre.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["block", "energy"],
+      "keywords": ["block"],
+      "description_template": "每当你打出一张耗能大于等于 2 点能量的牌时，获得 4 点格挡。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "danse_macabre", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "每当你打出一张耗能大于等于 2 点能量的牌时，获得 6 点格挡。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "danse_macabre", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "deaths_door",
+      "name": "死亡之门",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_deaths_door.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["block", "doom"],
+      "keywords": ["block", "doom"],
+      "description_template": "获得 {block} 点格挡。\n如果你在本回合中曾给予过灾厄，则额外获得 2 次格挡。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {
+          "type": "conditional",
+          "conditions": [{"type": "doom_applied_this_turn"}],
+          "then_actions": [
+            {"type": "block", "amount": 6},
+            {"type": "block", "amount": 6}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n如果你在本回合中曾给予过灾厄，则额外获得 2 次格挡。",
+        "effects": [
+          {"type": "block", "amount": 7},
+          {
+            "type": "conditional",
+            "conditions": [{"type": "doom_applied_this_turn"}],
+            "then_actions": [
+              {"type": "block", "amount": 7},
+              {"type": "block", "amount": 7}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "deathbringer",
+      "name": "死亡使者",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_deathbringer.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["doom", "weak"],
+      "keywords": ["doom", "weak"],
+      "description_template": "给予所有敌人 21 层灾厄和 1 层虚弱。",
+      "effects": [
+        {"type": "apply_status", "target": "all_enemies", "status": "doom", "amount": 21},
+        {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "给予所有敌人 26 层灾厄和 1 层虚弱。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "doom", "amount": 26},
+          {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "death_march",
+      "name": "死亡行军",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_death_march.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n你在回合进行中每抽到一张牌，都会使其额外造成 4 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "cards_drawn_this_turn", "base": 8, "mult": 4}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你在回合进行中每抽到一张牌，都会使其额外造成 6 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "cards_drawn_this_turn", "base": 9, "mult": 6}}
+        ]
+      }
+    },
+    {
+      "id": "reaper_form",
+      "name": "死神形态",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_reaper_form.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["doom"],
+      "keywords": ["doom"],
+      "description_template": "每当你的攻击造成伤害时，同时给予等量的灾厄。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "reaper_form", "amount": 1}
+      ],
+      "upgrade": {
+        "retain": true,
+        "description_template": "保留。\n每当你的攻击造成伤害时，同时给予等量的灾厄。"
+      }
+    },
+    {
+      "id": "reanimate",
+      "name": "死者苏生",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_reanimate.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["summon", "exhaust"],
+      "keywords": ["summon", "exhaust"],
+      "description_template": "召唤 20。\n消耗。",
+      "effects": [
+        {"type": "summon_osty", "amount": 20}
+      ],
+      "upgrade": {
+        "description_template": "召唤 25。\n消耗。",
+        "effects": [
+          {"type": "summon_osty", "amount": 25}
+        ]
+      }
+    },
+    {
+      "id": "cleanse",
+      "name": "洁净",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_cleanse.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["summon", "exhaust"],
+      "keywords": ["summon", "exhaust"],
+      "description_template": "召唤 3。\n从你的抽牌堆中选择一张牌将其消耗。",
+      "effects": [
+        {"type": "summon_osty", "amount": 3},
+        {"type": "exhaust_random_draw"}
+      ],
+      "upgrade": {
+        "description_template": "召唤 5。\n从你的抽牌堆中选择一张牌将其消耗。",
+        "effects": [
+          {"type": "summon_osty", "amount": 5},
+          {"type": "exhaust_random_draw"}
+        ]
+      }
+    },
+    {
+      "id": "dredge",
+      "name": "清淤",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_dredge.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "将 3 张牌从弃牌堆加入你的手牌。\n消耗。",
+      "effects": [
+        {"type": "move_discard_cards_to_hand", "count": 3}
+      ],
+      "upgrade": {
+        "retain": true,
+        "description_template": "保留。\n将 3 张牌从弃牌堆加入你的手牌。\n消耗。"
+      }
+    },
+    {
+      "id": "oblivion",
+      "name": "湮灭",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_oblivion.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["doom"],
+      "keywords": ["doom"],
+      "description_template": "打出此牌后，你在本回合内每打出一张牌，就给予该敌人 3 层灾厄。",
+      "effects": [
+        {"type": "apply_status", "target": "enemy", "status": "oblivion", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "打出此牌后，你在本回合内每打出一张牌，就给予该敌人 4 层灾厄。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "oblivion", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "spirit_of_ash",
+      "name": "灰烬之灵",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_spirit_of_ash.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["soul", "block"],
+      "keywords": ["ethereal", "block"],
+      "description_template": "每当你打出一张虚无牌时，获得 4 点格挡。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "spirit_of_ash", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "每当你打出一张虚无牌时，获得 5 点格挡。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "spirit_of_ash", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "soul_storm",
+      "name": "灵魂风暴",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_soul_storm.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["soul", "exhaust"],
+      "keywords": ["soul"],
+      "description_template": "造成 {damage} 点伤害。\n你的消耗牌堆中每有一张灵魂，伤害增加 4。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "exhausted_souls_count", "base": 9, "mult": 4}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你的消耗牌堆中每有一张灵魂，伤害增加 6。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "exhausted_souls_count", "base": 9, "mult": 6}}
+        ]
+      }
+    },
+    {
+      "id": "sacrifice",
+      "name": "牺牲",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_sacrifice.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["summon", "block"],
+      "keywords": ["retain", "osty", "block"],
+      "description_template": "保留。\n如果奥斯提存活，则他死去，然后你获得等量于其最大生命值三倍的格挡。",
+      "effects": [
+        {
+          "type": "conditional",
+          "conditions": [{"type": "osty_alive"}],
+          "then_actions": [
+            {"type": "block", "amount": {"source": "osty_max_hp", "base": 0, "mult": 3}},
+            {"type": "kill_osty"}
+          ]
+        }
+      ],
+      "upgrade": {
+        "cost": 0
+      }
+    },
+    {
+      "id": "rattle",
+      "name": "猛晃",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "is_osty_attack": true,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rattle.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["summon"],
+      "keywords": ["osty"],
+      "description_template": "奥斯提造成 {damage} 点伤害。\n本回合每使用过一次奥斯提攻击牌，此牌就额外造成一次伤害。",
+      "effects": [
+        {"type": "osty_damage", "amount": 7, "hits": {"source": "osty_attacks_this_turn", "base": 1, "mult": 1}}
+      ],
+      "upgrade": {
+        "description_template": "奥斯提造成 {damage} 点伤害。\n本回合每使用过一次奥斯提攻击牌，此牌就额外造成一次伤害。",
+        "effects": [
+          {"type": "osty_damage", "amount": 9, "hits": {"source": "osty_attacks_this_turn", "base": 1, "mult": 1}}
+        ]
+      }
+    },
+    {
+      "id": "defile",
+      "name": "玷污",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "ethereal": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_defile.svg",
+      "mechanic_tags": ["soul"],
+      "keywords": ["ethereal"],
+      "description_template": "虚无。\n造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 13}
+      ],
+      "upgrade": {
+        "description_template": "虚无。\n造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 17}
+        ]
+      }
+    },
+    {
+      "id": "bone_shards",
+      "name": "碎骨",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "is_osty_attack": true,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_bone_shards.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["summon", "block"],
+      "keywords": ["osty", "block"],
+      "description_template": "如果奥斯提存活，则他对所有敌人造成 {damage} 点伤害并且你获得 9 点格挡。\n然后奥斯提死去。",
+      "effects": [
+        {
+          "type": "conditional",
+          "conditions": [{"type": "osty_alive"}],
+          "then_actions": [
+            {"type": "osty_damage", "target": "all_enemies", "amount": 9, "require_osty_alive": true},
+            {"type": "block", "amount": 9},
+            {"type": "kill_osty"}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "如果奥斯提存活，则他对所有敌人造成 {damage} 点伤害并且你获得 12 点格挡。\n然后奥斯提死去。",
+        "effects": [
+          {
+            "type": "conditional",
+            "conditions": [{"type": "osty_alive"}],
+            "then_actions": [
+              {"type": "osty_damage", "target": "all_enemies", "amount": 12, "require_osty_alive": true},
+              {"type": "block", "amount": 12},
+              {"type": "kill_osty"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "forbidden_grimoire",
+      "name": "禁忌魔典",
+      "type": "power",
+      "rarity": "ancient",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_forbidden_grimoire.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["common"],
+      "keywords": ["eternal"],
+      "description_template": "永恒。\n在战斗结束时，你可以从你的牌组中选一张牌移除。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "forbidden_grimoire", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "neurosurge",
+      "name": "精神过载",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_neurosurge.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["energy", "draw", "doom"],
+      "keywords": ["doom"],
+      "description_template": "获得 3 点能量。\n抽 2 张牌。\n在你的回合开始时，给予自身 3 层灾厄。",
+      "effects": [
+        {"type": "gain_energy", "amount": 3},
+        {"type": "draw", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "neurosurge", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "获得 4 点能量。\n抽 2 张牌。\n在你的回合开始时，给予自身 3 层灾厄。",
+        "effects": [
+          {"type": "gain_energy", "amount": 4},
+          {"type": "draw", "amount": 2},
+          {"type": "apply_status", "target": "self", "status": "neurosurge", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "sic_em",
+      "name": "紧追不放",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "is_osty_attack": true,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_sic_em.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["summon"],
+      "keywords": ["osty", "summon"],
+      "description_template": "奥斯提造成 {damage} 点伤害。\n在本回合内，每当奥斯提攻击这名敌人时，召唤 3。",
+      "effects": [
+        {"type": "osty_damage", "amount": 5},
+        {"type": "apply_status", "target": "enemy", "status": "sic_em", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "奥斯提造成 {damage} 点伤害。\n在本回合内，每当奥斯提攻击这名敌人时，召唤 4。",
+        "effects": [
+          {"type": "osty_damage", "amount": 6},
+          {"type": "apply_status", "target": "enemy", "status": "sic_em", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "haunt",
+      "name": "纠缠",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_haunt.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["soul"],
+      "keywords": ["soul"],
+      "description_template": "每当你打出一张灵魂时，随机一名敌人失去 7 点生命。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "haunt", "amount": 7}
+      ],
+      "upgrade": {
+        "description_template": "每当你打出一张灵魂时，随机一名敌人失去 9 点生命。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "haunt", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "drain_power",
+      "name": "能量汲取",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_drain_power.svg",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n随机升级你弃牌堆中的 2 张牌。",
+      "effects": [
+        {"type": "damage", "amount": 10},
+        {"type": "upgrade_random_discard", "count": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n随机升级你弃牌堆中的 3 张牌。",
+        "effects": [
+          {"type": "damage", "amount": 12},
+          {"type": "upgrade_random_discard", "count": 3}
+        ]
+      }
+    },
+    {
+      "id": "putrefy",
+      "name": "腐败",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_putrefy.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["weak", "vulnerable", "exhaust"],
+      "keywords": ["weak", "vulnerable", "exhaust"],
+      "description_template": "给予 2 层虚弱。\n给予 2 层易伤。\n消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "给予 3 层虚弱。\n给予 3 层易伤。\n消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 3},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "lethality",
+      "name": "致死性",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "ethereal": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_lethality.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["soul", "strength"],
+      "keywords": ["ethereal"],
+      "description_template": "虚无。\n每回合的第一张攻击牌会造成 50% 额外伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "lethality", "amount": 50}
+      ],
+      "upgrade": {
+        "description_template": "虚无。\n每回合的第一张攻击牌会造成 75% 额外伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "lethality", "amount": 75}
+        ]
+      }
+    },
+    {
+      "id": "misery",
+      "name": "苦难",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_misery.svg",
+      "vfx_preset": "bone_crush",
+      "mechanic_tags": ["doom", "weak", "vulnerable"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n给予其他敌人该名敌人身上的所有负面效果。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "spread_debuffs"}
+      ],
+      "upgrade": {
+        "retain": true,
+        "description_template": "保留。\n造成 {damage} 点伤害。\n给予其他敌人该名敌人身上的所有负面效果。",
+        "effects": [
+          {"type": "damage", "amount": 9},
+          {"type": "spread_debuffs"}
+        ]
+      }
+    },
+    {
+      "id": "blight_strike",
+      "name": "荒疫打击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_blight_strike.svg",
+      "mechanic_tags": ["doom"],
+      "keywords": ["doom"],
+      "description_template": "造成 {damage} 点伤害。\n给予等量于所造成伤害的灾厄。",
+      "effects": [
+        {"type": "damage", "amount": 8, "apply_doom_equal_damage": true}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n给予等量于所造成伤害的灾厄。",
+        "effects": [
+          {"type": "damage", "amount": 10, "apply_doom_equal_damage": true}
+        ]
+      }
+    },
+    {
+      "id": "call_of_the_void",
+      "name": "虚空之唤",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_call_of_the_void.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["soul", "draw"],
+      "keywords": ["ethereal"],
+      "description_template": "在你的回合开始时，将 1 张随机牌添加到你的手牌中。添加的牌会获得虚无。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "call_of_the_void", "amount": 1}
+      ],
+      "upgrade": {
+        "innate": true,
+        "description_template": "固有。\n在你的回合开始时，将 1 张随机牌添加到你的手牌中。添加的牌会获得虚无。"
+      }
+    },
+    {
+      "id": "sleight_of_flesh",
+      "name": "血肉戏法",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_sleight_of_flesh.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["doom", "weak", "vulnerable"],
+      "keywords": [],
+      "description_template": "每当你给予一个敌人负面状态时，使其受到 9 点伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "sleight_of_flesh", "amount": 9}
+      ],
+      "upgrade": {
+        "description_template": "每当你给予一个敌人负面状态时，使其受到 13 点伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "sleight_of_flesh", "amount": 13}
+        ]
+      }
+    },
+    {
+      "id": "negative_pulse",
+      "name": "负能量脉冲",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_negative_pulse.svg",
+      "mechanic_tags": ["block", "doom"],
+      "keywords": ["block", "doom"],
+      "description_template": "获得 {block} 点格挡。\n给予所有敌人 7 层灾厄。",
+      "effects": [
+        {"type": "block", "amount": 5},
+        {"type": "apply_status", "target": "all_enemies", "status": "doom", "amount": 7}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n给予所有敌人 11 层灾厄。",
+        "effects": [
+          {"type": "block", "amount": 6},
+          {"type": "apply_status", "target": "all_enemies", "status": "doom", "amount": 11}
+        ]
+      }
+    },
+    {
+      "id": "defy",
+      "name": "违逆",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "ethereal": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_defy.svg",
+      "mechanic_tags": ["block", "weak", "soul"],
+      "keywords": ["ethereal", "block", "weak"],
+      "description_template": "虚无。\n获得 {block} 点格挡。\n给予 1 层虚弱。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "虚无。\n获得 {block} 点格挡。\n给予 1 层虚弱。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "flatten",
+      "name": "重压",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 2,
+      "is_osty_attack": true,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_flatten.svg",
+      "mechanic_tags": ["summon", "energy"],
+      "keywords": ["osty"],
+      "cost_modifiers": [
+        {"source": "osty_attacked_this_turn", "per_unit": 0}
+      ],
+      "description_template": "奥斯提造成 {damage} 点伤害。\n如果奥斯提本回合攻击过，则这张牌的耗能变为 0 点能量。",
+      "effects": [
+        {"type": "osty_damage", "amount": 12}
+      ],
+      "upgrade": {
+        "description_template": "奥斯提造成 {damage} 点伤害。\n如果奥斯提本回合攻击过，则这张牌的耗能变为 0 点能量。",
+        "effects": [
+          {"type": "osty_damage", "amount": 16}
+        ]
+      }
+    },
+    {
+      "id": "transfigure",
+      "name": "重构",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_transfigure.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "给一张手牌添加重放。\n其耗能增加 1 点能量。\n消耗。",
+      "effects": [
+        {"type": "grant_hand_replay", "cost_delta": 1}
+      ],
+      "upgrade": {
+        "exhaust_self": false,
+        "description_template": "给一张手牌添加重放。\n其耗能增加 1 点能量。"
+      }
+    },
+    {
+      "id": "calcify",
+      "name": "钙化",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_calcify.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["summon", "strength"],
+      "keywords": ["osty"],
+      "description_template": "奥斯提的攻击额外造成 4 点伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "calcify", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "奥斯提的攻击额外造成 6 点伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "calcify", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "seance",
+      "name": "降灵",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "ethereal": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_seance.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["soul"],
+      "keywords": ["ethereal", "soul"],
+      "description_template": "虚无。\n将你抽牌堆中的一张牌变化为灵魂。",
+      "effects": [
+        {"type": "transform_draw_cards", "count": 1, "into_card_id": "soul"}
+      ],
+      "upgrade": {
+        "cost": 0
+      }
+    },
+    {
+      "id": "sculpting_strike",
+      "name": "雕琢打击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_sculpting_strike.svg",
+      "mechanic_tags": ["soul"],
+      "keywords": ["ethereal"],
+      "description_template": "造成 {damage} 点伤害。\n为一张手牌添加虚无。",
+      "effects": [
+        {"type": "damage", "amount": 9},
+        {"type": "grant_hand_ethereal"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n为一张手牌添加虚无。",
+        "effects": [
+          {"type": "damage", "amount": 12},
+          {"type": "grant_hand_ethereal"}
+        ]
+      }
+    },
+    {
+      "id": "scourge",
+      "name": "鞭打",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_scourge.svg",
+      "mechanic_tags": ["doom", "draw"],
+      "keywords": ["doom"],
+      "description_template": "给予 13 层灾厄。\n抽 1 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "enemy", "status": "doom", "amount": 13},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "给予 16 层灾厄。\n抽 2 张牌。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "doom", "amount": 16},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "borrowed_time",
+      "name": "预借时间",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_borrowed_time.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["energy"],
+      "keywords": [],
+      "description_template": "获得 4 点能量。\n所有卡牌在本回合耗能增加 1 点能量。",
+      "effects": [
+        {"type": "gain_energy", "amount": 4},
+        {"type": "apply_status", "target": "self", "status": "borrowed_time_cost", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 6 点能量。\n所有卡牌在本回合耗能增加 1 点能量。",
+        "effects": [
+          {"type": "gain_energy", "amount": 6},
+          {"type": "apply_status", "target": "self", "status": "borrowed_time_cost", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "parse",
+      "name": "领会",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "necrobinder",
+      "cost": 1,
+      "target": "self",
+      "ethereal": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_parse.svg",
+      "vfx_preset": "doom_reap",
+      "mechanic_tags": ["draw", "soul"],
+      "keywords": ["ethereal"],
+      "description_template": "虚无。\n抽 3 张牌。",
+      "effects": [
+        {"type": "draw", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "虚无。\n抽 4 张牌。",
+        "effects": [
+          {"type": "draw", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "demesne",
+      "name": "领域",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "necrobinder",
+      "cost": 3,
+      "target": "self",
+      "ethereal": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_demesne.svg",
+      "vfx_preset": "soul_vortex",
+      "mechanic_tags": ["energy", "draw", "soul"],
+      "keywords": ["ethereal"],
+      "description_template": "虚无。\n在你的回合开始时，获得 1 点能量并额外多抽 1 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "demesne", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 2
+      }
+    },
+    {
+      "id": "wisp",
+      "name": "鬼火",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "necrobinder",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_wisp.svg",
+      "mechanic_tags": ["energy", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "获得 1 点能量。\n消耗。",
+      "effects": [
+        {"type": "gain_energy", "amount": 1}
+      ],
+      "upgrade": {
+        "retain": true,
+        "description_template": "保留。\n获得 1 点能量。\n消耗。"
+      }
+    }
+  ]
+}

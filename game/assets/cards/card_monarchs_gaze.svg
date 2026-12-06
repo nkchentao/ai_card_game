@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="mg_bg" cx="50%" cy="50%" r="70%">
+    <stop offset="0%" stop-color="#581c87"/>
+    <stop offset="55%" stop-color="#1e1b4b"/>
+    <stop offset="100%" stop-color="#06040d"/>
+  </radialGradient>
+  <radialGradient id="mg_iris" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#fef08a"/>
+    <stop offset="60%" stop-color="#f59e0b"/>
+    <stop offset="100%" stop-color="#9a3412"/>
+  </radialGradient>
+</defs>
+<rect width="240" height="160" fill="url(#mg_bg)"/>
+<polygon points="82,36 96,16 120,28 144,16 158,36 120,24" fill="#facc15" stroke="#090d1a" stroke-width="2"/>
+<path d="M18 80 Q120 14 222 80 Q120 146 18 80 Z" fill="#f8fafc" stroke="#facc15" stroke-width="4.5" stroke-linejoin="round"/>
+<path d="M18 80 Q120 20 222 80" fill="none" stroke="#090d1a" stroke-width="3"/>
+<circle cx="120" cy="80" r="36" fill="url(#mg_iris)" stroke="#090d1a" stroke-width="3"/>
+<circle cx="120" cy="80" r="26" fill="none" stroke="#fef08a" stroke-width="2" opacity="0.8"/>
+<polygon points="120,50 130,80 120,110 110,80" fill="#090714"/>
+<circle cx="108" cy="68" r="6" fill="#ffffff"/>
+<circle cx="132" cy="90" r="3" fill="#fef08a"/>
+<path d="M14 58 Q4 80 14 102 M226 58 Q236 80 226 102" fill="none" stroke="#c084fc" stroke-width="3" stroke-linecap="round"/>
+</svg>

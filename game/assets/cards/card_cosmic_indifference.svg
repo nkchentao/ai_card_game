@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="ci_bg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#020617"/>
+    <stop offset="60%" stop-color="#0f172a"/>
+    <stop offset="100%" stop-color="#1e293b"/>
+  </linearGradient>
+  <linearGradient id="ci_face" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#cbd5e1"/>
+    <stop offset="55%" stop-color="#64748b"/>
+    <stop offset="100%" stop-color="#1e293b"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#ci_bg)"/>
+<circle cx="120" cy="76" r="64" fill="none" stroke="#475569" stroke-width="2.4"/>
+<circle cx="120" cy="76" r="52" fill="none" stroke="#38bdf8" stroke-width="1.8" opacity="0.6"/>
+<path d="M84 26 L156 26 L162 84 C162 118 140 138 120 144 C100 138 78 118 78 84 Z" fill="url(#ci_face)" stroke="#090d1a" stroke-width="3.2" stroke-linejoin="round"/>
+<polygon points="120,34 126,46 120,58 114,46" fill="#38bdf8" stroke="#090d1a" stroke-width="1.6"/>
+<path d="M120 62 L114 98 L126 98 Z" fill="#334155" stroke="#090d1a" stroke-width="2"/>
+<polygon points="88,70 110,74 106,82 92,80" fill="#0f172a" stroke="#090d1a" stroke-width="2"/>
+<polygon points="152,70 130,74 134,82 148,80" fill="#0f172a" stroke="#090d1a" stroke-width="2"/>
+<ellipse cx="99" cy="76" rx="5" ry="2.4" fill="#7dd3fc"/>
+<ellipse cx="141" cy="76" rx="5" ry="2.4" fill="#7dd3fc"/>
+<line x1="106" y1="116" x2="134" y2="116" stroke="#090d1a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="34" cy="44" r="2.5" fill="#94a3b8"/>
+<circle cx="204" cy="52" r="3" fill="#7dd3fc"/>
+<circle cx="42" cy="122" r="2.5" fill="#e2e8f0"/>
+<circle cx="198" cy="116" r="2.5" fill="#94a3b8"/>
+</svg>

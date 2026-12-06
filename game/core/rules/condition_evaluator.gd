@@ -30,6 +30,14 @@ static func evaluate_one(cond: Dictionary, state: CombatState, ctx: Dictionary =
 		"event_card_uid_equals_source":
 			var src_uid: int = int(ctx.get("source_card_uid", -1))
 			return src_uid != -1 and int(ev.get("card_uid", -2)) == src_uid
+		"event_cost_gte":
+			return int(ev.get("cost", 0)) >= int(cond.get("min", 2))
+		"event_cost_eq":
+			return int(ev.get("cost", -1)) == int(cond.get("value", 0))
+		"event_is_ethereal":
+			return bool(ev.get("is_ethereal", false))
+		"event_is_status":
+			return str(ev.get("card_type", "")) == "status"
 		"target_has_status":
 			var sid: String = str(cond.get("status", ""))
 			var min_v: int = int(cond.get("min", 1))
@@ -67,6 +75,24 @@ static func evaluate_one(cond: Dictionary, state: CombatState, ctx: Dictionary =
 			if ttype == "skill":
 				return state != null and state.skills_played_this_turn == eq_val
 			return false
+		"cards_played_lt":
+			var max_v: int = int(cond.get("max", 3))
+			return state != null and state.cards_played_this_turn <= max_v
+		"cards_played_gte":
+			var min_v: int = int(cond.get("min", 5))
+			return state != null and state.cards_played_this_turn >= min_v
+		"has_orb_type":
+			var ot: String = str(cond.get("orb_type", "frost"))
+			return state != null and state.has_orb_type(ot)
+		"osty_alive":
+			return state != null and state.is_osty_alive()
+		"doom_applied_this_turn":
+			return state != null and state.doom_applied_this_turn
+		"card_first_play_this_turn":
+			var ci: CardInstance = ctx.get("card", null)
+			return ci != null and ci.played_count_this_turn <= 1
+		"first_status_drawn_this_turn":
+			return state != null and state.status_drawn_this_turn == 1
 		"always":
 			return true
 		_:

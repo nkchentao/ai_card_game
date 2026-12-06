@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 260" width="220" height="260">
+  <defs>
+    <radialGradient id="ostySoulGlow" cx="50%" cy="55%" r="48%">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.72"/>
+      <stop offset="52%" stop-color="#7e22ce" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#3b0764" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="boneShade" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="55%" stop-color="#e2d9c8"/>
+      <stop offset="100%" stop-color="#948979"/>
+    </linearGradient>
+    <linearGradient id="boneDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#645c53"/>
+    </linearGradient>
+    <radialGradient id="palmCore" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="55%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#3b0764" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- 底层冥紫幽火光晕 -->
+  <ellipse cx="110" cy="145" rx="92" ry="102" fill="url(#ostySoulGlow)"/>
+  <!-- 漂浮魂火舌 -->
+  <path d="M55,212 C34,176 42,130 66,104 C54,142 64,168 82,192 Z" fill="#a855f7" opacity="0.52"/>
+  <path d="M168,205 C192,168 186,122 158,94 C170,132 158,162 142,188 Z" fill="#9333ea" opacity="0.48"/>
+  <path d="M98,236 C82,216 94,196 112,182 C132,196 140,218 122,238 Z" fill="#38bdf8" opacity="0.45"/>
+  <!-- 腕骨与前臂残骨 -->
+  <path d="M84,234 L89,188 L104,190 L100,236 Z" fill="url(#boneDark)" stroke="#1e1b2e" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M114,238 L112,188 L129,186 L134,234 Z" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="110" cy="186" rx="30" ry="13" fill="url(#boneDark)" stroke="#1e1b2e" stroke-width="3"/>
+  <!-- 掌骨主盘（巨型骸骨手掌） -->
+  <path d="M72,174 C64,146 66,118 82,108 L138,106 C154,116 156,148 144,174 C132,186 86,188 72,174 Z" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- 掌骨缝隙与裂纹 -->
+  <path d="M90,114 L92,166 M110,110 L110,168 M128,114 L125,166" stroke="#47413c" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- 掌心冥蓝魂火核心 -->
+  <circle cx="110" cy="144" r="22" fill="url(#palmCore)"/>
+  <path d="M110,126 L118,144 L110,160 L102,144 Z" fill="#e0f2fe" opacity="0.92"/>
+  <!-- 大拇指（右侧斜伸利爪） -->
+  <path d="M144,154 L172,134 L184,112 L195,95 L182,126 L166,148 L148,164 Z" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="170" cy="134" r="7" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="2.5"/>
+  <!-- 食指（微曲前探） -->
+  <path d="M132,110 L145,74 L154,42 L162,22 L144,44 L134,76 L122,110 Z" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="140" cy="76" r="7.5" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="2.5"/>
+  <circle cx="149" cy="46" r="6" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="2.2"/>
+  <!-- 中指（最高居中利骨） -->
+  <path d="M104,108 L104,64 L107,32 L111,10 L118,34 L118,66 L116,108 Z" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="111" cy="68" r="8" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="2.5"/>
+  <circle cx="111" cy="36" r="6.2" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="2.2"/>
+  <!-- 无名指 -->
+  <path d="M84,112 L74,74 L67,44 L61,24 L76,46 L86,76 L95,110 Z" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="79" cy="76" r="7.2" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="2.5"/>
+  <circle cx="71" cy="48" r="5.8" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="2.2"/>
+  <!-- 小指（最左外张） -->
+  <path d="M72,126 L50,98 L36,74 L26,56 L45,76 L62,102 L78,122 Z" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="56" cy="100" r="6.5" fill="url(#boneShade)" stroke="#1e1b2e" stroke-width="2.4"/>
+  <!-- 漂浮紫光骨屑粒子 -->
+  <circle cx="42" cy="144" r="3.5" fill="#d8b4fe"/>
+  <circle cx="182" cy="158" r="4" fill="#67e8f9"/>
+  <circle cx="92" cy="24" r="3" fill="#e879f9"/>
+  <circle cx="140" cy="22" r="2.8" fill="#a855f7"/>
+</svg>

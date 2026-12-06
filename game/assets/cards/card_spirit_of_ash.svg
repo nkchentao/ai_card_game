@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_soa" cx="50%" cy="68%" r="72%">
+      <stop offset="0%" stop-color="#7c2d12"/><stop offset="45%" stop-color="#1e1b2e"/><stop offset="100%" stop-color="#08070d"/>
+    </radialGradient>
+    <linearGradient id="ash_soa" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#475569"/><stop offset="55%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_soa)"/>
+  <path d="M48,154 Q88,120 120,126 Q152,120 192,154 Z" fill="#1e293b" stroke="#0b0714" stroke-width="3"/>
+  <ellipse cx="120" cy="140" rx="44" ry="10" fill="#f97316" opacity="0.7"/>
+  <path d="M120,136 C96,120 88,94 98,74 C76,66 72,44 90,46 C96,24 144,24 150,46 C168,44 164,66 142,74 C152,94 144,120 120,136 Z" fill="url(#ash_soa)" stroke="#0b0714" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="111" cy="54" r="4" fill="#f97316"/><circle cx="129" cy="54" r="4" fill="#f97316"/>
+  <circle cx="66" cy="78" r="4" fill="#cbd5e1"/><circle cx="174" cy="72" r="4.5" fill="#cbd5e1"/>
+  <circle cx="84" cy="24" r="3.5" fill="#fde68a"/><circle cx="158" cy="22" r="3.5" fill="#fb923c"/>
+  <circle cx="104" cy="112" r="3.5" fill="#fdba74"/><circle cx="138" cy="108" r="3" fill="#fb923c"/>
+</svg>

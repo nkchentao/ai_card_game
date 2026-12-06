@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="rf_bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#082f49"/>
+    <stop offset="50%" stop-color="#1e1b4b"/>
+    <stop offset="100%" stop-color="#090d1a"/>
+  </linearGradient>
+  <linearGradient id="rf_glass" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#e0f2fe"/>
+    <stop offset="50%" stop-color="#38bdf8"/>
+    <stop offset="100%" stop-color="#1e3a8a"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#rf_bg)"/>
+<polygon points="122,12 160,80 122,148 84,80" fill="url(#rf_glass)" stroke="#facc15" stroke-width="4" stroke-linejoin="round"/>
+<polygon points="122,26 148,80 122,134 96,80" fill="#bae6fd" opacity="0.35"/>
+<line x1="102" y1="56" x2="132" y2="36" stroke="#ffffff" stroke-width="3" opacity="0.8"/>
+<line x1="108" y1="116" x2="142" y2="90" stroke="#ffffff" stroke-width="2.2" opacity="0.6"/>
+<polygon points="0,26 0,44 106,82 106,74" fill="#ef4444" opacity="0.85"/>
+<line x1="0" y1="35" x2="106" y2="78" stroke="#fecaca" stroke-width="3.5"/>
+<polygon points="106,74 106,84 0,148 0,118" fill="#facc15" opacity="0.88"/>
+<line x1="106" y1="79" x2="0" y2="133" stroke="#ffffff" stroke-width="4.5"/>
+<polygon points="106,56 112,72 128,78 112,84 106,100 100,84 84,78 100,72" fill="#ffffff" stroke="#090d1a" stroke-width="1.8"/>
+<path d="M174 52 Q196 80 174 108" fill="none" stroke="#7dd3fc" stroke-width="3" stroke-linecap="round"/>
+<path d="M192 40 Q218 80 192 120" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
+</svg>

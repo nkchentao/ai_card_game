@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="svb_bg" cx="50%" cy="48%" r="70%">
+    <stop offset="0%" stop-color="#713f12"/>
+    <stop offset="50%" stop-color="#1e3a8a"/>
+    <stop offset="100%" stop-color="#040712"/>
+  </radialGradient>
+  <linearGradient id="svb_steel" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#f59e0b"/>
+    <stop offset="48%" stop-color="#ffffff"/>
+    <stop offset="52%" stop-color="#fef08a"/>
+    <stop offset="100%" stop-color="#d97706"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#svb_bg)"/>
+<circle cx="120" cy="76" r="58" fill="none" stroke="#fde047" stroke-width="2.4" opacity="0.6"/>
+<path d="M104 96 C62 84 36 52 24 22 C54 34 78 52 104 72 Z" fill="#facc15" opacity="0.45" stroke="#fef08a" stroke-width="1.8"/>
+<path d="M136 96 C178 84 204 52 216 22 C186 34 162 52 136 72 Z" fill="#facc15" opacity="0.45" stroke="#fef08a" stroke-width="1.8"/>
+<polygon points="120,6 136,30 132,108 108,108 104,30" fill="url(#svb_steel)" stroke="#090d1a" stroke-width="3" stroke-linejoin="round"/>
+<line x1="120" y1="14" x2="120" y2="106" stroke="#b45309" stroke-width="2.4"/>
+<polygon points="120,40 127,54 120,68 113,54" fill="#38bdf8" stroke="#090d1a" stroke-width="1.8"/>
+<path d="M74 102 L96 106 L120 96 L144 106 L166 102 L152 118 L120 116 L88 118 Z" fill="#eab308" stroke="#090d1a" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="120" cy="108" r="6" fill="#ef4444" stroke="#fef08a" stroke-width="1.8"/>
+<rect x="114" y="116" width="12" height="26" fill="#4c1d95" stroke="#090d1a" stroke-width="2.4"/>
+<polygon points="120,136 130,146 120,156 110,146" fill="#facc15" stroke="#090d1a" stroke-width="2.4"/>
+<polygon points="120,0 123,8 131,10 123,12 120,20 117,12 109,10 117,8" fill="#ffffff"/>
+</svg>

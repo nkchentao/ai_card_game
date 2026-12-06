@@ -31,11 +31,12 @@ static func roll_reward_cards(
 		synergy_svc: CardSynergyService = null,
 		role_id: String = "",
 		record_seen: bool = true,
-		is_shop: bool = false
+		is_shop: bool = false,
+		allowed_pools: Array[String] = []
 	) -> Array[Dictionary]:
 	if synergy_svc != null and synergy_svc.is_loaded() and card_db != null:
-		return _roll_tiered_synergy_cards(card_db, rng, stage_index, difficulty_level, count, deck_ids, synergy_svc, role_id, record_seen, is_shop)
-	return _roll_legacy_global_cards(card_db, rng, stage_index, difficulty_level, count, is_shop)
+		return _roll_tiered_synergy_cards(card_db, rng, stage_index, difficulty_level, count, deck_ids, synergy_svc, role_id, record_seen, is_shop, allowed_pools)
+	return _roll_legacy_global_cards(card_db, rng, stage_index, difficulty_level, count, is_shop, allowed_pools)
 
 
 static func _roll_tiered_synergy_cards(
@@ -48,10 +49,11 @@ static func _roll_tiered_synergy_cards(
 		synergy_svc: CardSynergyService,
 		role_id: String,
 		record_seen: bool = true,
-		is_shop: bool = false
+		is_shop: bool = false,
+		allowed_pools: Array[String] = []
 	) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var clusters: Dictionary = synergy_svc.compute_tiered_clusters(deck_ids, card_db, role_id)
+	var clusters: Dictionary = synergy_svc.compute_tiered_clusters(deck_ids, card_db, role_id, allowed_pools, true)
 	var votes: Dictionary = clusters.get("votes", {})
 	var small_pool: Array[String] = clusters.get("small", [])
 	var medium_pool: Array[String] = clusters.get("medium", [])
@@ -106,7 +108,9 @@ static func _roll_tiered_synergy_cards(
 			difficulty_level,
 			picked_ids,
 			force_high,
-			seen_counts
+			seen_counts,
+			allowed_pools,
+			true
 		)
 		# 2) 即便池子未熔断，若本次聚类槽位抽出的卡牌属于高频老面孔（已出现>=2次必然取消；已出现1次也有 70% 概率取消），
 		#    取消本次聚类位置，改从全局池抽取全新低频卡牌！
@@ -131,7 +135,9 @@ static func _roll_tiered_synergy_cards(
 					difficulty_level,
 					picked_ids,
 					force_high,
-					seen_counts
+					seen_counts,
+					allowed_pools,
+					true
 				)
 
 		# 若该分层池意外耗尽，安全回退到全局池
@@ -146,7 +152,9 @@ static func _roll_tiered_synergy_cards(
 				difficulty_level,
 				picked_ids,
 				force_high,
-				seen_counts
+				seen_counts,
+				allowed_pools,
+				true
 			)
 		if chosen_def == null:
 			break
@@ -187,7 +195,8 @@ static func _roll_legacy_global_cards(
 		stage_index: int = 0,
 		difficulty_level: int = 3,
 		count: int = DEFAULT_REWARD_COUNT,
-		is_shop: bool = false
+		is_shop: bool = false,
+		allowed_pools: Array[String] = []
 	) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if card_db == null:
@@ -198,16 +207,14 @@ static func _roll_legacy_global_cards(
 	var rares: Array[CardDefinition] = []
 
 	for def in card_db.get_all_cards():
-		if def.unplayable:
-			continue
-		if def.rarity in ["starter", "basic", "status", "token"]:
+		if not CardSynergyService.is_eligible_offer_card(def, allowed_pools):
 			continue
 		match def.rarity:
 			"common":
 				commons.append(def)
 			"uncommon":
 				uncommons.append(def)
-			"rare", "ancient":
+			"rare":
 				rares.append(def)
 			_:
 				commons.append(def)

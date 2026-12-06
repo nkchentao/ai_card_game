@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="sr_bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#0f172a"/>
+    <stop offset="55%" stop-color="#1e3a8a"/>
+    <stop offset="100%" stop-color="#090714"/>
+  </linearGradient>
+  <linearGradient id="sr_arc" x1="0%" y1="100%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.15"/>
+    <stop offset="55%" stop-color="#facc15"/>
+    <stop offset="100%" stop-color="#ffffff"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#sr_bg)"/>
+<path d="M22 138 Q112 106 218 22 Q132 118 46 146 Z" fill="url(#sr_arc)"/>
+<path d="M36 132 Q120 98 214 24" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+<polygon points="46,116 62,130 56,136 40,122" fill="#78350f" stroke="#090d1a" stroke-width="2.4"/>
+<polygon points="54,104 78,128 72,134 48,110" fill="#eab308" stroke="#090d1a" stroke-width="2.6"/>
+<polygon points="68,112 198,22 76,122" fill="#e2e8f0" stroke="#090d1a" stroke-width="2.8" stroke-linejoin="round"/>
+<line x1="74" y1="114" x2="176" y2="40" stroke="#facc15" stroke-width="2.2"/>
+<polygon points="202,12 205,21 214,24 205,27 202,36 199,27 190,24 199,21" fill="#fef08a"/>
+<circle cx="126" cy="96" r="3.5" fill="#fde047"/>
+<circle cx="158" cy="72" r="2.8" fill="#ffffff"/>
+</svg>

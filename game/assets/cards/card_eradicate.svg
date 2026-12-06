@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_erd" cx="50%" cy="45%" r="72%">
+      <stop offset="0%" stop-color="#7e22ce"/><stop offset="55%" stop-color="#230c36"/><stop offset="100%" stop-color="#07040c"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_erd)"/>
+  <path d="M104,24 L112,92 L72,118 L40,148 L66,136 L98,116 L96,154 L118,124 L138,154 L142,116 L176,138 L200,148 L166,118 L128,92 L136,24 Z" fill="#1e1b2e" stroke="#0b0714" stroke-width="3.2" stroke-linejoin="round"/>
+  <polygon points="32,8 52,4 216,138 196,148" fill="#f0abfc" stroke="#0b0714" stroke-width="2.6"/>
+  <polygon points="208,8 188,4 24,138 44,148" fill="#c084fc" stroke="#0b0714" stroke-width="2.6"/>
+  <polygon points="112,0 128,0 124,160 116,160" fill="#ffffff" stroke="#a855f7" stroke-width="2.4"/>
+  <polygon points="76,56 96,48 92,72" fill="#334155" stroke="#0b0714" stroke-width="2.2"/>
+  <polygon points="164,56 144,48 148,72" fill="#334155" stroke="#0b0714" stroke-width="2.2"/>
+  <circle cx="120" cy="82" r="18" fill="#ffffff" stroke="#f43f5e" stroke-width="3.5"/>
+  <circle cx="60" cy="92" r="4" fill="#f5d0fe"/><circle cx="180" cy="92" r="4" fill="#f5d0fe"/>
+</svg>

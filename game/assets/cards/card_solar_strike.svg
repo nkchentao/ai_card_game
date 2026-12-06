@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="sol_bg" cx="72%" cy="28%" r="75%">
+    <stop offset="0%" stop-color="#b45309"/>
+    <stop offset="50%" stop-color="#2e1065"/>
+    <stop offset="100%" stop-color="#090714"/>
+  </radialGradient>
+  <radialGradient id="sol_orb" cx="45%" cy="45%" r="55%">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="40%" stop-color="#fde047"/>
+    <stop offset="100%" stop-color="#ea580c"/>
+  </radialGradient>
+</defs>
+<rect width="240" height="160" fill="url(#sol_bg)"/>
+<circle cx="182" cy="40" r="34" fill="#f97316" opacity="0.35"/>
+<circle cx="182" cy="40" r="22" fill="url(#sol_orb)" stroke="#090d1a" stroke-width="2.4"/>
+<polygon points="182,4 186,16 178,16" fill="#fde047"/>
+<polygon points="218,40 206,44 206,36" fill="#fde047"/>
+<polygon points="208,16 200,26 196,20" fill="#fb923c"/>
+<path d="M168 38 C118 28 54 68 18 140 C68 118 124 94 176 58 Z" fill="#ea580c" opacity="0.78"/>
+<path d="M172 40 C124 38 66 78 24 138 C76 112 128 86 174 52 Z" fill="#facc15" stroke="#090d1a" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M166 44 C122 50 74 86 38 130" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+<polygon points="58,108 62,118 72,122 62,126 58,136 54,126 44,122 54,118" fill="#fef08a"/>
+<circle cx="120" cy="102" r="4" fill="#fde047"/>
+<circle cx="88" cy="54" r="3.5" fill="#fb923c"/>
+</svg>

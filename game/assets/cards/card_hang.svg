@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_hng" cx="50%" cy="42%" r="70%">
+      <stop offset="0%" stop-color="#7f1d1d"/><stop offset="52%" stop-color="#270d24"/><stop offset="100%" stop-color="#09050e"/>
+    </radialGradient>
+    <radialGradient id="moon_hng" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fca5a5"/><stop offset="70%" stop-color="#dc2626"/><stop offset="100%" stop-color="#7f1d1d"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_hng)"/>
+  <circle cx="124" cy="78" r="46" fill="url(#moon_hng)" opacity="0.85"/>
+  <path d="M0,34 Q78,24 148,26 Q192,28 240,12 L240,26 Q188,42 134,38 Q68,36 0,52 Z" fill="#1f1629" stroke="#0b0714" stroke-width="3"/>
+  <path d="M168,28 L202,4 L210,12 L182,32 Z" fill="#1f1629" stroke="#0b0714" stroke-width="2.5"/>
+  <line x1="120" y1="34" x2="120" y2="74" stroke="#d6ccb8" stroke-width="6"/>
+  <line x1="120" y1="34" x2="120" y2="74" stroke="#0b0714" stroke-width="2"/>
+  <rect x="112" y="64" width="16" height="22" rx="3" fill="#c2b59b" stroke="#0b0714" stroke-width="2.8"/>
+  <line x1="112" y1="70" x2="128" y2="70" stroke="#0b0714" stroke-width="2"/>
+  <line x1="112" y1="76" x2="128" y2="76" stroke="#0b0714" stroke-width="2"/>
+  <line x1="112" y1="82" x2="128" y2="82" stroke="#0b0714" stroke-width="2"/>
+  <ellipse cx="120" cy="116" rx="26" ry="30" fill="none" stroke="#dfd6c3" stroke-width="7"/>
+  <ellipse cx="120" cy="116" rx="26" ry="30" fill="none" stroke="#0b0714" stroke-width="2.2"/>
+  <ellipse cx="120" cy="116" rx="32" ry="36" fill="none" stroke="#c084fc" stroke-width="2" opacity="0.7"/>
+  <polygon points="38,144 48,136 62,148 30,152" fill="#0b0714"/>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="gw_bg" cx="50%" cy="52%" r="70%">
+    <stop offset="0%" stop-color="#a16207"/>
+    <stop offset="48%" stop-color="#1e293b"/>
+    <stop offset="100%" stop-color="#060714"/>
+  </radialGradient>
+  <radialGradient id="gw_light" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="45%" stop-color="#fef08a" stop-opacity="0.85"/>
+    <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+<rect width="240" height="160" fill="url(#gw_bg)"/>
+<circle cx="120" cy="84" r="66" fill="url(#gw_light)"/>
+<line x1="120" y1="0" x2="120" y2="24" stroke="#eab308" stroke-width="3.5"/>
+<circle cx="120" cy="28" r="6" fill="none" stroke="#facc15" stroke-width="3"/>
+<polygon points="92,46 120,32 148,46" fill="#b45309" stroke="#090d1a" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="96,46 144,46 138,118 102,118" fill="#fef9c3" stroke="#090d1a" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="96,118 144,118 128,136 112,136" fill="#b45309" stroke="#090d1a" stroke-width="2.6" stroke-linejoin="round"/>
+<line x1="110" y1="46" x2="112" y2="118" stroke="#92400e" stroke-width="2.6"/>
+<line x1="130" y1="46" x2="128" y2="118" stroke="#92400e" stroke-width="2.6"/>
+<polygon points="120,66 124,78 136,82 124,86 120,98 116,86 104,82 116,78" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+<path d="M60 66 Q70 54 74 66 Q70 76 60 66 Z" fill="#fef08a"/>
+<path d="M180 68 Q170 56 166 68 Q170 78 180 68 Z" fill="#fef08a"/>
+<circle cx="66" cy="112" r="3.5" fill="#fde047"/>
+<circle cx="176" cy="106" r="3.5" fill="#fde047"/>
+</svg>

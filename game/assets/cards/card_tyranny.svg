@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="ty_bg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#450a0a"/>
+    <stop offset="55%" stop-color="#1f0b1f"/>
+    <stop offset="100%" stop-color="#09050a"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#ty_bg)"/>
+<polygon points="48,54 58,12 86,36 120,6 154,36 182,12 192,54" fill="#7f1d1d" stroke="#f59e0b" stroke-width="2.6" stroke-linejoin="round"/>
+<line x1="164" y1="14" x2="132" y2="152" stroke="#d97706" stroke-width="7" stroke-linecap="round"/>
+<polygon points="164,8 176,22 164,36 152,22" fill="#ef4444" stroke="#fef08a" stroke-width="2"/>
+<path d="M118 68 L174 66 L180 96 L166 112 L124 110 L114 92 Z" fill="#1e293b" stroke="#090d1a" stroke-width="3" stroke-linejoin="round"/>
+<line x1="132" y1="70" x2="132" y2="108" stroke="#64748b" stroke-width="2.4"/>
+<line x1="148" y1="70" x2="148" y2="108" stroke="#64748b" stroke-width="2.4"/>
+<line x1="164" y1="70" x2="164" y2="108" stroke="#64748b" stroke-width="2.4"/>
+<rect x="40" y="74" width="48" height="68" rx="4" transform="rotate(-12 64 108)" fill="#334155" stroke="#ef4444" stroke-width="2.6"/>
+<path d="M32 146 Q46 98 66 114 Q80 86 98 118 Q106 106 108 148 Z" fill="#f97316" opacity="0.85"/>
+<path d="M44 146 Q60 112 74 126 Q86 108 96 146 Z" fill="#fef08a" opacity="0.85"/>
+</svg>

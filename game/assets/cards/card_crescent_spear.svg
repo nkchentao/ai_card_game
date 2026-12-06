@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="cs_bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#020617"/>
+    <stop offset="55%" stop-color="#1e1b4b"/>
+    <stop offset="100%" stop-color="#312e81"/>
+  </linearGradient>
+  <linearGradient id="cs_moon" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="55%" stop-color="#bae6fd"/>
+    <stop offset="100%" stop-color="#38bdf8"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#cs_bg)"/>
+<circle cx="164" cy="50" r="44" fill="#38bdf8" opacity="0.18"/>
+<polygon points="18,154 148,58 154,66 24,162" fill="#d97706" stroke="#090d1a" stroke-width="2.6"/>
+<line x1="30" y1="148" x2="142" y2="66" stroke="#fef08a" stroke-width="2"/>
+<path d="M124 80 Q96 92 78 122 Q106 106 132 88 Z" fill="#7c3aed" stroke="#090d1a" stroke-width="2"/>
+<circle cx="144" cy="66" r="8" fill="#facc15" stroke="#090d1a" stroke-width="2.4"/>
+<path d="M138 30 C166 10 206 24 210 56 C214 82 192 104 164 102 C186 90 194 68 184 50 C174 34 156 28 138 30 Z" fill="url(#cs_moon)" stroke="#090d1a" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="148,60 198,24 156,68" fill="#ffffff" stroke="#090d1a" stroke-width="2.4"/>
+<polygon points="166,46 170,56 180,60 170,64 166,74 162,64 152,60 162,56" fill="#fef08a" stroke="#090d1a" stroke-width="1.5"/>
+<circle cx="48" cy="40" r="3" fill="#e0f2fe"/>
+<circle cx="208" cy="124" r="3" fill="#fde047"/>
+</svg>

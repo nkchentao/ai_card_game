@@ -1,0 +1,2355 @@
+{
+  "schema_version": "3.0",
+  "pack_id": "core_regent",
+  "name": "储君卡包（STS2）",
+  "version": "3.0.0",
+  "author": "core",
+  "source": "builtin",
+  "pool_name": "regent_sts2_complete",
+  "description": "《杀戮尖塔 2》单人 86 张储君完整独立卡包，自包含星辰星能/铸造王剑/仆从衍生标签与星金专属 VFX 预设。",
+  "tags": [
+    {
+      "id": "stars",
+      "name": "星辰星能",
+      "color": "#facc15",
+      "description": "跨回合积蓄星辰能量，驱动高威力星费爆发与星辰联动引擎"
+    },
+    {
+      "id": "forge",
+      "name": "铸造王剑",
+      "color": "#f59e0b",
+      "description": "持续铸造强化君王之剑，配合追踪之刃、招架与剑圣打出毁灭斩击"
+    },
+    {
+      "id": "minion",
+      "name": "仆从衍生",
+      "color": "#c084fc",
+      "description": "将手牌或抽牌堆转化为高效 0 费仆从牌并生成大量无色衍生卡牌联动"
+    }
+  ],
+  "compatibility": {
+    "stars": ["energy", "draw", "block", "weak", "vulnerable"],
+    "forge": ["strength", "block", "draw", "energy"],
+    "minion": ["exhaust", "draw", "strength", "block"]
+  },
+  "vfx_presets": {
+    "starlight_cleave": {
+      "id": "starlight_cleave",
+      "name": "星金王剑斩击",
+      "screen_shake": {"intensity": 14.0, "duration": 0.30},
+      "screen_flash": {"color": "#fbbf24", "alpha": 0.20, "duration": 0.22},
+      "layers": [
+        {
+          "primitive": "slash_flurry",
+          "anchor": "target",
+          "delay": 0.0,
+          "duration": 0.52,
+          "radius": 160.0,
+          "count": 4,
+          "color": "#f59e0b",
+          "accent_color": "#fef9c3"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "target",
+          "delay": 0.04,
+          "duration": 0.48,
+          "radius": 180.0,
+          "flatten_y": 0.65,
+          "rings": 2,
+          "color": "#facc15",
+          "accent_color": "#ffffff"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.03,
+          "duration": 0.58,
+          "radius": 165.0,
+          "count": 26,
+          "mode": "burst",
+          "color": "#fde047",
+          "accent_color": "#fffbeb"
+        }
+      ]
+    },
+    "cosmic_burst": {
+      "id": "cosmic_burst",
+      "name": "星穹耀斑爆裂",
+      "screen_shake": {"intensity": 18.0, "duration": 0.38},
+      "screen_flash": {"color": "#fde047", "alpha": 0.24, "duration": 0.28},
+      "layers": [
+        {
+          "primitive": "demonic_sigil",
+          "anchor": "target_feet",
+          "delay": 0.0,
+          "duration": 0.72,
+          "radius": 165.0,
+          "flatten_y": 0.45,
+          "color": "#eab308",
+          "accent_color": "#fef08a"
+        },
+        {
+          "primitive": "cyclone_blades",
+          "anchor": "target",
+          "delay": 0.04,
+          "duration": 0.62,
+          "radius": 175.0,
+          "count": 7,
+          "color": "#f59e0b",
+          "accent_color": "#fef9c3"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "target",
+          "delay": 0.06,
+          "duration": 0.56,
+          "radius": 220.0,
+          "flatten_y": 0.80,
+          "rings": 3,
+          "color": "#facc15",
+          "accent_color": "#e9d5ff"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.05,
+          "duration": 0.70,
+          "radius": 195.0,
+          "count": 36,
+          "mode": "burst",
+          "color": "#fbbf24",
+          "accent_color": "#ffffff"
+        }
+      ]
+    },
+    "sovereign_aura": {
+      "id": "sovereign_aura",
+      "name": "君王星冕加护",
+      "screen_shake": {"intensity": 9.0, "duration": 0.26},
+      "screen_flash": {"color": "#facc15", "alpha": 0.16, "duration": 0.24},
+      "layers": [
+        {
+          "primitive": "demonic_sigil",
+          "anchor": "self",
+          "delay": 0.0,
+          "duration": 0.80,
+          "radius": 145.0,
+          "flatten_y": 1.0,
+          "color": "#d97706",
+          "accent_color": "#fef08a"
+        },
+        {
+          "primitive": "fortress_dome",
+          "anchor": "self",
+          "delay": 0.05,
+          "duration": 0.68,
+          "radius": 132.0,
+          "color": "#f59e0b",
+          "accent_color": "#fef9c3"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "self",
+          "delay": 0.04,
+          "duration": 0.72,
+          "radius": 140.0,
+          "count": 26,
+          "mode": "rise",
+          "color": "#facc15",
+          "accent_color": "#ffffff"
+        }
+      ]
+    }
+  },
+  "cards": [
+    {
+      "id": "seven_stars",
+      "name": "七星",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 2,
+      "star_cost": 7,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_seven_stars.svg",
+      "mechanic_tags": ["stars", "strength"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害 7 次。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 7, "hits": 7}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "对所有敌人造成 {damage} 点伤害 7 次。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 7, "hits": 7}
+        ]
+      }
+    },
+    {
+      "id": "begone",
+      "name": "下去！",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_begone.svg",
+      "mechanic_tags": ["minion", "draw"],
+      "keywords": [],
+      "description_template": "选择你手牌中的一张牌，将其变化为仆从打击。",
+      "effects": [
+        {"type": "transform_hand_one", "into_card_id": "minion_strike", "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "选择你手牌中的一张牌，将其变化为仆从打击+。",
+        "effects": [
+          {"type": "transform_hand_one", "into_card_id": "minion_strike", "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "crush_under",
+      "name": "下砸",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_crush_under.svg",
+      "mechanic_tags": ["weak", "common"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害。\n所有敌人在本回合失去 1 点力量。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 8},
+        {"type": "apply_status", "target": "all_enemies", "status": "temp_strength_down", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害。\n所有敌人在本回合失去 2 点力量。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 9},
+          {"type": "apply_status", "target": "all_enemies", "status": "temp_strength_down", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "neutron_aegis",
+      "name": "中子护盾",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 1,
+      "star_cost": 5,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_neutron_aegis.svg",
+      "mechanic_tags": ["stars", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 8 层覆甲。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "plating", "amount": 8}
+      ],
+      "upgrade": {
+        "description_template": "获得 11 层覆甲。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "plating", "amount": 11}
+        ]
+      }
+    },
+    {
+      "id": "heirloom_hammer",
+      "name": "传承之锤",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "starlight_cleave",
+      "art_path": "res://assets/cards/card_heirloom_hammer.svg",
+      "mechanic_tags": ["minion", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n选择你手牌中的一张无色牌，将这张牌的一张复制品放入你的手牌。",
+      "effects": [
+        {"type": "damage", "amount": 20},
+        {"type": "copy_hand_card", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n选择你手牌中的一张无色牌，将这张牌的一张复制品放入你的手牌。",
+        "effects": [
+          {"type": "damage", "amount": 25},
+          {"type": "copy_hand_card", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "gamma_blast",
+      "name": "伽马爆破",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 0,
+      "star_cost": 3,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_gamma_blast.svg",
+      "mechanic_tags": ["stars", "weak", "vulnerable"],
+      "keywords": ["weak", "vulnerable"],
+      "description_template": "造成 {damage} 点伤害。\n给予 2 层虚弱。\n给予 2 层易伤。",
+      "effects": [
+        {"type": "damage", "amount": 13},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n给予 2 层虚弱。\n给予 2 层易伤。",
+        "effects": [
+          {"type": "damage", "amount": 18},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "know_thy_place",
+      "name": "何人僭越",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_know_thy_place.svg",
+      "mechanic_tags": ["weak", "vulnerable", "exhaust"],
+      "keywords": ["weak", "vulnerable", "exhaust"],
+      "description_template": "给予 1 层虚弱。\n给予 1 层易伤。\n消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+      ],
+      "upgrade": {
+        "exhaust_self": false,
+        "description_template": "给予 1 层虚弱。\n给予 1 层易伤。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "reflect",
+      "name": "倒映",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "star_cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_reflect.svg",
+      "mechanic_tags": ["stars", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n在本回合将你格挡掉的攻击伤害反弹给攻击者。",
+      "effects": [
+        {"type": "block", "amount": 15},
+        {"type": "apply_status", "target": "self", "status": "reflect", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n在本回合将你格挡掉的攻击伤害反弹给攻击者。",
+        "effects": [
+          {"type": "block", "amount": 20},
+          {"type": "apply_status", "target": "self", "status": "reflect", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "photon_cut",
+      "name": "光子切割",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_photon_cut.svg",
+      "mechanic_tags": ["draw", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n抽 1 张牌。\n将手牌中的一张牌放到抽牌堆顶部。",
+      "effects": [
+        {"type": "damage", "amount": 10},
+        {"type": "draw", "amount": 1},
+        {"type": "put_hand_to_top_draw"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n抽 2 张牌。\n将手牌中的一张牌放到抽牌堆顶部。",
+        "effects": [
+          {"type": "damage", "amount": 13},
+          {"type": "draw", "amount": 2},
+          {"type": "put_hand_to_top_draw"}
+        ]
+      }
+    },
+    {
+      "id": "spectrum_shift",
+      "name": "光谱偏移",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_spectrum_shift.svg",
+      "mechanic_tags": ["minion", "draw"],
+      "keywords": [],
+      "description_template": "在你的回合开始时，将 1 张随机无色牌添加到你的手牌中。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "spectrum_shift", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "在你的回合开始时，将 1 张随机无色牌添加到你的手牌中。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "spectrum_shift", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "resonance",
+      "name": "共鸣",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "star_cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_resonance.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["stars", "strength", "weak"],
+      "keywords": [],
+      "description_template": "获得 1 点力量。\n所有敌人失去 1 点力量。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "strength", "amount": 1},
+        {"type": "apply_status", "target": "all_enemies", "status": "strength", "amount": -1}
+      ],
+      "upgrade": {
+        "description_template": "获得 2 点力量。\n所有敌人失去 1 点力量。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "strength", "amount": 2},
+          {"type": "apply_status", "target": "all_enemies", "status": "strength", "amount": -1}
+        ]
+      }
+    },
+    {
+      "id": "charge",
+      "name": "冲锋！！",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_charge.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["minion"],
+      "keywords": [],
+      "description_template": "选择你抽牌堆中的 2 张牌，将其变化为仆从俯冲。",
+      "effects": [
+        {"type": "transform_draw_cards", "count": 2, "into_card_id": "minion_dive_bomb", "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "选择你抽牌堆中的 2 张牌，将其变化为仆从俯冲+。",
+        "effects": [
+          {"type": "transform_draw_cards", "count": 2, "into_card_id": "minion_dive_bomb", "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "knockout_blow",
+      "name": "决胜一击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 3,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "starlight_cleave",
+      "art_path": "res://assets/cards/card_knockout_blow.svg",
+      "mechanic_tags": ["stars", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n如果此牌击杀了敌人，获得 5 颗星星。",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 30,
+          "on_kill_actions": [
+            {"type": "gain_stars", "amount": 5}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n如果此牌击杀了敌人，获得 5 颗星星。",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 38,
+            "on_kill_actions": [
+              {"type": "gain_stars", "amount": 5}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "pillar_of_creation",
+      "name": "创世之柱",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_pillar_of_creation.svg",
+      "mechanic_tags": ["minion", "block"],
+      "keywords": ["block"],
+      "description_template": "你每次生成卡牌时，获得 2 点格挡。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "pillar_of_creation", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "你每次生成卡牌时，获得 3 点格挡。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "pillar_of_creation", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "genesis",
+      "name": "创世纪",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_genesis.svg",
+      "mechanic_tags": ["stars"],
+      "keywords": [],
+      "description_template": "在你的回合开始时，获得 2 颗星星。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "genesis", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "在你的回合开始时，获得 3 颗星星。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "genesis", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "sword_sage",
+      "name": "剑圣",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_sword_sage.svg",
+      "mechanic_tags": ["forge"],
+      "keywords": [],
+      "description_template": "君王之剑获得重放 1。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "sword_sage", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "君王之剑获得重放 1。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "sword_sage", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "manifest_authority",
+      "name": "君权自授",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_manifest_authority.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["block", "minion"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n将一张随机无色牌加入你的手牌。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "generate_random_card", "card_type": "any", "count": 1, "pile": "hand"}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n将一张随机无色牌加入你的手牌。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "generate_random_card", "card_type": "any", "count": 1, "pile": "hand"}
+        ]
+      }
+    },
+    {
+      "id": "terraforming",
+      "name": "地形改造",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_terraforming.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["strength"],
+      "keywords": [],
+      "description_template": "获得 7 点活力。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "vigor", "amount": 7}
+      ],
+      "upgrade": {
+        "description_template": "获得 10 点活力。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "vigor", "amount": 10}
+        ]
+      }
+    },
+    {
+      "id": "big_bang",
+      "name": "大爆炸",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_big_bang.svg",
+      "mechanic_tags": ["draw", "energy", "stars", "forge", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "抽 1 张牌。\n获得 1 点能量。\n获得 1 颗星星。\n铸造 5。\n消耗。",
+      "effects": [
+        {"type": "draw", "amount": 1},
+        {"type": "gain_energy", "amount": 1},
+        {"type": "gain_stars", "amount": 1},
+        {"type": "forge", "amount": 5}
+      ],
+      "upgrade": {
+        "innate": true,
+        "description_template": "固有。\n抽 1 张牌。\n获得 1 点能量。\n获得 1 颗星星。\n铸造 5。\n消耗。",
+        "effects": [
+          {"type": "draw", "amount": 1},
+          {"type": "gain_energy", "amount": 1},
+          {"type": "gain_stars", "amount": 1},
+          {"type": "forge", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "celestial_might",
+      "name": "天穹之力",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_celestial_might.svg",
+      "mechanic_tags": ["strength", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害 3 次。",
+      "effects": [
+        {"type": "damage", "amount": 6, "hits": 3}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害 4 次。",
+        "effects": [
+          {"type": "damage", "amount": 6, "hits": 4}
+        ]
+      }
+    },
+    {
+      "id": "heavenly_drill",
+      "name": "天际钻头",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 0,
+      "is_x_cost": true,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_heavenly_drill.svg",
+      "mechanic_tags": ["energy", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害 X 次。\n如果 X 的最终数值为 4 或以上，则将 X 的数值翻倍。",
+      "effects": [
+        {"type": "damage", "amount": 8, "hits": {"source": "x_cost_double_if_4", "base": 0, "mult": 1}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害 X 次。\n如果 X 的最终数值为 4 或以上，则将 X 的数值翻倍。",
+        "effects": [
+          {"type": "damage", "amount": 10, "hits": {"source": "x_cost_double_if_4", "base": 0, "mult": 1}}
+        ]
+      }
+    },
+    {
+      "id": "solar_strike",
+      "name": "太阳打击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_solar_strike.svg",
+      "mechanic_tags": ["stars", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n获得 1 颗星星。",
+      "effects": [
+        {"type": "damage", "amount": 9},
+        {"type": "gain_stars", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n获得 2 颗星星。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "gain_stars", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "make_it_so",
+      "name": "如此甚好",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_make_it_so.svg",
+      "vfx_preset": "starlight_cleave",
+      "mechanic_tags": ["draw", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n你每在一回合内打出 3 张技能牌，就将这张牌放入你的手牌。",
+      "effects": [
+        {"type": "damage", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你每在一回合内打出 3 张技能牌，就将这张牌放入你的手牌。",
+        "effects": [
+          {"type": "damage", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "cosmic_indifference",
+      "name": "宇宙冷漠",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_cosmic_indifference.svg",
+      "mechanic_tags": ["block", "draw"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n将弃牌堆中的一张牌放到你的抽牌堆的顶部。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "move_discard_to_top_draw"}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n将弃牌堆中的一张牌放到你的抽牌堆的顶部。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "move_discard_to_top_draw"}
+        ]
+      }
+    },
+    {
+      "id": "the_sealed_throne",
+      "name": "封印王座",
+      "type": "power",
+      "rarity": "ancient",
+      "card_pool": "regent",
+      "cost": 1,
+      "star_cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_the_sealed_throne.svg",
+      "mechanic_tags": ["stars", "energy"],
+      "keywords": [],
+      "description_template": "你每打出一张牌，获得 1 颗星星。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "the_sealed_throne", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "你每打出一张牌，获得 1 颗星星。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "the_sealed_throne", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "venerate",
+      "name": "崇拜",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_venerate.svg",
+      "mechanic_tags": ["stars", "common"],
+      "keywords": [],
+      "description_template": "获得 2 颗星星。",
+      "effects": [
+        {"type": "gain_stars", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 颗星星。",
+        "effects": [
+          {"type": "gain_stars", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "guiding_star",
+      "name": "引导之星",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "star_cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_guiding_star.svg",
+      "mechanic_tags": ["stars", "draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n在下个回合抽 2 张牌。",
+      "effects": [
+        {"type": "damage", "amount": 12},
+        {"type": "apply_status", "target": "self", "status": "next_turn_draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n在下个回合抽 3 张牌。",
+        "effects": [
+          {"type": "damage", "amount": 13},
+          {"type": "apply_status", "target": "self", "status": "next_turn_draw", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "comet",
+      "name": "彗星",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 0,
+      "star_cost": 5,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_comet.svg",
+      "mechanic_tags": ["stars", "weak", "vulnerable"],
+      "keywords": ["weak", "vulnerable"],
+      "description_template": "造成 {damage} 点伤害。\n给予 3 层虚弱。\n给予 3 层易伤。",
+      "effects": [
+        {"type": "damage", "amount": 33},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 3},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n给予 3 层虚弱。\n给予 3 层易伤。",
+        "effects": [
+          {"type": "damage", "amount": 44},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 3},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "summon_forth",
+      "name": "征召上前",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "starlight_cleave",
+      "art_path": "res://assets/cards/card_summon_forth.svg",
+      "mechanic_tags": ["forge"],
+      "keywords": [],
+      "description_template": "不论何处，将君王之剑放入你的手牌。\n铸造 8。",
+      "effects": [
+        {"type": "summon_sovereign_blade"},
+        {"type": "forge", "amount": 8}
+      ],
+      "upgrade": {
+        "description_template": "不论何处，将君王之剑放入你的手牌。\n铸造 11。",
+        "effects": [
+          {"type": "summon_sovereign_blade"},
+          {"type": "forge", "amount": 11}
+        ]
+      }
+    },
+    {
+      "id": "conqueror",
+      "name": "征服者",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "starlight_cleave",
+      "art_path": "res://assets/cards/card_conqueror.svg",
+      "mechanic_tags": ["forge", "strength"],
+      "keywords": [],
+      "description_template": "铸造 3。\n君王之剑在本回合对敌人造成双倍伤害。",
+      "effects": [
+        {"type": "forge", "amount": 3},
+        {"type": "apply_status", "target": "self", "status": "conqueror_double", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "铸造 5。\n君王之剑在本回合对敌人造成双倍伤害。",
+        "effects": [
+          {"type": "forge", "amount": 5},
+          {"type": "apply_status", "target": "self", "status": "conqueror_double", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "glimmer",
+      "name": "微光",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_glimmer.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["draw"],
+      "keywords": [],
+      "description_template": "抽 3 张牌。\n将你手牌中的 1 张牌放到抽牌堆顶部。",
+      "effects": [
+        {"type": "draw", "amount": 3},
+        {"type": "put_hand_to_top_draw"}
+      ],
+      "upgrade": {
+        "description_template": "抽 4 张牌。\n将你手牌中的 1 张牌放到抽牌堆顶部。",
+        "effects": [
+          {"type": "draw", "amount": 4},
+          {"type": "put_hand_to_top_draw"}
+        ]
+      }
+    },
+    {
+      "id": "spoils_of_battle",
+      "name": "战利品",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_spoils_of_battle.svg",
+      "mechanic_tags": ["forge", "draw"],
+      "keywords": [],
+      "description_template": "铸造 6。\n抽 2 张牌。",
+      "effects": [
+        {"type": "forge", "amount": 6},
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "铸造 9。\n抽 2 张牌。",
+        "effects": [
+          {"type": "forge", "amount": 9},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "wrought_in_war",
+      "name": "战火铸就",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_wrought_in_war.svg",
+      "mechanic_tags": ["forge", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n铸造 7。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "forge", "amount": 7}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n铸造 9。",
+        "effects": [
+          {"type": "damage", "amount": 9},
+          {"type": "forge", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "i_am_invincible",
+      "name": "所向无敌",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_i_am_invincible.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["block", "draw"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n在你的回合结束时，如果这张牌位于抽牌堆顶部，则将其打出。",
+      "effects": [
+        {"type": "block", "amount": 10}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n在你的回合结束时，如果这张牌位于抽牌堆顶部，则将其打出。",
+        "effects": [
+          {"type": "block", "amount": 13}
+        ]
+      }
+    },
+    {
+      "id": "strike_regent",
+      "name": "打击",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_strike_regent.svg",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "decisions_decisions",
+      "name": "抉择，抉择",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 0,
+      "star_cost": 6,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_decisions_decisions.svg",
+      "mechanic_tags": ["stars", "draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "抽 3 张牌。\n选择你手牌中的一张技能牌，并将其打出 3 次。\n消耗。",
+      "effects": [
+        {"type": "draw", "amount": 3},
+        {"type": "play_hand_skill_times", "times": 3}
+      ],
+      "upgrade": {
+        "description_template": "抽 5 张牌。\n选择你手牌中的一张技能牌，并将其打出 3 次。\n消耗。",
+        "effects": [
+          {"type": "draw", "amount": 5},
+          {"type": "play_hand_skill_times", "times": 3}
+        ]
+      }
+    },
+    {
+      "id": "guards",
+      "name": "护驾！！！",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_guards.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["minion", "block", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "将你手牌中的任意张牌变化为仆从捐躯。\n消耗。",
+      "effects": [
+        {"type": "transform_hand_any_all", "into_card_id": "minion_sacrifice", "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "将你手牌中的任意张牌变化为仆从捐躯+。\n消耗。",
+        "effects": [
+          {"type": "transform_hand_any_all", "into_card_id": "minion_sacrifice", "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "parry",
+      "name": "招架",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_parry.svg",
+      "mechanic_tags": ["forge", "block"],
+      "keywords": ["block"],
+      "description_template": "君王之剑现在能让你获得 10 点格挡。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "parry", "amount": 10}
+      ],
+      "upgrade": {
+        "description_template": "君王之剑现在能让你获得 14 点格挡。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "parry", "amount": 14}
+        ]
+      }
+    },
+    {
+      "id": "gather_light",
+      "name": "收集光辉",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gather_light.svg",
+      "mechanic_tags": ["block", "stars"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n获得 1 颗星星。",
+      "effects": [
+        {"type": "block", "amount": 8},
+        {"type": "gain_stars", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n获得 1 颗星星。",
+        "effects": [
+          {"type": "block", "amount": 11},
+          {"type": "gain_stars", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "crescent_spear",
+      "name": "新月长矛",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "star_cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_crescent_spear.svg",
+      "mechanic_tags": ["stars"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n你每有一张拥有星星耗能的卡牌，这张牌就额外造成 2 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "deck_star_cost_count", "base": 8, "mult": 2}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你每有一张拥有星星耗能的卡牌，这张牌就额外造成 3 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "deck_star_cost_count", "base": 8, "mult": 3}}
+        ]
+      }
+    },
+    {
+      "id": "bundle_of_joy",
+      "name": "新生之喜",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_bundle_of_joy.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["minion", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "将 3 张随机无色牌添加到你的手牌。\n消耗。",
+      "effects": [
+        {"type": "generate_random_card", "card_type": "any", "count": 3, "pile": "hand"}
+      ],
+      "upgrade": {
+        "description_template": "将 4 张随机无色牌添加到你的手牌。\n消耗。",
+        "effects": [
+          {"type": "generate_random_card", "card_type": "any", "count": 4, "pile": "hand"}
+        ]
+      }
+    },
+    {
+      "id": "foregone_conclusion",
+      "name": "既定事项",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_foregone_conclusion.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["draw"],
+      "keywords": [],
+      "description_template": "在下个回合，从你的抽牌堆中选择 2 张牌放入你的手牌。",
+      "effects": [
+        {"type": "schedule_next_turn_choose_draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "在下个回合，从你的抽牌堆中选择 3 张牌放入你的手牌。",
+        "effects": [
+          {"type": "schedule_next_turn_choose_draw", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "shining_strike",
+      "name": "明耀打击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "starlight_cleave",
+      "art_path": "res://assets/cards/card_shining_strike.svg",
+      "mechanic_tags": ["stars", "draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n获得 2 颗星星。\n将这张牌放置于你的抽牌堆顶部。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "gain_stars", "amount": 2},
+        {"type": "put_self_to_top_draw"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n获得 2 颗星星。\n将这张牌放置于你的抽牌堆顶部。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "gain_stars", "amount": 2},
+          {"type": "put_self_to_top_draw"}
+        ]
+      }
+    },
+    {
+      "id": "alignment",
+      "name": "星位序列",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 0,
+      "star_cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_alignment.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["stars", "energy"],
+      "keywords": [],
+      "description_template": "获得 2 点能量。",
+      "effects": [
+        {"type": "gain_energy", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 点能量。",
+        "effects": [
+          {"type": "gain_energy", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "stardust",
+      "name": "星尘",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 0,
+      "is_x_star_cost": true,
+      "target": "random_enemy",
+      "exhaust_self": false,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_stardust.svg",
+      "mechanic_tags": ["stars", "strength"],
+      "keywords": [],
+      "description_template": "随机对敌人造成 {damage} 点伤害 X 次。",
+      "effects": [
+        {"type": "damage", "target": "random_enemy", "amount": 5, "hits": {"source": "x_star_cost", "base": 0, "mult": 1}}
+      ],
+      "upgrade": {
+        "description_template": "随机对敌人造成 {damage} 点伤害 X 次。",
+        "effects": [
+          {"type": "damage", "target": "random_enemy", "amount": 7, "hits": {"source": "x_star_cost", "base": 0, "mult": 1}}
+        ]
+      }
+    },
+    {
+      "id": "patter",
+      "name": "星星点点",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_patter.svg",
+      "mechanic_tags": ["block", "strength"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n获得 2 点活力。",
+      "effects": [
+        {"type": "block", "amount": 8},
+        {"type": "apply_status", "target": "self", "status": "vigor", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n获得 3 点活力。",
+        "effects": [
+          {"type": "block", "amount": 10},
+          {"type": "apply_status", "target": "self", "status": "vigor", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "dying_star",
+      "name": "星灭",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 1,
+      "star_cost": 3,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "ethereal": true,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_dying_star.svg",
+      "mechanic_tags": ["stars", "weak"],
+      "keywords": ["ethereal"],
+      "description_template": "虚无。\n对所有敌人造成 {damage} 点伤害。\n所有敌人在本回合中失去 9 点力量。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 9},
+        {"type": "apply_status", "target": "all_enemies", "status": "temp_strength_down", "amount": 9}
+      ],
+      "upgrade": {
+        "description_template": "虚无。\n对所有敌人造成 {damage} 点伤害。\n所有敌人在本回合中失去 11 点力量。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 11},
+          {"type": "apply_status", "target": "all_enemies", "status": "temp_strength_down", "amount": 11}
+        ]
+      }
+    },
+    {
+      "id": "astral_pulse",
+      "name": "星界脉冲",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 0,
+      "star_cost": 3,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_astral_pulse.svg",
+      "mechanic_tags": ["stars", "strength"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害两次。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 6, "hits": 2}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害两次。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 8, "hits": 2}
+        ]
+      }
+    },
+    {
+      "id": "pale_blue_dot",
+      "name": "暗淡蓝点",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_pale_blue_dot.svg",
+      "vfx_preset": "sovereign_aura",
+      "mechanic_tags": ["draw", "energy"],
+      "keywords": [],
+      "description_template": "如果你在一回合内打出了大于等于 5 张牌，在下个回合开始时抽 1 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "pale_blue_dot", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "如果你在一回合内打出了大于等于 5 张牌，在下个回合开始时抽 2 张牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "pale_blue_dot", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "tyranny",
+      "name": "暴政",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_tyranny.svg",
+      "vfx_preset": "sovereign_aura",
+      "mechanic_tags": ["draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "在你的回合开始时，抽 1 张牌，并从你的手牌中消耗 1 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "tyranny", "amount": 1}
+      ],
+      "upgrade": {
+        "innate": true,
+        "description_template": "固有。\n在你的回合开始时，抽 1 张牌，并从你的手牌中消耗 1 张牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "tyranny", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "lunar_blast",
+      "name": "月面射击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_lunar_blast.svg",
+      "vfx_preset": "starlight_cleave",
+      "mechanic_tags": ["strength", "draw"],
+      "keywords": [],
+      "description_template": "本回合中每打出过一张技能牌，此牌额外造成 {damage} 点伤害一次。",
+      "effects": [
+        {"type": "damage", "amount": 4, "hits": {"source": "skills_played_this_turn", "base": 0, "mult": 1}}
+      ],
+      "upgrade": {
+        "description_template": "本回合中每打出过一张技能牌，此牌额外造成 {damage} 点伤害一次。",
+        "effects": [
+          {"type": "damage", "amount": 5, "hits": {"source": "skills_played_this_turn", "base": 0, "mult": 1}}
+        ]
+      }
+    },
+    {
+      "id": "arsenal",
+      "name": "武器库",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_arsenal.svg",
+      "mechanic_tags": ["minion", "strength"],
+      "keywords": [],
+      "description_template": "每当你生成一张牌，就获得 1 点力量。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "arsenal", "amount": 1}
+      ],
+      "upgrade": {
+        "innate": true,
+        "description_template": "固有。\n每当你生成一张牌，就获得 1 点力量。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "arsenal", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "convergence",
+      "name": "汇流",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_convergence.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["energy", "stars"],
+      "keywords": ["retain"],
+      "description_template": "在本回合保留你的手牌。\n在下个回合，获得 1 点能量与 1 颗星星。",
+      "effects": [
+        {"type": "retain_hand_turn"},
+        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1},
+        {"type": "schedule_next_turn_stars", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "在本回合保留你的手牌。\n在下个回合，获得 1 点能量与 2 颗星星。",
+        "effects": [
+          {"type": "retain_hand_turn"},
+          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1},
+          {"type": "schedule_next_turn_stars", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "glitterstream",
+      "name": "流光溢彩",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_glitterstream.svg",
+      "mechanic_tags": ["block", "common"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n在下一回合获得 5 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 11},
+        {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n在下一回合获得 7 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 13},
+          {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 7}
+        ]
+      }
+    },
+    {
+      "id": "meteor_shower",
+      "name": "流星雨",
+      "type": "attack",
+      "rarity": "ancient",
+      "card_pool": "regent",
+      "cost": 0,
+      "star_cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_meteor_shower.svg",
+      "mechanic_tags": ["stars", "weak", "vulnerable"],
+      "keywords": ["weak", "vulnerable"],
+      "description_template": "对所有敌人造成 {damage} 点伤害。\n给予所有敌人 2 层虚弱和 2 层易伤。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 14},
+        {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2},
+        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害。\n给予所有敌人 2 层虚弱和 2 层易伤。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 21},
+          {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2},
+          {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "refine_blade",
+      "name": "淬炼刀刃",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_refine_blade.svg",
+      "mechanic_tags": ["forge", "energy"],
+      "keywords": [],
+      "description_template": "铸造 8。\n在下个回合获得 1 点能量。",
+      "effects": [
+        {"type": "forge", "amount": 8},
+        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "铸造 12。\n在下个回合获得 1 点能量。",
+        "effects": [
+          {"type": "forge", "amount": 12},
+          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "furnace",
+      "name": "熔炉",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_furnace.svg",
+      "mechanic_tags": ["forge"],
+      "keywords": [],
+      "description_template": "在你的回合开始时，铸造 5。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "furnace", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "在你的回合开始时，铸造 7。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "furnace", "amount": 7}
+        ]
+      }
+    },
+    {
+      "id": "monologue",
+      "name": "独白",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_monologue.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["strength"],
+      "keywords": [],
+      "description_template": "每当你在本回合打出卡牌时，在本回合获得 1 点力量。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "monologue", "amount": 1}
+      ],
+      "upgrade": {
+        "retain": true,
+        "description_template": "保留。\n每当你在本回合打出卡牌时，在本回合获得 1 点力量。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "monologue", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "monarchs_gaze",
+      "name": "王之凝视",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_monarchs_gaze.svg",
+      "mechanic_tags": ["weak", "block"],
+      "keywords": [],
+      "description_template": "每当你攻击敌人的时候，这名敌人在本回合失去 1 点力量。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "monarchs_gaze", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "每当你攻击敌人的时候，这名敌人在本回合失去 1 点力量。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "monarchs_gaze", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "royalties",
+      "name": "王国资产",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_royalties.svg",
+      "vfx_preset": "sovereign_aura",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "在战斗结束时，获得 30 金币。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "royalties", "amount": 30}
+      ],
+      "upgrade": {
+        "description_template": "在战斗结束时，获得 40 金币。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "royalties", "amount": 40}
+        ]
+      }
+    },
+    {
+      "id": "kingly_punch",
+      "name": "王者之拳",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_kingly_punch.svg",
+      "vfx_preset": "starlight_cleave",
+      "mechanic_tags": ["draw", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n每当你抽到这张牌时，在这场战斗中其伤害增加 4。",
+      "effects": [
+        {"type": "damage", "amount": 8}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n每当你抽到这张牌时，在这场战斗中其伤害增加 6。",
+        "effects": [
+          {"type": "damage", "amount": 10}
+        ]
+      }
+    },
+    {
+      "id": "kingly_kick",
+      "name": "王者之踢",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 4,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "starlight_cleave",
+      "art_path": "res://assets/cards/card_kingly_kick.svg",
+      "mechanic_tags": ["draw", "energy"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n每当你抽到这张牌时，这张牌的耗能减少 1。",
+      "effects": [
+        {"type": "damage", "amount": 27}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n每当你抽到这张牌时，这张牌的耗能减少 1。",
+        "effects": [
+          {"type": "damage", "amount": 35}
+        ]
+      }
+    },
+    {
+      "id": "orbit",
+      "name": "环绕轨道",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_orbit.svg",
+      "vfx_preset": "sovereign_aura",
+      "mechanic_tags": ["energy"],
+      "keywords": [],
+      "description_template": "你每花费 4 点能量，就获得 1 点能量。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "orbit", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "你每花费 4 点能量，就获得 1 点能量。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "orbit", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "collision_course",
+      "name": "碰撞轨迹",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_collision_course.svg",
+      "mechanic_tags": ["common", "exhaust"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n将一张碎屑添加至你的手牌。",
+      "effects": [
+        {"type": "damage", "amount": 10},
+        {"type": "add_named_card_to_hand", "card_id": "debris", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n将一张碎屑添加至你的手牌。",
+        "effects": [
+          {"type": "damage", "amount": 14},
+          {"type": "add_named_card_to_hand", "card_id": "debris", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "quasar",
+      "name": "类星体",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 0,
+      "star_cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_quasar.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["stars", "minion"],
+      "keywords": [],
+      "description_template": "从 3 张随机无色牌中选择 1 张加入你的手牌。",
+      "effects": [
+        {"type": "generate_random_card", "card_type": "any", "count": 1, "pile": "hand", "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "从 3 张随机无色牌中选择 1 张已升级的牌加入你的手牌。",
+        "effects": [
+          {"type": "generate_random_card", "card_type": "any", "count": 1, "pile": "hand", "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "particle_wall",
+      "name": "粒子墙",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 0,
+      "star_cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_particle_wall.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["stars", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n将此牌返回你的手牌。",
+      "effects": [
+        {"type": "block", "amount": 9},
+        {"type": "return_self_to_hand"}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n将此牌返回你的手牌。",
+        "effects": [
+          {"type": "block", "amount": 12},
+          {"type": "return_self_to_hand"}
+        ]
+      }
+    },
+    {
+      "id": "child_of_the_stars",
+      "name": "群星之子",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_child_of_the_stars.svg",
+      "mechanic_tags": ["stars", "block"],
+      "keywords": ["block"],
+      "description_template": "每当你花费星星时，每花费 1 颗星星，获得 2 点格挡。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "child_of_stars", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "每当你花费星星时，每花费 1 颗星星，获得 3 点格挡。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "child_of_stars", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "cloak_of_stars",
+      "name": "群星斗篷",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 0,
+      "star_cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_cloak_of_stars.svg",
+      "mechanic_tags": ["stars", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 7}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 10}
+        ]
+      }
+    },
+    {
+      "id": "royal_gamble",
+      "name": "胜券在王",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 0,
+      "star_cost": 5,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_royal_gamble.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["stars", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "获得 9 颗星星。\n消耗。",
+      "effects": [
+        {"type": "gain_stars", "amount": 9}
+      ],
+      "upgrade": {
+        "retain": true,
+        "description_template": "保留。\n获得 9 颗星星。\n消耗。",
+        "effects": [
+          {"type": "gain_stars", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "devastate",
+      "name": "葬送",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "star_cost": 4,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "starlight_cleave",
+      "art_path": "res://assets/cards/card_devastate.svg",
+      "mechanic_tags": ["stars"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 35}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 45}
+        ]
+      }
+    },
+    {
+      "id": "void_form",
+      "name": "虚空形态",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "ethereal": true,
+      "vfx_preset": "sovereign_aura",
+      "art_path": "res://assets/cards/card_void_form.svg",
+      "mechanic_tags": ["energy", "stars"],
+      "keywords": ["ethereal"],
+      "description_template": "虚无。\n结束你的回合。\n你可以免费打出每回合的前 2 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "void_form", "amount": 2},
+        {"type": "end_turn_now"}
+      ],
+      "upgrade": {
+        "ethereal": false,
+        "description_template": "结束你的回合。\n你可以免费打出每回合的前 2 张牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "void_form", "amount": 2},
+          {"type": "end_turn_now"}
+        ]
+      }
+    },
+    {
+      "id": "supermassive",
+      "name": "超质量体",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_supermassive.svg",
+      "mechanic_tags": ["minion", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n你在本场战斗中每生成过一张牌，这张牌就额外造成 3 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "cards_generated_combat", "base": 5, "mult": 3}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你在本场战斗中每生成过一张牌，这张牌就额外造成 4 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "cards_generated_combat", "base": 5, "mult": 4}}
+        ]
+      }
+    },
+    {
+      "id": "bombardment",
+      "name": "轰击",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 3,
+      "target": "enemy",
+      "exhaust_self": true,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_bombardment.svg",
+      "mechanic_tags": ["exhaust", "strength"],
+      "keywords": ["exhaust"],
+      "description_template": "造成 {damage} 点伤害。\n你的回合开始时，如果这张牌在你的消耗牌堆中，则将其打出。\n消耗。",
+      "effects": [
+        {"type": "damage", "amount": 18}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你的回合开始时，如果这张牌在你的消耗牌堆中，则将其打出。\n消耗。",
+        "effects": [
+          {"type": "damage", "amount": 24}
+        ]
+      }
+    },
+    {
+      "id": "glow",
+      "name": "辉光",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_glow.svg",
+      "mechanic_tags": ["stars", "draw"],
+      "keywords": [],
+      "description_template": "获得 1 颗星星。\n抽 1 张牌。\n下一回合抽 1 张牌。",
+      "effects": [
+        {"type": "gain_stars", "amount": 1},
+        {"type": "draw", "amount": 1},
+        {"type": "apply_status", "target": "self", "status": "next_turn_draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 2 颗星星。\n抽 1 张牌。\n下一回合抽 1 张牌。",
+        "effects": [
+          {"type": "gain_stars", "amount": 2},
+          {"type": "draw", "amount": 1},
+          {"type": "apply_status", "target": "self", "status": "next_turn_draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "radiate",
+      "name": "辐射",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 0,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_radiate.svg",
+      "mechanic_tags": ["stars", "strength"],
+      "keywords": [],
+      "description_template": "你在本回合每获得 1 颗星星，此牌就对所有敌人造成 {damage} 点伤害一次。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 3, "hits": {"source": "stars_gained_this_turn", "base": 0, "mult": 1}}
+      ],
+      "upgrade": {
+        "description_template": "你在本回合每获得 1 颗星星，此牌就对所有敌人造成 {damage} 点伤害一次。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 4, "hits": {"source": "stars_gained_this_turn", "base": 0, "mult": 1}}
+        ]
+      }
+    },
+    {
+      "id": "crash_landing",
+      "name": "迫降",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_crash_landing.svg",
+      "mechanic_tags": ["common", "exhaust"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害。\n用碎屑填满你的手牌。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 21},
+        {"type": "fill_hand_with_card", "card_id": "debris"}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害。\n用碎屑填满你的手牌。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 26},
+          {"type": "fill_hand_with_card", "card_id": "debris"}
+        ]
+      }
+    },
+    {
+      "id": "seeking_edge",
+      "name": "追踪之刃",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "starlight_cleave",
+      "art_path": "res://assets/cards/card_seeking_edge.svg",
+      "mechanic_tags": ["forge"],
+      "keywords": [],
+      "description_template": "铸造 7。\n君王之剑现在会对所有敌人造成伤害。",
+      "effects": [
+        {"type": "forge", "amount": 7},
+        {"type": "apply_status", "target": "self", "status": "seeking_edge", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "铸造 11。\n君王之剑现在会对所有敌人造成伤害。",
+        "effects": [
+          {"type": "forge", "amount": 11},
+          {"type": "apply_status", "target": "self", "status": "seeking_edge", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "the_smith",
+      "name": "铸剑者",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 1,
+      "star_cost": 4,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "starlight_cleave",
+      "art_path": "res://assets/cards/card_the_smith.svg",
+      "mechanic_tags": ["forge", "stars"],
+      "keywords": [],
+      "description_template": "铸造 30。",
+      "effects": [
+        {"type": "forge", "amount": 30}
+      ],
+      "upgrade": {
+        "description_template": "铸造 40。",
+        "effects": [
+          {"type": "forge", "amount": 40}
+        ]
+      }
+    },
+    {
+      "id": "bulwark",
+      "name": "铸墙",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_bulwark.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["block", "forge"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n铸造 10。",
+      "effects": [
+        {"type": "block", "amount": 12},
+        {"type": "forge", "amount": 10}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n铸造 13。",
+        "effects": [
+          {"type": "block", "amount": 15},
+          {"type": "forge", "amount": 13}
+        ]
+      }
+    },
+    {
+      "id": "beat_into_shape",
+      "name": "锻打成型",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "starlight_cleave",
+      "art_path": "res://assets/cards/card_beat_into_shape.svg",
+      "mechanic_tags": ["forge", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n铸造 5。\n本回合内，你此前每击中过该敌人一次，这张牌就额外铸造 5 点。",
+      "effects": [
+        {"type": "damage", "amount": 5},
+        {"type": "forge", "amount": {"source": "enemy_hits_this_turn", "base": 0, "mult": 5}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n铸造 7。\n本回合内，你此前每击中过该敌人一次，这张牌就额外铸造 7 点。",
+        "effects": [
+          {"type": "damage", "amount": 7},
+          {"type": "forge", "amount": {"source": "enemy_hits_this_turn", "base": 0, "mult": 7}}
+        ]
+      }
+    },
+    {
+      "id": "defend_regent",
+      "name": "防御",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_defend_regent.svg",
+      "mechanic_tags": ["common", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "falling_star",
+      "name": "陨星",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "regent",
+      "cost": 0,
+      "star_cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_falling_star.svg",
+      "mechanic_tags": ["stars", "weak", "vulnerable"],
+      "keywords": ["weak", "vulnerable"],
+      "description_template": "造成 {damage} 点伤害。\n给予 1 层虚弱。\n给予 1 层易伤。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n给予 1 层虚弱。\n给予 1 层易伤。",
+        "effects": [
+          {"type": "damage", "amount": 12},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "hidden_cache",
+      "name": "隐秘藏品",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_hidden_cache.svg",
+      "mechanic_tags": ["stars"],
+      "keywords": [],
+      "description_template": "获得 1 颗星星。\n在下个回合获得 3 颗星星。",
+      "effects": [
+        {"type": "gain_stars", "amount": 1},
+        {"type": "schedule_next_turn_stars", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "获得 1 颗星星。\n在下个回合获得 4 颗星星。",
+        "effects": [
+          {"type": "gain_stars", "amount": 1},
+          {"type": "schedule_next_turn_stars", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "hegemony",
+      "name": "霸权",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "starlight_cleave",
+      "art_path": "res://assets/cards/card_hegemony.svg",
+      "mechanic_tags": ["energy", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n在下个回合获得 2 点能量。",
+      "effects": [
+        {"type": "damage", "amount": 15},
+        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n在下个回合获得 3 点能量。",
+        "effects": [
+          {"type": "damage", "amount": 18},
+          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "prophesize",
+      "name": "预言",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prophesize.svg",
+      "vfx_preset": "cosmic_burst",
+      "mechanic_tags": ["draw"],
+      "keywords": [],
+      "description_template": "抽 6 张牌。",
+      "effects": [
+        {"type": "draw", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "抽 9 张牌。",
+        "effects": [
+          {"type": "draw", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "black_hole",
+      "name": "黑洞",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "regent",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "cosmic_burst",
+      "art_path": "res://assets/cards/card_black_hole.svg",
+      "mechanic_tags": ["stars"],
+      "keywords": [],
+      "description_template": "每当你花费或获得星星时，对所有敌人造成 3 点伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "black_hole", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "每当你花费或获得星星时，对所有敌人造成 4 点伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "black_hole", "amount": 4}
+        ]
+      }
+    }
+  ]
+}

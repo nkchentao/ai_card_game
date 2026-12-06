@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_trf" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#4c1d95"/><stop offset="55%" stop-color="#132038"/><stop offset="100%" stop-color="#070610"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_trf)"/>
+  <circle cx="120" cy="80" r="62" fill="none" stroke="#5eead4" stroke-width="2.4" opacity="0.65"/>
+  <rect x="76" y="36" width="88" height="88" fill="none" stroke="#c084fc" stroke-width="2" opacity="0.65"/>
+  <polygon points="74,34 106,80 74,126 42,80" fill="#e8e0cf" stroke="#0b0714" stroke-width="3.2" stroke-linejoin="round"/>
+  <polygon points="74,34 106,80 74,80" fill="#ffffff" opacity="0.65"/>
+  <polygon points="166,34 198,80 166,126 134,80" fill="#5eead4" stroke="#0b0714" stroke-width="3.2" stroke-linejoin="round"/>
+  <polygon points="166,34 198,80 166,80" fill="#f0fdfa" opacity="0.75"/>
+  <rect x="108" y="58" width="10" height="10" fill="#f0abfc" stroke="#0b0714" stroke-width="2"/>
+  <rect x="122" y="74" width="10" height="10" fill="#ccfbf1" stroke="#0b0714" stroke-width="2"/>
+  <rect x="110" y="92" width="10" height="10" fill="#c084fc" stroke="#0b0714" stroke-width="2"/>
+  <line x1="96" y1="80" x2="144" y2="80" stroke="#ffffff" stroke-width="2.5"/>
+</svg>

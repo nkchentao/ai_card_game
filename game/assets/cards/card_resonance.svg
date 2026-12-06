@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="rs_bg" cx="50%" cy="46%" r="70%">
+    <stop offset="0%" stop-color="#4c1d95"/>
+    <stop offset="55%" stop-color="#1e1b4b"/>
+    <stop offset="100%" stop-color="#090714"/>
+  </radialGradient>
+  <linearGradient id="rs_fork" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#fef08a"/>
+    <stop offset="55%" stop-color="#eab308"/>
+    <stop offset="100%" stop-color="#a16207"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#rs_bg)"/>
+<path d="M84 26 Q56 64 84 102" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round"/>
+<path d="M62 18 Q26 64 62 110" fill="none" stroke="#c084fc" stroke-width="3.5" stroke-linecap="round" opacity="0.8"/>
+<path d="M40 28 Q12 64 40 100" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+<path d="M156 26 Q184 64 156 102" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round"/>
+<path d="M178 18 Q214 64 178 110" fill="none" stroke="#c084fc" stroke-width="3.5" stroke-linecap="round" opacity="0.8"/>
+<path d="M200 28 Q228 64 200 100" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+<path d="M98 18 L108 18 L108 74 C108 86 132 86 132 74 L132 18 L142 18 L142 74 C142 94 126 98 126 104 L126 142 L114 142 L114 104 C114 98 98 94 98 74 Z" fill="url(#rs_fork)" stroke="#090d1a" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="120" cy="50" r="10" fill="#e9d5ff" stroke="#090d1a" stroke-width="2"/>
+<circle cx="120" cy="50" r="5" fill="#ffffff"/>
+<circle cx="120" cy="144" r="7" fill="#facc15" stroke="#090d1a" stroke-width="2.4"/>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="pc_bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#042f2e"/>
+    <stop offset="55%" stop-color="#0f172a"/>
+    <stop offset="100%" stop-color="#020617"/>
+  </linearGradient>
+  <linearGradient id="pc_block" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#475569"/>
+    <stop offset="100%" stop-color="#1e293b"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#pc_bg)"/>
+<polygon points="66,24 148,14 156,64 62,102" fill="url(#pc_block)" stroke="#090d1a" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="66,24 102,34 94,88 62,102" fill="#64748b" opacity="0.5"/>
+<polygon points="82,112 178,72 184,132 100,148" fill="url(#pc_block)" stroke="#090d1a" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="82,112 178,72 162,92 98,120" fill="#22d3ee" opacity="0.7"/>
+<polygon points="8,142 232,26 236,36 14,152" fill="#06b6d4" opacity="0.45"/>
+<line x1="6" y1="146" x2="234" y2="30" stroke="#67e8f9" stroke-width="6" stroke-linecap="round"/>
+<line x1="6" y1="146" x2="234" y2="30" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+<polygon points="124,68 128,84 144,88 128,92 124,108 120,92 104,88 120,84" fill="#ffffff"/>
+<circle cx="164" cy="50" r="3.5" fill="#a5f3fc"/>
+<circle cx="86" cy="106" r="3.5" fill="#facc15"/>
+<circle cx="198" cy="76" r="2.8" fill="#67e8f9"/>
+</svg>

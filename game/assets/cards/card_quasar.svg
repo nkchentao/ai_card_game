@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="qs_bg" cx="50%" cy="50%" r="72%">
+    <stop offset="0%" stop-color="#312e81"/>
+    <stop offset="55%" stop-color="#0f172a"/>
+    <stop offset="100%" stop-color="#02040a"/>
+  </radialGradient>
+  <linearGradient id="qs_jet" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#a855f7" stop-opacity="0.2"/>
+    <stop offset="50%" stop-color="#ffffff"/>
+    <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.2"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#qs_bg)"/>
+<polygon points="96,0 144,0 128,80 144,160 96,160 112,80" fill="url(#qs_jet)" opacity="0.85"/>
+<line x1="120" y1="0" x2="120" y2="160" stroke="#ffffff" stroke-width="6"/>
+<ellipse cx="120" cy="80" rx="106" ry="24" fill="#7c3aed" opacity="0.4"/>
+<ellipse cx="120" cy="80" rx="88" ry="18" fill="none" stroke="#38bdf8" stroke-width="4.5"/>
+<ellipse cx="120" cy="80" rx="66" ry="13" fill="none" stroke="#facc15" stroke-width="4"/>
+<ellipse cx="120" cy="80" rx="42" ry="8" fill="#fef08a"/>
+<circle cx="120" cy="80" r="18" fill="#ffffff"/>
+<circle cx="46" cy="38" r="3" fill="#e9d5ff"/>
+<circle cx="194" cy="36" r="3" fill="#7dd3fc"/>
+<circle cx="198" cy="124" r="3" fill="#fef08a"/>
+</svg>

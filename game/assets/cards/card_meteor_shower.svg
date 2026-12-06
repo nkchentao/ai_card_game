@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="ms_bg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#1e1b4b"/>
+    <stop offset="65%" stop-color="#450a0a"/>
+    <stop offset="100%" stop-color="#090714"/>
+  </linearGradient>
+  <linearGradient id="ms_trail" x1="0%" y1="100%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#fef08a"/>
+    <stop offset="45%" stop-color="#f97316"/>
+    <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#ms_bg)"/>
+<polygon points="0,160 0,136 52,126 112,142 174,124 240,140 240,160" fill="#090714"/>
+<polygon points="40,94 124,0 138,10 50,104" fill="url(#ms_trail)"/>
+<circle cx="44" cy="98" r="9" fill="#fef08a" stroke="#090d1a" stroke-width="2.2"/>
+<polygon points="108,118 206,6 226,22 122,130" fill="url(#ms_trail)"/>
+<circle cx="114" cy="124" r="13" fill="#ffffff" stroke="#ea580c" stroke-width="3"/>
+<polygon points="172,102 240,26 240,46 184,112" fill="url(#ms_trail)"/>
+<circle cx="178" cy="106" r="10" fill="#fde047" stroke="#090d1a" stroke-width="2.2"/>
+<line x1="84" y1="6" x2="24" y2="68" stroke="#fb923c" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="68" r="5" fill="#fef08a"/>
+<line x1="176" y1="6" x2="116" y2="72" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+<circle cx="116" cy="72" r="5.5" fill="#ffffff"/>
+<line x1="236" y1="80" x2="196" y2="128" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+<circle cx="196" cy="128" r="5" fill="#fef08a"/>
+</svg>

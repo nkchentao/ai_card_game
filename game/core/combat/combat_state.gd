@@ -1,7 +1,7 @@
 class_name CombatState
 extends RefCounted
 
-## 单场战斗唯一权威状态容器（含本回合与本场通用统计计数器，供 ECA 条件与数值层查询）。
+## 单场战斗唯一权威状态容器（含铁甲/静默/故障机器人充能球/储君星星与君王之剑/亡灵契约师奥斯提与灾厄全量权威字段）。
 enum Phase {
 	NOT_STARTED,
 	PLAYER_TURN,
@@ -13,6 +13,8 @@ enum Phase {
 
 const MAX_HAND_SIZE: int = 10
 const DEFAULT_HAND_DRAW: int = 5
+const DEFAULT_ORB_SLOTS: int = 3
+const MAX_ORB_SLOTS: int = 10
 
 var phase: Phase = Phase.NOT_STARTED
 var turn_number: int = 0
@@ -29,6 +31,44 @@ var discard_pile: Array[CardInstance] = []
 var exhaust_pile: Array[CardInstance] = []
 var active_powers: Array[CardDefinition] = []
 
+## === 故障机器人（Defect）：充能球系统 ===
+var orb_ui_unlocked: bool = false
+var orb_slots: int = 0
+var orbs: Array[Dictionary] = [] # [{type: "lightning"|"frost"|"dark"|"plasma"|"glass", charge: int}]
+var channeled_orbs_combat: int = 0
+var lightning_channeled_combat: int = 0
+var claw_bonus_combat: int = 0
+
+## === 储君（Regent）：星星与铸造君王之剑系统 ===
+var stars_ui_unlocked: bool = false
+var stars: int = 0
+var stars_gained_this_turn: int = 0
+var stars_spent_this_turn: int = 0
+var stars_spent_this_combat: int = 0
+var sovereign_blade_bonus: int = 0
+var forge_count_combat: int = 0
+var cards_generated_combat: int = 0
+var energy_spent_this_turn: int = 0
+var energy_spent_orbit_acc: int = 0
+var enemy_hits_this_turn: Dictionary = {} # enemy_id -> int
+var free_plays_left_this_turn: int = 0
+var retain_hand_this_turn: bool = false
+var bonus_gold_at_end: int = 0
+var next_turn_stars: int = 0
+var next_turn_choose_draw: int = 0
+
+## === 亡灵契约师（Necrobinder）：奥斯提骷髅手与灾厄/虚无系统 ===
+var osty_summoned: bool = false # 严格按需显现：首次打出召唤牌后才置为 true 并在界面显现骷髅手！
+var osty_hp: int = 0
+var osty_max_hp: int = 0
+var osty_attacked_this_turn: bool = false
+var osty_attacks_this_turn: int = 0
+var doom_applied_this_turn: bool = false
+var ethereal_played_combat: int = 0
+var any_death_combat: int = 0
+var next_turn_summon: int = 0
+var hang_multipliers: Dictionary = {} # enemy_id -> int (times doubled)
+
 ## 通用战斗统计计数器（供 ECA 条件/动态数值表达式直接引用）
 var hp_loss_count_turn: int = 0
 var hp_loss_count_combat: int = 0
@@ -36,9 +76,13 @@ var exhaust_count_turn: int = 0
 var cards_played_this_turn: int = 0
 var attacks_played_this_turn: int = 0
 var skills_played_this_turn: int = 0
+var powers_played_this_turn: int = 0
 var discards_this_turn: int = 0
 var shivs_played_this_turn: int = 0
+var cards_drawn_this_turn: int = 0
 var cards_drawn_this_combat: int = 0
+var status_drawn_this_turn: int = 0
+var feral_used_this_turn: bool = false
 var first_card_block_used_this_turn: bool = false
 var next_turn_pending_cards: Array[Dictionary] = [] # [{card_id, upgraded, count}]
 
@@ -52,9 +96,45 @@ func reset_turn_counters() -> void:
 	cards_played_this_turn = 0
 	attacks_played_this_turn = 0
 	skills_played_this_turn = 0
+	powers_played_this_turn = 0
 	discards_this_turn = 0
 	shivs_played_this_turn = 0
+	cards_drawn_this_turn = 0
+	status_drawn_this_turn = 0
+	feral_used_this_turn = false
 	first_card_block_used_this_turn = false
+	stars_gained_this_turn = 0
+	stars_spent_this_turn = 0
+	energy_spent_this_turn = 0
+	enemy_hits_this_turn.clear()
+	retain_hand_this_turn = false
+	osty_attacked_this_turn = false
+	osty_attacks_this_turn = 0
+	doom_applied_this_turn = false
+	for pile in [draw_pile, hand, discard_pile, exhaust_pile]:
+		for item in pile:
+			var ci: CardInstance = item
+			ci.played_count_this_turn = 0
+
+
+func is_osty_alive() -> bool:
+	return osty_summoned and osty_hp > 0
+
+
+func get_unique_orb_types_count() -> int:
+	var seen: Dictionary = {}
+	for orb in orbs:
+		var ot: String = str(orb.get("type", ""))
+		if not ot.is_empty():
+			seen[ot] = true
+	return seen.size()
+
+
+func has_orb_type(orb_type: String) -> bool:
+	for orb in orbs:
+		if str(orb.get("type", "")) == orb_type:
+			return true
+	return false
 
 
 func get_primary_enemy() -> UnitState:

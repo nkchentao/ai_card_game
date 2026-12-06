@@ -36,7 +36,7 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 		"plow", "ringing", "slippery", "asleep", "steam_eruption", "withering_presence", "sandpit", "sloth", "mind_rot", "disintegration"
 	]
 	for sid in statuses.keys():
-		if str(sid) in ["temp_strength", "temp_dexterity", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]:
+		if str(sid) in ["temp_strength", "temp_dexterity", "temp_focus", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]:
 			continue
 		if not order.has(str(sid)):
 			order.append(str(sid))
@@ -66,15 +66,15 @@ static func create_status_glyph(status_id: String, value: int = 1) -> Control:
 
 
 static func is_hidden_status(sid: String) -> bool:
-	return sid in ["temp_strength", "temp_dexterity", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]
+	return sid in ["temp_strength", "temp_dexterity", "temp_focus", "enemy_temp_strength_down", "dampen_aura", "hex_aura"]
 
 
 static func is_debuff_status(sid: String, val: int) -> bool:
-	if (sid == "strength" or sid == "dexterity") and val < 0:
+	if (sid == "strength" or sid == "dexterity" or sid == "focus") and val < 0:
 		return true
 	return sid in [
-		"vulnerable", "weak", "frail", "poison", "strangle", "no_draw", "slow", "dampen", "hex", "wraith_form",
-		"ringing", "sloth", "mind_rot", "disintegration", "sandpit"
+		"vulnerable", "weak", "frail", "poison", "doom", "debilitate", "strangle", "no_draw", "slow", "dampen", "hex", "wraith_form",
+		"ringing", "sloth", "mind_rot", "disintegration", "sandpit", "biased_cognition"
 	]
 
 

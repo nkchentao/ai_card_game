@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="cos_bg" cx="50%" cy="50%" r="70%">
+    <stop offset="0%" stop-color="#312e81"/>
+    <stop offset="55%" stop-color="#1e1b4b"/>
+    <stop offset="100%" stop-color="#060714"/>
+  </radialGradient>
+</defs>
+<rect width="240" height="160" fill="url(#cos_bg)"/>
+<circle cx="120" cy="80" r="64" fill="none" stroke="#fde047" stroke-width="2.4" opacity="0.65"/>
+<circle cx="120" cy="80" r="52" fill="#facc15" opacity="0.12"/>
+<path d="M78 44 C56 74 68 124 114 134 C146 142 178 122 184 92 C164 112 130 116 106 100 C86 86 80 64 78 44 Z" fill="#fde047" stroke="#090d1a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M104 106 C106 84 114 74 124 74 C134 74 142 84 142 106 L128 112 L104 106 Z" fill="#1e3a8a" stroke="#bae6fd" stroke-width="2.2"/>
+<circle cx="124" cy="62" r="11" fill="#0f172a" stroke="#fef08a" stroke-width="2.2"/>
+<circle cx="124" cy="90" r="5" fill="#ffffff"/>
+<polygon points="120,10 123,18 131,20 123,22 120,30 117,22 109,20 117,18" fill="#ffffff"/>
+<polygon points="184,48 187,54 193,56 187,58 184,64 181,58 175,56 181,54" fill="#fef08a"/>
+<polygon points="56,64 59,70 65,72 59,74 56,80 53,74 47,72 53,70" fill="#7dd3fc"/>
+<circle cx="66" cy="124" r="4" fill="#fde047"/>
+<circle cx="178" cy="122" r="4" fill="#bae6fd"/>
+</svg>

@@ -53,6 +53,7 @@ const SPECIAL_FLASH_DASH_CARDS: Array[String] = [
 var _stage_title: String = "第 1 关"
 var _next_stage_title: String = ""
 var _encounter_tier: String = ""
+var _allowed_card_pools: Array[String] = CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
 var _has_next_stage: bool = false
 var _stage_index: int = 0
 var _battle_seed: int = 12345
@@ -99,6 +100,9 @@ var _toast_tween: Tween = null
 
 # 英雄与多敌人舞台组件
 var _hero_stage: UnitStageCard = null
+var _osty_widget: CombatHudWidgets.OstyCompanionWidget = null
+var _orb_slots_widget: CombatHudWidgets.OrbSlotsWidget = null
+var _star_counter: CombatHudWidgets.StarCounterWidget = null
 var _enemies_box: HBoxContainer = null
 var _enemy_stages: Array[UnitStageCard] = []
 var _enemy_stage_by_id: Dictionary = {}
@@ -387,6 +391,24 @@ func _build_ui() -> void:
 	_hero_stage.status_tapped.connect(_show_status_toast)
 	arena_stage.add_child(_hero_stage)
 
+	# 故障机器人充能球弧形槽位（挂载于英雄头顶，默认隐藏，首次持有充能球牌或生成充能球时动态显现）
+	_orb_slots_widget = CombatHudWidgets.OrbSlotsWidget.new()
+	_orb_slots_widget.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_orb_slots_widget.offset_left = -130
+	_orb_slots_widget.offset_right = 130
+	_orb_slots_widget.offset_top = 4
+	_orb_slots_widget.offset_bottom = 78
+	_hero_stage.add_child(_orb_slots_widget)
+
+	# 亡灵契约师奥斯提骷髅手（悬浮于英雄右侧前景，默认隐藏，严格在首次打出「召唤」牌后动态显现！）
+	_osty_widget = CombatHudWidgets.OstyCompanionWidget.new()
+	_osty_widget.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_osty_widget.offset_left = -54
+	_osty_widget.offset_right = 70
+	_osty_widget.offset_top = -52
+	_osty_widget.offset_bottom = 124
+	_hero_stage.add_child(_osty_widget)
+
 	# 中间：释放区动态光环提示 + 状态说明气泡
 	var center_col := VBoxContainer.new()
 	center_col.custom_minimum_size = Vector2(270, 0)
@@ -449,6 +471,15 @@ func _build_ui() -> void:
 
 	_energy_orb = CombatHudWidgets.EnergyOrbWidget.new()
 	orb_center.add_child(_energy_orb)
+
+	# 储君星星动态计数器（紧贴能量球右上侧，默认隐藏，角色首次拿到星星牌或获得星星后立即显现！）
+	_star_counter = CombatHudWidgets.StarCounterWidget.new()
+	_star_counter.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_star_counter.offset_left = 122
+	_star_counter.offset_right = 194
+	_star_counter.offset_top = -208
+	_star_counter.offset_bottom = -136
+	add_child(_star_counter)
 
 	var draw_center := CenterContainer.new()
 	draw_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -943,6 +974,10 @@ func _build_overlays() -> void:
 
 
 # === 全屏与交互处理 ===
+
+func set_allowed_card_pools(pools: Array[String]) -> void:
+	_allowed_card_pools = pools.duplicate()
+
 
 func set_map_peek_open(is_open: bool) -> void:
 	_map_peek_open = is_open
@@ -1708,6 +1743,30 @@ func _on_combat_events(events: Array) -> void:
 				if gain > 0:
 					_pulse_energy_orb()
 					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(-50, -34), "+%d 能量!" % gain, Color("#fde047"), 24)
+			"stars_changed":
+				var s_delta: int = int(ev.get("delta", 0))
+				if s_delta > 0:
+					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(-36, -58), "★ +%d 星星" % s_delta, Color("#fef08a"), 24)
+			"blade_forged":
+				var f_amt: int = int(ev.get("amount", 0))
+				if f_amt > 0:
+					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -82), "铸造 +%d 剑伤!" % f_amt, Color("#fbbf24"), 24)
+			"osty_summoned":
+				var o_amt: int = int(ev.get("amount", 0))
+				var is_first_o: bool = bool(ev.get("first_appear", false))
+				if _osty_widget != null:
+					_osty_widget.sync_osty(true, int(ev.get("osty_hp", o_amt)), int(ev.get("osty_max_hp", o_amt)))
+				_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(68, -42), "奥斯提现身! +%d" % o_amt if is_first_o else "召唤 +%d" % o_amt, Color("#d8b4fe"), 24)
+			"osty_damaged":
+				var od_amt: int = int(ev.get("amount", 0))
+				if _osty_widget != null:
+					_osty_widget.sync_osty(true, int(ev.get("osty_hp", 0)), int(ev.get("osty_max_hp", 1)))
+					_osty_widget.play_hit_flash()
+				if od_amt > 0:
+					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(68, -22), "奥斯提代伤 -%d" % od_amt, Color("#f472b6"), 22)
+			"orb_channeled":
+				var ot_cn: String = str(ev.get("orb_type", ""))
+				_push_log("生成充能球：%s" % ot_cn)
 			"block_gained":
 				var uid_blk: String = str(ev.get("unit_id", ""))
 				var is_player: bool = (uid_blk == "player")
@@ -2353,6 +2412,14 @@ func _refresh_all() -> void:
 			_enemy_stages[i].sync_unit(st.enemies[i], hero, defer_now)
 
 	_energy_orb.set_energy(st.energy, st.max_energy)
+	if _star_counter != null:
+		_star_counter.visible = st.stars_ui_unlocked
+		if st.stars_ui_unlocked:
+			_star_counter.set_stars(st.stars)
+	if _osty_widget != null:
+		_osty_widget.sync_osty(st.osty_summoned, st.osty_hp, st.osty_max_hp)
+	if _orb_slots_widget != null:
+		_orb_slots_widget.sync_orbs(st.orb_ui_unlocked, st.orb_slots, st.orbs, hero.get_status("focus"))
 	_end_turn_btn.set_turn_number(st.turn_number)
 	_end_turn_btn.set_disabled_state(st.phase != CombatState.Phase.PLAYER_TURN)
 	_draw_pile_btn.set_count(st.draw_pile.size())
@@ -2762,7 +2829,10 @@ func _show_result_modal() -> void:
 				5,
 				_deck_ids_snapshot,
 				_synergy_svc,
-				_active_role_id
+				_active_role_id,
+				true,
+				false,
+				_allowed_card_pools
 			)
 			var label_str: String = "卡牌奖励（5 选 1）" if pi == 0 else "狩猎额外卡牌奖励（5 选 1）"
 			_reward_packs.append({

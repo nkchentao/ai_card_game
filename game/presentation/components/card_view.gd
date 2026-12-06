@@ -41,6 +41,7 @@ var _tags_label: Label = null
 var _hint_label: Label = null
 
 var _cost_badge: _CostGemBadge = null
+var _star_cost_badge: _StarCostBadge = null
 var _upgrade_badge: _UpgradeStarBadge = null
 var _tier_badge_panel: PanelContainer = null
 var _tier_badge_label: Label = null
@@ -250,6 +251,12 @@ func _build_ui() -> void:
 	_cost_badge.position = Vector2(-11, -11)
 	add_child(_cost_badge)
 
+	# 2.2 储君星费专属金色五芒星徽章（紧贴能量徽章下方，仅星费牌显示）
+	_star_cost_badge = _StarCostBadge.new()
+	_star_cost_badge.position = Vector2(-9, 30)
+	_star_cost_badge.visible = false
+	add_child(_star_cost_badge)
+
 	# 2.5 升级版专属右上角翡翠金星辉 "+" 徽章（一眼锁定升级牌）
 	_upgrade_badge = _UpgradeStarBadge.new()
 	_upgrade_badge.visible = false
@@ -357,6 +364,16 @@ func setup(
 		_cost_badge.set_cost_text("X", true, is_upgraded)
 	else:
 		_cost_badge.set_cost(cost_val, true, is_cost_reduced)
+	if _star_cost_badge != null:
+		var sc: int = def.get_star_cost(is_upgraded)
+		if def.is_x_star_cost:
+			_star_cost_badge.set_star_text("X")
+			_star_cost_badge.visible = true
+		elif sc > 0:
+			_star_cost_badge.set_star_text(str(sc))
+			_star_cost_badge.visible = true
+		else:
+			_star_cost_badge.visible = false
 	if not p_name_override.is_empty():
 		_name_label.text = p_name_override
 	else:
@@ -946,3 +963,44 @@ class _ProceduralCardArt extends Control:
 				var col: Color = Color("#ef4444") if _card_type == "attack" else (Color("#38bdf8") if _card_type == "skill" else Color("#fbbf24"))
 				draw_line(Vector2(20, h - 18), Vector2(w - 20, 18), col, 7.0, true)
 				draw_circle(c, 16.0, col.lightened(0.25))
+
+
+class _StarCostBadge extends Control:
+	## 储君（Regent）星费专属金色五角星徽章（紧贴能量徽章下方，仅星费牌可见，z_index = 4 不穿模任何弹窗）
+	var _lbl: Label = null
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(36, 36)
+		size = Vector2(36, 36)
+		z_index = 4
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		_lbl = Label.new()
+		_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_lbl.text = "1"
+		_lbl.add_theme_font_size_override("font_size", 15)
+		_lbl.add_theme_color_override("font_color", Color("#ffffff"))
+		_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.24, 1.0))
+		_lbl.add_theme_constant_override("outline_size", 4)
+		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_lbl)
+
+	func set_star_text(txt: String) -> void:
+		if _lbl != null:
+			_lbl.text = txt
+		queue_redraw()
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var pts := PackedVector2Array()
+		for i in range(10):
+			var a: float = -PI * 0.5 + float(i) * (TAU / 10.0)
+			var r: float = 17.5 if (i % 2 == 0) else 8.8
+			pts.append(c + Vector2(cos(a) * r, sin(a) * r))
+		draw_colored_polygon(pts, Color("#f59e0b"))
+		var closed := PackedVector2Array(pts)
+		closed.append(pts[0])
+		draw_polyline(closed, Color("#fef08a"), 1.8, true)
+		draw_circle(c, 7.5, Color(0.16, 0.10, 0.34, 0.82))

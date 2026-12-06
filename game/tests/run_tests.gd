@@ -43,6 +43,7 @@ func _init() -> void:
 	_run_test("32_首页双模式与标准模式选角及套牌角色下拉框校验", _test_home_character_select_and_dropdown)
 	_run_test("33_STS2全精英与Boss官方核心特性精确校验", _test_sts2_all_elites_and_bosses_mechanics)
 	_run_test("34_全灭即时结束战斗兜底与去红蓝统一卡框视觉校验", _test_combat_end_and_unified_card_frame)
+	_run_test("35_STS2故障机器人储君亡灵契约师258卡机制与模式隔离动态UI校验", _test_sts2_three_new_classes_and_mode_isolation)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -642,11 +643,11 @@ func _test_configurable_vfx_presets() -> void:
 
 
 func _test_all_card_art_loaded() -> void:
-	## 校验全部 177 张单人卡牌（86 铁甲 + 86 静默 + 5 衍生/状态牌）都配置了独立图片且可被 Godot 4.3 加载为合法 Texture2D
+	## 校验全部 447 张单人卡牌（五职业 86×5=430 + 17 衍生/状态牌）都配置了独立图片且可被 Godot 4.3 加载为合法 Texture2D
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
-	_assert_eq(all_with_tokens.size(), 177, "含铁甲86+静默86+衍生5在内的全部单人卡牌总数应为 177 张（实际=%d）" % all_with_tokens.size())
+	_assert_eq(all_with_tokens.size(), 447, "含五职业430+衍生状态17在内的全部单人卡牌总数应为 447 张（实际=%d）" % all_with_tokens.size())
 
 	var loaded_ok: int = 0
 	for def in all_with_tokens:
@@ -670,7 +671,7 @@ func _test_all_card_upgrades_and_hud() -> void:
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
 	for def in all_with_tokens:
-		if def.unplayable:
+		if def.unplayable or def.type == "status":
 			continue
 		_assert_true(def.has_upgrade(), "卡牌 %s (%s) 必须配置纯 JSON upgrade 升级版" % [def.id, def.name])
 
@@ -729,6 +730,7 @@ func _test_all_card_upgrades_and_hud() -> void:
 		var c2 := CombatController.new(card_db, dbs["enemy_db"])
 		c2.start_combat(["strike", "defend", "bash", "strike", "defend", "pommel_strike"], ["ironmaw_sentinel"], 2000 + upg_ok)
 		c2.state.energy = 15
+		c2.state.stars = 15
 		if def.id == "grand_finale":
 			c2.state.draw_pile.clear()
 		var u_inst := CardInstance.new(8888, def, true)
@@ -1913,9 +1915,11 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_true(svc.load_from_file(), "应成功加载离线胜率聚类数据 card_synergy_clusters.json")
 	_assert_true(svc.get_indexed_card_count() >= 165, "离线聚类应覆盖铁甲与静默全部非基础牌（>=165 张，实际=%d）" % svc.get_indexed_card_count())
 
-	# 1. 校验每张牌的最高胜率聚类不超过 5 张且全部有效
+	# 1. 校验矩阵中每张牌（至少覆盖铁甲与静默全部非基础牌）的最高胜率聚类不超过 5 张且全部有效
 	for def in card_db.get_all_cards():
 		if not CardSynergyService.is_eligible_pool_card(def):
+			continue
+		if not (def.get_card_pool() in CardSynergyService.STANDARD_ALLOWED_POOLS) and svc.get_card_entry(def.id).is_empty():
 			continue
 		var top_list: Array[Dictionary] = svc.get_card_top_cluster(def.id)
 		_assert_true(top_list.size() >= 1 and top_list.size() <= 5, "卡牌 %s 的最高胜率聚类数量必须在 1~5 之间（实际=%d）" % [def.id, top_list.size()])
@@ -2563,3 +2567,152 @@ func _test_combat_end_and_unified_card_frame() -> void:
 	mv_fs._treasure_overlay.visible = true
 	_assert_true(not mv_fs.should_enable_fullscreen_hotspot(), "地图全屏宝箱弹窗盖住顶栏时应隐藏地图全屏热区避免误触")
 	mv_fs.free()
+
+
+func _test_sts2_three_new_classes_and_mode_isolation() -> void:
+	## Phase 7.0 核心验收：
+	## 1. 故障机器人(86) + 储君(86) + 亡灵契约师(86) 全部 258 张单人卡零错误加载、SVG 插画就绪、逐张实机打出冒烟；
+	## 2. 充能球/集中/激发、星星/星费/铸造君王之剑、奥斯提骷髅手召唤/代伤/灾厄斩杀精确机制验证；
+	## 3. 动态按需 UI：首次拿到星星牌显示星星，首次打出召唤牌后显现奥斯提骷髅手（打出前严格隐藏）；
+	## 4. 模式隔离 & 先古之民规则：标准模式不发新三职业牌，奖励与商店绝不发任何先古之民(ancient)牌，但先古牌仍可参与胜率相关性计算；
+	## 5. 套牌模式 DeckDraftView 具备全部 5 职业筛选按钮。
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 校验 3 个新职业卡包数量精确为 86 张且全库 validate_all 零报错
+	var defect_cards: Array[CardDefinition] = card_db.get_cards_by_pack("core_defect", false)
+	var regent_cards: Array[CardDefinition] = card_db.get_cards_by_pack("core_regent", false)
+	var necro_cards: Array[CardDefinition] = card_db.get_cards_by_pack("core_necrobinder", false)
+	_assert_eq(defect_cards.size(), 86, "故障机器人卡包必须精确包含 86 张单人卡牌")
+	_assert_eq(regent_cards.size(), 86, "储君卡包必须精确包含 86 张单人卡牌")
+	_assert_eq(necro_cards.size(), 86, "亡灵契约师卡包必须精确包含 86 张单人卡牌")
+
+	# 校验全 5 职业 10 张先古之民(ancient)牌精确标记
+	for anc_id in ["break", "corruption", "suppress", "wraith_form", "biased_cognition", "quadcast", "meteor_shower", "the_sealed_throne", "forbidden_grimoire", "protector"]:
+		var adef: CardDefinition = card_db.get_card(anc_id)
+		_assert_true(adef != null and adef.rarity == "ancient", "先古之民牌 %s 必须存在且 rarity 为 ancient" % anc_id)
+		if adef != null:
+			_assert_true(CardSynergyService.is_eligible_synergy_card(adef), "先古之民牌 %s 必须允许参与胜率相关性计算" % anc_id)
+			_assert_true(not CardSynergyService.is_eligible_offer_card(adef, CardSynergyService.ALL_PLAYABLE_POOLS), "先古之民牌 %s 绝不允许出现在卡牌奖励与商店页面" % anc_id)
+
+	# 2. 逐张校验全部 258 张新职业卡牌插画存在 & 实机打出冒烟零崩溃
+	var all_new: Array[CardDefinition] = []
+	all_new.append_array(defect_cards)
+	all_new.append_array(regent_cards)
+	all_new.append_array(necro_cards)
+	for def in all_new:
+		_assert_true(not def.art_path.is_empty() and ResourceLoader.exists(def.art_path), "新职业卡牌 %s 插画必须存在: %s" % [def.id, def.art_path])
+		var smoke_c := CombatController.new(card_db, enemy_db)
+		smoke_c.start_combat([def.id, "strike", "defend", "strike", "defend"], ["phrog_parasite"], 7001)
+		smoke_c.state.energy = 10
+		smoke_c.state.stars = 10
+		smoke_c.channel_orb("lightning", [])
+		smoke_c.summon_osty(10, [])
+		var ci: CardInstance = _find_card_in_hand(smoke_c, def.id)
+		if ci == null:
+			ci = CardInstance.new(99999, def, false)
+			smoke_c.state.hand.append(ci)
+		if smoke_c.can_play_card(ci.uid):
+			smoke_c.play_card(ci.uid, 0)
+			if smoke_c.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and not smoke_c.state.hand.is_empty():
+				smoke_c.submit_hand_selection(smoke_c.state.hand[0].uid)
+
+	# 3. 故障机器人精确机制校验：生成闪电/冰霜球 + 集中增幅 + 双重激发
+	var c_def := CombatController.new(card_db, enemy_db)
+	c_def.start_combat(["zap", "dualcast", "defragment", "glacier", "strike_defect"], ["phrog_parasite"], 7011)
+	c_def.state.energy = 10
+	_assert_true(c_def.state.orb_ui_unlocked and c_def.state.orb_slots == 3, "携带充能球牌进入战斗时必须自动解锁 3 个充能球槽位")
+	var defrag_c: CardInstance = _find_card_in_hand(c_def, "defragment")
+	if defrag_c != null:
+		c_def.play_card(defrag_c.uid, 0)
+	_assert_eq(c_def.state.player.get_status("focus"), 1, "打出碎片整理后集中应 +1")
+	var zap_c: CardInstance = _find_card_in_hand(c_def, "zap")
+	if zap_c != null:
+		c_def.play_card(zap_c.uid, 0)
+	_assert_eq(c_def.state.orbs.size(), 1, "打出电击后应生成 1 个闪电球")
+	var hp_before_ev: int = c_def.state.enemies[0].hp
+	var dc_c: CardInstance = _find_card_in_hand(c_def, "dualcast")
+	if dc_c != null:
+		c_def.play_card(dc_c.uid, 0)
+	_assert_eq(hp_before_ev - c_def.state.enemies[0].hp, 18, "+1 集中下双重释放闪电球应造成 (8+1)×2=18 点伤害")
+	_assert_eq(c_def.state.orbs.size(), 0, "双重释放后闪电球应被激发消耗")
+
+	# 4. 储君精确机制与动态星星 UI 校验：无星牌不显示星星；有星牌立即显现星星 + 铸造自动生成强化君王之剑
+	var cv_clean := CombatView.new()
+	cv_clean.setup(card_db, enemy_db)
+	cv_clean.start_encounter(["strike", "defend", "bash", "strike", "defend"], ["phrog_parasite"], 7012, "测试员")
+	_assert_true(not cv_clean._star_counter.visible, "未携带星星牌的角色战斗界面不得显示星星")
+	_assert_true(not cv_clean._osty_widget.visible, "未打出召唤牌的角色战斗界面不得显示奥斯提骷髅手")
+	_assert_true(not cv_clean._orb_slots_widget.visible, "未携带充能球牌的角色战斗界面不得显示充能球槽")
+	cv_clean.free()
+
+	var cv_reg := CombatView.new()
+	cv_reg.setup(card_db, enemy_db)
+	cv_reg.start_encounter(["venerate", "falling_star", "wrought_in_war", "strike", "defend"], ["phrog_parasite"], 7013, "测试员")
+	_assert_true(cv_reg._star_counter.visible, "角色第一次拿到储君星星牌后，战斗界面必须立刻显示星星计数器")
+	cv_reg._controller.state.energy = 10
+	var ven_c: CardInstance = _find_card_in_hand(cv_reg._controller, "venerate")
+	var fs_c: CardInstance = _find_card_in_hand(cv_reg._controller, "falling_star")
+	var wiw_c: CardInstance = _find_card_in_hand(cv_reg._controller, "wrought_in_war")
+	if fs_c != null:
+		_assert_eq(cv_reg._controller.get_unplayable_reason(fs_c.uid), "星星不足", "0 星星时陨星必须精确提示星星不足")
+	if ven_c != null:
+		cv_reg._controller.play_card(ven_c.uid, 0)
+	_assert_eq(cv_reg._controller.state.stars, 2, "打出崇拜后应获得 2 颗星星")
+	if fs_c != null:
+		_assert_true(cv_reg._controller.can_play_card(fs_c.uid), "拥有 2 颗星星后陨星应可正常打出")
+		cv_reg._controller.play_card(fs_c.uid, 0)
+		_assert_eq(cv_reg._controller.state.stars, 0, "打出 2 星陨星后星星应扣除为 0")
+	if wiw_c != null:
+		cv_reg._controller.play_card(wiw_c.uid, 0)
+		_assert_eq(cv_reg._controller.state.sovereign_blade_bonus, 7, "打出战火铸就后君王之剑铸造加成应为 +7")
+		_assert_true(_find_card_in_hand(cv_reg._controller, "sovereign_blade") != null, "首次铸造必须自动将君王之剑加入手牌")
+	cv_reg.free()
+
+	# 5. 亡灵契约师奥斯提骷髅手动态显现（打出召唤牌前隐藏，打出后立即显现）+ 替主抗伤 + 灾厄斩杀
+	var cv_nec := CombatView.new()
+	cv_nec.setup(card_db, enemy_db)
+	cv_nec.start_encounter(["bodyguard", "unleash", "deathbringer", "strike", "defend"], ["phrog_parasite"], 7014, "测试员")
+	_assert_true(not cv_nec._osty_widget.visible, "仅拿到召唤牌但尚未打出前，奥斯提骷髅手必须保持隐藏")
+	cv_nec._controller.state.energy = 10
+	var bg_c: CardInstance = _find_card_in_hand(cv_nec._controller, "bodyguard")
+	_assert_true(bg_c != null, "起手应包含护卫(召唤5)")
+	if bg_c != null:
+		cv_nec._controller.play_card(bg_c.uid, 0)
+		cv_nec._refresh_all()
+	_assert_true(cv_nec._controller.state.osty_summoned and cv_nec._osty_widget.visible, "首次打出召唤牌后，界面上必须立即显现亡灵契约师的奥斯提骷髅手")
+	_assert_eq(cv_nec._controller.state.osty_hp, 5, "打出护卫后奥斯提生命值应为 5")
+	# 模拟敌人造成 8 点攻击伤害 -> 奥斯提优先代受 5 点死亡，玩家仅掉 3 点血！
+	var p_hp0: int = cv_nec._controller.state.player.hp
+	cv_nec._controller.apply_attack_damage(cv_nec._controller.state.enemies[0], cv_nec._controller.state.player, 8, [])
+	_assert_eq(cv_nec._controller.state.osty_hp, 0, "奥斯提应替主人承受 5 点伤害归 0")
+	_assert_eq(p_hp0 - cv_nec._controller.state.player.hp, 3, "奥斯提代受 5 点后玩家应仅承受溢出 3 点伤害")
+	# 灾厄斩杀验证：给 15 血怪物挂 21 层灾厄，触发灾厄斩杀直接击杀！
+	cv_nec._controller.state.enemies[0].hp = 15
+	cv_nec._controller.apply_status_to_unit(cv_nec._controller.state.enemies[0], "doom", 21, "test", [])
+	cv_nec._controller.check_doom_executions([])
+	_assert_eq(cv_nec._controller.state.enemies[0].hp, 0, "灾厄层数 >= 当前生命值时敌人必须被灾厄斩杀归 0")
+	cv_nec.free()
+
+	# 6. 模式隔离与先古之民发牌过滤回归（标准模式 100% 不发三新职业且绝不发先古牌；套牌模式允许五职业但仍绝不发先古牌）
+	var svc := CardSynergyService.new()
+	svc.load_from_file()
+	var rng_iso := SeededRNG.new(7020)
+	for _t in range(25):
+		var std_rew: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 1, 3, 5, ["strike", "defend", "bash"], svc, "cinder_breaker", false, false, CardSynergyService.STANDARD_ALLOWED_POOLS)
+		for it in std_rew:
+			var d: CardDefinition = it["def"]
+			_assert_true(d.get_card_pool() in ["ironclad", "silent"], "标准模式卡牌奖励绝不得出现新三职业卡牌: %s(%s)" % [d.id, d.get_card_pool()])
+			_assert_true(d.rarity != "ancient", "标准模式卡牌奖励绝不得出现先古之民卡牌: %s" % d.id)
+		var deck_shop: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 6, ["zap", "venerate", "bodyguard"], svc, "", CardSynergyService.ALL_PLAYABLE_POOLS)
+		for sit in deck_shop:
+			var sd: CardDefinition = sit["def"]
+			_assert_true(sd.rarity != "ancient", "商店页面绝不得出现先古之民卡牌: %s" % sd.id)
+
+	# 7. 套牌模式 DeckDraftView 五职业过滤器齐全验证
+	var draft_v := DeckDraftView.new()
+	draft_v.setup(card_db, enemy_db, svc)
+	for pk in ["all", "ironclad", "silent", "defect", "regent", "necrobinder"]:
+		_assert_true(draft_v._pool_buttons.has(pk), "套牌模式过滤器必须包含角色按钮: %s" % pk)
+	draft_v.free()

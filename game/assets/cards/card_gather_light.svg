@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="glt_bg" cx="50%" cy="48%" r="70%">
+    <stop offset="0%" stop-color="#1d4ed8"/>
+    <stop offset="55%" stop-color="#0f172a"/>
+    <stop offset="100%" stop-color="#030712"/>
+  </radialGradient>
+  <radialGradient id="glt_orb" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="45%" stop-color="#fef08a"/>
+    <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+<rect width="240" height="160" fill="url(#glt_bg)"/>
+<path d="M12 20 Q58 34 114 70" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+<path d="M228 20 Q182 34 126 70" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+<path d="M6 86 Q56 88 108 76" fill="none" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round" opacity="0.75"/>
+<path d="M234 86 Q184 88 132 76" fill="none" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round" opacity="0.75"/>
+<path d="M120 4 L120 52" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>
+<circle cx="120" cy="72" r="36" fill="url(#glt_orb)"/>
+<circle cx="120" cy="72" r="16" fill="#fef9c3" stroke="#f59e0b" stroke-width="2"/>
+<polygon points="120,56 123,69 136,72 123,75 120,88 117,75 104,72 117,69" fill="#ffffff"/>
+<path d="M48 158 L72 116 L98 104 L118 112 L116 124 L94 126 L80 158 Z" fill="#e2e8f0" stroke="#090d1a" stroke-width="2.8" stroke-linejoin="round"/>
+<path d="M192 158 L168 116 L142 104 L122 112 L124 124 L146 126 L160 158 Z" fill="#e2e8f0" stroke="#090d1a" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="46" cy="46" r="3.5" fill="#fef08a"/>
+<circle cx="194" cy="46" r="3.5" fill="#fef08a"/>
+<circle cx="78" cy="24" r="2.8" fill="#bae6fd"/>
+<circle cx="162" cy="24" r="2.8" fill="#bae6fd"/>
+</svg>

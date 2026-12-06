@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#241109"/><stop offset="55%" stop-color="#381e10"/><stop offset="100%" stop-color="#171012"/></linearGradient>
+    <linearGradient id="oil" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#ea580c"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#fef08a"/></linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg)"/>
+  <rect x="74" y="30" width="92" height="114" rx="14" fill="#334155" stroke="#090d16" stroke-width="3.5"/>
+  <rect x="98" y="14" width="44" height="18" rx="4" fill="#94a3b8" stroke="#090d16" stroke-width="3"/>
+  <rect x="86" y="52" width="68" height="80" rx="8" fill="url(#oil)" stroke="#090d16" stroke-width="2.5"/>
+  <path d="M120 68 C134 86 138 104 120 116 C102 104 106 86 120 68 Z" fill="#ffffff" opacity="0.85"/>
+  <path d="M120 82 C128 94 128 104 120 110 C112 104 112 94 120 82 Z" fill="#ef4444"/>
+  <line x1="86" y1="76" x2="154" y2="76" stroke="#090d16" stroke-width="2" opacity="0.4"/>
+</svg>

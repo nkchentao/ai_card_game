@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg_bry" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e1b2e"/><stop offset="55%" stop-color="#3b1259"/><stop offset="100%" stop-color="#0f0a14"/>
+    </linearGradient>
+    <linearGradient id="slab_bry" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#94a3b8"/><stop offset="55%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_bry)"/>
+  <line x1="56" y1="6" x2="56" y2="44" stroke="#c084fc" stroke-width="3" stroke-linecap="round"/>
+  <line x1="120" y1="2" x2="120" y2="34" stroke="#e9d5ff" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="184" y1="6" x2="184" y2="44" stroke="#c084fc" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="32,148 56,118 184,118 208,148" fill="#090612" stroke="#7e22ce" stroke-width="2.8"/>
+  <polygon points="54,54 186,54 206,96 176,128 64,128 34,96" fill="url(#slab_bry)" stroke="#0b0714" stroke-width="3.8" stroke-linejoin="round"/>
+  <polygon points="70,66 170,66 186,94 164,114 76,114 54,94" fill="#334155" stroke="#94a3b8" stroke-width="2.2"/>
+  <path d="M120,74 L120,108 M102,88 L138,88" stroke="#c084fc" stroke-width="4" stroke-linecap="round"/>
+  <polygon points="14,132 42,114 50,138 22,148" fill="#64748b" stroke="#0b0714" stroke-width="2.6"/>
+  <polygon points="226,132 198,114 190,138 218,148" fill="#64748b" stroke="#0b0714" stroke-width="2.6"/>
+  <polygon points="20,96 34,88 38,104" fill="#cbd5e1" stroke="#0b0714" stroke-width="2"/>
+  <polygon points="220,96 206,88 202,104" fill="#cbd5e1" stroke="#0b0714" stroke-width="2"/>
+</svg>

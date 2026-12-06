@@ -29,6 +29,11 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 			dynamic_count = state.player.block if (state != null and state.player != null) else 0
 		"x_cost":
 			dynamic_count = int(ctx.get("x_paid", state.energy if state != null else 0))
+		"x_cost_double_if_4":
+			var xp: int = int(ctx.get("x_paid", state.energy if state != null else 0))
+			dynamic_count = xp * 2 if xp >= 4 else xp
+		"x_star_cost":
+			dynamic_count = int(ctx.get("x_star_paid", state.stars if state != null else 0))
 		"exhaust_pile_count":
 			dynamic_count = state.exhaust_pile.size() if state != null else 0
 		"deck_name_contains":
@@ -37,6 +42,10 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 		"target_status":
 			var sid: String = str(d.get("status", ""))
 			dynamic_count = target.get_status(sid) if target != null else 0
+		"target_status_div":
+			var sid: String = str(d.get("status", ""))
+			var dv: int = maxi(1, int(d.get("divisor", 10)))
+			dynamic_count = (target.get_status(sid) / dv) if target != null else 0
 		"self_status":
 			var sid: String = str(d.get("status", ""))
 			dynamic_count = state.player.get_status(sid) if (state != null and state.player != null) else 0
@@ -44,6 +53,8 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 			dynamic_count = state.hp_loss_count_combat if state != null else 0
 		"card_bonus_damage":
 			dynamic_count = card.bonus_damage if card != null else 0
+		"card_bonus_block":
+			dynamic_count = card.bonus_block if card != null else 0
 		"last_exhausted_count":
 			dynamic_count = int(ctx.get("last_exhausted_count", 0))
 		"last_discarded_count":
@@ -52,6 +63,10 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 			dynamic_count = state.discards_this_turn if state != null else 0
 		"attacks_played_this_turn":
 			dynamic_count = state.attacks_played_this_turn if state != null else 0
+		"skills_played_this_turn":
+			dynamic_count = state.skills_played_this_turn if state != null else 0
+		"cards_drawn_this_turn":
+			dynamic_count = state.cards_drawn_this_turn if state != null else 0
 		"cards_drawn_this_combat":
 			dynamic_count = state.cards_drawn_this_combat if state != null else 0
 		"hand_size":
@@ -66,6 +81,49 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 				for e in state.enemies:
 					if e.is_alive():
 						dynamic_count += e.get_status("poison")
+		"alive_enemy_count":
+			if state != null:
+				for e in state.enemies:
+					if e.is_alive():
+						dynamic_count += 1
+		"orb_count":
+			dynamic_count = state.orbs.size() if state != null else 0
+		"unique_orb_types":
+			dynamic_count = state.get_unique_orb_types_count() if state != null else 0
+		"lightning_channeled_combat":
+			dynamic_count = state.lightning_channeled_combat if state != null else 0
+		"energy_spent_this_turn":
+			dynamic_count = state.energy_spent_this_turn if state != null else 0
+		"energy_current":
+			dynamic_count = state.energy if state != null else 0
+		"stars":
+			dynamic_count = state.stars if state != null else 0
+		"stars_gained_this_turn":
+			dynamic_count = state.stars_gained_this_turn if state != null else 0
+		"stars_spent_this_turn":
+			dynamic_count = state.stars_spent_this_turn if state != null else 0
+		"deck_star_cost_count":
+			dynamic_count = _count_star_cost_cards(state)
+		"cards_generated_combat":
+			dynamic_count = state.cards_generated_combat if state != null else 0
+		"enemy_hits_this_turn":
+			if state != null and target != null:
+				dynamic_count = int(state.enemy_hits_this_turn.get(target.id, 0))
+		"osty_hp":
+			dynamic_count = state.osty_hp if (state != null and state.is_osty_alive()) else 0
+		"osty_max_hp":
+			dynamic_count = state.osty_max_hp if (state != null and state.osty_summoned) else 0
+		"osty_attacks_this_turn":
+			dynamic_count = state.osty_attacks_this_turn if state != null else 0
+		"osty_attack_cards_in_deck":
+			dynamic_count = _count_osty_attack_cards(state)
+		"ethereal_played_combat":
+			dynamic_count = state.ethereal_played_combat if state != null else 0
+		"exhausted_souls_count":
+			if state != null:
+				for ec in state.exhaust_pile:
+					if ec.definition.id == "soul":
+						dynamic_count += 1
 		"event_value":
 			var key: String = str(d.get("key", "amount"))
 			var ev: Dictionary = ctx.get("event", {})
@@ -89,5 +147,29 @@ static func _count_cards_name_contains(state: CombatState, keyword: String) -> i
 		for item in pile:
 			var ci: CardInstance = item
 			if ci.definition.name.contains(keyword):
+				total += 1
+	return total
+
+
+static func _count_star_cost_cards(state: CombatState) -> int:
+	if state == null:
+		return 0
+	var total: int = 0
+	for pile in [state.draw_pile, state.hand, state.discard_pile, state.exhaust_pile]:
+		for item in pile:
+			var ci: CardInstance = item
+			if ci.definition.star_cost > 0 or ci.definition.is_x_star_cost:
+				total += 1
+	return total
+
+
+static func _count_osty_attack_cards(state: CombatState) -> int:
+	if state == null:
+		return 0
+	var total: int = 0
+	for pile in [state.draw_pile, state.hand, state.discard_pile, state.exhaust_pile]:
+		for item in pile:
+			var ci: CardInstance = item
+			if ci.definition.is_osty_attack:
 				total += 1
 	return total

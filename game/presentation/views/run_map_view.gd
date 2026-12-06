@@ -24,6 +24,7 @@ var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _synergy_svc: CardSynergyService = null
 var _active_role_id: String = ""
+var _allowed_card_pools: Array[String] = CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
 
 var _graph: Dictionary = {}
 var _visited_ids: Array[int] = []
@@ -295,7 +296,7 @@ func _show_treasure_card_picker(seed_value: int) -> void:
 	_treasure_card_views.clear()
 
 	var rng := SeededRNG.new(seed_value)
-	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, rng, 3, _difficulty_level, 5, _deck_ids, _synergy_svc, _active_role_id)
+	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, rng, 3, _difficulty_level, 5, _deck_ids, _synergy_svc, _active_role_id, true, false, _allowed_card_pools)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
@@ -424,6 +425,10 @@ func _make_selectable_choice_tile(title: String, desc: String, accent: Color, mi
 	hit.pressed.connect(on_select)
 	wrap.add_child(hit)
 	return card
+
+
+func set_allowed_card_pools(pools: Array[String]) -> void:
+	_allowed_card_pools = pools.duplicate()
 
 
 func should_enable_fullscreen_hotspot() -> bool:

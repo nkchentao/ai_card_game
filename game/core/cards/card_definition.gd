@@ -4,14 +4,17 @@ extends RefCounted
 ## 卡牌只读静态配置（纯数据独立插件单元：零代码逻辑绑定、卡牌之间 100% 独立，支持云端/AI 动态热加载）。
 var id: String = ""
 var pack_id: String = ""
-var card_pool: String = "" # ironclad | silent | neutral | token（空则由 pack_id 自动推断）
+var card_pool: String = "" # ironclad | silent | defect | regent | necrobinder | neutral | token
 var schema_version: String = "3.0"
 var author: String = "core"
 var name: String = ""
 var type: String = "attack" # attack | skill | power | status
-var rarity: String = "common" # starter | common | uncommon | rare | ancient | token | status
+var rarity: String = "common" # starter | basic | common | uncommon | rare | ancient | token | status
 var cost: int = 1
 var is_x_cost: bool = false
+var star_cost: int = 0
+var is_x_star_cost: bool = false
+var is_osty_attack: bool = false
 var target: String = "enemy" # enemy | all_enemies | random_enemy | self
 var exhaust_self: bool = false
 var ethereal: bool = false
@@ -46,6 +49,9 @@ static func from_dict(raw: Dictionary) -> CardDefinition:
 	def.rarity = str(raw.get("rarity", "common"))
 	def.cost = int(raw.get("cost", 1))
 	def.is_x_cost = bool(raw.get("is_x_cost", false))
+	def.star_cost = int(raw.get("star_cost", 0))
+	def.is_x_star_cost = bool(raw.get("is_x_star_cost", false))
+	def.is_osty_attack = bool(raw.get("is_osty_attack", false))
 	def.target = str(raw.get("target", "enemy"))
 	def.exhaust_self = bool(raw.get("exhaust_self", false))
 	def.ethereal = bool(raw.get("ethereal", false))
@@ -95,6 +101,12 @@ func get_cost(upgraded: bool = false) -> int:
 	return cost
 
 
+func get_star_cost(upgraded: bool = false) -> int:
+	if upgraded and upgrade.has("star_cost"):
+		return int(upgrade["star_cost"])
+	return star_cost
+
+
 func is_exhaust_self(upgraded: bool = false) -> bool:
 	if upgraded and upgrade.has("exhaust_self"):
 		return bool(upgrade["exhaust_self"])
@@ -125,11 +137,55 @@ func is_sly(upgraded: bool = false) -> bool:
 	return sly
 
 
+func uses_stars() -> bool:
+	if star_cost > 0 or is_x_star_cost or has_tag("stars"):
+		return true
+	for eff in effects:
+		var et: String = str(eff.get("type", ""))
+		if et == "gain_stars":
+			return true
+		if et == "apply_status" and str(eff.get("status", "")) in ["next_turn_stars", "genesis", "the_sealed_throne", "black_hole", "child_of_stars"]:
+			return true
+		if et == "register_rule":
+			var acts: Variant = eff.get("actions", [])
+			if acts is Array:
+				for sa in acts:
+					if sa is Dictionary and str((sa as Dictionary).get("type", "")) == "gain_stars":
+						return true
+	return false
+
+
+func uses_orbs() -> bool:
+	if has_tag("orb") or has_tag("focus"):
+		return true
+	for eff in effects:
+		var et: String = str(eff.get("type", ""))
+		if et in ["channel_orb", "evoke_orb", "evoke_all_orbs", "add_orb_slots", "trigger_orb_passives"]:
+			return true
+	return false
+
+
+func uses_summon() -> bool:
+	if is_osty_attack or has_tag("summon"):
+		return true
+	for eff in effects:
+		var et: String = str(eff.get("type", ""))
+		if et in ["summon_osty", "osty_damage", "heal_osty", "kill_osty"]:
+			return true
+	return false
+
+
 func get_card_pool() -> String:
 	if not card_pool.is_empty():
 		return card_pool
 	if pack_id.contains("silent"):
 		return "silent"
+	if pack_id.contains("defect"):
+		return "defect"
+	if pack_id.contains("regent"):
+		return "regent"
+	if pack_id.contains("necrobinder"):
+		return "necrobinder"
 	if pack_id.contains("ironclad"):
 		return "ironclad"
 	if rarity == "token" or rarity == "status":
@@ -162,11 +218,11 @@ func get_passive_rules(upgraded: bool = false) -> Array[Dictionary]:
 func get_first_damage_spec(upgraded: bool = false) -> Variant:
 	for eff in get_effects(upgraded):
 		var et: String = str(eff.get("type", ""))
-		if et == "damage":
+		if et == "damage" or et == "osty_damage":
 			return eff.get("amount", 0)
 		if et == "conditional":
 			for sub in eff.get("then_actions", []):
-				if sub is Dictionary and str(sub.get("type", "")) == "damage":
+				if sub is Dictionary and str(sub.get("type", "")) in ["damage", "osty_damage"]:
 					return sub.get("amount", 0)
 	return 0
 

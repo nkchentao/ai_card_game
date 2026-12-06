@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="sp_bg" cx="46%" cy="50%" r="75%">
+    <stop offset="0%" stop-color="#1e1b4b"/>
+    <stop offset="100%" stop-color="#05060f"/>
+  </radialGradient>
+  <linearGradient id="sp_prism" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#f8fafc" stop-opacity="0.85"/>
+    <stop offset="50%" stop-color="#93c5fd" stop-opacity="0.45"/>
+    <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.8"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#sp_bg)"/>
+<polygon points="0,96 92,72 95,80 0,108" fill="#ffffff" opacity="0.85"/>
+<polygon points="136,68 240,20 240,36 138,72" fill="#ef4444" opacity="0.85"/>
+<polygon points="138,72 240,36 240,54 140,76" fill="#f97316" opacity="0.85"/>
+<polygon points="140,76 240,54 240,74 142,80" fill="#facc15" opacity="0.85"/>
+<polygon points="142,80 240,74 240,94 144,84" fill="#22c55e" opacity="0.85"/>
+<polygon points="144,84 240,94 240,116 146,88" fill="#38bdf8" opacity="0.85"/>
+<polygon points="146,88 240,116 240,138 148,92" fill="#a855f7" opacity="0.85"/>
+<polygon points="116,22 164,126 68,126" fill="url(#sp_prism)" stroke="#e2e8f0" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="116,22 128,126 68,126" fill="#ffffff" opacity="0.2"/>
+<polygon points="93,76 138,70 146,90 95,80" fill="#ffffff" opacity="0.55"/>
+<ellipse cx="116" cy="132" rx="56" ry="8" fill="none" stroke="#facc15" stroke-width="2" opacity="0.7"/>
+<circle cx="34" cy="40" r="3" fill="#fef08a"/>
+<circle cx="206" cy="144" r="3" fill="#c084fc"/>
+</svg>

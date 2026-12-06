@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_hf" cx="50%" cy="48%" r="72%">
+      <stop offset="0%" stop-color="#7c2d12"/><stop offset="45%" stop-color="#3b0764"/><stop offset="100%" stop-color="#0b0714"/>
+    </radialGradient>
+    <radialGradient id="burst_hf" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#7e22ce"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_hf)"/>
+  <polygon points="120,8 134,54 182,28 148,70 202,80 148,96 176,138 132,110 120,154 108,110 64,138 92,96 38,80 92,70 58,28 106,54" fill="url(#burst_hf)" stroke="#0b0714" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M24,148 L66,102 L86,118 L48,158 Z" fill="#dfd6c3" stroke="#0b0714" stroke-width="3"/>
+  <path d="M62,100 L82,76 L112,52 L116,84 L106,112 L78,120 Z" fill="#f5f0e1" stroke="#0b0714" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M82,76 L96,34 L108,38 L98,74 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="2.6"/>
+  <path d="M98,64 L112,24 L122,30 L110,68 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="2.6"/>
+  <path d="M216,148 L174,102 L154,118 L192,158 Z" fill="#dfd6c3" stroke="#0b0714" stroke-width="3"/>
+  <path d="M178,100 L158,76 L128,52 L124,84 L134,112 L162,120 Z" fill="#f5f0e1" stroke="#0b0714" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M158,76 L144,34 L132,38 L142,74 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="2.6"/>
+  <path d="M142,64 L128,24 L118,30 L130,68 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="2.6"/>
+  <circle cx="120" cy="72" r="11" fill="#ffffff" stroke="#f43f5e" stroke-width="3"/>
+</svg>

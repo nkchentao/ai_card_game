@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_msr" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#581c87"/><stop offset="55%" stop-color="#1e0a26"/><stop offset="100%" stop-color="#07040b"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_msr)"/>
+  <path d="M14,136 C56,112 76,94 94,76 M226,136 C184,112 164,94 146,76" fill="none" stroke="#f43f5e" stroke-width="5" stroke-linecap="round"/>
+  <path d="M30,148 C68,124 88,108 102,94 M210,148 C172,124 152,108 138,94" fill="none" stroke="#a855f7" stroke-width="4" stroke-linecap="round"/>
+  <path d="M76,34 C76,16 164,16 164,34 L156,106 C152,130 136,144 120,146 C104,144 88,130 84,106 Z" fill="#e2e8f0" stroke="#0b0714" stroke-width="3.6" stroke-linejoin="round"/>
+  <polyline points="120,20 112,56 128,84 114,118 122,146" fill="none" stroke="#0b0714" stroke-width="3.5"/>
+  <path d="M92,66 Q104,58 112,68 Q102,76 92,66 Z" fill="#0b0714"/>
+  <path d="M148,66 Q136,58 128,68 Q138,76 148,66 Z" fill="#0b0714"/>
+  <path d="M102,72 Q96,102 100,124" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
+  <path d="M138,72 Q144,102 140,124" fill="none" stroke="#9333ea" stroke-width="5" stroke-linecap="round"/>
+  <path d="M102,118 Q120,104 138,118" fill="none" stroke="#0b0714" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="46" cy="126" r="6" fill="#f43f5e"/><circle cx="194" cy="126" r="6" fill="#c084fc"/>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="ar_bg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#451a03"/>
+    <stop offset="55%" stop-color="#1e1b4b"/>
+    <stop offset="100%" stop-color="#090714"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#ar_bg)"/>
+<path d="M22 156 L22 66 C22 16 218 16 218 66 L218 156" fill="#0f172a" stroke="#eab308" stroke-width="4"/>
+<rect x="34" y="118" width="172" height="10" rx="2" fill="#78350f" stroke="#090d1a" stroke-width="2.2"/>
+<rect x="34" y="66" width="172" height="8" rx="2" fill="#78350f" stroke="#090d1a" stroke-width="2.2"/>
+<line x1="58" y1="38" x2="58" y2="144" stroke="#d97706" stroke-width="4"/>
+<path d="M42 46 Q58 58 74 46 L74 74 Q58 62 42 74 Z" fill="#facc15" stroke="#090d1a" stroke-width="2.2"/>
+<line x1="92" y1="26" x2="92" y2="146" stroke="#cbd5e1" stroke-width="3.5"/>
+<polygon points="92,16 100,44 92,52 84,44" fill="#38bdf8" stroke="#090d1a" stroke-width="2"/>
+<polygon points="120,24 128,44 126,112 114,112 112,44" fill="#fef08a" stroke="#090d1a" stroke-width="2.4"/>
+<rect x="104" y="110" width="32" height="7" rx="2" fill="#eab308" stroke="#090d1a" stroke-width="2"/>
+<rect x="117" y="117" width="6" height="22" fill="#92400e" stroke="#090d1a" stroke-width="2"/>
+<line x1="154" y1="38" x2="154" y2="144" stroke="#b45309" stroke-width="4"/>
+<rect x="140" y="40" width="28" height="20" rx="3" fill="#fb923c" stroke="#090d1a" stroke-width="2.4"/>
+<circle cx="186" cy="92" r="20" fill="#1e3a8a" stroke="#facc15" stroke-width="3.2"/>
+<polygon points="186,80 189,89 198,92 189,95 186,104 183,95 174,92 183,89" fill="#fef08a"/>
+</svg>

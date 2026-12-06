@@ -1,0 +1,2320 @@
+{
+  "schema_version": "3.0",
+  "pack_id": "core_defect",
+  "name": "故障机器人卡包（STS2）",
+  "version": "3.0.0",
+  "author": "core",
+  "source": "builtin",
+  "pool_name": "defect_sts2_complete",
+  "description": "《杀戮尖塔 2》单人 86 张故障机器人完整独立卡包，自包含充能球循环/集中增幅/零费超频标签与蓝青雷电专属 VFX 预设。",
+  "tags": [
+    {
+      "id": "orb",
+      "name": "充能球循环",
+      "color": "#38bdf8",
+      "description": "生成并激发闪电、冰霜、黑暗、等离子与玻璃充能球，构筑自动化攻防与爆发循环"
+    },
+    {
+      "id": "focus",
+      "name": "集中增幅",
+      "color": "#60a5fa",
+      "description": "叠加集中属性全面放大闪电、冰霜、黑暗与玻璃充能球的被动与激发效能"
+    },
+    {
+      "id": "zero_cost",
+      "name": "零费超频",
+      "color": "#22d3ee",
+      "description": "围绕 0 费爪击、射线、过牌与弃牌回手打出一回合高频零费超频连击"
+    }
+  ],
+  "compatibility": {
+    "orb": ["focus", "energy", "block", "draw"],
+    "focus": ["orb", "block", "energy", "draw"],
+    "zero_cost": ["draw", "energy", "vulnerable", "weak"]
+  },
+  "vfx_presets": {
+    "arc_lightning": {
+      "id": "arc_lightning",
+      "name": "电弧雷霆轰击",
+      "screen_shake": {"intensity": 14.0, "duration": 0.30},
+      "screen_flash": {"color": "#38bdf8", "alpha": 0.20, "duration": 0.22},
+      "layers": [
+        {
+          "primitive": "lightning_strike",
+          "anchor": "target",
+          "delay": 0.0,
+          "duration": 0.58,
+          "radius": 145.0,
+          "count": 5,
+          "color": "#0ea5e9",
+          "accent_color": "#e0f2fe"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "target_feet",
+          "delay": 0.04,
+          "duration": 0.50,
+          "radius": 185.0,
+          "flatten_y": 0.45,
+          "rings": 2,
+          "color": "#38bdf8",
+          "accent_color": "#bae6fd"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "target",
+          "delay": 0.03,
+          "duration": 0.56,
+          "radius": 155.0,
+          "count": 26,
+          "mode": "burst",
+          "color": "#22d3ee",
+          "accent_color": "#ffffff"
+        }
+      ]
+    },
+    "frost_nova": {
+      "id": "frost_nova",
+      "name": "极寒冰霜护盾",
+      "screen_shake": {"intensity": 9.0, "duration": 0.24},
+      "screen_flash": {"color": "#67e8f9", "alpha": 0.16, "duration": 0.24},
+      "layers": [
+        {
+          "primitive": "fortress_dome",
+          "anchor": "self",
+          "delay": 0.0,
+          "duration": 0.72,
+          "radius": 136.0,
+          "color": "#06b6d4",
+          "accent_color": "#cffafe"
+        },
+        {
+          "primitive": "shockwave_ring",
+          "anchor": "self_feet",
+          "delay": 0.04,
+          "duration": 0.56,
+          "radius": 175.0,
+          "flatten_y": 0.42,
+          "rings": 2,
+          "color": "#38bdf8",
+          "accent_color": "#e0f2fe"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "self",
+          "delay": 0.03,
+          "duration": 0.66,
+          "radius": 145.0,
+          "count": 24,
+          "mode": "rise",
+          "color": "#67e8f9",
+          "accent_color": "#ffffff"
+        }
+      ]
+    },
+    "plasma_surge": {
+      "id": "plasma_surge",
+      "name": "等离子核心超载",
+      "screen_shake": {"intensity": 12.0, "duration": 0.28},
+      "screen_flash": {"color": "#22d3ee", "alpha": 0.18, "duration": 0.24},
+      "layers": [
+        {
+          "primitive": "demonic_sigil",
+          "anchor": "self",
+          "delay": 0.0,
+          "duration": 0.78,
+          "radius": 142.0,
+          "flatten_y": 1.0,
+          "color": "#0284c7",
+          "accent_color": "#a5f3fc"
+        },
+        {
+          "primitive": "blood_vortex",
+          "anchor": "self",
+          "delay": 0.04,
+          "duration": 0.68,
+          "radius": 130.0,
+          "count": 6,
+          "color": "#06b6d4",
+          "accent_color": "#e0f2fe"
+        },
+        {
+          "primitive": "ember_nova",
+          "anchor": "self",
+          "delay": 0.05,
+          "duration": 0.70,
+          "radius": 150.0,
+          "count": 28,
+          "mode": "rise",
+          "color": "#38bdf8",
+          "accent_color": "#fef08a"
+        }
+      ]
+    }
+  },
+  "cards": [
+    {
+      "id": "all_for_one",
+      "name": "万物一心",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_all_for_one.svg",
+      "mechanic_tags": ["zero_cost", "draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n将你弃牌堆中的所有 0 点能量牌放入你的手牌。",
+      "effects": [
+        {"type": "damage", "amount": 10},
+        {"type": "return_zero_cost_from_discard"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n将你弃牌堆中的所有 0 点能量牌放入你的手牌。",
+        "effects": [
+          {"type": "damage", "amount": 14},
+          {"type": "return_zero_cost_from_discard"}
+        ]
+      }
+    },
+    {
+      "id": "synthesis",
+      "name": "人工合成",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_synthesis.svg",
+      "mechanic_tags": ["energy", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n你打出的下一张能力牌耗能变为 0 点能量。",
+      "effects": [
+        {"type": "damage", "amount": 14},
+        {"type": "apply_status", "target": "self", "status": "next_power_free", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你打出的下一张能力牌耗能变为 0 点能量。",
+        "effects": [
+          {"type": "damage", "amount": 20},
+          {"type": "apply_status", "target": "self", "status": "next_power_free", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "signal_boost",
+      "name": "信号增强",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_signal_boost.svg",
+      "mechanic_tags": ["orb", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "你的下一张能力牌会额外打出一次。\n消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "signal_boost", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "你的下一张能力牌会额外打出一次。\n消耗。"
+      }
+    },
+    {
+      "id": "biased_cognition",
+      "name": "偏差认知",
+      "type": "power",
+      "rarity": "ancient",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_biased_cognition.svg",
+      "mechanic_tags": ["focus", "orb"],
+      "keywords": ["power", "focus"],
+      "description_template": "获得 5 点集中。\n在你的回合开始时，失去 1 点集中。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "focus", "amount": 5},
+        {"type": "apply_status", "target": "self", "status": "biased_cognition", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 6 点集中。\n在你的回合开始时，失去 1 点集中。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "focus", "amount": 6},
+          {"type": "apply_status", "target": "self", "status": "biased_cognition", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "charge_battery",
+      "name": "充电",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_charge_battery.svg",
+      "mechanic_tags": ["block", "energy"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n在下个回合获得 1 点能量。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n在下个回合获得 1 点能量。",
+        "effects": [
+          {"type": "block", "amount": 10},
+          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "beam_cell",
+      "name": "光束射线",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_beam_cell.svg",
+      "mechanic_tags": ["zero_cost", "vulnerable"],
+      "keywords": ["vulnerable"],
+      "description_template": "造成 {damage} 点伤害。\n给予 1 层易伤。",
+      "effects": [
+        {"type": "damage", "amount": 3},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n给予 2 层易伤。",
+        "effects": [
+          {"type": "damage", "amount": 4},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "hologram",
+      "name": "全息影像",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_hologram.svg",
+      "mechanic_tags": ["block", "draw", "exhaust"],
+      "keywords": ["block", "exhaust"],
+      "description_template": "获得 {block} 点格挡。\n将弃牌堆中的 1 张牌放入你的手牌。\n消耗。",
+      "effects": [
+        {"type": "block", "amount": 3},
+        {"type": "move_discard_cards_to_hand", "count": 1}
+      ],
+      "upgrade": {
+        "exhaust_self": false,
+        "keywords": ["block"],
+        "description_template": "获得 {block} 点格挡。\n将弃牌堆中的 1 张牌放入你的手牌。",
+        "effects": [
+          {"type": "block", "amount": 5},
+          {"type": "move_discard_cards_to_hand", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "scavenge",
+      "name": "内存清理",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_scavenge.svg",
+      "vfx_preset": "frost_nova",
+      "mechanic_tags": ["exhaust", "energy"],
+      "keywords": ["exhaust"],
+      "description_template": "消耗 1 张牌。\n在下个回合获得 2 点能量。",
+      "effects": [
+        {"type": "exhaust_hand", "mode": "choose", "count": 1},
+        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "消耗 1 张牌。\n在下个回合获得 3 点能量。",
+        "effects": [
+          {"type": "exhaust_hand", "mode": "choose", "count": 1},
+          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "turbo",
+      "name": "内核加速",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_turbo.svg",
+      "mechanic_tags": ["energy", "zero_cost"],
+      "keywords": [],
+      "description_template": "获得 2 点能量。\n将 1 张虚空加入你的弃牌堆。",
+      "effects": [
+        {"type": "gain_energy", "amount": 2},
+        {"type": "add_copy_to_pile", "card_id": "void", "pile": "discard"}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 点能量。\n将 1 张虚空加入你的弃牌堆。",
+        "effects": [
+          {"type": "gain_energy", "amount": 3},
+          {"type": "add_copy_to_pile", "card_id": "void", "pile": "discard"}
+        ]
+      }
+    },
+    {
+      "id": "ice_lance",
+      "name": "冰之长枪",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 3,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_ice_lance.svg",
+      "mechanic_tags": ["orb", "block"],
+      "keywords": ["frost"],
+      "description_template": "造成 {damage} 点伤害。\n生成 3 个冰霜充能球。",
+      "effects": [
+        {"type": "damage", "amount": 19},
+        {"type": "channel_orb", "orb_type": "frost", "count": 3}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n生成 3 个冰霜充能球。",
+        "effects": [
+          {"type": "damage", "amount": 24},
+          {"type": "channel_orb", "orb_type": "frost", "count": 3}
+        ]
+      }
+    },
+    {
+      "id": "chill",
+      "name": "冰寒",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_chill.svg",
+      "mechanic_tags": ["orb", "block", "zero_cost", "exhaust"],
+      "keywords": ["frost", "exhaust"],
+      "description_template": "当前每有一名敌人，就生成 1 个冰霜充能球。\n消耗。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "frost", "count": {"source": "alive_enemy_count"}}
+      ],
+      "upgrade": {
+        "exhaust_self": false,
+        "keywords": ["frost"],
+        "description_template": "当前每有一名敌人，就生成 1 个冰霜充能球。"
+      }
+    },
+    {
+      "id": "glacier",
+      "name": "冰川",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_glacier.svg",
+      "mechanic_tags": ["orb", "block"],
+      "keywords": ["block", "frost"],
+      "description_template": "获得 {block} 点格挡。\n生成 2 个冰霜充能球。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "channel_orb", "orb_type": "frost", "count": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n生成 2 个冰霜充能球。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "channel_orb", "orb_type": "frost", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "hailstorm",
+      "name": "冰雹风暴",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_hailstorm.svg",
+      "mechanic_tags": ["orb", "block"],
+      "keywords": ["power", "frost"],
+      "description_template": "在你的回合结束时，如果你有冰霜充能球，则对所有敌人造成 6 点伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "hailstorm", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "在你的回合结束时，如果你有冰霜充能球，则对所有敌人造成 8 点伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "hailstorm", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "coolant",
+      "name": "冷却剂",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_coolant.svg",
+      "mechanic_tags": ["orb", "block"],
+      "keywords": ["power", "block"],
+      "description_template": "在你的回合开始时，你每有一种不同的充能球，就获得 2 点格挡。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "coolant", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "在你的回合开始时，你每有一种不同的充能球，就获得 3 点格挡。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "coolant", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "coolheaded",
+      "name": "冷静头脑",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_coolheaded.svg",
+      "mechanic_tags": ["orb", "block", "draw"],
+      "keywords": ["frost"],
+      "description_template": "生成 1 个冰霜充能球。\n抽 1 张牌。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "frost", "count": 1},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "生成 1 个冰霜充能球。\n抽 2 张牌。",
+        "effects": [
+          {"type": "channel_orb", "orb_type": "frost", "count": 1},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "sunder",
+      "name": "分离",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 3,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_sunder.svg",
+      "mechanic_tags": ["energy", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n如果这张牌击杀了敌人，则获得 3 点能量。",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 26,
+          "on_kill_actions": [
+            {"type": "gain_energy", "amount": 3}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n如果这张牌击杀了敌人，则获得 3 点能量。",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 34,
+            "on_kill_actions": [
+              {"type": "gain_energy", "amount": 3}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "creative_ai",
+      "name": "创造性AI",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_creative_ai.svg",
+      "mechanic_tags": ["draw", "orb"],
+      "keywords": ["power"],
+      "description_template": "在你的回合开始时，将 1 张随机能力牌加入你的手牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "creative_ai", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 2,
+        "description_template": "在你的回合开始时，将 1 张随机能力牌加入你的手牌。"
+      }
+    },
+    {
+      "id": "scrape",
+      "name": "刮削",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_scrape.svg",
+      "vfx_preset": "arc_lightning",
+      "mechanic_tags": ["zero_cost", "draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n抽 4 张牌。\n丢弃抽到的牌中耗能不为 0 点能量的牌。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "scrape_draw", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n抽 5 张牌。\n丢弃抽到的牌中耗能不为 0 点能量的牌。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "scrape_draw", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "trash_to_treasure",
+      "name": "化废为宝",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_trash_to_treasure.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["power"],
+      "description_template": "每当你生成状态牌的时候，随机生成 1 个充能球。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "trash_to_treasure", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "每当你生成状态牌的时候，随机生成 1 个充能球。"
+      }
+    },
+    {
+      "id": "compact",
+      "name": "压缩",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_compact.svg",
+      "vfx_preset": "frost_nova",
+      "mechanic_tags": ["block", "energy"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n将你手牌中的全部状态牌变化为燃料。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "transform_status_in_hand", "into_card_id": "fuel"}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n将你手牌中的全部状态牌变化为燃料。",
+        "effects": [
+          {"type": "block", "amount": 7},
+          {"type": "transform_status_in_hand", "into_card_id": "fuel"}
+        ]
+      }
+    },
+    {
+      "id": "double_energy",
+      "name": "双倍能量",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_double_energy.svg",
+      "mechanic_tags": ["energy", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "将你的能量翻倍。\n消耗。",
+      "effects": [
+        {"type": "double_energy"}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "将你的能量翻倍。\n消耗。"
+      }
+    },
+    {
+      "id": "dualcast",
+      "name": "双重释放",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_dualcast.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["evoke"],
+      "description_template": "激发你最右侧的充能球两次。",
+      "effects": [
+        {"type": "evoke_orb", "times": 2}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "激发你最右侧的充能球两次。"
+      }
+    },
+    {
+      "id": "synchronize",
+      "name": "同步",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_synchronize.svg",
+      "mechanic_tags": ["focus", "orb"],
+      "keywords": ["focus"],
+      "description_template": "你每有一种不同的充能球，就在本回合获得 1 点集中。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "temp_focus", "amount": {"source": "unique_orb_types", "mult": 1}}
+      ],
+      "upgrade": {
+        "description_template": "你每有一种不同的充能球，就在本回合获得 2 点集中。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "temp_focus", "amount": {"source": "unique_orb_types", "mult": 2}}
+        ]
+      }
+    },
+    {
+      "id": "consuming_shadow",
+      "name": "吞噬暗影",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_consuming_shadow.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["power", "dark", "evoke"],
+      "description_template": "生成 2 个黑暗充能球。\n在你的回合结束时，激发你最左侧的充能球。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "dark", "count": 2},
+        {"type": "apply_status", "target": "self", "status": "consuming_shadow", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "生成 3 个黑暗充能球。\n在你的回合结束时，激发你最左侧的充能球。",
+        "effects": [
+          {"type": "channel_orb", "orb_type": "dark", "count": 3},
+          {"type": "apply_status", "target": "self", "status": "consuming_shadow", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "boot_sequence",
+      "name": "启动流程",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "innate": true,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_boot_sequence.svg",
+      "mechanic_tags": ["block", "zero_cost", "exhaust"],
+      "keywords": ["innate", "block", "exhaust"],
+      "description_template": "固有，消耗。\n获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 10}
+      ],
+      "upgrade": {
+        "description_template": "固有，消耗。\n获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 13}
+        ]
+      }
+    },
+    {
+      "id": "quadcast",
+      "name": "四重释放",
+      "type": "skill",
+      "rarity": "ancient",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_quadcast.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["evoke"],
+      "description_template": "激发你最右侧的充能球 4 次。",
+      "effects": [
+        {"type": "evoke_orb", "times": 4}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "激发你最右侧的充能球 4 次。"
+      }
+    },
+    {
+      "id": "echo_form",
+      "name": "回响形态",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "ethereal": true,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_echo_form.svg",
+      "mechanic_tags": ["energy", "orb"],
+      "keywords": ["power", "ethereal"],
+      "description_template": "虚无。\n你每回合打出的第一张牌会被打出两次。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "echo_form", "amount": 1}
+      ],
+      "upgrade": {
+        "ethereal": false,
+        "keywords": ["power"],
+        "description_template": "你每回合打出的第一张牌会被打出两次。"
+      }
+    },
+    {
+      "id": "multi_cast",
+      "name": "多重释放",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 0,
+      "is_x_cost": true,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_multi_cast.svg",
+      "mechanic_tags": ["orb", "energy"],
+      "keywords": ["evoke"],
+      "description_template": "激发你最右侧的充能球 X 次。",
+      "effects": [
+        {"type": "evoke_orb", "times": {"source": "x_cost"}}
+      ],
+      "upgrade": {
+        "description_template": "激发你最右侧的充能球 X+1 次。",
+        "effects": [
+          {"type": "evoke_orb", "times": {"source": "x_cost", "base": 1}}
+        ]
+      }
+    },
+    {
+      "id": "subroutine",
+      "name": "子程序",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_subroutine.svg",
+      "mechanic_tags": ["energy"],
+      "keywords": ["power"],
+      "description_template": "当你打出一张能力牌时，获得 1 点能量。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "subroutine", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "当你打出一张能力牌时，获得 1 点能量。"
+      }
+    },
+    {
+      "id": "cold_snap",
+      "name": "寒流",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_cold_snap.svg",
+      "mechanic_tags": ["orb", "block"],
+      "keywords": ["frost"],
+      "description_template": "造成 {damage} 点伤害。\n生成 1 个冰霜充能球。",
+      "effects": [
+        {"type": "damage", "amount": 6},
+        {"type": "channel_orb", "orb_type": "frost", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n生成 1 个冰霜充能球。",
+        "effects": [
+          {"type": "damage", "amount": 9},
+          {"type": "channel_orb", "orb_type": "frost", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "lightning_rod",
+      "name": "引雷针",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_lightning_rod.svg",
+      "mechanic_tags": ["orb", "block"],
+      "keywords": ["block", "lightning"],
+      "description_template": "获得 {block} 点格挡。\n在下 2 个回合开始时，生成 1 个闪电充能球。",
+      "effects": [
+        {"type": "block", "amount": 4},
+        {"type": "apply_status", "target": "self", "status": "lightning_rod", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n在下 2 个回合开始时，生成 1 个闪电充能球。",
+        "effects": [
+          {"type": "block", "amount": 7},
+          {"type": "apply_status", "target": "self", "status": "lightning_rod", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "barrage",
+      "name": "弹幕齐射",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_barrage.svg",
+      "mechanic_tags": ["orb", "common"],
+      "keywords": [],
+      "description_template": "当前每有 1 个充能球，造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 5, "hits": {"source": "orb_count"}}
+      ],
+      "upgrade": {
+        "description_template": "当前每有 1 个充能球，造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 7, "hits": {"source": "orb_count"}}
+        ]
+      }
+    },
+    {
+      "id": "fight_through",
+      "name": "强撑",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_fight_through.svg",
+      "vfx_preset": "frost_nova",
+      "mechanic_tags": ["block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n将 2 张伤口加入你的弃牌堆。",
+      "effects": [
+        {"type": "block", "amount": 13},
+        {"type": "add_copy_to_pile", "card_id": "wound", "pile": "discard"},
+        {"type": "add_copy_to_pile", "card_id": "wound", "pile": "discard"}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n将 2 张伤口加入你的弃牌堆。",
+        "effects": [
+          {"type": "block", "amount": 17},
+          {"type": "add_copy_to_pile", "card_id": "wound", "pile": "discard"},
+          {"type": "add_copy_to_pile", "card_id": "wound", "pile": "discard"}
+        ]
+      }
+    },
+    {
+      "id": "rainbow",
+      "name": "彩虹",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_rainbow.svg",
+      "mechanic_tags": ["orb", "exhaust"],
+      "keywords": ["lightning", "frost", "dark", "exhaust"],
+      "description_template": "生成 1 个闪电充能球。\n生成 1 个冰霜充能球。\n生成 1 个黑暗充能球。\n消耗。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "lightning", "count": 1},
+        {"type": "channel_orb", "orb_type": "frost", "count": 1},
+        {"type": "channel_orb", "orb_type": "dark", "count": 1}
+      ],
+      "upgrade": {
+        "exhaust_self": false,
+        "keywords": ["lightning", "frost", "dark"],
+        "description_template": "生成 1 个闪电充能球。\n生成 1 个冰霜充能球。\n生成 1 个黑暗充能球。"
+      }
+    },
+    {
+      "id": "loop",
+      "name": "循环",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_loop.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["power"],
+      "description_template": "在你的回合开始时，触发你最右侧的 1 个充能球的被动能力。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "loop", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "在你的回合开始时，触发你最右侧的 1 个充能球的被动能力 2 次。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "loop", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "skim",
+      "name": "快速检索",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_skim.svg",
+      "vfx_preset": "frost_nova",
+      "mechanic_tags": ["draw"],
+      "keywords": [],
+      "description_template": "抽 3 张牌。",
+      "effects": [
+        {"type": "draw", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "抽 4 张牌。",
+        "effects": [
+          {"type": "draw", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "strike_defect",
+      "name": "打击",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_strike_defect.svg",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "shatter",
+      "name": "打碎",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": true,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_shatter.svg",
+      "mechanic_tags": ["orb", "exhaust"],
+      "keywords": ["evoke", "exhaust"],
+      "description_template": "对所有敌人造成 {damage} 点伤害。\n激发你的所有充能球两次。\n消耗。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 7},
+        {"type": "evoke_all_orbs", "times": 2}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害。\n激发你的所有充能球两次。\n消耗。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 11},
+          {"type": "evoke_all_orbs", "times": 2}
+        ]
+      }
+    },
+    {
+      "id": "capacitor",
+      "name": "扩容",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_capacitor.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["power"],
+      "description_template": "获得 2 个充能球栏位。",
+      "effects": [
+        {"type": "add_orb_slots", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 个充能球栏位。",
+        "effects": [
+          {"type": "add_orb_slots", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "sweeping_beam",
+      "name": "扫荡射线",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_sweeping_beam.svg",
+      "mechanic_tags": ["draw", "common"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害。\n抽 1 张牌。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 6},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害。\n抽 1 张牌。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 9},
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "refract",
+      "name": "折射",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 3,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_refract.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["glass"],
+      "description_template": "造成 {damage} 点伤害两次。\n生成 2 个玻璃充能球。",
+      "effects": [
+        {"type": "damage", "amount": 10, "hits": 2},
+        {"type": "channel_orb", "orb_type": "glass", "count": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害两次。\n生成 2 个玻璃充能球。",
+        "effects": [
+          {"type": "damage", "amount": 13, "hits": 2},
+          {"type": "channel_orb", "orb_type": "glass", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "flak_cannon",
+      "name": "散射炮",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "random_enemy",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_flak_cannon.svg",
+      "mechanic_tags": ["exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "消耗你所有的状态牌。\n每有一张被消耗的牌，就随机对敌人造成 8 点伤害。",
+      "effects": [
+        {"type": "exhaust_all_status_and_damage", "amount": 8}
+      ],
+      "upgrade": {
+        "description_template": "消耗你所有的状态牌。\n每有一张被消耗的牌，就随机对敌人造成 11 点伤害。",
+        "effects": [
+          {"type": "exhaust_all_status_and_damage", "amount": 11}
+        ]
+      }
+    },
+    {
+      "id": "spinner",
+      "name": "旋转工艺",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_spinner.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["power", "glass"],
+      "description_template": "在你的回合开始时，生成 1 个玻璃充能球。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "spinner", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "生成 1 个玻璃充能球。\n在你的回合开始时，生成 1 个玻璃充能球。",
+        "effects": [
+          {"type": "channel_orb", "orb_type": "glass", "count": 1},
+          {"type": "apply_status", "target": "self", "status": "spinner", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "shadow_shield",
+      "name": "暗影之盾",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_shadow_shield.svg",
+      "mechanic_tags": ["orb", "block"],
+      "keywords": ["block", "dark"],
+      "description_template": "获得 {block} 点格挡。\n生成 1 个黑暗充能球。",
+      "effects": [
+        {"type": "block", "amount": 11},
+        {"type": "channel_orb", "orb_type": "dark", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n生成 1 个黑暗充能球。",
+        "effects": [
+          {"type": "block", "amount": 15},
+          {"type": "channel_orb", "orb_type": "dark", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "bulk_up",
+      "name": "暴涨",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_bulk_up.svg",
+      "mechanic_tags": ["strength", "block", "orb"],
+      "keywords": ["power", "strength"],
+      "description_template": "失去 1 个充能球栏位。\n获得 2 点力量。\n获得 2 点敏捷。",
+      "effects": [
+        {"type": "add_orb_slots", "amount": -1},
+        {"type": "apply_status", "target": "self", "status": "strength", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "失去 1 个充能球栏位。\n获得 3 点力量。\n获得 3 点敏捷。",
+        "effects": [
+          {"type": "add_orb_slots", "amount": -1},
+          {"type": "apply_status", "target": "self", "status": "strength", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "tempest",
+      "name": "暴风雨",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 0,
+      "is_x_cost": true,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_tempest.svg",
+      "mechanic_tags": ["orb", "energy"],
+      "keywords": ["lightning"],
+      "description_template": "生成 X 个闪电充能球。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "lightning", "count": {"source": "x_cost"}}
+      ],
+      "upgrade": {
+        "description_template": "生成 X+1 个闪电充能球。",
+        "effects": [
+          {"type": "channel_orb", "orb_type": "lightning", "count": {"source": "x_cost", "base": 1}}
+        ]
+      }
+    },
+    {
+      "id": "machine_learning",
+      "name": "机器学习",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_machine_learning.svg",
+      "mechanic_tags": ["draw"],
+      "keywords": ["power"],
+      "description_template": "在你的回合开始时，额外抽 1 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "machine_learning", "amount": 1}
+      ],
+      "upgrade": {
+        "innate": true,
+        "keywords": ["power", "innate"],
+        "description_template": "固有。\n在你的回合开始时，额外抽 1 张牌。"
+      }
+    },
+    {
+      "id": "modded",
+      "name": "模组改造",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_modded.svg",
+      "vfx_preset": "frost_nova",
+      "mechanic_tags": ["orb", "draw", "zero_cost"],
+      "keywords": [],
+      "description_template": "获得 1 个充能球栏位。\n抽 1 张牌。这张牌的耗能加 1。",
+      "effects": [
+        {"type": "add_orb_slots", "amount": 1},
+        {"type": "draw", "amount": 1},
+        {"type": "modify_self_cost", "delta": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 1 个充能球栏位。\n抽 2 张牌。这张牌的耗能加 1。",
+        "effects": [
+          {"type": "add_orb_slots", "amount": 1},
+          {"type": "draw", "amount": 2},
+          {"type": "modify_self_cost", "delta": 1}
+        ]
+      }
+    },
+    {
+      "id": "gunk_up",
+      "name": "污秽攻击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gunk_up.svg",
+      "mechanic_tags": ["strength", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害 3 次。\n在你的弃牌堆中加入 1 张黏液。",
+      "effects": [
+        {"type": "damage", "amount": 4, "hits": 3},
+        {"type": "add_copy_to_pile", "card_id": "slimed", "pile": "discard"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害 3 次。\n在你的弃牌堆中加入 1 张黏液。",
+        "effects": [
+          {"type": "damage", "amount": 5, "hits": 3},
+          {"type": "add_copy_to_pile", "card_id": "slimed", "pile": "discard"}
+        ]
+      }
+    },
+    {
+      "id": "chaos",
+      "name": "混沌",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_chaos.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": [],
+      "description_template": "生成 1 个随机充能球。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "random", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "生成 2 个随机充能球。",
+        "effects": [
+          {"type": "channel_orb", "orb_type": "random", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "darkness",
+      "name": "漆黑",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_darkness.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["dark"],
+      "description_template": "生成 1 个黑暗充能球。\n触发所有黑暗充能球的被动。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "dark", "count": 1},
+        {"type": "trigger_orb_passives", "orb_type": "dark", "times": 1}
+      ],
+      "upgrade": {
+        "description_template": "生成 1 个黑暗充能球。\n触发所有黑暗充能球的被动两次。",
+        "effects": [
+          {"type": "channel_orb", "orb_type": "dark", "count": 1},
+          {"type": "trigger_orb_passives", "orb_type": "dark", "times": 2}
+        ]
+      }
+    },
+    {
+      "id": "rocket_punch",
+      "name": "火箭飞拳",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rocket_punch.svg",
+      "vfx_preset": "arc_lightning",
+      "mechanic_tags": ["draw", "energy"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n抽 1 张牌。\n每当你生成状态牌时，此牌的耗能将在下一次打出前减少 1 点能量。",
+      "effects": [
+        {"type": "damage", "amount": 13},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n抽 2 张牌。\n每当你生成状态牌时，此牌的耗能将在下一次打出前减少 1 点能量。",
+        "effects": [
+          {"type": "damage", "amount": 14},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "smokestack",
+      "name": "烟囱",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_smokestack.svg",
+      "mechanic_tags": ["common"],
+      "keywords": ["power"],
+      "description_template": "每当你生成 1 张状态牌时，对所有敌人造成 5 点伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "smokestack", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "每当你生成 1 张状态牌时，对所有敌人造成 7 点伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "smokestack", "amount": 7}
+        ]
+      }
+    },
+    {
+      "id": "hotfix",
+      "name": "热修复",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_hotfix.svg",
+      "mechanic_tags": ["focus", "zero_cost", "exhaust"],
+      "keywords": ["focus", "exhaust"],
+      "description_template": "在本回合获得 2 点集中。\n消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "temp_focus", "amount": 2}
+      ],
+      "upgrade": {
+        "exhaust_self": false,
+        "keywords": ["focus"],
+        "description_template": "在本回合获得 2 点集中。"
+      }
+    },
+    {
+      "id": "claw",
+      "name": "爪击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_claw.svg",
+      "mechanic_tags": ["zero_cost", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n本场战斗中所有爪击卡牌的伤害增加 2 点。",
+      "effects": [
+        {"type": "damage", "amount": 3},
+        {"type": "add_claw_bonus", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n本场战斗中所有爪击卡牌的伤害增加 3 点。",
+        "effects": [
+          {"type": "damage", "amount": 4},
+          {"type": "add_claw_bonus", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "tesla_coil",
+      "name": "特斯拉线圈",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_tesla_coil.svg",
+      "mechanic_tags": ["orb", "zero_cost"],
+      "keywords": ["lightning"],
+      "description_template": "造成 {damage} 点伤害。\n对该敌人触发你的所有闪电充能球的被动。",
+      "effects": [
+        {"type": "damage", "amount": 3},
+        {"type": "trigger_orb_passives", "orb_type": "lightning", "times": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n对该敌人触发你的所有闪电充能球的被动。",
+        "effects": [
+          {"type": "damage", "amount": 4},
+          {"type": "trigger_orb_passives", "orb_type": "lightning", "times": 1}
+        ]
+      }
+    },
+    {
+      "id": "glasswork",
+      "name": "玻璃工艺",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_glasswork.svg",
+      "mechanic_tags": ["orb", "block"],
+      "keywords": ["block", "glass"],
+      "description_template": "获得 {block} 点格挡。\n生成 1 个玻璃充能球。",
+      "effects": [
+        {"type": "block", "amount": 5},
+        {"type": "channel_orb", "orb_type": "glass", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n生成 1 个玻璃充能球。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "channel_orb", "orb_type": "glass", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "ball_lightning",
+      "name": "球状闪电",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_ball_lightning.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["lightning"],
+      "description_template": "造成 {damage} 点伤害。\n生成 1 个闪电充能球。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "channel_orb", "orb_type": "lightning", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n生成 1 个闪电充能球。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "channel_orb", "orb_type": "lightning", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "zap",
+      "name": "电击",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_zap.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["lightning"],
+      "description_template": "生成 1 个闪电充能球。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "lightning", "count": 1}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "生成 1 个闪电充能球。"
+      }
+    },
+    {
+      "id": "voltaic",
+      "name": "电流相生",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_voltaic.svg",
+      "mechanic_tags": ["orb", "exhaust"],
+      "keywords": ["lightning", "exhaust"],
+      "description_template": "生成等量于你在这场战斗中生成过的闪电充能球数量的闪电充能球。\n消耗。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "lightning", "count": {"source": "lightning_channeled_combat"}}
+      ],
+      "upgrade": {
+        "exhaust_self": false,
+        "keywords": ["lightning"],
+        "description_template": "生成等量于你在这场战斗中生成过的闪电充能球数量的闪电充能球。"
+      }
+    },
+    {
+      "id": "white_noise",
+      "name": "白噪声",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_white_noise.svg",
+      "mechanic_tags": ["draw", "energy", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "将 1 张随机能力牌加入你的手牌。这张牌在本回合内免费打出。\n消耗。",
+      "effects": [
+        {"type": "generate_random_card", "card_type": "power", "count": 1, "free_this_turn": true, "pile": "hand"}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "将 1 张随机能力牌加入你的手牌。这张牌在本回合内免费打出。\n消耗。"
+      }
+    },
+    {
+      "id": "go_for_the_eyes",
+      "name": "眼部攻击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_go_for_the_eyes.svg",
+      "mechanic_tags": ["zero_cost", "weak"],
+      "keywords": ["weak"],
+      "description_template": "造成 {damage} 点伤害。\n如果敌人的意图是攻击，则给予 1 层虚弱。",
+      "effects": [
+        {"type": "damage", "amount": 3},
+        {
+          "type": "conditional",
+          "conditions": [{"type": "enemy_intent_is_attack"}],
+          "then_actions": [
+            {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n如果敌人的意图是攻击，则给予 2 层虚弱。",
+        "effects": [
+          {"type": "damage", "amount": 4},
+          {
+            "type": "conditional",
+            "conditions": [{"type": "enemy_intent_is_attack"}],
+            "then_actions": [
+              {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "defragment",
+      "name": "碎片整理",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_defragment.svg",
+      "mechanic_tags": ["focus", "orb"],
+      "keywords": ["power", "focus"],
+      "description_template": "获得 1 点集中。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "focus", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 2 点集中。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "focus", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "null",
+      "name": "空值",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_null.svg",
+      "mechanic_tags": ["orb", "weak"],
+      "keywords": ["weak", "dark"],
+      "description_template": "造成 {damage} 点伤害。\n给予 1 层虚弱。\n生成 1 个黑暗充能球。",
+      "effects": [
+        {"type": "damage", "amount": 10},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
+        {"type": "channel_orb", "orb_type": "dark", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n给予 2 层虚弱。\n生成 1 个黑暗充能球。",
+        "effects": [
+          {"type": "damage", "amount": 13},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2},
+          {"type": "channel_orb", "orb_type": "dark", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "buffer",
+      "name": "缓冲",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_buffer.svg",
+      "mechanic_tags": ["block"],
+      "keywords": ["power"],
+      "description_template": "阻止下 1 次你受到的生命值损伤。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "buffer", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "阻止下 2 次你受到的生命值损伤。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "buffer", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "compile_driver",
+      "name": "编译冲击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_compile_driver.svg",
+      "mechanic_tags": ["orb", "draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n你每有一种不同的充能球，就抽 1 张牌。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "draw", "amount": {"source": "unique_orb_types"}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n你每有一种不同的充能球，就抽 1 张牌。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "draw", "amount": {"source": "unique_orb_types"}}
+        ]
+      }
+    },
+    {
+      "id": "fusion",
+      "name": "聚变",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_fusion.svg",
+      "mechanic_tags": ["orb", "energy", "exhaust"],
+      "keywords": ["plasma", "exhaust"],
+      "description_template": "生成 1 个等离子充能球。\n消耗。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "plasma", "count": 1}
+      ],
+      "upgrade": {
+        "exhaust_self": false,
+        "keywords": ["plasma"],
+        "description_template": "生成 1 个等离子充能球。"
+      }
+    },
+    {
+      "id": "helix_drill",
+      "name": "螺旋钻击",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_helix_drill.svg",
+      "mechanic_tags": ["zero_cost", "energy"],
+      "keywords": [],
+      "description_template": "在本回合中，这张牌以外使用的每 1 点能量，都会使此牌造成 {damage} 点伤害一次。",
+      "effects": [
+        {"type": "damage", "amount": 3, "hits": {"source": "energy_spent_this_turn"}}
+      ],
+      "upgrade": {
+        "description_template": "在本回合中，这张牌以外使用的每 1 点能量，都会使此牌造成 {damage} 点伤害一次。",
+        "effects": [
+          {"type": "damage", "amount": 5, "hits": {"source": "energy_spent_this_turn"}}
+        ]
+      }
+    },
+    {
+      "id": "momentum_strike",
+      "name": "趁势打击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_momentum_strike.svg",
+      "mechanic_tags": ["zero_cost", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n这张牌的耗能降为 0 点能量。",
+      "effects": [
+        {"type": "damage", "amount": 11},
+        {"type": "modify_self_cost", "delta": -1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n这张牌的耗能降为 0 点能量。",
+        "effects": [
+          {"type": "damage", "amount": 15},
+          {"type": "modify_self_cost", "delta": -1}
+        ]
+      }
+    },
+    {
+      "id": "supercritical",
+      "name": "超临界态",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_supercritical.svg",
+      "mechanic_tags": ["energy", "zero_cost", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "获得 4 点能量。\n消耗。",
+      "effects": [
+        {"type": "gain_energy", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "获得 6 点能量。\n消耗。",
+        "effects": [
+          {"type": "gain_energy", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "hyperbeam",
+      "name": "超能光束",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_hyperbeam.svg",
+      "mechanic_tags": ["focus", "common"],
+      "keywords": ["focus"],
+      "description_template": "对所有敌人造成 {damage} 点伤害。\n在本回合失去 3 点集中。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 24},
+        {"type": "apply_status", "target": "self", "status": "temp_focus", "amount": -3}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害。\n在本回合失去 3 点集中。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 30},
+          {"type": "apply_status", "target": "self", "status": "temp_focus", "amount": -3}
+        ]
+      }
+    },
+    {
+      "id": "ftl",
+      "name": "超越光速",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_ftl.svg",
+      "vfx_preset": "arc_lightning",
+      "mechanic_tags": ["zero_cost", "draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n如果你在这回合打出的牌数小于 3 张，抽 1 张牌。",
+      "effects": [
+        {"type": "damage", "amount": 5},
+        {
+          "type": "conditional",
+          "conditions": [{"type": "cards_played_lt", "max": 3}],
+          "then_actions": [
+            {"type": "draw", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n如果你在这回合打出的牌数小于 4 张，抽 1 张牌。",
+        "effects": [
+          {"type": "damage", "amount": 6},
+          {
+            "type": "conditional",
+            "conditions": [{"type": "cards_played_lt", "max": 4}],
+            "then_actions": [
+              {"type": "draw", "amount": 1}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "overclock",
+      "name": "超频",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_overclock.svg",
+      "vfx_preset": "frost_nova",
+      "mechanic_tags": ["draw", "zero_cost"],
+      "keywords": [],
+      "description_template": "抽 2 张牌。\n将 1 张灼伤加入你的弃牌堆。",
+      "effects": [
+        {"type": "draw", "amount": 2},
+        {"type": "add_copy_to_pile", "card_id": "burn", "pile": "discard"}
+      ],
+      "upgrade": {
+        "description_template": "抽 3 张牌。\n将 1 张灼伤加入你的弃牌堆。",
+        "effects": [
+          {"type": "draw", "amount": 3},
+          {"type": "add_copy_to_pile", "card_id": "burn", "pile": "discard"}
+        ]
+      }
+    },
+    {
+      "id": "iteration",
+      "name": "迭代",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_iteration.svg",
+      "mechanic_tags": ["draw"],
+      "keywords": ["power"],
+      "description_template": "每回合你第一次抽到状态牌时，抽 2 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "iteration", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "每回合你第一次抽到状态牌时，抽 3 张牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "iteration", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "adaptive_strike",
+      "name": "适应打击",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_adaptive_strike.svg",
+      "mechanic_tags": ["zero_cost", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n将这张牌的 1 张 0 点能量复制品添加到你的弃牌堆。",
+      "effects": [
+        {"type": "damage", "amount": 18},
+        {"type": "add_self_zero_copy_discard"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n将这张牌的 1 张 0 点能量复制品添加到你的弃牌堆。",
+        "effects": [
+          {"type": "damage", "amount": 23},
+          {"type": "add_self_zero_copy_discard"}
+        ]
+      }
+    },
+    {
+      "id": "genetic_algorithm",
+      "name": "遗传算法",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "frost_nova",
+      "art_path": "res://assets/cards/card_genetic_algorithm.svg",
+      "mechanic_tags": ["block", "exhaust"],
+      "keywords": ["block", "exhaust"],
+      "description_template": "获得 {block} 点格挡。\n每打出一次，这张牌在本局游戏中的格挡值永久增加 3 点。\n消耗。",
+      "effects": [
+        {"type": "block", "amount": 1},
+        {"type": "modify_self_bonus_block", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n每打出一次，这张牌在本局游戏中的格挡值永久增加 4 点。\n消耗。",
+        "effects": [
+          {"type": "block", "amount": 1},
+          {"type": "modify_self_bonus_block", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "reboot",
+      "name": "重启",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_reboot.svg",
+      "mechanic_tags": ["draw", "zero_cost", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "将你的所有未消耗的卡牌重新洗牌放入抽牌堆。\n抽 4 张牌。\n消耗。",
+      "effects": [
+        {"type": "reboot_deck", "draw_count": 4}
+      ],
+      "upgrade": {
+        "description_template": "将你的所有未消耗的卡牌重新洗牌放入抽牌堆。\n抽 6 张牌。\n消耗。",
+        "effects": [
+          {"type": "reboot_deck", "draw_count": 6}
+        ]
+      }
+    },
+    {
+      "id": "feral",
+      "name": "野性",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "plasma_surge",
+      "art_path": "res://assets/cards/card_feral.svg",
+      "mechanic_tags": ["zero_cost", "draw"],
+      "keywords": ["power"],
+      "description_template": "你每回合打出的第一张耗能为 0 点能量的攻击牌，会放回你的手牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "feral", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "你每回合打出的第一张耗能为 0 点能量的攻击牌，会放回你的手牌。"
+      }
+    },
+    {
+      "id": "defend_defect",
+      "name": "防御",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_defend_defect.svg",
+      "mechanic_tags": ["common", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "meteor_strike",
+      "name": "陨石打击",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "defect",
+      "cost": 5,
+      "target": "enemy",
+      "exhaust_self": false,
+      "vfx_preset": "meteor_bludgeon",
+      "art_path": "res://assets/cards/card_meteor_strike.svg",
+      "mechanic_tags": ["orb", "energy"],
+      "keywords": ["plasma"],
+      "description_template": "造成 {damage} 点伤害。\n生成 3 个等离子充能球。",
+      "effects": [
+        {"type": "damage", "amount": 24},
+        {"type": "channel_orb", "orb_type": "plasma", "count": 3}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n生成 3 个等离子充能球。",
+        "effects": [
+          {"type": "damage", "amount": 30},
+          {"type": "channel_orb", "orb_type": "plasma", "count": 3}
+        ]
+      }
+    },
+    {
+      "id": "focused_strike",
+      "name": "集中打击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_focused_strike.svg",
+      "mechanic_tags": ["focus", "orb"],
+      "keywords": ["focus"],
+      "description_template": "造成 {damage} 点伤害。\n在本回合获得 1 点集中。",
+      "effects": [
+        {"type": "damage", "amount": 9},
+        {"type": "apply_status", "target": "self", "status": "temp_focus", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n在本回合获得 2 点集中。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "apply_status", "target": "self", "status": "temp_focus", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "storm",
+      "name": "雷暴",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_storm.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["power", "lightning"],
+      "description_template": "每当你打出一张能力牌时，生成 1 个闪电充能球。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "storm", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "每当你打出一张能力牌时，生成 2 个闪电充能球。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "storm", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "thunder",
+      "name": "雷霆",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "vfx_preset": "arc_lightning",
+      "art_path": "res://assets/cards/card_thunder.svg",
+      "mechanic_tags": ["orb"],
+      "keywords": ["power", "lightning", "evoke"],
+      "description_template": "每当你激发闪电充能球时，对被命中的敌人造成 8 点伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "thunder", "amount": 8}
+      ],
+      "upgrade": {
+        "description_template": "每当你激发闪电充能球时，对被命中的敌人造成 11 点伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "thunder", "amount": 11}
+        ]
+      }
+    },
+    {
+      "id": "leap",
+      "name": "飞跃",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_leap.svg",
+      "mechanic_tags": ["block", "common"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 9}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 12}
+        ]
+      }
+    },
+    {
+      "id": "uproar",
+      "name": "骚动",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_uproar.svg",
+      "mechanic_tags": ["common", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害两次。\n随机打出你的抽牌堆中的 1 张攻击牌。",
+      "effects": [
+        {"type": "damage", "amount": 6, "hits": 2},
+        {"type": "play_random_draw_attack"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害两次。\n随机打出你的抽牌堆中的 1 张攻击牌。",
+        "effects": [
+          {"type": "damage", "amount": 8, "hits": 2},
+          {"type": "play_random_draw_attack"}
+        ]
+      }
+    },
+    {
+      "id": "boost_away",
+      "name": "高速脱离",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "defect",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_boost_away.svg",
+      "mechanic_tags": ["block", "zero_cost"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n将 1 张晕眩添加到你的弃牌堆中。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "add_copy_to_pile", "card_id": "dazed", "pile": "discard"}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n将 1 张晕眩添加到你的弃牌堆中。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "add_copy_to_pile", "card_id": "dazed", "pile": "discard"}
+        ]
+      }
+    }
+  ]
+}

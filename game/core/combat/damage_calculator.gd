@@ -2,8 +2,8 @@ class_name DamageCalculator
 extends RefCounted
 
 ## 统一伤害与护甲计算器（战斗结算与 UI 实时预览 100% 同源）：
-## 支持力量、虚弱（×0.75）、易伤（×1.5 + 残酷追加 0.25/层）、巨像（易伤敌减伤 50%）、
-## 缓慢（Slow：本回合每打 1 张牌受伤 +10%）、无实体（Intangible：伤害强制降为 1）及多段意图预览。
+## 支持力量、活力、致死性、奥斯提钙化、君王之剑铸造加成、虚弱（×0.75）、易伤（×1.5 + 残酷追加 + 摧残翻倍）、
+## 巨像、缓慢、无实体及多段意图预览。
 
 
 static func calculate_attack_damage(base_damage: int, attacker: UnitState, defender: UnitState, card_inst: CardInstance = null, state: CombatState = null) -> int:
@@ -11,19 +11,47 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 	# 敌人难度攻击倍率（与意图显示 & 战斗结算 100% 同源）
 	if attacker != null and not attacker.is_player and eff_base > 0 and not is_equal_approx(attacker.attack_scale, 1.0):
 		eff_base = maxi(1, int(round(float(eff_base) * attacker.attack_scale)))
-	var strength: int = attacker.get_status("strength") if attacker != null else 0
+
+	var is_osty: bool = (card_inst != null and card_inst.definition.is_osty_attack)
+	var strength: int = attacker.get_status("strength") if (attacker != null and not is_osty) else 0
+	var osty_bonus: int = attacker.get_status("calcify") if (attacker != null and attacker.is_player and is_osty) else 0
+	var vigor_bonus: int = attacker.get_status("vigor") if (attacker != null and attacker.is_player and not is_osty) else 0
 	var shiv_bonus: int = 0
 	if attacker != null and attacker.is_player and card_inst != null and card_inst.definition.name.contains("小刀"):
 		shiv_bonus += attacker.get_status("accuracy")
 		if attacker.get_status("phantom_blades") > 0 and (state == null or state.shivs_played_this_turn == 0):
 			shiv_bonus += attacker.get_status("phantom_blades")
-	var raw_damage: float = float(eff_base + strength + shiv_bonus)
+	var claw_bonus: int = 0
+	if attacker != null and attacker.is_player and card_inst != null and card_inst.definition.id == "claw" and state != null:
+		claw_bonus = state.claw_bonus_combat
+	var blade_bonus: int = 0
+	if attacker != null and attacker.is_player and card_inst != null and card_inst.definition.id == "sovereign_blade" and state != null:
+		blade_bonus = state.sovereign_blade_bonus
+
+	var raw_damage: float = float(eff_base + strength + osty_bonus + vigor_bonus + shiv_bonus + claw_bonus + blade_bonus)
 	if raw_damage < 0.0:
 		raw_damage = 0.0
 
-	# 攻击者虚弱：造成伤害降低 25%
+	# 攻击者虚弱：造成伤害降低 25%（若敌人处于摧残状态则降低 50%）
 	if attacker != null and attacker.get_status("weak") > 0:
-		raw_damage *= 0.75
+		var weak_mult: float = 0.50 if (not attacker.is_player and attacker.get_status("debilitate") > 0) else 0.75
+		raw_damage *= weak_mult
+
+	# 致死性（lethality）：每回合第一张攻击牌造成 +50%/+75% 额外伤害
+	if attacker != null and attacker.is_player and attacker.get_status("lethality") > 0:
+		if state == null or state.attacks_played_this_turn == 0:
+			raw_damage *= (1.0 + float(attacker.get_status("lethality")) / 100.0)
+
+	# 征服者（conqueror_double）：本回合君王之剑双倍伤害
+	if attacker != null and attacker.is_player and card_inst != null and card_inst.definition.id == "sovereign_blade":
+		if attacker.get_status("conqueror_double") > 0:
+			raw_damage *= 2.0
+
+	# 吊杀（hang）：目标身上每被吊杀过一次，吊杀伤害翻倍
+	if attacker != null and attacker.is_player and defender != null and card_inst != null and card_inst.definition.id == "hang" and state != null:
+		var h_cnt: int = int(state.hang_multipliers.get(defender.id, 0))
+		if h_cnt > 0:
+			raw_damage *= pow(2.0, float(mini(h_cnt, 8)))
 
 	# 攻击者暗影步（double_damage）：本回合所有攻击伤害翻倍
 	if attacker != null and attacker.get_status("double_damage") > 0:
@@ -38,12 +66,12 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 	if defender != null and defender.get_status("slow") > 0 and defender.slow_plays_this_turn > 0:
 		raw_damage *= (1.0 + 0.10 * float(defender.slow_plays_this_turn))
 
-	# 防御者易伤：受到攻击伤害提高 50%（玩家持有残酷时每层额外 +25%）
+	# 防御者易伤：受到攻击伤害提高 50%（摧残翻倍为 +100%；玩家持有残酷时每层额外 +25%）
 	if defender != null and defender.get_status("vulnerable") > 0:
-		var vuln_mult: float = 1.5
+		var vuln_bonus: float = 1.0 if (not defender.is_player and defender.get_status("debilitate") > 0) else 0.5
 		if attacker != null and attacker.is_player:
-			vuln_mult += 0.25 * float(attacker.get_status("cruelty"))
-		raw_damage *= vuln_mult
+			vuln_bonus += 0.25 * float(attacker.get_status("cruelty"))
+		raw_damage *= (1.0 + vuln_bonus)
 
 	# 跟踪（tracking）：处于虚弱状态的敌人受到的攻击伤害 +50%
 	if attacker != null and attacker.is_player and attacker.get_status("tracking") > 0 and defender != null and defender.get_status("weak") > 0:
@@ -83,12 +111,6 @@ static func format_card_description(
 		use_bbcode: bool = true,
 		include_non_target_actual: bool = false
 	) -> String:
-	## 格式化卡牌实时描述文本：
-	## - defender == null（未指向敌人）：默认仅计入玩家自身力量/虚弱/格挡翻倍/成长加成；
-	## - 当 include_non_target_actual == true 且为不需要选定单体目标的牌（如全体伤害/随机敌伤害/自用格挡）：
-	##   卡牌处于选中态时，直接把作用在真实目标上的最终数字显示在卡面上（多怪不同伤害时按序显示如 4/6）；
-	## - defender != null（指向特定敌人）：同步计入该目标敌人的易伤/缓慢/无实体/目标状态增伤；
-	## - 数值高于卡牌基础值显示亮绿色，低于基础值显示亮红色，等于基础值保持白色。
 	var is_upg: bool = force_upgraded or (card_inst != null and card_inst.is_effectively_upgraded(state))
 	var text: String = def.get_description_template(is_upg)
 	var ctx: Dictionary = {
@@ -139,6 +161,8 @@ static func format_card_description(
 		var bspec: Variant = def.get_first_block_spec(is_upg)
 		var base_static_blk: int = def.get_base_block(is_upg)
 		var base_blk: int = ValueResolver.resolve_int(bspec, state, ctx) if state != null else base_static_blk
+		if card_inst != null and not (bspec is Dictionary and str((bspec as Dictionary).get("source", "")) == "card_bonus_block"):
+			base_blk += card_inst.bonus_block
 		var final_blk: int = calculate_block_gain(base_blk, attacker)
 		if state != null and state.player != null and state.player.get_status("unmovable") > 0 and not state.first_card_block_used_this_turn:
 			final_blk *= 2
@@ -228,5 +252,13 @@ static func _status_cn_name(status_id: String) -> String:
 			return "无实体"
 		"slow":
 			return "缓慢"
+		"doom":
+			return "灾厄"
+		"focus":
+			return "集中"
+		"vigor":
+			return "活力"
+		"buffer":
+			return "缓冲"
 		_:
 			return status_id

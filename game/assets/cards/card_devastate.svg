@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="dv_bg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#2e1065"/>
+    <stop offset="55%" stop-color="#450a0a"/>
+    <stop offset="100%" stop-color="#09040a"/>
+  </linearGradient>
+  <linearGradient id="dv_beam" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#991b1b"/>
+    <stop offset="50%" stop-color="#fef08a"/>
+    <stop offset="100%" stop-color="#991b1b"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#dv_bg)"/>
+<polygon points="84,0 156,0 168,128 72,128" fill="#dc2626" opacity="0.55"/>
+<polygon points="100,0 140,0 146,128 94,128" fill="url(#dv_beam)"/>
+<rect x="115" y="0" width="10" height="130" fill="#ffffff"/>
+<polygon points="0,104 66,112 96,160 0,160" fill="#1c1917" stroke="#090d1a" stroke-width="3"/>
+<polygon points="240,104 174,112 144,160 240,160" fill="#1c1917" stroke="#090d1a" stroke-width="3"/>
+<ellipse cx="120" cy="124" rx="92" ry="18" fill="none" stroke="#f97316" stroke-width="4.5"/>
+<ellipse cx="120" cy="124" rx="54" ry="10" fill="#fef08a" opacity="0.85"/>
+<polygon points="40,76 58,64 62,84 44,90" fill="#292524" stroke="#ef4444" stroke-width="2"/>
+<polygon points="184,70 202,62 206,82 186,86" fill="#292524" stroke="#ef4444" stroke-width="2"/>
+<polyline points="66,24 84,54 74,78" fill="none" stroke="#f472b6" stroke-width="3"/>
+<polyline points="174,24 156,54 166,78" fill="none" stroke="#f472b6" stroke-width="3"/>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="gls_bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#0f172a"/>
+    <stop offset="50%" stop-color="#312e81"/>
+    <stop offset="100%" stop-color="#082f49"/>
+  </linearGradient>
+  <linearGradient id="gls_rib1" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#fef08a"/>
+    <stop offset="50%" stop-color="#38bdf8"/>
+    <stop offset="100%" stop-color="#e879f9"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#gls_bg)"/>
+<path d="M-10 132 C42 146 66 28 122 44 C178 60 166 142 250 108" fill="none" stroke="url(#gls_rib1)" stroke-width="20" stroke-linecap="round" opacity="0.8"/>
+<path d="M-10 48 C56 16 86 132 144 114 C194 98 186 22 250 38" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round" opacity="0.75"/>
+<path d="M-10 132 C42 146 66 28 122 44 C178 60 166 142 250 108" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+<polygon points="46,84 50,94 60,98 50,102 46,112 42,102 32,98 42,94" fill="#ffffff"/>
+<polygon points="124,32 128,42 138,46 128,50 124,60 120,50 110,46 120,42" fill="#fef08a"/>
+<polygon points="188,100 192,110 202,114 192,118 188,128 184,118 174,114 184,110" fill="#e0f2fe"/>
+<circle cx="90" cy="96" r="4.5" fill="#f472b6"/>
+<circle cx="162" cy="72" r="4.5" fill="#fde047"/>
+<circle cx="216" cy="46" r="3.5" fill="#7dd3fc"/>
+</svg>

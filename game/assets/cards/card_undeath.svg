@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_und" cx="50%" cy="65%" r="72%">
+      <stop offset="0%" stop-color="#14532d"/><stop offset="52%" stop-color="#1a1430"/><stop offset="100%" stop-color="#08070f"/>
+    </radialGradient>
+    <linearGradient id="arm_und" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5f0e1"/><stop offset="60%" stop-color="#cfc5ae"/><stop offset="100%" stop-color="#756a58"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_und)"/>
+  <circle cx="120" cy="74" r="52" fill="none" stroke="#22c55e" stroke-width="3.5" opacity="0.55"/>
+  <path d="M74,48 A52,52 0 0,1 166,48" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/>
+  <polygon points="168,54 176,38 158,42" fill="#4ade80" stroke="#0b0714" stroke-width="2"/>
+  <path d="M166,100 A52,52 0 0,1 74,100" fill="none" stroke="#a855f7" stroke-width="4" stroke-linecap="round"/>
+  <polygon points="72,94 64,110 82,106" fill="#c084fc" stroke="#0b0714" stroke-width="2"/>
+  <path d="M108,136 L114,68 L128,68 L134,136 Z" fill="url(#arm_und)" stroke="#0b0714" stroke-width="3.2"/>
+  <path d="M104,70 L94,40 L106,36 L114,66 Z" fill="url(#arm_und)" stroke="#0b0714" stroke-width="2.6"/>
+  <path d="M114,66 L116,24 L128,24 L126,66 Z" fill="url(#arm_und)" stroke="#0b0714" stroke-width="2.6"/>
+  <path d="M126,66 L138,30 L148,36 L136,70 Z" fill="url(#arm_und)" stroke="#0b0714" stroke-width="2.6"/>
+  <path d="M134,76 L154,54 L162,62 L140,86 Z" fill="url(#arm_und)" stroke="#0b0714" stroke-width="2.6"/>
+  <path d="M102,118 C118,108 134,102 128,88 C122,78 106,86 112,72" fill="none" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M24,160 L48,132 L82,138 L104,124 L140,126 L164,138 L196,130 L220,160 Z" fill="#2a2438" stroke="#0b0714" stroke-width="3.5" stroke-linejoin="round"/>
+  <polygon points="60,136 86,120 96,140" fill="#475569" stroke="#0b0714" stroke-width="2.5"/>
+  <polygon points="152,136 174,116 186,138" fill="#475569" stroke="#0b0714" stroke-width="2.5"/>
+</svg>

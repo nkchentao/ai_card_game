@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg_sev" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/><stop offset="55%" stop-color="#2e1065"/><stop offset="100%" stop-color="#0c2d36"/>
+    </linearGradient>
+    <linearGradient id="blade_sev" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/><stop offset="55%" stop-color="#c084fc"/><stop offset="100%" stop-color="#581c87"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_sev)"/>
+  <path d="M46,16 Q60,54 52,82 M56,102 Q48,128 62,150" fill="none" stroke="#5eead4" stroke-width="4" stroke-linecap="round"/>
+  <path d="M114,12 Q126,46 118,74 M124,96 Q114,126 128,152" fill="none" stroke="#99f6e4" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M180,18 Q192,50 184,78 M190,100 Q180,126 194,148" fill="none" stroke="#5eead4" stroke-width="4" stroke-linecap="round"/>
+  <path d="M14,108 C64,76 144,64 228,74 C174,92 104,102 22,126 Z" fill="url(#blade_sev)" stroke="#0b0714" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M30,108 C86,84 152,74 214,78" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M54,84 C44,72 54,54 54,54 C54,54 66,72 54,84 Z" fill="#ccfbf1" stroke="#0b0714" stroke-width="2"/>
+  <path d="M120,76 C108,60 120,40 120,40 C120,40 132,60 120,76 Z" fill="#ccfbf1" stroke="#0b0714" stroke-width="2"/>
+  <path d="M186,80 C176,66 186,48 186,48 C186,48 198,66 186,80 Z" fill="#ccfbf1" stroke="#0b0714" stroke-width="2"/>
+  <circle cx="56" cy="92" r="5" fill="#f0fdfa"/><circle cx="122" cy="84" r="6" fill="#f0fdfa"/><circle cx="188" cy="88" r="5" fill="#f0fdfa"/>
+</svg>

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="rg_bg" cx="50%" cy="50%" r="70%">
+    <stop offset="0%" stop-color="#581c87"/>
+    <stop offset="55%" stop-color="#1e1b4b"/>
+    <stop offset="100%" stop-color="#090512"/>
+  </radialGradient>
+</defs>
+<rect width="240" height="160" fill="url(#rg_bg)"/>
+<rect x="92" y="16" width="56" height="80" rx="6" transform="rotate(-8 120 56)" fill="#fef9c3" stroke="#eab308" stroke-width="3"/>
+<polygon points="120,34 125,48 139,53 125,58 120,72 115,58 101,53 115,48" fill="#b45309"/>
+<polygon points="46,84 74,72 96,86 68,98" fill="#fef08a" stroke="#090d1a" stroke-width="2.4"/>
+<polygon points="46,84 68,98 68,128 46,114" fill="#eab308" stroke="#090d1a" stroke-width="2.4"/>
+<polygon points="68,98 96,86 96,116 68,128" fill="#b45309" stroke="#090d1a" stroke-width="2.4"/>
+<circle cx="71" cy="85" r="3" fill="#090d1a"/>
+<circle cx="57" cy="106" r="2.8" fill="#090d1a"/>
+<circle cx="82" cy="107" r="2.8" fill="#fef08a"/>
+<polygon points="144,82 174,70 196,86 166,98" fill="#fef08a" stroke="#090d1a" stroke-width="2.4"/>
+<polygon points="144,82 166,98 166,128 144,112" fill="#eab308" stroke="#090d1a" stroke-width="2.4"/>
+<polygon points="166,98 196,86 196,116 166,128" fill="#b45309" stroke="#090d1a" stroke-width="2.4"/>
+<circle cx="162" cy="84" r="2.6" fill="#090d1a"/>
+<circle cx="178" cy="84" r="2.6" fill="#090d1a"/>
+<circle cx="155" cy="105" r="2.8" fill="#dc2626"/>
+<rect x="102" y="102" width="36" height="36" rx="6" fill="#fde047" stroke="#090d1a" stroke-width="2.8"/>
+<circle cx="112" cy="112" r="3" fill="#dc2626"/>
+<circle cx="128" cy="112" r="3" fill="#dc2626"/>
+<circle cx="120" cy="120" r="3.2" fill="#dc2626"/>
+<circle cx="112" cy="128" r="3" fill="#dc2626"/>
+<circle cx="128" cy="128" r="3" fill="#dc2626"/>
+<circle cx="46" cy="38" r="4" fill="#fef08a"/>
+<circle cx="194" cy="36" r="4.5" fill="#facc15"/>
+<circle cx="212" cy="66" r="3.5" fill="#ffffff"/>
+<circle cx="28" cy="68" r="3.5" fill="#c084fc"/>
+</svg>

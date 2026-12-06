@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_sm" cx="50%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#134e4a"/><stop offset="55%" stop-color="#1a1333"/><stop offset="100%" stop-color="#07060f"/>
+    </radialGradient>
+    <linearGradient id="beam_sm" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5eead4" stop-opacity="0.85"/><stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_sm)"/>
+  <polygon points="120,66 10,126 10,156 90,156" fill="url(#beam_sm)"/>
+  <polygon points="120,66 230,126 230,156 150,156" fill="url(#beam_sm)"/>
+  <polygon points="120,10 148,38 142,102 120,126 98,102 92,38" fill="#e8e0cf" stroke="#0b0714" stroke-width="3.4" stroke-linejoin="round"/>
+  <polygon points="92,38 66,28 84,58" fill="#cbc0a6" stroke="#0b0714" stroke-width="2.6"/>
+  <polygon points="148,38 174,28 156,58" fill="#cbc0a6" stroke="#0b0714" stroke-width="2.6"/>
+  <ellipse cx="120" cy="66" rx="22" ry="16" fill="#0f172a" stroke="#0b0714" stroke-width="2.8"/>
+  <ellipse cx="120" cy="66" rx="14" ry="12" fill="#2dd4bf"/>
+  <ellipse cx="120" cy="66" rx="4.5" ry="11" fill="#0b0714"/>
+  <circle cx="117" cy="62" r="3" fill="#ffffff"/>
+  <polygon points="106,126 120,148 134,126" fill="#9333ea" stroke="#0b0714" stroke-width="2.5"/>
+  <circle cx="66" cy="28" r="4" fill="#5eead4"/><circle cx="174" cy="28" r="4" fill="#5eead4"/>
+</svg>

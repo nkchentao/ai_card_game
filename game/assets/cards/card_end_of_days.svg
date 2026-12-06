@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg_eod" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#991b1b"/><stop offset="52%" stop-color="#3b0764"/><stop offset="100%" stop-color="#09040d"/>
+    </linearGradient>
+    <linearGradient id="met_eod" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f43f5e"/><stop offset="55%" stop-color="#7e22ce"/><stop offset="100%" stop-color="#1e1b2e"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_eod)"/>
+  <path d="M0,26 Q64,10 120,24 Q176,38 240,16 L240,42 Q178,60 120,46 Q62,32 0,48 Z" fill="#f43f5e" opacity="0.45"/>
+  <polygon points="104,0 136,0 162,74 120,126 78,74" fill="url(#met_eod)" stroke="#0b0714" stroke-width="3.6" stroke-linejoin="round"/>
+  <polygon points="120,18 144,72 120,114 96,72" fill="#1e1033" stroke="#f43f5e" stroke-width="2.2"/>
+  <polygon points="22,10 56,56 38,62 12,18" fill="#f43f5e" stroke="#0b0714" stroke-width="2.4"/>
+  <polygon points="218,12 184,58 202,64 228,20" fill="#c084fc" stroke="#0b0714" stroke-width="2.4"/>
+  <path d="M0,126 L74,122 L120,136 L166,122 L240,126 L240,160 L0,160 Z" fill="#140a1f" stroke="#0b0714" stroke-width="3"/>
+  <polyline points="74,122 96,144 82,160" fill="none" stroke="#f43f5e" stroke-width="3.5"/>
+  <polyline points="166,122 144,144 158,160" fill="none" stroke="#f43f5e" stroke-width="3.5"/>
+  <ellipse cx="120" cy="128" rx="58" ry="12" fill="#f43f5e" opacity="0.55"/>
+  <circle cx="120" cy="72" r="10" fill="#fef08a" stroke="#0b0714" stroke-width="2.2"/>
+</svg>

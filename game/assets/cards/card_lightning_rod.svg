@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0c1328"/><stop offset="55%" stop-color="#1d2e52"/><stop offset="100%" stop-color="#0c1424"/></linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg)"/>
+  <path d="M0 30 Q40 8 88 26 Q130 4 176 26 Q216 10 240 28 L240 0 L0 0 Z" fill="#1e293b" stroke="#090d16" stroke-width="2.5"/>
+  <polyline points="58,12 96,36 82,42 120,66" fill="none" stroke="#fde047" stroke-width="6" stroke-linejoin="round"/>
+  <polyline points="184,12 144,36 158,42 120,66" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linejoin="round"/>
+  <polygon points="114,56 126,56 132,120 108,120" fill="#94a3b8" stroke="#090d16" stroke-width="3"/>
+  <circle cx="120" cy="52" r="10" fill="#fef08a" stroke="#090d16" stroke-width="2.5"/>
+  <path d="M64 114 L176 114 L162 152 L120 158 L78 152 Z" fill="#1e3a8a" stroke="#090d16" stroke-width="3.5"/>
+  <circle cx="96" cy="134" r="8" fill="#fde047" stroke="#090d16" stroke-width="2"/>
+  <circle cx="144" cy="134" r="8" fill="#fde047" stroke="#090d16" stroke-width="2"/>
+</svg>

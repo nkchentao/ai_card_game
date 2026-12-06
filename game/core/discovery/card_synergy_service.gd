@@ -21,7 +21,15 @@ extends RefCounted
 ##    - global（全局候选池）：全牌库全部有效非基础牌
 
 const DEFAULT_CLUSTER_PATH: String = "res://data/card_synergy_clusters.json"
-const BASIC_EXCLUDED_IDS: Array[String] = ["strike", "defend", "strike_silent", "defend_silent"]
+const BASIC_EXCLUDED_IDS: Array[String] = [
+	"strike", "defend",
+	"strike_silent", "defend_silent",
+	"strike_defect", "defend_defect",
+	"strike_regent", "defend_regent",
+	"strike_necrobinder", "defend_necrobinder"
+]
+const STANDARD_ALLOWED_POOLS: Array[String] = ["ironclad", "silent"]
+const ALL_PLAYABLE_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
 
 const MIN_SMALL_CLUSTER_SIZE: int = 10
 const SMALL_CLUSTER_SIZE: int = 10
@@ -321,7 +329,8 @@ static func is_basic_excluded_card(card_id: String) -> bool:
 	return strip_upgrade_suffix(card_id) in BASIC_EXCLUDED_IDS
 
 
-static func is_eligible_pool_card(def: CardDefinition) -> bool:
+static func is_eligible_synergy_card(def: CardDefinition) -> bool:
+	## 胜率相关性计算资格：允许全职业非基础牌与「先古之民(ancient)」卡牌共同参与相关性计算！
 	if def == null or def.unplayable:
 		return false
 	if def.rarity in ["starter", "basic", "status", "token"]:
@@ -331,22 +340,45 @@ static func is_eligible_pool_card(def: CardDefinition) -> bool:
 	return true
 
 
+static func is_eligible_offer_card(def: CardDefinition, allowed_pools: Array[String] = []) -> bool:
+	## 卡牌奖励与商店发牌资格：
+	## 1) 严禁给出先古之民(ancient)卡牌（先古牌可参与相关性计算，但绝不在奖励与商店出现）；
+	## 2) 标准模式仅允许 STANDARD_ALLOWED_POOLS（铁甲/静默），套牌模式可开放全 5 职业。
+	if not is_eligible_synergy_card(def):
+		return false
+	if def.rarity == "ancient":
+		return false
+	if not allowed_pools.is_empty() and not (def.get_card_pool() in allowed_pools):
+		return false
+	return true
+
+
+static func is_eligible_pool_card(def: CardDefinition) -> bool:
+	return is_eligible_synergy_card(def)
+
+
 func compute_tiered_clusters(
 		deck_ids: Array[String],
 		card_db: CardDatabase,
-		fallback_role_id: String = ""
+		fallback_role_id: String = "",
+		allowed_pools: Array[String] = [],
+		exclude_ancient: bool = true
 	) -> Dictionary:
-	## Phase 6.0 整体卡组胜率相关性聚类（完全跨职业开放 + 逐层嵌套包含）：
-	## - 排除基础打击与防御，将玩家当前整套卡组作为整体评估每张候选牌的增量胜率相关性；
+	## Phase 6.0 + 7.0 整体卡组胜率相关性聚类（完全跨职业开放 + 逐层嵌套包含）：
+	## - 排除基础打击与防御，将玩家当前整套卡组（包含可能持有的先古之民卡牌！）作为整体评估每张候选牌的增量胜率相关性；
+	## - 默认发牌场景（exclude_ancient=true）候选池自动排除「先古之民(ancient)」卡牌，并按 allowed_pools 过滤模式可用职业；
 	## - small（小聚类）= 前 10 张（>=10 张）；
 	## - medium（中聚类）= 前 20 张（包含小聚类）；
 	## - large（大聚类）= 前 50 张（包含小聚类与中聚类）；
-	## - global（全局池）= 全部有效非基础牌。
+	## - global（全局池）= 当前模式下全部有效可发放非基础牌。
 	var all_candidates: Array[String] = []
 	var candidate_set: Dictionary = {}
 	if card_db != null:
 		for def in card_db.get_all_cards():
-			if is_eligible_pool_card(def):
+			var ok: bool = is_eligible_offer_card(def, allowed_pools) if exclude_ancient else (
+				is_eligible_synergy_card(def) and (allowed_pools.is_empty() or def.get_card_pool() in allowed_pools)
+			)
+			if ok:
 				all_candidates.append(def.id)
 				candidate_set[def.id] = true
 
@@ -559,11 +591,14 @@ static func pick_weighted_card_from_pool(
 		difficulty_level: int = 3,
 		picked_ids: Dictionary = {},
 		force_high_rarity: bool = false,
-		seen_counts: Dictionary = {}
+		seen_counts: Dictionary = {},
+		allowed_pools: Array[String] = [],
+		exclude_ancient: bool = true
 	) -> CardDefinition:
 	## 在指定聚类池内结合【稀有度频率权重 × 本局已出现卡牌衰减系数】随机抽取 1 张不重复卡牌：
 	## - 池内不再过度偏斜向第 1 名，保证中聚类(20)/大聚类(50)内真正的随机探索感；
-	## - 本局已经在奖励或商店中出现过的卡牌权重随出现次数大幅衰减，显著降低老面孔反复刷屏。
+	## - 本局已经在奖励或商店中出现过的卡牌权重随出现次数大幅衰减，显著降低老面孔反复刷屏；
+	## - 默认双重门控排除先古之民(ancient)牌并遵循当前模式允许职业池。
 	if card_db == null or pool_ids.is_empty():
 		return null
 
@@ -574,15 +609,18 @@ static func pick_weighted_card_from_pool(
 		if base_cid.is_empty() or picked_ids.has(base_cid) or picked_ids.has(base_cid + "+") or seen_base_in_pool.has(base_cid):
 			continue
 		var def: CardDefinition = card_db.get_card(base_cid)
-		if not is_eligible_pool_card(def):
+		var ok: bool = is_eligible_offer_card(def, allowed_pools) if exclude_ancient else (
+			is_eligible_synergy_card(def) and (allowed_pools.is_empty() or def.get_card_pool() in allowed_pools)
+		)
+		if not ok:
 			continue
-		if force_high_rarity and not (def.rarity in ["uncommon", "rare", "ancient"]):
+		if force_high_rarity and not (def.rarity in ["uncommon", "rare"]):
 			continue
 		seen_base_in_pool[base_cid] = true
 		candidates.append(def)
 
 	if candidates.is_empty() and force_high_rarity:
-		return pick_weighted_card_from_pool(pool_ids, votes, card_db, rng, stage_index, difficulty_level, picked_ids, false, seen_counts)
+		return pick_weighted_card_from_pool(pool_ids, votes, card_db, rng, stage_index, difficulty_level, picked_ids, false, seen_counts, allowed_pools, exclude_ancient)
 
 	if candidates.is_empty():
 		return null

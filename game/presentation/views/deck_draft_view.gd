@@ -19,7 +19,7 @@ var _draft_service: DeckDraftService = null
 var _role_preset_dropdown: OptionButton = null
 var _dropdown_roles: Array[Dictionary] = []
 
-var _filter_pool: String = "ironclad" # all | ironclad | silent（默认铁甲战士 86 张，首屏显存减半，可一键切换静默或全部）
+var _filter_pool: String = "ironclad" # all | ironclad | silent | defect | regent | necrobinder（默认铁甲战士，可一键切换五职业或全部）
 var _filter_type: String = "all" # all | attack | skill | power
 var _filter_tag: String = "all"
 var _preview_upgraded: bool = false
@@ -172,19 +172,23 @@ func _build_ui() -> void:
 	left_vbox.add_theme_constant_override("separation", 5)
 	left_panel.add_child(left_vbox)
 
-	# 筛选行 1：角色筛选（全部/铁甲战士/静默猎手）+ 类型筛选 + 升级版(+)预览开关
+	# 筛选行 1：角色筛选（全部 / 铁甲战士 / 静默猎手 / 故障机器人 / 储君 / 亡灵契约师）+ 数量 + 升级版(+)预览开关
 	var filter_row_1 := HBoxContainer.new()
-	filter_row_1.add_theme_constant_override("separation", 5)
+	filter_row_1.add_theme_constant_override("separation", 4)
 	left_vbox.add_child(filter_row_1)
 
 	for rpair in [
-		["all", "全部角色", Color("#1e293b"), Color("#94a3b8")],
+		["all", "全部", Color("#1e293b"), Color("#94a3b8")],
 		["ironclad", "铁甲战士", Color("#3b1a1c"), Color("#f87171")],
-		["silent", "静默猎手", Color("#11382c"), Color("#34d399")]
+		["silent", "静默猎手", Color("#11382c"), Color("#34d399")],
+		["defect", "故障机器人", Color("#102c42"), Color("#38bdf8")],
+		["regent", "储君", Color("#3b2a10"), Color("#fbbf24")],
+		["necrobinder", "亡灵契约师", Color("#2d163b"), Color("#c084fc")]
 	]:
 		var pid: String = rpair[0]
-		var rbtn := _make_styled_button(rpair[1], Vector2(78, 30), rpair[2], rpair[3])
-		rbtn.add_theme_font_size_override("font_size", 13)
+		var btn_w: float = 54.0 if pid == "all" else (86.0 if str(rpair[1]).length() >= 5 else (74.0 if str(rpair[1]).length() >= 4 else 58.0))
+		var rbtn := _make_styled_button(rpair[1], Vector2(btn_w, 30), rpair[2], rpair[3])
+		rbtn.add_theme_font_size_override("font_size", 12)
 		rbtn.pressed.connect(func() -> void:
 			_filter_pool = pid
 			_rebuild_card_pool()
@@ -197,24 +201,12 @@ func _build_ui() -> void:
 	_pool_title_label.text = "卡牌池"
 	_pool_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pool_title_label.clip_text = true
-	_pool_title_label.add_theme_font_size_override("font_size", 13)
+	_pool_title_label.add_theme_font_size_override("font_size", 12)
 	_pool_title_label.add_theme_color_override("font_color", Color("#fef3c7"))
 	filter_row_1.add_child(_pool_title_label)
 
-	for pair in [["all", "全部"], ["attack", "攻击"], ["skill", "技能"], ["power", "能力"]]:
-		var tid: String = pair[0]
-		var btn := _make_styled_button(pair[1], Vector2(52, 30), Color("#182538"), Color("#4b6484"))
-		btn.add_theme_font_size_override("font_size", 13)
-		btn.pressed.connect(func() -> void:
-			_filter_type = tid
-			_rebuild_card_pool()
-			_refresh_all()
-		)
-		filter_row_1.add_child(btn)
-		_type_buttons[tid] = btn
-
-	_upgrade_toggle_btn = _make_styled_button("[+] 升级版", Vector2(100, 30), Color("#143624"), Color("#4ade80"))
-	_upgrade_toggle_btn.add_theme_font_size_override("font_size", 13)
+	_upgrade_toggle_btn = _make_styled_button("[+] 升级版", Vector2(90, 30), Color("#143624"), Color("#4ade80"))
+	_upgrade_toggle_btn.add_theme_font_size_override("font_size", 12)
 	_upgrade_toggle_btn.pressed.connect(func() -> void:
 		_preview_upgraded = not _preview_upgraded
 		_rebuild_card_pool()
@@ -222,13 +214,30 @@ func _build_ui() -> void:
 	)
 	filter_row_1.add_child(_upgrade_toggle_btn)
 
-	# 筛选行 2：机制标签横向滚条（支持手指左右拖拽）
+	# 筛选行 2：卡牌类型（全部/攻击/技能/能力）+ 机制标签横向滚条（支持手指左右拖拽）
+	var filter_row_2 := HBoxContainer.new()
+	filter_row_2.add_theme_constant_override("separation", 5)
+	left_vbox.add_child(filter_row_2)
+
+	for pair in [["all", "全部"], ["attack", "攻击"], ["skill", "技能"], ["power", "能力"]]:
+		var tid: String = pair[0]
+		var btn := _make_styled_button(pair[1], Vector2(48, 26), Color("#182538"), Color("#4b6484"))
+		btn.add_theme_font_size_override("font_size", 12)
+		btn.pressed.connect(func() -> void:
+			_filter_type = tid
+			_rebuild_card_pool()
+			_refresh_all()
+		)
+		filter_row_2.add_child(btn)
+		_type_buttons[tid] = btn
+
 	var tag_scroll := TouchScrollContainer.new()
 	tag_scroll.enable_vertical_drag = false
 	tag_scroll.enable_horizontal_drag = true
-	tag_scroll.custom_minimum_size = Vector2(0, 30)
+	tag_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tag_scroll.custom_minimum_size = Vector2(0, 28)
 	tag_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	left_vbox.add_child(tag_scroll)
+	filter_row_2.add_child(tag_scroll)
 
 	var tag_row := HBoxContainer.new()
 	tag_row.add_theme_constant_override("separation", 5)

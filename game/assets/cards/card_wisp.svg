@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_wsp" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#0f766e"/><stop offset="52%" stop-color="#1a1433"/><stop offset="100%" stop-color="#06070d"/>
+    </radialGradient>
+    <radialGradient id="fl_wsp" cx="50%" cy="62%" r="55%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#5eead4"/><stop offset="100%" stop-color="#9333ea"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_wsp)"/>
+  <path d="M24,160 Q32,112 20,76 M44,160 Q48,120 62,88 M198,160 Q190,118 178,86 M218,160 Q212,110 226,72" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/>
+  <path d="M120,130 C92,124 82,92 104,68 C114,56 122,34 116,14 C138,34 156,64 146,96 C140,118 134,128 120,130 Z" fill="url(#fl_wsp)" stroke="#0b0714" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M120,116 C106,110 104,90 116,74 C122,66 126,56 124,44 C134,58 138,80 132,100 C128,110 126,116 120,116 Z" fill="#ffffff" opacity="0.88"/>
+  <path d="M120,130 Q104,148 130,156" fill="none" stroke="#5eead4" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="74" cy="58" r="5" fill="#5eead4"/><circle cx="168" cy="46" r="4.5" fill="#c084fc"/><circle cx="84" cy="106" r="3.5" fill="#ccfbf1"/>
+</svg>

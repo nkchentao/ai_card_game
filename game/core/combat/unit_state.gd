@@ -1,7 +1,7 @@
 class_name UnitState
 extends RefCounted
 
-## 战斗单位权威状态（玩家与敌人复用同一通用状态容器，支持多形态 Boss、千足虫接续休眠与 STS2 敌人特性）。
+## 战斗单位权威状态（玩家与敌人复用同一通用状态容器，支持多形态 Boss、千足虫接续休眠与 STS2 敌人与五职业全部特性）。
 var id: String = ""
 var name: String = ""
 var is_player: bool = false
@@ -49,13 +49,26 @@ func add_status(status_id: String, delta: int) -> int:
 		"ringing", "sloth", "mind_rot", "disintegration", "sandpit",
 		"plow", "slippery", "asleep", "steam_eruption", "withering_presence",
 		"plating", "barricade", "corruption", "unmovable",
-		"colossus", "no_draw", "next_attack_free", "next_skill_free", "cruelty", "tank_vuln", "rupture",
+		"colossus", "no_draw", "next_attack_free", "next_skill_free", "next_power_free", "next_ethereal_free",
+		"cruelty", "tank_vuln", "rupture",
 		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis",
 		"intangible", "dampen", "dampen_aura", "hex", "hex_aura",
 		"poison", "thorns", "blur", "next_turn_block", "next_turn_draw", "next_turn_energy",
 		"next_turn_double_damage", "double_damage", "double_block_turn", "accuracy",
 		"fan_of_knives", "phantom_blades", "accelerant", "well_laid_plans", "tracking", "strangle", "envenom",
-		"bonus_card_reward"
+		"bonus_card_reward",
+		# Defect / Regent / Necrobinder 非负状态
+		"buffer", "vigor", "reflect", "doom", "calcify", "debilitate", "lethality",
+		"seeking_edge", "sword_sage", "parry", "conqueror_double", "borrowed_time_cost",
+		"signal_boost", "echo_form", "void_form", "reaper_form", "necro_mastery",
+		"lightning_rod", "feral", "orbit", "black_hole", "child_of_stars", "pillar_of_creation",
+		"arsenal", "shroud", "sleight_of_flesh", "spirit_of_ash", "danse_macabre", "devour_life",
+		"haunt", "pagestorm", "iteration", "smokestack", "trash_to_treasure", "storm", "thunder",
+		"subroutine", "hailstorm", "coolant", "consuming_shadow", "loop", "spinner", "biased_cognition",
+		"creative_ai", "machine_learning", "genesis", "furnace", "monarchs_gaze", "pale_blue_dot",
+		"royalties", "spectrum_shift", "tyranny", "the_sealed_throne", "countdown", "demesne",
+		"call_of_the_void", "neurosurge", "sentry_mode", "oblivion", "sic_em", "monologue",
+		"forbidden_grimoire"
 	]:
 		new_val = maxi(0, new_val)
 	if new_val == 0:
@@ -76,12 +89,12 @@ func set_status(status_id: String, value: int) -> int:
 func decrement_end_of_turn_statuses() -> Dictionary:
 	var changed: Dictionary = {}
 
-	# 易伤 / 虚弱 / 脆弱 / 无实体 / 鸣响 每回合 -1
-	for sid in ["vulnerable", "weak", "frail", "intangible", "ringing"]:
+	# 易伤 / 虚弱 / 脆弱 / 无实体 / 鸣响 / 摧残 每回合 -1
+	for sid in ["vulnerable", "weak", "frail", "intangible", "ringing", "debilitate"]:
 		if get_status(sid) > 0:
 			changed[sid] = add_status(sid, -1)
 
-	# 临时力量（如预备打击）回合结束扣除
+	# 临时力量（如预备打击 / 独白）回合结束扣除
 	var tmp_str: int = get_status("temp_strength")
 	if tmp_str != 0:
 		set_status("temp_strength", 0)
@@ -93,14 +106,24 @@ func decrement_end_of_turn_statuses() -> Dictionary:
 		set_status("temp_dexterity", 0)
 		changed["dexterity"] = add_status("dexterity", -tmp_dex)
 
-	# 敌人本回合失去力量（如凌虐/尖啸）在敌人回合结束恢复
+	# 临时集中（如热修复 / 同步 / 超能光束）回合结束还原
+	var tmp_foc: int = get_status("temp_focus")
+	if tmp_foc != 0:
+		set_status("temp_focus", 0)
+		changed["focus"] = add_status("focus", -tmp_foc)
+
+	# 敌人本回合失去力量（如凌虐 / 尖啸 / 下砸 / 星灭 / 弱化之触）在敌人回合结束恢复
 	var tmp_down: int = get_status("enemy_temp_strength_down")
 	if tmp_down != 0:
 		set_status("enemy_temp_strength_down", 0)
 		changed["strength"] = add_status("strength", tmp_down)
 
 	# 玩家行动阶段结束即清空的单回合状态
-	for one_turn in ["no_draw", "next_attack_free", "next_skill_free", "double_damage", "double_block_turn", "strangle"]:
+	for one_turn in [
+		"no_draw", "next_attack_free", "next_skill_free", "double_damage",
+		"double_block_turn", "strangle", "conqueror_double", "borrowed_time_cost",
+		"oblivion", "sic_em", "monologue"
+	]:
 		if get_status(one_turn) > 0:
 			set_status(one_turn, 0)
 			changed[one_turn] = 0

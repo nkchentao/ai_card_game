@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <linearGradient id="hg_bg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#450a0a"/>
+    <stop offset="55%" stop-color="#1e1b4b"/>
+    <stop offset="100%" stop-color="#020617"/>
+  </linearGradient>
+  <radialGradient id="hg_planet" cx="45%" cy="35%" r="65%">
+    <stop offset="0%" stop-color="#38bdf8"/>
+    <stop offset="60%" stop-color="#1d4ed8"/>
+    <stop offset="100%" stop-color="#0f172a"/>
+  </radialGradient>
+</defs>
+<rect width="240" height="160" fill="url(#hg_bg)"/>
+<line x1="164" y1="14" x2="156" y2="116" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+<path d="M164 18 L226 30 L210 50 L226 68 L160 60 Z" fill="#dc2626" stroke="#facc15" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="188,32 192,40 200,42 192,44 188,52 184,44 176,42 184,40" fill="#fef08a"/>
+<ellipse cx="120" cy="132" rx="98" ry="22" fill="none" stroke="#fde047" stroke-width="2.8" opacity="0.7"/>
+<circle cx="120" cy="142" r="54" fill="url(#hg_planet)" stroke="#090d1a" stroke-width="3"/>
+<path d="M84 128 Q112 118 142 132" fill="none" stroke="#bae6fd" stroke-width="3" opacity="0.55"/>
+<path d="M58 14 L106 14 L112 72 L152 84 L156 102 L62 102 L58 76 Z" fill="#eab308" stroke="#090d1a" stroke-width="3.4" stroke-linejoin="round"/>
+<polygon points="62,48 108,48 110,66 60,66" fill="#1e3a8a" stroke="#090d1a" stroke-width="2.2"/>
+<rect x="60" y="94" width="96" height="10" rx="2" fill="#78350f" stroke="#090d1a" stroke-width="2.4"/>
+<ellipse cx="108" cy="104" rx="56" ry="9" fill="none" stroke="#fef08a" stroke-width="2.8"/>
+</svg>

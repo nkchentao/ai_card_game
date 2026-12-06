@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+<defs>
+  <radialGradient id="ma_bg" cx="50%" cy="44%" r="70%">
+    <stop offset="0%" stop-color="#713f12"/>
+    <stop offset="50%" stop-color="#1e1b4b"/>
+    <stop offset="100%" stop-color="#090714"/>
+  </radialGradient>
+  <linearGradient id="ma_crown" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#fef9c3"/>
+    <stop offset="60%" stop-color="#facc15"/>
+    <stop offset="100%" stop-color="#b45309"/>
+  </linearGradient>
+</defs>
+<rect width="240" height="160" fill="url(#ma_bg)"/>
+<circle cx="120" cy="80" r="64" fill="none" stroke="#facc15" stroke-width="3" opacity="0.5"/>
+<circle cx="120" cy="80" r="50" fill="#fde047" opacity="0.14"/>
+<path d="M14 148 L56 102 L72 72 L84 74 L74 96 L88 92 L90 102 L68 118 L46 158 Z" fill="#e2e8f0" stroke="#090d1a" stroke-width="2.8" stroke-linejoin="round"/>
+<path d="M226 148 L184 102 L168 72 L156 74 L166 96 L152 92 L150 102 L172 118 L194 158 Z" fill="#e2e8f0" stroke="#090d1a" stroke-width="2.8" stroke-linejoin="round"/>
+<polygon points="76,82 82,36 102,58 120,26 138,58 158,36 164,82" fill="url(#ma_crown)" stroke="#090d1a" stroke-width="3" stroke-linejoin="round"/>
+<rect x="74" y="78" width="92" height="14" rx="4" fill="#d97706" stroke="#090d1a" stroke-width="2.8"/>
+<polygon points="120,42 126,56 120,66 114,56" fill="#38bdf8" stroke="#090d1a" stroke-width="1.8"/>
+<path d="M92 160 C92 126 104 112 120 112 C136 112 148 126 148 160 Z" fill="#1e293b" stroke="#facc15" stroke-width="2.6"/>
+<line x1="120" y1="6" x2="120" y2="20" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
+<line x1="80" y1="14" x2="90" y2="26" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="160" y1="14" x2="150" y2="26" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

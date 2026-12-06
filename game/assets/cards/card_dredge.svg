@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="bg_drd" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e1b3a"/><stop offset="55%" stop-color="#162a2c"/><stop offset="100%" stop-color="#070b0d"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_drd)"/>
+  <polygon points="54,28 92,22 98,74 60,80" fill="#c4b5fd" stroke="#0b0714" stroke-width="2.8" stroke-linejoin="round"/>
+  <polygon points="102,16 140,16 140,70 102,70" fill="#5eead4" stroke="#0b0714" stroke-width="2.8" stroke-linejoin="round"/>
+  <polygon points="148,22 186,28 180,80 142,74" fill="#f0abfc" stroke="#0b0714" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M104,132 L108,84 L132,84 L136,132 Z" fill="#e8e0cf" stroke="#0b0714" stroke-width="3"/>
+  <path d="M96,86 L72,64 L82,56 L108,76 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="2.6"/>
+  <path d="M114,84 L114,52 L126,52 L126,84 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="2.6"/>
+  <path d="M134,86 L158,64 L168,72 L144,94 Z" fill="#faf6ec" stroke="#0b0714" stroke-width="2.6"/>
+  <path d="M0,118 Q56,104 120,118 Q184,132 240,116 L240,160 L0,160 Z" fill="#132a24" stroke="#0b0714" stroke-width="3.2"/>
+  <ellipse cx="68" cy="134" rx="16" ry="6" fill="#2dd4bf" opacity="0.4"/>
+  <ellipse cx="172" cy="136" rx="18" ry="6" fill="#2dd4bf" opacity="0.4"/>
+  <circle cx="120" cy="42" r="6" fill="#ffffff"/>
+</svg>

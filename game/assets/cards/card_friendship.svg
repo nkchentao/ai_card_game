@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_frd" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#581c87"/><stop offset="55%" stop-color="#1f1238"/><stop offset="100%" stop-color="#0a0714"/>
+    </radialGradient>
+    <radialGradient id="sp_frd" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#c084fc"/><stop offset="100%" stop-color="#7e22ce" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_frd)"/>
+  <circle cx="118" cy="78" r="42" fill="url(#sp_frd)"/>
+  <path d="M0,96 L56,80 L72,68 L110,74 L110,84 L74,88 L64,104 L0,118 Z" fill="#4c1d95" stroke="#0b0714" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M64,82 L108,76 L108,84 L68,94 Z" fill="#e2c6b3" stroke="#0b0714" stroke-width="2.5"/>
+  <path d="M240,62 L182,56 L168,70 L126,72 L126,86 L168,94 L182,114 L240,108 Z" fill="#efe7d6" stroke="#0b0714" stroke-width="3.4" stroke-linejoin="round"/>
+  <line x1="146" y1="72" x2="146" y2="88" stroke="#0b0714" stroke-width="2.5"/>
+  <line x1="168" y1="70" x2="168" y2="94" stroke="#0b0714" stroke-width="2.5"/>
+  <path d="M174,98 L146,104 L148,114 L178,112 Z" fill="#dfd6c3" stroke="#0b0714" stroke-width="2.6"/>
+  <polygon points="118,56 123,72 138,78 123,84 118,100 113,84 98,78 113,72" fill="#fef08a" stroke="#0b0714" stroke-width="2"/>
+  <circle cx="118" cy="78" r="5" fill="#ffffff"/>
+  <circle cx="92" cy="46" r="3.5" fill="#f5d0fe"/><circle cx="144" cy="42" r="3" fill="#fde68a"/><circle cx="118" cy="122" r="3.5" fill="#5eead4"/>
+</svg>

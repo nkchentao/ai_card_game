@@ -499,3 +499,275 @@ class TopIconButton extends Control:
 				draw_polyline(PackedVector2Array([ic + Vector2(2, -6), ic + Vector2(6, -6), ic + Vector2(6, -2)]), col, 1.8)
 				draw_polyline(PackedVector2Array([ic + Vector2(6, 2), ic + Vector2(6, 6), ic + Vector2(2, 6)]), col, 1.8)
 				draw_polyline(PackedVector2Array([ic + Vector2(-2, 6), ic + Vector2(-6, 6), ic + Vector2(-6, 2)]), col, 1.8)
+
+
+class StarCounterWidget extends Control:
+	## 储君（Regent）专属动态星星计数器：平时隐藏，角色首次拿到星星牌或获得星星后立刻显现！
+	var _stars: int = 0
+	var _time: float = 0.0
+	var _lbl: Label = null
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(72, 72)
+		size = Vector2(72, 72)
+		pivot_offset = Vector2(36, 36)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+		_lbl = Label.new()
+		_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_lbl.text = "0"
+		_lbl.add_theme_font_size_override("font_size", 22)
+		_lbl.add_theme_color_override("font_color", Color("#fef08a"))
+		_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.06, 0.22, 1.0))
+		_lbl.add_theme_constant_override("outline_size", 5)
+		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_lbl)
+
+	func set_stars(val: int) -> void:
+		var changed: bool = (_stars != val)
+		_stars = maxi(0, val)
+		_lbl.text = str(_stars)
+		_lbl.add_theme_color_override("font_color", Color("#fef08a") if _stars > 0 else Color("#cbd5e1"))
+		if changed and visible:
+			play_pulse()
+		queue_redraw()
+
+	func play_pulse() -> void:
+		if not is_inside_tree():
+			return
+		pivot_offset = size * 0.5
+		scale = Vector2(1.28, 1.28)
+		var tw: Tween = create_tween()
+		tw.tween_property(self, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_time += delta * (1.4 if _stars > 0 else 0.4)
+		queue_redraw()
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var active: bool = (_stars > 0)
+		var pulse: float = 0.5 + 0.5 * sin(_time * 3.0)
+		if active:
+			draw_circle(c, 34.0 + pulse * 2.5, Color(0.98, 0.80, 0.16, 0.22 + pulse * 0.10))
+		draw_circle(c + Vector2(0, 3), 29.0, Color(0.02, 0.03, 0.08, 0.55))
+		draw_circle(c, 27.0, Color("#1e1b4b") if active else Color("#1e293b"))
+		draw_arc(c, 27.0, 0.0, TAU, 32, Color("#fbbf24") if active else Color("#64748b"), 2.4, true)
+		# 绘制五角星璀璨主体
+		var pts := PackedVector2Array()
+		for i in range(10):
+			var a: float = -PI * 0.5 + _time * 0.35 + float(i) * (TAU / 10.0)
+			var r: float = 24.0 if (i % 2 == 0) else 12.0
+			pts.append(c + Vector2(cos(a) * r, sin(a) * r))
+		draw_colored_polygon(pts, Color("#f59e0b") if active else Color("#475569"))
+		var pts_c := PackedVector2Array(pts)
+		pts_c.append(pts[0])
+		draw_polyline(pts_c, Color("#fef08a") if active else Color("#94a3b8"), 1.8, true)
+		draw_circle(c, 11.0, Color(0.18, 0.12, 0.36, 0.86))
+
+
+class OstyCompanionWidget extends Control:
+	## 亡灵契约师（Necrobinder）奥斯提骷髅手动态伴随舞台控件：
+	## 严格默认隐藏；当任意角色首次打出「召唤」卡牌后立刻浮现于英雄身前，带独立血条与受击/攻击表现！
+	var _hp: int = 0
+	var _max_hp: int = 0
+	var _time: float = 0.0
+	var _tex_rect: TextureRect = null
+	var _hp_bar_bg: Panel = null
+	var _hp_bar_fill: ColorRect = null
+	var _hp_lbl: Label = null
+	var _name_lbl: Label = null
+	var _base_tex_y: float = 6.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(124, 176)
+		size = Vector2(124, 176)
+		pivot_offset = Vector2(62, 100)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+		_tex_rect = TextureRect.new()
+		_tex_rect.position = Vector2(10, _base_tex_y)
+		_tex_rect.size = Vector2(104, 126)
+		_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if ResourceLoader.exists("res://assets/art/osty_hand.svg"):
+			_tex_rect.texture = load("res://assets/art/osty_hand.svg")
+		add_child(_tex_rect)
+
+		_name_lbl = Label.new()
+		_name_lbl.position = Vector2(0, 132)
+		_name_lbl.size = Vector2(124, 18)
+		_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_name_lbl.text = "奥斯提"
+		_name_lbl.add_theme_font_size_override("font_size", 12)
+		_name_lbl.add_theme_color_override("font_color", Color("#e9d5ff"))
+		_name_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.10, 0.95))
+		_name_lbl.add_theme_constant_override("outline_size", 3)
+		_name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_name_lbl)
+
+		_hp_bar_bg = Panel.new()
+		_hp_bar_bg.position = Vector2(14, 152)
+		_hp_bar_bg.size = Vector2(96, 12)
+		_hp_bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bg_st := StyleBoxFlat.new()
+		bg_st.bg_color = Color("#1b1328")
+		bg_st.border_color = Color("#a855f7")
+		bg_st.set_border_width_all(1)
+		bg_st.set_corner_radius_all(4)
+		_hp_bar_bg.add_theme_stylebox_override("panel", bg_st)
+		add_child(_hp_bar_bg)
+
+		_hp_bar_fill = ColorRect.new()
+		_hp_bar_fill.position = Vector2(1, 1)
+		_hp_bar_fill.size = Vector2(94, 10)
+		_hp_bar_fill.color = Color("#34d399")
+		_hp_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hp_bar_bg.add_child(_hp_bar_fill)
+
+		_hp_lbl = Label.new()
+		_hp_lbl.position = Vector2(14, 149)
+		_hp_lbl.size = Vector2(96, 18)
+		_hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_hp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_hp_lbl.text = "0/0"
+		_hp_lbl.add_theme_font_size_override("font_size", 11)
+		_hp_lbl.add_theme_color_override("font_color", Color("#ffffff"))
+		_hp_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.08, 1.0))
+		_hp_lbl.add_theme_constant_override("outline_size", 3)
+		_hp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_hp_lbl)
+
+	func sync_osty(summoned: bool, hp: int, max_hp: int) -> void:
+		var newly_shown: bool = (summoned and not visible)
+		visible = summoned
+		_hp = maxi(0, hp)
+		_max_hp = maxi(1, max_hp)
+		var ratio: float = clampf(float(_hp) / float(_max_hp), 0.0, 1.0)
+		_hp_bar_fill.size.x = 94.0 * ratio
+		var alive: bool = (_hp > 0)
+		_hp_bar_fill.color = Color("#34d399") if alive else Color("#475569")
+		_hp_lbl.text = ("%d/%d" % [_hp, max_hp]) if alive else ("已阵亡 (0/%d)" % max_hp)
+		_tex_rect.modulate = Color(1.0, 1.0, 1.0, 1.0) if alive else Color(0.55, 0.52, 0.62, 0.48)
+		if newly_shown:
+			play_summon_pop()
+
+	func play_summon_pop() -> void:
+		if not is_inside_tree():
+			return
+		scale = Vector2(0.35, 0.35)
+		modulate = Color(1.2, 0.9, 1.4, 0.0)
+		var tw: Tween = create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(self, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(self, "modulate", Color.WHITE, 0.28)
+
+	func play_hit_flash() -> void:
+		if not is_inside_tree() or not visible:
+			return
+		var orig_x: float = _tex_rect.position.x
+		_tex_rect.modulate = Color(1.8, 0.55, 0.55, 1.0)
+		var tw: Tween = create_tween()
+		tw.tween_property(_tex_rect, "position:x", orig_x - 10.0, 0.06)
+		tw.tween_property(_tex_rect, "position:x", orig_x + 6.0, 0.07)
+		tw.tween_property(_tex_rect, "position:x", orig_x, 0.08)
+		tw.tween_property(_tex_rect, "modulate", Color.WHITE if _hp > 0 else Color(0.55, 0.52, 0.62, 0.48), 0.14)
+
+	func play_lunge() -> void:
+		if not is_inside_tree() or not visible:
+			return
+		var orig_x: float = _tex_rect.position.x
+		var tw: Tween = create_tween()
+		tw.tween_property(_tex_rect, "position:x", orig_x + 26.0, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_tex_rect, "position:x", orig_x, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_time += delta
+		if _hp > 0:
+			_tex_rect.position.y = _base_tex_y + sin(_time * 2.6) * 5.0
+
+
+class OrbSlotsWidget extends Control:
+	## 故障机器人（Defect）头顶弧形充能球栏位控件：平时隐藏，角色持有充能球牌或首次生成充能球时自动显现！
+	var _slots: int = 0
+	var _orbs: Array[Dictionary] = []
+	var _focus: int = 0
+	var _time: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(260, 74)
+		size = Vector2(260, 74)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func sync_orbs(unlocked: bool, slot_count: int, orbs_arr: Array[Dictionary], focus_val: int) -> void:
+		visible = unlocked and slot_count > 0
+		_slots = maxi(0, slot_count)
+		_orbs = orbs_arr.duplicate(true)
+		_focus = focus_val
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_time += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		if _slots <= 0:
+			return
+		var n: int = _slots
+		var span: float = minf(size.x - 36.0, float(maxi(1, n - 1)) * 46.0)
+		var cx: float = size.x * 0.5
+		var base_y: float = size.y - 22.0
+		var font: Font = ThemeDB.fallback_font
+		for i in range(n):
+			var t: float = 0.5 if n == 1 else (float(i) / float(n - 1))
+			var x: float = cx - span * 0.5 + t * span
+			var arch: float = sin(t * PI) * 20.0
+			var pos := Vector2(x, base_y - arch + sin(_time * 2.4 + float(i) * 0.9) * 2.5)
+			var r: float = 16.0 if n <= 6 else 13.0
+			# 槽位底环（最右侧 0 号球为下一次将被激发的首位，金边高亮）
+			var slot_rim: Color = Color("#fde047") if i == 0 else Color(0.45, 0.72, 0.92, 0.65)
+			draw_circle(pos, r + 2.0, Color(0.06, 0.12, 0.22, 0.72))
+			draw_arc(pos, r + 2.0, 0.0, TAU, 24, slot_rim, 2.0 if i == 0 else 1.4, true)
+			if i < _orbs.size():
+				var orb: Dictionary = _orbs[i]
+				var ot: String = str(orb.get("type", "lightning"))
+				var fill_c := Color("#facc15")
+				var core_c := Color("#fef9c3")
+				var val_txt: String = ""
+				match ot:
+					"lightning":
+						fill_c = Color("#eab308")
+						core_c = Color("#fef08a")
+						val_txt = str(maxi(0, 3 + _focus))
+					"frost":
+						fill_c = Color("#38bdf8")
+						core_c = Color("#e0f2fe")
+						val_txt = str(maxi(0, 2 + _focus))
+					"dark":
+						fill_c = Color("#9333ea")
+						core_c = Color("#f3e8ff")
+						val_txt = str(int(orb.get("charge", 6)))
+					"plasma":
+						fill_c = Color("#06b6d4")
+						core_c = Color("#cffafe")
+						val_txt = "+1"
+					"glass":
+						fill_c = Color("#cbd5e1")
+						core_c = Color("#ffffff")
+						val_txt = str(int(orb.get("charge", 4)))
+				draw_circle(pos, r - 1.5, fill_c)
+				draw_circle(pos + Vector2(-3.0, -3.0), r * 0.42, core_c)
+				if font != null and not val_txt.is_empty():
+					draw_string(font, pos + Vector2(-9.0, 5.0), val_txt, HORIZONTAL_ALIGNMENT_CENTER, 18.0, 12, Color("#0f172a"))
