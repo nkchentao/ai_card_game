@@ -367,6 +367,7 @@ func _apply_single_hand_choice(
 					"into_card_id": into_def.id,
 					"into_card_name": new_inst.get_display_name()
 				})
+				on_card_generated_in_combat(into_def, events)
 		"put_to_top_draw":
 			if state.hand.has(selected):
 				state.hand.erase(selected)
@@ -417,6 +418,7 @@ func _apply_single_hand_choice(
 					"into_card_id": td_def.id,
 					"into_card_name": new_d.get_display_name()
 				})
+				on_card_generated_in_combat(td_def, events)
 		"exhaust_draw":
 			if state.draw_pile.has(selected):
 				state.draw_pile.erase(selected)
@@ -1105,11 +1107,6 @@ func create_card_into_pile(def: CardDefinition, pile: String, free_this_turn: bo
 	inst.free_this_turn = free_this_turn
 	if is_ethereal_override:
 		inst.ethereal_combat = true
-	if def.uses_stars():
-		state.stars_ui_unlocked = true
-	if def.uses_orbs():
-		_ensure_orb_slots_unlocked()
-	state.cards_generated_combat += 1
 	match pile:
 		"hand":
 			if state.hand.size() < CombatState.MAX_HAND_SIZE:
@@ -1121,8 +1118,21 @@ func create_card_into_pile(def: CardDefinition, pile: String, free_this_turn: bo
 			state.draw_pile.append(inst)
 		_:
 			state.discard_pile.append(inst)
+	on_card_generated_in_combat(def, events)
+	return inst
 
-	# 创世之柱（Pillar of Creation）：每次生成牌加格挡；武器库（Arsenal）：每次生成牌加力量
+
+func on_card_generated_in_combat(def: CardDefinition, events: Array[Dictionary]) -> void:
+	## 统一「战斗中生成/变化出新牌」权威回调：
+	## 无论直接造牌（create_card_into_pile）还是变化牌（下去！/冲锋！！/原始力量等），均视为生成新牌，
+	## 统一累计 cards_generated_combat（超质量体伤害加成）并触发创世之柱、武器库、烟囱、化废为宝、火箭飞拳联动！
+	if def == null:
+		return
+	if def.uses_stars():
+		state.stars_ui_unlocked = true
+	if def.uses_orbs():
+		_ensure_orb_slots_unlocked()
+	state.cards_generated_combat += 1
 	if state.player != null and state.player.is_alive():
 		var poc_v: int = state.player.get_status("pillar_of_creation")
 		if poc_v > 0:
@@ -1147,7 +1157,6 @@ func create_card_into_pile(def: CardDefinition, pile: String, free_this_turn: bo
 				for rp_c in p_ref:
 					if (rp_c as CardInstance).definition.id == "rocket_punch":
 						(rp_c as CardInstance).temp_cost_modifier -= 1
-	return inst
 
 
 func pick_random_card_def(card_type_filter: String = "any") -> CardDefinition:

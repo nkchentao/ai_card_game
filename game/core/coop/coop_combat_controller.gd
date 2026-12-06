@@ -790,4 +790,5 @@ func _add_named_card_to_player(ps: CoopPlayerState, card_id: String, pile: Strin
 				ps.ctrl.rng.shuffle_array(ps.ctrl.state.draw_pile)
 			_:
 				ps.ctrl.state.discard_pile.append(inst)
+		ps.ctrl.on_card_generated_in_combat(cdef, events)
 	events.append({"type": "coop_cards_added", "player_idx": ps.player_index, "card_id": card_id, "pile": pile, "count": count})

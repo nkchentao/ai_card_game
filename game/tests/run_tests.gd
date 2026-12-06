@@ -2959,24 +2959,55 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 	_assert_eq(c_bh.state.enemies[1].get_status("slippery"), 0, "消耗 3 颗星星时黑洞前 2 次独立伤害必须依次消耗掉 2 层滑溜")
 	_assert_eq(bh_hp1_e1 - c_bh.state.enemies[1].hp, 5, "消耗 3 颗星星触发 3 次独立 3 伤：前 2 次被滑溜各压为 1 伤，第 3 次打出 3 伤，合计必须精准为 5 点！")
 
-	# 4.6 选牌交互回归校验：储君「下去！」选定手牌变形 + 亡灵契约师「坟冢爆射」/故障机器人「全息影像」/「头槌」选定弃牌堆牌 + 「洁净」/「冲锋！！」选定抽牌堆牌
-	# (a) 储君「下去！」(begone)：手牌>=2张时必须暂停等待玩家亲手选择变形目标
+	# 4.6 选牌交互与变形生成协同回归校验：
+	# (a) 储君「下去！」(begone) + 「冲锋！！」(charge)：亲手选牌变形，且每次变形必须计入 cards_generated_combat，同步联动超质量体/武器库/创世之柱！
 	var c_bg := CombatController.new(card_db, enemy_db)
-	c_bg.start_combat(["begone", "strike", "defend", "bash", "strike"], ["phrog_parasite"], 7021)
-	c_bg.state.energy = 5
-	var bg_c: CardInstance = _find_card_in_hand(c_bg, "begone")
-	var bg_def: CardInstance = _find_card_in_hand(c_bg, "defend")
-	var bg_bash: CardInstance = _find_card_in_hand(c_bg, "bash")
-	_assert_true(bg_c != null and bg_def != null and bg_bash != null, "下去！测试起手应包含 begone、defend 与 bash")
-	if bg_c != null and bg_def != null:
-		c_bg.play_card(bg_c.uid, 0)
-		_assert_eq(c_bg.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "打出储君「下去！」且手牌>=2张时必须进入玩家选牌挂起态")
-		_assert_eq(str(c_bg.state.pending_hand_choice.get("choice_source", "")), "hand", "「下去！」选牌来源必须为手牌")
-		_assert_eq(str(c_bg.state.pending_hand_choice.get("choice_kind", "")), "transform", "「下去！」选牌动作必须为 transform")
-		c_bg.submit_hand_selections([bg_def.uid])
-		_assert_eq(c_bg.state.phase, CombatState.Phase.PLAYER_TURN, "提交选中手牌后应恢复玩家回合")
-		_assert_true(_find_card_in_hand(c_bg, "minion_strike") != null, "选中的防御必须精准变化为「仆从打击」")
-		_assert_true(_find_card_in_hand(c_bg, "bash") != null, "未被选中的痛击必须保持原样")
+	c_bg.start_combat(["begone", "charge", "supermassive", "strike", "defend", "bash", "strike", "defend"], ["phrog_parasite"], 7021)
+	c_bg.state.energy = 10
+	c_bg.state.player.set_status("arsenal", 1)
+	c_bg.state.player.set_status("pillar_of_creation", 2)
+	var beg_c: CardInstance = _find_card_in_hand(c_bg, "begone")
+	if beg_c == null:
+		beg_c = CardInstance.new(8701, card_db.get_card("begone"), false)
+		c_bg.state.hand.append(beg_c)
+	var chg_c: CardInstance = _find_card_in_hand(c_bg, "charge")
+	if chg_c == null:
+		chg_c = CardInstance.new(8702, card_db.get_card("charge"), false)
+		c_bg.state.hand.append(chg_c)
+	var sm_c: CardInstance = _find_card_in_hand(c_bg, "supermassive")
+	if sm_c == null:
+		sm_c = CardInstance.new(8703, card_db.get_card("supermassive"), false)
+		c_bg.state.hand.append(sm_c)
+	var beg_target: CardInstance = _find_card_in_hand(c_bg, "defend")
+	if beg_target == null:
+		beg_target = CardInstance.new(8704, card_db.get_card("defend"), false)
+		c_bg.state.hand.append(beg_target)
+	c_bg.play_card(beg_c.uid, 0)
+	_assert_eq(c_bg.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "打出储君「下去！」且手牌>=2张时必须进入玩家选牌挂起态")
+	_assert_eq(str(c_bg.state.pending_hand_choice.get("choice_source", "")), "hand", "「下去！」选牌来源必须为手牌")
+	_assert_eq(str(c_bg.state.pending_hand_choice.get("choice_kind", "")), "transform", "「下去！」选牌动作必须为 transform")
+	c_bg.submit_hand_selections([beg_target.uid])
+	_assert_eq(c_bg.state.phase, CombatState.Phase.PLAYER_TURN, "提交选中手牌后应恢复玩家回合")
+	_assert_true(_find_card_in_hand(c_bg, "minion_strike") != null, "选中的防御必须精准变化为「仆从打击」")
+	_assert_eq(c_bg.state.cards_generated_combat, 1, "「下去！」变化 1 张牌必须视为生成 1 张新牌（cards_generated_combat=1）")
+	_assert_eq(c_bg.state.player.get_status("strength"), 1, "「下去！」变化生成新牌必须触发武器库 +1 力量")
+	_assert_eq(c_bg.state.player.block, 2, "「下去！」变化生成新牌必须触发创世之柱 +2 格挡")
+	# 打出储君「冲锋！！」(charge)：变化抽牌堆中 2 张牌 -> cards_generated_combat 再 +2（共 3 张）！
+	while c_bg.state.draw_pile.size() < 3:
+		c_bg.state.draw_pile.append(CardInstance.new(8750 + c_bg.state.draw_pile.size(), card_db.get_card("strike"), false))
+	var chg_pick_u0: int = c_bg.state.draw_pile[0].uid
+	var chg_pick_u1: int = c_bg.state.draw_pile[1].uid
+	c_bg.play_card(chg_c.uid, 0)
+	_assert_eq(c_bg.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "抽牌堆>=3张时打出「冲锋！！」必须进入抽牌堆选牌态")
+	_assert_eq(str(c_bg.state.pending_hand_choice.get("choice_source", "")), "draw", "「冲锋！！」选牌来源必须为 draw")
+	c_bg.submit_hand_selections([chg_pick_u0, chg_pick_u1])
+	_assert_eq(c_bg.state.cards_generated_combat, 3, "「冲锋！！」变化 2 张抽牌堆牌后累计生成牌数必须为 1+2=3")
+	_assert_eq(c_bg.state.player.get_status("strength"), 3, "「冲锋！！」变化 2 张牌必须再触发武器库 +2 力量（共 3 点）")
+	_assert_eq(c_bg.state.player.block, 6, "「冲锋！！」变化 2 张牌必须再触发创世之柱 +4 格挡（共 6 点）")
+	# 校验超质量体（base 5 + 3*3 = 14，加上 3 点力量 = 17 伤）完整吃到变形协同加成！
+	var hp_before_sm: int = c_bg.state.enemies[0].hp
+	c_bg.play_card(sm_c.uid, 0)
+	_assert_eq(hp_before_sm - c_bg.state.enemies[0].hp, 17, "超质量体必须完整吃到「下去！」(1)+「冲锋！！」(2)变形生成的 3 张牌加成：5 + 3×3 + 3力量 = 17 伤")
 
 	# (b) 亡灵契约师「坟冢爆射」(graveblast) + CombatView 全屏弃牌堆选牌网格交互闭环
 	var cv_gb := CombatView.new()

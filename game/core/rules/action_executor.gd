@@ -259,6 +259,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 							"into_card_id": into_def.id,
 							"into_card_name": new_inst.get_display_name()
 						})
+						controller.on_card_generated_in_combat(into_def, events)
 
 		"move_discard_to_top_draw":
 			if st.discard_pile.is_empty():
@@ -634,6 +635,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 						var ni := CardInstance.new(old_uid, into_st_def, into_st_upg)
 						st.hand[i] = ni
 						events.append({"type": "card_transformed", "card_uid": old_uid, "from_card_name": old_name, "into_card_id": into_st_def.id, "into_card_name": ni.get_display_name()})
+						controller.on_card_generated_in_combat(into_st_def, events)
 
 		"add_self_zero_copy_discard":
 			if card != null:
@@ -771,6 +773,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					var old_d: CardInstance = st.draw_pile[idx_d]
 					st.draw_pile[idx_d] = CardInstance.new(old_d.uid, td_def, td_upg)
 					events.append({"type": "card_transformed", "card_uid": old_d.uid, "from_card_name": old_d.get_display_name(), "into_card_id": td_def.id, "into_card_name": st.draw_pile[idx_d].get_display_name()})
+					controller.on_card_generated_in_combat(td_def, events)
 			else:
 				var td_disp: String = td_def.name + ("+" if td_upg else "")
 				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
@@ -798,6 +801,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				var old_h: CardInstance = st.hand[0]
 				st.hand[0] = CardInstance.new(old_h.uid, th_def, th_upg)
 				events.append({"type": "card_transformed", "card_uid": old_h.uid, "from_card_name": old_h.get_display_name(), "into_card_id": th_def.id, "into_card_name": st.hand[0].get_display_name()})
+				controller.on_card_generated_in_combat(th_def, events)
 			else:
 				var th_disp: String = th_def.name + ("+" if th_upg else "")
 				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
@@ -824,6 +828,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					var old_h2: CardInstance = st.hand[i]
 					st.hand[i] = CardInstance.new(old_h2.uid, tha_def, tha_upg)
 					events.append({"type": "card_transformed", "card_uid": old_h2.uid, "from_card_name": old_h2.get_display_name(), "into_card_id": tha_def.id, "into_card_name": st.hand[i].get_display_name()})
+					controller.on_card_generated_in_combat(tha_def, events)
 
 		"fill_hand_with_card":
 			var fh_id: String = str(eff.get("card_id", "debris"))
