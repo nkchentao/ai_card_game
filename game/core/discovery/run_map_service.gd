@@ -108,7 +108,7 @@ static func roll_shop_cards(
 		role_id: String = "",
 		allowed_pools: Array[String] = []
 	) -> Array[Dictionary]:
-	## 生成商店 6 张在售卡牌：2 张来自当前牌组纯升级版获胜相关性聚类（中聚类随机 1 张 + 大聚类随机 1 张）+ 4 张全局随机，升级版出现概率大幅压低（4%~6%），严禁发放先古之民卡牌，并按当前模式隔离职业池
+	## 生成商店 6 张在售卡牌：前 5 张按整套牌组五档推荐（第2/3/4/5档各1张 + 全局随机1张），剩余第 6 张从第 5 档(Top 120)随机出；升级版低频(4%~6%)，严禁先古之民牌
 	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(
 		card_db, rng, 2, difficulty_level, count, deck_ids, synergy_svc, role_id, true, true, allowed_pools
 	)

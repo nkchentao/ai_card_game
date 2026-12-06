@@ -35,11 +35,11 @@ const STANDARD_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "
 const COOP_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder", "coop"]
 
 const MIN_SMALL_CLUSTER_SIZE: int = 10
-const SMALL_CLUSTER_SIZE: int = 10
-const MEDIUM_CLUSTER_SIZE: int = 20
-const LARGE_CLUSTER_SIZE: int = 50
-const XLARGE_CLUSTER_SIZE: int = 70
-const XXLARGE_CLUSTER_SIZE: int = 120
+const SMALL_CLUSTER_SIZE: int = 10    # 第 1 档：Top 10
+const MEDIUM_CLUSTER_SIZE: int = 20   # 第 2 档：Top 20（含第 1 档）
+const LARGE_CLUSTER_SIZE: int = 50    # 第 3 档：Top 50（含前 2 档）
+const XLARGE_CLUSTER_SIZE: int = 80   # 第 4 档：Top 80（含前 3 档）
+const XXLARGE_CLUSTER_SIZE: int = 120 # 第 5 档：Top 120（含前 4 档）
 
 var _loaded: bool = false
 var _simulation_meta: Dictionary = {}
@@ -312,7 +312,7 @@ func get_card_top_cluster(card_id: String) -> Array[Dictionary]:
 
 
 func get_card_xlarge_cluster(card_id: String, limit: int = XLARGE_CLUSTER_SIZE) -> Array[Dictionary]:
-	## 返回单张牌基于 411×411 稠密胜率净协同矩阵计算出的相关性最强 Top-70【超大聚类】列表：[{id, score}]
+	## 返回单张牌基于 411×411 稠密胜率净协同矩阵计算出的相关性最强 Top-80【第 4 档 / 超大聚类】列表：[{id, score}]
 	var base_id: String = strip_upgrade_suffix(card_id)
 	var out: Array[Dictionary] = []
 	if base_id.is_empty() or not _matrix_id_to_idx.has(base_id):
@@ -579,8 +579,8 @@ func compute_tiered_clusters(
 		return a < b
 	)
 
-	# 5. 严格执行【逐层嵌套包含】五层划分：
-	#    小(10) ⊂ 中(20) ⊂ 大(50) ⊂ 超大(70) ⊂ 超超大(120) ⊂ 全局(401)
+	# 5. 严格执行【逐层嵌套包含】五档划分（基于整套牌组实时推荐最值得拿的卡牌）：
+	#    第1档(Top 10) ⊂ 第2档(Top 20) ⊂ 第3档(Top 50) ⊂ 第4档(Top 80) ⊂ 第5档(Top 120) ⊂ 全局(401)
 	var total: int = ranked.size()
 	var small_n: int = mini(total, maxi(MIN_SMALL_CLUSTER_SIZE, SMALL_CLUSTER_SIZE))
 	var medium_n: int = mini(total, maxi(small_n, MEDIUM_CLUSTER_SIZE))

@@ -63,16 +63,16 @@ static func _roll_tiered_synergy_cards(
 	var global_pool: Array[String] = clusters.get("global", [])
 	var seen_counts: Dictionary = synergy_svc.get_run_seen_counts()
 
-	# 规划槽位：中聚类(20) 1 张 + 大聚类(50) 1 张 + 超大聚类(70) 1 张 + 超超大聚类(120) 1 张，其余为全局随机
-	# 战后 5 选 1 = 1 medium + 1 large + 1 xlarge + 1 xxlarge + 1 global
-	# 商店 6 卡 = 1 medium + 1 large + 1 xlarge + 1 xxlarge + 2 global
+	# 规划五档推荐槽位（按玩家现有整套牌组最值得拿的卡牌分 5 档逐层嵌套）：
+	# - 卡牌奖励页（5 张）：第2档(Top 20) + 第3档(Top 50) + 第4档(Top 80) + 第5档(Top 120) + 全局随机 1 张
+	# - 商店页面（6 张）：前 5 张同上（第2/3/4/5档各1张 + 全局随机1张），剩余第 6 张从第 5 档(Top 120)随机出！
 	var slot_plan: Array[String] = []
-	var cluster_tiers: Array[String] = ["medium", "large", "xlarge", "xxlarge"]
+	var base_5_plan: Array[String] = ["medium", "large", "xlarge", "xxlarge", "global"]
 	for i in range(count):
-		if i < cluster_tiers.size():
-			slot_plan.append(cluster_tiers[i])
+		if i < base_5_plan.size():
+			slot_plan.append(base_5_plan[i])
 		else:
-			slot_plan.append("global")
+			slot_plan.append("xxlarge" if is_shop else "global")
 
 	var upgrade_prob: float = calc_upgrade_probability(stage_index, difficulty_level, is_shop)
 	var picked_ids: Dictionary = {}

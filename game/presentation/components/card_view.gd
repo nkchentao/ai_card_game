@@ -413,31 +413,31 @@ func setup_static(def: CardDefinition, p_upgraded: bool = false, card_db: CardDa
 
 
 func set_cluster_tier_badge(source_tier: String) -> void:
-	## 在奖励选牌与商店中为小/中/大/超大聚类推荐牌展示右上角极简角标（小 / 中 / 大 / 超），全局随机牌隐藏
+	## 在奖励选牌与商店中为五档整套牌组推荐卡展示右上角数字档位角标（1 / 2 / 3 / 4 / 5），取消大中小文字；全局随机牌隐藏
 	if _tier_badge_panel == null or _tier_badge_label == null:
 		return
 	var txt: String = ""
 	var bg_col := Color("#b45309")
 	var rim_col := Color("#fde047")
 	match source_tier:
-		"small":
-			txt = "小"
+		"small", "tier1", "1":
+			txt = "1"
 			bg_col = Color("#b45309")
 			rim_col = Color("#fde047")
-		"medium":
-			txt = "中"
+		"medium", "tier2", "2":
+			txt = "2"
 			bg_col = Color("#0369a1")
 			rim_col = Color("#7dd3fc")
-		"large":
-			txt = "大"
+		"large", "tier3", "3":
+			txt = "3"
 			bg_col = Color("#15803d")
 			rim_col = Color("#86efac")
-		"xlarge":
-			txt = "超"
+		"xlarge", "tier4", "4":
+			txt = "4"
 			bg_col = Color("#6d28d9")
 			rim_col = Color("#d8b4fe")
-		"xxlarge":
-			txt = "巨"
+		"xxlarge", "tier5", "5":
+			txt = "5"
 			bg_col = Color("#be185d")
 			rim_col = Color("#f9a8d4")
 		_:
