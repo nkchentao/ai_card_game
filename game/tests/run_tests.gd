@@ -2084,6 +2084,28 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 				dual_orb_hits += 1
 	_assert_true(dual_poison_hits >= 1 and dual_orb_hits >= 1, "双核混搭构筑(剧毒+冰霜球)的第 2 档 Top 20 必须同时保留两个核心的高协同推荐（毒=%d, 球=%d）" % [dual_poison_hits, dual_orb_hits])
 
+	# 3.3 校验「前置机制因果门控 + 单点毛刺防尖刺抑制」：
+	# 构造纯造牌流卡组（光谱偏移 + 超质量体 + 下去！，0 充能球 / 0 奥斯提 / 0 铸剑 / 0 中毒 / 0 自伤）
+	var gen_deck: Array[String] = [
+		"strike_regent", "strike_regent", "strike_regent", "strike_regent",
+		"defend_regent", "defend_regent", "defend_regent", "defend_regent",
+		"spectrum_shift", "supermassive", "begone"
+	]
+	var gen_tiers: Dictionary = svc.compute_tiered_clusters(gen_deck, card_db, "astral_conjurer")
+	var gen_top120: Array = gen_tiers.get("xxlarge", [])
+	var gen_votes: Dictionary = gen_tiers.get("votes", {})
+	for dead_cid in ["loop", "calcify", "hailstorm", "parry", "accelerant", "rupture", "feel_no_pain"]:
+		_assert_true(not gen_top120.has(dead_cid), "纯造牌流卡组(0球/0奥斯提/0铸剑/0毒/0自伤)严禁将零前置废牌 %s 推入第 1~5 档(Top 120)！" % dead_cid)
+	var gen_top20: Array = gen_tiers.get("medium", [])
+	_assert_true(gen_top20.has("arsenal") or gen_top20.has("charge"), "纯造牌流卡组第 2 档 Top 20 应精准推荐造牌流真协同牌(如武器库/冲锋！！)")
+	# 加入 1 张冰霜球产出开启牌（冷静头脑）后，循环/冰雹风暴必须立刻解除因果隔离，绝不锁死跨界双核！
+	var gen_plus_orb: Array[String] = gen_deck.duplicate()
+	gen_plus_orb.append("coolheaded")
+	var gen_orb_tiers: Dictionary = svc.compute_tiered_clusters(gen_plus_orb, card_db, "astral_conjurer")
+	var gen_orb_votes: Dictionary = gen_orb_tiers.get("votes", {})
+	_assert_true(float(gen_orb_votes.get("loop", -9.0)) > float(gen_votes.get("loop", 0.0)) + 2.0, "加入产球牌(冷静头脑)后，循环必须立即解除零前置隔离")
+	_assert_true(float(gen_orb_votes.get("hailstorm", -9.0)) > float(gen_votes.get("hailstorm", 0.0)) + 2.0, "加入冰球产出牌(冷静头脑)后，冰雹风暴必须立即解除零前置隔离")
+
 	# 3.5 校验 Phase 6.3.7 铁律：获胜相关性聚类只看升级版模型，且升级版(+)与未升级版 100% 当作同一张牌来看
 	_assert_true(svc.is_upgraded_only_model(), "获胜相关性聚类模型必须严格只基于纯升级版(+)真战仿真数据构建")
 	var base_deck: Array[String] = ["strike_silent", "defend_silent", "deadly_poison", "poisoned_stab", "bouncing_flask"]

@@ -57,6 +57,7 @@ var _embeddings: Dictionary = {} # card_id -> PackedFloat32Array
 var _embed_dim: int = 0
 var _global_mean_wr: float = 0.45
 var _global_mean_score: float = 45.0
+var _mechanic_role_cache: Dictionary = {} # card_id -> {"provides": Dictionary, "requires_only": Dictionary}
 
 
 func load_from_file(path: String = DEFAULT_CLUSTER_PATH) -> bool:
@@ -479,6 +480,17 @@ func compute_tiered_clusters(
 	# 2. 聚合整套卡组的高胜率构筑潜空间原型向量（支持单核质心 & 双核子原型，避免双核混搭被单质心糊成空白！）
 	var deck_prototypes: Array[PackedFloat32Array] = _extract_deck_prototypes(deck_items)
 
+	# 2.5 纯数据扫描整套卡组已具备的前置机制产出能力（供“零前置机制废牌”因果门控使用）
+	var deck_provides: Dictionary = {}
+	if card_db != null:
+		for item in deck_items:
+			var ddef: CardDefinition = card_db.get_card(str(item["id"]))
+			if ddef != null:
+				var m_info: Dictionary = _extract_card_mechanic_roles(ddef)
+				var prov: Dictionary = m_info.get("provides", {})
+				for pk in prov.keys():
+					deck_provides[str(pk)] = true
+
 	# 3. 把当前卡组作为一个整体，实时为全牌库每张候选牌打分（100% 跨职业开放、零强牌裸胜率偏置！）
 	for cid in all_candidates:
 		var c_mat_idx: int = int(_matrix_id_to_idx.get(cid, -1))
@@ -496,6 +508,9 @@ func compute_tiered_clusters(
 		var top1_syn: float = -9.0
 		var top2_syn: float = -9.0
 		var top3_syn: float = -9.0
+		var compared_cnt: int = 0
+		var pos_support_cnt: int = 0
+		var non_top1_sum: float = 0.0
 
 		if c_mat_idx >= 0 and c_mat_idx < _synergy_matrix.size():
 			var row_vec: PackedFloat32Array = _synergy_matrix[c_mat_idx]
@@ -508,17 +523,24 @@ func compute_tiered_clusters(
 					continue
 				var w: float = float(item["weight"])
 				var s_val: float = float(row_vec[d_idx])
+				compared_cnt += 1
+				if s_val > 0.05:
+					pos_support_cnt += 1
 				pair_weighted_sum += s_val * w
 				pair_weight_tot += w
 				if s_val > top1_syn:
+					if top1_syn > -8.0:
+						non_top1_sum += top1_syn
 					top3_syn = top2_syn
 					top2_syn = top1_syn
 					top1_syn = s_val
-				elif s_val > top2_syn:
-					top3_syn = top2_syn
-					top2_syn = s_val
-				elif s_val > top3_syn:
-					top3_syn = s_val
+				else:
+					non_top1_sum += s_val
+					if s_val > top2_syn:
+						top3_syn = top2_syn
+						top2_syn = s_val
+					elif s_val > top3_syn:
+						top3_syn = s_val
 
 		var mean_pair_syn: float = (pair_weighted_sum / pair_weight_tot) if pair_weight_tot > 1e-6 else 0.0
 		var core_pair_syn: float = 0.0
@@ -528,6 +550,11 @@ func compute_tiered_clusters(
 			core_pair_syn = top1_syn * 0.60 + top2_syn * 0.40
 		elif top1_syn > -8.0:
 			core_pair_syn = top1_syn
+
+		# 单点抽样毛刺防尖刺抑制：当卡组 >= 3 张构筑牌，但候选牌仅靠 1 张牌冒出孤立高正分、
+		# 其余所有牌对它均值 <= 0 时（典型统计假阳性尖刺，如 begone <-> loop），对其局部共鸣施加 0.30 阻尼
+		if compared_cnt >= 3 and pos_support_cnt == 1 and (non_top1_sum / float(compared_cnt - 1)) <= 0.02:
+			core_pair_syn *= 0.30
 
 		# (C) 潜空间原型余弦匹配（单核取单质心余弦；双核取 0.80*max + 0.20*min，精准回馈双核组件与跨界桥梁牌）
 		var emb_cos: float = 0.0
@@ -543,11 +570,25 @@ func compute_tiered_clusters(
 		# 纯净公平协同综合评分（彻底零单卡裸强度偏置，玩家选什么就得到什么因果！）：
 		var total_rel: float = mean_pair_syn * 0.40 + core_pair_syn * 0.35 + emb_cos * 0.25
 
+		# (C.5) 前置机制因果门控：若候选牌是离开某前置机制即 0 收益的纯消费/纯放大端（如无球时的循环/冰雹风暴、
+		# 无奥斯提时的钙化、无星时的黑洞、无毒时的触媒、无铸剑时的招架等），而当前卡组 0 产出源，则移出高协同推荐档！
+		# 注：所有“机制产出开启牌”（如冷静头脑/增生/崇拜/蛇咬）均不受限，玩家随时可自由开启新流派或双核混搭。
+		var cdef_gate: CardDefinition = card_db.get_card(cid) if card_db != null else null
+		if cdef_gate != null:
+			var c_roles: Dictionary = _extract_card_mechanic_roles(cdef_gate)
+			var reqs: Dictionary = c_roles.get("requires_only", {})
+			var missing_prereq: bool = false
+			for rk in reqs.keys():
+				if not deck_provides.has(str(rk)):
+					missing_prereq = true
+					break
+			if missing_prereq:
+				total_rel -= 3.5
+
 		# (D) 过量重复冗余惩罚（防能力牌/普通牌满编后仍霸占小聚类）
 		var owned_cnt: int = int(deck_counts.get(cid, 0))
-		if owned_cnt > 0 and card_db != null:
-			var cdef: CardDefinition = card_db.get_card(cid)
-			var soft_cap: int = 1 if (cdef != null and cdef.type == "power") else 2
+		if owned_cnt > 0 and cdef_gate != null:
+			var soft_cap: int = 1 if cdef_gate.type == "power" else 2
 			if owned_cnt > soft_cap:
 				total_rel -= 0.20 * float(owned_cnt - soft_cap)
 
@@ -804,3 +845,162 @@ static func pick_weighted_card_from_pool(
 		if roll <= acc:
 			return candidates[i]
 	return candidates[candidates.size() - 1]
+
+
+func _extract_card_mechanic_roles(def: CardDefinition) -> Dictionary:
+	## 纯数据静态分析单张牌的【前置机制产出(provides)】与【零前置即废牌的纯消费/纯放大依赖(requires_only)】
+	## 严格不看职业，只看卡牌真实效果结构，确保公平构筑、零强牌偏置、零废牌混入高协同推荐档。
+	if def == null:
+		return {"provides": {}, "requires_only": {}}
+	var cid: String = strip_upgrade_suffix(def.id)
+	if _mechanic_role_cache.has(cid):
+		return _mechanic_role_cache[cid]
+
+	var provides: Dictionary = {}
+	var requires: Dictionary = {}
+
+	# 展平全部嵌套 effects（包含 register_rule.actions / conditional.then_effects / else_effects）
+	var flat: Array[Dictionary] = []
+	var queue: Array = def.effects.duplicate()
+	while not queue.is_empty():
+		var cur: Variant = queue.pop_front()
+		if not (cur is Dictionary):
+			continue
+		var d: Dictionary = cur
+		flat.append(d)
+		for sub_k in ["actions", "then_effects", "else_effects"]:
+			var sub_v: Variant = d.get(sub_k, null)
+			if sub_v is Array:
+				for ch in sub_v:
+					queue.append(ch)
+
+	# 1. 卡牌顶层静态属性
+	if def.is_osty_attack:
+		requires["osty"] = true
+	if def.star_cost > 0 or def.is_x_star_cost or cid == "radiate":
+		requires["stars"] = true
+	if def.exhaust_self or def.ethereal:
+		provides["exhaust"] = true
+	if def.unplayable and def.sly:
+		requires["discard"] = true
+
+	# 2. 扫描全部原子效果与状态
+	for eff in flat:
+		var et: String = str(eff.get("type", ""))
+		var st_id: String = str(eff.get("status", ""))
+		var trig: String = str(eff.get("trigger", ""))
+
+		# --- 充能球产出 / 纯消费 ---
+		if et == "channel_orb":
+			provides["orb"] = true
+			if str(eff.get("orb_type", "")) == "frost":
+				provides["frost_orb"] = true
+		elif et in ["evoke_orb", "trigger_orb_passives", "evoke_all_orbs", "add_orb_slots"]:
+			requires["orb"] = true
+		elif et == "apply_status":
+			if st_id in ["storm", "lightning_rod", "spinner", "trash_to_treasure", "consuming_shadow"]:
+				provides["orb"] = true
+			elif st_id in ["loop", "focus", "biased_cognition", "coolant", "thunder"]:
+				requires["orb"] = true
+			elif st_id == "hailstorm":
+				requires["frost_orb"] = true
+
+		# --- 奥斯提召唤产出 / 纯消费 ---
+		if et in ["summon_osty", "schedule_next_turn_summon"]:
+			provides["osty"] = true
+		elif et in ["osty_damage", "heal_osty", "kill_osty"]:
+			requires["osty"] = true
+		elif et == "apply_status":
+			if st_id in ["devour_life", "sic_em"]:
+				provides["osty"] = true
+			elif st_id in ["calcify", "necro_mastery"]:
+				requires["osty"] = true
+
+		# --- 星星产出 / 纯消费 ---
+		if et in ["gain_stars", "schedule_next_turn_stars"]:
+			provides["stars"] = true
+		elif et == "apply_status":
+			if st_id in ["genesis", "the_sealed_throne", "next_turn_stars"]:
+				provides["stars"] = true
+			elif st_id in ["black_hole", "child_of_stars"]:
+				requires["stars"] = true
+
+		# --- 铸剑产出 / 纯依君王之剑放大 ---
+		if et == "forge":
+			provides["forge"] = true
+		elif et == "apply_status":
+			if st_id == "furnace":
+				provides["forge"] = true
+			elif st_id in ["parry", "sword_sage", "conqueror_double", "seeking_edge"]:
+				requires["forge"] = true
+
+		# --- 中毒产出 / 纯放大 ---
+		if et == "apply_status":
+			if st_id in ["poison", "noxious_fumes", "envenom", "corrosive_wave"]:
+				provides["poison"] = true
+			elif st_id == "accelerant":
+				requires["poison"] = true
+		elif et in ["trigger_poison", "double_poison"]:
+			requires["poison"] = true
+
+		# --- 小刀产出 / 纯放大 ---
+		if et in ["add_named_card_to_hand", "add_card_to_hand", "add_card_to_discard", "add_card_to_draw"]:
+			if str(eff.get("card_id", "")) == "shiv":
+				provides["shiv"] = true
+		elif et == "apply_status":
+			if st_id == "infinite_blades":
+				provides["shiv"] = true
+			elif st_id in ["accuracy", "phantom_blades", "fan_of_knives"]:
+				requires["shiv"] = true
+
+		# --- 自伤产出 / 纯依自伤 ---
+		if et == "lose_hp":
+			provides["self_hp_loss"] = true
+		elif et == "apply_status":
+			if st_id in ["inferno", "crimson_mantle"]:
+				provides["self_hp_loss"] = true
+			elif st_id == "rupture":
+				requires["self_hp_loss"] = true
+		elif et == "register_rule" and trig == "on_hp_lost":
+			requires["self_hp_loss"] = true
+
+		# --- 消耗产出 / 纯依消耗 ---
+		if et in ["exhaust_hand", "exhaust_hand_and_draw", "exhaust_random_hand", "exhaust_all_non_attacks", "exhaust_random_draw"]:
+			provides["exhaust"] = true
+		elif et == "apply_status":
+			if st_id in ["corruption", "tyranny"]:
+				provides["exhaust"] = true
+			elif st_id in ["feel_no_pain", "dark_embrace"]:
+				requires["exhaust"] = true
+		elif et == "register_rule" and trig == "on_card_exhausted":
+			requires["exhaust"] = true
+
+		# --- 灾厄产出 / 纯依灾厄 ---
+		if et == "apply_status":
+			if st_id in ["doom", "countdown", "oblivion", "reaper_form"]:
+				provides["doom"] = true
+			elif st_id == "shroud":
+				requires["doom"] = true
+
+		# --- 弃牌产出 ---
+		if et in ["discard_hand", "discard_all_hand"]:
+			provides["discard"] = true
+		elif et == "apply_status" and st_id == "tools_of_the_trade":
+			provides["discard"] = true
+
+		# 条件依赖检查（如 osty_alive）
+		var conds: Variant = eff.get("conditions", null)
+		if conds is Array:
+			for c in conds:
+				if c is Dictionary and str((c as Dictionary).get("type", "")) == "osty_alive":
+					requires["osty"] = true
+
+	# 仅保留“自身不提供该机制产出”的纯消费/纯放大依赖（若某牌自身就能产球/召奥斯提/产星，则它就是机制开启牌，绝不拦截！）
+	var requires_only: Dictionary = {}
+	for rk in requires.keys():
+		if not provides.has(rk):
+			requires_only[rk] = true
+
+	var res: Dictionary = {"provides": provides, "requires_only": requires_only}
+	_mechanic_role_cache[cid] = res
+	return res
