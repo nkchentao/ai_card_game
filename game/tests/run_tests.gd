@@ -1913,13 +1913,11 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	var card_db: CardDatabase = dbs["card_db"]
 	var svc := CardSynergyService.new()
 	_assert_true(svc.load_from_file(), "应成功加载离线胜率聚类数据 card_synergy_clusters.json")
-	_assert_true(svc.get_indexed_card_count() >= 165, "离线聚类应覆盖铁甲与静默全部非基础牌（>=165 张，实际=%d）" % svc.get_indexed_card_count())
+	_assert_true(svc.get_indexed_card_count() >= 411, "全范围离线聚类应覆盖五职业全部非基础牌与先古牌（>=411 张，实际=%d）" % svc.get_indexed_card_count())
 
-	# 1. 校验矩阵中每张牌（至少覆盖铁甲与静默全部非基础牌）的最高胜率聚类不超过 5 张且全部有效
+	# 1. 校验全范围五职业每张牌（含先古之民牌）的最高胜率聚类不超过 5 张且全部有效
 	for def in card_db.get_all_cards():
 		if not CardSynergyService.is_eligible_pool_card(def):
-			continue
-		if not (def.get_card_pool() in CardSynergyService.STANDARD_ALLOWED_POOLS) and svc.get_card_entry(def.id).is_empty():
 			continue
 		var top_list: Array[Dictionary] = svc.get_card_top_cluster(def.id)
 		_assert_true(top_list.size() >= 1 and top_list.size() <= 5, "卡牌 %s 的最高胜率聚类数量必须在 1~5 之间（实际=%d）" % [def.id, top_list.size()])
