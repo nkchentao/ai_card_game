@@ -2231,21 +2231,20 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_true(CardRewardService.calc_upgrade_probability(2, 3, false, "rare") < CardRewardService.calc_upgrade_probability(2, 3, false, "common"), "稀有金卡的已升级概率应低于普通白卡，体现双层稀缺")
 	_assert_true(CardRewardService.calc_upgrade_probability(2, 3, false, "common") <= 0.10, "战后奖励已升级比例应克制在 <= 10%，比罕见蓝卡更稀缺")
 
-	# 7. 校验 CardView 数字档位角标展示（1 / 2 / 3 / 4 / 5，取消大中小文字）与全局随机隐藏
+	# 7. 校验 CardView 右上角直接展示对当前卡组的实际协同排名（如 1 / 14 / 63 / 218，不再显示 1~5 档位）与每张奖励/商店卡均携带精确 synergy_rank
+	for r_chk in rewards:
+		var rk: int = int(r_chk.get("synergy_rank", 0))
+		_assert_true(rk >= 1 and rk <= 411, "每张战后奖励卡必须携带对当前卡组的精确实际排名 synergy_rank（实际=%d）" % rk)
 	var badge_cv := CardView.new()
 	badge_cv.setup_static(card_db.get_card("strike"), false)
-	badge_cv.set_cluster_tier_badge("small")
-	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "1", "第 1 档(Top 10)卡牌必须显示数字【1】角标")
-	badge_cv.set_cluster_tier_badge("medium")
-	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "2", "第 2 档(Top 20)卡牌必须显示数字【2】角标")
-	badge_cv.set_cluster_tier_badge("large")
-	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "3", "第 3 档(Top 50)卡牌必须显示数字【3】角标")
-	badge_cv.set_cluster_tier_badge("xlarge")
-	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "4", "第 4 档(Top 80)卡牌必须显示数字【4】角标")
-	badge_cv.set_cluster_tier_badge("xxlarge")
-	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "5", "第 5 档(Top 120)卡牌必须显示数字【5】角标")
-	badge_cv.set_cluster_tier_badge("global")
-	_assert_true(not badge_cv._tier_badge_panel.visible, "全局随机卡牌不得显示档位角标")
+	badge_cv.set_synergy_rank_badge(1)
+	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "1", "排名第 1 的卡牌右上角必须显示实际名次【1】")
+	badge_cv.set_synergy_rank_badge(14)
+	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "14", "排名第 14 的卡牌右上角必须显示实际名次【14】")
+	badge_cv.set_synergy_rank_badge(218)
+	_assert_true(badge_cv._tier_badge_panel.visible and badge_cv._tier_badge_label.text == "218", "排名第 218 的卡牌右上角必须显示实际名次【218】且自适应 3 位宽度")
+	badge_cv.set_synergy_rank_badge(0)
+	_assert_true(not badge_cv._tier_badge_panel.visible, "无排名数据(0)时角标应自动隐藏")
 	badge_cv.free()
 
 

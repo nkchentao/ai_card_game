@@ -619,8 +619,10 @@ func compute_tiered_clusters(
 	var xlarge_pool: Array[String] = []
 	var xxlarge_pool: Array[String] = []
 
+	var ranks: Dictionary = {} # card_id -> 1-based 实际推荐排名（1 表示对当前卡组协同度第 1 名）
 	for i in range(total):
 		var cid: String = ranked[i]
+		ranks[cid] = i + 1
 		if i < small_n:
 			small_pool.append(cid)
 		if i < medium_n:
@@ -648,6 +650,7 @@ func compute_tiered_clusters(
 		"xlarge": xlarge_pool,
 		"xxlarge": xxlarge_pool,
 		"global": ranked,
+		"ranks": ranks,
 		"votes": votes,
 		"non_basic_count": non_basic_count
 	}

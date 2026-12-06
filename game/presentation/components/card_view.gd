@@ -412,8 +412,52 @@ func setup_static(def: CardDefinition, p_upgraded: bool = false, card_db: CardDa
 	setup(def, card_db, desc_show, -1, cost_show, def.name + ("+" if p_upgraded else ""), p_upgraded, p_upgraded and cost_show < def.cost)
 
 
+func set_synergy_rank_badge(rank: int) -> void:
+	## 在卡牌奖励与商店页面右上角直接显示该卡牌对当前卡组协同推荐后的【实际排名】（如 1 / 14 / 63 / 218）；
+	## 配色随排名区间平滑分级（Top 10 金 / Top 20 蓝 / Top 50 绿 / Top 80 紫 / Top 120 玫 / >120 银灰）
+	if _tier_badge_panel == null or _tier_badge_label == null:
+		return
+	if rank <= 0:
+		_tier_badge_panel.visible = false
+		return
+	var txt: String = str(rank)
+	var bg_col := Color("#334155")
+	var rim_col := Color("#94a3b8")
+	if rank <= 10:
+		bg_col = Color("#b45309")
+		rim_col = Color("#fde047")
+	elif rank <= 20:
+		bg_col = Color("#0369a1")
+		rim_col = Color("#7dd3fc")
+	elif rank <= 50:
+		bg_col = Color("#15803d")
+		rim_col = Color("#86efac")
+	elif rank <= 80:
+		bg_col = Color("#6d28d9")
+		rim_col = Color("#d8b4fe")
+	elif rank <= 120:
+		bg_col = Color("#be185d")
+		rim_col = Color("#f9a8d4")
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg_col
+	st.border_color = rim_col
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(11)
+	st.content_margin_left = 4
+	st.content_margin_right = 4
+	st.content_margin_top = 0
+	st.content_margin_bottom = 0
+	var badge_w: float = 24.0 if txt.length() <= 2 else 32.0
+	_tier_badge_panel.custom_minimum_size = Vector2(badge_w, 22.0)
+	_tier_badge_panel.size = Vector2(badge_w, 22.0)
+	_tier_badge_panel.add_theme_stylebox_override("panel", st)
+	_tier_badge_label.text = txt
+	_tier_badge_panel.position = Vector2(size.x - badge_w + 3.0, -7.0)
+	_tier_badge_panel.visible = true
+
+
 func set_cluster_tier_badge(source_tier: String) -> void:
-	## 在奖励选牌与商店中为五档整套牌组推荐卡展示右上角数字档位角标（1 / 2 / 3 / 4 / 5），取消大中小文字；全局随机牌隐藏
+	## 兼容旧接口：若仅传入档位字符串则继续映射；推荐使用 set_synergy_rank_badge(rank) 直接展示实际排名
 	if _tier_badge_panel == null or _tier_badge_label == null:
 		return
 	var txt: String = ""
@@ -452,6 +496,8 @@ func set_cluster_tier_badge(source_tier: String) -> void:
 	st.content_margin_right = 2
 	st.content_margin_top = 0
 	st.content_margin_bottom = 0
+	_tier_badge_panel.custom_minimum_size = Vector2(22.0, 22.0)
+	_tier_badge_panel.size = Vector2(22.0, 22.0)
 	_tier_badge_panel.add_theme_stylebox_override("panel", st)
 	_tier_badge_label.text = txt
 	_tier_badge_panel.position = Vector2(size.x - 19.0, -7.0)

@@ -524,7 +524,7 @@ func _build_shop_card_slot(idx: int) -> VBoxContainer:
 		cv.scale = Vector2(s, s)
 		cv.position = Vector2(5.0, 5.0)
 		cv.setup_static(def, is_upg)
-		cv.set_cluster_tier_badge(str(item.get("source_tier", "")))
+		cv.set_synergy_rank_badge(int(item.get("synergy_rank", 0)))
 		if not can_afford:
 			cv.modulate = Color(0.70, 0.70, 0.75, 0.88)
 		var cap_idx: int = idx
@@ -648,7 +648,7 @@ func _show_buy_confirm(idx: int) -> void:
 	cv.scale = Vector2(1.22, 1.22)
 	cv.position = Vector2((236.0 - CardView.DEFAULT_SIZE.x) * 0.5, (372.0 - CardView.DEFAULT_SIZE.y) * 0.5)
 	cv.setup_static(def, is_upg)
-	cv.set_cluster_tier_badge(str(item.get("source_tier", "")))
+	cv.set_synergy_rank_badge(int(item.get("synergy_rank", 0)))
 	cv.set_card_state(true, true)
 	_buy_confirm_holder.add_child(cv)
 

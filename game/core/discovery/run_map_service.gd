@@ -139,6 +139,7 @@ static func roll_shop_cards(
 			"entry_id": str(item["entry_id"]),
 			"rarity": rarity,
 			"source_tier": str(item.get("source_tier", "global")),
+			"synergy_rank": int(item.get("synergy_rank", 0)),
 			"price": price,
 			"on_sale": on_sale,
 			"sold": false

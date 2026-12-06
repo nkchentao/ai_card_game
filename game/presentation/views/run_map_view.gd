@@ -326,7 +326,7 @@ func _show_treasure_card_picker(seed_value: int) -> void:
 		cv.scale = Vector2(t_scale, t_scale)
 		cv.position = t_base_pos
 		cv.setup_static(def, is_upg)
-		cv.set_cluster_tier_badge(str(item.get("source_tier", "")))
+		cv.set_synergy_rank_badge(int(item.get("synergy_rank", 0)))
 		var cap_i: int = i
 		var cap_entry: String = entry_id
 		cv.card_clicked.connect(func(_v: Variant) -> void:

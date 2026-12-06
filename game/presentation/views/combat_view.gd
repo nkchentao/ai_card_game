@@ -3310,7 +3310,7 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 		var cost_show: int = def.get_cost(is_upg)
 		var desc_show: String = DamageCalculator.format_card_description(def, null, null, null, null, is_upg)
 		cv.setup(def, _card_db, desc_show, -1, cost_show, def.name + ("+" if is_upg else ""), is_upg, is_upg and cost_show < def.cost)
-		cv.set_cluster_tier_badge(str(item.get("source_tier", "")))
+		cv.set_synergy_rank_badge(int(item.get("synergy_rank", 0)))
 		var captured_idx: int = idx
 		cv.card_clicked.connect(func(_v: CardView) -> void: _on_reward_card_clicked(captured_idx))
 		holder.add_child(cv)

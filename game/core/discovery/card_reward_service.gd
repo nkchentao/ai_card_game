@@ -71,6 +71,7 @@ static func _roll_tiered_synergy_cards(
 	var xlarge_pool: Array[String] = clusters.get("xlarge", [])
 	var xxlarge_pool: Array[String] = clusters.get("xxlarge", [])
 	var global_pool: Array[String] = clusters.get("global", [])
+	var ranks_map: Dictionary = clusters.get("ranks", {})
 	var seen_counts: Dictionary = synergy_svc.get_run_seen_counts()
 
 	# 规划五档推荐槽位（按玩家现有整套牌组最值得拿的卡牌分 5 档逐层嵌套）：
@@ -188,7 +189,8 @@ static func _roll_tiered_synergy_cards(
 			"upgraded": is_upg,
 			"entry_id": base_picked_id + ("+" if is_upg else ""),
 			"rarity": chosen_def.rarity,
-			"source_tier": tier_name
+			"source_tier": tier_name,
+			"synergy_rank": int(ranks_map.get(base_picked_id, 0))
 		})
 
 	# 将本批已出现的全部卡牌计入本局已见频次账本（升级与未升级版统一按基础 ID 合并计数），后续奖励与商店自动降低其出现频率
