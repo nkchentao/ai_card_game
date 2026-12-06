@@ -12,13 +12,23 @@ extends RefCounted
 const DEFAULT_REWARD_COUNT: int = 5
 
 
-static func calc_upgrade_probability(stage_index: int = 0, difficulty_level: int = 3, is_shop: bool = false) -> float:
-	## 升级版(+)出现概率大幅降低（相比旧版 25%~72% 压低约 6~10 倍）：
+static func calc_upgrade_probability(stage_index: int = 0, difficulty_level: int = 3, is_shop: bool = false, rarity: String = "common") -> float:
+	## 已升级卡牌(+)稀缺概率：已升级本身代表高稀缺性，整体出现比例显著低于罕见蓝卡：
 	## - 商店：基础 4%，高难度微升封顶 6%；
-	## - 战后卡片奖励：首关 3%，随关卡温和递升，硬封顶 12%。
+	## - 战后卡牌奖励：首幕 3.5%，随幕数温和爬升，硬封顶 10%；
+	## - 叠加卡牌自身稀有度稀缺衰减：白卡 1.0x / 罕见蓝卡 0.85x / 稀有金卡 0.65x（金卡+极度珍稀）。
+	var base_p: float = 0.04
 	if is_shop:
-		return clampf(0.04 + float(maxi(0, difficulty_level - 3)) * 0.005, 0.03, 0.06)
-	return clampf(0.03 + float(maxi(0, stage_index)) * 0.025 + float(maxi(0, difficulty_level - 3)) * 0.005, 0.03, 0.12)
+		base_p = clampf(0.04 + float(maxi(0, difficulty_level - 3)) * 0.005, 0.03, 0.06)
+	else:
+		base_p = clampf(0.035 + float(maxi(0, stage_index)) * 0.022 + float(maxi(0, difficulty_level - 3)) * 0.005, 0.03, 0.10)
+	var rar_mult: float = 1.0
+	match rarity:
+		"uncommon":
+			rar_mult = 0.85
+		"rare", "ancient":
+			rar_mult = 0.65
+	return clampf(base_p * rar_mult, 0.015, 0.10)
 
 
 static func roll_reward_cards(
@@ -171,7 +181,8 @@ static func _roll_tiered_synergy_cards(
 			has_high_rarity = true
 
 		var upg_roll: float = rng.randf() if rng != null else randf()
-		var is_upg: bool = (upg_roll < upgrade_prob)
+		var card_upg_prob: float = calc_upgrade_probability(stage_index, difficulty_level, is_shop, chosen_def.rarity)
+		var is_upg: bool = (upg_roll < card_upg_prob)
 		result.append({
 			"def": chosen_def,
 			"upgraded": is_upg,
@@ -266,7 +277,8 @@ static func _roll_legacy_global_cards(
 			has_high_rarity = true
 
 		var upg_roll: float = rng.randf() if rng != null else randf()
-		var is_upg: bool = (upg_roll < upgrade_prob)
+		var card_upg_prob: float = calc_upgrade_probability(stage_index, difficulty_level, is_shop, chosen_def.rarity)
+		var is_upg: bool = (upg_roll < card_upg_prob)
 		result.append({
 			"def": chosen_def,
 			"upgraded": is_upg,

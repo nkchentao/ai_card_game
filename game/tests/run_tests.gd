@@ -2116,9 +2116,14 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	svc.reset_run_seen_cards()
 	_assert_eq(svc.get_run_seen_counts().size(), 0, "开新局 reset_run_seen_cards() 必须彻底清零已见卡牌账本")
 
-	# 6. 校验稀有度权重频率差异：普通战白卡/蓝卡权重高于金卡，且精英战金卡权重明显高于普通战
-	_assert_true(CardSynergyService.calc_rarity_card_weight("common", 0, 3) > CardSynergyService.calc_rarity_card_weight("rare", 0, 3), "普通战白卡出现频率权重应高于金卡")
-	_assert_true(CardSynergyService.calc_rarity_card_weight("rare", 2, 3) > CardSynergyService.calc_rarity_card_weight("rare", 0, 3), "高幕/精英战金卡出现频率权重应高于首关普通战")
+	# 6. 校验五档发牌稀缺度阶梯：普通白卡 > 罕见蓝卡 > 稀有金卡，且已升级(+)稀缺度严格低于罕见蓝卡（含高稀有度叠加稀缺）
+	_assert_true(CardSynergyService.calc_rarity_card_weight("common", 0, 3) > CardSynergyService.calc_rarity_card_weight("uncommon", 0, 3), "首幕普通白卡权重应高于罕见蓝卡")
+	_assert_true(CardSynergyService.calc_rarity_card_weight("uncommon", 0, 3) > CardSynergyService.calc_rarity_card_weight("rare", 0, 3), "首幕罕见蓝卡权重应高于稀有金卡")
+	_assert_true(CardSynergyService.calc_rarity_card_weight("common", 2, 3) > CardSynergyService.calc_rarity_card_weight("uncommon", 2, 3), "高幕普通白卡权重仍应高于罕见蓝卡")
+	_assert_true(CardSynergyService.calc_rarity_card_weight("uncommon", 2, 3) > CardSynergyService.calc_rarity_card_weight("rare", 2, 3), "高幕罕见蓝卡权重仍应高于稀有金卡")
+	_assert_true(CardSynergyService.calc_rarity_card_weight("rare", 2, 3) > CardSynergyService.calc_rarity_card_weight("rare", 0, 3), "高幕/精英战稀有金卡出现频率权重应高于首幕普通战")
+	_assert_true(CardRewardService.calc_upgrade_probability(2, 3, false, "rare") < CardRewardService.calc_upgrade_probability(2, 3, false, "common"), "稀有金卡的已升级概率应低于普通白卡，体现双层稀缺")
+	_assert_true(CardRewardService.calc_upgrade_probability(2, 3, false, "common") <= 0.10, "战后奖励已升级比例应克制在 <= 10%，比罕见蓝卡更稀缺")
 
 	# 7. 校验 CardView 数字档位角标展示（1 / 2 / 3 / 4 / 5，取消大中小文字）与全局随机隐藏
 	var badge_cv := CardView.new()

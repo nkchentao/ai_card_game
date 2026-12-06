@@ -629,19 +629,20 @@ func compute_tiered_clusters(
 
 
 static func calc_rarity_card_weight(rarity: String, stage_index: int = 0, difficulty_level: int = 3) -> float:
-	## 单卡稀有度出现频率权重：普通/早期白卡出现频率高、蓝卡适中、金卡稀缺；
-	## 随关卡推进（精英/Boss/高难度）蓝卡与金卡相对权重自然上升。
+	## 五档抽卡稀缺性权重（严格遵循：普通白卡 > 罕见蓝卡 > 稀有金卡）：
+	## - 结合五职业卡库白/蓝/金基数，精准拉开稀缺梯度（普通约50~59% / 罕见蓝卡约33~38% / 稀有金卡约8~13%）；
+	## - 随关卡推进（高幕/精英/高难度）罕见蓝卡与稀有金卡相对权重温和上调，但始终严格保持白 > 蓝 > 金的稀缺层次。
 	var is_high_stage: bool = (stage_index >= 1)
-	var diff_boost: float = float(maxi(0, difficulty_level - 3)) * 0.08
+	var diff_boost: float = float(maxi(0, difficulty_level - 3)) * 0.035
 	match rarity:
 		"common":
-			return 0.78 if is_high_stage else 1.12
+			return 1.15 if is_high_stage else 1.35
 		"uncommon":
-			return (0.86 if is_high_stage else 0.72) + diff_boost * 0.4
+			return (0.62 if is_high_stage else 0.52) + diff_boost * 0.6
 		"rare", "ancient":
-			return (0.58 if is_high_stage else 0.30) + diff_boost
+			return (0.26 if is_high_stage else 0.16) + diff_boost
 		_:
-			return 0.85
+			return 0.80
 
 
 static func pick_weighted_card_from_pool(
