@@ -1958,6 +1958,15 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 		_assert_eq(strike_cnt, 4, "角色 %s 必须恰好包含 4 张打击" % rid)
 		_assert_eq(defend_cnt, 4, "角色 %s 必须恰好包含 4 张防御" % rid)
 		_assert_eq(sig_cnt, 2, "角色 %s 必须恰好包含 2 张代表性蓝/白牌" % rid)
+		# 2.5 校验初始 2 张代表牌开局必须闭环自洽、严禁出现无法触发的废牌组合（如钙化无奥斯提攻击、撕裂无自伤、暴涨扣光唯一球槽等）
+		var sig_defs: Array[CardDefinition] = []
+		for cid in starter:
+			if not (cid in valid_strikes) and not (cid in valid_defends):
+				var sd: CardDefinition = card_db.get_card(cid)
+				if sd != null:
+					sig_defs.append(sd)
+		if sig_defs.size() == 2:
+			_assert_starter_pair_self_consistent(rid, sig_defs[0], sig_defs[1])
 	_assert_eq(used_sig_cards.size(), 24, "12 位角色合计必须持有 24 张互不重复的白/蓝代表牌")
 
 	# 3. 校验 Phase 6.0 整体卡组胜率相关性与逐层嵌套分层（小=10 / 中=20含小 / 大=50含小与中，100% 跨职业开放）
@@ -2159,6 +2168,125 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	badge_cv.set_cluster_tier_badge("global")
 	_assert_true(not badge_cv._tier_badge_panel.visible, "全局随机卡牌不得显示档位角标")
 	badge_cv.free()
+
+
+func _card_effects_flat(def: CardDefinition) -> Array[Dictionary]:
+	## 展开单卡全部效果与条件子效果，供初始卡组闭环自洽规则静态审计使用
+	var out: Array[Dictionary] = []
+	var queue: Array = def.effects.duplicate()
+	while not queue.is_empty():
+		var item: Variant = queue.pop_front()
+		if not (item is Dictionary):
+			continue
+		var d: Dictionary = item
+		out.append(d)
+		for sub_key in ["actions", "then_effects", "else_effects"]:
+			var sub: Variant = d.get(sub_key, null)
+			if sub is Array:
+				for child in sub:
+					queue.append(child)
+	return out
+
+
+func _card_has_effect(def: CardDefinition, effect_types: Array[String]) -> bool:
+	for d in _card_effects_flat(def):
+		if str(d.get("type", "")) in effect_types:
+			return true
+	return false
+
+
+func _card_applies_status(def: CardDefinition, statuses: Array[String]) -> bool:
+	for d in _card_effects_flat(def):
+		if str(d.get("type", "")) == "apply_status" and str(d.get("status", "")) in statuses:
+			return true
+	return false
+
+
+func _card_registers_trigger(def: CardDefinition, trigger_name: String) -> bool:
+	for d in _card_effects_flat(def):
+		if str(d.get("type", "")) == "register_rule" and str(d.get("trigger", "")) == trigger_name:
+			return true
+	return false
+
+
+func _card_channels_orb(def: CardDefinition, orb_type: String = "") -> bool:
+	for d in _card_effects_flat(def):
+		if str(d.get("type", "")) == "channel_orb":
+			if orb_type.is_empty() or str(d.get("orb_type", "")) == orb_type:
+				return true
+	return false
+
+
+func _card_adds_named_card(def: CardDefinition, target_card_id: String) -> bool:
+	for d in _card_effects_flat(def):
+		var et: String = str(d.get("type", ""))
+		if et in ["add_named_card_to_hand", "add_card_to_hand", "add_card_to_discard", "add_card_to_draw"]:
+			if str(d.get("card_id", "")) == target_card_id:
+				return true
+	return false
+
+
+func _card_has_condition(def: CardDefinition, cond_type: String) -> bool:
+	for d in _card_effects_flat(def):
+		var conds: Variant = d.get("conditions", null)
+		if conds is Array:
+			for c in conds:
+				if c is Dictionary and str((c as Dictionary).get("type", "")) == cond_type:
+					return true
+	return false
+
+
+func _card_reduces_orb_slots(def: CardDefinition) -> bool:
+	for d in _card_effects_flat(def):
+		if str(d.get("type", "")) == "add_orb_slots" and int(d.get("amount", 0)) < 0:
+			return true
+	return false
+
+
+func _assert_starter_pair_self_consistent(role_id: String, a: CardDefinition, b: CardDefinition) -> void:
+	## 铁律：12 位涌现角色的初始 2 张代表牌必须在开局 10 牌内闭环自洽，绝不允许出现无法触发或自相矛盾的废牌
+	var pairs: Array[Array] = [[a, b], [b, a]]
+	for p in pairs:
+		var c1: CardDefinition = p[0]
+		var c2: CardDefinition = p[1]
+		# 1. 奥斯提相关依赖：奥斯提攻击/钙化必须配召唤牌，且钙化必须配奥斯提攻击牌
+		if c1.is_osty_attack or _card_has_condition(c1, "osty_alive"):
+			_assert_true(_card_has_effect(c2, ["summon_osty"]), "角色 %s 初始牌 %s 依赖奥斯提存活，搭档 %s 必须具备 summon_osty" % [role_id, c1.id, c2.id])
+		if _card_applies_status(c1, ["calcify"]):
+			_assert_true(c2.is_osty_attack, "角色 %s 初始牌 %s 仅强化奥斯提攻击，搭档 %s 必须为奥斯提攻击牌（严禁开局废牌）" % [role_id, c1.id, c2.id])
+		# 2. 自伤触发依赖（如撕裂）：另一张必须具备自损生命 lose_hp
+		if _card_registers_trigger(c1, "on_hp_lost") or _card_applies_status(c1, ["rupture"]):
+			_assert_true(_card_has_effect(c2, ["lose_hp"]), "角色 %s 初始牌 %s 依赖自身掉血触发，搭档 %s 必须具备 lose_hp" % [role_id, c1.id, c2.id])
+		# 3. 消耗触发依赖（如无惧疼痛/黑暗之拥）：另一张必须提供消耗源
+		if _card_registers_trigger(c1, "on_card_exhausted") or _card_applies_status(c1, ["feel_no_pain", "dark_embrace"]):
+			var has_exhaust_src: bool = c2.exhaust_self or _card_has_effect(c2, ["exhaust_hand", "exhaust_hand_and_draw", "exhaust_random_hand", "exhaust_all_non_attacks"])
+			_assert_true(has_exhaust_src, "角色 %s 初始牌 %s 依赖消耗牌触发，搭档 %s 必须提供消耗手段" % [role_id, c1.id, c2.id])
+		# 4. 耗星/依星牌：另一张必须产星
+		if c1.star_cost > 0 or c1.is_x_star_cost or c1.id == "radiate":
+			var has_star_src: bool = _card_has_effect(c2, ["gain_stars", "schedule_next_turn_stars"]) or _card_applies_status(c2, ["next_turn_stars", "genesis"])
+			_assert_true(has_star_src, "角色 %s 初始牌 %s 依赖星星运转，搭档 %s 必须提供产星手段" % [role_id, c1.id, c2.id])
+		# 5. 充能球依赖与默认 1 槽冲突：扣槽牌（如暴涨）不得与充能球牌搭档；依球牌必须配生球牌
+		if _card_reduces_orb_slots(c1):
+			_assert_true(not c2.uses_orbs(), "角色 %s 初始默认仅 1 球槽，扣槽牌 %s 不得与充能球牌 %s 搭档" % [role_id, c1.id, c2.id])
+		if _card_applies_status(c1, ["loop"]):
+			_assert_true(_card_channels_orb(c2), "角色 %s 初始牌 %s 依赖充能球被动，搭档 %s 必须能生成充能球" % [role_id, c1.id, c2.id])
+		if _card_applies_status(c1, ["hailstorm"]):
+			_assert_true(_card_channels_orb(c2, "frost"), "角色 %s 初始牌 %s 依赖冰霜充能球，搭档 %s 必须能生成冰球" % [role_id, c1.id, c2.id])
+		# 6. 君王之剑加成依赖（如招架）：另一张必须能铸造 forge
+		if _card_applies_status(c1, ["parry"]):
+			_assert_true(_card_has_effect(c2, ["forge"]), "角色 %s 初始牌 %s 依赖君王之剑，搭档 %s 必须能铸造 forge" % [role_id, c1.id, c2.id])
+		# 7. 小刀加成依赖（如幻影之刃/精准）：另一张必须能生成小刀 shiv
+		if _card_applies_status(c1, ["phantom_blades", "accuracy"]):
+			_assert_true(_card_adds_named_card(c2, "shiv"), "角色 %s 初始牌 %s 依赖小刀，搭档 %s 必须能生成小刀 shiv" % [role_id, c1.id, c2.id])
+		# 8. 奇巧/弃牌触发（如战术大师）：另一张必须具备弃牌 discard_hand
+		if c1.sly or c1.unplayable:
+			_assert_true(_card_has_effect(c2, ["discard_hand", "discard_all_hand"]), "角色 %s 初始牌 %s 依赖弃牌触发，搭档 %s 必须具备弃牌能力" % [role_id, c1.id, c2.id])
+		# 9. 中毒放大器（如触媒）：另一张必须给予中毒 poison
+		if _card_applies_status(c1, ["accelerant"]):
+			_assert_true(_card_applies_status(c2, ["poison"]), "角色 %s 初始牌 %s 依赖中毒触发，搭档 %s 必须能施加中毒" % [role_id, c1.id, c2.id])
+		# 10. 灾厄条件触发（如死亡之门）：另一张必须给予灾厄 doom
+		if _card_has_condition(c1, "doom_applied_this_turn"):
+			_assert_true(_card_applies_status(c2, ["doom"]), "角色 %s 初始牌 %s 依赖灾厄条件触发，搭档 %s 必须能施加灾厄" % [role_id, c1.id, c2.id])
 
 
 func _test_home_character_select_and_dropdown() -> void:
