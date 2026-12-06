@@ -1,16 +1,16 @@
-name: Godot 4.3 真战斗引擎离线实战仿真（Phase 6.0 四场黄金梯度标杆战）
+name: Godot 4.3 真战斗引擎大样本并发实战仿真（16核 640,000 场五职业纯净协同）
 
 on:
   workflow_dispatch:
     inputs:
       decks_per_worker:
-        description: "每个并行核测试的 16 张跨职业卡组数量（4 核并行，默认 10000 = 共 40000 套 / 160000 场纯升级版真战）"
+        description: "每个并行子进程测试的 16 张跨职业卡组数量（4 Runner × 4 核 = 16 核并行，默认 10000 = 共 160,000 套 / 640,000 场真战）"
         required: false
         default: "10000"
       seed_base:
         description: "基础随机种子"
         required: false
-        default: "20261206"
+        default: "20261207"
 
 permissions:
   contents: write
@@ -20,14 +20,17 @@ env:
   GODOT_RELEASE: "stable"
 
 jobs:
-  simulate_real_combat:
+  simulate_shards:
+    name: 云端并发真战分片 ${{ matrix.runner_idx }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
+    strategy:
+      fail-fast: true
+      matrix:
+        runner_idx: [0, 1, 2, 3]
     steps:
       - name: 拉取代码仓库
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: 缓存 Godot 4.3 引擎
         id: cache-godot
@@ -53,16 +56,19 @@ jobs:
 
       - name: 4 核并行运行真战斗引擎四场黄金梯度标杆实战仿真
         run: |
+          RUNNER_IDX="${{ matrix.runner_idx }}"
           DECKS_PER_W="${{ inputs.decks_per_worker || '10000' }}"
-          SEED_BASE="${{ inputs.seed_base || '20261206' }}"
-          echo "启动 4 核并行 Godot 4.3 真战仿真：每核 ${DECKS_PER_W} 套 16 张跨职业卡组（每回合抽5张）× 4场黄金标杆战"
+          SEED_BASE="${{ inputs.seed_base || '20261207' }}"
+          mkdir -p /tmp/sim_out
+          echo "[Runner ${RUNNER_IDX}] 启动 4 核并行真战仿真：每核 ${DECKS_PER_W} 套 16 张跨职业卡组 × 4场黄金标杆战"
           PIDS=""
           for w in 0 1 2 3; do
-            W_SEED=$((SEED_BASE + w * 10007))
+            GLOBAL_W=$((RUNNER_IDX * 4 + w))
+            W_SEED=$((SEED_BASE + GLOBAL_W * 10007))
             /tmp/godot_bin/godot --headless --path game -s res://tools/sim_real_combat_synergy.gd -- \
               --decks="${DECKS_PER_W}" \
               --seed="${W_SEED}" \
-              --out="/tmp/sim_shard_${w}.json" &
+              --out="/tmp/sim_out/sim_shard_${GLOBAL_W}.json" &
             PIDS="$PIDS $!"
           done
           FAIL=0
@@ -75,14 +81,69 @@ jobs:
             echo "有仿真分片异常退出！"
             exit 1
           fi
-          ls -lh /tmp/sim_shard_*.json
+          ls -lh /tmp/sim_out/sim_shard_*.json
 
-      - name: 合并多核真战统计并重算胜率相关性聚类与三份总表
-        run: |
-          python3 tools/merge_real_sim_results.py "/tmp/sim_shard_*.json"
+      - name: 上传本节点 4 核真战分片
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-shards-${{ matrix.runner_idx }}
+          path: /tmp/sim_out/sim_shard_*.json
+          retention-days: 1
 
-      - name: 用全部 34 项自动化测试验收新生成的纯净去伪协同数据
+  merge_and_publish:
+    name: 合并 16 核 64 万场真战并验收发布
+    needs: simulate_shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: 拉取代码仓库
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 下载全部 16 核真战分片
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sim-shards-*
+          path: /tmp/all_shards
+          merge-multiple: true
+
+      - name: 检查分片完整性
         run: |
+          ls -lh /tmp/all_shards/sim_shard_*.json
+          COUNT=$(ls -1 /tmp/all_shards/sim_shard_*.json | wc -l)
+          echo "已聚合分片总数: ${COUNT}"
+          test "${COUNT}" -ge 16
+
+      - name: 缓存 Godot 4.3 引擎
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot_bin
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE }}-linux-sim-v1
+
+      - name: 安装 Godot 4.3-stable 无头引擎
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot_bin
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot_bin
+          mv /tmp/godot_bin/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64 /tmp/godot_bin/godot
+          chmod +x /tmp/godot_bin/godot
+          rm -f /tmp/godot.zip
+
+      - name: 合并 16 核真战统计并重算 411 卡高置信纯净净协同矩阵
+        run: |
+          python3 tools/merge_real_sim_results.py "/tmp/all_shards/sim_shard_*.json"
+          # 保留最新 64 万场 411×411 净协同矩阵与 12 维谱嵌入，同时严格锁定 12 位开局闭环自洽角色零废牌！
+          awk -f tools/apply_12_emergent_roles.awk game/data/card_synergy_clusters.json > game/data/card_synergy_clusters.json.tmp
+          mv game/data/card_synergy_clusters.json.tmp game/data/card_synergy_clusters.json
+          python3 tools/merge_real_sim_results.py --refresh-reports
+
+      - name: 用全量 36 项自动化测试验收新生成的 64 万场纯净协同矩阵
+        run: |
+          /tmp/godot_bin/godot --headless --path game --import --quit
           /tmp/godot_bin/godot --headless --path game -s res://tests/run_tests.gd
 
       - name: 上传真战聚类与表格产物
@@ -95,14 +156,15 @@ jobs:
             docs/data_tables/card_synergy_report.csv
             tools/synergy_report.html
 
-      - name: 自动回写最新真战聚类与总表至 main 分支
+      - name: 自动回写最新 64 万场真战聚类与总表至 main 分支
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
           git add game/data/card_synergy_clusters.json docs/data_tables/card_synergy_report.md docs/data_tables/card_synergy_report.csv tools/synergy_report.html
           if git diff --cached --quiet; then
             echo "无文件变化，跳过提交"
           else
-            git commit -m "data(phase6.3): 更新160000场纯净去伪协同(LogOdds+去Hub)矩阵与6角色聚类"
+            git commit -m "data(synergy): 640,000场五职业完整引擎真战重算411卡高置信净协同矩阵（含变形生成/奥斯提复活/黑洞逐星）"
             git push origin HEAD:main
           fi

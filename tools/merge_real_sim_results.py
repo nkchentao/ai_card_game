@@ -649,8 +649,9 @@ def main() -> int:
     #    只有真正擦出远超常态 1+1>2 专属化学反应的机制组合才能脱颖而出！
     #    （同时严守符号一致性：原始交互 <= 0 时绝不通过去中心化抬成正协同！）
     # =========================================================================
-    PRIOR_K = 45.0
-    Z_GATE = 1.5
+    # 411 卡(84,255 对)大样本高维去噪：提高贝叶斯收缩(K=65)与 Wald 显著性门控(z0=1.85)，彻底清洗单对假阳性噪声毛刺
+    PRIOR_K = 65.0
+    Z_GATE = 1.85
 
     def safe_logit(p: float) -> float:
         pc = min(0.975, max(0.025, p))
@@ -707,7 +708,7 @@ def main() -> int:
         ratio = p_ab / max(1e-9, p_a * p_b)
         if ratio <= 1.0:
             return 0.0
-        conf = n_ab / (n_ab + 22.0)
+        conf = n_ab / (n_ab + 36.0)
         return math.log2(ratio) * conf
 
     # 第 1 步：计算原始去噪 Log-Odds + PPMI 矩阵

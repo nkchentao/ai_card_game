@@ -835,6 +835,10 @@ func _resolve_hand_choice_ai(ctrl: CombatController) -> void:
 				prio = 30.0 + float(c.definition.cost) * 12.0 + (20.0 if c.definition.rarity in ["rare", "ancient"] else (10.0 if c.definition.rarity == "uncommon" else 0.0))
 		scored.append({"uid": c.uid, "prio": prio})
 
+	if scored.is_empty():
+		for c in pool:
+			scored.append({"uid": c.uid, "prio": 0.0})
+
 	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["prio"]) > float(b["prio"])
 	)
