@@ -697,15 +697,18 @@ class OstyCompanionWidget extends Control:
 
 
 class OrbSlotsWidget extends Control:
-	## 故障机器人（Defect）头顶弧形充能球栏位控件：平时隐藏，角色持有充能球牌或首次生成充能球时自动显现！
+	## 故障机器人（Defect）周身环绕充能球轨道控件（1:1 复刻《杀戮尖塔 2》故障机器人环绕视觉）：
+	## - 平时隐藏；角色持有充能球牌或首次生成充能球时自动显现（每名英雄默认初始 1 个充能球槽位）；
+	## - 挂载于英雄舞台自由定位锚点之上，充能球以英雄躯干为中心呈大圆弧环绕周身，0 号即将激发位位于最右前方带金环高亮！
 	var _slots: int = 0
 	var _orbs: Array[Dictionary] = []
 	var _focus: int = 0
 	var _time: float = 0.0
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(260, 74)
-		size = Vector2(260, 74)
+		custom_minimum_size = Vector2(264, 248)
+		size = Vector2(264, 248)
+		clip_contents = false
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visible = false
 
@@ -726,48 +729,81 @@ class OrbSlotsWidget extends Control:
 		if _slots <= 0:
 			return
 		var n: int = _slots
-		var span: float = minf(size.x - 36.0, float(maxi(1, n - 1)) * 46.0)
-		var cx: float = size.x * 0.5
-		var base_y: float = size.y - 22.0
+		var center := Vector2(size.x * 0.5, size.y * 0.52)
+		var rx: float = 132.0
+		var ry: float = 114.0
 		var font: Font = ThemeDB.fallback_font
+
+		# 淡淡的半环绕科技星轨（勾勒《杀戮尖塔 2》环绕英雄的轨道层次感）
+		var arc_pts: PackedVector2Array = PackedVector2Array()
+		for seg in range(33):
+			var a: float = lerpf(-PI * 0.04, -PI * 0.96, float(seg) / 32.0)
+			arc_pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+		draw_polyline(arc_pts, Color(0.28, 0.72, 0.96, 0.24), 1.6, true)
+
+		# 1:1 复刻故障机器人：0 号（下一次将被激发）位于右前上方，其余槽位逆时针环绕过头顶延伸至左后侧
+		var start_angle: float = -PI * 0.50
+		var end_angle: float = -PI * 0.50
+		if n == 2:
+			start_angle = -PI * 0.28
+			end_angle = -PI * 0.72
+		elif n == 3:
+			start_angle = -PI * 0.18
+			end_angle = -PI * 0.82
+		elif n <= 6:
+			start_angle = -PI * 0.10
+			end_angle = -PI * 0.90
+		elif n > 6:
+			start_angle = -PI * 0.02
+			end_angle = -PI * 0.98
+
 		for i in range(n):
 			var t: float = 0.5 if n == 1 else (float(i) / float(n - 1))
-			var x: float = cx - span * 0.5 + t * span
-			var arch: float = sin(t * PI) * 20.0
-			var pos := Vector2(x, base_y - arch + sin(_time * 2.4 + float(i) * 0.9) * 2.5)
-			var r: float = 16.0 if n <= 6 else 13.0
-			# 槽位底环（最右侧 0 号球为下一次将被激发的首位，金边高亮）
-			var slot_rim: Color = Color("#fde047") if i == 0 else Color(0.45, 0.72, 0.92, 0.65)
-			draw_circle(pos, r + 2.0, Color(0.06, 0.12, 0.22, 0.72))
-			draw_arc(pos, r + 2.0, 0.0, TAU, 24, slot_rim, 2.0 if i == 0 else 1.4, true)
+			var ang: float = lerpf(start_angle, end_angle, t)
+			var bob: float = sin(_time * 2.5 + float(i) * 0.95) * 3.5
+			var pos := center + Vector2(cos(ang) * rx, sin(ang) * ry + bob)
+			var r: float = 17.5 if n <= 5 else (15.0 if n <= 7 else 13.0)
+
+			# 槽位底环（0 号首发激发位金边高亮脉冲）
+			var slot_rim: Color = Color("#fde047") if i == 0 else Color(0.45, 0.76, 0.96, 0.72)
+			draw_circle(pos, r + 4.5, Color(0.10, 0.22, 0.36, 0.32))
+			draw_circle(pos, r + 2.0, Color(0.05, 0.11, 0.20, 0.78))
+			draw_arc(pos, r + 2.0, 0.0, TAU, 28, slot_rim, 2.3 if i == 0 else 1.5, true)
 			if i < _orbs.size():
 				var orb: Dictionary = _orbs[i]
 				var ot: String = str(orb.get("type", "lightning"))
 				var fill_c := Color("#facc15")
 				var core_c := Color("#fef9c3")
+				var glow_c := Color(0.98, 0.80, 0.12, 0.28)
 				var val_txt: String = ""
 				match ot:
 					"lightning":
 						fill_c = Color("#eab308")
 						core_c = Color("#fef08a")
+						glow_c = Color(0.98, 0.82, 0.14, 0.30)
 						val_txt = str(maxi(0, 3 + _focus))
 					"frost":
 						fill_c = Color("#38bdf8")
 						core_c = Color("#e0f2fe")
+						glow_c = Color(0.22, 0.76, 0.98, 0.30)
 						val_txt = str(maxi(0, 2 + _focus))
 					"dark":
 						fill_c = Color("#9333ea")
 						core_c = Color("#f3e8ff")
+						glow_c = Color(0.62, 0.26, 0.95, 0.32)
 						val_txt = str(int(orb.get("charge", 6)))
 					"plasma":
 						fill_c = Color("#06b6d4")
 						core_c = Color("#cffafe")
+						glow_c = Color(0.10, 0.85, 0.92, 0.32)
 						val_txt = "+1"
 					"glass":
 						fill_c = Color("#cbd5e1")
 						core_c = Color("#ffffff")
+						glow_c = Color(0.88, 0.94, 1.0, 0.30)
 						val_txt = str(int(orb.get("charge", 4)))
-				draw_circle(pos, r - 1.5, fill_c)
-				draw_circle(pos + Vector2(-3.0, -3.0), r * 0.42, core_c)
+				draw_circle(pos, r + 6.5, glow_c)
+				draw_circle(pos, r - 1.2, fill_c)
+				draw_circle(pos + Vector2(-3.5, -3.5), r * 0.42, core_c)
 				if font != null and not val_txt.is_empty():
 					draw_string(font, pos + Vector2(-9.0, 5.0), val_txt, HORIZONTAL_ALIGNMENT_CENTER, 18.0, 12, Color("#0f172a"))

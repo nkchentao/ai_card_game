@@ -409,23 +409,21 @@ func _build_ui() -> void:
 	_hero_stage.status_tapped.connect(_show_status_toast)
 	arena_stage.add_child(_hero_stage)
 
-	# 故障机器人充能球弧形槽位（挂载于英雄头顶，默认隐藏，首次持有充能球牌或生成充能球时动态显现）
-	_orb_slots_widget = CombatHudWidgets.OrbSlotsWidget.new()
-	_orb_slots_widget.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_orb_slots_widget.offset_left = -130
-	_orb_slots_widget.offset_right = 130
-	_orb_slots_widget.offset_top = 4
-	_orb_slots_widget.offset_bottom = 78
-	_hero_stage.add_child(_orb_slots_widget)
+	# 挂载到英雄舞台自由定位锚点（非 VBoxContainer，杜绝被垂直挤压到血条下方！）：
+	var hero_anchor: Control = _hero_stage.get_stage_anchor()
 
-	# 亡灵契约师奥斯提骷髅手（悬浮于英雄右侧前景，默认隐藏，严格在首次打出「召唤」牌后动态显现！）
+	# 故障机器人充能球周身环绕轨道（环绕英雄身体上方与左右两侧，默认初始 1 槽位，平时隐藏）
+	_orb_slots_widget = CombatHudWidgets.OrbSlotsWidget.new()
+	_orb_slots_widget.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_orb_slots_widget.z_index = 8
+	hero_anchor.add_child(_orb_slots_widget)
+
+	# 亡灵契约师奥斯提骷髅手（精确定位于英雄正前方、挡在英雄与右侧怪物之间的前排护卫位，首次打出「召唤」牌后显现！）
 	_osty_widget = CombatHudWidgets.OstyCompanionWidget.new()
-	_osty_widget.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	_osty_widget.offset_left = -54
-	_osty_widget.offset_right = 70
-	_osty_widget.offset_top = -52
-	_osty_widget.offset_bottom = 124
-	_hero_stage.add_child(_osty_widget)
+	_osty_widget.position = Vector2(216.0, 62.0)
+	_osty_widget.size = Vector2(124.0, 176.0)
+	_osty_widget.z_index = 10
+	hero_anchor.add_child(_osty_widget)
 
 	# 中间：释放区动态光环提示 + 状态说明气泡
 	var center_col := VBoxContainer.new()

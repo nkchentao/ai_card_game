@@ -58,6 +58,7 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 	var box_h: float = 204.0 if compact_mode else 248.0
 	_stage_box = Control.new()
 	_stage_box.custom_minimum_size = Vector2(box_w, box_h)
+	_stage_box.clip_contents = false
 	_stage_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	_stage_box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_stage_box.gui_input.connect(_on_stage_gui_input)
@@ -370,6 +371,11 @@ func get_hit_rect_global(grow_margin: float = 38.0) -> Rect2:
 	if _stage_box == null:
 		return Rect2()
 	return _stage_box.get_global_rect().grow(grow_margin)
+
+
+func get_stage_anchor() -> Control:
+	## 返回无容器挤压的自由定位英雄舞台节点（供充能球周身环绕轨道、奥斯提正前方护卫站位精确挂载）
+	return _stage_box
 
 
 func get_vfx_center_global() -> Vector2:

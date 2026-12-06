@@ -13,7 +13,7 @@ enum Phase {
 
 const MAX_HAND_SIZE: int = 10
 const DEFAULT_HAND_DRAW: int = 5
-const DEFAULT_ORB_SLOTS: int = 3
+const DEFAULT_ORB_SLOTS: int = 1
 const MAX_ORB_SLOTS: int = 10
 
 var phase: Phase = Phase.NOT_STARTED

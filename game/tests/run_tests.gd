@@ -2631,11 +2631,11 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 			if smoke_c.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and not smoke_c.state.hand.is_empty():
 				smoke_c.submit_hand_selection(smoke_c.state.hand[0].uid)
 
-	# 3. 故障机器人精确机制校验：生成闪电/冰霜球 + 集中增幅 + 双重激发
+	# 3. 故障机器人精确机制校验：默认初始 1 个充能球槽位 + 扩容增槽 + 闪电球 + 集中增幅 + 双重激发
 	var c_def := CombatController.new(card_db, enemy_db)
-	c_def.start_combat(["zap", "dualcast", "defragment", "glacier", "strike_defect"], ["phrog_parasite"], 7011)
+	c_def.start_combat(["zap", "dualcast", "defragment", "capacitor", "strike_defect"], ["phrog_parasite"], 7011)
 	c_def.state.energy = 10
-	_assert_true(c_def.state.orb_ui_unlocked and c_def.state.orb_slots == 3, "携带充能球牌进入战斗时必须自动解锁 3 个充能球槽位")
+	_assert_true(c_def.state.orb_ui_unlocked and c_def.state.orb_slots == 1, "任意英雄携带充能球牌进入战斗时默认必须初始解锁 1 个充能球槽位")
 	var defrag_c: CardInstance = _find_card_in_hand(c_def, "defragment")
 	if defrag_c != null:
 		c_def.play_card(defrag_c.uid, 0)
@@ -2643,13 +2643,17 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 	var zap_c: CardInstance = _find_card_in_hand(c_def, "zap")
 	if zap_c != null:
 		c_def.play_card(zap_c.uid, 0)
-	_assert_eq(c_def.state.orbs.size(), 1, "打出电击后应生成 1 个闪电球")
+	_assert_eq(c_def.state.orbs.size(), 1, "打出电击后应生成 1 个闪电球占满默认 1 号槽位")
 	var hp_before_ev: int = c_def.state.enemies[0].hp
 	var dc_c: CardInstance = _find_card_in_hand(c_def, "dualcast")
 	if dc_c != null:
 		c_def.play_card(dc_c.uid, 0)
 	_assert_eq(hp_before_ev - c_def.state.enemies[0].hp, 18, "+1 集中下双重释放闪电球应造成 (8+1)×2=18 点伤害")
 	_assert_eq(c_def.state.orbs.size(), 0, "双重释放后闪电球应被激发消耗")
+	var cap_c: CardInstance = _find_card_in_hand(c_def, "capacitor")
+	if cap_c != null:
+		c_def.play_card(cap_c.uid, 0)
+	_assert_eq(c_def.state.orb_slots, 3, "打出扩容后充能球槽位应从默认 1 槽增加至 3 槽")
 
 	# 4. 储君精确机制与动态星星 UI 校验：无星牌不显示星星；有星牌立即显现星星 + 铸造自动生成强化君王之剑
 	var cv_clean := CombatView.new()
@@ -2726,6 +2730,9 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 		cv_nec._controller.play_card(bg_c.uid, 0)
 		cv_nec._refresh_all()
 	_assert_true(cv_nec._controller.state.osty_summoned and cv_nec._osty_widget.visible, "首次打出召唤牌后，界面上必须立即显现亡灵契约师的奥斯提骷髅手")
+	_assert_true(cv_nec._osty_widget.get_parent() == cv_nec._hero_stage.get_stage_anchor(), "奥斯提必须挂载在英雄自由定位锚点而非 VBoxContainer，防止被挤到英雄血条底下")
+	_assert_true(cv_nec._osty_widget.position.x >= 180.0, "奥斯提必须站在英雄正前方（英雄与怪物中间前排防卫位），实际 x=%.1f" % cv_nec._osty_widget.position.x)
+	_assert_true(cv_nec._orb_slots_widget.get_parent() == cv_nec._hero_stage.get_stage_anchor(), "充能球环绕轨道必须挂载在英雄自由定位锚点以真正环绕英雄周身")
 	_assert_eq(cv_nec._controller.state.osty_hp, 5, "打出护卫后奥斯提生命值应为 5")
 	# 模拟敌人造成 8 点攻击伤害 -> 奥斯提优先代受 5 点死亡，玩家仅掉 3 点血！
 	var p_hp0: int = cv_nec._controller.state.player.hp
