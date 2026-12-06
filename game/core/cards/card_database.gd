@@ -8,7 +8,7 @@ extends RefCounted
 signal packs_changed()
 
 const VALID_CARD_TYPES: Array[String] = ["attack", "skill", "power", "status"]
-const VALID_TARGETS: Array[String] = ["enemy", "all_enemies", "random_enemy", "self"]
+const VALID_TARGETS: Array[String] = ["enemy", "all_enemies", "random_enemy", "self", "ally", "all_allies"]
 const VALID_EFFECT_TYPES: Array[String] = [
 	"damage",
 	"block",
@@ -96,7 +96,16 @@ const VALID_EFFECT_TYPES: Array[String] = [
 	"move_discard_cards_to_hand",
 	"play_exhausted_ethereal",
 	"transform_hand_one",
-	"transform_hand_any_all"
+	"transform_hand_any_all",
+	# Phase 8.0 《杀戮尖塔 2》局域网联机合作专属 ECA 原子动作
+	"coop_apply_status_ally",
+	"coop_block_ally",
+	"coop_energy_ally",
+	"coop_draw_ally",
+	"coop_add_card_allies",
+	"coop_summon_allies",
+	"coop_channel_orb_ally",
+	"coop_heal_ally"
 ]
 
 var _packs_by_id: Dictionary = {}        # pack_id -> CardPack

@@ -15,7 +15,11 @@ func _init(card_db: CardDatabase) -> void:
 
 
 func get_available_cards() -> Array[CardDefinition]:
-	return _card_db.get_all_cards()
+	var out: Array[CardDefinition] = []
+	for c in _card_db.get_all_cards():
+		if not c.multiplayer_only and c.get_card_pool() != "coop":
+			out.append(c)
+	return out
 
 
 func get_deck_ids() -> Array[String]:

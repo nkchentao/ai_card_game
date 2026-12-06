@@ -6,10 +6,13 @@ extends Control
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _synergy_svc: CardSynergyService = null
+var _lan_net: LanNetworkService = null
 
 var _home_view: HomeView = null
 var _char_select_view: CharacterSelectView = null
 var _draft_view: DeckDraftView = null
+var _coop_lobby_view: CoopLobbyView = null
+var _coop_combat_view: CoopCombatView = null
 var _map_view: RunMapView = null
 var _combat_view: CombatView = null
 var _rest_view: RestSiteView = null
@@ -54,12 +57,28 @@ func _ready() -> void:
 	_synergy_svc = CardSynergyService.new()
 	_synergy_svc.load_from_file()
 
+	_lan_net = LanNetworkService.new()
+
 	_home_view = HomeView.new()
 	_home_view.setup(_synergy_svc)
 	_home_view.standard_mode_requested.connect(_on_open_standard_mode)
 	_home_view.deck_mode_requested.connect(_on_open_deck_mode)
+	_home_view.coop_mode_requested.connect(_on_open_coop_mode)
 	_home_view.visible = true
 	add_child(_home_view)
+
+	_coop_lobby_view = CoopLobbyView.new()
+	_coop_lobby_view.setup(_card_db, _synergy_svc, _lan_net)
+	_coop_lobby_view.back_to_home_requested.connect(_on_return_to_home_requested)
+	_coop_lobby_view.coop_run_started.connect(_on_coop_run_started)
+	_coop_lobby_view.visible = false
+	add_child(_coop_lobby_view)
+
+	_coop_combat_view = CoopCombatView.new()
+	_coop_combat_view.setup(_card_db, _enemy_db, _synergy_svc, _lan_net)
+	_coop_combat_view.exit_coop_requested.connect(_on_return_to_home_requested)
+	_coop_combat_view.visible = false
+	add_child(_coop_combat_view)
 
 	_char_select_view = CharacterSelectView.new()
 	_char_select_view.setup(_card_db, _synergy_svc)
@@ -144,16 +163,39 @@ func _apply_global_chinese_theme() -> void:
 	theme = app_theme
 
 
+func _process(_delta: float) -> void:
+	if _lan_net != null:
+		_lan_net.poll()
+
+
 func _hide_all_views() -> void:
 	if _home_view != null:
 		_home_view.visible = false
 	if _char_select_view != null:
 		_char_select_view.visible = false
+	if _coop_lobby_view != null:
+		_coop_lobby_view.visible = false
+	if _coop_combat_view != null:
+		_coop_combat_view.visible = false
 	_draft_view.visible = false
 	_combat_view.visible = false
 	_rest_view.visible = false
 	_shop_view.visible = false
 	_map_view.visible = false
+
+
+func _on_open_coop_mode() -> void:
+	_launch_mode = "coop"
+	_hide_all_views()
+	_draft_view.release_pool_cards()
+	_coop_lobby_view.visible = true
+
+
+func _on_coop_run_started(roster: Array[Dictionary], difficulty_level: int, run_seed: int) -> void:
+	_launch_mode = "coop"
+	_hide_all_views()
+	_coop_combat_view.visible = true
+	_coop_combat_view.start_coop_run(roster, difficulty_level, run_seed)
 
 
 func _on_open_standard_mode() -> void:

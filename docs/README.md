@@ -16,6 +16,7 @@
 | 05 | 难度曲线与敌人 AI | [05_difficulty_scaling.md](./design/05_difficulty_scaling.md) | Phase 1 定稿（远期待深化） | [05_difficulty_scaling_impl.md](./implementation/05_difficulty_scaling_impl.md) | Phase 5.4 定稿 | Phase 5.4 已同步（三幕四版81场遭遇+全精英/Boss官方特性1:1精准对齐） |
 | 06 | 遗物、成长与存档 | [06_relics_and_progression.md](./design/06_relics_and_progression.md) | 草稿 | [06_progression_and_save_impl.md](./implementation/06_progression_and_save_impl.md) | 草稿 | 未开工 |
 | 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | Phase 1.5 定稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | Phase 7.1 定稿 | Phase 7.1 已同步（12英雄2×6全屏矩阵+6套新立绘与黑底抠图+星星/奥斯提/充能球动态按需UI） |
+| 08 | 局域网联机合作模式 | [08_lan_coop_multiplayer.md](./design/08_lan_coop_multiplayer.md) | Phase 8.0 定稿 | [08_lan_coop_multiplayer_impl.md](./implementation/08_lan_coop_multiplayer_impl.md) | Phase 8.1 定稿 | Phase 8.1 已同步（首页三模式+IP:Port局域网直连+2~4人STS2全规则+20联机专属卡+36项全绿验收） |
 
 ---
 

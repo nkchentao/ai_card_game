@@ -178,6 +178,8 @@ func uses_summon() -> bool:
 func get_card_pool() -> String:
 	if not card_pool.is_empty():
 		return card_pool
+	if pack_id.contains("coop") or multiplayer_only:
+		return "coop"
 	if pack_id.contains("silent"):
 		return "silent"
 	if pack_id.contains("defect"):
@@ -191,6 +193,10 @@ func get_card_pool() -> String:
 	if rarity == "token" or rarity == "status":
 		return "token"
 	return "ironclad"
+
+
+func is_ally_targeted() -> bool:
+	return target == "ally"
 
 
 func get_description_template(upgraded: bool = false) -> String:

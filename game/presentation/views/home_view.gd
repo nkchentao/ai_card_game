@@ -1,17 +1,20 @@
 class_name HomeView
 extends Control
 
-## Phase 7.1 首页双模式入口：
-## - 【标准模式】：从 12 大全职业胜率聚类涌现角色中选择角色，携 4 打击 + 4 防御 + 2 张高协同白/蓝代表牌出发，全 5 职业卡牌融合爬塔；
-## - 【套牌模式】：进入全 5 职业全牌库自由选牌购物车，并可通过下拉框一键加载任意 12 位角色的初始卡牌。
+## Phase 8.1 首页三大模式入口：
+## - 【标准模式】：从 12 大全职业胜率聚类涌现角色中选择角色，全 5 职业卡牌融合爬塔；
+## - 【套牌模式】：进入全 5 职业全牌库自由选牌购物车，并可通过下拉框一键加载任意 12 位角色的初始卡牌；
+## - 【联机对战】：2~4 人局域网 IP+端口直连合作爬塔（仅标准选角，1:1 复刻《杀戮尖塔 2》官方联机规则）。
 signal standard_mode_requested()
 signal deck_mode_requested()
+signal coop_mode_requested()
 
 var _synergy_svc: CardSynergyService = null
 var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
 var _standard_btn: Button = null
 var _deck_btn: Button = null
+var _coop_btn: Button = null
 
 
 func setup(synergy_svc: CardSynergyService = null) -> void:
@@ -89,10 +92,10 @@ func _build_ui() -> void:
 	title_lbl.add_theme_constant_override("outline_size", 6)
 	header_box.add_child(title_lbl)
 
-	# 两大模式入口卡片并排展示
+	# 三大模式入口卡片并排展示（标准模式 / 套牌模式 / 联机对战）
 	var cards_row := HBoxContainer.new()
 	cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	cards_row.add_theme_constant_override("separation", 34)
+	cards_row.add_theme_constant_override("separation", 20)
 	main_vbox.add_child(cards_row)
 
 	var standard_card: PanelContainer = _build_standard_mode_card()
@@ -101,10 +104,13 @@ func _build_ui() -> void:
 	var deck_card: PanelContainer = _build_deck_mode_card()
 	cards_row.add_child(deck_card)
 
+	var coop_card: PanelContainer = _build_coop_mode_card()
+	cards_row.add_child(coop_card)
+
 
 func _build_standard_mode_card() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(440, 290)
+	panel.custom_minimum_size = Vector2(360, 290)
 	var st := StyleBoxEmpty.new()
 	st.content_margin_left = 20
 	st.content_margin_right = 20
@@ -135,7 +141,7 @@ func _build_standard_mode_card() -> PanelContainer:
 	vbox.add_child(portrait_grid)
 
 	var roles: Array[Dictionary] = _synergy_svc.get_roles() if _synergy_svc != null else []
-	var cell_sz: Vector2 = Vector2(58, 60) if roles.size() > 6 else Vector2(62, 122)
+	var cell_sz: Vector2 = Vector2(48, 56) if roles.size() > 6 else Vector2(56, 114)
 	for role in roles:
 		var frame := PanelContainer.new()
 		frame.custom_minimum_size = cell_sz
@@ -166,7 +172,7 @@ func _build_standard_mode_card() -> PanelContainer:
 
 func _build_deck_mode_card() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(440, 290)
+	panel.custom_minimum_size = Vector2(310, 290)
 	var st := StyleBoxEmpty.new()
 	st.content_margin_left = 20
 	st.content_margin_right = 20
@@ -207,6 +213,53 @@ func _build_deck_mode_card() -> PanelContainer:
 	_deck_btn.add_theme_font_size_override("font_size", 18)
 	_deck_btn.pressed.connect(func() -> void: deck_mode_requested.emit())
 	vbox.add_child(_deck_btn)
+
+	return panel
+
+
+func _build_coop_mode_card() -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(330, 290)
+	var st := StyleBoxEmpty.new()
+	st.content_margin_left = 20
+	st.content_margin_right = 20
+	st.content_margin_top = 18
+	st.content_margin_bottom = 18
+	panel.add_theme_stylebox_override("panel", st)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 16)
+	panel.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "联机对战"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_color_override("font_color", Color("#ecfdf5"))
+	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
+	title.add_theme_constant_override("outline_size", 5)
+	vbox.add_child(title)
+
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 128)
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(spacer)
+
+	var sub := Label.new()
+	sub.text = "2~4 人局域网合作爬塔\n同步出牌 · 投票选路 · 专属协作卡"
+	sub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 16)
+	sub.add_theme_color_override("font_color", Color("#a7f3d0"))
+	sub.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
+	sub.add_theme_constant_override("outline_size", 4)
+	spacer.add_child(sub)
+
+	_coop_btn = _make_styled_button("局域网联机", Vector2(0, 48), Color("#047857"), Color("#6ee7b7"))
+	_coop_btn.add_theme_font_size_override("font_size", 18)
+	_coop_btn.pressed.connect(func() -> void: coop_mode_requested.emit())
+	vbox.add_child(_coop_btn)
 
 	return panel
 

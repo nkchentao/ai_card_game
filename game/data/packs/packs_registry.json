@@ -61,6 +61,16 @@
       "enabled": true,
       "cards_file": "res://data/cards_tokens.json",
       "description": "战斗中动态生成的巨石、小刀、君王之剑、灵魂、扫荡凝视、燃料、仆从、伤口、灼伤、虚空、黏液、晕眩、碎屑等衍生/状态卡独立插件包"
+    },
+    {
+      "pack_id": "core_coop",
+      "name": "联机协作卡包（STS2）",
+      "version": "8.0.0",
+      "author": "core",
+      "source": "builtin",
+      "enabled": true,
+      "cards_file": "res://data/cards_coop.json",
+      "description": "《杀戮尖塔 2》20 张官方联机合作专属协作卡牌包（仅在联机模式奖励与商店生效，单人模式严格隔离）"
     }
   ]
 }

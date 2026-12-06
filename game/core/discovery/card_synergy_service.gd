@@ -31,6 +31,8 @@ const BASIC_EXCLUDED_IDS: Array[String] = [
 const ALL_PLAYABLE_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
 # Phase 7.1：标准模式全面融合全部 12 位涌现角色与全部 5 大职业卡牌（先古之民 ancient 牌依然严禁在奖励与商店出现！）
 const STANDARD_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
+# Phase 8.0：联机模式额外解锁 20 张《杀戮尖塔 2》官方联机专属协作卡牌池（单人模式严格隔离绝不出现！）
+const COOP_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder", "coop"]
 
 const MIN_SMALL_CLUSTER_SIZE: int = 10
 const SMALL_CLUSTER_SIZE: int = 10
@@ -331,8 +333,10 @@ static func is_basic_excluded_card(card_id: String) -> bool:
 
 
 static func is_eligible_synergy_card(def: CardDefinition) -> bool:
-	## 胜率相关性计算资格：允许全职业非基础牌与「先古之民(ancient)」卡牌共同参与相关性计算！
+	## 胜率相关性计算资格：允许全 5 职业单人非基础牌与「先古之民(ancient)」卡牌参与单人相关性计算（联机专属协作牌排除在单人矩阵外）
 	if def == null or def.unplayable:
+		return false
+	if def.multiplayer_only or def.get_card_pool() == "coop":
 		return false
 	if def.rarity in ["starter", "basic", "status", "token"]:
 		return false
@@ -344,12 +348,18 @@ static func is_eligible_synergy_card(def: CardDefinition) -> bool:
 static func is_eligible_offer_card(def: CardDefinition, allowed_pools: Array[String] = []) -> bool:
 	## 卡牌奖励与商店发牌资格：
 	## 1) 严禁给出先古之民(ancient)卡牌（先古牌可参与相关性计算，但绝不在奖励与商店出现）；
-	## 2) 标准模式与套牌模式均已开放全 5 职业（铁甲/静默/故障机器人/储君/亡灵契约师），仅严禁先古之民(ancient)牌在奖励与商店发放。
-	if not is_eligible_synergy_card(def):
+	## 2) 联机专属卡牌（multiplayer_only / pool=="coop"）仅当 allowed_pools 明确包含 "coop"（即联机模式）时放行，单人模式 100% 隔离；
+	## 3) 标准模式与套牌模式开放全 5 职业（铁甲/静默/故障机器人/储君/亡灵契约师）。
+	if def == null or def.unplayable:
 		return false
-	if def.rarity == "ancient":
+	if def.rarity in ["starter", "basic", "status", "token", "ancient"]:
 		return false
-	if not allowed_pools.is_empty() and not (def.get_card_pool() in allowed_pools):
+	if is_basic_excluded_card(def.id):
+		return false
+	var pool: String = def.get_card_pool()
+	if def.multiplayer_only or pool == "coop":
+		return "coop" in allowed_pools
+	if not allowed_pools.is_empty() and not (pool in allowed_pools):
 		return false
 	return true
 

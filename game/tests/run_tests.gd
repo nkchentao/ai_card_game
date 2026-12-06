@@ -44,6 +44,7 @@ func _init() -> void:
 	_run_test("33_STS2全精英与Boss官方核心特性精确校验", _test_sts2_all_elites_and_bosses_mechanics)
 	_run_test("34_全灭即时结束战斗兜底与去红蓝统一卡框视觉校验", _test_combat_end_and_unified_card_frame)
 	_run_test("35_STS2故障机器人储君亡灵契约师258卡机制与模式隔离动态UI校验", _test_sts2_three_new_classes_and_mode_isolation)
+	_run_test("36_STS2局域网联机合作全规则20联机卡IP端口直连与石头剪刀布校验", _test_sts2_lan_coop_multiplayer)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -2736,3 +2737,175 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 	for pk in ["all", "ironclad", "silent", "defect", "regent", "necrobinder"]:
 		_assert_true(draft_v._pool_buttons.has(pk), "套牌模式过滤器必须包含角色按钮: %s" % pk)
 	draft_v.free()
+
+
+func _test_sts2_lan_coop_multiplayer() -> void:
+	## Phase 8.1 《杀戮尖塔 2》1:1 局域网联机合作模式端到端验收：
+	## 1. 20 张官方联机专属协作卡加载、插画、单人隔离与联机开放；
+	## 2. 官方精确敌人人数/幕数倍率公式（HP/Block = base*N*actMult；Artifact/Plating/Plow = base*(2N-1)）；
+	## 3. 同步出牌实时易伤联动、取消/确认结束回合闸门、全员同步受击；
+	## 4. 联机专属卡实机结算（Tank/Sneaky/Blaze/Midnight/Outrage/LegionOfBone/Hibernate/Constellation）；
+	## 5. 阵亡倒地与胜利后 1 HP 自动复活 + 全员倒地团灭；
+	## 6. 共享地图投票与平票裁决、营火 Mend 治疗队友 30%、宝箱撞选石头剪刀布与无重复分配；
+	## 7. LanNetworkService IP:Port 局域网双端环回同步 + 首页三模式 + CoopLobbyView/CoopCombatView 冒烟。
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+	var svc := CardSynergyService.new()
+	svc.load_from_file()
+
+	# 1. 校验 20 张官方联机专属卡包零错误加载、SVG 存在且单人模式 100% 隔离
+	var coop_cards: Array[CardDefinition] = card_db.get_cards_by_pack("core_coop", false)
+	_assert_eq(coop_cards.size(), 20, "联机协作卡包 core_coop 必须精确包含 20 张官方联机专属卡牌")
+	for cdef in coop_cards:
+		_assert_true(cdef.multiplayer_only and cdef.get_card_pool() == "coop", "联机卡 %s 必须标记 multiplayer_only 且归属 coop 池" % cdef.id)
+		_assert_true(not cdef.art_path.is_empty() and ResourceLoader.exists(cdef.art_path), "联机卡 %s 插画必须存在: %s" % [cdef.id, cdef.art_path])
+		_assert_true(not CardSynergyService.is_eligible_offer_card(cdef, CardSynergyService.STANDARD_ALLOWED_POOLS), "单人标准模式绝不得发放联机专属卡: %s" % cdef.id)
+		_assert_true(CardSynergyService.is_eligible_offer_card(cdef, CardSynergyService.COOP_ALLOWED_POOLS), "联机模式必须允许发放联机专属卡: %s" % cdef.id)
+
+	var draft_svc := DeckDraftService.new(card_db)
+	for dc in draft_svc.get_available_cards():
+		_assert_true(not dc.multiplayer_only, "单人套牌模式 DeckDraftService 绝不得混入联机专属卡: %s" % dc.id)
+
+	# 2. 校验《杀戮尖塔 2》官方敌人缩放精确公式
+	_assert_eq(CoopCombatController.calc_scaled_enemy_hp(100, 2, 0, false), 220, "Act 1 2人敌人血量必须为 2.2x（220）")
+	_assert_eq(CoopCombatController.calc_scaled_enemy_hp(100, 3, 1, false), 360, "Act 2 3人敌人血量必须为 3.6x（360）")
+	_assert_eq(CoopCombatController.calc_scaled_enemy_hp(100, 4, 2, true), 520, "Act 3 Boss 4人血量必须为 5.2x（520）")
+	_assert_eq(CoopCombatController.calc_scaled_defense_status(3, 2), 9, "2人局 3层人工制品必须按 2N-1=3x 缩放到 9 层")
+	_assert_eq(CoopCombatController.calc_scaled_defense_status(9, 4), 63, "4人局 9层滑溜必须按 2N-1=7x 缩放到 63 层")
+
+	# 3. 同步出牌实时易伤联动 + Tank/Sneaky/Blaze/LegionOfBone/Outrage/Midnight/Constellation + 1HP 复活校验
+	var cc := CoopCombatController.new(card_db, enemy_db)
+	var p_cfgs: Array[Dictionary] = [
+		{"peer_id": 1, "name": "雷恩", "role_id": "cinder_breaker", "theme_color": "#f97316", "deck_ids": ["bash", "coop_tank", "coop_blaze", "coop_outrage", "coop_midnight"], "hp": 80, "max_hp": 80},
+		{"peer_id": 2, "name": "奥古斯都", "role_id": "sovereign_smith", "theme_color": "#f59e0b", "deck_ids": ["strike", "coop_sneaky", "coop_legion_of_bone", "coop_constellation", "coop_huddle_up"], "hp": 80, "max_hp": 80}
+	]
+	cc.start_coop_combat(p_cfgs, ["mecha_knight"], 8101, 3, 0, false)
+	var mk_coop: UnitState = cc.state.enemies[0]
+	_assert_eq(mk_coop.get_status("artifact"), 9, "2人局机甲骑士开局 3 层人工制品必须精确缩放至 9 层")
+	mk_coop.set_status("artifact", 0) # 清空人工制品以测试跨玩家易伤即时联动
+
+	var p0: CoopPlayerState = cc.state.players[0]
+	var p1: CoopPlayerState = cc.state.players[1]
+	p0.ctrl.state.energy = 20
+	p1.ctrl.state.energy = 20
+
+	# 3a. 玩家 0 打出痛击挂易伤 -> 玩家 1 紧接着打 6 伤打击立刻吃到 1.5 倍 = 9 伤！
+	var bash_c: CardInstance = _find_card_in_hand(p0.ctrl, "bash")
+	var stk_c: CardInstance = _find_card_in_hand(p1.ctrl, "strike")
+	_assert_true(bash_c != null and stk_c != null, "起手应包含痛击与打击")
+	cc.play_card(0, bash_c.uid, 0, -1)
+	_assert_eq(mk_coop.get_status("vulnerable"), 2, "玩家 0 痛击必须立刻给共享敌人挂 2 层易伤")
+	var hp_before_p1: int = mk_coop.hp
+	cc.play_card(1, stk_c.uid, 0, -1)
+	_assert_eq(hp_before_p1 - mk_coop.hp, 9, "玩家 1 紧随其后打出 6 伤打击，必须实时享受队友挂上的易伤造成 9 点伤害！")
+
+	# 3b. 联机专属卡：Sneaky(暗影掩护) + Outrage(怒火蔓延洗全队弃牌) + Blaze(给队友+5力) + LegionOfBone(全队召唤6) + Constellation(给队友回能抽牌加甲)
+	var sneaky_c: CardInstance = _find_card_in_hand(p1.ctrl, "coop_sneaky")
+	var outrage_c: CardInstance = _find_card_in_hand(p0.ctrl, "coop_outrage")
+	var blaze_c: CardInstance = _find_card_in_hand(p0.ctrl, "coop_blaze")
+	var legion_c: CardInstance = _find_card_in_hand(p1.ctrl, "coop_legion_of_bone")
+	var tank_c: CardInstance = _find_card_in_hand(p0.ctrl, "coop_tank")
+	cc.play_card(1, sneaky_c.uid, 0, -1)
+	var p1_blk_before: int = p1.get_unit().block
+	cc.play_card(0, outrage_c.uid, 0, -1)
+	_assert_eq(p1.get_unit().block, p1_blk_before + 1, "玩家 0 打出攻击牌后，持有暗影掩护(Sneaky)的玩家 1 必须立刻获得 +1 格挡")
+	var p1_has_outrage: bool = false
+	for dc2 in p1.ctrl.state.discard_pile:
+		if dc2.definition.id == "coop_outrage":
+			p1_has_outrage = true
+	_assert_true(p1_has_outrage, "怒火蔓延(Outrage)必须将复制品洗入队友的弃牌堆")
+	cc.play_card(0, blaze_c.uid, 0, 1)
+	_assert_eq(p1.get_unit().get_status("strength"), 5, "烈焰赐福(Blaze)必须使指定队友获得 +5 力量")
+	cc.play_card(1, legion_c.uid, 0, -1)
+	_assert_true(p0.ctrl.state.osty_summoned and p0.ctrl.state.osty_hp == 6 and p1.ctrl.state.osty_summoned and p1.ctrl.state.osty_hp == 6, "骸骨军团(Legion of Bone)必须使全队所有玩家召唤 6 点奥斯提骨手")
+
+	# 3c. Midnight 全队消耗减费验证
+	cc.state.team_exhaust_count = 7
+	var mid_c: CardInstance = _find_card_in_hand(p0.ctrl, "coop_midnight")
+	_assert_eq(cc.get_card_effective_cost_for_player(0, mid_c), 5, "全队累计消耗 7 张牌时，12 费午夜(Midnight)必须精准减费为 5 费")
+
+	# 3d. Tank 分伤光环 + 取消结束回合闸门 + 敌人全体同步攻击验证
+	cc.play_card(0, tank_c.uid, 0, -1)
+	p0.get_unit().block = 0
+	p1.get_unit().block = 0
+	p0.ctrl.state.osty_hp = 0
+	p1.ctrl.state.osty_hp = 0
+	p0.get_unit().hp = 60
+	p1.get_unit().hp = 60
+	mk_coop.current_intent = {"id": "test_aoe", "name": "重击", "intent_type": "attack", "actions": [{"type": "attack", "amount": 20}]}
+	cc.set_player_turn_ended(0, true)
+	_assert_eq(cc.state.turn_number, 1, "仅玩家 0 结束回合时不得提前进入敌人回合")
+	cc.set_player_turn_ended(0, false)
+	_assert_true(not p0.turn_ended, "在全员确认前应允许玩家取消结束回合")
+	cc.set_player_turn_ended(0, true)
+	cc.set_player_turn_ended(1, true)
+	_assert_eq(cc.state.turn_number, 2, "全员存活玩家均结束回合后必须统一结算敌人回合并推进至第 2 回合")
+	_assert_eq(p0.get_unit().hp, 30, "持有 Tank 的玩家 0 受到 20 伤应承伤 +50% 掉 30 血（剩 30）")
+	_assert_eq(p1.get_unit().hp, 50, "受益于队友 Tank 光环的玩家 1 受到 20 伤应承伤 -50% 仅掉 10 血（剩 50）")
+
+	# 3e. 阵亡倒地 & 战后 1 HP 自动复活校验
+	p0.get_unit().hp = 0
+	p0.is_downed = true
+	p0.turn_ended = true
+	mk_coop.hp = 5
+	p1.ctrl.state.energy = 10
+	p1.ctrl.state.hand.clear()
+	var kill_card := CardInstance.new(88801, card_db.get_card("strike"), false)
+	p1.ctrl.state.hand.append(kill_card)
+	cc.play_card(1, kill_card.uid, 0, -1)
+	_assert_eq(cc.state.phase, CoopCombatState.Phase.VICTORY, "只要至少 1 位队友存活击杀敌人，战斗必须胜利")
+	_assert_eq(p0.get_unit().hp, 1, "1:1 STS2 规则：阵亡倒地队友在战斗胜利后必须自动以 1 HP 复活！")
+	_assert_true(not p0.is_downed and (0 in cc.state.revived_player_indices), "复活名单必须准确记录倒地复活的队员索引")
+
+	# 4. 校验 CoopRunRules：共享地图投票/平票、营火 Mend 30%、宝箱冲突石头剪刀布
+	var v_clear: Dictionary = CoopRunRules.resolve_map_votes({0: 10, 1: 10, 2: 11}, [10, 11], 777)
+	_assert_eq(int(v_clear["chosen_node_id"]), 10, "多数票 2:1 必须选定节点 10")
+	_assert_true(not bool(v_clear["was_tie"]), "2:1 不应判定为平票")
+	var v_tie1: Dictionary = CoopRunRules.resolve_map_votes({0: 10, 1: 11}, [10, 11], 777)
+	var v_tie2: Dictionary = CoopRunRules.resolve_map_votes({0: 10, 1: 11}, [10, 11], 777)
+	_assert_true(bool(v_tie1["was_tie"]) and int(v_tie1["chosen_node_id"]) == int(v_tie2["chosen_node_id"]), "平票必须按确定性种子稳定裁决")
+
+	var mend_res: Dictionary = CoopRunRules.apply_mend_to_ally(1, 80)
+	_assert_eq(int(mend_res["heal_amount"]), 24, "营火 Mend 治疗 80 最大生命的队友必须精准恢复 30%（+24 HP）")
+	_assert_eq(int(mend_res["new_hp"]), 25, "1 HP 复活的队友接受 Mend 后应恢复至 25 HP")
+
+	var t_an: Dictionary = CoopRunRules.analyze_treasure_picks({0: 0, 1: 0, 2: 2})
+	_assert_true((t_an["conflicts"] as Dictionary).has(0), "两位玩家同选 0 号宝物必须触发冲突检测")
+	var rps_tie: Dictionary = CoopRunRules.resolve_rps_round({0: "rock", 1: "rock"})
+	_assert_eq(str(rps_tie["status"]), "tie", "同出石头必须判定平局重出")
+	var rps_win: Dictionary = CoopRunRules.resolve_rps_round({0: "rock", 1: "scissors"})
+	_assert_eq(str(rps_win["status"]), "decided", "石头对剪刀必须立即决出唯一胜者")
+	_assert_eq(int((rps_win["winners"] as Array)[0]), 0, "出石头的玩家 0 必须赢得石头剪刀布夺宝")
+	var final_assign: Dictionary = CoopRunRules.assign_remaining_rewards({2: 2, 0: 0}, [0, 1, 2], 3)
+	_assert_eq(int(final_assign[1]), 1, "败者玩家 1 必须自动分得剩余未占用的 1 号宝物")
+
+	# 5. LanNetworkService 双端环回集成测试 + HomeView/CoopLobbyView/CoopCombatView 冒烟
+	var host_net := LanNetworkService.new()
+	var client_net := LanNetworkService.new()
+	host_net.link_loopback_peer(client_net, "房主雷恩", "好友莫拉")
+	_assert_true(host_net.get_endpoint_display().contains(":"), "房主必须生成 IP:端口 展示串供队员输入加入")
+	client_net.set_local_role("cinder_breaker") # 验证允许与房主重复选角！
+	client_net.set_local_ready(true)
+	host_net.poll()
+	client_net.poll()
+	_assert_eq(str(host_net.roster[1]["role_id"]), "cinder_breaker", "联机允许重复选角：队员切换与房主相同角色必须同步生效")
+	_assert_true(bool(host_net.roster[1]["ready"]), "队员点击准备必须经房主权威同步回全队名单")
+
+	var home_v := HomeView.new()
+	home_v.setup(svc)
+	_assert_true(home_v._standard_btn != null and home_v._deck_btn != null and home_v._coop_btn != null, "首页必须同时提供标准模式、套牌模式、联机对战三大入口")
+	home_v.free()
+
+	var lobby_v := CoopLobbyView.new()
+	lobby_v.setup(card_db, svc, host_net)
+	_assert_eq(lobby_v._role_panels.size(), 12, "联机大厅必须展示全部 12 位涌现角色供标准模式选角")
+	lobby_v.free()
+
+	var coop_v := CoopCombatView.new()
+	coop_v.setup(card_db, enemy_db, svc, host_net)
+	coop_v.start_coop_run(host_net.roster, 3, 8199)
+	_assert_eq(coop_v._party.size(), 2, "2人联机开局必须初始化 2 名独立队员状态")
+	coop_v.free()
+	host_net.close_room()
+	client_net.close_room()

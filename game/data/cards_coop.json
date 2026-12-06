@@ -1,0 +1,470 @@
+{
+  "schema_version": "3.0",
+  "pack_id": "core_coop",
+  "name": "联机协作卡包（STS2）",
+  "cards": [
+    {
+      "id": "coop_tank",
+      "card_pool": "coop",
+      "name": "坦克",
+      "type": "power",
+      "rarity": "rare",
+      "cost": 1,
+      "target": "self",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_tank.svg",
+      "mechanic_tags": ["block"],
+      "description_template": "你受到的敌人伤害提高 50%，但所有队友受到的敌人伤害降低 50%。",
+      "effects": [
+        {"type": "coop_apply_status_ally", "scope": "self", "status": "coop_tank", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "（0费）你受到的敌人伤害提高 50%，但所有队友受到的敌人伤害降低 50%。"
+      }
+    },
+    {
+      "id": "coop_blaze",
+      "card_pool": "coop",
+      "name": "烈焰赐福",
+      "type": "skill",
+      "rarity": "uncommon",
+      "cost": 2,
+      "target": "ally",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_blaze.svg",
+      "mechanic_tags": ["strength"],
+      "description_template": "使一名队友获得 5 点力量。",
+      "effects": [
+        {"type": "coop_apply_status_ally", "scope": "ally", "status": "strength", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "使一名队友获得 7 点力量。",
+        "effects": [
+          {"type": "coop_apply_status_ally", "scope": "ally", "status": "strength", "amount": 7}
+        ]
+      }
+    },
+    {
+      "id": "coop_midnight",
+      "card_pool": "coop",
+      "name": "午夜",
+      "type": "attack",
+      "rarity": "rare",
+      "cost": 12,
+      "target": "enemy",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_midnight.svg",
+      "mechanic_tags": ["exhaust", "strength"],
+      "description_template": "本场战斗中全队每消耗 1 张牌，此牌耗能减 1。造成 99 点伤害。",
+      "cost_modifiers": [
+        {"type": "reduce_per_team_exhaust", "amount": 1}
+      ],
+      "effects": [
+        {"type": "damage", "amount": 99}
+      ],
+      "upgrade": {
+        "description_template": "本场战斗中全队每消耗 1 张牌，此牌耗能减 1。造成 120 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 120}
+        ]
+      }
+    },
+    {
+      "id": "coop_outrage",
+      "card_pool": "coop",
+      "name": "怒火蔓延",
+      "type": "attack",
+      "rarity": "uncommon",
+      "cost": 0,
+      "target": "enemy",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_outrage.svg",
+      "mechanic_tags": ["strength"],
+      "description_template": "造成 9 点伤害。将一张此牌的复制洗入所有玩家的弃牌堆。",
+      "effects": [
+        {"type": "damage", "amount": 9},
+        {"type": "coop_add_card_allies", "scope": "all_players", "card_id": "coop_outrage", "pile": "discard", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 13 点伤害。将一张升级版复制洗入所有玩家的弃牌堆。",
+        "effects": [
+          {"type": "damage", "amount": 13},
+          {"type": "coop_add_card_allies", "scope": "all_players", "card_id": "coop_outrage", "pile": "discard", "count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "coop_sneaky",
+      "card_pool": "coop",
+      "name": "暗影掩护",
+      "type": "power",
+      "rarity": "rare",
+      "cost": 1,
+      "target": "self",
+      "sly": true,
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_sneaky.svg",
+      "mechanic_tags": ["block"],
+      "description_template": "奇巧。每当其他队友打出一张攻击牌时，你获得 1 点格挡。",
+      "effects": [
+        {"type": "coop_apply_status_ally", "scope": "self", "status": "coop_sneaky", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。每当其他队友打出一张攻击牌时，你获得 2 点格挡。",
+        "effects": [
+          {"type": "coop_apply_status_ally", "scope": "self", "status": "coop_sneaky", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "coop_blade_symphony",
+      "card_pool": "coop",
+      "name": "刃舞交响",
+      "type": "skill",
+      "rarity": "uncommon",
+      "cost": 1,
+      "target": "all_allies",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_blade_symphony.svg",
+      "mechanic_tags": ["draw", "common"],
+      "description_template": "向所有其他队友的手牌中加入 2 张小刀。",
+      "effects": [
+        {"type": "coop_add_card_allies", "scope": "other_allies", "card_id": "shiv", "pile": "hand", "count": 2}
+      ],
+      "upgrade": {
+        "description_template": "向所有其他队友的手牌中加入 3 张小刀。",
+        "effects": [
+          {"type": "coop_add_card_allies", "scope": "other_allies", "card_id": "shiv", "pile": "hand", "count": 3}
+        ]
+      }
+    },
+    {
+      "id": "coop_concoct",
+      "card_pool": "coop",
+      "name": "涂毒调配",
+      "type": "skill",
+      "rarity": "uncommon",
+      "cost": 1,
+      "target": "ally",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_concoct.svg",
+      "mechanic_tags": ["weak", "vulnerable"],
+      "description_template": "本回合内，指定队友的每次攻击附加 3 层中毒。",
+      "effects": [
+        {"type": "coop_apply_status_ally", "scope": "ally", "status": "coop_concoct", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "本回合内，指定队友的每次攻击附加 5 层中毒。",
+        "effects": [
+          {"type": "coop_apply_status_ally", "scope": "ally", "status": "coop_concoct", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "coop_fade",
+      "card_pool": "coop",
+      "name": "消隐",
+      "type": "skill",
+      "rarity": "uncommon",
+      "cost": 1,
+      "target": "ally",
+      "retain": true,
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_fade.svg",
+      "mechanic_tags": ["block"],
+      "description_template": "保留。使一名队友本回合获得 6 点临时敏捷。",
+      "effects": [
+        {"type": "coop_apply_status_ally", "scope": "ally", "status": "dexterity", "amount": 6},
+        {"type": "coop_apply_status_ally", "scope": "ally", "status": "temp_dexterity_loss", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "保留。使一名队友本回合获得 9 点临时敏捷。",
+        "effects": [
+          {"type": "coop_apply_status_ally", "scope": "ally", "status": "dexterity", "amount": 9},
+          {"type": "coop_apply_status_ally", "scope": "ally", "status": "temp_dexterity_loss", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "coop_ignition",
+      "card_pool": "coop",
+      "name": "点火",
+      "type": "skill",
+      "rarity": "uncommon",
+      "cost": 1,
+      "target": "ally",
+      "exhaust_self": true,
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_ignition.svg",
+      "mechanic_tags": ["energy"],
+      "description_template": "为一名队友生成 1 个等离子充能球（并使其立获 1 点能量）。消耗。",
+      "effects": [
+        {"type": "coop_channel_orb_ally", "scope": "ally", "orb_type": "plasma", "count": 1},
+        {"type": "coop_energy_ally", "scope": "ally", "amount": 1}
+      ],
+      "upgrade": {
+        "exhaust_self": false,
+        "description_template": "为一名队友生成 1 个等离子充能球（并使其立获 1 点能量）。",
+        "effects": [
+          {"type": "coop_channel_orb_ally", "scope": "ally", "orb_type": "plasma", "count": 1},
+          {"type": "coop_energy_ally", "scope": "ally", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "coop_hibernate",
+      "card_pool": "coop",
+      "name": "冬眠",
+      "type": "power",
+      "rarity": "rare",
+      "cost": 2,
+      "target": "self",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_hibernate.svg",
+      "mechanic_tags": ["block"],
+      "description_template": "生成 2 个冰霜球。你的冰霜球触发被动与激发时同时为所有队友提供格挡。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "frost", "count": 2},
+        {"type": "coop_apply_status_ally", "scope": "self", "status": "coop_hibernate", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "生成 2 个冰霜球。你的冰霜球触发被动与激发时同时为所有队友提供格挡。"
+      }
+    },
+    {
+      "id": "coop_energy_search",
+      "card_pool": "coop",
+      "name": "能量搜寻",
+      "type": "skill",
+      "rarity": "common",
+      "cost": 1,
+      "target": "all_allies",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_energy_search.svg",
+      "mechanic_tags": ["energy", "draw"],
+      "description_template": "所有玩家获得 1 点能量并抽 1 张牌。",
+      "effects": [
+        {"type": "coop_energy_ally", "scope": "all_players", "amount": 1},
+        {"type": "coop_draw_ally", "scope": "all_players", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "所有玩家获得 1 点能量并抽 1 张牌。"
+      }
+    },
+    {
+      "id": "coop_plot",
+      "card_pool": "coop",
+      "name": "谋划",
+      "type": "skill",
+      "rarity": "common",
+      "cost": 1,
+      "target": "all_allies",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_plot.svg",
+      "mechanic_tags": ["draw"],
+      "description_template": "下回合开始时，全队所有玩家额外抽 2 张牌。",
+      "effects": [
+        {"type": "coop_apply_status_ally", "scope": "all_players", "status": "draw_card_next_turn", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "下回合开始时，全队所有玩家额外抽 3 张牌。",
+        "effects": [
+          {"type": "coop_apply_status_ally", "scope": "all_players", "status": "draw_card_next_turn", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "coop_constellation",
+      "card_pool": "coop",
+      "name": "星群",
+      "type": "skill",
+      "rarity": "uncommon",
+      "cost": 1,
+      "target": "ally",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_constellation.svg",
+      "mechanic_tags": ["block", "energy", "draw"],
+      "description_template": "使一名队友获得 1 点能量、抽 1 张牌并获得 9 点格挡。",
+      "effects": [
+        {"type": "coop_energy_ally", "scope": "ally", "amount": 1},
+        {"type": "coop_draw_ally", "scope": "ally", "amount": 1},
+        {"type": "coop_block_ally", "scope": "ally", "amount": 9}
+      ],
+      "upgrade": {
+        "description_template": "使一名队友获得 1 点能量、抽 1 张牌并获得 12 点格挡。",
+        "effects": [
+          {"type": "coop_energy_ally", "scope": "ally", "amount": 1},
+          {"type": "coop_draw_ally", "scope": "ally", "amount": 1},
+          {"type": "coop_block_ally", "scope": "ally", "amount": 12}
+        ]
+      }
+    },
+    {
+      "id": "coop_legion_of_bone",
+      "card_pool": "coop",
+      "name": "骸骨军团",
+      "type": "skill",
+      "rarity": "uncommon",
+      "cost": 2,
+      "target": "all_allies",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_legion_of_bone.svg",
+      "mechanic_tags": ["block"],
+      "description_template": "全队所有玩家召唤 6（召出奥斯提骷髅手替主抗伤）。",
+      "effects": [
+        {"type": "coop_summon_allies", "scope": "all_players", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "全队所有玩家召唤 9（召出奥斯提骷髅手替主抗伤）。",
+        "effects": [
+          {"type": "coop_summon_allies", "scope": "all_players", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "coop_glimpse_beyond",
+      "card_pool": "coop",
+      "name": "窥视彼岸",
+      "type": "skill",
+      "rarity": "uncommon",
+      "cost": 1,
+      "target": "all_allies",
+      "exhaust_self": true,
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_glimpse_beyond.svg",
+      "mechanic_tags": ["draw", "exhaust"],
+      "description_template": "向全队所有玩家的抽牌堆洗入 3 张灵魂。消耗。",
+      "effects": [
+        {"type": "coop_add_card_allies", "scope": "all_players", "card_id": "soul", "pile": "draw", "count": 3}
+      ],
+      "upgrade": {
+        "description_template": "向全队所有玩家的抽牌堆洗入 4 张灵魂。消耗。",
+        "effects": [
+          {"type": "coop_add_card_allies", "scope": "all_players", "card_id": "soul", "pile": "draw", "count": 4}
+        ]
+      }
+    },
+    {
+      "id": "coop_soulbound",
+      "card_pool": "coop",
+      "name": "灵魂绑定",
+      "type": "power",
+      "rarity": "uncommon",
+      "cost": 1,
+      "target": "ally",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_soulbound.svg",
+      "mechanic_tags": ["draw"],
+      "description_template": "与一名队友缔结绑定：每当你造出灵魂或抽满牌时，也向其抽牌堆加入 1 张灵魂（立即各加 1 张）。",
+      "effects": [
+        {"type": "coop_apply_status_ally", "scope": "self", "status": "coop_soulbound", "amount": 1},
+        {"type": "coop_add_card_allies", "scope": "ally", "card_id": "soul", "pile": "draw", "count": 1}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "（0费）与一名队友缔结绑定：立即向其抽牌堆加入 2 张灵魂并同步灵魂生成。",
+        "effects": [
+          {"type": "coop_apply_status_ally", "scope": "self", "status": "coop_soulbound", "amount": 1},
+          {"type": "coop_add_card_allies", "scope": "ally", "card_id": "soul", "pile": "draw", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "coop_underworld",
+      "card_pool": "coop",
+      "name": "冥界回响",
+      "type": "skill",
+      "rarity": "rare",
+      "cost": 1,
+      "target": "enemy",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_underworld.svg",
+      "mechanic_tags": ["vulnerable", "weak"],
+      "description_template": "对目标施加等同于本回合队友累计攻击伤害（最低 12）的灾厄。",
+      "effects": [
+        {"type": "apply_status", "status": "doom", "amount": 12, "scale_team_turn_damage": true}
+      ],
+      "upgrade": {
+        "description_template": "对目标施加等同于本回合队友累计攻击伤害 + 6（最低 18）的灾厄。",
+        "effects": [
+          {"type": "apply_status", "status": "doom", "amount": 18, "scale_team_turn_damage": true}
+        ]
+      }
+    },
+    {
+      "id": "coop_beacon_of_hope",
+      "card_pool": "coop",
+      "name": "希望灯塔",
+      "type": "power",
+      "rarity": "rare",
+      "cost": 1,
+      "target": "all_allies",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_beacon_of_hope.svg",
+      "mechanic_tags": ["block"],
+      "description_template": "每回合结束时，全队所有存活玩家获得 5 点格挡。",
+      "effects": [
+        {"type": "coop_apply_status_ally", "scope": "all_players", "status": "metallicize", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "每回合结束时，全队所有存活玩家获得 7 点格挡。",
+        "effects": [
+          {"type": "coop_apply_status_ally", "scope": "all_players", "status": "metallicize", "amount": 7}
+        ]
+      }
+    },
+    {
+      "id": "coop_i_believe_in_you",
+      "card_pool": "coop",
+      "name": "我相信你",
+      "type": "skill",
+      "rarity": "common",
+      "cost": 0,
+      "target": "ally",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_i_believe_in_you.svg",
+      "mechanic_tags": ["energy", "strength"],
+      "description_template": "使一名队友获得 1 点能量、抽 1 张牌并获得 2 点本回合力量。",
+      "effects": [
+        {"type": "coop_energy_ally", "scope": "ally", "amount": 1},
+        {"type": "coop_draw_ally", "scope": "ally", "amount": 1},
+        {"type": "coop_apply_status_ally", "scope": "ally", "status": "strength", "amount": 2},
+        {"type": "coop_apply_status_ally", "scope": "ally", "status": "temp_strength_loss", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "使一名队友获得 1 点能量、抽 2 张牌并获得 4 点本回合力量。",
+        "effects": [
+          {"type": "coop_energy_ally", "scope": "ally", "amount": 1},
+          {"type": "coop_draw_ally", "scope": "ally", "amount": 2},
+          {"type": "coop_apply_status_ally", "scope": "ally", "status": "strength", "amount": 4},
+          {"type": "coop_apply_status_ally", "scope": "ally", "status": "temp_strength_loss", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "coop_huddle_up",
+      "card_pool": "coop",
+      "name": "抱团掩护",
+      "type": "skill",
+      "rarity": "common",
+      "cost": 1,
+      "target": "all_allies",
+      "multiplayer_only": true,
+      "art_path": "res://assets/art/cards/coop_huddle_up.svg",
+      "mechanic_tags": ["block"],
+      "description_template": "全队所有存活玩家获得 8 点格挡。",
+      "effects": [
+        {"type": "coop_block_ally", "scope": "all_players", "amount": 8}
+      ],
+      "upgrade": {
+        "description_template": "全队所有存活玩家获得 12 点格挡。",
+        "effects": [
+          {"type": "coop_block_ally", "scope": "all_players", "amount": 12}
+        ]
+      }
+    }
+  ]
+}
