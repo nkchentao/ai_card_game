@@ -127,10 +127,26 @@ def main() -> int:
             if not ready:
                 fatal_errors.append("等待 25 秒后首页仍为黑屏或未加载完成")
 
-            # 1) 从首页点击右侧【套牌模式 · 自由构筑】验证套牌模式与角色初始套牌下拉框
+            # 0) 从首页点击右侧【联机对战】验证局域网联机大厅渲染，再返回首页
+            if not fatal_errors:
+                print("[e2e] 从首页点击【联机对战】验证局域网联机大厅...")
+                page.mouse.click(995, 508)
+                time.sleep(1.5)
+                shot_coop = out_dir / "e2e_01b_coop_lobby.png"
+                page.screenshot(path=str(shot_coop))
+                lum_cp, nb_cp = analyze_image(shot_coop)
+                diff_hcp = image_diff_ratio(shot_home, shot_coop)
+                print(f"[e2e] 联机大厅状态: avg_lum={lum_cp:.1f}, non_black={nb_cp:.2%}, diff_vs_home={diff_hcp:.2%}")
+                if nb_cp < 0.20 or diff_hcp < 0.10:
+                    fatal_errors.append(f"点击【联机对战】后未进入联机大厅 (lum={lum_cp:.1f}, diff={diff_hcp:.2%})")
+                # 点击左上角【← 返回首页】回到首页
+                page.mouse.click(70, 30)
+                time.sleep(1.0)
+
+            # 1) 从首页点击中间【套牌模式 · 自由构筑】验证套牌模式与角色初始套牌下拉框
             if not fatal_errors:
                 print("[e2e] 从首页点击【套牌模式】验证自由构筑页与角色初始套牌下拉框...")
-                page.mouse.click(877, 508)
+                page.mouse.click(655, 508)
                 time.sleep(2.2)
                 shot_draft = out_dir / "e2e_02_deck_mode.png"
                 page.screenshot(path=str(shot_draft))
@@ -144,16 +160,16 @@ def main() -> int:
                 page.mouse.click(1055, 72)
                 time.sleep(0.8)
                 page.screenshot(path=str(out_dir / "e2e_02b_deck_dropdown.png"))
-                # 点击关闭下拉并返回首页（先 ESC 再点左上【← 首页】）
+                # 点击关闭下拉并返回首页（先 ESC 再点顶栏【← 首页】）
                 page.keyboard.press("Escape")
                 time.sleep(0.4)
                 page.mouse.click(972, 34)
                 time.sleep(1.0)
 
-            # 2) 从首页点击左侧【标准模式 · 开始】验证 6 张全屏纯图选角界面
+            # 2) 从首页点击左侧【标准模式 · 开始】验证 2×6 12 英雄全屏纯图选角界面
             if not fatal_errors:
-                print("[e2e] 点击【标准模式】进入全屏 6 英雄无文字选角界面...")
-                page.mouse.click(403, 508)
+                print("[e2e] 点击【标准模式】进入全屏 12 英雄无文字选角界面...")
+                page.mouse.click(300, 508)
                 time.sleep(1.4)
                 shot_char = out_dir / "e2e_03_char_select.png"
                 page.screenshot(path=str(shot_char))
