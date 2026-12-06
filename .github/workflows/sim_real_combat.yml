@@ -160,11 +160,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main
           git add game/data/card_synergy_clusters.json docs/data_tables/card_synergy_report.md docs/data_tables/card_synergy_report.csv tools/synergy_report.html
           if git diff --cached --quiet; then
             echo "无文件变化，跳过提交"
           else
             git commit -m "data(synergy): 640,000场五职业完整引擎真战重算411卡高置信净协同矩阵（含变形生成/奥斯提复活/黑洞逐星）"
+            git pull --rebase origin main
             git push origin HEAD:main
           fi
