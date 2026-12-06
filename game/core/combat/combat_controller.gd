@@ -2000,15 +2000,22 @@ func summon_osty(amount: int, events: Array[Dictionary]) -> void:
 	if amount <= 0:
 		return
 	var first_appear: bool = not state.osty_summoned
+	var was_dead: bool = (state.osty_summoned and state.osty_hp <= 0)
 	state.osty_summoned = true
-	state.osty_max_hp += amount
-	state.osty_hp += amount
+	if was_dead:
+		# 1:1 《杀戮尖塔 2》亡灵契约师奥斯提复活规则：阵亡后重新召唤时重置血量基数（下回合自动召唤 1 即以 1/1 复活！）
+		state.osty_max_hp = amount
+		state.osty_hp = amount
+	else:
+		state.osty_max_hp += amount
+		state.osty_hp += amount
 	events.append({
 		"type": "osty_summoned",
 		"amount": amount,
 		"osty_hp": state.osty_hp,
 		"osty_max_hp": state.osty_max_hp,
-		"first_appear": first_appear
+		"first_appear": first_appear,
+		"revived": was_dead
 	})
 
 
@@ -2128,6 +2135,10 @@ func _run_start_of_turn_class_passives(events: Array[Dictionary]) -> void:
 			break
 		var bctx: Dictionary = {"card": bc, "target_enemy": _pick_random_alive_enemy(), "x_paid": 0}
 		ActionExecutor.execute_actions(bc.get_active_effects(state), self, bctx, events)
+	# 1:1 《杀戮尖塔 2》亡灵契约师奥斯提每回合自动召唤 1（Bound Phylactery 羁绊）：
+	# 一旦本战已召唤出现奥斯提，每回合开始自动召唤 1（存活则 +1/+1；若已阵亡则以 1/1 自动复活！）
+	if state.osty_summoned:
+		summon_osty(1, events)
 	# 预约召唤（Invoke）
 	if state.next_turn_summon > 0:
 		var ns_v: int = state.next_turn_summon

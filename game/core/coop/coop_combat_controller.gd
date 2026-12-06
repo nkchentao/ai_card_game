@@ -593,6 +593,8 @@ func _resolve_enemy_turn_and_start_next() -> Array[Dictionary]:
 				u.set_status(dk, dv - 1)
 		ps.ctrl.state.turn_number = state.turn_number
 		ps.ctrl.state.energy = ps.ctrl.state.max_energy
+		if ps.ctrl.state.osty_summoned:
+			ps.ctrl.summon_osty(1, events)
 		var extra_draw: int = u.get_status("draw_card_next_turn")
 		if extra_draw > 0:
 			u.set_status("draw_card_next_turn", 0)

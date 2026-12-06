@@ -2774,6 +2774,15 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 	cv_nec._controller.apply_attack_damage(cv_nec._controller.state.enemies[0], cv_nec._controller.state.player, 8, [])
 	_assert_eq(cv_nec._controller.state.osty_hp, 0, "奥斯提应替主人承受 5 点伤害归 0")
 	_assert_eq(p_hp0 - cv_nec._controller.state.player.hp, 3, "奥斯提代受 5 点后玩家应仅承受溢出 3 点伤害")
+	# 1:1 《杀戮尖塔 2》奥斯提每回合自动召唤 1：阵亡后下回合自动以 1/1 复活，再下回合存活时自动成长为 2/2！
+	cv_nec._controller.state.enemies[0].current_intent = {"id": "idle_test", "name": "蓄力", "intent_type": "buff", "actions": []}
+	cv_nec._controller.end_player_turn()
+	_assert_eq(cv_nec._controller.state.osty_hp, 1, "奥斯提阵亡后，下一回合开始必须自动召唤 1 并以 1 血复活！")
+	_assert_eq(cv_nec._controller.state.osty_max_hp, 1, "奥斯提阵亡后自动复活的最大生命必须重置为 1（1/1）")
+	cv_nec._controller.state.enemies[0].current_intent = {"id": "idle_test", "name": "蓄力", "intent_type": "buff", "actions": []}
+	cv_nec._controller.end_player_turn()
+	_assert_eq(cv_nec._controller.state.osty_hp, 2, "存活的奥斯提在下一回合开始必须继续自动召唤 1 成长至 2/2")
+	_assert_eq(cv_nec._controller.state.osty_max_hp, 2, "存活的奥斯提自动召唤 1 后最大生命应为 2")
 	# 灾厄斩杀验证：给 15 血怪物挂 21 层灾厄，触发灾厄斩杀直接击杀！
 	cv_nec._controller.state.enemies[0].hp = 15
 	cv_nec._controller.apply_status_to_unit(cv_nec._controller.state.enemies[0], "doom", 21, "test", [])

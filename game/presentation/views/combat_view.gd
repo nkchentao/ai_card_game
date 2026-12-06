@@ -1770,9 +1770,13 @@ func _on_combat_events(events: Array) -> void:
 			"osty_summoned":
 				var o_amt: int = int(ev.get("amount", 0))
 				var is_first_o: bool = bool(ev.get("first_appear", false))
+				var is_rev_o: bool = bool(ev.get("revived", false))
 				if _osty_widget != null:
 					_osty_widget.sync_osty(true, int(ev.get("osty_hp", o_amt)), int(ev.get("osty_max_hp", o_amt)))
-				_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(68, -42), "奥斯提现身! +%d" % o_amt if is_first_o else "召唤 +%d" % o_amt, Color("#d8b4fe"), 24)
+					if is_rev_o:
+						_osty_widget.play_summon_pop()
+				var o_txt: String = "奥斯提现身! +%d" % o_amt if is_first_o else ("奥斯提复活! +%d" % o_amt if is_rev_o else "召唤 +%d" % o_amt)
+				_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(128, -42), o_txt, Color("#d8b4fe"), 24)
 			"osty_damaged":
 				var od_amt: int = int(ev.get("amount", 0))
 				if _osty_widget != null:
