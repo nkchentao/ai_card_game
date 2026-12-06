@@ -427,7 +427,7 @@ func _validate_single_card(
 	for tag_id in def.mechanic_tags:
 		if not known_tags.has(tag_id):
 			errors.append("卡牌 %s 引用了未注册机制标签: %s" % [cid, tag_id])
-	if not def.unplayable and def.effects.is_empty() and def.passive_rules.is_empty():
+	if not def.unplayable and def.type != "status" and def.effects.is_empty() and def.passive_rules.is_empty():
 		errors.append("卡牌 %s 没有任何原子效果或被动规则" % cid)
 	_validate_action_list(cid, def.effects, errors)
 	for pr in def.passive_rules:

@@ -132,7 +132,7 @@
       "exhaust_self": true,
       "ethereal": true,
       "art_path": "res://assets/cards/card_sweeping_gaze.svg",
-      "mechanic_tags": ["summon", "ethereal", "exhaust"],
+      "mechanic_tags": ["summon", "soul", "exhaust"],
       "keywords": ["ethereal", "exhaust"],
       "description_template": "虚无，消耗。\n奥斯提对随机一名敌人造成 {damage} 点伤害。",
       "effects": [
