@@ -2063,6 +2063,48 @@ func _test_branch_dag_map_and_growth_bonuses() -> void:
 	_assert_true(mv._treasure_confirm_btn.disabled and mv._treasure_confirm_btn.anchor_left == 1.0, "宝箱未选方案时右下角【确认】按钮必须禁用")
 	mv._select_treasure_choice(0)
 	_assert_true(not mv._treasure_confirm_btn.disabled, "选中宝箱方案后右下角【确认】按钮应激活")
+
+	# 5. 校验《杀戮尖塔 2》风格地图画笔、橡皮擦（分段擦除）、笔色切换、撤销/清空与同幕持久保留机制
+	_assert_eq(mv.get_draw_tool(), RunMapView.DrawTool.NONE, "地图打开默认应处于常规浏览/选点态")
+	_assert_true(mv._map_scroll.drag_enabled, "常规模式下地图应允许单指拖拽滚动")
+	_assert_true(not mv._color_palette_panel.visible and not mv._draw_mode_banner.visible, "常规模式下笔色盘与画笔提示条应隐藏")
+
+	mv.set_draw_tool(RunMapView.DrawTool.PEN)
+	_assert_eq(mv.get_draw_tool(), RunMapView.DrawTool.PEN, "切换到画笔模式应生效")
+	_assert_true(not mv._map_scroll.drag_enabled, "画笔模式下应暂停单指滚动，避免边画边滚屏")
+	_assert_true(mv._color_palette_panel.visible and mv._draw_mode_banner.visible, "画笔模式下应展开笔色盘与底部退出提示条")
+	mv.set_pen_color_index(1)
+	_assert_eq(mv.get_pen_color_index(), 1, "切换笔色至鎏金黄应生效")
+
+	# 模拟手绘一条横跨多点的长路线，然后用橡皮擦精准擦断中间段 -> 应自然拆成 2 段保留左右两截！
+	var long_line: Array[Vector2] = [
+		Vector2(100, 300), Vector2(120, 300), Vector2(140, 300), Vector2(160, 300),
+		Vector2(180, 300), Vector2(200, 300), Vector2(220, 300), Vector2(240, 300)
+	]
+	mv.add_doodle_stroke(long_line, RunMapView.PEN_COLORS[1])
+	_assert_eq(mv.get_doodle_stroke_count(), 1, "手绘第一条路线后笔画数应为 1")
+
+	mv.set_draw_tool(RunMapView.DrawTool.ERASER)
+	_assert_true(not mv._color_palette_panel.visible and mv._draw_mode_banner.visible, "切换至橡皮擦模式应隐藏笔色盘并保留底部提示条")
+	var erased_mid: bool = mv.erase_doodle_at(Vector2(170, 300), 22.0)
+	_assert_true(erased_mid, "橡皮擦拖过笔画中段必须命中并擦除")
+	_assert_eq(mv.get_doodle_stroke_count(), 2, "精准分段擦除一条长线中段后应自然拆分为 2 段独立笔画")
+
+	# 撤销应无缝还原回擦除前的 1 条完整长线；清空再撤销应恢复
+	_assert_true(mv.undo_doodle(), "撤销上一次擦除应成功")
+	_assert_eq(mv.get_doodle_stroke_count(), 1, "撤销擦除后应恢复为 1 条完整路线")
+	mv.clear_doodle()
+	_assert_eq(mv.get_doodle_stroke_count(), 0, "一键清空后地图画布应为 0 条笔画")
+	_assert_true(mv.undo_doodle(), "误清空后点撤销应能恢复全部笔画")
+	_assert_eq(mv.get_doodle_stroke_count(), 1, "撤销清空后应完整恢复原路线规划")
+
+	# 同幕打完关卡重新打开同一张地图：手绘路线必须完整保留，且自动退回常规选点模式；换幕新图则自动重置为空白画布
+	mv.show_branch_map(g_over, [0], 0, deck, "测试旅者", 3, 68, 80, 120, bonuses, false, false)
+	_assert_eq(mv.get_draw_tool(), RunMapView.DrawTool.NONE, "返回地图时应自动恢复常规选点模式")
+	_assert_eq(mv.get_doodle_stroke_count(), 1, "同一幕战斗返回地图后，此前手绘的路线规划必须完整保留")
+	var g_hive: Dictionary = RunMapService.generate_act_graph("hive", enemy_db, 202)
+	mv.show_branch_map(g_hive, [], -1, deck, "测试旅者", 3, 68, 80, 120, bonuses, false, false)
+	_assert_eq(mv.get_doodle_stroke_count(), 0, "进入新一幕切换地图后，手绘画布应自动清空")
 	mv.free()
 
 

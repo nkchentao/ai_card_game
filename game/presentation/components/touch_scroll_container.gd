@@ -9,6 +9,14 @@ const INERTIA_DECAY: float = 9.0
 
 var enable_vertical_drag: bool = true
 var enable_horizontal_drag: bool = false
+var drag_enabled: bool = true:
+	set(v):
+		drag_enabled = v
+		if not drag_enabled:
+			_pressing = false
+			_dragging = false
+			_active_touch_idx = -1
+			_velocity = Vector2.ZERO
 
 var _pressing: bool = false
 var _dragging: bool = false
@@ -16,6 +24,7 @@ var _last_pos: Vector2 = Vector2.ZERO
 var _press_origin: Vector2 = Vector2.ZERO
 var _velocity: Vector2 = Vector2.ZERO
 var _active_touch_idx: int = -1
+var _last_drag_end_msec: int = -10000
 
 
 func _init() -> void:
@@ -27,8 +36,22 @@ func is_currently_dragging() -> bool:
 	return _dragging
 
 
+func was_recently_dragged(window_ms: int = 160) -> bool:
+	if _dragging:
+		return true
+	return (Time.get_ticks_msec() - _last_drag_end_msec) <= window_ms
+
+
+func scroll_by_delta(delta: Vector2) -> void:
+	## 供外部（如画笔模式双指滚动）平滑驱动滚动位移
+	if enable_vertical_drag and absf(delta.y) > 0.01:
+		scroll_vertical = maxi(0, scroll_vertical - int(round(delta.y)))
+	if enable_horizontal_drag and absf(delta.x) > 0.01:
+		scroll_horizontal = maxi(0, scroll_horizontal - int(round(delta.x)))
+
+
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or not drag_enabled:
 		return
 
 	var rect: Rect2 = get_global_rect()
@@ -107,6 +130,8 @@ func _handle_drag(pos: Vector2, _rel: Vector2) -> void:
 
 
 func _end_press() -> void:
+	if _dragging:
+		_last_drag_end_msec = Time.get_ticks_msec()
 	_pressing = false
 	_dragging = false
 

@@ -20,6 +20,15 @@ const FLOOR_STEP: float = 106.0
 const MAP_PAD_TOP: float = 76.0
 const MAP_PAD_BOTTOM: float = 96.0
 
+enum DrawTool { NONE, PEN, ERASER }
+
+const PEN_COLORS: Array[Color] = [
+	Color("#ef4444"), # 朱砂红（经典《杀戮尖塔 2》默认规划笔色）
+	Color("#facc15"), # 鎏金黄（备选/精英路线）
+	Color("#38bdf8")  # 天青蓝（安全火堆/商店路线）
+]
+const PEN_COLOR_NAMES: Array[String] = ["朱砂红", "鎏金黄", "天青蓝"]
+
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _synergy_svc: CardSynergyService = null
@@ -60,11 +69,27 @@ var _map_scroll: TouchScrollContainer = null
 var _map_content: Control = null
 var _branch_canvas: _BranchMapCanvas = null
 var _nodes_layer: Control = null
+var _doodle_canvas: _MapDoodleCanvas = null
 var _enter_btn: Button = null
 var _active_node_panel: Control = null
 var _node_glyphs_by_id: Dictionary = {}
 var _node_centers_by_id: Dictionary = {}
 var _node_cards: Array[Control] = []
+
+# 《杀戮尖塔 2》风格地图画笔与橡皮擦规划工具条
+var _active_tool: int = DrawTool.NONE
+var _pen_color_idx: int = 0
+var _active_graph_sig: String = ""
+var _doodle_strokes_by_sig: Dictionary = {} # graph_sig -> Array[Dictionary]
+var _tool_dock: PanelContainer = null
+var _pen_btn: _MapToolButton = null
+var _eraser_btn: _MapToolButton = null
+var _undo_btn: _MapToolButton = null
+var _clear_btn: _MapToolButton = null
+var _color_palette_panel: PanelContainer = null
+var _color_swatch_btns: Array[_ColorSwatchButton] = []
+var _draw_mode_banner: PanelContainer = null
+var _draw_mode_label: Label = null
 
 # 全屏覆盖层：卡组查看 / Boss 过幕成长三选一 / 奇遇宝箱
 var _deck_overlay: ColorRect = null
@@ -137,6 +162,8 @@ func show_branch_map(
 	_deck_overlay.visible = false
 	_growth_overlay.visible = false
 	_treasure_overlay.visible = false
+	set_draw_tool(DrawTool.NONE)
+	_sync_doodle_for_graph(_graph)
 	_rebuild_branch_map()
 	_refresh_fullscreen_btn_text()
 
@@ -580,6 +607,16 @@ func _build_ui() -> void:
 	_nodes_layer.mouse_filter = Control.MOUSE_FILTER_PASS
 	_map_content.add_child(_nodes_layer)
 
+	_doodle_canvas = _MapDoodleCanvas.new()
+	_doodle_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_doodle_canvas.z_index = 12
+	_doodle_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_doodle_canvas.setup_refs(_map_scroll, func(gpos: Vector2) -> bool: return _is_doodle_input_allowed_at(gpos))
+	_doodle_canvas.strokes_changed.connect(_on_doodle_strokes_changed)
+	_map_content.add_child(_doodle_canvas)
+
+	_build_draw_toolbar()
+
 	# 仅在战斗中看图（返回战斗）或三幕通关（重新开始）时右下角浮现极简小钮；正常选点时隐藏，直接点节点图标进房！
 	_enter_btn = _make_btn("返回战斗", Vector2(132, 40), Color(0.08, 0.12, 0.18, 0.90), Color("#fde047"))
 	_enter_btn.anchor_left = 1.0
@@ -871,6 +908,8 @@ func _rebuild_branch_map() -> void:
 			_active_node_panel = icon_node
 
 	_branch_canvas.configure(nodes, _node_centers_by_id, _visited_ids, _last_cleared_id, _available_ids, theme_c)
+	if _doodle_canvas != null:
+		_doodle_canvas.queue_redraw()
 	_refresh_floating_action_btn()
 	call_deferred("_scroll_to_active_column")
 
@@ -899,8 +938,17 @@ func _build_pure_icon_node(node: Dictionary, sz: float) -> Control:
 	_node_glyphs_by_id[nid] = glyph
 
 	if is_avail or is_reenterable:
+		holder.pivot_offset = Vector2(sz * 0.5, sz * 0.5)
 		var click_btn := Button.new()
-		click_btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		click_btn.anchor_left = 0.0
+		click_btn.anchor_right = 1.0
+		click_btn.anchor_top = 0.0
+		click_btn.anchor_bottom = 1.0
+		# 舒适外扩触控热区（上下左右各 +7px），同时防止滚动拖拽松手误触进房
+		click_btn.offset_left = -7.0
+		click_btn.offset_right = 7.0
+		click_btn.offset_top = -7.0
+		click_btn.offset_bottom = 7.0
 		click_btn.flat = true
 		click_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 		click_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -909,7 +957,27 @@ func _build_pure_icon_node(node: Dictionary, sz: float) -> Control:
 		click_btn.add_theme_stylebox_override("hover", empty_st)
 		click_btn.add_theme_stylebox_override("pressed", empty_st)
 		click_btn.add_theme_stylebox_override("focus", empty_st)
+		click_btn.mouse_entered.connect(func() -> void:
+			if _active_tool == DrawTool.NONE and is_instance_valid(holder):
+				holder.scale = Vector2(1.10, 1.10)
+		)
+		click_btn.mouse_exited.connect(func() -> void:
+			if is_instance_valid(holder):
+				holder.scale = Vector2.ONE
+		)
+		click_btn.button_down.connect(func() -> void:
+			if _active_tool == DrawTool.NONE and is_instance_valid(holder):
+				holder.scale = Vector2(0.94, 0.94)
+		)
+		click_btn.button_up.connect(func() -> void:
+			if is_instance_valid(holder):
+				holder.scale = Vector2.ONE
+		)
 		click_btn.pressed.connect(func() -> void:
+			if _active_tool != DrawTool.NONE:
+				return
+			if _map_scroll != null and _map_scroll.was_recently_dragged(180):
+				return
 			if is_reenterable:
 				reenter_last_room_requested.emit()
 			else:
@@ -1047,6 +1115,264 @@ func _make_btn(text: String, min_size: Vector2, bg_c: Color, border_c: Color) ->
 	btn.add_theme_stylebox_override("pressed", st)
 	btn.add_theme_stylebox_override("disabled", st_d)
 	return btn
+
+
+func _build_draw_toolbar() -> void:
+	## 1:1 模拟《杀戮尖塔 2》地图右侧极简悬浮画笔/橡皮规划工具条：
+	## 右侧垂直居中悬浮，不占顶栏、不遮中间 7 条爬塔路线、不遮右下角按钮。
+	_tool_dock = PanelContainer.new()
+	_tool_dock.anchor_left = 1.0
+	_tool_dock.anchor_right = 1.0
+	_tool_dock.anchor_top = 0.5
+	_tool_dock.anchor_bottom = 0.5
+	_tool_dock.offset_left = -74.0
+	_tool_dock.offset_right = -14.0
+	_tool_dock.offset_top = -124.0
+	_tool_dock.offset_bottom = 124.0
+	_tool_dock.z_index = 35
+	var dock_st := StyleBoxFlat.new()
+	dock_st.bg_color = Color(0.06, 0.07, 0.10, 0.88)
+	dock_st.border_color = Color(0.56, 0.46, 0.28, 0.72)
+	dock_st.set_border_width_all(2)
+	dock_st.set_corner_radius_all(14)
+	dock_st.content_margin_left = 5
+	dock_st.content_margin_right = 5
+	dock_st.content_margin_top = 8
+	dock_st.content_margin_bottom = 8
+	_tool_dock.add_theme_stylebox_override("panel", dock_st)
+	add_child(_tool_dock)
+
+	var dock_vb := VBoxContainer.new()
+	dock_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	dock_vb.add_theme_constant_override("separation", 8)
+	_tool_dock.add_child(dock_vb)
+
+	_pen_btn = _MapToolButton.new("pen", "画笔", PEN_COLORS[_pen_color_idx])
+	_pen_btn.tooltip_text = "地图画笔：点击开启/关闭自由画线（桌面端也可随时按住右键画线）"
+	_pen_btn.pressed.connect(func() -> void:
+		set_draw_tool(DrawTool.NONE if _active_tool == DrawTool.PEN else DrawTool.PEN)
+	)
+	dock_vb.add_child(_pen_btn)
+
+	_eraser_btn = _MapToolButton.new("eraser", "橡皮", Color("#38bdf8"))
+	_eraser_btn.tooltip_text = "地图橡皮：点击开启/关闭精准擦除笔迹（桌面端也可按住中键擦除）"
+	_eraser_btn.pressed.connect(func() -> void:
+		set_draw_tool(DrawTool.NONE if _active_tool == DrawTool.ERASER else DrawTool.ERASER)
+	)
+	dock_vb.add_child(_eraser_btn)
+
+	_undo_btn = _MapToolButton.new("undo", "撤销", Color("#fde047"))
+	_undo_btn.tooltip_text = "撤销上一笔或上一次擦除"
+	_undo_btn.pressed.connect(func() -> void: undo_doodle())
+	dock_vb.add_child(_undo_btn)
+
+	_clear_btn = _MapToolButton.new("clear", "清空", Color("#f87171"))
+	_clear_btn.tooltip_text = "清空当前地图全部手绘笔迹"
+	_clear_btn.pressed.connect(func() -> void: clear_doodle())
+	dock_vb.add_child(_clear_btn)
+
+	# 画笔激活时在画笔按钮正左侧展开 3 枚笔色圆点（朱砂红 / 鎏金黄 / 天青蓝），关闭时收起零占屏
+	_color_palette_panel = PanelContainer.new()
+	_color_palette_panel.anchor_left = 1.0
+	_color_palette_panel.anchor_right = 1.0
+	_color_palette_panel.anchor_top = 0.5
+	_color_palette_panel.anchor_bottom = 0.5
+	_color_palette_panel.offset_left = -202.0
+	_color_palette_panel.offset_right = -82.0
+	_color_palette_panel.offset_top = -114.0
+	_color_palette_panel.offset_bottom = -70.0
+	_color_palette_panel.z_index = 36
+	_color_palette_panel.visible = false
+	var pal_st := StyleBoxFlat.new()
+	pal_st.bg_color = Color(0.06, 0.07, 0.10, 0.92)
+	pal_st.border_color = Color(0.75, 0.62, 0.34, 0.80)
+	pal_st.set_border_width_all(2)
+	pal_st.set_corner_radius_all(20)
+	pal_st.content_margin_left = 10
+	pal_st.content_margin_right = 10
+	pal_st.content_margin_top = 6
+	pal_st.content_margin_bottom = 6
+	_color_palette_panel.add_theme_stylebox_override("panel", pal_st)
+	add_child(_color_palette_panel)
+
+	var pal_hb := HBoxContainer.new()
+	pal_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	pal_hb.add_theme_constant_override("separation", 10)
+	_color_palette_panel.add_child(pal_hb)
+
+	_color_swatch_btns.clear()
+	for i in range(PEN_COLORS.size()):
+		var sw := _ColorSwatchButton.new(PEN_COLORS[i], i == _pen_color_idx)
+		sw.tooltip_text = PEN_COLOR_NAMES[i]
+		var cap_i: int = i
+		sw.pressed.connect(func() -> void: set_pen_color_index(cap_i))
+		pal_hb.add_child(sw)
+		_color_swatch_btns.append(sw)
+
+	# 画笔 / 橡皮激活时在底部居中浮现极简提示药丸（含一键【完成】退出按钮，确保手机端零学习成本）
+	_draw_mode_banner = PanelContainer.new()
+	_draw_mode_banner.anchor_left = 0.5
+	_draw_mode_banner.anchor_right = 0.5
+	_draw_mode_banner.anchor_top = 1.0
+	_draw_mode_banner.anchor_bottom = 1.0
+	_draw_mode_banner.offset_left = -196.0
+	_draw_mode_banner.offset_right = 196.0
+	_draw_mode_banner.offset_top = -54.0
+	_draw_mode_banner.offset_bottom = -14.0
+	_draw_mode_banner.z_index = 35
+	_draw_mode_banner.visible = false
+	var ban_st := StyleBoxFlat.new()
+	ban_st.bg_color = Color(0.06, 0.08, 0.12, 0.90)
+	ban_st.border_color = Color("#facc15")
+	ban_st.set_border_width_all(2)
+	ban_st.set_corner_radius_all(18)
+	ban_st.content_margin_left = 14
+	ban_st.content_margin_right = 10
+	ban_st.content_margin_top = 4
+	ban_st.content_margin_bottom = 4
+	_draw_mode_banner.add_theme_stylebox_override("panel", ban_st)
+	add_child(_draw_mode_banner)
+
+	var ban_hb := HBoxContainer.new()
+	ban_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	ban_hb.add_theme_constant_override("separation", 12)
+	_draw_mode_banner.add_child(ban_hb)
+
+	_draw_mode_label = Label.new()
+	_draw_mode_label.text = "画笔规划中（双指可滚屏）"
+	_draw_mode_label.add_theme_font_size_override("font_size", 13)
+	_draw_mode_label.add_theme_color_override("font_color", Color("#fef3c7"))
+	ban_hb.add_child(_draw_mode_label)
+
+	var done_btn := _make_btn("完成", Vector2(68, 28), Color("#15803d"), Color("#86efac"))
+	done_btn.add_theme_font_size_override("font_size", 13)
+	done_btn.pressed.connect(func() -> void: set_draw_tool(DrawTool.NONE))
+	ban_hb.add_child(done_btn)
+
+	_refresh_draw_toolbar()
+
+
+func _is_doodle_input_allowed_at(global_pos: Vector2) -> bool:
+	if not visible:
+		return false
+	if (_deck_overlay != null and _deck_overlay.visible) or (_growth_overlay != null and _growth_overlay.visible) or (_treasure_overlay != null and _treasure_overlay.visible):
+		return false
+	# 严防吞掉悬浮在地图之上的工具栏、笔色盘、底部完成条与返回战斗按钮的触屏点击！
+	var ui_panels: Array[Control] = [_tool_dock, _color_palette_panel, _draw_mode_banner, _enter_btn]
+	for p in ui_panels:
+		if p != null and p.visible and p.get_global_rect().has_point(global_pos):
+			return false
+	return true
+
+
+func set_draw_tool(tool: int) -> void:
+	_active_tool = clampi(tool, DrawTool.NONE, DrawTool.ERASER)
+	if _map_scroll != null:
+		_map_scroll.drag_enabled = (_active_tool == DrawTool.NONE)
+	if _doodle_canvas != null:
+		_doodle_canvas.set_active_tool(_active_tool, PEN_COLORS[_pen_color_idx])
+	_refresh_draw_toolbar()
+
+
+func get_draw_tool() -> int:
+	return _active_tool
+
+
+func set_pen_color_index(idx: int) -> void:
+	_pen_color_idx = clampi(idx, 0, PEN_COLORS.size() - 1)
+	if _pen_btn != null:
+		_pen_btn.set_accent_color(PEN_COLORS[_pen_color_idx])
+	for i in range(_color_swatch_btns.size()):
+		_color_swatch_btns[i].set_selected(i == _pen_color_idx)
+	if _doodle_canvas != null:
+		_doodle_canvas.set_active_tool(_active_tool, PEN_COLORS[_pen_color_idx])
+	_refresh_draw_toolbar()
+
+
+func get_pen_color_index() -> int:
+	return _pen_color_idx
+
+
+func add_doodle_stroke(points: Array[Vector2], color: Color = Color("#ef4444"), width: float = 4.6) -> void:
+	if _doodle_canvas != null:
+		_doodle_canvas.add_stroke_programmatic(points, color, width)
+
+
+func erase_doodle_at(local_pos: Vector2, radius: float = 26.0) -> bool:
+	if _doodle_canvas == null:
+		return false
+	return _doodle_canvas.erase_at_programmatic(local_pos, radius)
+
+
+func undo_doodle() -> bool:
+	if _doodle_canvas == null:
+		return false
+	return _doodle_canvas.undo()
+
+
+func clear_doodle() -> void:
+	if _doodle_canvas != null:
+		_doodle_canvas.clear_all()
+
+
+func get_doodle_stroke_count() -> int:
+	if _doodle_canvas == null:
+		return 0
+	return _doodle_canvas.get_stroke_count()
+
+
+func _compute_graph_signature(graph: Dictionary) -> String:
+	var act_id: String = str(graph.get("act_id", ""))
+	var nodes: Array = graph.get("nodes", [])
+	var n_cnt: int = nodes.size()
+	var head_sig: String = ""
+	for i in range(mini(4, n_cnt)):
+		var nd: Dictionary = nodes[i]
+		head_sig += "%d:%s:%.1f|" % [int(nd.get("id", -1)), str(nd.get("kind", "")), float(nd.get("jitter_x", 0.0))]
+	return "%s_%d_%d_%s" % [act_id, n_cnt, int(graph.get("boss_node_id", -1)), head_sig]
+
+
+func _sync_doodle_for_graph(graph: Dictionary) -> void:
+	if _doodle_canvas == null:
+		return
+	var new_sig: String = _compute_graph_signature(graph)
+	if not _active_graph_sig.is_empty() and _active_graph_sig != new_sig:
+		# 切换幕或重开新局生成新图时，重置当前幕画布（仅缓存当前幕笔记，防止内存积累）
+		_doodle_strokes_by_sig.clear()
+	_active_graph_sig = new_sig
+	var cached: Array = _doodle_strokes_by_sig.get(_active_graph_sig, [])
+	_doodle_canvas.load_strokes(cached)
+	_refresh_draw_toolbar()
+
+
+func _on_doodle_strokes_changed() -> void:
+	if _doodle_canvas != null and not _active_graph_sig.is_empty():
+		_doodle_strokes_by_sig[_active_graph_sig] = _doodle_canvas.export_strokes()
+	_refresh_draw_toolbar()
+
+
+func _refresh_draw_toolbar() -> void:
+	if _pen_btn != null:
+		_pen_btn.set_active(_active_tool == DrawTool.PEN)
+	if _eraser_btn != null:
+		_eraser_btn.set_active(_active_tool == DrawTool.ERASER)
+	var has_strokes: bool = (_doodle_canvas != null and _doodle_canvas.get_stroke_count() > 0)
+	var can_undo: bool = (_doodle_canvas != null and _doodle_canvas.can_undo())
+	if _undo_btn != null:
+		_undo_btn.disabled = not can_undo
+		_undo_btn.queue_redraw()
+	if _clear_btn != null:
+		_clear_btn.disabled = not has_strokes
+		_clear_btn.queue_redraw()
+	if _color_palette_panel != null:
+		_color_palette_panel.visible = (_active_tool == DrawTool.PEN)
+	if _draw_mode_banner != null:
+		_draw_mode_banner.visible = (_active_tool != DrawTool.NONE)
+		if _draw_mode_label != null:
+			if _active_tool == DrawTool.PEN:
+				_draw_mode_label.text = "画笔规划中（%s · 双指可滚屏）" % PEN_COLOR_NAMES[_pen_color_idx]
+			elif _active_tool == DrawTool.ERASER:
+				_draw_mode_label.text = "橡皮擦除中（拖过笔迹即擦 · 双指可滚屏）"
 
 
 class _BranchMapCanvas extends Control:
@@ -1231,3 +1557,595 @@ class _NodeGlyphIcon extends Control:
 		if _is_visited:
 			draw_line(c + Vector2(-r * 0.42, r * 0.08), c + Vector2(-r * 0.10, r * 0.40), Color("#4ade80"), 4.2, false)
 			draw_line(c + Vector2(-r * 0.10, r * 0.40), c + Vector2(r * 0.50, -r * 0.34), Color("#4ade80"), 4.2, false)
+
+
+class _MapDoodleCanvas extends Control:
+	## 《杀戮尖塔 2》风格地图手绘路线规划层：
+	## - 支持画笔丝滑手绘、分段精准橡皮擦、双指滚屏、撤销栈与一键清空；
+	## - 常规模式下支持桌面鼠标右键直接画笔、中键直接擦除；
+	## - 全程禁用 antialiased=true，100% 兼容移动端 WebGL2。
+	signal strokes_changed()
+
+	const TOOL_NONE: int = 0
+	const TOOL_PEN: int = 1
+	const TOOL_ERASER: int = 2
+	const MIN_SAMPLE_DIST: float = 4.5
+	const ERASER_RADIUS: float = 26.0
+	const MAX_UNDO_STEPS: int = 30
+	const DEFAULT_STROKE_WIDTH: float = 4.6
+
+	var _map_scroll: TouchScrollContainer = null
+	var _allow_input_cb: Callable = Callable()
+	var _active_tool: int = TOOL_NONE
+	var _pen_color: Color = Color("#ef4444")
+
+	var _strokes: Array[Dictionary] = []
+	var _undo_stack: Array[Array] = []
+
+	var _drawing_active: bool = false
+	var _erasing_active: bool = false
+	var _erased_any_in_gesture: bool = false
+	var _gesture_is_shortcut: bool = false
+	var _active_stroke_points: PackedVector2Array = PackedVector2Array()
+	var _stroke_start_msec: int = 0
+	var _eraser_cursor_pos: Vector2 = Vector2(-9999.0, -9999.0)
+	var _show_eraser_cursor: bool = false
+
+	# 触屏多指跟踪（支持画笔/橡皮态下双指平滑滚屏 + 防 emulate_mouse_from_touch 双触发）
+	var _touch_points: Dictionary = {} # touch_index -> global Vector2
+	var _two_finger_scrolling: bool = false
+	var _last_pinch_mid: Vector2 = Vector2.ZERO
+	var _last_touch_msec: int = -10000
+
+	func setup_refs(scroll_ref: TouchScrollContainer, allow_cb: Callable) -> void:
+		_map_scroll = scroll_ref
+		_allow_input_cb = allow_cb
+
+	func set_active_tool(tool: int, pen_color: Color) -> void:
+		_active_tool = tool
+		_pen_color = pen_color
+		_finish_all_gestures()
+		mouse_filter = Control.MOUSE_FILTER_STOP if _active_tool != TOOL_NONE else Control.MOUSE_FILTER_IGNORE
+		if _active_tool == TOOL_PEN:
+			mouse_default_cursor_shape = Control.CURSOR_CROSS
+		elif _active_tool == TOOL_ERASER:
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		else:
+			mouse_default_cursor_shape = Control.CURSOR_ARROW
+		_show_eraser_cursor = false
+		queue_redraw()
+
+	func get_stroke_count() -> int:
+		return _strokes.size()
+
+	func can_undo() -> bool:
+		return not _undo_stack.is_empty()
+
+	func export_strokes() -> Array[Dictionary]:
+		return _clone_strokes(_strokes)
+
+	func load_strokes(saved: Array) -> void:
+		_finish_all_gestures()
+		_strokes.clear()
+		_undo_stack.clear()
+		for item in saved:
+			if item is Dictionary:
+				var pts_raw: Variant = (item as Dictionary).get("points", PackedVector2Array())
+				var pts := PackedVector2Array()
+				if pts_raw is PackedVector2Array:
+					pts = (pts_raw as PackedVector2Array).duplicate()
+				elif pts_raw is Array:
+					for p in pts_raw:
+						if p is Vector2:
+							pts.append(p)
+				if not pts.is_empty():
+					_strokes.append({
+						"color": (item as Dictionary).get("color", Color("#ef4444")),
+						"width": float((item as Dictionary).get("width", DEFAULT_STROKE_WIDTH)),
+						"points": pts
+					})
+		queue_redraw()
+
+	func add_stroke_programmatic(points: Array[Vector2], color: Color, width: float = DEFAULT_STROKE_WIDTH) -> void:
+		if points.is_empty():
+			return
+		_push_undo_snapshot()
+		var pva := PackedVector2Array()
+		for p in points:
+			pva.append(p)
+		_strokes.append({"color": color, "width": width, "points": pva})
+		queue_redraw()
+		strokes_changed.emit()
+
+	func erase_at_programmatic(local_pos: Vector2, radius: float = ERASER_RADIUS) -> bool:
+		var snap: Array[Dictionary] = _clone_strokes(_strokes)
+		if _erase_at_local(local_pos, radius):
+			_push_undo_snapshot_raw(snap)
+			queue_redraw()
+			strokes_changed.emit()
+			return true
+		return false
+
+	func undo() -> bool:
+		if _undo_stack.is_empty():
+			return false
+		_finish_all_gestures()
+		var prev: Array = _undo_stack.pop_back()
+		_strokes = _clone_strokes(prev)
+		queue_redraw()
+		strokes_changed.emit()
+		return true
+
+	func clear_all() -> void:
+		if _strokes.is_empty():
+			return
+		_finish_all_gestures()
+		_push_undo_snapshot()
+		_strokes.clear()
+		queue_redraw()
+		strokes_changed.emit()
+
+	func _push_undo_snapshot() -> void:
+		_push_undo_snapshot_raw(_clone_strokes(_strokes))
+
+	func _push_undo_snapshot_raw(snap: Array[Dictionary]) -> void:
+		_undo_stack.append(snap)
+		if _undo_stack.size() > MAX_UNDO_STEPS:
+			_undo_stack.pop_front()
+
+	func _clone_strokes(src: Array) -> Array[Dictionary]:
+		var out: Array[Dictionary] = []
+		for item in src:
+			if item is Dictionary:
+				var d: Dictionary = item
+				var pts: PackedVector2Array = d.get("points", PackedVector2Array())
+				out.append({
+					"color": d.get("color", Color("#ef4444")),
+					"width": float(d.get("width", DEFAULT_STROKE_WIDTH)),
+					"points": pts.duplicate()
+				})
+		return out
+
+	func _finish_all_gestures() -> void:
+		_drawing_active = false
+		_erasing_active = false
+		_erased_any_in_gesture = false
+		_gesture_is_shortcut = false
+		_active_stroke_points = PackedVector2Array()
+		_touch_points.clear()
+		_two_finger_scrolling = false
+		_show_eraser_cursor = false
+
+	func _is_allowed_in_scroll_viewport(global_pos: Vector2) -> bool:
+		if not is_visible_in_tree():
+			return false
+		if _allow_input_cb.is_valid() and not bool(_allow_input_cb.call(global_pos)):
+			return false
+		if _map_scroll != null:
+			return _map_scroll.get_global_rect().has_point(global_pos)
+		return get_global_rect().has_point(global_pos)
+
+	func _global_to_canvas_local(global_pos: Vector2) -> Vector2:
+		return get_global_transform_with_canvas().affine_inverse() * global_pos
+
+	func _input(event: InputEvent) -> void:
+		if not is_visible_in_tree():
+			return
+
+		# 桌面端快捷手势（常规模式下：右键随时画笔、中键随时橡皮擦，与《杀戮尖塔 2》PC 原版完全一致！）
+		if _active_tool == TOOL_NONE:
+			if event is InputEventMouseButton:
+				var mb: InputEventMouseButton = event
+				if mb.button_index == MOUSE_BUTTON_RIGHT:
+					if mb.pressed and _is_allowed_in_scroll_viewport(mb.global_position):
+						_gesture_is_shortcut = true
+						_begin_pen_stroke(_global_to_canvas_local(mb.global_position))
+						get_viewport().set_input_as_handled()
+					elif not mb.pressed and _drawing_active and _gesture_is_shortcut:
+						_end_pen_stroke()
+						_gesture_is_shortcut = false
+						get_viewport().set_input_as_handled()
+				elif mb.button_index == MOUSE_BUTTON_MIDDLE:
+					if mb.pressed and _is_allowed_in_scroll_viewport(mb.global_position):
+						_gesture_is_shortcut = true
+						_begin_eraser_gesture(_global_to_canvas_local(mb.global_position))
+						get_viewport().set_input_as_handled()
+					elif not mb.pressed and _erasing_active and _gesture_is_shortcut:
+						_end_eraser_gesture()
+						_gesture_is_shortcut = false
+						get_viewport().set_input_as_handled()
+			elif event is InputEventMouseMotion and _gesture_is_shortcut:
+				var mm: InputEventMouseMotion = event
+				var lp: Vector2 = _global_to_canvas_local(mm.global_position)
+				if _drawing_active:
+					_append_pen_point(lp)
+					get_viewport().set_input_as_handled()
+				elif _erasing_active:
+					_continue_eraser_gesture(lp)
+					get_viewport().set_input_as_handled()
+			return
+
+		# 激活画笔 / 橡皮模式下的多指触屏支持（单指画/擦，双指平滑滚屏）
+		if event is InputEventScreenTouch:
+			var st: InputEventScreenTouch = event
+			_last_touch_msec = Time.get_ticks_msec()
+			if st.pressed:
+				if not _is_allowed_in_scroll_viewport(st.position) and _touch_points.is_empty():
+					return
+				_touch_points[st.index] = st.position
+				if _touch_points.size() >= 2:
+					# 第二根手指落下：取消刚刚误落下的半截短笔画，切入双指丝滑滚屏！
+					if _drawing_active and (Time.get_ticks_msec() - _stroke_start_msec < 260 or _active_stroke_points.size() <= 4):
+						_active_stroke_points = PackedVector2Array()
+						_drawing_active = false
+					elif _drawing_active:
+						_end_pen_stroke()
+					if _erasing_active:
+						_end_eraser_gesture()
+					_two_finger_scrolling = true
+					_last_pinch_mid = _compute_touch_midpoint()
+					queue_redraw()
+					get_viewport().set_input_as_handled()
+				elif _touch_points.size() == 1 and not _two_finger_scrolling:
+					var lp_t: Vector2 = _global_to_canvas_local(st.position)
+					if _active_tool == TOOL_PEN:
+						_begin_pen_stroke(lp_t)
+					elif _active_tool == TOOL_ERASER:
+						_begin_eraser_gesture(lp_t)
+					get_viewport().set_input_as_handled()
+			else:
+				_touch_points.erase(st.index)
+				if _two_finger_scrolling:
+					if _touch_points.is_empty():
+						_two_finger_scrolling = false
+					get_viewport().set_input_as_handled()
+				else:
+					if _drawing_active:
+						_end_pen_stroke()
+						get_viewport().set_input_as_handled()
+					elif _erasing_active:
+						_end_eraser_gesture()
+						get_viewport().set_input_as_handled()
+			return
+
+		if event is InputEventScreenDrag:
+			var sd: InputEventScreenDrag = event
+			_last_touch_msec = Time.get_ticks_msec()
+			if not _touch_points.has(sd.index):
+				return
+			_touch_points[sd.index] = sd.position
+			if _two_finger_scrolling:
+				if _touch_points.size() >= 2:
+					var mid_now: Vector2 = _compute_touch_midpoint()
+					var delta_mid: Vector2 = mid_now - _last_pinch_mid
+					_last_pinch_mid = mid_now
+					if _map_scroll != null:
+						_map_scroll.scroll_by_delta(delta_mid)
+				get_viewport().set_input_as_handled()
+			else:
+				var lp_d: Vector2 = _global_to_canvas_local(sd.position)
+				if _drawing_active:
+					_append_pen_point(lp_d)
+					get_viewport().set_input_as_handled()
+				elif _erasing_active:
+					_continue_eraser_gesture(lp_d)
+					get_viewport().set_input_as_handled()
+			return
+
+	func _gui_input(event: InputEvent) -> void:
+		if _active_tool == TOOL_NONE:
+			return
+		# 过滤刚触发原生触屏后的 emulate_mouse_from_touch，防止重复画点
+		if not _touch_points.is_empty() or (Time.get_ticks_msec() - _last_touch_msec) < 90:
+			return
+		if event is InputEventMouseButton:
+			var mb: InputEventMouseButton = event
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				if mb.pressed:
+					if _active_tool == TOOL_PEN:
+						_begin_pen_stroke(mb.position)
+					elif _active_tool == TOOL_ERASER:
+						_begin_eraser_gesture(mb.position)
+					accept_event()
+				else:
+					if _drawing_active:
+						_end_pen_stroke()
+						accept_event()
+					elif _erasing_active:
+						_end_eraser_gesture()
+						accept_event()
+		elif event is InputEventMouseMotion:
+			var mm: InputEventMouseMotion = event
+			if _active_tool == TOOL_ERASER:
+				_eraser_cursor_pos = mm.position
+				_show_eraser_cursor = true
+				queue_redraw()
+			if _drawing_active:
+				_append_pen_point(mm.position)
+				accept_event()
+			elif _erasing_active:
+				_continue_eraser_gesture(mm.position)
+				accept_event()
+
+	func _compute_touch_midpoint() -> Vector2:
+		if _touch_points.is_empty():
+			return Vector2.ZERO
+		var acc := Vector2.ZERO
+		for v in _touch_points.values():
+			acc += (v as Vector2)
+		return acc / float(_touch_points.size())
+
+	func _begin_pen_stroke(local_pos: Vector2) -> void:
+		_drawing_active = true
+		_erasing_active = false
+		_show_eraser_cursor = false
+		_stroke_start_msec = Time.get_ticks_msec()
+		_active_stroke_points = PackedVector2Array([local_pos])
+		queue_redraw()
+
+	func _append_pen_point(local_pos: Vector2) -> void:
+		if not _drawing_active:
+			return
+		if _active_stroke_points.is_empty() or _active_stroke_points[_active_stroke_points.size() - 1].distance_to(local_pos) >= MIN_SAMPLE_DIST:
+			_active_stroke_points.append(local_pos)
+			queue_redraw()
+
+	func _end_pen_stroke() -> void:
+		if not _drawing_active:
+			return
+		_drawing_active = false
+		if not _active_stroke_points.is_empty():
+			_push_undo_snapshot()
+			_strokes.append({
+				"color": _pen_color,
+				"width": DEFAULT_STROKE_WIDTH,
+				"points": _active_stroke_points.duplicate()
+			})
+			_active_stroke_points = PackedVector2Array()
+			queue_redraw()
+			strokes_changed.emit()
+
+	func _begin_eraser_gesture(local_pos: Vector2) -> void:
+		_erasing_active = true
+		_drawing_active = false
+		_erased_any_in_gesture = false
+		_eraser_cursor_pos = local_pos
+		_show_eraser_cursor = true
+		var pre_snap: Array[Dictionary] = _clone_strokes(_strokes)
+		if _erase_at_local(local_pos, ERASER_RADIUS):
+			_push_undo_snapshot_raw(pre_snap)
+			_erased_any_in_gesture = true
+			strokes_changed.emit()
+		queue_redraw()
+
+	func _continue_eraser_gesture(local_pos: Vector2) -> void:
+		if not _erasing_active:
+			return
+		_eraser_cursor_pos = local_pos
+		_show_eraser_cursor = true
+		if not _erased_any_in_gesture:
+			var pre_snap: Array[Dictionary] = _clone_strokes(_strokes)
+			if _erase_at_local(local_pos, ERASER_RADIUS):
+				_push_undo_snapshot_raw(pre_snap)
+				_erased_any_in_gesture = true
+				strokes_changed.emit()
+		else:
+			if _erase_at_local(local_pos, ERASER_RADIUS):
+				strokes_changed.emit()
+		queue_redraw()
+
+	func _end_eraser_gesture() -> void:
+		_erasing_active = false
+		_erased_any_in_gesture = false
+		if _active_tool != TOOL_ERASER:
+			_show_eraser_cursor = false
+		queue_redraw()
+
+	func _erase_at_local(pos: Vector2, radius: float) -> bool:
+		## 精准分段橡皮擦：擦掉距离橡皮圆心 <= radius 的笔画点与线段，将长笔画平滑拆分为多段！
+		if _strokes.is_empty():
+			return false
+		var changed: bool = false
+		var next_strokes: Array[Dictionary] = []
+		for item in _strokes:
+			var pts: PackedVector2Array = item.get("points", PackedVector2Array())
+			var col: Color = item.get("color", Color("#ef4444"))
+			var w: float = float(item.get("width", DEFAULT_STROKE_WIDTH))
+			if pts.is_empty():
+				changed = true
+				continue
+			if pts.size() == 1:
+				if pts[0].distance_to(pos) <= radius:
+					changed = true
+				else:
+					next_strokes.append(item)
+				continue
+
+			# 检查该笔画是否被擦到（包含点距与线段最近距检测，避免快拖跨过长线段漏擦）
+			var stroke_hit: bool = false
+			for i in range(pts.size()):
+				if pts[i].distance_to(pos) <= radius:
+					stroke_hit = true
+					break
+				if i + 1 < pts.size():
+					var closest: Vector2 = Geometry2D.get_closest_point_to_segment(pos, pts[i], pts[i + 1])
+					if closest.distance_to(pos) <= radius:
+						stroke_hit = true
+						break
+			if not stroke_hit:
+				next_strokes.append(item)
+				continue
+
+			changed = true
+			var current_seg := PackedVector2Array()
+			for i in range(pts.size()):
+				var p_keep: bool = pts[i].distance_to(pos) > radius
+				if p_keep:
+					if not current_seg.is_empty():
+						var prev_p: Vector2 = current_seg[current_seg.size() - 1]
+						if Geometry2D.get_closest_point_to_segment(pos, prev_p, pts[i]).distance_to(pos) <= radius:
+							if current_seg.size() >= 2:
+								next_strokes.append({"color": col, "width": w, "points": current_seg})
+							current_seg = PackedVector2Array([pts[i]])
+						else:
+							current_seg.append(pts[i])
+					else:
+						current_seg.append(pts[i])
+				else:
+					if current_seg.size() >= 2:
+						next_strokes.append({"color": col, "width": w, "points": current_seg})
+					current_seg = PackedVector2Array()
+			if current_seg.size() >= 2:
+				next_strokes.append({"color": col, "width": w, "points": current_seg})
+
+		if changed:
+			_strokes = next_strokes
+		return changed
+
+	func _draw() -> void:
+		for item in _strokes:
+			_draw_one_stroke(item.get("points", PackedVector2Array()), item.get("color", Color("#ef4444")), float(item.get("width", DEFAULT_STROKE_WIDTH)))
+		if _drawing_active and not _active_stroke_points.is_empty():
+			_draw_one_stroke(_active_stroke_points, _pen_color, DEFAULT_STROKE_WIDTH)
+		if _show_eraser_cursor:
+			draw_circle(_eraser_cursor_pos, ERASER_RADIUS, Color(0.75, 0.90, 1.0, 0.14))
+			draw_arc(_eraser_cursor_pos, ERASER_RADIUS, 0.0, TAU, 28, Color(0.85, 0.95, 1.0, 0.85), 2.2, false)
+
+	func _draw_one_stroke(pts: PackedVector2Array, col: Color, width: float) -> void:
+		var n: int = pts.size()
+		if n <= 0:
+			return
+		var ink_c := Color(col.r, col.g, col.b, 0.88)
+		var shadow_c := Color(0.05, 0.03, 0.02, 0.42)
+		var r_main: float = width * 0.5
+		var r_sh: float = (width + 2.6) * 0.5
+		if n == 1:
+			draw_circle(pts[0], r_sh + 1.0, shadow_c)
+			draw_circle(pts[0], r_main + 1.0, ink_c)
+			return
+		# 第一遍：柔和暗边底衬（使笔迹在羊皮纸与彩色节点图标上都清晰锐利）
+		for i in range(n - 1):
+			draw_line(pts[i], pts[i + 1], shadow_c, width + 2.6, false)
+		# 第二遍：饱满圆润主墨迹 + 端点/拐点圆帽（无 WebGL2 antialiased 风险）
+		draw_circle(pts[0], r_main, ink_c)
+		for i in range(n - 1):
+			draw_line(pts[i], pts[i + 1], ink_c, width, false)
+			draw_circle(pts[i + 1], r_main, ink_c)
+
+
+class _MapToolButton extends Button:
+	## 地图右侧悬浮矢量图标按钮（画笔 / 橡皮 / 撤销 / 清空）
+	var _kind: String = "pen"
+	var _caption: String = ""
+	var _accent: Color = Color("#ef4444")
+	var _active: bool = false
+
+	func _init(p_kind: String, p_caption: String, p_accent: Color) -> void:
+		_kind = p_kind
+		_caption = p_caption
+		_accent = p_accent
+		custom_minimum_size = Vector2(48.0, 50.0)
+		size = Vector2(48.0, 50.0)
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var empty_st := StyleBoxEmpty.new()
+		add_theme_stylebox_override("normal", empty_st)
+		add_theme_stylebox_override("hover", empty_st)
+		add_theme_stylebox_override("pressed", empty_st)
+		add_theme_stylebox_override("disabled", empty_st)
+		add_theme_stylebox_override("focus", empty_st)
+
+	func set_active(v: bool) -> void:
+		_active = v
+		queue_redraw()
+
+	func set_accent_color(c: Color) -> void:
+		_accent = c
+		queue_redraw()
+
+	func _draw() -> void:
+		var rect := Rect2(Vector2.ZERO, size)
+		var bg_c: Color = Color(0.18, 0.15, 0.10, 0.96) if _active else (Color(0.13, 0.15, 0.21, 0.90) if is_hovered() and not disabled else Color(0.09, 0.11, 0.15, 0.78))
+		var rim_c: Color = Color("#fde047") if _active else (_accent.darkened(0.20) if not disabled else Color(0.32, 0.36, 0.44, 0.45))
+		draw_rect(rect, bg_c, true)
+		draw_rect(rect.grow(-1.0), rim_c, false, 2.4 if _active else 1.4)
+
+		var alpha: float = 0.36 if disabled else 1.0
+		var c := Vector2(size.x * 0.5, 19.0)
+		match _kind:
+			"pen":
+				# 手绘倾斜蘸水钢笔/羽笔矢量图标
+				var body_poly := PackedVector2Array([
+					c + Vector2(-7, 5), c + Vector2(6, -8),
+					c + Vector2(11, -3), c + Vector2(-2, 10)
+				])
+				draw_colored_polygon(body_poly, Color(0.92, 0.86, 0.72, alpha))
+				var tip_poly := PackedVector2Array([
+					c + Vector2(-7, 5), c + Vector2(-2, 10), c + Vector2(-11, 12)
+				])
+				draw_colored_polygon(tip_poly, Color(_accent.r, _accent.g, _accent.b, alpha))
+				draw_line(c + Vector2(3, -5), c + Vector2(8, 0), Color(0.30, 0.22, 0.12, alpha), 2.0, false)
+				draw_circle(c + Vector2(-11, 12), 2.2, Color(_accent.r, _accent.g, _accent.b, alpha))
+			"eraser":
+				# 倾斜经典双色橡皮擦矢量图标
+				var pink_poly := PackedVector2Array([
+					c + Vector2(-10, 2), c + Vector2(-1, -7),
+					c + Vector2(6, 0), c + Vector2(-3, 9)
+				])
+				draw_colored_polygon(pink_poly, Color(0.96, 0.62, 0.72, alpha))
+				var sleeve_poly := PackedVector2Array([
+					c + Vector2(-1, -7), c + Vector2(5, -13),
+					c + Vector2(12, -6), c + Vector2(6, 0)
+				])
+				draw_colored_polygon(sleeve_poly, Color(0.24, 0.68, 0.96, alpha))
+				draw_line(c + Vector2(-12, 11), c + Vector2(10, 11), Color(0.82, 0.90, 0.98, alpha * 0.75), 2.0, false)
+			"undo":
+				# 左弯撤销回退箭头
+				draw_arc(c + Vector2(2, 3), 8.5, -PI * 0.85, PI * 0.35, 16, Color(0.98, 0.88, 0.42, alpha), 2.6, false)
+				var arrow := PackedVector2Array([
+					c + Vector2(-10, -2), c + Vector2(-3, -7), c + Vector2(-3, 2)
+				])
+				draw_colored_polygon(arrow, Color(0.98, 0.88, 0.42, alpha))
+			"clear":
+				# 简洁垃圾桶清扫图标
+				var lc := Color(0.96, 0.52, 0.52, alpha)
+				draw_line(c + Vector2(-9, -6), c + Vector2(9, -6), lc, 2.4, false)
+				draw_rect(Rect2(c + Vector2(-3, -10), Vector2(6, 4)), lc, false, 1.8)
+				draw_rect(Rect2(c + Vector2(-7, -5), Vector2(14, 15)), lc, false, 2.0)
+				draw_line(c + Vector2(-2.5, -2), c + Vector2(-2.5, 7), lc, 1.8, false)
+				draw_line(c + Vector2(2.5, -2), c + Vector2(2.5, 7), lc, 1.8, false)
+
+		var font: Font = get_theme_default_font()
+		if font != null and not _caption.is_empty():
+			var txt_c: Color = Color("#fde047") if _active else Color(0.88, 0.91, 0.96, alpha)
+			draw_string(font, Vector2(0.0, size.y - 5.0), _caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, 10, txt_c)
+
+
+class _ColorSwatchButton extends Button:
+	## 笔色切换圆点按钮
+	var _col: Color = Color("#ef4444")
+	var _selected: bool = false
+
+	func _init(p_col: Color, p_sel: bool) -> void:
+		_col = p_col
+		_selected = p_sel
+		custom_minimum_size = Vector2(28.0, 28.0)
+		size = Vector2(28.0, 28.0)
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var empty_st := StyleBoxEmpty.new()
+		add_theme_stylebox_override("normal", empty_st)
+		add_theme_stylebox_override("hover", empty_st)
+		add_theme_stylebox_override("pressed", empty_st)
+		add_theme_stylebox_override("focus", empty_st)
+
+	func set_selected(v: bool) -> void:
+		_selected = v
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := size * 0.5
+		if _selected:
+			draw_arc(c, 12.5, 0.0, TAU, 24, Color("#fde047"), 2.4, false)
+		draw_circle(c, 9.5, _col)
+		draw_arc(c, 9.5, 0.0, TAU, 20, Color(1.0, 1.0, 1.0, 0.72), 1.2, false)
