@@ -74,11 +74,14 @@ func start_combat(
 		hero.set_status("dexterity", start_dex)
 	state.player = hero
 
+	var same_kind_seen: Dictionary = {}
 	for i in range(enemy_ids.size()):
 		var eid: String = enemy_ids[i]
 		var edef: EnemyDefinition = enemy_db.get_enemy(eid)
 		if edef == null:
 			continue
+		var kind_idx: int = int(same_kind_seen.get(eid, 0))
+		same_kind_seen[eid] = kind_idx + 1
 		var enemy := UnitState.new()
 		enemy.id = "%s_%d" % [eid, i]
 		enemy.name = edef.name
@@ -94,8 +97,12 @@ func start_combat(
 			if str(sid) == "reattach":
 				sv = maxi(1, int(round(float(sv) * hp_mult)))
 			enemy.set_status(str(sid), sv)
-		enemy.enemy_action_index = 0
-		enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, 0, rng, enemy)
+		# 同种多怪（如 4 只外骨骼虫、3 只噬尸蛞蝓、4 只咬人卷轴、3 只双尾鼠）开局自动错开招式相位，杜绝千篇一律齐步走！
+		var init_act_idx: int = 0
+		if kind_idx > 0 and edef.pattern_opening.is_empty() and edef.pattern_loop.size() >= 2:
+			init_act_idx = kind_idx % edef.pattern_loop.size()
+		enemy.enemy_action_index = init_act_idx
+		enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, init_act_idx, rng, enemy)
 		state.enemies.append(enemy)
 		_enemy_defs[enemy.id] = edef
 
@@ -1776,6 +1783,47 @@ func _handle_enemy_zero_hp(enemy: UnitState, events: Array[Dictionary]) -> void:
 			# 所有节都已倒地，清除全部假死节的休眠标记以便立即胜利
 			for seg in state.enemies:
 				seg.is_dormant = false
+
+	# 3.5 亡语寄生分裂（如异蛙寄生虫 Phrog Parasite 被击杀时爆裂涌出 4 只首回合眩晕的扭动虫！）
+	if _enemy_defs.has(enemy.id) and not bool(enemy.status_meta.get("_split_triggered", false)):
+		var split_def: EnemyDefinition = _enemy_defs[enemy.id]
+		if not split_def.split_on_death.is_empty() and enemy_db != null:
+			enemy.status_meta["_split_triggered"] = true
+			var spawned_ids: Array[String] = []
+			var spawned_names: Array[String] = []
+			for sp_i in range(split_def.split_on_death.size()):
+				var child_eid: String = split_def.split_on_death[sp_i]
+				var child_def: EnemyDefinition = enemy_db.get_enemy(child_eid)
+				if child_def == null:
+					continue
+				var child := UnitState.new()
+				child.id = "%s_sp%d" % [child_eid, state.enemies.size()]
+				child.name = child_def.name
+				child.is_player = false
+				child.hp_scale = enemy.hp_scale
+				child.attack_scale = enemy.attack_scale
+				child.max_hp = maxi(1, int(round(float(child_def.max_hp) * enemy.hp_scale)))
+				child.hp = child.max_hp
+				child.block = 0
+				child.portrait_path = child_def.portrait_path
+				for csid in child_def.innate_statuses.keys():
+					var csv: int = int(child_def.innate_statuses[csid])
+					child.set_status(str(csid), csv)
+				child.enemy_action_index = 0
+				child.current_intent = EnemyAIBrain.roll_next_intent(child_def, 0, rng, child)
+				state.enemies.append(child)
+				_enemy_defs[child.id] = child_def
+				spawned_ids.append(child.id)
+				spawned_names.append(child.name)
+			if not spawned_ids.is_empty():
+				events.append({
+					"type": "enemies_spawned",
+					"source_id": enemy.id,
+					"source_name": enemy.name,
+					"spawned_ids": spawned_ids,
+					"spawned_names": spawned_names,
+					"count": spawned_ids.size()
+				})
 
 	# 4. 全局兜底：若场上已经没有任何血量 > 0 的敌人，且没有待进化的多形态 Boss，则立刻解除所有残余接续休眠标记，确保立即判胜
 	var any_hp_positive: bool = false

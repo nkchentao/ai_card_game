@@ -2072,6 +2072,74 @@ func _test_all_sts2_acts_monsters_and_arts() -> void:
 	hctrl.end_player_turn()
 	_assert_eq(wg.hp, wg.max_hp - 15, "敌人 heal_self 动作应精确恢复 25 点生命")
 
+	# 专项校验 1:1 《杀戮尖塔 2》全部多怪遭遇精确怪物数量、同种相位交错与异蛙寄生虫亡语分裂 4 只扭动虫
+	var expected_counts: Dictionary = {
+		"slimes_weak": 4,
+		"slimes_normal": 5,
+		"inklets_normal": 3,
+		"flyconid_normal": 3,
+		"ruby_raiders_heavy_normal": 3,
+		"toadpoles_weak": 2,
+		"two_tailed_rats_normal": 3,
+		"seapunk_normal": 3,
+		"living_fog_normal": 3,
+		"exoskeletons_weak": 3,
+		"exoskeletons_normal": 4,
+		"bowlbugs_normal": 4,
+		"mytes_normal": 4,
+		"ovicopter_normal": 3,
+		"scrolls_of_biting_weak": 3,
+		"scrolls_of_biting_normal": 4,
+		"construct_menagerie_normal": 3,
+		"phrog_parasite_elite": 1
+	}
+	var all_encs: Dictionary = {}
+	for aid_k in ["overgrowth", "underdocks", "hive", "glory"]:
+		for e_row in enemy_db.get_act_encounters(aid_k):
+			all_encs[str((e_row as Dictionary).get("id", ""))] = e_row
+	for enc_k in expected_counts.keys():
+		_assert_true(all_encs.has(enc_k), "必须存在官方遭遇配置: %s" % enc_k)
+		if all_encs.has(enc_k):
+			var e_arr: Array = (all_encs[enc_k] as Dictionary).get("enemy_ids", [])
+			_assert_eq(e_arr.size(), int(expected_counts[enc_k]), "遭遇 %s 怪物数量必须严格对标杀戮尖塔2原版" % enc_k)
+
+	# 校验同种多怪开局招式相位交错（如 4 只外骨骼虫第 1 只与第 2 只意图错开）
+	var exo_ctrl := CombatController.new(card_db, enemy_db)
+	exo_ctrl.start_combat(["strike", "strike", "defend", "defend", "bash"], ["exoskeleton", "exoskeleton", "exoskeleton", "exoskeleton"], 7772, "旅者")
+	_assert_eq(exo_ctrl.state.enemies.size(), 4, "许多外骨骼虫应为 4 只同屏")
+	_assert_true(str(exo_ctrl.state.enemies[0].current_intent.get("id", "")) != str(exo_ctrl.state.enemies[1].current_intent.get("id", "")), "同种多怪开局应自动错开招式相位")
+
+	# 校验异蛙寄生虫精英被击杀时当场分裂出 4 只首回合眩晕的扭动虫（wriggler），且 CombatView 自动隐尸换阵
+	var phrog_cv := CombatView.new()
+	phrog_cv.setup(card_db, enemy_db)
+	phrog_cv.start_encounter(["strike", "strike", "strike", "strike", "strike"], ["phrog_parasite"], 7773, "测试员")
+	phrog_cv._controller.state.enemies[0].hp = 4
+	var p_strk: CardInstance = _find_card_in_hand(phrog_cv._controller, "strike")
+	_assert_true(p_strk != null, "手牌应有打击")
+	var sp_evs: Array[Dictionary] = phrog_cv._controller.play_card(p_strk.uid, 0)
+	var saw_split: bool = false
+	for sev in sp_evs:
+		if str(sev.get("type", "")) == "enemies_spawned" and int(sev.get("count", 0)) == 4:
+			saw_split = true
+	_assert_true(saw_split, "击杀异蛙寄生虫必须触发 enemies_spawned 分裂出 4 只扭动虫")
+	_assert_true(not phrog_cv._controller.state.is_combat_over(), "异蛙寄生虫分裂出 4 只扭动虫后战斗不得提前结束")
+	_assert_eq(phrog_cv._controller.state.enemies.size(), 5, "总敌人数组应包含原本体 + 4 只新分裂扭动虫")
+	for wi in range(1, 5):
+		_assert_eq(str(phrog_cv._controller.state.enemies[wi].current_intent.get("intent_type", "")), "stun", "新分裂出的第 %d 只扭动虫首回合应处于眩晕状态" % wi)
+	phrog_cv._refresh_all()
+	_assert_eq(phrog_cv._enemy_stages.size(), 5, "CombatView 必须同步重建 5 个舞台槽位以严格对齐索引")
+	_assert_true(not phrog_cv._enemy_stages[0].visible, "已分裂消失的异蛙本体尸体槽位必须隐藏不占位")
+	phrog_cv.free()
+
+	# 校验 5 只史莱姆同屏自适应紧凑排版与 10px 纤细血条不破版
+	var slime5_cv := CombatView.new()
+	slime5_cv.setup(card_db, enemy_db)
+	slime5_cv.start_encounter(["strike", "strike", "defend", "defend", "bash"], ["leaf_slime_m", "twig_slime_m", "leaf_slime_s", "twig_slime_s", "twig_slime_s"], 7774, "测试员")
+	_assert_eq(slime5_cv._enemy_stages.size(), 5, "一大群史莱姆必须同屏渲染 5 只史莱姆舞台")
+	_assert_true(slime5_cv._enemy_stages[0]._stage_box.custom_minimum_size.x <= 132.0, "5 怪同屏时单怪舞台宽度应自动收缩至 <=132px 防挤屏")
+	_assert_true(slime5_cv._enemy_stages[0]._hp_bar_frame.size.y <= 10.5, "5 怪同屏时血条物理高度仍必须严格锁定 <=10.5px")
+	slime5_cv.free()
+
 
 func _test_branch_dag_map_and_growth_bonuses() -> void:
 	## 校验三幕四版分支 DAG 爬塔地图结构连通性、视图零报错渲染，以及跨幕成长祝福实机生效
@@ -3013,7 +3081,7 @@ func _test_combat_end_and_unified_card_frame() -> void:
 
 	# 1. 狱火（on_turn_start 伤害）在回合开始烧死最后一只敌人 -> 必须立即 VICTORY 且不抽牌
 	var c_inf := CombatController.new(card_db, enemy_db)
-	c_inf.start_combat(["inferno", "defend", "defend", "defend", "defend"], ["phrog_parasite"], 3401)
+	c_inf.start_combat(["inferno", "defend", "defend", "defend", "defend"], ["seapunk"], 3401)
 	c_inf.state.energy = 10
 	var inf_card: CardInstance = _find_card_in_hand(c_inf, "inferno")
 	_assert_true(inf_card != null, "起手应包含狱火用于回归测试")
@@ -3027,7 +3095,7 @@ func _test_combat_end_and_unified_card_frame() -> void:
 
 	# 2. 投掷匕首（伤害 -> 抽 1 -> 选 1 弃置）击杀最后一只怪 -> 必须立即 VICTORY，绝不挂起 PENDING_HAND_CHOICE
 	var c_dt := CombatController.new(card_db, enemy_db)
-	c_dt.start_combat(["dagger_throw", "strike", "defend", "defend", "defend"], ["phrog_parasite"], 3402)
+	c_dt.start_combat(["dagger_throw", "strike", "defend", "defend", "defend"], ["seapunk"], 3402)
 	c_dt.state.energy = 10
 	c_dt.state.enemies[0].hp = 5
 	var dt_card: CardInstance = _find_card_in_hand(c_dt, "dagger_throw")
@@ -3843,7 +3911,7 @@ func _test_starter_relics_for_all_12_heroes() -> void:
 
 	# 2. 阿修罗「燃烧之血」：每场战斗胜利后回复 6 点生命且幂等不重复
 	var ctrl_blood := CombatController.new(card_db, enemy_db)
-	ctrl_blood.start_combat(["strike", "strike", "strike", "strike", "strike"], ["phrog_parasite"], 8102, "阿修罗", 3, 40, 80, {"relics": [relic_db.get_relic_for_role("inferno_warden")]})
+	ctrl_blood.start_combat(["strike", "strike", "strike", "strike", "strike"], ["seapunk"], 8102, "阿修罗", 3, 40, 80, {"relics": [relic_db.get_relic_for_role("inferno_warden")]})
 	_assert_eq(ctrl_blood.state.player.hp, 40, "开战时残血应为 40/80")
 	ctrl_blood.state.enemies[0].hp = 4
 	var st_card: CardInstance = _find_card_in_hand(ctrl_blood, "strike")

@@ -14,6 +14,7 @@ var moves_by_id: Dictionary = {}
 var pattern_opening: Array[String] = []
 var pattern_loop: Array[String] = []
 var respawn_phases: Array[Dictionary] = []
+var split_on_death: Array[String] = []
 
 
 static func from_dict(raw: Dictionary) -> EnemyDefinition:
@@ -53,6 +54,13 @@ static func from_dict(raw: Dictionary) -> EnemyDefinition:
 		for ph in raw_phases:
 			if ph is Dictionary:
 				def.respawn_phases.append((ph as Dictionary).duplicate(true))
+
+	var raw_split: Variant = raw.get("split_on_death", [])
+	if raw_split is Array:
+		for sid in raw_split:
+			var s_str: String = str(sid)
+			if not s_str.is_empty():
+				def.split_on_death.append(s_str)
 
 	return def
 

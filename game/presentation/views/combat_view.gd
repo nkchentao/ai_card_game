@@ -119,6 +119,8 @@ var _inspected_unit_id: String = ""
 var _toast_tween: Tween = null
 
 # 英雄与多敌人舞台组件
+var _arena_stage: HBoxContainer = null
+var _center_col: VBoxContainer = null
 var _hero_stage: UnitStageCard = null
 var _osty_widget: CombatHudWidgets.OstyCompanionWidget = null
 var _orb_slots_widget: CombatHudWidgets.OrbSlotsWidget = null
@@ -411,17 +413,17 @@ func _build_ui() -> void:
 	top_hbox.add_child(_fullscreen_btn)
 	visibility_changed.connect(_refresh_fullscreen_btn_text)
 
-	# 4. 中央战场双雄对峙舞台（无相框全身角色直接站立尖塔地板）
-	var arena_stage := HBoxContainer.new()
-	arena_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
-	arena_stage.offset_left = 48
-	arena_stage.offset_right = -48
-	arena_stage.offset_top = 46
-	arena_stage.offset_bottom = -196
-	arena_stage.alignment = BoxContainer.ALIGNMENT_CENTER
-	arena_stage.add_theme_constant_override("separation", 28)
-	arena_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shake_root.add_child(arena_stage)
+	# 4. 中央战场双雄对峙舞台（无相框全身角色直接站立尖塔地板，支持 1~5 只怪物自适应排版不重叠）
+	_arena_stage = HBoxContainer.new()
+	_arena_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_arena_stage.offset_left = 48
+	_arena_stage.offset_right = -48
+	_arena_stage.offset_top = 46
+	_arena_stage.offset_bottom = -196
+	_arena_stage.alignment = BoxContainer.ALIGNMENT_CENTER
+	_arena_stage.add_theme_constant_override("separation", 28)
+	_arena_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shake_root.add_child(_arena_stage)
 
 	# 左侧英雄舞台（全身去背景形象，支持点击查看名号与全部正负面状态解释）
 	_hero_stage = UnitStageCard.new()
@@ -429,7 +431,7 @@ func _build_ui() -> void:
 	_hero_stage.setup(true, "res://assets/art/hero_wanderer_body.jpg", Color("#d97706"))
 	_hero_stage.unit_clicked.connect(_on_hero_stage_clicked)
 	_hero_stage.status_tapped.connect(_show_status_toast)
-	arena_stage.add_child(_hero_stage)
+	_arena_stage.add_child(_hero_stage)
 
 	# 挂载到英雄舞台自由定位锚点（非 VBoxContainer，杜绝被垂直挤压到血条下方！）：
 	var hero_anchor: Control = _hero_stage.get_stage_anchor()
@@ -448,17 +450,17 @@ func _build_ui() -> void:
 	hero_anchor.add_child(_osty_widget)
 
 	# 中间：释放区动态光环提示 + 状态说明气泡
-	var center_col := VBoxContainer.new()
-	center_col.custom_minimum_size = Vector2(270, 0)
-	center_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	center_col.add_theme_constant_override("separation", 12)
-	center_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	arena_stage.add_child(center_col)
+	_center_col = VBoxContainer.new()
+	_center_col.custom_minimum_size = Vector2(260, 0)
+	_center_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	_center_col.add_theme_constant_override("separation", 12)
+	_center_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_arena_stage.add_child(_center_col)
 
 	_play_zone_panel = _make_panel(Color(0.06, 0.24, 0.30, 0.88), Color("#22d3ee"))
 	_play_zone_panel.visible = false
 	_play_zone_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center_col.add_child(_play_zone_panel)
+	_center_col.add_child(_play_zone_panel)
 
 	_play_zone_label = Label.new()
 	_play_zone_label.text = "松手立即打出"
@@ -472,7 +474,7 @@ func _build_ui() -> void:
 	_status_toast_panel = _make_panel(Color(0.10, 0.12, 0.18, 0.94), Color("#c084fc"))
 	_status_toast_panel.visible = false
 	_status_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center_col.add_child(_status_toast_panel)
+	_center_col.add_child(_status_toast_panel)
 
 	_status_toast_label = Label.new()
 	_status_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -482,14 +484,14 @@ func _build_ui() -> void:
 	_status_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_toast_panel.add_child(_status_toast_label)
 
-	# 右侧多敌人同屏舞台容器（支持 1~3 只怪物自适应排布，千足虫三节 / 三骑士同屏清晰不重叠）
+	# 右侧多敌人同屏舞台容器（支持 1~5 只怪物自适应排布，5 只史莱姆/4 只外骨骼虫/4 只蠕虫清晰不重叠）
 	_enemies_box = HBoxContainer.new()
 	_enemies_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_enemies_box.size_flags_stretch_ratio = 1.65
 	_enemies_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_enemies_box.add_theme_constant_override("separation", 10)
 	_enemies_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	arena_stage.add_child(_enemies_box)
+	_arena_stage.add_child(_enemies_box)
 
 	# 5. 左下角：《杀戮尖塔 2》锻铁焰轮能量球 + 立体叠卡红金抽牌堆
 	var left_corner := VBoxContainer.new()
@@ -1165,14 +1167,50 @@ func _rebuild_enemy_stages() -> void:
 	_enemy_stages.clear()
 	_enemy_stage_by_id.clear()
 	var enemies: Array[UnitState] = _controller.state.enemies
-	var compact: bool = (enemies.size() >= 2)
-	_enemies_box.add_theme_constant_override("separation", 6 if enemies.size() >= 3 else 18)
+	var visible_cnt: int = 0
+	for e in enemies:
+		var is_split_corpse: bool = bool(e.status_meta.get("_split_triggered", false)) and not e.is_still_in_fight()
+		if not is_split_corpse:
+			visible_cnt += 1
+	visible_cnt = maxi(1, visible_cnt)
+	var compact: bool = (visible_cnt >= 2)
+	if _arena_stage != null:
+		if visible_cnt >= 5:
+			_arena_stage.offset_left = 20
+			_arena_stage.offset_right = -20
+			_arena_stage.add_theme_constant_override("separation", 10)
+		elif visible_cnt == 4:
+			_arena_stage.offset_left = 26
+			_arena_stage.offset_right = -26
+			_arena_stage.add_theme_constant_override("separation", 14)
+		elif visible_cnt == 3:
+			_arena_stage.offset_left = 36
+			_arena_stage.offset_right = -36
+			_arena_stage.add_theme_constant_override("separation", 20)
+		else:
+			_arena_stage.offset_left = 48
+			_arena_stage.offset_right = -48
+			_arena_stage.add_theme_constant_override("separation", 28)
+	if _center_col != null:
+		if visible_cnt >= 5:
+			_center_col.custom_minimum_size = Vector2(110, 0)
+		elif visible_cnt == 4:
+			_center_col.custom_minimum_size = Vector2(138, 0)
+		elif visible_cnt == 3:
+			_center_col.custom_minimum_size = Vector2(190, 0)
+		else:
+			_center_col.custom_minimum_size = Vector2(260, 0)
+	_enemies_box.size_flags_stretch_ratio = 2.45 if visible_cnt >= 5 else (2.15 if visible_cnt == 4 else (1.80 if visible_cnt == 3 else 1.65))
+	_enemies_box.add_theme_constant_override("separation", 2 if visible_cnt >= 5 else (4 if visible_cnt == 4 else (6 if visible_cnt == 3 else 18)))
 	for i in range(enemies.size()):
 		var enemy: UnitState = enemies[i]
 		var stg := UnitStageCard.new()
 		stg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var art: String = enemy.portrait_path if not enemy.portrait_path.is_empty() else "res://assets/art/enemy_maw_guardian_body.jpg"
-		stg.setup(false, art, Color("#dc2626"), compact)
+		stg.setup(false, art, Color("#dc2626"), compact, visible_cnt)
+		var is_split_corpse: bool = bool(enemy.status_meta.get("_split_triggered", false)) and not enemy.is_still_in_fight()
+		if is_split_corpse:
+			stg.visible = false
 		var captured_idx: int = i
 		stg.unit_clicked.connect(func() -> void: _on_enemy_stage_clicked(captured_idx))
 		stg.status_tapped.connect(_show_status_toast)
@@ -1712,7 +1750,7 @@ func _on_combat_events(events: Array) -> void:
 				has_player_block_gain = true
 			elif scan_ea_idx >= 0:
 				enemy_has_dmg_or_blk[scan_ea_idx] = true
-		elif tp in ["hp_lost", "hp_healed", "enemy_revived", "status_changed", "osty_damaged", "enemy_turn_started", "unit_block_cleared", "enemy_dormant"]:
+		elif tp in ["hp_lost", "hp_healed", "enemy_revived", "status_changed", "osty_damaged", "enemy_turn_started", "unit_block_cleared", "enemy_dormant", "enemies_spawned"]:
 			has_any_vital_event = true
 
 	var defer_vitals_now: bool = is_inside_tree() and has_any_vital_event
@@ -2009,6 +2047,23 @@ func _on_combat_events(events: Array) -> void:
 					_apply_unit_visual_vitals(d_eid, 0, 0)
 					if d_stg != null:
 						_floating_text.spawn_text(d_stg.get_vfx_center_global() + Vector2(0, -82), d_txt, Color("#c084fc"), 25)
+				)
+			"enemies_spawned":
+				var sp_src_name: String = str(ev.get("source_name", "敌人"))
+				var sp_cnt: int = int(ev.get("count", 0))
+				_push_log("【%s】寄生分裂！涌出 %d 只扭动虫！" % [sp_src_name, sp_cnt])
+				var sp_delay: float = maxf(last_player_impact_t + 0.14, 0.22)
+				max_vital_t = maxf(max_vital_t, sp_delay + 0.30)
+				_schedule_fx(sp_delay, func() -> void:
+					_rebuild_enemy_stages()
+					if _controller != null and _controller.state != null:
+						var h_ref: UnitState = _controller.state.player
+						for si in range(_controller.state.enemies.size()):
+							if si < _enemy_stages.size():
+								_enemy_stages[si].sync_unit(_controller.state.enemies[si], h_ref, false)
+					var sp_center: Vector2 = _enemies_box.global_position + _enemies_box.size * 0.5
+					_vfx_layer.play_power_surge(sp_center, true)
+					_floating_text.spawn_text(sp_center + Vector2(0, -72), "寄生爆裂！涌出 %d 只！" % sp_cnt, Color("#d8b4fe"), 28)
 				)
 			"enemy_revived":
 				var r_eid: String = str(ev.get("enemy_id", ""))
@@ -2857,6 +2912,8 @@ func _refresh_all() -> void:
 		_last_hero_hp_hud = hero.hp
 	_turn_badge_label.text = "第 %d 回合" % st.turn_number
 	_hero_stage.sync_unit(hero, null, defer_now)
+	if not defer_now and _enemy_stages.size() != st.enemies.size():
+		_rebuild_enemy_stages()
 	for i in range(st.enemies.size()):
 		if i < _enemy_stages.size():
 			_enemy_stages[i].sync_unit(st.enemies[i], hero, defer_now)

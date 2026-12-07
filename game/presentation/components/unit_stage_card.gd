@@ -44,22 +44,40 @@ var _motion_tween: Tween = null
 var _flash_tween: Tween = null
 
 
-func setup(p_is_player: bool, body_tex_path: String, _accent_color: Color = Color.WHITE, compact_mode: bool = false) -> void:
+func setup(p_is_player: bool, body_tex_path: String, _accent_color: Color = Color.WHITE, compact_mode: bool = false, crowd_count: int = 1) -> void:
 	is_player_unit = p_is_player
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	add_theme_constant_override("separation", 2 if compact_mode else 3)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_build_ui(body_tex_path, compact_mode)
+	_build_ui(body_tex_path, compact_mode, crowd_count)
 
 
-func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
+func _build_ui(body_tex_path: String, compact_mode: bool = false, crowd_count: int = 1) -> void:
 	# 1. 无相框透明全身角色站立舞台（英雄与怪物均支持点击弹出《杀戮尖塔》同款详情浮卡）
 	var stage_center := CenterContainer.new()
 	stage_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(stage_center)
 
-	var box_w: float = 178.0 if compact_mode else 264.0
-	var box_h: float = 204.0 if compact_mode else 248.0
+	var eff_crowd: int = maxi(crowd_count, 2 if compact_mode else 1)
+	var box_w: float = 264.0
+	var box_h: float = 248.0
+	var bar_w: float = 196.0
+	if eff_crowd >= 5:
+		box_w = 128.0
+		box_h = 172.0
+		bar_w = 108.0
+	elif eff_crowd == 4:
+		box_w = 148.0
+		box_h = 186.0
+		bar_w = 122.0
+	elif eff_crowd == 3:
+		box_w = 170.0
+		box_h = 198.0
+		bar_w = 138.0
+	elif eff_crowd == 2:
+		box_w = 192.0
+		box_h = 208.0
+		bar_w = 152.0
 	_stage_box = Control.new()
 	_stage_box.custom_minimum_size = Vector2(box_w, box_h)
 	_stage_box.clip_contents = false
@@ -162,7 +180,6 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 	_block_badge.visible = false
 	hp_row.add_child(_block_badge)
 
-	var bar_w: float = 148.0 if compact_mode else 196.0
 	var bar_h: float = 10.0
 	var hp_wrap := Control.new()
 	hp_wrap.custom_minimum_size = Vector2(bar_w, 16.0)
