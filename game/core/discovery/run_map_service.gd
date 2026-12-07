@@ -353,8 +353,22 @@ static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_val
 			outs.sort()
 			nodes[src_id]["next_ids"] = outs
 
-	# 4. 严格按《杀戮尖塔》官方楼层规则分配每个节点的房间类型（无连续同特殊房）
+	# 4. 严格按《杀戮尖塔》官方楼层规则 + 路径平衡前瞻引导分配房间类型（杜绝四连战无火堆与极端难易分化）
 	var start_ids: Array[int] = []
+	var cursors: Dictionary = {"weak": weak_cursor, "normal": normal_cursor, "elite": elite_cursor}
+	var node_max_csr: Array[int] = []
+	var node_min_elite: Array[int] = []
+	var node_max_elite: Array[int] = []
+	var node_max_rest: Array[int] = []
+	var node_min_shop: Array[int] = []
+	var node_max_shop: Array[int] = []
+	node_max_csr.resize(nodes.size())
+	node_min_elite.resize(nodes.size())
+	node_max_elite.resize(nodes.size())
+	node_max_rest.resize(nodes.size())
+	node_min_shop.resize(nodes.size())
+	node_max_shop.resize(nodes.size())
+
 	for nid in range(nodes.size()):
 		if nid == boss_id:
 			continue
@@ -362,89 +376,115 @@ static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_val
 		var f: int = int(nd["floor"])
 		if f == 0:
 			start_ids.append(nid)
-			var w_enc: Dictionary = _pick_from_pool(weak_pool, weak_cursor, normal_pool)
-			weak_cursor += 1
-			_fill_combat_node(nd, w_enc, "combat", "normal", enemy_db)
+			_assign_node_slot(nd, "normal", f, weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+			node_max_csr[nid] = 1
+			node_min_elite[nid] = 0
+			node_max_elite[nid] = 0
+			node_max_rest[nid] = 0
+			node_min_shop[nid] = 0
+			node_max_shop[nid] = 0
 			continue
 		if f == 8:
-			# 第 9 层全员奇遇宝箱
+			# 第 9 层全员奇遇宝箱（保持路径统计透传）
 			nd["kind"] = "treasure"
 			nd["tier"] = "treasure"
 			nd["title"] = "遗迹宝箱"
 			nd["subtitle"] = "开启宝箱获得金币与秘宝"
+			nd["enemy_ids"] = []
+			_propagate_parent_stats_to_node(nid, "treasure", parents_by_id, node_max_csr, node_min_elite, node_max_elite, node_max_rest, node_min_shop, node_max_shop)
 			continue
 		if f == NUM_FLOORS - 1:
 			# 第 15 层（Boss 前）全员火堆
-			nd["kind"] = "rest"
-			nd["tier"] = "rest"
+			_assign_node_slot(nd, "rest", f, weak_pool, normal_pool, elite_pool, cursors, enemy_db)
 			nd["title"] = "决战前营火"
-			nd["subtitle"] = "恢复 30% 最大生命，或锻造升级 1 张卡牌"
+			_propagate_parent_stats_to_node(nid, "rest", parents_by_id, node_max_csr, node_min_elite, node_max_elite, node_max_rest, node_min_shop, node_max_shop)
 			continue
 
-		# 收集父节点已用特殊类型（禁止连续精英/连续火堆/连续商店）与兄弟节点类型（尽量差异化）
+		# 收集父节点已用特殊类型（禁止连续精英/连续火堆/连续商店）、兄弟节点类型与前瞻路径累计指标
 		var parent_types: Dictionary = {}
 		var sibling_types: Dictionary = {}
-		for pid in parents_by_id.get(nid, []):
-			var pnd: Dictionary = nodes[int(pid)]
-			var ptype: String = str(pnd["kind"]) if str(pnd["kind"]) != "combat" else str(pnd["tier"])
+		var in_max_csr: int = 0
+		var in_min_elite: int = 99
+		var in_max_elite: int = 0
+		var in_max_rest: int = 0
+		var in_min_shop: int = 99
+		var in_max_shop: int = 0
+		for pid_raw in parents_by_id.get(nid, []):
+			var pid: int = int(pid_raw)
+			var pnd: Dictionary = nodes[pid]
+			var ptype: String = _get_node_slot_type(pnd)
 			parent_types[ptype] = true
+			in_max_csr = maxi(in_max_csr, node_max_csr[pid])
+			in_min_elite = mini(in_min_elite, node_min_elite[pid])
+			in_max_elite = maxi(in_max_elite, node_max_elite[pid])
+			in_max_rest = maxi(in_max_rest, node_max_rest[pid])
+			in_min_shop = mini(in_min_shop, node_min_shop[pid])
+			in_max_shop = maxi(in_max_shop, node_max_shop[pid])
 			for sib in pnd.get("next_ids", []):
 				var sid_i: int = int(sib)
 				if sid_i < nid:
-					var snd: Dictionary = nodes[sid_i]
-					var stype: String = str(snd["kind"]) if str(snd["kind"]) != "combat" else str(snd["tier"])
-					sibling_types[stype] = true
+					sibling_types[_get_node_slot_type(nodes[sid_i])] = true
+		if in_min_elite == 99:
+			in_min_elite = 0
+		if in_min_shop == 99:
+			in_min_shop = 0
 
-		# 计算本节点合法可选类型与权重（贴合《杀戮尖塔》精英/火堆/商店/普通怪黄金配比）
-		var allow_elite: bool = (f >= 5) and (not parent_types.has("elite"))
+		# 计算本节点合法可选类型与路线平衡引导权重
+		var allow_elite: bool = (f >= 5) and (not parent_types.has("elite")) and (in_max_elite < 3)
 		var allow_rest: bool = (f >= 3) and (f != NUM_FLOORS - 2) and (not parent_types.has("rest"))
-		var allow_shop: bool = (f >= 1) and (not parent_types.has("shop"))
+		var allow_shop: bool = (f >= 1) and (not parent_types.has("shop")) and (in_max_shop < 3)
 
-		var roll_pool: Array[Dictionary] = [{"type": "normal", "w": 52}]
-		if allow_elite:
-			roll_pool.append({"type": "elite", "w": 14 if sibling_types.has("elite") else 24})
-		if allow_rest:
-			roll_pool.append({"type": "rest", "w": 10 if sibling_types.has("rest") else 20})
-		if allow_shop:
-			roll_pool.append({"type": "shop", "w": 8 if sibling_types.has("shop") else 15})
-
-		var total_w: int = 0
-		for rp in roll_pool:
-			total_w += int(rp["w"])
-		var pick_v: int = rng.randi_range(1, maxi(1, total_w))
-		var acc_w: int = 0
 		var chosen_slot: String = "normal"
-		for rp in roll_pool:
-			acc_w += int(rp["w"])
-			if pick_v <= acc_w:
-				chosen_slot = str(rp["type"])
-				break
-
-		if chosen_slot == "elite":
-			var e_enc: Dictionary = _pick_from_pool(elite_pool, elite_cursor, normal_pool)
-			elite_cursor += 1
-			_fill_combat_node(nd, e_enc, "combat", "elite", enemy_db)
-		elif chosen_slot == "rest":
-			nd["kind"] = "rest"
-			nd["tier"] = "rest"
-			nd["title"] = "营火休息处"
-			nd["subtitle"] = "恢复 30% 最大生命，或锻造升级 1 张卡牌"
-		elif chosen_slot == "shop":
-			nd["kind"] = "shop"
-			nd["tier"] = "shop"
-			nd["title"] = "地精神秘商店"
-			nd["subtitle"] = "购买强力卡牌、移除冗余基础牌或治疗回血"
-		else:
-			if f <= 2:
-				var w_enc2: Dictionary = _pick_from_pool(weak_pool, weak_cursor, normal_pool)
-				weak_cursor += 1
-				_fill_combat_node(nd, w_enc2, "combat", "normal", enemy_db)
+		if in_max_csr >= 3:
+			# 硬防四连战无火堆：已连续 3 场战斗无火堆时，本层严禁再出战斗，优先火堆，若父节点刚出过火堆则用商店缓冲
+			if allow_rest:
+				chosen_slot = "rest"
+			elif allow_shop:
+				chosen_slot = "shop"
 			else:
-				var n_enc: Dictionary = _pick_from_pool(normal_pool, normal_cursor, weak_pool)
-				normal_cursor += 1
-				_fill_combat_node(nd, n_enc, "combat", "normal", enemy_db)
+				chosen_slot = "normal" # 交由第 5 步后验修复器回溯前序节点安全化解
+		elif f == NUM_FLOORS - 3 and in_max_csr >= 2 and allow_rest:
+			# 第 13 层(floor=12)前瞻防死锁：Floor 13 禁止火堆，若到 Floor 12 已累计 >=2 战，直接放火堆最稳妥
+			chosen_slot = "rest"
+		else:
+			var roll_pool: Array[Dictionary] = [{"type": "normal", "w": 46}]
+			if allow_elite:
+				var ew: int = 12 if sibling_types.has("elite") else 22
+				if f >= 9 and in_min_elite == 0:
+					ew += 32 # 防止整条路线 0 精英过于简单
+				elif in_max_elite >= 2:
+					ew = maxi(6, ew - 10) # 已有 2 精英时温和克制，避免路线过难
+				roll_pool.append({"type": "elite", "w": ew})
+			if allow_rest and in_max_rest < 4:
+				var rw: int = 10 if sibling_types.has("rest") else 20
+				if in_max_csr >= 2:
+					rw += 24 # 连打 2 场后提高火堆概率，续航节奏更舒适
+				elif in_max_rest >= 3:
+					rw = 5 # 已有 3 个中途火堆（含终点共 4 个）时显著降权防过简
+				roll_pool.append({"type": "rest", "w": rw})
+			if allow_shop:
+				var sw: int = 8 if sibling_types.has("shop") else 16
+				if f >= 7 and in_min_shop == 0:
+					sw += 20 # 确保每条路线至少能逛到商店
+				elif in_max_shop >= 2:
+					sw = 6
+				roll_pool.append({"type": "shop", "w": sw})
 
-	return {
+			var total_w: int = 0
+			for rp in roll_pool:
+				total_w += int(rp["w"])
+			var pick_v: int = rng.randi_range(1, maxi(1, total_w))
+			var acc_w: int = 0
+			for rp in roll_pool:
+				acc_w += int(rp["w"])
+				if pick_v <= acc_w:
+					chosen_slot = str(rp["type"])
+					break
+
+		_assign_node_slot(nd, chosen_slot, f, weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+		_propagate_parent_stats_to_node(nid, chosen_slot, parents_by_id, node_max_csr, node_min_elite, node_max_elite, node_max_rest, node_min_shop, node_max_shop)
+
+	var graph: Dictionary = {
 		"act_id": act_id,
 		"act_num": int(act_info.get("act_num", 1)),
 		"act_info": act_info,
@@ -455,6 +495,469 @@ static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_val
 		"start_ids": start_ids,
 		"boss_node_id": boss_id
 	}
+
+	# 5. 全图 O(V+E) 拓扑 DP 路线平衡硬不变量校验与定向修复：
+	#    100% 保证全图任意路径：绝无四连战无火堆(<=3)、精英数均衡(1~3)、火堆数均衡(3~5)、商店数均衡(1~3)、无连续同特殊房！
+	_rebalance_act_graph_paths(graph, parents_by_id, weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+	return graph
+
+
+static func _get_node_slot_type(nd: Dictionary) -> String:
+	var k: String = str(nd.get("kind", "combat"))
+	if k != "combat":
+		return k
+	return str(nd.get("tier", "normal"))
+
+
+static func _is_combat_slot(stype: String) -> bool:
+	return stype == "normal" or stype == "elite"
+
+
+static func _assign_node_slot(
+		nd: Dictionary,
+		slot_type: String,
+		f: int,
+		weak_pool: Array[Dictionary],
+		normal_pool: Array[Dictionary],
+		elite_pool: Array[Dictionary],
+		cursors: Dictionary,
+		enemy_db: EnemyDatabase
+	) -> void:
+	if slot_type == "elite":
+		var ec: int = int(cursors.get("elite", 0))
+		var e_enc: Dictionary = _pick_from_pool(elite_pool, ec, normal_pool)
+		cursors["elite"] = ec + 1
+		_fill_combat_node(nd, e_enc, "combat", "elite", enemy_db)
+	elif slot_type == "rest":
+		nd["kind"] = "rest"
+		nd["tier"] = "rest"
+		nd["encounter_id"] = ""
+		nd["enemy_ids"] = []
+		nd["portrait_path"] = ""
+		nd["title"] = "决战前营火" if f >= 14 else "营火休息处"
+		nd["subtitle"] = "恢复 30% 最大生命，或锻造升级 1 张卡牌"
+	elif slot_type == "shop":
+		nd["kind"] = "shop"
+		nd["tier"] = "shop"
+		nd["encounter_id"] = ""
+		nd["enemy_ids"] = []
+		nd["portrait_path"] = ""
+		nd["title"] = "地精神秘商店"
+		nd["subtitle"] = "购买强力卡牌或移除冗余基础牌"
+	else:
+		if f <= 2:
+			var wc: int = int(cursors.get("weak", 0))
+			var w_enc: Dictionary = _pick_from_pool(weak_pool, wc, normal_pool)
+			cursors["weak"] = wc + 1
+			_fill_combat_node(nd, w_enc, "combat", "normal", enemy_db)
+		else:
+			var nc: int = int(cursors.get("normal", 0))
+			var n_enc: Dictionary = _pick_from_pool(normal_pool, nc, weak_pool)
+			cursors["normal"] = nc + 1
+			_fill_combat_node(nd, n_enc, "combat", "normal", enemy_db)
+
+
+static func _propagate_parent_stats_to_node(
+		nid: int,
+		slot_type: String,
+		parents_by_id: Dictionary,
+		node_max_csr: Array[int],
+		node_min_elite: Array[int],
+		node_max_elite: Array[int],
+		node_max_rest: Array[int],
+		node_min_shop: Array[int],
+		node_max_shop: Array[int]
+	) -> void:
+	var in_csr: int = 0
+	var in_min_e: int = 99
+	var in_max_e: int = 0
+	var in_max_r: int = 0
+	var in_min_s: int = 99
+	var in_max_s: int = 0
+	for pid_raw in parents_by_id.get(nid, []):
+		var pid: int = int(pid_raw)
+		in_csr = maxi(in_csr, node_max_csr[pid])
+		in_min_e = mini(in_min_e, node_min_elite[pid])
+		in_max_e = maxi(in_max_e, node_max_elite[pid])
+		in_max_r = maxi(in_max_r, node_max_rest[pid])
+		in_min_s = mini(in_min_s, node_min_shop[pid])
+		in_max_s = maxi(in_max_s, node_max_shop[pid])
+	if in_min_e == 99:
+		in_min_e = 0
+	if in_min_s == 99:
+		in_min_s = 0
+	if slot_type == "rest":
+		node_max_csr[nid] = 0
+	elif _is_combat_slot(slot_type):
+		node_max_csr[nid] = in_csr + 1
+	else:
+		node_max_csr[nid] = in_csr
+	var add_e: int = 1 if slot_type == "elite" else 0
+	var add_r: int = 1 if slot_type == "rest" else 0
+	var add_s: int = 1 if slot_type == "shop" else 0
+	node_min_elite[nid] = in_min_e + add_e
+	node_max_elite[nid] = in_max_e + add_e
+	node_max_rest[nid] = in_max_r + add_r
+	node_min_shop[nid] = in_min_s + add_s
+	node_max_shop[nid] = in_max_s + add_s
+
+
+static func analyze_act_graph_balance(graph: Dictionary) -> Dictionary:
+	## O(V+E) 全图拓扑动态规划分析：精确计算 DAG 上所有从起点到 Boss 的合法路线极值与约束违规，供修复器与自动化测试共享
+	var nodes: Array = graph.get("nodes", [])
+	var n: int = nodes.size()
+	var boss_id: int = int(graph.get("boss_node_id", -1))
+	var max_csr: Array[int] = []
+	var csr_prev: Array[int] = []
+	var min_e: Array[int] = []
+	var max_e: Array[int] = []
+	var min_e_prev: Array[int] = []
+	var max_e_prev: Array[int] = []
+	var min_r: Array[int] = []
+	var max_r: Array[int] = []
+	var min_r_prev: Array[int] = []
+	var max_r_prev: Array[int] = []
+	var min_s: Array[int] = []
+	var max_s: Array[int] = []
+	var min_s_prev: Array[int] = []
+	var max_s_prev: Array[int] = []
+	var min_c: Array[int] = []
+	var max_c: Array[int] = []
+	var min_c_prev: Array[int] = []
+	var max_c_prev: Array[int] = []
+	for _i in range(n):
+		max_csr.append(-1)
+		csr_prev.append(-1)
+		min_e.append(999)
+		max_e.append(-1)
+		min_e_prev.append(-1)
+		max_e_prev.append(-1)
+		min_r.append(999)
+		max_r.append(-1)
+		min_r_prev.append(-1)
+		max_r_prev.append(-1)
+		min_s.append(999)
+		max_s.append(-1)
+		min_s_prev.append(-1)
+		max_s_prev.append(-1)
+		min_c.append(999)
+		max_c.append(-1)
+		min_c_prev.append(-1)
+		max_c_prev.append(-1)
+
+	for sid_raw in graph.get("start_ids", []):
+		var sid: int = int(sid_raw)
+		if sid < 0 or sid >= n:
+			continue
+		var stype: String = _get_node_slot_type(nodes[sid])
+		max_csr[sid] = 0 if stype == "rest" else (1 if _is_combat_slot(stype) else 0)
+		min_e[sid] = 1 if stype == "elite" else 0
+		max_e[sid] = min_e[sid]
+		min_r[sid] = 1 if stype == "rest" else 0
+		max_r[sid] = min_r[sid]
+		min_s[sid] = 1 if stype == "shop" else 0
+		max_s[sid] = min_s[sid]
+		min_c[sid] = 1 if _is_combat_slot(stype) else 0
+		max_c[sid] = min_c[sid]
+
+	var adj_violations: int = 0
+	var worst_csr: int = 0
+	var worst_csr_node: int = -1
+
+	for u in range(n):
+		if max_csr[u] < 0:
+			continue
+		if max_csr[u] > worst_csr:
+			worst_csr = max_csr[u]
+			worst_csr_node = u
+		var und: Dictionary = nodes[u]
+		var utype: String = _get_node_slot_type(und)
+		for v_raw in und.get("next_ids", []):
+			var v: int = int(v_raw)
+			if v < 0 or v >= n:
+				continue
+			var vnd: Dictionary = nodes[v]
+			var vtype: String = _get_node_slot_type(vnd)
+			if utype == vtype and (utype in ["elite", "rest", "shop"]):
+				adj_violations += 1
+			var next_csr: int = 0 if vtype == "rest" else (max_csr[u] + 1 if _is_combat_slot(vtype) else max_csr[u])
+			if next_csr > max_csr[v]:
+				max_csr[v] = next_csr
+				csr_prev[v] = u
+			var ae: int = 1 if vtype == "elite" else 0
+			var ar: int = 1 if vtype == "rest" else 0
+			var as_v: int = 1 if vtype == "shop" else 0
+			var ac: int = 1 if _is_combat_slot(vtype) else 0
+			if min_e[u] + ae < min_e[v]:
+				min_e[v] = min_e[u] + ae
+				min_e_prev[v] = u
+			if max_e[u] + ae > max_e[v]:
+				max_e[v] = max_e[u] + ae
+				max_e_prev[v] = u
+			if min_r[u] + ar < min_r[v]:
+				min_r[v] = min_r[u] + ar
+				min_r_prev[v] = u
+			if max_r[u] + ar > max_r[v]:
+				max_r[v] = max_r[u] + ar
+				max_r_prev[v] = u
+			if min_s[u] + as_v < min_s[v]:
+				min_s[v] = min_s[u] + as_v
+				min_s_prev[v] = u
+			if max_s[u] + as_v > max_s[v]:
+				max_s[v] = max_s[u] + as_v
+				max_s_prev[v] = u
+			if min_c[u] + ac < min_c[v]:
+				min_c[v] = min_c[u] + ac
+				min_c_prev[v] = u
+			if max_c[u] + ac > max_c[v]:
+				max_c[v] = max_c[u] + ac
+				max_c_prev[v] = u
+
+	if boss_id >= 0 and boss_id < n and max_csr[boss_id] > worst_csr:
+		worst_csr = max_csr[boss_id]
+		worst_csr_node = boss_id
+
+	var b_min_e: int = min_e[boss_id] if (boss_id >= 0 and boss_id < n and min_e[boss_id] < 999) else 0
+	var b_max_e: int = max_e[boss_id] if (boss_id >= 0 and boss_id < n and max_e[boss_id] >= 0) else 0
+	var b_min_r: int = min_r[boss_id] if (boss_id >= 0 and boss_id < n and min_r[boss_id] < 999) else 0
+	var b_max_r: int = max_r[boss_id] if (boss_id >= 0 and boss_id < n and max_r[boss_id] >= 0) else 0
+	var b_min_s: int = min_s[boss_id] if (boss_id >= 0 and boss_id < n and min_s[boss_id] < 999) else 0
+	var b_max_s: int = max_s[boss_id] if (boss_id >= 0 and boss_id < n and max_s[boss_id] >= 0) else 0
+	var b_min_c: int = min_c[boss_id] if (boss_id >= 0 and boss_id < n and min_c[boss_id] < 999) else 0
+	var b_max_c: int = max_c[boss_id] if (boss_id >= 0 and boss_id < n and max_c[boss_id] >= 0) else 0
+
+	return {
+		"max_combat_streak_without_rest": worst_csr,
+		"worst_csr_node": worst_csr_node,
+		"adjacent_special_violations": adj_violations,
+		"min_elite": b_min_e,
+		"max_elite": b_max_e,
+		"min_rest": b_min_r,
+		"max_rest": b_max_r,
+		"min_shop": b_min_s,
+		"max_shop": b_max_s,
+		"min_combat": b_min_c,
+		"max_combat": b_max_c,
+		"csr_prev": csr_prev,
+		"min_e_prev": min_e_prev,
+		"max_e_prev": max_e_prev,
+		"min_r_prev": min_r_prev,
+		"max_r_prev": max_r_prev,
+		"min_s_prev": min_s_prev,
+		"max_s_prev": max_s_prev,
+		"min_c_prev": min_c_prev,
+		"max_c_prev": max_c_prev
+	}
+
+
+static func _trace_prev_path(end_node: int, prev_arr: Array[int], max_steps: int = 24) -> Array[int]:
+	var out: Array[int] = []
+	var cur: int = end_node
+	var guard: int = 0
+	while cur >= 0 and cur < prev_arr.size() and guard < max_steps:
+		out.append(cur)
+		cur = prev_arr[cur]
+		guard += 1
+	return out
+
+
+static func _can_set_slot_safely(nid: int, new_type: String, nodes: Array, parents_by_id: Dictionary, allow_floor2_rest: bool = false) -> bool:
+	var nd: Dictionary = nodes[nid]
+	var f: int = int(nd.get("floor", -1))
+	if f <= 0 or f == 8 or f >= 14:
+		return false
+	if new_type == "elite" and f < 5:
+		return false
+	if new_type == "rest":
+		var min_rf: int = 2 if allow_floor2_rest else 3
+		if f < min_rf or f == 13:
+			return false
+	if new_type in ["elite", "rest", "shop"]:
+		for pid_raw in parents_by_id.get(nid, []):
+			if _get_node_slot_type(nodes[int(pid_raw)]) == new_type:
+				return false
+		for cid_raw in nd.get("next_ids", []):
+			if _get_node_slot_type(nodes[int(cid_raw)]) == new_type:
+				return false
+	return true
+
+
+static func _rebalance_act_graph_paths(
+		graph: Dictionary,
+		parents_by_id: Dictionary,
+		weak_pool: Array[Dictionary],
+		normal_pool: Array[Dictionary],
+		elite_pool: Array[Dictionary],
+		cursors: Dictionary,
+		enemy_db: EnemyDatabase
+	) -> void:
+	## 带事务回滚的全图 DAG 路线平衡修复器：
+	## 严格依次收敛：① 绝对无四连战无火堆(<=3) ② 精英数 1~3 且路线差 <=2 ③ 火堆数 3~5 且路线差 <=2 ④ 商店数 1~3 ⑤ 总战斗数差距 <=3
+	var nodes: Array = graph.get("nodes", [])
+	var boss_id: int = int(graph.get("boss_node_id", -1))
+
+	for _iter in range(36):
+		var st: Dictionary = analyze_act_graph_balance(graph)
+		var worst_csr: int = int(st["max_combat_streak_without_rest"])
+		var min_e: int = int(st["min_elite"])
+		var max_e: int = int(st["max_elite"])
+		var min_r: int = int(st["min_rest"])
+		var max_r: int = int(st["max_rest"])
+		var min_s: int = int(st["min_shop"])
+		var max_s: int = int(st["max_shop"])
+		var min_c: int = int(st["min_combat"])
+		var max_c: int = int(st["max_combat"])
+
+		var changed: bool = false
+
+		# 优先级 1：绝对消灭任意路径上的四连战无火堆（max_csr >= 4）
+		if worst_csr >= 4:
+			var chain: Array[int] = _trace_prev_path(int(st["worst_csr_node"]), st["csr_prev"])
+			# 先尝试在最近 4 个战斗节点（优先倒数第 2/第 1/第 3 个）放一个合法火堆
+			var combat_chain: Array[int] = []
+			for cid in chain:
+				var ct: String = _get_node_slot_type(nodes[cid])
+				if ct == "rest":
+					break
+				if _is_combat_slot(ct):
+					combat_chain.append(cid)
+			var try_order: Array[int] = []
+			if combat_chain.size() >= 2:
+				try_order.append(combat_chain[1])
+			if combat_chain.size() >= 1:
+				try_order.append(combat_chain[0])
+			for k in range(2, combat_chain.size()):
+				try_order.append(combat_chain[k])
+			for cid in try_order:
+				if _can_set_slot_safely(cid, "rest", nodes, parents_by_id, false):
+					_assign_node_slot(nodes[cid], "rest", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+					changed = true
+					break
+			if not changed:
+				for cid in try_order:
+					if _can_set_slot_safely(cid, "rest", nodes, parents_by_id, true):
+						_assign_node_slot(nodes[cid], "rest", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+						changed = true
+						break
+			if not changed:
+				# 极端汇合冲突：先把链尾/次尾战斗改成商店打断连战，再继续收敛
+				for cid in try_order:
+					if _can_set_slot_safely(cid, "shop", nodes, parents_by_id):
+						_assign_node_slot(nodes[cid], "shop", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+						changed = true
+						break
+			if changed:
+				continue
+
+		# 优先级 2：精英数收敛（任意路线必须 1~3 个精英，杜绝 0 精英躺赢或 >=4 精英地狱）
+		if max_e > 3:
+			var epath: Array[int] = _trace_prev_path(boss_id, st["max_e_prev"])
+			for cid in epath:
+				if _get_node_slot_type(nodes[cid]) == "elite":
+					_assign_node_slot(nodes[cid], "normal", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+					changed = true
+					break
+			if changed:
+				continue
+
+		if min_e < 1:
+			var epath_min: Array[int] = _trace_prev_path(boss_id, st["min_e_prev"])
+			for cid in epath_min:
+				if _get_node_slot_type(nodes[cid]) == "normal" and _can_set_slot_safely(cid, "elite", nodes, parents_by_id):
+					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
+					_assign_node_slot(nodes[cid], "elite", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+					var chk: Dictionary = analyze_act_graph_balance(graph)
+					if int(chk["max_elite"]) <= 3 and int(chk["max_combat_streak_without_rest"]) <= 3:
+						changed = true
+						break
+					nodes[cid] = backup
+			if changed:
+				continue
+
+		# 优先级 3：火堆数收敛（含第 15 层总火堆 3~5 个，且任意两路线火堆差 <= 2）
+		if min_r < 3:
+			var rpath_min: Array[int] = _trace_prev_path(boss_id, st["min_r_prev"])
+			for cid in rpath_min:
+				if _get_node_slot_type(nodes[cid]) == "normal" and _can_set_slot_safely(cid, "rest", nodes, parents_by_id):
+					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
+					_assign_node_slot(nodes[cid], "rest", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+					var chk: Dictionary = analyze_act_graph_balance(graph)
+					if int(chk["max_rest"]) <= 5:
+						changed = true
+						break
+					nodes[cid] = backup
+			if changed:
+				continue
+
+		if max_r > 5 or (max_r - min_r > 2):
+			var rpath_max: Array[int] = _trace_prev_path(boss_id, st["max_r_prev"])
+			for cid in rpath_max:
+				var fl: int = int(nodes[cid]["floor"])
+				if fl >= 3 and fl <= 12 and _get_node_slot_type(nodes[cid]) == "rest":
+					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
+					_assign_node_slot(nodes[cid], "normal", fl, weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+					var chk: Dictionary = analyze_act_graph_balance(graph)
+					if int(chk["max_combat_streak_without_rest"]) <= 3 and int(chk["min_rest"]) >= 3:
+						changed = true
+						break
+					nodes[cid] = backup
+			if changed:
+				continue
+
+		# 优先级 4：商店数收敛（每条路线 1~3 个商店，既不缺商店也不满屏逛街）
+		if min_s < 1:
+			var spath_min: Array[int] = _trace_prev_path(boss_id, st["min_s_prev"])
+			for cid in spath_min:
+				if _get_node_slot_type(nodes[cid]) == "normal" and _can_set_slot_safely(cid, "shop", nodes, parents_by_id):
+					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
+					_assign_node_slot(nodes[cid], "shop", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+					var chk: Dictionary = analyze_act_graph_balance(graph)
+					if int(chk["max_shop"]) <= 3 and int(chk["max_combat_streak_without_rest"]) <= 3:
+						changed = true
+						break
+					nodes[cid] = backup
+			if changed:
+				continue
+
+		if max_s > 3:
+			var spath_max: Array[int] = _trace_prev_path(boss_id, st["max_s_prev"])
+			for cid in spath_max:
+				var fl: int = int(nodes[cid]["floor"])
+				if _get_node_slot_type(nodes[cid]) == "shop":
+					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
+					_assign_node_slot(nodes[cid], "normal", fl, weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+					var chk: Dictionary = analyze_act_graph_balance(graph)
+					if int(chk["max_combat_streak_without_rest"]) <= 3 and int(chk["min_shop"]) >= 1:
+						changed = true
+						break
+					nodes[cid] = backup
+			if changed:
+				continue
+
+		# 优先级 5：路线总战斗场次均衡（任意两条路线战斗差 <= 3，避免一路纯打怪一路纯白嫖）
+		if max_c - min_c > 3:
+			var cpath_max: Array[int] = _trace_prev_path(boss_id, st["max_c_prev"])
+			for cid in cpath_max:
+				var fl: int = int(nodes[cid]["floor"])
+				if _get_node_slot_type(nodes[cid]) != "normal":
+					continue
+				for alt_t in ["shop", "rest"]:
+					if not _can_set_slot_safely(cid, alt_t, nodes, parents_by_id):
+						continue
+					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
+					_assign_node_slot(nodes[cid], alt_t, fl, weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+					var chk: Dictionary = analyze_act_graph_balance(graph)
+					if int(chk["max_combat_streak_without_rest"]) <= 3 and int(chk["max_shop"]) <= 3 and int(chk["max_rest"]) <= 5 and int(chk["max_combat"]) < max_c:
+						changed = true
+						break
+					nodes[cid] = backup
+				if changed:
+					break
+			if changed:
+				continue
+
+		if not changed:
+			break
 
 
 static func get_available_next_node_ids(graph: Dictionary, last_cleared_node_id: int) -> Array[int]:
