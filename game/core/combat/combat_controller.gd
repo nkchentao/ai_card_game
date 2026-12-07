@@ -47,6 +47,11 @@ func start_combat(
 	state.turn_number = 0
 	state.max_energy = maxi(3, int(run_bonuses.get("max_energy", 3)))
 	state.energy = state.max_energy
+	var raw_relics: Variant = run_bonuses.get("relics", [])
+	if raw_relics is Array:
+		for r_item in raw_relics:
+			if r_item is Dictionary:
+				state.active_relics.append((r_item as Dictionary).duplicate(true))
 	var draw_override: int = int(run_bonuses.get("base_turn_draw_override", 0))
 	if draw_override > 0:
 		state.base_turn_draw = draw_override
@@ -118,6 +123,14 @@ func start_combat(
 	rng.shuffle_array(normal_cards)
 	state.draw_pile.append_array(normal_cards)
 	state.draw_pile.append_array(innate_cards)
+
+	# 初始宝物预设下限充能球槽位（如零号机「寒霜核芯」确保开局拥有至少 3 个槽位）
+	for relic in state.active_relics:
+		var reffs: Dictionary = relic.get("effects", {})
+		var min_slots: int = int(reffs.get("orb_slots_min", 0))
+		if min_slots > 0:
+			state.orb_ui_unlocked = true
+			state.orb_slots = maxi(state.orb_slots, min_slots)
 
 	events.append({
 		"type": "combat_started",
@@ -1323,6 +1336,22 @@ func _execute_card_play_pipeline(
 		if card.definition.type == "attack" and cost == 0 and state.player.get_status("feral") > 0 and not state.feral_used_this_turn:
 			state.feral_used_this_turn = true
 			ctx["return_self_to_hand"] = true
+		# 初始宝物通用出牌钩子（如零域指虎：每回合打出的第 1 张 0 费牌额外抽 1 张牌）
+		if cost == 0:
+			var prev_zero_plays: int = state.zero_cost_played_this_turn
+			state.zero_cost_played_this_turn += 1
+			if prev_zero_plays == 0:
+				for relic in state.active_relics:
+					var effs: Dictionary = relic.get("effects", {})
+					var z_draw: int = int(effs.get("first_zero_cost_draw_per_turn", 0))
+					if z_draw > 0:
+						draw_cards(z_draw, events)
+						events.append({
+							"type": "relic_triggered",
+							"relic_id": str(relic.get("id", "")),
+							"relic_name": str(relic.get("name", "")),
+							"text": "+%d 抽牌" % z_draw
+						})
 
 	# 通用敌人被动响应：旧日雕像「缓慢」(Slow)、三头蜥蜴「激怒」(Enrage)、紧勒「strangle」出牌失血
 	for e in state.enemies:
@@ -1499,7 +1528,12 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 	dispatch_trigger("on_turn_start", {"turn": state.turn_number}, events)
 	if _check_combat_end(events):
 		return
-	# 三大新职业回合开始能力与预约结算
+	# 第 1 回合开局初始宝物前置效果（充能球、星星、全体敌人初始状态）
+	if state.turn_number == 1:
+		_apply_combat_start_relics_pre_draw(events)
+		if _check_combat_end(events):
+			return
+	# 三大新职业回合开始能力与预约结算（含维克托初始宝物「缚魂匣」每回合自动召唤 1）
 	_run_start_of_turn_class_passives(events)
 	if _check_combat_end(events):
 		return
@@ -1507,6 +1541,18 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 		var choose_draw_cnt: int = state.next_turn_choose_draw
 		state.next_turn_choose_draw = 0
 		var extra_draw: int = state.player.get_status("next_turn_draw") + state.player.get_status("machine_learning") + state.player.get_status("demesne")
+		if state.turn_number == 1:
+			for relic in state.active_relics:
+				var effs: Dictionary = relic.get("effects", {})
+				var t1_draw: int = int(effs.get("first_turn_extra_draw", 0))
+				if t1_draw > 0:
+					extra_draw += t1_draw
+					events.append({
+						"type": "relic_triggered",
+						"relic_id": str(relic.get("id", "")),
+						"relic_name": str(relic.get("name", "")),
+						"text": "+%d 抽牌" % t1_draw
+					})
 		if state.player.get_status("next_turn_draw") > 0:
 			state.player.set_status("next_turn_draw", 0)
 		var mind_rot: int = state.player.get_status("mind_rot")
@@ -1514,6 +1560,9 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 		_is_initial_turn_draw = true
 		draw_cards(draw_cnt, events)
 		_is_initial_turn_draw = false
+		# 第 1 回合开局初始宝物手牌衍生与铸造效果（抽牌完成后补入，不挤占固有牌）
+		if state.turn_number == 1 and not state.is_combat_over():
+			_apply_combat_start_relics_post_draw(events)
 		# 暴政（Tyranny）：回合开始抽 1 张并消耗 1 张手牌
 		var tyr_v: int = state.player.get_status("tyranny")
 		for _tyi in range(tyr_v):
@@ -1956,6 +2005,29 @@ func _check_combat_end(events: Array[Dictionary]) -> bool:
 		state.pending_hand_choice.clear()
 		if state.player != null and state.player.get_status("royalties") > 0:
 			state.bonus_gold_at_end += state.player.get_status("royalties")
+		# 战后胜利初始宝物结算（如阿修罗「燃烧之血」每场战斗胜利后回复 6 生命，幂等仅结算一次）
+		if not state.post_combat_relics_applied and state.player != null and state.player.is_alive():
+			state.post_combat_relics_applied = true
+			for relic in state.active_relics:
+				var effs: Dictionary = relic.get("effects", {})
+				var heal_amt: int = int(effs.get("post_combat_heal", 0))
+				if heal_amt > 0:
+					var before_hp: int = state.player.hp
+					state.player.hp = mini(state.player.max_hp, state.player.hp + heal_amt)
+					var actual_heal: int = state.player.hp - before_hp
+					events.append({
+						"type": "relic_triggered",
+						"relic_id": str(relic.get("id", "")),
+						"relic_name": str(relic.get("name", "")),
+						"text": "回复 %d 生命" % (actual_heal if actual_heal > 0 else heal_amt)
+					})
+					if actual_heal > 0:
+						events.append({
+							"type": "hp_healed",
+							"unit_id": state.player.id,
+							"amount": actual_heal,
+							"unit_hp": state.player.hp
+						})
 		events.append({"type": "combat_ended", "result": "victory", "bonus_gold": state.bonus_gold_at_end})
 		return true
 	return false
@@ -2347,10 +2419,19 @@ func _run_start_of_turn_class_passives(events: Array[Dictionary]) -> void:
 			break
 		var bctx: Dictionary = {"card": bc, "target_enemy": _pick_random_alive_enemy(), "x_paid": 0}
 		ActionExecutor.execute_actions(bc.get_active_effects(state), self, bctx, events)
-	# 1:1 《杀戮尖塔 2》亡灵契约师奥斯提每回合自动召唤 1（Bound Phylactery 羁绊）：
-	# 一旦本战已召唤出现奥斯提，每回合开始自动召唤 1（存活则 +1/+1；若已阵亡则以 1/1 自动复活！）
-	if state.osty_summoned:
-		summon_osty(1, events)
+	# 1:1 《杀戮尖塔 2》亡灵契约师专属初始宝物「缚魂匣」(Bound Phylactery)：
+	# 战斗开始及每回合开始自动召唤 1（唤醒/强化 +1/+1，阵亡则以 1/1 复活）；该规则完全收归为宝物效果！
+	for relic in state.active_relics:
+		var effs: Dictionary = relic.get("effects", {})
+		var osty_sum: int = int(effs.get("start_turn_summon_osty", 0))
+		if osty_sum > 0:
+			summon_osty(osty_sum, events)
+			events.append({
+				"type": "relic_triggered",
+				"relic_id": str(relic.get("id", "")),
+				"relic_name": str(relic.get("name", "")),
+				"text": "召唤 %d" % osty_sum
+			})
 	# 预约召唤（Invoke）
 	if state.next_turn_summon > 0:
 		var ns_v: int = state.next_turn_summon
@@ -2384,3 +2465,96 @@ func _run_start_of_turn_class_passives(events: Array[Dictionary]) -> void:
 		if sg_def != null:
 			for _smi in range(smode_v):
 				create_card_into_pile(sg_def, "hand", false, events)
+
+
+func _apply_combat_start_relics_pre_draw(events: Array[Dictionary]) -> void:
+	for relic in state.active_relics:
+		var rid: String = str(relic.get("id", ""))
+		var rname: String = str(relic.get("name", ""))
+		var effs: Dictionary = relic.get("effects", {})
+		var triggered: bool = false
+		var tag_parts: Array[String] = []
+
+		var min_slots: int = int(effs.get("orb_slots_min", 0))
+		if min_slots > 0:
+			state.orb_ui_unlocked = true
+			state.orb_slots = maxi(state.orb_slots, min_slots)
+			events.append({"type": "orbs_changed", "orb_slots": state.orb_slots, "orbs": state.orbs.duplicate(true)})
+			triggered = true
+			tag_parts.append("%d 球槽" % state.orb_slots)
+
+		var start_orb: String = str(effs.get("start_orb", ""))
+		if not start_orb.is_empty():
+			channel_orb(start_orb, events)
+			triggered = true
+			tag_parts.append("生成充能球")
+
+		var start_stars: int = int(effs.get("start_stars", 0))
+		if start_stars > 0:
+			gain_stars(start_stars, events)
+			triggered = true
+			tag_parts.append("+%d 星星" % start_stars)
+
+		var enemy_statuses: Variant = effs.get("start_all_enemies_status", {})
+		if enemy_statuses is Dictionary and not (enemy_statuses as Dictionary).is_empty():
+			for sid_k in (enemy_statuses as Dictionary).keys():
+				var sid: String = str(sid_k)
+				var sval: int = int((enemy_statuses as Dictionary)[sid_k])
+				if sval == 0:
+					continue
+				for e in state.enemies:
+					if e.is_alive():
+						apply_status_to_unit(e, sid, sval, "relic_" + rid, events)
+				triggered = true
+			tag_parts.append("开局施压")
+
+		if triggered:
+			events.append({
+				"type": "relic_triggered",
+				"relic_id": rid,
+				"relic_name": rname,
+				"text": " · ".join(tag_parts)
+			})
+
+
+func _apply_combat_start_relics_post_draw(events: Array[Dictionary]) -> void:
+	for relic in state.active_relics:
+		var rid: String = str(relic.get("id", ""))
+		var rname: String = str(relic.get("name", ""))
+		var effs: Dictionary = relic.get("effects", {})
+		var triggered: bool = false
+		var tag_parts: Array[String] = []
+
+		var start_forge: int = int(effs.get("start_forge", 0))
+		if start_forge > 0:
+			forge_sovereign_blade(start_forge, events)
+			triggered = true
+			tag_parts.append("铸造 %d" % start_forge)
+
+		var hand_cards: Variant = effs.get("start_hand_cards", [])
+		if hand_cards is Array and not (hand_cards as Array).is_empty():
+			for cid_v in (hand_cards as Array):
+				var cdef: CardDefinition = card_db.get_card(str(cid_v))
+				if cdef != null:
+					create_card_into_pile(cdef, "hand", false, events)
+					triggered = true
+			if triggered:
+				tag_parts.append("+%d 衍生牌" % (hand_cards as Array).size())
+
+		var rnd_free: int = int(effs.get("start_hand_random_free", 0))
+		if rnd_free > 0:
+			for _rfi in range(rnd_free):
+				var rdef: CardDefinition = pick_random_card_def("any")
+				if rdef != null:
+					create_card_into_pile(rdef, "hand", true, events)
+					triggered = true
+			if triggered:
+				tag_parts.append("+%d 张0费牌" % rnd_free)
+
+		if triggered:
+			events.append({
+				"type": "relic_triggered",
+				"relic_id": rid,
+				"relic_name": rname,
+				"text": " · ".join(tag_parts)
+			})

@@ -45,6 +45,7 @@ func _init() -> void:
 	_run_test("34_全灭即时结束战斗兜底与去红蓝统一卡框视觉校验", _test_combat_end_and_unified_card_frame)
 	_run_test("35_STS2故障机器人储君亡灵契约师258卡机制与模式隔离动态UI校验", _test_sts2_three_new_classes_and_mode_isolation)
 	_run_test("36_STS2局域网联机合作全规则20联机卡IP端口直连与石头剪刀布校验", _test_sts2_lan_coop_multiplayer)
+	_run_test("37_12位涌现英雄专属初始宝物数据驱动机制与三端UI校验", _test_starter_relics_for_all_12_heroes)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -3514,15 +3515,25 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 	cv_nec._controller.apply_attack_damage(cv_nec._controller.state.enemies[0], cv_nec._controller.state.player, 8, [])
 	_assert_eq(cv_nec._controller.state.osty_hp, 0, "奥斯提应替主人承受 5 点伤害归 0")
 	_assert_eq(p_hp0 - cv_nec._controller.state.player.hp, 3, "奥斯提代受 5 点后玩家应仅承受溢出 3 点伤害")
-	# 1:1 《杀戮尖塔 2》奥斯提每回合自动召唤 1：阵亡后下回合自动以 1/1 复活，再下回合存活时自动成长为 2/2！
+	# 1:1 《杀戮尖塔 2》奥斯提每回合自动召唤 1 规则已收归为维克托初始宝物「缚魂匣」专属效果：
+	# 1) 未携带缚魂匣时，奥斯提阵亡后下一回合开始不会白嫖自动复活！
 	cv_nec._controller.state.enemies[0].current_intent = {"id": "idle_test", "name": "蓄力", "intent_type": "buff", "actions": []}
 	cv_nec._controller.end_player_turn()
-	_assert_eq(cv_nec._controller.state.osty_hp, 1, "奥斯提阵亡后，下一回合开始必须自动召唤 1 并以 1 血复活！")
-	_assert_eq(cv_nec._controller.state.osty_max_hp, 1, "奥斯提阵亡后自动复活的最大生命必须重置为 1（1/1）")
+	_assert_eq(cv_nec._controller.state.osty_hp, 0, "未携带初始宝物「缚魂匣」时，奥斯提阵亡后下一回合不应自动召唤 1 复活")
+	# 2) 装备维克托初始宝物「缚魂匣」(start_turn_summon_osty: 1) 后，阵亡下回合以 1/1 自动复活，再下回合存活成长至 2/2！
+	var relic_db_nec := RelicDatabase.new()
+	relic_db_nec.load_default_data()
+	var phylactery_relic: Dictionary = relic_db_nec.get_relic("bound_phylactery")
+	_assert_true(not phylactery_relic.is_empty(), "应能从 RelicDatabase 加载缚魂匣初始宝物")
+	cv_nec._controller.state.active_relics.append(phylactery_relic)
 	cv_nec._controller.state.enemies[0].current_intent = {"id": "idle_test", "name": "蓄力", "intent_type": "buff", "actions": []}
 	cv_nec._controller.end_player_turn()
-	_assert_eq(cv_nec._controller.state.osty_hp, 2, "存活的奥斯提在下一回合开始必须继续自动召唤 1 成长至 2/2")
-	_assert_eq(cv_nec._controller.state.osty_max_hp, 2, "存活的奥斯提自动召唤 1 后最大生命应为 2")
+	_assert_eq(cv_nec._controller.state.osty_hp, 1, "装备缚魂匣后，奥斯提阵亡下一回合开始必须自动召唤 1 并以 1 血复活！")
+	_assert_eq(cv_nec._controller.state.osty_max_hp, 1, "装备缚魂匣后奥斯提自动复活的最大生命必须重置为 1（1/1）")
+	cv_nec._controller.state.enemies[0].current_intent = {"id": "idle_test", "name": "蓄力", "intent_type": "buff", "actions": []}
+	cv_nec._controller.end_player_turn()
+	_assert_eq(cv_nec._controller.state.osty_hp, 2, "装备缚魂匣后，存活的奥斯提在下一回合开始必须继续自动召唤 1 成长至 2/2")
+	_assert_eq(cv_nec._controller.state.osty_max_hp, 2, "装备缚魂匣后，存活的奥斯提自动召唤 1 后最大生命应为 2")
 	# 灾厄斩杀验证：给 15 血怪物挂 21 层灾厄，触发灾厄斩杀直接击杀！
 	cv_nec._controller.state.enemies[0].hp = 15
 	cv_nec._controller.apply_status_to_unit(cv_nec._controller.state.enemies[0], "doom", 21, "test", [])
@@ -3732,3 +3743,158 @@ func _test_sts2_lan_coop_multiplayer() -> void:
 	coop_v.free()
 	host_net.close_room()
 	client_net.close_room()
+
+
+func _test_starter_relics_for_all_12_heroes() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+	var syn_svc := CardSynergyService.new()
+	_assert_true(syn_svc.load_from_file(), "应成功加载 12 英雄协同聚类配置")
+	var relic_db := RelicDatabase.new()
+	_assert_true(relic_db.load_default_data(), "应成功加载 starter_relics.json")
+
+	var roles: Array[Dictionary] = syn_svc.get_roles()
+	_assert_eq(roles.size(), 12, "应存在 12 位涌现英雄")
+	var expected_role_ids: Array[String] = []
+	for role in roles:
+		expected_role_ids.append(str(role.get("id", "")))
+	var relic_errs: Array[String] = relic_db.validate_all(expected_role_ids)
+	_assert_eq(relic_errs.size(), 0, "12 位英雄初始宝物全量校验应无错误: %s" % str(relic_errs))
+	_assert_eq(relic_db.get_all_relics().size(), 12, "初始宝物总表应精确包含 12 件专属宝物")
+
+	var base_deck: Array[String] = ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "strike", "defend"]
+
+	# 1. 零号机「寒霜核芯」：开局至少 3 个充能球槽位 + 1 个冰霜充能球
+	var ctrl_frost := CombatController.new(card_db, enemy_db)
+	ctrl_frost.start_combat(base_deck, ["phrog_parasite"], 8101, "零号机", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("frost_automaton")]})
+	_assert_true(ctrl_frost.state.orb_ui_unlocked, "寒霜核芯应自动解锁充能球 UI")
+	_assert_true(ctrl_frost.state.orb_slots >= 3, "寒霜核芯开局至少应拥有 3 个充能球槽位，实际=%d" % ctrl_frost.state.orb_slots)
+	_assert_eq(ctrl_frost.state.orbs.size(), 1, "寒霜核芯开局应自动生成 1 个充能球")
+	_assert_eq(str(ctrl_frost.state.orbs[0].get("type", "")), "frost", "寒霜核芯开局生成的充能球应为冰霜球(frost)")
+
+	# 2. 阿修罗「燃烧之血」：每场战斗胜利后回复 6 点生命且幂等不重复
+	var ctrl_blood := CombatController.new(card_db, enemy_db)
+	ctrl_blood.start_combat(["strike", "strike", "strike", "strike", "strike"], ["phrog_parasite"], 8102, "阿修罗", 3, 40, 80, {"relics": [relic_db.get_relic_for_role("inferno_warden")]})
+	_assert_eq(ctrl_blood.state.player.hp, 40, "开战时残血应为 40/80")
+	ctrl_blood.state.enemies[0].hp = 4
+	var st_card: CardInstance = _find_card_in_hand(ctrl_blood, "strike")
+	_assert_true(st_card != null, "手牌应有打击")
+	var win_evs: Array[Dictionary] = ctrl_blood.play_card(st_card.uid, 0)
+	_assert_eq(ctrl_blood.state.phase, CombatState.Phase.VICTORY, "击杀唯一敌人后应立即胜利")
+	_assert_eq(ctrl_blood.state.player.hp, 46, "燃烧之血战后必须回复 6 点生命（40 -> 46）")
+	var saw_blood_relic: bool = false
+	for ev in win_evs:
+		if str(ev.get("type", "")) == "relic_triggered" and str(ev.get("relic_id", "")) == "burning_blood":
+			saw_blood_relic = true
+	_assert_true(saw_blood_relic, "燃烧之血战后回血时必须发出 relic_triggered 事件")
+	ctrl_blood.check_combat_end([])
+	_assert_eq(ctrl_blood.state.player.hp, 46, "重复检测战斗结束不得重复触发燃烧之血回血")
+
+	# 3. 莱拉「圣辉星冠」：战斗开始拥有 2 颗星星
+	var ctrl_star := CombatController.new(card_db, enemy_db)
+	ctrl_star.start_combat(base_deck, ["phrog_parasite"], 8103, "莱拉", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("star_nomad")]})
+	_assert_true(ctrl_star.state.stars_ui_unlocked, "圣辉星冠应解锁星星 UI")
+	_assert_eq(ctrl_star.state.stars, 2, "圣辉星冠开局必须拥有 2 颗星星")
+
+	# 4. 维克托「缚魂匣」：开局即自动召唤 1（1/1 奥斯提），下回合继续自动成长至 2/2
+	var ctrl_osty := CombatController.new(card_db, enemy_db)
+	ctrl_osty.start_combat(base_deck, ["phrog_parasite"], 8104, "维克托", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("ashen_lich")]})
+	_assert_true(ctrl_osty.state.osty_summoned, "缚魂匣开局第 1 回合必须直接唤出奥斯提")
+	_assert_eq(ctrl_osty.state.osty_hp, 1, "缚魂匣第 1 回合奥斯提血量应为 1/1")
+	ctrl_osty.state.enemies[0].current_intent = {"id": "idle_test", "name": "蓄力", "intent_type": "buff", "actions": []}
+	ctrl_osty.end_player_turn()
+	_assert_eq(ctrl_osty.state.osty_hp, 2, "缚魂匣第 2 回合开始必须继续自动召唤 1 成长至 2/2")
+
+	# 5. 雷恩「破誓弹珠」：开局全体敌人 1 层易伤
+	var ctrl_vuln := CombatController.new(card_db, enemy_db)
+	ctrl_vuln.start_combat(base_deck, ["phrog_parasite", "phrog_parasite"], 8105, "雷恩", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("cinder_breaker")]})
+	for e_v in ctrl_vuln.state.enemies:
+		_assert_eq(e_v.get_status("vulnerable"), 1, "破誓弹珠开局必须给予全体敌人 1 层易伤")
+
+	# 6. 墨菲斯「毒蛇颅骨」：开局全体敌人 3 层中毒
+	var ctrl_poi := CombatController.new(card_db, enemy_db)
+	ctrl_poi.start_combat(base_deck, ["phrog_parasite", "phrog_parasite"], 8106, "墨菲斯", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("plague_alchemist")]})
+	for e_p in ctrl_poi.state.enemies:
+		_assert_eq(e_p.get_status("poison"), 3, "毒蛇颅骨开局必须给予全体敌人 3 层中毒")
+
+	# 7. 凛夜「隐刃袖囊」：开局手牌加 2 张小刀
+	var ctrl_shiv := CombatController.new(card_db, enemy_db)
+	ctrl_shiv.start_combat(base_deck, ["phrog_parasite"], 8107, "凛夜", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("serpent_reaper")]})
+	var shiv_cnt: int = 0
+	for hc in ctrl_shiv.state.hand:
+		if hc.definition.id == "shiv":
+			shiv_cnt += 1
+	_assert_eq(shiv_cnt, 2, "隐刃袖囊开局必须将 2 张小刀加入手牌")
+	_assert_eq(ctrl_shiv.state.hand.size(), 7, "基础 5 抽 + 2 张小刀 = 7 张起手手牌")
+
+	# 8. 苍穹「蛇之戒指」：第 1 回合额外抽 2 张（共 7 张），第 2 回合恢复 5 张
+	var ctrl_ring := CombatController.new(card_db, enemy_db)
+	ctrl_ring.start_combat(base_deck, ["phrog_parasite"], 8108, "苍穹", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("aegis_phantom")]})
+	_assert_eq(ctrl_ring.state.hand.size(), 7, "蛇之戒指第 1 回合必须额外抽 2 张牌（共 7 张）")
+	ctrl_ring.state.enemies[0].current_intent = {"id": "idle_test", "name": "蓄力", "intent_type": "buff", "actions": []}
+	ctrl_ring.end_player_turn()
+	_assert_eq(ctrl_ring.state.hand.size(), 5, "蛇之戒指仅第 1 回合生效，第 2 回合应恢复基础 5 抽")
+
+	# 9. 刹那「零域指虎」：每回合打出的第 1 张 0 费牌额外抽 1 张，第 2 张不重复触发
+	var ctrl_zero := CombatController.new(card_db, enemy_db)
+	ctrl_zero.start_combat(["claw", "claw", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "defend"], ["phrog_parasite"], 8109, "刹那", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("demon_blademaster")]})
+	var claw1: CardInstance = _find_card_in_hand(ctrl_zero, "claw")
+	if claw1 == null:
+		ctrl_zero.create_card_into_pile(card_db.get_card("claw"), "hand", false, [])
+		claw1 = _find_card_in_hand(ctrl_zero, "claw")
+	ctrl_zero.create_card_into_pile(card_db.get_card("claw"), "hand", false, [])
+	var h_before_1: int = ctrl_zero.state.hand.size()
+	ctrl_zero.play_card(claw1.uid, 0)
+	_assert_eq(ctrl_zero.state.hand.size(), h_before_1, "零域指虎：打出本回合第 1 张 0 费爪击应额外抽 1 牌（手牌数不变）")
+	var claw2: CardInstance = _find_card_in_hand(ctrl_zero, "claw")
+	var h_before_2: int = ctrl_zero.state.hand.size()
+	ctrl_zero.play_card(claw2.uid, 0)
+	_assert_eq(ctrl_zero.state.hand.size(), h_before_2 - 1, "零域指虎：打出本回合第 2 张 0 费爪击不应再次抽牌")
+
+	# 10. 奥古斯都「王庭火砧」：开局铸造 5（召出并强化君王之剑）
+	var ctrl_anvil := CombatController.new(card_db, enemy_db)
+	ctrl_anvil.start_combat(base_deck, ["phrog_parasite"], 8110, "奥古斯都", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("sovereign_smith")]})
+	_assert_eq(ctrl_anvil.state.sovereign_blade_bonus, 5, "王庭火砧开局必须铸造 5 点剑伤")
+	_assert_true(_find_card_in_hand(ctrl_anvil, "sovereign_blade") != null, "王庭火砧开局铸造后必须将君王之剑加入手牌")
+
+	# 11. 莫拉「冥钟挂坠」：开局全体敌人 6 层灾厄
+	var ctrl_doom := CombatController.new(card_db, enemy_db)
+	ctrl_doom.start_combat(base_deck, ["phrog_parasite", "phrog_parasite"], 8111, "莫拉", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("doom_harbinger")]})
+	for e_d in ctrl_doom.state.enemies:
+		_assert_eq(e_d.get_status("doom"), 6, "冥钟挂坠开局必须给予全体敌人 6 层灾厄")
+
+	# 12. 塞勒涅「万花星镜」：开局加 1 张本回合 0 费随机牌入手
+	var ctrl_prism := CombatController.new(card_db, enemy_db)
+	ctrl_prism.start_combat(base_deck, ["phrog_parasite"], 8112, "塞勒涅", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("astral_conjurer")]})
+	_assert_eq(ctrl_prism.state.hand.size(), 6, "万花星镜开局必须额外加入 1 张随机牌入手（共 6 张）")
+	var free_cnt: int = 0
+	for hp_c in ctrl_prism.state.hand:
+		if hp_c.free_this_turn:
+			free_cnt += 1
+	_assert_eq(free_cnt, 1, "万花星镜开局加入的随机牌必须标记为本回合 0 费")
+
+	# 13. UI 组件与三端（选角 / 战斗 / 地图）宝物展示冒烟校验
+	for r_item in relic_db.get_all_relics():
+		var badge := RelicBadgeWidget.new(r_item)
+		_assert_eq(badge.get_relic_id(), str(r_item.get("id", "")), "RelicBadgeWidget 应正确保存宝物 ID")
+		badge.free()
+
+	var cs_view := CharacterSelectView.new()
+	cs_view.setup(card_db, syn_svc, relic_db)
+	_assert_true(cs_view._relic_pill != null and cs_view._relic_pill.visible, "选角界面底部必须展示选中英雄的初始宝物胶囊")
+	_assert_true(cs_view._relic_info_lbl.text.contains("初始宝物"), "选角界面初始宝物文本应清晰呈现名称与效果")
+	cs_view.free()
+
+	var cv_r := CombatView.new()
+	cv_r.setup(card_db, enemy_db)
+	cv_r.start_encounter(base_deck, ["phrog_parasite"], 8113, "零号机", 3, "测试", 80, 80, {"relics": [relic_db.get_relic_for_role("frost_automaton")]})
+	_assert_eq(cv_r._relics_bar.get_child_count(), 1, "战斗顶栏必须展示当前携带的初始宝物徽章")
+	cv_r.free()
+
+	var map_r := RunMapView.new()
+	map_r.setup(card_db, enemy_db, syn_svc)
+	var g_r: Dictionary = RunMapService.generate_act_graph("overgrowth", enemy_db, 8114)
+	map_r.show_branch_map(g_r, [], -1, base_deck, "零号机", 3, 80, 80, 99, {"relics": [relic_db.get_relic_for_role("frost_automaton")]})
+	_assert_eq(map_r._relics_bar.get_child_count(), 1, "地图顶栏必须展示当前携带的初始宝物徽章")
+	map_r.free()

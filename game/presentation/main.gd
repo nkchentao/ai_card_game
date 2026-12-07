@@ -6,6 +6,7 @@ extends Control
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _synergy_svc: CardSynergyService = null
+var _relic_db: RelicDatabase = null
 var _lan_net: LanNetworkService = null
 
 var _home_view: HomeView = null
@@ -65,6 +66,9 @@ func _ready() -> void:
 	_synergy_svc = CardSynergyService.new()
 	_synergy_svc.load_from_file()
 
+	_relic_db = RelicDatabase.new()
+	_relic_db.load_default_data()
+
 	_lan_net = LanNetworkService.new()
 
 	_home_view = HomeView.new()
@@ -89,7 +93,7 @@ func _ready() -> void:
 	add_child(_coop_combat_view)
 
 	_char_select_view = CharacterSelectView.new()
-	_char_select_view.setup(_card_db, _synergy_svc)
+	_char_select_view.setup(_card_db, _synergy_svc, _relic_db)
 	_char_select_view.back_to_home_requested.connect(_on_return_to_home_requested)
 	_char_select_view.character_confirmed.connect(_on_character_confirmed)
 	_char_select_view.visible = false
@@ -262,11 +266,17 @@ func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int =
 	_run_max_hp = 80
 	_run_gold = RunMapService.STARTING_GOLD
 	_card_remove_cost = RunMapService.BASE_CARD_REMOVE_COST
+	var starter_relics: Array[Dictionary] = []
+	if _launch_mode == "standard" and _relic_db != null and not _active_role_id.is_empty():
+		var starter_relic: Dictionary = _relic_db.get_relic_for_role(_active_role_id)
+		if not starter_relic.is_empty():
+			starter_relics.append(starter_relic)
 	_run_bonuses = {
 		"max_energy": 3,
 		"start_strength": 0,
 		"start_dexterity": 0,
-		"bonus_draw": 0
+		"bonus_draw": 0,
+		"relics": starter_relics
 	}
 	_stage_start_hp = 80
 	_stage_start_max_hp = 80

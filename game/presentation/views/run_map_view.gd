@@ -57,6 +57,10 @@ var _title_label: Label = null
 var _act_switch_btn: Button = null
 var _hp_label: Label = null
 var _gold_label: Label = null
+var _relics_bar: HBoxContainer = null
+var _relic_toast_panel: PanelContainer = null
+var _relic_toast_label: Label = null
+var _relic_toast_tween: Tween = null
 var _reenter_room_btn: Button = null
 var _deck_btn: Button = null
 var _back_btn: Button = null
@@ -550,6 +554,11 @@ func _build_ui() -> void:
 	_gold_label.add_theme_color_override("font_color", Color("#fde047"))
 	top_bar.add_child(_gold_label)
 
+	_relics_bar = HBoxContainer.new()
+	_relics_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_relics_bar.add_theme_constant_override("separation", 6)
+	top_bar.add_child(_relics_bar)
+
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(spacer)
@@ -635,6 +644,74 @@ func _build_ui() -> void:
 	_build_deck_overlay()
 	_build_growth_overlay()
 	_build_treasure_overlay()
+	_build_relic_toast()
+
+
+func _build_relic_toast() -> void:
+	_relic_toast_panel = PanelContainer.new()
+	_relic_toast_panel.anchor_left = 0.5
+	_relic_toast_panel.anchor_right = 0.5
+	_relic_toast_panel.anchor_top = 0.0
+	_relic_toast_panel.anchor_bottom = 0.0
+	_relic_toast_panel.offset_left = -220.0
+	_relic_toast_panel.offset_right = 220.0
+	_relic_toast_panel.offset_top = 56.0
+	_relic_toast_panel.offset_bottom = 114.0
+	_relic_toast_panel.z_index = 120
+	_relic_toast_panel.visible = false
+	_relic_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.10, 0.16, 0.95)
+	st.border_color = Color("#f59e0b")
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
+	_relic_toast_panel.add_theme_stylebox_override("panel", st)
+	add_child(_relic_toast_panel)
+
+	_relic_toast_label = Label.new()
+	_relic_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_relic_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_relic_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_relic_toast_label.add_theme_font_size_override("font_size", 14)
+	_relic_toast_label.add_theme_color_override("font_color", Color("#fef3c7"))
+	_relic_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_relic_toast_panel.add_child(_relic_toast_label)
+
+
+func _rebuild_map_relics_bar() -> void:
+	if _relics_bar == null:
+		return
+	for c in _relics_bar.get_children():
+		c.queue_free()
+	var raw_relics: Variant = _run_bonuses.get("relics", [])
+	if not (raw_relics is Array):
+		return
+	for item in (raw_relics as Array):
+		if not (item is Dictionary):
+			continue
+		var rw := RelicBadgeWidget.new(item as Dictionary)
+		rw.custom_minimum_size = Vector2(30, 30)
+		rw.size = Vector2(30, 30)
+		rw.relic_clicked.connect(_on_map_relic_clicked)
+		_relics_bar.add_child(rw)
+
+
+func _on_map_relic_clicked(relic_data: Dictionary) -> void:
+	if _relic_toast_panel == null or _relic_toast_label == null or not is_inside_tree():
+		return
+	_relic_toast_label.text = "【初始宝物 · %s】\n%s" % [str(relic_data.get("name", "宝物")), str(relic_data.get("description", ""))]
+	_relic_toast_panel.visible = true
+	_relic_toast_panel.modulate.a = 1.0
+	if _relic_toast_tween != null and _relic_toast_tween.is_valid():
+		_relic_toast_tween.kill()
+	_relic_toast_tween = create_tween()
+	_relic_toast_tween.tween_interval(2.8)
+	_relic_toast_tween.tween_property(_relic_toast_panel, "modulate:a", 0.0, 0.35)
+	_relic_toast_tween.tween_callback(func() -> void: _relic_toast_panel.visible = false)
 
 
 func _build_deck_overlay() -> void:
@@ -851,6 +928,7 @@ func _rebuild_branch_map() -> void:
 
 	_hp_label.text = "♥ %d/%d" % [_player_hp, _player_max_hp]
 	_gold_label.text = "%dG" % _player_gold
+	_rebuild_map_relics_bar()
 	_deck_btn.text = "卡组(%d)" % _deck_ids.size()
 	_back_btn.text = "返回战斗" if _peek_mode else "返回"
 	if _reenter_room_btn != null:

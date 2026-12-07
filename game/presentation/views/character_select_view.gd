@@ -9,6 +9,7 @@ signal character_confirmed(role_id: String, deck_ids: Array, hero_title: String,
 
 var _card_db: CardDatabase = null
 var _synergy_svc: CardSynergyService = null
+var _relic_db: RelicDatabase = null
 var _roles: Array[Dictionary] = []
 var _selected_role_idx: int = 0
 var _selected_difficulty: int = 3
@@ -18,6 +19,9 @@ var _fs_poll_accum: float = 0.0
 var _role_card_panels: Array[PanelContainer] = []
 var _role_textures: Array[TextureRect] = []
 var _selected_role_lbl: Label = null
+var _relic_pill: PanelContainer = null
+var _relic_badge: RelicBadgeWidget = null
+var _relic_info_lbl: Label = null
 var _diff_value_lbl: Label = null
 var _diff_prev_btn: Button = null
 var _diff_next_btn: Button = null
@@ -25,9 +29,14 @@ var _back_btn: Button = null
 var _start_btn: Button = null
 
 
-func setup(card_db: CardDatabase, synergy_svc: CardSynergyService) -> void:
+func setup(card_db: CardDatabase, synergy_svc: CardSynergyService, relic_db: RelicDatabase = null) -> void:
 	_card_db = card_db
 	_synergy_svc = synergy_svc
+	if relic_db != null:
+		_relic_db = relic_db
+	else:
+		_relic_db = RelicDatabase.new()
+		_relic_db.load_default_data()
 	_roles = _synergy_svc.get_roles() if _synergy_svc != null else []
 	_build_ui()
 	if not _roles.is_empty():
@@ -85,19 +94,19 @@ func _build_ui() -> void:
 	_back_btn.pressed.connect(func() -> void: back_to_home_requested.emit())
 	add_child(_back_btn)
 
-	# 3. 底部正中央悬浮极简当前选中角色微标 + 紧凑难度切换（直接浮于画幅之上，无笨重底框）
+	# 3. 底部正中央悬浮极简当前选中角色微标 + 专属初始宝物简介 + 紧凑难度切换
 	var center_bottom := VBoxContainer.new()
 	center_bottom.anchor_left = 0.5
 	center_bottom.anchor_right = 0.5
 	center_bottom.anchor_top = 1.0
 	center_bottom.anchor_bottom = 1.0
-	center_bottom.offset_left = -240.0
-	center_bottom.offset_right = 240.0
-	center_bottom.offset_top = -84.0
+	center_bottom.offset_left = -360.0
+	center_bottom.offset_right = 360.0
+	center_bottom.offset_top = -126.0
 	center_bottom.offset_bottom = -16.0
 	center_bottom.z_index = 20
 	center_bottom.alignment = BoxContainer.ALIGNMENT_END
-	center_bottom.add_theme_constant_override("separation", 4)
+	center_bottom.add_theme_constant_override("separation", 5)
 	center_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center_bottom)
 
@@ -109,6 +118,45 @@ func _build_ui() -> void:
 	_selected_role_lbl.add_theme_constant_override("outline_size", 5)
 	_selected_role_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_bottom.add_child(_selected_role_lbl)
+
+	var relic_center := CenterContainer.new()
+	relic_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_bottom.add_child(relic_center)
+
+	_relic_pill = PanelContainer.new()
+	var rp_st := StyleBoxFlat.new()
+	rp_st.bg_color = Color(0.05, 0.07, 0.12, 0.84)
+	rp_st.border_color = Color(0.92, 0.72, 0.28, 0.72)
+	rp_st.set_border_width_all(1)
+	rp_st.set_corner_radius_all(14)
+	rp_st.content_margin_left = 10
+	rp_st.content_margin_right = 12
+	rp_st.content_margin_top = 3
+	rp_st.content_margin_bottom = 3
+	_relic_pill.add_theme_stylebox_override("panel", rp_st)
+	_relic_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	relic_center.add_child(_relic_pill)
+
+	var relic_hbox := HBoxContainer.new()
+	relic_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	relic_hbox.add_theme_constant_override("separation", 7)
+	relic_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_relic_pill.add_child(relic_hbox)
+
+	_relic_badge = RelicBadgeWidget.new()
+	_relic_badge.custom_minimum_size = Vector2(26, 26)
+	_relic_badge.size = Vector2(26, 26)
+	_relic_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	relic_hbox.add_child(_relic_badge)
+
+	_relic_info_lbl = Label.new()
+	_relic_info_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_relic_info_lbl.add_theme_font_size_override("font_size", 13)
+	_relic_info_lbl.add_theme_color_override("font_color", Color("#fef3c7"))
+	_relic_info_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.94))
+	_relic_info_lbl.add_theme_constant_override("outline_size", 3)
+	_relic_info_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	relic_hbox.add_child(_relic_info_lbl)
 
 	var diff_bar := HBoxContainer.new()
 	diff_bar.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -255,6 +303,16 @@ func _refresh_selected_role_label() -> void:
 	else:
 		_selected_role_lbl.text = "%s   ·   %s" % [r_name, " + ".join(sig_names)]
 	_selected_role_lbl.add_theme_color_override("font_color", r_col)
+
+	if _relic_pill != null and _relic_badge != null and _relic_info_lbl != null:
+		var role_id: String = str(role.get("id", ""))
+		var relic: Dictionary = _relic_db.get_relic_for_role(role_id) if _relic_db != null else {}
+		if relic.is_empty():
+			_relic_pill.visible = false
+		else:
+			_relic_pill.visible = true
+			_relic_badge.setup(relic)
+			_relic_info_lbl.text = "初始宝物【%s】：%s" % [str(relic.get("name", "")), str(relic.get("description", ""))]
 
 
 func _refresh_difficulty_ui() -> void:

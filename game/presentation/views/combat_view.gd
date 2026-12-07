@@ -98,6 +98,8 @@ var _last_hero_hp_hud: int = -1
 var _turn_badge_label: Label = null
 var _deck_pile_btn: CombatHudWidgets.PileBadgeWidget = null
 var _fullscreen_btn: CombatHudWidgets.TopIconButton = null
+var _relics_bar: HBoxContainer = null
+var _relic_widgets_by_id: Dictionary = {}
 var _fs_poll_accum: float = 0.0
 var _map_peek_open: bool = false
 
@@ -285,6 +287,7 @@ func start_encounter(
 	_status_toast_panel.visible = false
 	_hide_unit_inspect()
 	_refresh_fullscreen_btn_text()
+	_rebuild_relics_bar(run_bonuses)
 	_controller.start_combat(deck_ids, enemy_ids, seed_value, hero_title, _difficulty_level, initial_hp, initial_max_hp, run_bonuses)
 	_rebuild_enemy_stages()
 	_refresh_all()
@@ -372,6 +375,11 @@ func _build_ui() -> void:
 	_turn_badge_label.add_theme_font_size_override("font_size", 14)
 	_turn_badge_label.add_theme_color_override("font_color", Color("#fde68a"))
 	turn_pill.add_child(_turn_badge_label)
+
+	_relics_bar = HBoxContainer.new()
+	_relics_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_relics_bar.add_theme_constant_override("separation", 6)
+	top_hbox.add_child(_relics_bar)
 
 	var top_spacer := Control.new()
 	top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1948,6 +1956,14 @@ func _on_combat_events(events: Array) -> void:
 			"orb_channeled":
 				var ot_cn: String = str(ev.get("orb_type", ""))
 				_push_log("生成充能球：%s" % ot_cn)
+			"relic_triggered":
+				var r_id: String = str(ev.get("relic_id", ""))
+				var r_name: String = str(ev.get("relic_name", "宝物"))
+				var r_txt: String = str(ev.get("text", ""))
+				_push_log("【宝物】%s：%s" % [r_name, r_txt])
+				var rw: RelicBadgeWidget = _relic_widgets_by_id.get(r_id, null)
+				if rw != null and is_instance_valid(rw):
+					rw.play_trigger_pulse()
 			"block_gained":
 				var uid_blk: String = str(ev.get("unit_id", ""))
 				var is_player: bool = (uid_blk == "player")
@@ -2767,6 +2783,33 @@ func _get_pile_center(btn: Control) -> Vector2:
 	if btn == _exhaust_pile_btn:
 		return Vector2(vp.x - 140.0, vp.y - 52.0)
 	return Vector2(vp.x - 62.0, vp.y - 54.0)
+
+
+func _rebuild_relics_bar(run_bonuses: Dictionary) -> void:
+	_relic_widgets_by_id.clear()
+	if _relics_bar == null:
+		return
+	for c in _relics_bar.get_children():
+		c.queue_free()
+	var raw_relics: Variant = run_bonuses.get("relics", [])
+	if not (raw_relics is Array):
+		return
+	for item in (raw_relics as Array):
+		if not (item is Dictionary):
+			continue
+		var rdict: Dictionary = item
+		var rw := RelicBadgeWidget.new(rdict)
+		rw.relic_clicked.connect(_on_relic_badge_clicked)
+		_relics_bar.add_child(rw)
+		var rid: String = str(rdict.get("id", ""))
+		if not rid.is_empty():
+			_relic_widgets_by_id[rid] = rw
+
+
+func _on_relic_badge_clicked(relic_data: Dictionary) -> void:
+	var rname: String = "【初始宝物 · %s】" % str(relic_data.get("name", "宝物"))
+	var rdesc: String = str(relic_data.get("description", ""))
+	_show_status_toast(rname, rdesc)
 
 
 func _show_status_toast(title: String, detail: String) -> void:

@@ -30,6 +30,8 @@ var hand: Array[CardInstance] = []
 var discard_pile: Array[CardInstance] = []
 var exhaust_pile: Array[CardInstance] = []
 var active_powers: Array[CardDefinition] = []
+var active_relics: Array[Dictionary] = []
+var post_combat_relics_applied: bool = false
 
 ## === 故障机器人（Defect）：充能球系统 ===
 var orb_ui_unlocked: bool = false
@@ -74,6 +76,7 @@ var hp_loss_count_turn: int = 0
 var hp_loss_count_combat: int = 0
 var exhaust_count_turn: int = 0
 var cards_played_this_turn: int = 0
+var zero_cost_played_this_turn: int = 0
 var attacks_played_this_turn: int = 0
 var skills_played_this_turn: int = 0
 var powers_played_this_turn: int = 0
@@ -94,6 +97,7 @@ func reset_turn_counters() -> void:
 	hp_loss_count_turn = 0
 	exhaust_count_turn = 0
 	cards_played_this_turn = 0
+	zero_cost_played_this_turn = 0
 	attacks_played_this_turn = 0
 	skills_played_this_turn = 0
 	powers_played_this_turn = 0
@@ -119,6 +123,17 @@ func reset_turn_counters() -> void:
 
 func is_osty_alive() -> bool:
 	return osty_summoned and osty_hp > 0
+
+
+func get_relic_effect_int(effect_key: String) -> int:
+	var total: int = 0
+	for relic in active_relics:
+		if not (relic is Dictionary):
+			continue
+		var effs: Variant = (relic as Dictionary).get("effects", {})
+		if effs is Dictionary:
+			total += int((effs as Dictionary).get(effect_key, 0))
+	return total
 
 
 func get_unique_orb_types_count() -> int:
