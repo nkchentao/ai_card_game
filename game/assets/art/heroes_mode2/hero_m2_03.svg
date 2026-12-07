@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <radialGradient id="bgGrad3" cx="50%" cy="34%" r="70%">
+      <stop offset="0%" stop-color="#4c1d95"/>
+      <stop offset="35%" stop-color="#220d42"/>
+      <stop offset="72%" stop-color="#10081c"/>
+      <stop offset="100%" stop-color="#07030c"/>
+    </radialGradient>
+    <radialGradient id="soulHalo3" cx="50%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="#f3e8ff" stop-opacity="0.8"/>
+      <stop offset="30%" stop-color="#c084fc" stop-opacity="0.5"/>
+      <stop offset="68%" stop-color="#7e22ce" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#581c87" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="boneGrad3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5efe6"/>
+      <stop offset="45%" stop-color="#cfc3b4"/>
+      <stop offset="100%" stop-color="#6e6257"/>
+    </linearGradient>
+    <linearGradient id="robeGrad3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2d1f47"/>
+      <stop offset="48%" stop-color="#150e24"/>
+      <stop offset="100%" stop-color="#080510"/>
+    </linearGradient>
+    <radialGradient id="soulFire3" cx="50%" cy="55%" r="55%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="28%" stop-color="#e9d5ff"/>
+      <stop offset="60%" stop-color="#c084fc"/>
+      <stop offset="100%" stop-color="#6b21a8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ghostBone3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5d0fe" stop-opacity="0.92"/>
+      <stop offset="48%" stop-color="#c084fc" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#6b21a8" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="vignette3" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#07030c" stop-opacity="0.48"/>
+      <stop offset="24%" stop-color="#07030c" stop-opacity="0"/>
+      <stop offset="72%" stop-color="#07030c" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#050208" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 深冥紫暗黑背景 -->
+  <rect width="512" height="768" fill="url(#bgGrad3)"/>
+
+  <!-- 远景墓碑与尖顶墓塔剪影 -->
+  <g fill="#0b0514" opacity="0.45">
+    <polygon points="0,768 30,410 58,340 86,410 118,768"/>
+    <polygon points="392,768 424,380 456,300 488,380 512,768"/>
+    <rect x="64" y="450" width="12" height="140"/>
+    <rect x="40" y="486" width="60" height="12"/>
+  </g>
+
+  <!-- 背后幽紫魂火光环与冥界法阵 -->
+  <circle cx="256" cy="256" r="228" fill="url(#soulHalo3)"/>
+  <g fill="none" stroke="#c084fc" opacity="0.45">
+    <circle cx="256" cy="256" r="172" stroke-width="2.5" stroke-dasharray="18 10 4 10"/>
+    <circle cx="256" cy="256" r="146" stroke-width="1.6"/>
+    <polygon points="256,84 378,256 256,428 134,256" stroke-width="2" opacity="0.55"/>
+    <polygon points="154,154 358,154 358,358 154,358" stroke-width="1.5" opacity="0.4"/>
+  </g>
+
+  <!-- 巍峨尖刺高领冥袍后领 -->
+  <path d="M126,204 L182,354 L330,354 L386,204 L336,246 L256,196 L176,246 Z"
+        fill="#1b1130" stroke="#080410" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M138,214 L182,254 M374,214 L330,254" stroke="#c084fc" stroke-width="2.6" opacity="0.7" stroke-linecap="round"/>
+
+  <!-- 冥袍主体（七分身修长威严剪影） -->
+  <path d="M136,312 C94,394 74,554 66,768 L446,768 C438,554 418,394 376,312 Z"
+        fill="url(#robeGrad3)" stroke="#080410" stroke-width="5" stroke-linejoin="round"/>
+  <!-- 袍身垂直暗纹与幽紫镶边 -->
+  <path d="M178,342 L154,768 M334,342 L358,768" stroke="#0b0614" stroke-width="4.5"/>
+  <polygon points="212,336 300,336 286,768 226,768" fill="#211438" stroke="#080410" stroke-width="4"/>
+  <path d="M226,348 L236,768 M286,348 L276,768" stroke="#a855f7" stroke-width="2.2" opacity="0.6"/>
+
+  <!-- 胸前白骨肋甲与冥魂核心宝石 -->
+  <g stroke="#080410" stroke-width="3.8" stroke-linejoin="round">
+    <path d="M188,368 C216,356 238,370 248,386 L236,404 C216,392 196,390 184,396 Z" fill="url(#boneGrad3)"/>
+    <path d="M324,368 C296,356 274,370 264,386 L276,404 C296,392 316,390 328,396 Z" fill="url(#boneGrad3)"/>
+    <path d="M196,416 C220,408 238,418 248,432 L238,448 C220,438 204,438 194,442 Z" fill="url(#boneGrad3)"/>
+    <path d="M316,416 C292,408 274,418 264,432 L274,448 C292,438 308,438 318,442 Z" fill="url(#boneGrad3)"/>
+    <path d="M206,464 C224,458 240,466 248,476 L240,490 C226,482 214,482 206,486 Z" fill="url(#boneGrad3)"/>
+    <path d="M306,464 C288,458 272,466 264,476 L272,490 C286,482 298,482 306,486 Z" fill="url(#boneGrad3)"/>
+    <!-- 胸骨紫魂石 -->
+    <polygon points="256,368 276,416 256,472 236,416" fill="#c084fc"/>
+    <polygon points="256,386 268,416 256,454 244,416" fill="#f3e8ff" stroke="none"/>
+  </g>
+
+  <!-- 白骨肩甲 -->
+  <g stroke="#080410" stroke-width="4.5" stroke-linejoin="round">
+    <path d="M116,320 C128,274 176,268 208,304 L190,368 C152,374 122,354 116,320 Z" fill="url(#boneGrad3)"/>
+    <path d="M396,320 C384,274 336,268 304,304 L322,368 C360,374 390,354 396,320 Z" fill="url(#boneGrad3)"/>
+    <path d="M128,318 L178,334 M384,318 L334,334" stroke="#6e6257" stroke-width="3"/>
+  </g>
+
+  <!-- 头部：白骨尖冠与无脸骨面具 -->
+  <g>
+    <!-- 背后暗紫兜帽影 -->
+    <path d="M188,186 C192,126 226,104 256,104 C286,104 320,126 324,186 L310,296 L256,326 L202,296 Z"
+          fill="#11091f" stroke="#080410" stroke-width="5"/>
+    <!-- 白骨尖刺皇冠（五根锋锐骨刺） -->
+    <g fill="url(#boneGrad3)" stroke="#080410" stroke-width="4.5" stroke-linejoin="round">
+      <polygon points="256,42 272,158 240,158"/>
+      <polygon points="212,74 244,164 214,172"/>
+      <polygon points="300,74 298,172 268,164"/>
+      <polygon points="178,116 220,178 194,192"/>
+      <polygon points="334,116 318,192 292,178"/>
+    </g>
+    <!-- 冠顶幽紫魂火 -->
+    <circle cx="256" cy="112" r="14" fill="#c084fc" opacity="0.65"/>
+    <polygon points="256,88 264,114 256,126 248,114" fill="#f3e8ff"/>
+    <!-- 无脸骨面具本体 -->
+    <path d="M202,196 C206,154 232,144 256,144 C280,144 306,154 310,196 L296,274 L256,312 L216,274 Z"
+          fill="url(#boneGrad3)" stroke="#080410" stroke-width="5" stroke-linejoin="round"/>
+    <!-- 面具骨缝与高光 -->
+    <path d="M256,148 L256,216 M236,276 L256,296 L276,276" fill="none" stroke="#6e6257" stroke-width="3" stroke-linecap="round"/>
+    <path d="M214,184 C224,158 242,152 256,152" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.7" stroke-linecap="round"/>
+    <!-- 深邃眼窝 + 幽紫魂焰眼瞳 -->
+    <path d="M216,210 L246,220 L242,240 L218,232 Z" fill="#0b0514"/>
+    <path d="M296,210 L266,220 L270,240 L294,232 Z" fill="#0b0514"/>
+    <ellipse cx="232" cy="224" rx="8" ry="5" fill="#c084fc"/>
+    <ellipse cx="280" cy="224" rx="8" ry="5" fill="#c084fc"/>
+    <circle cx="232" cy="224" r="3" fill="#ffffff"/>
+    <circle cx="280" cy="224" r="3" fill="#ffffff"/>
+    <!-- 幽紫眼焰飘丝 -->
+    <path d="M226,222 C208,214 196,196 184,184" fill="none" stroke="#c084fc" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+    <path d="M286,222 C304,214 316,196 328,184" fill="none" stroke="#c084fc" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+  </g>
+
+  <!-- 左侧身旁：悬浮的巨大幽灵骷髅巨手 -->
+  <g>
+    <circle cx="104" cy="492" r="102" fill="url(#soulFire3)" opacity="0.55"/>
+    <!-- 幽灵骨骼手腕与掌骨 -->
+    <path d="M62,534 L126,522 L144,578 L78,596 Z" fill="url(#ghostBone3)" stroke="#3b0764" stroke-width="4" stroke-linejoin="round"/>
+    <!-- 五根修长锋利幽灵骨指（向上弯曲抓握） -->
+    <g fill="url(#ghostBone3)" stroke="#3b0764" stroke-width="3.8" stroke-linejoin="round">
+      <!-- 拇指 -->
+      <path d="M132,538 L168,512 L176,474 L152,504 L124,522 Z"/>
+      <!-- 食指 -->
+      <path d="M116,522 L134,458 L156,418 L128,442 L100,518 Z"/>
+      <!-- 中指 -->
+      <path d="M94,520 L98,442 L114,392 L84,434 L76,520 Z"/>
+      <!-- 无名指 -->
+      <path d="M72,526 L62,456 L68,412 L46,454 L58,532 Z"/>
+      <!-- 小指 -->
+      <path d="M56,540 L34,492 L26,456 L22,498 L48,554 Z"/>
+    </g>
+    <!-- 关节紫光点与魂丝 -->
+    <circle cx="132" cy="458" r="5" fill="#ffffff" opacity="0.85"/>
+    <circle cx="96" cy="442" r="5.5" fill="#ffffff" opacity="0.85"/>
+    <circle cx="62" cy="458" r="4.5" fill="#ffffff" opacity="0.8"/>
+    <path d="M46,612 C84,656 144,642 162,592" fill="none" stroke="#c084fc" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+  </g>
+
+  <!-- 右侧：燃着幽紫魂火的骸骨权杖 -->
+  <g>
+    <!-- 杖顶巨大幽紫魂火 -->
+    <circle cx="406" cy="278" r="88" fill="url(#soulFire3)" opacity="0.88"/>
+    <path d="M366,296 C350,240 384,198 408,156 C428,198 462,238 446,296 C432,334 380,334 366,296 Z"
+          fill="#a855f7" opacity="0.85"/>
+    <path d="M382,292 C372,252 394,220 408,188 C422,220 442,252 430,292 C420,318 392,318 382,292 Z"
+          fill="#f3e8ff" opacity="0.9"/>
+    <!-- 权杖长骨柄（贯穿画面右侧） -->
+    <path d="M398,326 L414,326 L400,742 L384,742 Z" fill="url(#boneGrad3)" stroke="#080410" stroke-width="4.5"/>
+    <!-- 杖顶骸骨双角护托 -->
+    <path d="M358,284 C362,324 384,344 406,344 C428,344 450,324 454,284 L436,304 C430,320 420,326 406,326 C392,326 382,320 376,304 Z"
+          fill="url(#boneGrad3)" stroke="#080410" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- 杖头骷髅装饰 -->
+    <path d="M388,326 L424,326 L420,360 L406,374 L392,360 Z" fill="url(#boneGrad3)" stroke="#080410" stroke-width="4"/>
+    <circle cx="398" cy="344" r="4" fill="#0b0514"/>
+    <circle cx="414" cy="344" r="4" fill="#0b0514"/>
+    <!-- 握杖白骨手 -->
+    <path d="M368,468 L428,462 L434,514 L374,520 Z" fill="url(#boneGrad3)" stroke="#080410" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M374,484 L428,480 M376,502 L428,498" stroke="#080410" stroke-width="3.5"/>
+  </g>
+
+  <!-- 飘散幽紫魂火粒子 -->
+  <g>
+    <circle cx="114" cy="212" r="4.5" fill="#e9d5ff"/>
+    <circle cx="164" cy="142" r="3" fill="#c084fc"/>
+    <circle cx="364" cy="148" r="4" fill="#f3e8ff"/>
+    <circle cx="458" cy="218" r="4.5" fill="#c084fc"/>
+    <circle cx="464" cy="378" r="3.5" fill="#e9d5ff"/>
+    <circle cx="186" cy="656" r="4" fill="#c084fc"/>
+    <circle cx="316" cy="642" r="4.5" fill="#e9d5ff"/>
+    <circle cx="252" cy="584" r="3" fill="#ffffff"/>
+  </g>
+
+  <!-- 暗角压边 -->
+  <rect width="512" height="768" fill="url(#vignette3)"/>
+</svg>

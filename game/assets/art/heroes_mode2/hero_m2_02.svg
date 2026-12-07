@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <radialGradient id="bgGrad2" cx="50%" cy="36%" r="70%">
+      <stop offset="0%" stop-color="#14532d"/>
+      <stop offset="36%" stop-color="#0a281a"/>
+      <stop offset="72%" stop-color="#07130f"/>
+      <stop offset="100%" stop-color="#040807"/>
+    </radialGradient>
+    <radialGradient id="toxicHalo2" cx="50%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="#bbf7d0" stop-opacity="0.72"/>
+      <stop offset="30%" stop-color="#22c55e" stop-opacity="0.45"/>
+      <stop offset="68%" stop-color="#15803d" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#15803d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="robeGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#33403c"/>
+      <stop offset="45%" stop-color="#18221f"/>
+      <stop offset="100%" stop-color="#090e0c"/>
+    </linearGradient>
+    <linearGradient id="bronzeGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e7c68c"/>
+      <stop offset="35%" stop-color="#b48349"/>
+      <stop offset="75%" stop-color="#6b4423"/>
+      <stop offset="100%" stop-color="#2e1b0d"/>
+    </linearGradient>
+    <radialGradient id="potionGlow2" cx="50%" cy="55%" r="55%">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="28%" stop-color="#4ade80"/>
+      <stop offset="65%" stop-color="#16a34a" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#14532d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="emberGrad2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+    <linearGradient id="vignette2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#040807" stop-opacity="0.5"/>
+      <stop offset="25%" stop-color="#040807" stop-opacity="0"/>
+      <stop offset="72%" stop-color="#040807" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#030605" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 暗墨绿炼金背景 -->
+  <rect width="512" height="768" fill="url(#bgGrad2)"/>
+
+  <!-- 远景毒雾枯枝与尖塔剪影 -->
+  <g opacity="0.34" fill="#050d0a">
+    <polygon points="0,768 38,340 82,420 112,260 156,768"/>
+    <polygon points="368,768 416,280 448,390 484,220 512,768"/>
+  </g>
+
+  <!-- 背后剧毒炼金光环与漩涡法阵 -->
+  <circle cx="256" cy="276" r="228" fill="url(#toxicHalo2)"/>
+  <g fill="none" stroke="#4ade80" opacity="0.42">
+    <circle cx="256" cy="276" r="172" stroke-width="2.6" stroke-dasharray="28 12 6 12"/>
+    <circle cx="256" cy="276" r="142" stroke-width="1.6"/>
+    <polygon points="256,104 405,362 107,362" stroke-width="2" opacity="0.55"/>
+    <circle cx="256" cy="186" r="22" stroke-width="2"/>
+    <circle cx="176" cy="322" r="18" stroke-width="2"/>
+    <circle cx="336" cy="322" r="18" stroke-width="2"/>
+  </g>
+
+  <!-- 背景缭绕毒雾带 -->
+  <path d="M24,492 C98,424 162,482 256,432 C350,382 418,448 492,374 C478,442 406,506 276,520 C142,534 78,566 24,492 Z"
+        fill="#22c55e" opacity="0.18"/>
+  <path d="M40,602 C136,536 218,596 322,542 C412,494 468,546 498,504 C478,592 388,652 246,660 C138,666 78,656 40,602 Z"
+        fill="#4ade80" opacity="0.14"/>
+
+  <!-- 残灰长袍主体与宽大披肩 -->
+  <path d="M138,312 C96,380 72,538 64,768 L448,768 C440,538 416,380 374,312 Z"
+        fill="url(#robeGrad2)" stroke="#060b09" stroke-width="5" stroke-linejoin="round"/>
+  <!-- 袍身层次衣褶与残灰烧焦下摆 -->
+  <path d="M174,344 L148,768 M218,368 L210,768 M296,368 L304,768 M342,344 L366,768"
+        stroke="#0a120f" stroke-width="4" opacity="0.8"/>
+  <path d="M142,316 C112,356 88,432 82,494 L152,462 L198,504 L256,466 L314,504 L360,462 L430,494 C424,432 400,356 370,316 Z"
+        fill="#222e2a" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- 披肩余烬焦边高光 -->
+  <path d="M92,482 L152,456 L198,496 L256,458 L314,496 L360,456 L420,482"
+        fill="none" stroke="#f97316" stroke-width="2.6" opacity="0.7" stroke-linecap="round"/>
+
+  <!-- 胸前青铜炼金扣与斜挎药剂带 -->
+  <path d="M168,354 L352,554 L334,580 L150,380 Z" fill="#2d1d12" stroke="#060b09" stroke-width="4"/>
+  <!-- 腰带挂瓶（毒翠 + 余烬橙） -->
+  <g>
+    <rect x="192" y="408" width="22" height="36" rx="9" fill="#22c55e" stroke="#060b09" stroke-width="3.5" transform="rotate(-38 203 426)"/>
+    <rect x="234" y="454" width="22" height="36" rx="9" fill="url(#emberGrad2)" stroke="#060b09" stroke-width="3.5" transform="rotate(-38 245 472)"/>
+    <rect x="278" y="498" width="22" height="36" rx="9" fill="#4ade80" stroke="#060b09" stroke-width="3.5" transform="rotate(-38 289 516)"/>
+  </g>
+  <!-- 领口青铜扣 -->
+  <polygon points="256,318 282,344 256,374 230,344" fill="url(#bronzeGrad2)" stroke="#060b09" stroke-width="4"/>
+  <circle cx="256" cy="346" r="8" fill="#4ade80" stroke="#060b09" stroke-width="2.5"/>
+
+  <!-- 宽檐深兜帽与青铜鸟嘴面具 -->
+  <g>
+    <!-- 宽大暗绿黑帽檐 -->
+    <path d="M84,218 C134,174 378,174 428,218 C392,256 120,256 84,218 Z"
+          fill="#131c19" stroke="#060b09" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M104,216 C168,186 344,186 408,216" fill="none" stroke="#4ade80" stroke-width="2.5" opacity="0.65"/>
+    <!-- 尖顶深兜帽主体 -->
+    <path d="M164,206 C174,142 214,98 256,76 C298,98 338,142 348,206 Z"
+          fill="url(#robeGrad2)" stroke="#060b09" stroke-width="5" stroke-linejoin="round"/>
+    <!-- 帽檐青铜饰带 -->
+    <path d="M164,196 C214,176 298,176 348,196 L348,210 C298,192 214,192 164,210 Z"
+          fill="url(#bronzeGrad2)" stroke="#060b09" stroke-width="3.5"/>
+    <!-- 兜帽深邃阴影面腔 -->
+    <path d="M180,224 C180,296 212,334 256,338 C300,334 332,296 332,224 Z"
+          fill="#060b09" stroke="#060b09" stroke-width="4"/>
+    <!-- 标志性青铜鸟嘴面具（微斜七分面透视） -->
+    <path d="M198,224 C216,208 296,208 314,224 L306,274 L268,314 L244,314 L206,274 Z"
+          fill="url(#bronzeGrad2)" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- 尖锐下弯鸟喙 -->
+    <path d="M236,256 L276,256 L288,322 L256,368 L224,322 Z"
+          fill="url(#bronzeGrad2)" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- 鸟喙中脊高光与透气孔 -->
+    <path d="M256,256 L256,360" stroke="#fef3c7" stroke-width="2.5" opacity="0.75"/>
+    <path d="M238,310 L248,328 M274,310 L264,328" stroke="#2e1b0d" stroke-width="3" stroke-linecap="round"/>
+    <!-- 鸟嘴面具双翠绿发光护目镜 -->
+    <circle cx="228" cy="244" r="18" fill="#1c120a" stroke="#060b09" stroke-width="3.5"/>
+    <circle cx="284" cy="244" r="18" fill="#1c120a" stroke="#060b09" stroke-width="3.5"/>
+    <circle cx="228" cy="244" r="12" fill="#4ade80"/>
+    <circle cx="284" cy="244" r="12" fill="#4ade80"/>
+    <circle cx="224" cy="240" r="4.5" fill="#f0fdf4"/>
+    <circle cx="280" cy="240" r="4.5" fill="#f0fdf4"/>
+  </g>
+
+  <!-- 左侧：悬浮剧毒炼金瓶与毒雾旋涡 -->
+  <g>
+    <circle cx="118" cy="488" r="96" fill="url(#potionGlow2)" opacity="0.85"/>
+    <!-- 瓶外旋转毒雾旋涡 -->
+    <path d="M46,512 C32,442 98,386 162,414 C202,432 208,496 174,536 C138,576 64,568 46,512 Z"
+          fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round" stroke-dasharray="68 24" opacity="0.75"/>
+    <path d="M68,468 C88,410 156,382 178,332 C152,374 114,394 98,448 Z"
+          fill="#22c55e" opacity="0.65"/>
+    <!-- 炼金玻璃瓶本体 -->
+    <rect x="102" y="408" width="32" height="34" rx="5" fill="#14532d" stroke="#060b09" stroke-width="4"/>
+    <rect x="96" y="400" width="44" height="12" rx="4" fill="url(#bronzeGrad2)" stroke="#060b09" stroke-width="3.5"/>
+    <circle cx="118" cy="488" r="52" fill="#0d2e1e" stroke="#060b09" stroke-width="5"/>
+    <!-- 发光翠绿剧毒液面 -->
+    <path d="M72,486 C92,474 142,498 164,484 C164,520 142,536 118,536 C92,536 72,518 72,486 Z"
+          fill="#22c55e"/>
+    <path d="M80,492 C98,484 138,504 156,492" fill="none" stroke="#bbf7d0" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- 毒液气泡与玻璃高光 -->
+    <circle cx="104" cy="510" r="6" fill="#bbf7d0" opacity="0.85"/>
+    <circle cx="128" cy="520" r="4.5" fill="#bbf7d0" opacity="0.8"/>
+    <circle cx="136" cy="498" r="3.5" fill="#f0fdf4"/>
+    <path d="M84,462 C92,448 106,442 122,444" fill="none" stroke="#f0fdf4" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
+    <!-- 下方承托枯瘦手套之手 -->
+    <path d="M76,568 L106,542 L134,548 L156,574 L132,626 L78,618 Z"
+          fill="#1b2421" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 右侧：余烬青铜炼金炉/毒刃杖与翠绿毒流 -->
+  <g>
+    <!-- 环绕右手的螺旋毒焰与余烬 -->
+    <circle cx="394" cy="534" r="82" fill="url(#potionGlow2)" opacity="0.7"/>
+    <path d="M352,476 C406,422 474,464 468,538 C462,598 400,624 352,586"
+          fill="none" stroke="#4ade80" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+    <path d="M366,492 C412,452 454,484 446,540"
+          fill="none" stroke="#f97316" stroke-width="3.5" stroke-linecap="round" opacity="0.85"/>
+    <!-- 青铜余烬提灯香炉 -->
+    <line x1="396" y1="454" x2="396" y2="510" stroke="url(#bronzeGrad2)" stroke-width="5"/>
+    <polygon points="396,506 436,544 396,604 356,544" fill="url(#bronzeGrad2)" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="396,522 420,546 396,584 372,546" fill="url(#emberGrad2)" stroke="#060b09" stroke-width="3"/>
+    <circle cx="396" cy="548" r="10" fill="#fef08a"/>
+    <!-- 右手握持链环 -->
+    <path d="M360,446 L422,442 L432,482 L374,486 Z" fill="#1b2421" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 飘散毒孢子与余烬火星 -->
+  <g>
+    <circle cx="94" cy="296" r="4.5" fill="#4ade80"/>
+    <circle cx="144" cy="148" r="3.5" fill="#bbf7d0"/>
+    <circle cx="384" cy="142" r="4" fill="#4ade80"/>
+    <circle cx="436" cy="288" r="5" fill="#22c55e"/>
+    <circle cx="344" cy="422" r="3.8" fill="#fb923c"/>
+    <circle cx="448" cy="442" r="4" fill="#fde047"/>
+    <circle cx="192" cy="642" r="4.5" fill="#4ade80"/>
+    <circle cx="318" cy="662" r="3.8" fill="#f97316"/>
+    <circle cx="256" cy="596" r="3.2" fill="#bbf7d0"/>
+  </g>
+
+  <!-- 暗角遮罩 -->
+  <rect width="512" height="768" fill="url(#vignette2)"/>
+</svg>

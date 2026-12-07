@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="b4Silver" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="35%" stop-color="#94a3b8"/>
+      <stop offset="75%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="b4Cape" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0369a1"/>
+      <stop offset="50%" stop-color="#0c2842"/>
+      <stop offset="100%" stop-color="#040d1a"/>
+    </linearGradient>
+    <linearGradient id="b4Prism" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.94"/>
+      <stop offset="35%" stop-color="#7dd3fc" stop-opacity="0.82"/>
+      <stop offset="70%" stop-color="#0284c7" stop-opacity="0.76"/>
+      <stop offset="100%" stop-color="#0c4a6e" stop-opacity="0.88"/>
+    </linearGradient>
+    <radialGradient id="b4Glow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
+      <stop offset="35%" stop-color="#7dd3fc" stop-opacity="0.7"/>
+      <stop offset="72%" stop-color="#38bdf8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 脚底接地阴影 -->
+  <ellipse cx="216" cy="476" rx="122" ry="15" fill="#040b14" opacity="0.35"/>
+
+  <!-- 向左翻飞的流光深海蓝披风 -->
+  <path d="M188,164 C128,186 72,248 36,348 L88,334 L76,406 L142,374 L172,418 L220,342 Z"
+        fill="url(#b4Cape)" stroke="#050c17" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M156,210 C114,248 82,296 64,344" fill="none" stroke="#38bdf8" stroke-width="3" opacity="0.7" stroke-linecap="round"/>
+
+  <!-- 后腿冰银甲靴（脚踩 y≈475） -->
+  <g stroke="#050c17" stroke-width="4.5" stroke-linejoin="round">
+    <path d="M178,318 L218,324 L182,408 L142,398 Z" fill="#1e293b"/>
+    <polygon points="146,396 184,404 174,472 118,475 128,452" fill="url(#b4Silver)"/>
+  </g>
+
+  <!-- 前腿冰银甲靴（朝右沉稳弓步 y≈475） -->
+  <g stroke="#050c17" stroke-width="4.5" stroke-linejoin="round">
+    <path d="M222,312 L268,316 L292,396 L248,406 Z" fill="url(#b4Silver)"/>
+    <polygon points="256,374 294,382 290,412 252,406" fill="#e0f2fe"/>
+    <path d="M250,404 L290,408 L292,456 L328,468 L324,476 L248,475 Z" fill="url(#b4Silver)"/>
+  </g>
+  <line x1="258" y1="432" x2="286" y2="434" stroke="#38bdf8" stroke-width="3"/>
+
+  <!-- 战裙与躯干冰银铠甲 -->
+  <path d="M174,292 L268,294 L280,358 L224,344 L162,362 Z" fill="#0c2842" stroke="#050c17" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M178,174 L274,172 L266,296 L180,296 Z" fill="url(#b4Silver)" stroke="#050c17" stroke-width="5" stroke-linejoin="round"/>
+  <polygon points="244,196 264,228 244,260 224,228" fill="url(#b4Prism)" stroke="#050c17" stroke-width="3"/>
+  <line x1="244" y1="200" x2="244" y2="256" stroke="#ffffff" stroke-width="2"/>
+
+  <!-- 冰银棱角肩甲 -->
+  <polygon points="164,176 218,144 256,176 236,226 178,218" fill="url(#b4Silver)" stroke="#050c17" stroke-width="4.5" stroke-linejoin="round"/>
+  <line x1="174" y1="176" x2="218" y2="152" stroke="#ffffff" stroke-width="2.5"/>
+
+  <!-- 头部：朝右银蓝几何棱镜面具（头顶 y≈82） -->
+  <g>
+    <polygon points="222,108 202,76 242,96" fill="url(#b4Prism)" stroke="#050c17" stroke-width="3.8" stroke-linejoin="round"/>
+    <polygon points="242,84 274,108 278,154 248,178 214,162 212,114"
+             fill="url(#b4Silver)" stroke="#050c17" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- 几何折射面 -->
+    <polygon points="242,84 274,108 248,136" fill="#ffffff" opacity="0.5"/>
+    <polygon points="274,108 278,154 248,136" fill="#38bdf8" opacity="0.45"/>
+    <polygon points="212,114 242,84 248,136" fill="#bae6fd" opacity="0.35"/>
+    <polygon points="248,136 278,154 248,178" fill="#0f172a" opacity="0.5"/>
+    <line x1="242" y1="84" x2="248" y2="178" stroke="#050c17" stroke-width="2.5"/>
+    <!-- 发光青蓝眼缝 -->
+    <polygon points="248,128 274,126 272,135 250,136" fill="#ffffff"/>
+    <line x1="250" y1="131" x2="272" y2="130" stroke="#38bdf8" stroke-width="2"/>
+  </g>
+
+  <!-- 右前臂引盾姿态 -->
+  <path d="M222,202 L316,222 L310,264 L216,246 Z" fill="url(#b4Silver)" stroke="#050c17" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="308,224 342,226 340,262 308,260" fill="#e0f2fe" stroke="#050c17" stroke-width="4"/>
+
+  <!-- 右前方：悬浮巨型多面体棱镜光盾 + 反制冲击波纹 -->
+  <g>
+    <circle cx="388" cy="242" r="102" fill="url(#b4Glow)" opacity="0.78"/>
+    <!-- 外侧激荡的青蓝反制波纹弧 -->
+    <path d="M412,114 C484,166 494,302 422,374" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" opacity="0.88"/>
+    <path d="M438,138 C496,184 504,292 444,352" fill="none" stroke="#e0f2fe" stroke-width="3.5" stroke-linecap="round" opacity="0.85"/>
+    <!-- 悬浮上下棱镜碎片 -->
+    <polygon points="384,104 406,126 382,140 364,122" fill="url(#b4Prism)" stroke="#e0f2fe" stroke-width="2.2"/>
+    <polygon points="384,380 406,358 382,344 364,362" fill="url(#b4Prism)" stroke="#e0f2fe" stroke-width="2.2"/>
+
+    <!-- 多面体棱镜光盾主体（纵长透视六边晶盾） -->
+    <polygon points="384,142 442,188 442,298 384,344 334,298 334,188"
+             fill="url(#b4Prism)" stroke="#050c17" stroke-width="5" stroke-linejoin="round"/>
+    <!-- 切面折光 -->
+    <polygon points="384,142 442,188 388,242" fill="#ffffff" opacity="0.5"/>
+    <polygon points="384,142 388,242 334,188" fill="#bae6fd" opacity="0.45"/>
+    <polygon points="442,188 442,298 388,242" fill="#0284c7" opacity="0.45"/>
+    <polygon points="334,188 388,242 334,298" fill="#38bdf8" opacity="0.35"/>
+    <polygon points="442,298 384,344 388,242" fill="#082f49" opacity="0.55"/>
+    <!-- 盾心几何棱线与纯白晶核 -->
+    <g stroke="#ffffff" stroke-width="2.2" opacity="0.9">
+      <line x1="384" y1="142" x2="384" y2="344"/>
+      <line x1="334" y1="188" x2="442" y2="298"/>
+      <line x1="442" y1="188" x2="334" y2="298"/>
+    </g>
+    <polygon points="388,214 408,242 388,270 368,242" fill="#ffffff"/>
+  </g>
+
+  <!-- 飘散棱镜光点 -->
+  <g>
+    <polygon points="470,174 478,166 486,174 478,182" fill="#ffffff"/>
+    <polygon points="482,246 490,238 498,246 490,254" fill="#bae6fd"/>
+    <polygon points="468,322 476,314 484,322 476,330" fill="#38bdf8"/>
+    <circle cx="322" cy="146" r="3.5" fill="#bae6fd"/>
+  </g>
+</svg>

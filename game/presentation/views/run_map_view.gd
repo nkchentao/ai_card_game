@@ -462,6 +462,10 @@ func set_allowed_card_pools(pools: Array[String]) -> void:
 	_allowed_card_pools = pools.duplicate()
 
 
+func set_synergy_service(synergy_svc: CardSynergyService) -> void:
+	_synergy_svc = synergy_svc
+
+
 func should_enable_fullscreen_hotspot() -> bool:
 	if not visible:
 		return false

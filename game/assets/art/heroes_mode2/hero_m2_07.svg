@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <!-- 暗黑锻造熔窑背景 -->
+    <linearGradient id="bgGrad07" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#140904"/>
+      <stop offset="45%" stop-color="#2c1308"/>
+      <stop offset="82%" stop-color="#1c0b04"/>
+      <stop offset="100%" stop-color="#090402"/>
+    </linearGradient>
+    <radialGradient id="furnaceHalo07" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#fb923c" stop-opacity="0.72"/>
+      <stop offset="35%" stop-color="#c2410c" stop-opacity="0.4"/>
+      <stop offset="72%" stop-color="#431407" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#090402" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="moltenCore07" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="38%" stop-color="#fb923c"/>
+      <stop offset="75%" stop-color="#c2410c"/>
+      <stop offset="100%" stop-color="#431407" stop-opacity="0"/>
+    </radialGradient>
+    <!-- 锻铁重甲与铜褐金属渐变 -->
+    <linearGradient id="forgeIron07" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5c3624"/>
+      <stop offset="38%" stop-color="#2f1a12"/>
+      <stop offset="80%" stop-color="#180d09"/>
+      <stop offset="100%" stop-color="#0b0503"/>
+    </linearGradient>
+    <linearGradient id="bronzeTrim07" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b45309"/>
+      <stop offset="45%" stop-color="#6b2f14"/>
+      <stop offset="100%" stop-color="#291208"/>
+    </linearGradient>
+    <linearGradient id="boneSteel07" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="45%" stop-color="#d6b892"/>
+      <stop offset="85%" stop-color="#7c5b40"/>
+      <stop offset="100%" stop-color="#3b2517"/>
+    </linearGradient>
+    <linearGradient id="lavaFlow07" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="40%" stop-color="#fb923c"/>
+      <stop offset="85%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#7c2d12"/>
+    </linearGradient>
+    <linearGradient id="vignette07" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#090402" stop-opacity="0"/>
+      <stop offset="68%" stop-color="#090402" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#050201" stop-opacity="0.96"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 背景与炽热熔窑背光 -->
+  <rect x="0" y="0" width="512" height="768" fill="url(#bgGrad07)"/>
+  <circle cx="256" cy="300" r="285" fill="url(#furnaceHalo07)"/>
+
+  <!-- 背后巨型锻炉齿轮光环与垂落铁链 -->
+  <g stroke="#fb923c" fill="none" opacity="0.38">
+    <circle cx="256" cy="285" r="192" stroke-width="5" stroke-dasharray="28 14"/>
+    <circle cx="256" cy="285" r="168" stroke-width="2.5"/>
+    <circle cx="256" cy="285" r="132" stroke-width="1.5" stroke-dasharray="8 8"/>
+    <polygon points="256,95 420,380 92,380" stroke-width="1.6" opacity="0.45"/>
+  </g>
+  <!-- 两侧垂落锻造铁链 -->
+  <g stroke="#291208" stroke-width="4" fill="#170b06">
+    <ellipse cx="64" cy="60" rx="10" ry="18"/>
+    <ellipse cx="64" cy="92" rx="10" ry="18"/>
+    <ellipse cx="64" cy="124" rx="10" ry="18"/>
+    <ellipse cx="64" cy="156" rx="10" ry="18"/>
+    <ellipse cx="448" cy="48" rx="10" ry="18"/>
+    <ellipse cx="448" cy="80" rx="10" ry="18"/>
+    <ellipse cx="448" cy="112" rx="10" ry="18"/>
+    <ellipse cx="448" cy="144" rx="10" ry="18"/>
+  </g>
+
+  <!-- 肩扛的发光骨铁巨型战锤（位于右肩后方并横贯上方） -->
+  <g>
+    <!-- 锤头炽热辐射光晕 -->
+    <circle cx="385" cy="210" r="118" fill="url(#moltenCore07)" opacity="0.62"/>
+    <!-- 粗重锤柄（斜向左下方） -->
+    <path d="M126,482 L366,226 L388,246 L148,504 Z" fill="url(#bronzeTrim07)" stroke="#0b0402" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M140,486 L364,246" fill="none" stroke="#fb923c" stroke-width="2" opacity="0.65"/>
+    <!-- 战锤巨型铁铸锤头 -->
+    <path d="M298,142 L396,88 L478,194 L444,296 L354,322 L286,228 Z" fill="url(#forgeIron07)" stroke="#0b0402" stroke-width="5" stroke-linejoin="round"/>
+    <!-- 锤头内部熔炉裂缝与流淌白炽铁水 -->
+    <path d="M332,162 L404,132 L442,194 L414,264 L356,274 L322,216 Z" fill="url(#lavaFlow07)" stroke="#431407" stroke-width="3"/>
+    <!-- 嵌入锤头的巨兽肋骨状铸骨装甲 -->
+    <path d="M312,158 C346,138 386,120 422,126 L412,148 C380,144 348,158 320,176 Z" fill="url(#boneSteel07)" stroke="#0b0402" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M336,204 C374,184 414,172 452,182 L442,204 C408,196 376,208 344,224 Z" fill="url(#boneSteel07)" stroke="#0b0402" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M352,254 C388,242 422,238 450,248 L438,270 C412,262 384,266 358,276 Z" fill="url(#boneSteel07)" stroke="#0b0402" stroke-width="3.5" stroke-linejoin="round"/>
+    <!-- 锤头金属铆钉与熔铁尖刺 -->
+    <polygon points="396,88 424,62 436,112" fill="url(#boneSteel07)" stroke="#0b0402" stroke-width="3.5"/>
+    <polygon points="478,194 504,210 462,236" fill="url(#boneSteel07)" stroke="#0b0402" stroke-width="3.5"/>
+    <circle cx="316" cy="148" r="5" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+    <circle cx="364" cy="304" r="5" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+    <circle cx="436" cy="284" r="5" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+    <!-- 锤头垂落的熔铁液滴 -->
+    <path d="M402,284 C404,312 394,332 400,350 C408,332 414,312 410,284 Z" fill="#fef08a"/>
+    <path d="M446,246 C452,268 446,282 452,296 C460,280 460,264 454,244 Z" fill="#fb923c"/>
+  </g>
+
+  <!-- 魁梧重甲身躯与熔炉锻造披风 -->
+  <g stroke="#0b0402" stroke-width="4.5" stroke-linejoin="round">
+    <!-- 背后暗褐铁皮重披风 -->
+    <path d="M120,330 L68,750 L444,750 L392,330 Z" fill="#180a05"/>
+    <!-- 下半身重甲裙甲与铁链 -->
+    <path d="M142,500 L114,750 L218,750 L256,640 L294,750 L398,750 L370,500 Z" fill="url(#forgeIron07)"/>
+    <!-- 熔炉围裙正中重铁板 -->
+    <path d="M204,510 L308,510 L320,732 L256,756 L192,732 Z" fill="url(#bronzeTrim07)"/>
+    <path d="M220,536 L292,536 L298,698 L256,718 L214,698 Z" fill="#1b0c07"/>
+    <!-- 围裙炽热熔纹 -->
+    <path d="M256,544 L256,704 M232,584 L280,584 M228,634 L284,634" fill="none" stroke="#fb923c" stroke-width="3" opacity="0.8"/>
+
+    <!-- 厚重熔炉胸甲主体 -->
+    <path d="M138,300 L256,274 L374,300 L356,514 L256,544 L156,514 Z" fill="url(#forgeIron07)"/>
+    <!-- 胸口熔窑格栅（内部喷涌白炽金橙炉火） -->
+    <polygon points="196,342 316,342 300,466 256,492 212,466" fill="url(#lavaFlow07)" stroke="#291208" stroke-width="4"/>
+    <!-- 格栅铁条 -->
+    <line x1="224" y1="342" x2="228" y2="474" stroke="#180c07" stroke-width="8"/>
+    <line x1="256" y1="342" x2="256" y2="490" stroke="#180c07" stroke-width="9"/>
+    <line x1="288" y1="342" x2="284" y2="474" stroke="#180c07" stroke-width="8"/>
+    <line x1="202" y1="396" x2="310" y2="396" stroke="#180c07" stroke-width="8"/>
+    <line x1="208" y1="442" x2="304" y2="442" stroke="#180c07" stroke-width="7"/>
+    <!-- 胸甲铜边与铆钉 -->
+    <path d="M192,338 L320,338 L304,470 L256,498 L208,470 Z" fill="none" stroke="#b45309" stroke-width="5"/>
+    <circle cx="176" cy="336" r="5" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+    <circle cx="336" cy="336" r="5" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+    <circle cx="178" cy="482" r="5" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+    <circle cx="334" cy="482" r="5" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+
+    <!-- 厚重腰带与锻铁扣 -->
+    <path d="M150,492 L256,518 L362,492 L368,530 L256,558 L144,530 Z" fill="url(#bronzeTrim07)"/>
+    <rect x="228" y="502" width="56" height="46" rx="6" fill="url(#forgeIron07)" stroke="#fb923c" stroke-width="3"/>
+    <circle cx="256" cy="525" r="10" fill="#fef08a" stroke="#c2410c" stroke-width="3"/>
+  </g>
+
+  <!-- 巨型锻造重甲双护肩（带熔铁裂纹与骨铁尖刺） -->
+  <g stroke="#0b0402" stroke-width="4.5" stroke-linejoin="round">
+    <!-- 左护肩 -->
+    <path d="M188,284 C126,264 66,294 48,368 C82,394 128,410 176,408 C170,360 176,320 188,284 Z" fill="url(#forgeIron07)"/>
+    <path d="M174,306 C126,294 84,316 68,362 C102,380 138,388 172,388 Z" fill="url(#bronzeTrim07)"/>
+    <polygon points="88,296 58,254 118,282" fill="url(#boneSteel07)"/>
+    <path d="M90,334 L148,354 M104,364 L162,374" fill="none" stroke="#fb923c" stroke-width="3.5"/>
+    <circle cx="152" cy="316" r="5" fill="#fef08a" stroke="#0b0402" stroke-width="2"/>
+    <circle cx="94" cy="350" r="5" fill="#fef08a" stroke="#0b0402" stroke-width="2"/>
+
+    <!-- 右护肩（承托战锤） -->
+    <path d="M324,284 C386,264 446,294 464,368 C430,394 384,410 336,408 C342,360 336,320 324,284 Z" fill="url(#forgeIron07)"/>
+    <path d="M338,306 C386,294 428,316 444,362 C410,380 374,388 340,388 Z" fill="url(#bronzeTrim07)"/>
+    <polygon points="424,296 454,254 394,282" fill="url(#boneSteel07)"/>
+    <path d="M422,334 L364,354 M408,364 L350,374" fill="none" stroke="#fb923c" stroke-width="3.5"/>
+    <circle cx="360" cy="316" r="5" fill="#fef08a" stroke="#0b0402" stroke-width="2"/>
+    <circle cx="418" cy="350" r="5" fill="#fef08a" stroke="#0b0402" stroke-width="2"/>
+  </g>
+
+  <!-- 头部：铆钉重铁面具与熔炉盔甲 -->
+  <g stroke="#0b0402" stroke-width="4.5" stroke-linejoin="round">
+    <!-- 粗犷护颈高领 -->
+    <path d="M182,282 L256,318 L330,282 L346,324 L256,360 L166,324 Z" fill="url(#bronzeTrim07)"/>
+    <!-- 锻铁圆顶头盔与铆钉面具 -->
+    <path d="M192,262 C188,194 208,144 256,138 C304,144 324,194 320,262 L292,304 L256,316 L220,304 Z" fill="url(#forgeIron07)"/>
+    <!-- 头盔顶部铁脊与尖角 -->
+    <path d="M244,132 L256,104 L268,132 L264,192 L248,192 Z" fill="url(#bronzeTrim07)"/>
+    <path d="M196,190 C166,174 152,148 156,120 C174,142 192,158 212,172 Z" fill="url(#boneSteel07)"/>
+    <path d="M316,190 C346,174 360,148 356,120 C338,142 320,158 300,172 Z" fill="url(#boneSteel07)"/>
+    <!-- 面具下颌熔炉通风口 -->
+    <path d="M214,244 L298,244 L286,294 L256,304 L226,294 Z" fill="#1b0b06"/>
+    <!-- 透出白炽火光的眼缝与面罩竖缝 -->
+    <polygon points="212,216 248,224 244,234 214,228" fill="#fef08a" stroke="#ea580c" stroke-width="2"/>
+    <polygon points="300,216 264,224 268,234 298,228" fill="#fef08a" stroke="#ea580c" stroke-width="2"/>
+    <line x1="234" y1="254" x2="238" y2="288" stroke="#fb923c" stroke-width="4" stroke-linecap="round"/>
+    <line x1="256" y1="252" x2="256" y2="294" stroke="#fef08a" stroke-width="4.5" stroke-linecap="round"/>
+    <line x1="278" y1="254" x2="274" y2="288" stroke="#fb923c" stroke-width="4" stroke-linecap="round"/>
+    <!-- 面具一周铆钉 -->
+    <circle cx="204" cy="202" r="4" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+    <circle cx="308" cy="202" r="4" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+    <circle cx="206" cy="248" r="4" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+    <circle cx="306" cy="248" r="4" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+    <circle cx="222" cy="166" r="4" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+    <circle cx="290" cy="166" r="4" fill="#fb923c" stroke="#0b0402" stroke-width="2"/>
+    <!-- 轮廓炽橙受光边 -->
+    <path d="M256,142 C298,148 318,192 316,256" fill="none" stroke="#fb923c" stroke-width="2.8"/>
+  </g>
+
+  <!-- 粗壮重甲双臂握持战锤柄 -->
+  <g stroke="#0b0402" stroke-width="4.5" stroke-linejoin="round">
+    <!-- 左臂斜举握住锤柄下段 -->
+    <path d="M94,394 L148,476 L192,456 L154,376 Z" fill="url(#forgeIron07)"/>
+    <path d="M138,448 L194,430 L212,474 L156,494 Z" fill="url(#bronzeTrim07)"/>
+    <!-- 右臂上抬扶住锤柄中上段 -->
+    <path d="M416,396 L354,344 L318,376 L372,442 Z" fill="url(#forgeIron07)"/>
+    <path d="M294,334 L344,296 L376,336 L326,374 Z" fill="url(#bronzeTrim07)"/>
+    <path d="M144,454 L190,438 M304,336 L346,304" fill="none" stroke="#fb923c" stroke-width="2.5"/>
+  </g>
+
+  <!-- 底部暗角压深 -->
+  <rect x="0" y="545" width="512" height="223" fill="url(#vignette07)"/>
+
+  <!-- 四溅的炽热铁水火花与金黄余烬 -->
+  <g>
+    <!-- 飞溅火花射线 -->
+    <line x1="456" y1="138" x2="492" y2="106" stroke="#fef08a" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="468" y1="168" x2="504" y2="158" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>
+    <line x1="336" y1="106" x2="314" y2="68" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
+    <line x1="112" y1="226" x2="78" y2="196" stroke="#fb923c" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="422" y1="454" x2="458" y2="486" stroke="#fb923c" stroke-width="2.8" stroke-linecap="round"/>
+    <!-- 发光铁花光点 -->
+    <circle cx="486" cy="112" r="5" fill="#fef9c3"/>
+    <circle cx="486" cy="112" r="12" fill="#fb923c" opacity="0.45"/>
+    <circle cx="318" cy="76" r="4.5" fill="#fef08a"/>
+    <circle cx="88" cy="204" r="4" fill="#fb923c"/>
+    <circle cx="72" cy="488" r="4.5" fill="#fef08a"/>
+    <circle cx="442" cy="522" r="5" fill="#fb923c"/>
+    <circle cx="442" cy="522" r="11" fill="#ea580c" opacity="0.38"/>
+    <circle cx="182" cy="642" r="3.5" fill="#fef08a"/>
+    <circle cx="348" cy="666" r="4" fill="#fb923c"/>
+    <circle cx="256" cy="76" r="3.5" fill="#fef9c3"/>
+    <polygon points="122,554 128,538 134,554 128,564" fill="#fef08a"/>
+    <polygon points="396,386 402,370 408,386 402,396" fill="#fb923c"/>
+  </g>
+</svg>

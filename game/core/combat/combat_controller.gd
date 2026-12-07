@@ -2598,6 +2598,23 @@ func _apply_combat_start_relics_pre_draw(events: Array[Dictionary]) -> void:
 			triggered = true
 			tag_parts.append("+%d 星星" % start_stars)
 
+		var start_blk: int = int(effs.get("start_block", 0))
+		if start_blk > 0 and state.player != null:
+			state.player.block += start_blk
+			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": start_blk, "block": state.player.block})
+			triggered = true
+			tag_parts.append("+%d 格挡" % start_blk)
+
+		var self_statuses: Variant = effs.get("start_player_status", {})
+		if self_statuses is Dictionary and not (self_statuses as Dictionary).is_empty() and state.player != null:
+			for psid_k in (self_statuses as Dictionary).keys():
+				var psid: String = str(psid_k)
+				var psval: int = int((self_statuses as Dictionary)[psid_k])
+				if psval != 0:
+					apply_status_to_unit(state.player, psid, psval, "relic_" + rid, events)
+					triggered = true
+			tag_parts.append("开局增益")
+
 		var enemy_statuses: Variant = effs.get("start_all_enemies_status", {})
 		if enemy_statuses is Dictionary and not (enemy_statuses as Dictionary).is_empty():
 			for sid_k in (enemy_statuses as Dictionary).keys():

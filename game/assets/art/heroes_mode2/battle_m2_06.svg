@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <!-- 地面阴影 -->
+    <radialGradient id="groundShad06" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#19040b" stop-opacity="0.72"/>
+      <stop offset="65%" stop-color="#2b0612" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- 鸦羽暗甲 -->
+    <linearGradient id="bRaven06" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#301826"/>
+      <stop offset="50%" stop-color="#150a11"/>
+      <stop offset="100%" stop-color="#080306"/>
+    </linearGradient>
+    <linearGradient id="bCloak06" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9f1239"/>
+      <stop offset="50%" stop-color="#4c0519"/>
+      <stop offset="100%" stop-color="#16040a"/>
+    </linearGradient>
+    <linearGradient id="bBlade06" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff1f2"/>
+      <stop offset="32%" stop-color="#fb7185"/>
+      <stop offset="70%" stop-color="#be123c"/>
+      <stop offset="100%" stop-color="#290612"/>
+    </linearGradient>
+    <linearGradient id="bFlame06" x1="0" y1="0.5" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#881337" stop-opacity="0.1"/>
+      <stop offset="40%" stop-color="#f43f5e" stop-opacity="0.82"/>
+      <stop offset="80%" stop-color="#fb7185" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#fff1f2" stop-opacity="0.95"/>
+    </linearGradient>
+    <radialGradient id="bEye06" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#f43f5e"/>
+      <stop offset="100%" stop-color="#f43f5e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 脚底阴影（完全透明背景，无任何背景矩形） -->
+  <ellipse cx="238" cy="476" rx="115" ry="18" fill="url(#groundShad06)"/>
+
+  <!-- 背后大幅度展开的黑红鸦羽披风与羽翼 -->
+  <g stroke="#080205" stroke-width="4" stroke-linejoin="round">
+    <path d="M214,174 C146,144 80,148 30,192 C78,200 108,214 134,232 C84,232 52,250 28,284 C78,278 118,284 150,298 C104,310 74,334 54,370 C106,354 152,342 198,334 Z" fill="url(#bRaven06)"/>
+    <path d="M218,194 C166,184 114,200 72,240 C118,244 154,254 188,274 C150,292 124,322 104,366 C152,350 186,336 226,322 Z" fill="url(#bCloak06)"/>
+    <!-- 羽梢绯红反光 -->
+    <path d="M36,192 C82,196 114,210 138,228 M36,282 C82,276 118,282 152,294 M62,366 C108,350 150,338 192,330" fill="none" stroke="#f43f5e" stroke-width="2.5"/>
+  </g>
+
+  <!-- 后手（左手）向后反握的血焰弯刀 -->
+  <g>
+    <path d="M160,262 C112,286 64,332 34,394 C64,374 96,356 128,334 C94,368 72,398 58,426 C104,392 146,348 184,294 Z" fill="url(#bFlame06)" opacity="0.82"/>
+    <path d="M168,266 C126,304 86,348 54,404 C74,406 88,402 102,388 C134,352 162,316 188,276 Z" fill="url(#bBlade06)" stroke="#080205" stroke-width="3.8" stroke-linejoin="round"/>
+    <path d="M62,398 C98,348 134,308 174,274" fill="none" stroke="#fff1f2" stroke-width="2.2"/>
+    <!-- 刀柄与左臂 -->
+    <path d="M174,250 L206,210 L226,226 L192,270 Z" fill="url(#bRaven06)" stroke="#080205" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M164,256 L196,280 L186,292 L156,268 Z" fill="#881337" stroke="#080205" stroke-width="3.5"/>
+  </g>
+
+  <!-- 双腿（朝右弓步突刺站姿，脚落于 y≈475） -->
+  <g stroke="#080205" stroke-width="4" stroke-linejoin="round">
+    <!-- 后腿（左腿向后蹬地） -->
+    <path d="M214,312 L162,388 L138,468 L174,474 L198,396 L242,334 Z" fill="url(#bRaven06)"/>
+    <path d="M134,462 L182,462 L190,476 L128,476 Z" fill="#2b0c17"/>
+    <!-- 前腿（右腿向前弓步踏实） -->
+    <path d="M248,312 L302,380 L318,468 L280,472 L262,396 L224,334 Z" fill="url(#bRaven06)"/>
+    <!-- 护膝与战靴高光 -->
+    <polygon points="292,366 312,380 296,398 276,384" fill="#881337" stroke="#fb7185" stroke-width="2"/>
+    <path d="M276,460 L338,462 L352,476 L274,476 Z" fill="#2b0c17"/>
+    <path d="M286,466 L342,468" fill="none" stroke="#f43f5e" stroke-width="2"/>
+  </g>
+
+  <!-- 躯干与胸甲（前倾朝右） -->
+  <g stroke="#080205" stroke-width="4" stroke-linejoin="round">
+    <!-- 下摆战裙 -->
+    <path d="M204,296 L278,296 L306,368 L254,344 L208,382 L184,358 Z" fill="url(#bCloak06)"/>
+    <!-- 上身黑红鸦骨甲 -->
+    <path d="M208,184 L286,192 L274,306 L208,302 Z" fill="url(#bRaven06)"/>
+    <!-- 胸口绯红核心与肋条高光 -->
+    <polygon points="264,218 278,236 264,258 250,236" fill="#f43f5e" stroke="#4c0519" stroke-width="2"/>
+    <polygon points="264,224 271,236 264,248 257,236" fill="#fff1f2" stroke="none"/>
+    <path d="M214,224 L252,232 M214,246 L250,252 M212,272 L274,278" fill="none" stroke="#be123c" stroke-width="3"/>
+    <!-- 鸦羽护肩 -->
+    <path d="M196,178 C222,164 268,168 292,190 C268,204 234,206 194,202 Z" fill="#881337"/>
+    <path d="M202,182 C232,172 262,176 286,190" fill="none" stroke="#fb7185" stroke-width="2.5"/>
+  </g>
+
+  <!-- 头部（y≈85，朝右凝视，兜帽 + 尖锐鸦喙面具） -->
+  <g stroke="#080205" stroke-width="4" stroke-linejoin="round">
+    <!-- 暗红尖顶兜帽 -->
+    <path d="M204,174 C194,132 214,88 260,86 C298,86 318,118 310,162 C292,184 236,188 204,174 Z" fill="url(#bCloak06)"/>
+    <!-- 兜帽内阴影 -->
+    <path d="M242,108 C278,104 304,122 304,154 C290,174 252,176 238,162 Z" fill="#090205"/>
+    <!-- 尖锐朝右的鸦喙半面具 -->
+    <path d="M250,122 L302,126 L328,144 L302,158 L280,152 L254,158 Z" fill="url(#bRaven06)"/>
+    <!-- 面具红羽翼纹 -->
+    <path d="M254,126 C232,114 218,100 206,92 C226,96 244,104 264,118 Z" fill="#be123c"/>
+    <path d="M256,128 L322,144" fill="none" stroke="#fb7185" stroke-width="2.2"/>
+    <!-- 兜帽边缘亮红轮廓 -->
+    <path d="M210,162 C202,124 222,90 264,88 C294,88 310,108 312,130" fill="none" stroke="#f43f5e" stroke-width="2.6"/>
+  </g>
+  <!-- 朝右的炽红眼睛 -->
+  <ellipse cx="288" cy="134" rx="12" ry="7" fill="url(#bEye06)"/>
+  <polygon points="280,132 298,135 292,139 282,136" fill="#fff1f2"/>
+
+  <!-- 前手（右手）朝右挥斩的巨型血焰弯刀与炽烈斩击弧光 -->
+  <g>
+    <!-- 霸气绯红血焰斩击弧光 -->
+    <path d="M326,128 C416,158 476,226 488,312 C464,254 416,204 352,180 C414,220 452,276 456,348 C428,284 378,242 320,224 Z" fill="url(#bFlame06)" opacity="0.9"/>
+    <!-- 前手弯刀刃体 -->
+    <path d="M322,226 C378,208 424,180 462,136 C474,154 474,172 464,194 C432,236 382,258 326,256 Z" fill="url(#bBlade06)" stroke="#080205" stroke-width="4" stroke-linejoin="round"/>
+    <!-- 刀锋高光与火焰核心 -->
+    <path d="M460,144 C426,188 380,218 328,236" fill="none" stroke="#fff1f2" stroke-width="3"/>
+    <!-- 右臂前伸与握柄 -->
+    <path d="M262,202 L322,222 L314,252 L252,232 Z" fill="url(#bRaven06)" stroke="#080205" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M312,216 L338,224 L328,262 L302,254 Z" fill="#881337" stroke="#080205" stroke-width="3.5"/>
+    <circle cx="312" cy="264" r="7" fill="#f43f5e" stroke="#080205" stroke-width="3"/>
+  </g>
+
+  <!-- 飘散血红火星与黑羽 -->
+  <g>
+    <circle cx="448" cy="116" r="4.5" fill="#fff1f2"/>
+    <circle cx="448" cy="116" r="10" fill="#f43f5e" opacity="0.45"/>
+    <circle cx="476" cy="242" r="4" fill="#fda4af"/>
+    <circle cx="394" cy="306" r="3.5" fill="#f43f5e"/>
+    <circle cx="86" cy="162" r="3.5" fill="#fb7185"/>
+    <circle cx="112" cy="402" r="4" fill="#fff1f2"/>
+    <path d="M110,126 C126,118 144,122 152,132 C136,134 122,134 110,126 Z" fill="#18060d" stroke="#f43f5e" stroke-width="1.5"/>
+    <path d="M402,356 C420,348 438,354 446,366 C428,366 414,364 402,356 Z" fill="#18060d" stroke="#f43f5e" stroke-width="1.5"/>
+  </g>
+</svg>

@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <!-- 透明地面投影 -->
+    <radialGradient id="groundShad09" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#031618" stop-opacity="0.72"/>
+      <stop offset="65%" stop-color="#072c30" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bDark09" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e3c40"/>
+      <stop offset="48%" stop-color="#0c1d20"/>
+      <stop offset="100%" stop-color="#040a0c"/>
+    </linearGradient>
+    <linearGradient id="bScarf09" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="45%" stop-color="#0f5c5c"/>
+      <stop offset="100%" stop-color="#061f21"/>
+    </linearGradient>
+    <linearGradient id="bSteel09" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#527b80"/>
+      <stop offset="46%" stop-color="#1c363a"/>
+      <stop offset="100%" stop-color="#0a1618"/>
+    </linearGradient>
+    <linearGradient id="bBlade09" x1="0" y1="0" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="45%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="bFlame09" x1="0" y1="0.5" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#0f766e" stop-opacity="0.1"/>
+      <stop offset="45%" stop-color="#14b8a6" stop-opacity="0.82"/>
+      <stop offset="85%" stop-color="#5eead4" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#f0fdfa" stop-opacity="0.96"/>
+    </linearGradient>
+    <radialGradient id="bEye09" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#0d9488" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 脚底阴影（完全透明背景，无任何背景矩形） -->
+  <ellipse cx="218" cy="476" rx="112" ry="17" fill="url(#groundShad09)"/>
+
+  <!-- 向左侧猎猎飞舞的超长破损刺客围巾 -->
+  <g stroke="#03080a" stroke-width="4" stroke-linejoin="round">
+    <path d="M214,166 C144,142 74,148 16,192 C66,198 104,208 134,224 C86,232 48,256 26,294 C88,274 146,246 218,214 Z" fill="url(#bScarf09)"/>
+    <path d="M208,184 C156,194 114,228 76,282 C122,268 164,250 212,226 Z" fill="#0d4245"/>
+    <path d="M24,190 C76,154 140,148 208,170 M34,288 C86,268 142,242 208,216" fill="none" stroke="#5eead4" stroke-width="2.4"/>
+  </g>
+
+  <!-- 灵巧朝右低伏突刺双腿（脚落于 y≈475） -->
+  <g stroke="#03080a" stroke-width="4" stroke-linejoin="round">
+    <!-- 左后腿向后大幅蹬伸 -->
+    <path d="M200,308 L142,386 L108,468 L144,474 L182,396 L228,330 Z" fill="url(#bDark09)"/>
+    <path d="M102,462 L152,462 L160,476 L98,476 Z" fill="url(#bSteel09)"/>
+    <!-- 右前腿前弓蓄势 -->
+    <path d="M236,308 L294,374 L286,466 L252,472 L254,392 L212,332 Z" fill="url(#bDark09)"/>
+    <polygon points="274,362 298,376 286,396 264,382" fill="url(#bSteel09)" stroke="#2dd4bf" stroke-width="1.8"/>
+    <path d="M248,460 L314,462 L328,476 L246,476 Z" fill="url(#bSteel09)"/>
+    <path d="M256,468 L318,469" fill="none" stroke="#5eead4" stroke-width="2"/>
+  </g>
+
+  <!-- 躯干与刺客夜行甲（前倾朝右） -->
+  <g stroke="#03080a" stroke-width="4" stroke-linejoin="round">
+    <!-- 分叉夜行衣后摆 -->
+    <path d="M188,292 L258,296 L226,386 L170,378 L154,344 Z" fill="url(#bDark09)"/>
+    <!-- 躯干皮甲 -->
+    <path d="M192,186 L272,190 L260,306 L190,302 Z" fill="url(#bDark09)"/>
+    <!-- 斜跨飞刀皮带 -->
+    <path d="M198,196 L264,288 L248,300 L186,208 Z" fill="#103639"/>
+    <polygon points="246,222 260,238 246,256 232,238" fill="#14b8a6" stroke="#042f2e" stroke-width="2"/>
+    <polygon points="246,228 253,238 246,248 239,238" fill="#f0fdfa" stroke="none"/>
+    <!-- 流线金属护肩 -->
+    <path d="M184,180 C210,164 252,168 274,190 C252,204 220,206 184,200 Z" fill="url(#bSteel09)"/>
+    <path d="M190,182 C216,170 246,174 268,190" fill="none" stroke="#5eead4" stroke-width="2.2"/>
+  </g>
+
+  <!-- 后手（左手）向后反握飞刀蓄势 -->
+  <g>
+    <path d="M168,242 L198,204 L218,220 L184,262 Z" fill="url(#bDark09)" stroke="#03080a" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M162,250 L108,306 L132,298 L178,258 Z" fill="url(#bBlade09)" stroke="#03080a" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M166,248 C134,274 106,304 88,332 C116,316 146,294 176,262 Z" fill="url(#bFlame09)" opacity="0.65"/>
+  </g>
+
+  <!-- 头部（y≈85，朝右冷峻兜帽 + 青黑金属半面具 + 围巾领圈） -->
+  <g stroke="#03080a" stroke-width="4" stroke-linejoin="round">
+    <!-- 兜帽 -->
+    <path d="M196,172 C188,128 210,86 254,86 C292,86 312,116 304,162 C284,182 226,184 196,172 Z" fill="url(#bDark09)"/>
+    <!-- 兜帽阴影 -->
+    <path d="M236,108 C272,104 298,122 298,152 C284,172 246,174 232,158 Z" fill="#030a0c"/>
+    <!-- 围巾高领 -->
+    <path d="M196,162 C230,174 274,174 300,160 L306,184 C272,200 222,200 190,184 Z" fill="url(#bScarf09)"/>
+    <!-- 青黑金属刺客下半面具 -->
+    <path d="M244,136 L296,132 L308,154 L288,170 L248,168 Z" fill="url(#bSteel09)"/>
+    <path d="M254,148 L294,146" fill="none" stroke="#5eead4" stroke-width="2"/>
+    <!-- 兜帽碧蓝边缘高光 -->
+    <path d="M202,158 C196,120 218,88 256,88 C286,88 302,106 306,128" fill="none" stroke="#2dd4bf" stroke-width="2.5"/>
+  </g>
+  <!-- 朝右碧蓝焰双眸 -->
+  <ellipse cx="282" cy="126" rx="12" ry="6.5" fill="url(#bEye09)"/>
+  <polygon points="274,124 292,126 286,130 276,128" fill="#f0fdfa"/>
+
+  <!-- 右手朝右挥掷 + 扇形飞射出的 4 柄燃着青蓝余烬的银飞刀 -->
+  <g>
+    <!-- 右臂前挥 -->
+    <path d="M248,202 L314,218 L306,246 L240,232 Z" fill="url(#bDark09)" stroke="#03080a" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M298,212 L326,218 L318,250 L290,244 Z" fill="url(#bSteel09)" stroke="#03080a" stroke-width="3.5"/>
+
+    <!-- 扇形余烬气浪弧光 -->
+    <path d="M324,116 C406,144 468,206 492,292 C464,234 416,184 352,158 C406,196 446,246 462,318 C432,262 384,224 328,210 Z" fill="url(#bFlame09)" opacity="0.58"/>
+
+    <!-- 飞刀 1（上斜） -->
+    <g>
+      <path d="M340,188 C384,158 430,130 478,108 C446,144 406,174 354,198 Z" fill="url(#bFlame09)" opacity="0.9"/>
+      <path d="M362,178 L466,118 L434,152 L370,186 Z" fill="url(#bBlade09)" stroke="#03080a" stroke-width="3" stroke-linejoin="round"/>
+      <line x1="368" y1="180" x2="458" y2="124" stroke="#ffffff" stroke-width="1.8"/>
+    </g>
+
+    <!-- 飞刀 2（右上主刀） -->
+    <g>
+      <path d="M342,216 C398,196 450,184 500,182 C458,206 408,222 350,230 Z" fill="url(#bFlame09)" opacity="0.92"/>
+      <path d="M372,214 L492,184 L448,210 L376,226 Z" fill="url(#bBlade09)" stroke="#03080a" stroke-width="3.2" stroke-linejoin="round"/>
+      <line x1="380" y1="218" x2="482" y2="188" stroke="#ffffff" stroke-width="2"/>
+    </g>
+
+    <!-- 飞刀 3（右平） -->
+    <g>
+      <path d="M338,242 C394,242 448,248 496,262 C448,268 398,266 342,256 Z" fill="url(#bFlame09)" opacity="0.9"/>
+      <path d="M366,246 L488,258 L442,268 L366,258 Z" fill="url(#bBlade09)" stroke="#03080a" stroke-width="3" stroke-linejoin="round"/>
+      <line x1="372" y1="252" x2="478" y2="258" stroke="#ffffff" stroke-width="1.8"/>
+    </g>
+
+    <!-- 飞刀 4（右下斜） -->
+    <g>
+      <path d="M330,264 C382,282 430,308 472,340 C426,326 378,304 330,278 Z" fill="url(#bFlame09)" opacity="0.86"/>
+      <path d="M356,278 L460,330 L418,322 L352,290 Z" fill="url(#bBlade09)" stroke="#03080a" stroke-width="3" stroke-linejoin="round"/>
+      <line x1="360" y1="284" x2="452" y2="326" stroke="#ffffff" stroke-width="1.8"/>
+    </g>
+  </g>
+
+  <!-- 飘散碧蓝余烬火星 -->
+  <g>
+    <circle cx="468" cy="108" r="4.5" fill="#f0fdfa"/>
+    <circle cx="468" cy="108" r="10" fill="#14b8a6" opacity="0.45"/>
+    <circle cx="492" cy="222" r="4" fill="#5eead4"/>
+    <circle cx="446" cy="348" r="3.5" fill="#2dd4bf"/>
+    <circle cx="68" cy="158" r="3.5" fill="#5eead4"/>
+    <circle cx="88" cy="312" r="3.5" fill="#ccfbf1"/>
+  </g>
+</svg>

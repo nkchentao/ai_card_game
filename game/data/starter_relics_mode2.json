@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0",
+  "pool": "mode2",
+  "relics": [
+    {
+      "id": "m2_shatter_knuckle",
+      "role_id": "m2_role_01",
+      "name": "裂甲指虎",
+      "icon_kind": "claw",
+      "color": "#f97316",
+      "description": "每场战斗开始时，给予所有敌人 1 层易伤，自身获得 2 点活力。",
+      "effects": {
+        "start_all_enemies_status": {"vulnerable": 1},
+        "start_player_status": {"vigor": 2}
+      }
+    },
+    {
+      "id": "m2_cinder_venom_flask",
+      "role_id": "m2_role_02",
+      "name": "淬烬毒囊",
+      "icon_kind": "skull",
+      "color": "#22c55e",
+      "description": "每场战斗开始时，给予所有敌人 3 层中毒，且第 1 回合额外抽 1 张牌。",
+      "effects": {
+        "start_all_enemies_status": {"poison": 3},
+        "first_turn_extra_draw": 1
+      }
+    },
+    {
+      "id": "m2_bone_bell_box",
+      "role_id": "m2_role_03",
+      "name": "唤骨铃匣",
+      "icon_kind": "phylactery",
+      "color": "#c084fc",
+      "description": "战斗开始及每回合开始时，自动召唤 2（唤醒、强化或复活奥斯提）。",
+      "effects": {
+        "start_turn_summon_osty": 2
+      }
+    },
+    {
+      "id": "m2_prism_ward",
+      "role_id": "m2_role_04",
+      "name": "幻盾棱符",
+      "icon_kind": "prism",
+      "color": "#38bdf8",
+      "description": "每场战斗开始时，给予所有敌人 1 层虚弱，自身获得 6 点格挡。",
+      "effects": {
+        "start_all_enemies_status": {"weak": 1},
+        "start_block": 6
+      }
+    },
+    {
+      "id": "m2_frost_prism_core",
+      "role_id": "m2_role_05",
+      "name": "双相晶核",
+      "icon_kind": "frost_core",
+      "color": "#60a5fa",
+      "description": "每场战斗开始时，拥有 3 个充能球槽位，引导 1 个冰霜充能球并获得 1 点集中。",
+      "effects": {
+        "orb_slots_min": 3,
+        "start_orb": "frost",
+        "start_player_status": {"focus": 1}
+      }
+    },
+    {
+      "id": "m2_crimson_ash_urn",
+      "role_id": "m2_role_06",
+      "name": "燃血灰匣",
+      "icon_kind": "blood",
+      "color": "#f43f5e",
+      "description": "每场战斗胜利后回复 6 点生命；每场战斗开始时，获得 1 点力量。",
+      "effects": {
+        "post_combat_heal": 6,
+        "start_player_status": {"strength": 1}
+      }
+    },
+    {
+      "id": "m2_kiln_stamp",
+      "role_id": "m2_role_07",
+      "name": "熔窑铁印",
+      "icon_kind": "anvil",
+      "color": "#fb923c",
+      "description": "每场战斗开始时，获得 1 点力量与 5 点格挡，第 1 回合额外抽 1 张牌。",
+      "effects": {
+        "start_player_status": {"strength": 1},
+        "start_block": 5,
+        "first_turn_extra_draw": 1
+      }
+    },
+    {
+      "id": "m2_blight_bulwark_crest",
+      "role_id": "m2_role_08",
+      "name": "瘴甲重徽",
+      "icon_kind": "bell",
+      "color": "#10b981",
+      "description": "每场战斗开始时，获得 7 点格挡与 2 层荆棘，给予所有敌人 2 层中毒。",
+      "effects": {
+        "start_block": 7,
+        "start_player_status": {"thorns": 2},
+        "start_all_enemies_status": {"poison": 2}
+      }
+    },
+    {
+      "id": "m2_charred_shiv_case",
+      "role_id": "m2_role_09",
+      "name": "焦炭袖刃",
+      "icon_kind": "dagger",
+      "color": "#14b8a6",
+      "description": "每场战斗开始时，将 2 张小刀加入手牌，并获得 4 点格挡。",
+      "effects": {
+        "start_hand_cards": ["shiv", "shiv"],
+        "start_block": 4
+      }
+    },
+    {
+      "id": "m2_eclipse_astrolabe",
+      "role_id": "m2_role_10",
+      "name": "日蚀星仪",
+      "icon_kind": "star_crown",
+      "color": "#eab308",
+      "description": "每场战斗开始时，获得 2 颗星星与 5 点格挡，并将 1 张本回合 0 费的随机模式二牌加入手牌。",
+      "effects": {
+        "start_stars": 2,
+        "start_block": 5,
+        "start_hand_random_free": 1
+      }
+    }
+  ]
+}

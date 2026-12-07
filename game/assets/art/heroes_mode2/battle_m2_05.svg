@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="b5Brass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="30%" stop-color="#e5a93c"/>
+      <stop offset="72%" stop-color="#9a6318"/>
+      <stop offset="100%" stop-color="#452708"/>
+    </linearGradient>
+    <linearGradient id="b5Cobalt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4b6ca6"/>
+      <stop offset="48%" stop-color="#1d2f57"/>
+      <stop offset="100%" stop-color="#091024"/>
+    </linearGradient>
+    <radialGradient id="b5Frost" cx="42%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="32%" stop-color="#bae6fd"/>
+      <stop offset="68%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </radialGradient>
+    <radialGradient id="b5Lightning" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="32%" stop-color="#fef08a" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#60a5fa" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 脚底接地阴影 -->
+  <ellipse cx="212" cy="476" rx="116" ry="15" fill="#050814" opacity="0.35"/>
+
+  <!-- 背部发条黄铜机械光轮（左侧背后） -->
+  <g stroke="url(#b5Brass)" fill="none">
+    <circle cx="176" cy="212" r="76" stroke-width="6" stroke-dasharray="14 10" opacity="0.9"/>
+    <circle cx="176" cy="212" r="58" stroke-width="3.5" opacity="0.85"/>
+    <line x1="176" y1="136" x2="176" y2="288" stroke-width="3"/>
+    <line x1="100" y1="212" x2="252" y2="212" stroke-width="3"/>
+  </g>
+  <!-- 魔导垂摆（向左飘动） -->
+  <path d="M178,196 L112,374 L156,368 L174,404 L224,344 Z" fill="#0d1736" stroke="#050814" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M158,242 L128,366" stroke="url(#b5Brass)" stroke-width="2.5" opacity="0.75"/>
+
+  <!-- 构装体机械双腿（关节发光，脚踩 y≈475） -->
+  <!-- 后腿 -->
+  <g stroke="#050814" stroke-width="4.5" stroke-linejoin="round">
+    <path d="M176,314 L214,322 L182,404 L148,394 Z" fill="url(#b5Cobalt)"/>
+    <circle cx="166" cy="398" r="12" fill="url(#b5Brass)"/>
+    <path d="M152,406 L184,412 L174,472 L124,475 L134,454 Z" fill="url(#b5Brass)"/>
+  </g>
+  <!-- 前腿（朝右迈步） -->
+  <g stroke="#050814" stroke-width="4.5" stroke-linejoin="round">
+    <path d="M222,308 L266,314 L290,394 L248,404 Z" fill="url(#b5Cobalt)"/>
+    <circle cx="270" cy="396" r="14" fill="url(#b5Brass)"/>
+    <circle cx="270" cy="396" r="6" fill="#93c5fd" stroke="none"/>
+    <path d="M250,404 L288,406 L290,456 L326,468 L322,476 L248,475 Z" fill="url(#b5Brass)"/>
+  </g>
+
+  <!-- 躯干：钴蓝装甲 + 黄铜镶边 + 冰晶核心 -->
+  <path d="M178,176 L274,174 L264,312 L182,312 Z" fill="url(#b5Cobalt)" stroke="#050814" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="180" y="286" width="88" height="24" rx="5" fill="url(#b5Brass)" stroke="#050814" stroke-width="4"/>
+  <!-- 胸腔发光菱晶炉 -->
+  <polygon points="242,196 266,232 242,268 218,232" fill="url(#b5Frost)" stroke="#050814" stroke-width="3.5"/>
+  <polygon points="242,210 256,232 242,254 228,232" fill="#ffffff" opacity="0.85"/>
+
+  <!-- 黄铜齿轮肩甲 -->
+  <path d="M164,180 C172,146 218,140 248,166 L236,220 C198,226 168,212 164,180 Z"
+        fill="url(#b5Brass)" stroke="#050814" stroke-width="4.5" stroke-linejoin="round"/>
+  <circle cx="204" cy="184" r="14" fill="url(#b5Cobalt)" stroke="#050814" stroke-width="3.5"/>
+  <circle cx="204" cy="184" r="6" fill="#93c5fd"/>
+
+  <!-- 头部：发条黄铜机壳 + 朝右发光蓝色晶核面具（头顶 y≈80） -->
+  <g>
+    <!-- 顶冠星象仪天线 -->
+    <circle cx="238" cy="84" r="14" fill="none" stroke="url(#b5Brass)" stroke-width="4"/>
+    <polygon points="238,62 245,84 238,98 231,84" fill="url(#b5Frost)" stroke="#050814" stroke-width="2.5"/>
+    <!-- 机械头盔主体 -->
+    <path d="M204,114 C212,92 246,88 268,104 L276,154 L244,178 L208,162 Z"
+          fill="url(#b5Brass)" stroke="#050814" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- 暗蓝面罩 + 朝右发光冰蓝晶核眼 -->
+    <path d="M236,108 L272,114 L272,152 L248,168 L230,152 Z" fill="#0a132c" stroke="#050814" stroke-width="3"/>
+    <polygon points="256,116 274,134 256,156 238,134" fill="url(#b5Frost)" stroke="#93c5fd" stroke-width="2"/>
+    <polygon points="256,124 266,134 256,146 246,134" fill="#ffffff"/>
+  </g>
+
+  <!-- 右前臂魔导引导姿态 -->
+  <path d="M214,202 L308,218 L302,256 L208,242 Z" fill="url(#b5Cobalt)" stroke="#050814" stroke-width="4.5" stroke-linejoin="round"/>
+  <circle cx="304" cy="236" r="14" fill="url(#b5Brass)" stroke="#050814" stroke-width="3.5"/>
+  <path d="M312,222 L348,226 L346,252 L310,250 Z" fill="url(#b5Brass)" stroke="#050814" stroke-width="4"/>
+
+  <!-- 右上方悬浮：冰霜菱晶球 -->
+  <g>
+    <circle cx="394" cy="128" r="58" fill="url(#b5Frost)" opacity="0.35"/>
+    <circle cx="394" cy="128" r="44" fill="none" stroke="#bae6fd" stroke-width="2.5" stroke-dasharray="18 10"/>
+    <g fill="#bae6fd" stroke="#050814" stroke-width="3" stroke-linejoin="round">
+      <polygon points="394,74 404,96 384,96"/>
+      <polygon points="394,182 404,160 384,160"/>
+      <polygon points="340,128 362,118 362,138"/>
+      <polygon points="448,128 426,118 426,138"/>
+    </g>
+    <polygon points="394,94 428,128 394,162 360,128" fill="url(#b5Frost)" stroke="#050814" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="394,108 412,128 394,148 376,128" fill="#ffffff" opacity="0.88"/>
+  </g>
+
+  <!-- 右前方悬浮：高能闪电电弧球 -->
+  <g>
+    <circle cx="418" cy="274" r="76" fill="url(#b5Lightning)" opacity="0.92"/>
+    <circle cx="418" cy="274" r="34" fill="#3b82f6" stroke="#050814" stroke-width="4.5"/>
+    <circle cx="418" cy="274" r="22" fill="#93c5fd"/>
+    <circle cx="418" cy="274" r="12" fill="#ffffff"/>
+    <!-- 尖锐电弧喷射 -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M446,252 L474,234 L460,218 L492,196" stroke="#fef08a" stroke-width="4.5"/>
+      <path d="M452,276 L486,270 L474,288 L502,294" stroke="#bae6fd" stroke-width="4"/>
+      <path d="M442,300 L472,320 L456,338 L484,362" stroke="#fef08a" stroke-width="4"/>
+      <path d="M396,244 L388,202 L404,188 L396,162" stroke="#60a5fa" stroke-width="3.8"/>
+      <path d="M446,252 L474,234 L460,218" stroke="#ffffff" stroke-width="1.8"/>
+      <path d="M452,276 L486,270 L474,288" stroke="#ffffff" stroke-width="1.8"/>
+    </g>
+  </g>
+
+  <!-- 飘散冰晶与火花粒子 -->
+  <g>
+    <polygon points="326,118 334,110 342,118 334,126" fill="#bae6fd"/>
+    <circle cx="468" cy="142" r="4" fill="#bae6fd"/>
+    <circle cx="484" cy="238" r="4.5" fill="#fef08a"/>
+    <circle cx="352" cy="322" r="3.5" fill="#60a5fa"/>
+  </g>
+</svg>

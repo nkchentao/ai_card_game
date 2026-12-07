@@ -82,16 +82,16 @@ TAG_CN = {
 }
 
 ROLE_TEMPLATES = [
-    {"id": "m2_role_01", "name": "苍穹裁决者", "title": "流派一", "accent": "#f97316", "combat_style": "melee_cleave"},
-    {"id": "m2_role_02", "name": "蚀影咒术师", "title": "流派二", "accent": "#a855f7", "combat_style": "ranged_arcane"},
-    {"id": "m2_role_03", "name": "星铸壁垒官", "title": "流派三", "accent": "#38bdf8", "combat_style": "melee_heavy"},
-    {"id": "m2_role_04", "name": "猩红血誓者", "title": "流派四", "accent": "#f43f5e", "combat_style": "melee_slash"},
-    {"id": "m2_role_05", "name": "烬炉焚典者", "title": "流派五", "accent": "#fb923c", "combat_style": "ranged_arcane"},
-    {"id": "m2_role_06", "name": "疾风影刃客", "title": "流派六", "accent": "#14b8a6", "combat_style": "ranged_dagger"},
-    {"id": "m2_role_07", "name": "幽冥瘟疫使", "title": "流派七", "accent": "#22c55e", "combat_style": "ranged_poison"},
-    {"id": "m2_role_08", "name": "秘银构装师", "title": "流派八", "accent": "#60a5fa", "combat_style": "ranged_arcane"},
-    {"id": "m2_role_09", "name": "曜星执剑官", "title": "流派九", "accent": "#eab308", "combat_style": "melee_cleave"},
-    {"id": "m2_role_10", "name": "冥骨招魂使", "title": "流派十", "accent": "#c084fc", "combat_style": "ranged_poison"},
+    {"id": "m2_role_01", "name": "裂甲狂战·雷骁", "title": "流派一", "accent": "#f97316", "combat_style": "melee_cleave", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_01.svg"},
+    {"id": "m2_role_02", "name": "烬毒药师·溟烟", "title": "流派二", "accent": "#22c55e", "combat_style": "ranged_poison", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_02.svg"},
+    {"id": "m2_role_03", "name": "冥冢守墓·枯骸", "title": "流派三", "accent": "#c084fc", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_03.svg"},
+    {"id": "m2_role_04", "name": "幻盾御守·沧岚", "title": "流派四", "accent": "#38bdf8", "combat_style": "melee_heavy", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_04.svg"},
+    {"id": "m2_role_05", "name": "棱核构装·霜枢", "title": "流派五", "accent": "#60a5fa", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_05.svg"},
+    {"id": "m2_role_06", "name": "焚血灰烬·炽鸦", "title": "流派六", "accent": "#f43f5e", "combat_style": "melee_slash", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_06.svg"},
+    {"id": "m2_role_07", "name": "熔窑铸骨·烬铁", "title": "流派七", "accent": "#fb923c", "combat_style": "melee_heavy", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_07.svg"},
+    {"id": "m2_role_08", "name": "暮障瘟卫·幽磐", "title": "流派八", "accent": "#10b981", "combat_style": "ranged_poison", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_08.svg"},
+    {"id": "m2_role_09", "name": "焦刃焚影·烬刃", "title": "流派九", "accent": "#14b8a6", "combat_style": "ranged_dagger", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_09.svg"},
+    {"id": "m2_role_10", "name": "日蚀星官·曜华", "title": "流派十", "accent": "#eab308", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_10.svg"},
 ]
 
 

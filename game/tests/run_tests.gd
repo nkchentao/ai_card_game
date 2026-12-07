@@ -46,6 +46,7 @@ func _init() -> void:
 	_run_test("35_STS2故障机器人储君亡灵契约师258卡机制与模式隔离动态UI校验", _test_sts2_three_new_classes_and_mode_isolation)
 	_run_test("36_STS2局域网联机合作全规则20联机卡IP端口直连与石头剪刀布校验", _test_sts2_lan_coop_multiplayer)
 	_run_test("37_12位涌现英雄专属初始宝物数据驱动机制与三端UI校验", _test_starter_relics_for_all_12_heroes)
+	_run_test("38_标准模式二500张原创平衡牌10角色聚类物理隔离与全链路校验", _test_standard_mode2_500_cards_and_10_roles)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -4075,3 +4076,140 @@ func _test_starter_relics_for_all_12_heroes() -> void:
 	map_r.show_branch_map(g_r, [], -1, base_deck, "零号机", 3, 80, 80, 99, {"relics": [relic_db.get_relic_for_role("frost_automaton")]})
 	_assert_eq(map_r._relics_bar.get_child_count(), 1, "地图顶栏必须展示当前携带的初始宝物徽章")
 	map_r.free()
+
+
+func _test_standard_mode2_500_cards_and_10_roles() -> void:
+	## 校验标准模式二完整工程交付：
+	## 1) 精确 500 张原创平衡牌（275 白 + 150 蓝 + 75 金），与标准模式一零重名；
+	## 2) 独立 500×500 真战胜率相关性矩阵与 K=10 谱聚类挖掘出的 10 位涌现角色（严禁金卡代表牌、互不重复）；
+	## 3) 模式一与模式二在奖励、商店、战中随机生牌三大出口 100% 物理隔离互不串池；
+	## 4) 10 件专属初始宝物完整覆盖并实机生效 + m2_rule 状态命名空间防串味验证；
+	## 5) 首页四入口、2×5 模式二选角矩阵、10 套专属英雄选角/战斗立绘与矢量图腾卡面渲染冒烟。
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 精确 500 张原创牌与稀有度/重名硬校验
+	var mode2_cards: Array[CardDefinition] = []
+	var std_names: Dictionary = {}
+	var m2_names: Dictionary = {}
+	var rar_cnt: Dictionary = {"common": 0, "uncommon": 0, "rare": 0}
+	for def in card_db.get_all_cards(true):
+		if def.get_card_pool() == "mode2":
+			mode2_cards.append(def)
+			_assert_true(not m2_names.has(def.name), "标准模式二牌名不得重复: %s" % def.name)
+			m2_names[def.name] = def.id
+			rar_cnt[def.rarity] = int(rar_cnt.get(def.rarity, 0)) + 1
+		else:
+			std_names[def.name] = def.id
+	_assert_eq(mode2_cards.size(), 500, "标准模式二原创卡牌总数必须精确为 500 张")
+	_assert_eq(int(rar_cnt["common"]), 275, "标准模式二白卡必须精确为 275 张 (55%)")
+	_assert_eq(int(rar_cnt["uncommon"]), 150, "标准模式二蓝卡必须精确为 150 张 (30%)")
+	_assert_eq(int(rar_cnt["rare"]), 75, "标准模式二金卡必须精确为 75 张 (15%)")
+	for mn in m2_names.keys():
+		_assert_true(not std_names.has(mn), "标准模式二牌名不得与模式一冲突: %s" % str(mn))
+
+	# 2. 独立 500×500 胜率相关性矩阵与 K=10 涌现角色硬校验
+	var syn1 := CardSynergyService.new()
+	_assert_true(syn1.load_from_file(), "标准模式一矩阵应正常加载")
+	var syn2 := CardSynergyService.new()
+	_assert_true(syn2.load_from_file(CardSynergyService.MODE2_CLUSTER_PATH), "标准模式二专属矩阵 card_synergy_clusters_mode2.json 必须成功加载")
+	_assert_eq(syn2.get_roles().size(), 10, "标准模式二必须包含精确 10 位聚类涌现角色")
+	_assert_eq(syn1.get_roles().size(), 12, "标准模式一原有 12 位角色必须保持原样不受影响")
+
+	var seen_sigs: Dictionary = {}
+	var role2_ids: Array[String] = []
+	for r in syn2.get_roles():
+		var rid: String = str(r.get("id", ""))
+		role2_ids.append(rid)
+		var sigs: Variant = r.get("signature_cards", [])
+		_assert_true(sigs is Array and (sigs as Array).size() == 2, "模式二角色 %s 必须配备 2 张涌现代表牌" % rid)
+		for sc in (sigs as Array):
+			var sid: String = str(sc)
+			var sdef: CardDefinition = card_db.get_card(sid)
+			_assert_true(sdef != null and sdef.get_card_pool() == "mode2", "模式二角色代表牌必须来自 mode2 卡池: %s" % sid)
+			_assert_true(sdef.rarity in ["common", "uncommon"], "模式二角色代表牌必须为白/蓝卡（严禁金卡）: %s (%s)" % [sid, sdef.rarity])
+			_assert_true(not seen_sigs.has(sid), "10 位模式二角色代表牌必须互不重复: %s" % sid)
+			seen_sigs[sid] = rid
+		var p_path: String = str(r.get("portrait_path", ""))
+		_assert_true(not p_path.is_empty() and ResourceLoader.exists(p_path), "模式二角色 %s 专属选角立绘必须存在: %s" % [rid, p_path])
+		_assert_true(CombatView.ROLE_BATTLE_VISUALS.has(rid), "CombatView 必须注册模式二角色 %s 的战斗立绘" % rid)
+		var b_path: String = str(CombatView.ROLE_BATTLE_VISUALS[rid].get("sprite", ""))
+		_assert_true(ResourceLoader.exists(b_path), "模式二角色 %s 专属战斗立绘必须存在: %s" % [rid, b_path])
+
+	# 3. 100% 物理隔离校验（奖励、商店、战中随机生牌三大出口互不串池！）
+	var rng_iso := SeededRNG.new(90901)
+	var std_deck: Array[String] = syn1.get_role_starter_deck("cinder_breaker")
+	var m2_deck: Array[String] = syn2.get_role_starter_deck("m2_role_01")
+	for _k in range(10):
+		var rew1: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 2, 3, 5, std_deck, syn1, "cinder_breaker", false, false, CardSynergyService.STANDARD_ALLOWED_POOLS)
+		_assert_eq(rew1.size(), 5, "模式一战后奖励应稳定 5 张")
+		for it1 in rew1:
+			var d1: CardDefinition = card_db.get_card(str(it1.get("card_id", "")))
+			_assert_true(d1 != null and d1.get_card_pool() != "mode2", "标准模式一奖励严禁出现 mode2 原创牌: %s" % d1.id)
+		var rew2: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 2, 3, 5, m2_deck, syn2, "m2_role_01", false, false, CardSynergyService.MODE2_ALLOWED_POOLS)
+		_assert_eq(rew2.size(), 5, "模式二战后奖励应稳定 5 张")
+		for it2 in rew2:
+			var d2: CardDefinition = card_db.get_card(str(it2.get("card_id", "")))
+			_assert_true(d2 != null and d2.get_card_pool() == "mode2", "标准模式二奖励必须 100%% 来自 mode2 原创牌池: %s(%s)" % [d2.id, d2.get_card_pool()])
+
+	var shop1: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 9, std_deck, syn1, "cinder_breaker", CardSynergyService.STANDARD_ALLOWED_POOLS)
+	for s1 in shop1:
+		var sd1: CardDefinition = card_db.get_card(str(s1.get("card_id", "")))
+		_assert_true(sd1 != null and sd1.get_card_pool() != "mode2", "模式一商店严禁出现 mode2 牌")
+	var shop2: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 9, m2_deck, syn2, "m2_role_01", CardSynergyService.MODE2_ALLOWED_POOLS)
+	_assert_eq(shop2.size(), 9, "模式二商店应稳定上架 9 张原创牌")
+	for s2 in shop2:
+		var sd2: CardDefinition = card_db.get_card(str(s2.get("card_id", "")))
+		_assert_true(sd2 != null and sd2.get_card_pool() == "mode2", "模式二商店必须 100%% 上架 mode2 牌: %s" % sd2.id)
+
+	var ctrl_m1 := CombatController.new(card_db, enemy_db)
+	ctrl_m1.start_combat(std_deck, ["phrog_parasite"], 90911, "模式一", 3, 80, 80, {"allowed_card_pools": CardSynergyService.STANDARD_ALLOWED_POOLS})
+	for _g1 in range(30):
+		var g1: CardDefinition = ctrl_m1.pick_random_card_def("any")
+		_assert_true(g1 != null and g1.get_card_pool() != "mode2", "模式一战中随机生牌严禁产出 mode2 牌")
+
+	var ctrl_m2 := CombatController.new(card_db, enemy_db)
+	ctrl_m2.start_combat(m2_deck, ["phrog_parasite"], 90912, "模式二", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS})
+	for _g2 in range(30):
+		var g2: CardDefinition = ctrl_m2.pick_random_card_def("any")
+		_assert_true(g2 != null and g2.get_card_pool() == "mode2", "模式二战中随机生牌必须 100%% 产出 mode2 牌")
+
+	# 4. m2_rule 状态命名空间隔离验证（杜绝能力牌串味触发模式一硬编码状态！）
+	var ctrl_ns := CombatController.new(card_db, enemy_db)
+	ctrl_ns.start_combat(["m2_h41_discard_dynamo", "m2_j48_spectral_dominion", "strike", "defend", "strike"], ["phrog_parasite"], 90913, "隔离测试", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS})
+	ctrl_ns.state.hand.clear()
+	ctrl_ns.state.energy = 10
+	ctrl_ns.state.hand.append(CardInstance.new(99101, card_db.get_card("m2_h41_discard_dynamo"), true))
+	ctrl_ns.state.hand.append(CardInstance.new(99102, card_db.get_card("m2_j48_spectral_dominion"), true))
+	ctrl_ns.play_card(99101, 0)
+	ctrl_ns.play_card(99102, 0)
+	_assert_eq(ctrl_ns.state.player.get_status("spinner"), 0, "模式二能力『弃流发电机』绝不得污染原生 spinner 状态")
+	_assert_eq(ctrl_ns.state.player.get_status("demesne"), 0, "模式二能力『冥域支配』绝不得污染原生 demesne 状态")
+	_assert_true(ctrl_ns.state.player.get_status("m2_rule:m2_h41_discard_dynamo_rule") > 0, "模式二能力必须以独立 m2_rule: 命名空间同步到血条状态栏")
+
+	# 5. 模式二 10 件专属初始宝物全覆盖与开局实机校验
+	var rdb2 := RelicDatabase.new()
+	_assert_true(rdb2.load_from_json(RelicDatabase.MODE2_PATH), "应成功加载 starter_relics_mode2.json")
+	var r2_errs: Array[String] = rdb2.validate_all(role2_ids)
+	_assert_eq(r2_errs.size(), 0, "模式二 10 件专属初始宝物校验应 0 报错: %s" % str(r2_errs))
+	var ctrl_r10 := CombatController.new(card_db, enemy_db)
+	ctrl_r10.start_combat(m2_deck, ["phrog_parasite"], 90914, "曜华", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS, "relics": [rdb2.get_relic_for_role("m2_role_10")]})
+	_assert_eq(ctrl_r10.state.stars, 2, "日蚀星仪开局必须提供 2 颗星星")
+	_assert_eq(ctrl_r10.state.player.block, 5, "日蚀星仪开局必须提供 5 点格挡")
+
+	# 6. 首页四入口 + 2×5 模式二选角矩阵 + 模式二矢量图腾卡面渲染冒烟
+	var hv := HomeView.new()
+	hv.setup(syn1, syn2)
+	_assert_true(hv._standard_btn != null and hv._standard2_btn != null and hv._deck_btn != null and hv._coop_btn != null, "首页必须完整呈现四大模式入口按钮")
+	hv.free()
+
+	var cs2 := CharacterSelectView.new()
+	cs2.setup(card_db, syn2, rdb2)
+	_assert_eq(cs2._role_card_panels.size(), 10, "模式二选角界面必须渲染全部 10 位涌现英雄")
+	_assert_true(cs2._relic_pill != null and cs2._relic_pill.visible, "模式二选角界面必须展示选中角色专属初始宝物")
+	cs2.free()
+
+	var cv_card := CardView.new()
+	cv_card.set_card_definition(card_db.get_card("m2_a01_shatter_blow"), false)
+	cv_card.free()

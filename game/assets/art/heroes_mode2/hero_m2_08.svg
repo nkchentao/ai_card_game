@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <!-- 幽暗翠黑毒障背景 -->
+    <linearGradient id="bgGrad08" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#04110d"/>
+      <stop offset="46%" stop-color="#082820"/>
+      <stop offset="82%" stop-color="#061914"/>
+      <stop offset="100%" stop-color="#020907"/>
+    </linearGradient>
+    <radialGradient id="plagueHalo08" cx="50%" cy="38%" r="54%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.62"/>
+      <stop offset="38%" stop-color="#047857" stop-opacity="0.34"/>
+      <stop offset="72%" stop-color="#064e3b" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#020907" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="toxinMist08" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.82"/>
+      <stop offset="45%" stop-color="#10b981" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#064e3b" stop-opacity="0"/>
+    </radialGradient>
+    <!-- 玄铁重甲与幽翠战袍 -->
+    <linearGradient id="darkIron08" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2e403b"/>
+      <stop offset="45%" stop-color="#15201d"/>
+      <stop offset="85%" stop-color="#0b1210"/>
+      <stop offset="100%" stop-color="#050807"/>
+    </linearGradient>
+    <linearGradient id="emeraldCloak08" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#065f46"/>
+      <stop offset="48%" stop-color="#04392c"/>
+      <stop offset="100%" stop-color="#031510"/>
+    </linearGradient>
+    <linearGradient id="boneShield08" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5"/>
+      <stop offset="45%" stop-color="#b7d4c8"/>
+      <stop offset="88%" stop-color="#5d796e"/>
+      <stop offset="100%" stop-color="#273832"/>
+    </linearGradient>
+    <linearGradient id="venomGlow08" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d1fae5"/>
+      <stop offset="40%" stop-color="#34d399"/>
+      <stop offset="85%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </linearGradient>
+    <linearGradient id="vignette08" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#020907" stop-opacity="0"/>
+      <stop offset="68%" stop-color="#020907" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#010504" stop-opacity="0.96"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 背景底色与毒雾光环 -->
+  <rect x="0" y="0" width="512" height="768" fill="url(#bgGrad08)"/>
+  <circle cx="256" cy="285" r="285" fill="url(#plagueHalo08)"/>
+
+  <!-- 背后荆棘瘟疫魔法阵 -->
+  <g stroke="#10b981" fill="none" opacity="0.4">
+    <circle cx="256" cy="272" r="192" stroke-width="2.5"/>
+    <circle cx="256" cy="272" r="174" stroke-width="1.5" stroke-dasharray="16 10"/>
+    <polygon points="256,82 420,272 256,462 92,272" stroke-width="1.8"/>
+    <polygon points="122,138 390,138 390,406 122,406" stroke-width="1.2" opacity="0.5"/>
+    <!-- 荆棘射线 -->
+    <line x1="256" y1="54" x2="256" y2="112" stroke-width="2.5"/>
+    <line x1="64" y1="272" x2="118" y2="272" stroke-width="2.5"/>
+    <line x1="394" y1="272" x2="448" y2="272" stroke-width="2.5"/>
+  </g>
+
+  <!-- 背后升腾的暮障毒雾剪影 -->
+  <ellipse cx="145" cy="480" rx="110" ry="80" fill="url(#toxinMist08)" opacity="0.28"/>
+  <ellipse cx="385" cy="430" rx="115" ry="90" fill="url(#toxinMist08)" opacity="0.32"/>
+
+  <!-- 右手斜持的剧毒尖矛（矛尖位于右上方） -->
+  <g>
+    <!-- 矛尖荧光绿毒雾光晕 -->
+    <circle cx="426" cy="148" r="88" fill="url(#toxinMist08)" opacity="0.65"/>
+    <!-- 玄铁长矛杆 -->
+    <path d="M188,696 L402,188 L418,196 L204,704 Z" fill="url(#darkIron08)" stroke="#030806" stroke-width="4" stroke-linejoin="round"/>
+    <!-- 矛杆缠绕的发光毒藤 -->
+    <path d="M352,324 C368,312 384,302 376,274 C368,248 398,236 408,210" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+    <!-- 锋利倒钩剧毒矛头 -->
+    <path d="M388,204 L452,72 L442,216 L418,200 L402,226 Z" fill="url(#venomGlow08)" stroke="#030806" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M402,196 L446,94 L424,194 Z" fill="#ecfdf5" opacity="0.65"/>
+    <!-- 矛头骨刺倒钩 -->
+    <polygon points="388,204 358,214 386,232" fill="url(#boneShield08)" stroke="#030806" stroke-width="3"/>
+    <polygon points="442,216 472,224 434,242" fill="url(#boneShield08)" stroke="#030806" stroke-width="3"/>
+    <!-- 矛尖滴落荧光绿毒液 -->
+    <path d="M446,216 C452,242 444,258 450,276 C458,260 462,242 454,216 Z" fill="#6ee7b7"/>
+    <circle cx="452" cy="292" r="5" fill="#a7f3d0"/>
+  </g>
+
+  <!-- 角色身躯、幽翠破损披风与重装守卫板甲 -->
+  <g stroke="#030806" stroke-width="4.5" stroke-linejoin="round">
+    <!-- 幽暗翠绿重型披风 -->
+    <path d="M150,312 L84,750 L432,750 L372,312 Z" fill="url(#emeraldCloak08)"/>
+    <path d="M140,350 L108,720 M378,350 L404,720" fill="none" stroke="#10b981" stroke-width="2" opacity="0.45"/>
+
+    <!-- 重装护腰与玄铁裙甲 -->
+    <path d="M162,482 L138,750 L376,750 L350,482 Z" fill="url(#darkIron08)"/>
+    <!-- 胸甲主体 -->
+    <path d="M164,296 L256,274 L350,296 L338,496 L256,528 L174,496 Z" fill="url(#darkIron08)"/>
+    <!-- 胸甲幽翠战袍垂带与骨铁胸骨 -->
+    <path d="M226,304 L286,304 L294,518 L256,554 L218,518 Z" fill="url(#emeraldCloak08)"/>
+    <path d="M256,318 L280,358 L256,412 L232,358 Z" fill="url(#boneShield08)" stroke="#030806" stroke-width="3"/>
+    <polygon points="256,334 268,358 256,390 244,358" fill="#34d399" stroke="none"/>
+    <!-- 胸甲两侧铁棘 -->
+    <path d="M174,344 L222,360 M338,344 L290,360 M178,402 L222,414 M334,402 L290,414" fill="none" stroke="#34d399" stroke-width="2.5" opacity="0.65"/>
+
+    <!-- 棘刺重甲双护肩 -->
+    <path d="M192,286 C134,274 88,302 74,368 C110,388 152,398 192,392 Z" fill="url(#darkIron08)"/>
+    <polygon points="108,304 72,258 136,288" fill="url(#boneShield08)"/>
+    <polygon points="86,342 46,328 92,366" fill="url(#darkIron08)"/>
+    <path d="M320,286 C378,274 424,302 438,368 C402,388 360,398 320,392 Z" fill="url(#darkIron08)"/>
+    <polygon points="404,304 440,258 376,288" fill="url(#boneShield08)"/>
+    <polygon points="426,342 466,328 420,366" fill="url(#darkIron08)"/>
+    <!-- 护肩荧绿高光边缘 -->
+    <path d="M188,290 C138,280 96,304 82,360" fill="none" stroke="#34d399" stroke-width="2.5"/>
+    <path d="M324,290 C374,280 416,304 430,360" fill="none" stroke="#34d399" stroke-width="2.5"/>
+  </g>
+
+  <!-- 头部：棘刺玄铁头盔 -->
+  <g stroke="#030806" stroke-width="4.5" stroke-linejoin="round">
+    <!-- 护喉高领铁甲 -->
+    <path d="M194,280 L256,314 L318,280 L334,316 L256,352 L178,316 Z" fill="#101b18"/>
+    <!-- 棘刺冠冕铁刺 -->
+    <polygon points="256,144 242,84 256,104 270,84" fill="url(#darkIron08)"/>
+    <polygon points="216,162 178,108 232,148" fill="url(#darkIron08)"/>
+    <polygon points="296,162 334,108 280,148" fill="url(#darkIron08)"/>
+    <polygon points="196,204 152,174 204,186" fill="url(#boneShield08)"/>
+    <polygon points="316,204 360,174 308,186" fill="url(#boneShield08)"/>
+    <!-- 封闭尖棱玄铁头盔 -->
+    <path d="M198,256 C194,192 214,144 256,136 C298,144 318,192 314,256 L284,302 L256,316 L228,302 Z" fill="url(#darkIron08)"/>
+    <!-- 头盔正面尖喙面甲脊 -->
+    <path d="M256,140 L256,314" fill="none" stroke="#6ee7b7" stroke-width="2.6" opacity="0.8"/>
+    <!-- 呼吸孔与护颊棱纹 -->
+    <path d="M214,242 L256,264 L298,242 L284,294 L256,308 L228,294 Z" fill="#0b1311"/>
+    <circle cx="236" cy="272" r="3.5" fill="#34d399" stroke="none"/>
+    <circle cx="246" cy="284" r="3.5" fill="#34d399" stroke="none"/>
+    <circle cx="276" cy="272" r="3.5" fill="#34d399" stroke="none"/>
+    <circle cx="266" cy="284" r="3.5" fill="#34d399" stroke="none"/>
+    <!-- 幽绿发光双目眼缝 -->
+    <polygon points="214,214 248,224 244,234 218,226" fill="#a7f3d0" stroke="#059669" stroke-width="2"/>
+    <polygon points="298,214 264,224 268,234 294,226" fill="#a7f3d0" stroke="#059669" stroke-width="2"/>
+  </g>
+
+  <!-- 右手铁甲臂握住剧毒长矛 -->
+  <g stroke="#030806" stroke-width="4.5" stroke-linejoin="round">
+    <path d="M376,374 L352,456 L308,448 L334,366 Z" fill="url(#darkIron08)"/>
+    <path d="M300,424 L352,438 L338,482 L288,468 Z" fill="#172924"/>
+    <path d="M306,432 L346,444" fill="none" stroke="#34d399" stroke-width="2.5"/>
+  </g>
+
+  <!-- 左前方厚重骨铁塔盾（缠绕发光荧光毒藤） -->
+  <g>
+    <!-- 盾牌荧光背晕 -->
+    <ellipse cx="164" cy="542" rx="126" ry="174" fill="url(#toxinMist08)" opacity="0.34"/>
+    <!-- 巨大重型玄铁塔盾外框 -->
+    <path d="M58,392 L166,358 L266,408 L244,644 L148,738 L64,634 Z" fill="url(#darkIron08)" stroke="#030806" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- 塔盾内层幽翠铁板 -->
+    <path d="M82,414 L164,386 L242,426 L224,626 L150,704 L86,616 Z" fill="#0d221c" stroke="#10b981" stroke-width="2.8" stroke-linejoin="round"/>
+    <!-- 盾面森白巨兽颅骨/棘骨浮雕 -->
+    <path d="M164,412 L214,458 L194,548 L156,646 L124,542 L112,454 Z" fill="url(#boneShield08)" stroke="#030806" stroke-width="4" stroke-linejoin="round"/>
+    <!-- 盾心荧光绿毒囊晶核 -->
+    <polygon points="162,468 186,506 160,564 136,504" fill="url(#venomGlow08)" stroke="#064e3b" stroke-width="3"/>
+    <polygon points="162,480 174,506 160,544 148,504" fill="#ecfdf5" stroke="none"/>
+    <!-- 盾牌边缘铁棘 -->
+    <polygon points="58,472 24,462 58,498" fill="url(#darkIron08)" stroke="#030806" stroke-width="3.5"/>
+    <polygon points="62,566 28,572 64,592" fill="url(#darkIron08)" stroke="#030806" stroke-width="3.5"/>
+    <polygon points="256,488 290,482 252,516" fill="url(#darkIron08)" stroke="#030806" stroke-width="3.5"/>
+    <!-- 缠绕整个塔盾的发光荧光毒藤与荆棘 -->
+    <path d="M52,440 C102,418 148,448 258,434" fill="none" stroke="#064e3b" stroke-width="11" stroke-linecap="round"/>
+    <path d="M52,440 C102,418 148,448 258,434" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round"/>
+    <path d="M58,538 C118,572 174,514 252,548" fill="none" stroke="#064e3b" stroke-width="11" stroke-linecap="round"/>
+    <path d="M58,538 C118,572 174,514 252,548" fill="none" stroke="#6ee7b7" stroke-width="5" stroke-linecap="round"/>
+    <path d="M74,622 C136,612 178,644 234,606" fill="none" stroke="#064e3b" stroke-width="10" stroke-linecap="round"/>
+    <path d="M74,622 C136,612 178,644 234,606" fill="none" stroke="#34d399" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- 毒藤棘刺与发光毒苞 -->
+    <circle cx="110" cy="434" r="6" fill="#a7f3d0" stroke="#047857" stroke-width="2"/>
+    <circle cx="212" cy="534" r="7" fill="#a7f3d0" stroke="#047857" stroke-width="2"/>
+    <circle cx="122" cy="624" r="6" fill="#6ee7b7" stroke="#047857" stroke-width="2"/>
+  </g>
+
+  <!-- 底部暗角压深 -->
+  <rect x="0" y="560" width="512" height="208" fill="url(#vignette08)"/>
+
+  <!-- 飘散的荧光毒孢子与翠绿微尘 -->
+  <g>
+    <circle cx="94" cy="210" r="5" fill="#a7f3d0"/>
+    <circle cx="94" cy="210" r="12" fill="#10b981" opacity="0.4"/>
+    <circle cx="438" cy="340" r="5" fill="#6ee7b7"/>
+    <circle cx="438" cy="340" r="12" fill="#10b981" opacity="0.38"/>
+    <circle cx="386" cy="540" r="4.5" fill="#a7f3d0"/>
+    <circle cx="320" cy="112" r="4" fill="#34d399"/>
+    <circle cx="152" cy="144" r="3.5" fill="#6ee7b7"/>
+    <circle cx="468" cy="182" r="4" fill="#d1fae5"/>
+    <circle cx="52" cy="342" r="4" fill="#34d399"/>
+    <circle cx="348" cy="662" r="4.5" fill="#6ee7b7"/>
+    <polygon points="396,464 402,448 408,464 402,474" fill="#a7f3d0" opacity="0.88"/>
+    <polygon points="74,296 80,282 86,296 80,306" fill="#34d399" opacity="0.85"/>
+  </g>
+</svg>

@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <radialGradient id="bgGrad1" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#7c2d12"/>
+      <stop offset="35%" stop-color="#3b0d0c"/>
+      <stop offset="72%" stop-color="#18080a"/>
+      <stop offset="100%" stop-color="#090406"/>
+    </radialGradient>
+    <radialGradient id="haloGrad1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fed7aa" stop-opacity="0.85"/>
+      <stop offset="28%" stop-color="#f97316" stop-opacity="0.55"/>
+      <stop offset="65%" stop-color="#dc2626" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="armorDark1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3f4756"/>
+      <stop offset="38%" stop-color="#1e232d"/>
+      <stop offset="100%" stop-color="#0b0d12"/>
+    </linearGradient>
+    <linearGradient id="armorRim1" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fdba74"/>
+      <stop offset="45%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#7c2d12"/>
+    </linearGradient>
+    <linearGradient id="lavaCore1" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="30%" stop-color="#fde047"/>
+      <stop offset="65%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <radialGradient id="fistFire1" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#fff7ed"/>
+      <stop offset="28%" stop-color="#fde047"/>
+      <stop offset="62%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#991b1b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="capeGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#450a0a"/>
+      <stop offset="55%" stop-color="#1c080a"/>
+      <stop offset="100%" stop-color="#090406"/>
+    </linearGradient>
+    <linearGradient id="vignette1" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#090406" stop-opacity="0.45"/>
+      <stop offset="25%" stop-color="#090406" stop-opacity="0"/>
+      <stop offset="72%" stop-color="#090406" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#070305" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 暗黑熔岩背景 -->
+  <rect width="512" height="768" fill="url(#bgGrad1)"/>
+
+  <!-- 远景破碎高塔与熔岩裂隙 -->
+  <g opacity="0.35">
+    <polygon points="0,768 45,380 95,430 115,290 155,768" fill="#120507"/>
+    <polygon points="365,768 405,310 445,400 475,260 512,768" fill="#120507"/>
+    <path d="M55,768 L85,540 L72,490 L98,415" fill="none" stroke="#f97316" stroke-width="2" opacity="0.5"/>
+    <path d="M440,768 L415,520 L438,440 L422,360" fill="none" stroke="#ea580c" stroke-width="2" opacity="0.45"/>
+  </g>
+
+  <!-- 背后裂环魔法阵与炽热光晕 -->
+  <circle cx="256" cy="278" r="225" fill="url(#haloGrad1)"/>
+  <g stroke="#f97316" fill="none" opacity="0.45">
+    <circle cx="256" cy="272" r="168" stroke-width="3" stroke-dasharray="38 14 12 14"/>
+    <circle cx="256" cy="272" r="144" stroke-width="1.8"/>
+    <polygon points="256,96 408,358 104,358" stroke-width="2.2" opacity="0.6"/>
+    <polygon points="256,448 408,186 104,186" stroke-width="1.5" opacity="0.4"/>
+  </g>
+  <!-- 放射冲击线 -->
+  <g stroke="#fb923c" stroke-linecap="round" opacity="0.38">
+    <line x1="256" y1="272" x2="54" y2="90" stroke-width="2.5"/>
+    <line x1="256" y1="272" x2="458" y2="95" stroke-width="2.5"/>
+    <line x1="256" y1="272" x2="22" y2="255" stroke-width="2"/>
+    <line x1="256" y1="272" x2="490" y2="250" stroke-width="2"/>
+    <line x1="256" y1="272" x2="78" y2="480" stroke-width="1.8"/>
+    <line x1="256" y1="272" x2="438" y2="475" stroke-width="1.8"/>
+  </g>
+
+  <!-- 破损残焰披风 -->
+  <path d="M128,280 C76,340 42,478 24,660 L92,615 L108,712 L175,650 L256,745 L345,655 L412,718 L430,618 L488,668 C472,482 435,342 384,280 Z"
+        fill="url(#capeGrad1)" stroke="#080406" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M98,355 C78,448 64,538 56,612 M412,350 C432,445 448,535 456,615"
+        fill="none" stroke="#9a3412" stroke-width="3" opacity="0.55" stroke-linecap="round"/>
+
+  <!-- 重甲躯干与腰带 -->
+  <path d="M158,312 L354,312 L332,530 L256,576 L180,530 Z"
+        fill="url(#armorDark1)" stroke="#090507" stroke-width="5" stroke-linejoin="round"/>
+  <!-- 胸甲分层与裂纹熔岩核心 -->
+  <path d="M172,332 L256,368 L340,332 L326,448 L256,482 L186,448 Z"
+        fill="#191e27" stroke="#090507" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="256,374 282,418 256,466 230,418" fill="url(#lavaCore1)" stroke="#7c2d12" stroke-width="2.5"/>
+  <!-- 胸甲裂纹发光脉络 -->
+  <g fill="none" stroke="#fb923c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256,374 L218,354 L190,378"/>
+    <path d="M256,374 L294,354 L322,378"/>
+    <path d="M230,418 L194,432"/>
+    <path d="M282,418 L318,432"/>
+    <path d="M256,466 L242,506 L256,548 L272,506"/>
+  </g>
+  <g fill="none" stroke="#fef08a" stroke-width="1.3" stroke-linecap="round">
+    <path d="M256,378 L220,356 M256,378 L292,356 M256,466 L256,538"/>
+  </g>
+
+  <!-- 战裙与下身铁甲 -->
+  <path d="M172,522 L340,522 L386,768 L126,768 Z" fill="#13161e" stroke="#080406" stroke-width="5"/>
+  <path d="M180,522 L224,720 L152,742 L138,572 Z" fill="url(#armorDark1)" stroke="#090507" stroke-width="4"/>
+  <path d="M332,522 L288,720 L360,742 L374,572 Z" fill="url(#armorDark1)" stroke="#090507" stroke-width="4"/>
+  <polygon points="228,530 284,530 272,732 256,756 240,732" fill="#450a0a" stroke="#090507" stroke-width="4"/>
+  <!-- 锁链与火焰腰带扣 -->
+  <rect x="166" y="502" width="180" height="34" rx="6" fill="#232833" stroke="#090507" stroke-width="4"/>
+  <polygon points="256,494 284,519 256,544 228,519" fill="url(#lavaCore1)" stroke="#090507" stroke-width="3.5"/>
+
+  <!-- 巨型裂纹黑铁肩甲（左/右） -->
+  <!-- 左肩甲 -->
+  <g>
+    <path d="M72,298 C82,236 142,208 202,248 L188,368 C134,376 82,352 72,298 Z"
+          fill="url(#armorDark1)" stroke="#090507" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M90,262 L58,214 L118,236 Z" fill="#2c3340" stroke="#090507" stroke-width="4"/>
+    <path d="M126,234 L108,180 L158,220 Z" fill="#374151" stroke="#090507" stroke-width="4"/>
+    <path d="M84,296 C110,278 148,278 186,294" fill="none" stroke="url(#armorRim1)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M116,262 L134,306 L112,340 M152,276 L162,324" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+    <path d="M116,262 L134,306" fill="none" stroke="#fef08a" stroke-width="1.2"/>
+  </g>
+  <!-- 右肩甲 -->
+  <g>
+    <path d="M440,298 C430,236 370,208 310,248 L324,368 C378,376 430,352 440,298 Z"
+          fill="url(#armorDark1)" stroke="#090507" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M422,262 L454,214 L394,236 Z" fill="#2c3340" stroke="#090507" stroke-width="4"/>
+    <path d="M386,234 L404,180 L354,220 Z" fill="#374151" stroke="#090507" stroke-width="4"/>
+    <path d="M428,296 C402,278 364,278 326,294" fill="none" stroke="url(#armorRim1)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M396,262 L378,306 L400,340 M360,276 L350,324" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+    <path d="M396,262 L378,306" fill="none" stroke="#fef08a" stroke-width="1.2"/>
+  </g>
+
+  <!-- 高领铁护颈 -->
+  <path d="M196,272 L256,318 L316,272 L302,328 L256,352 L210,328 Z"
+        fill="#161a22" stroke="#090507" stroke-width="4.5" stroke-linejoin="round"/>
+
+  <!-- 头部：熔岩独角黑铁无脸面具 -->
+  <g>
+    <!-- 背后高耸弯曲巨独角 -->
+    <path d="M236,162 C230,110 242,64 264,34 C272,72 282,118 276,162 Z"
+          fill="#262c38" stroke="#090507" stroke-width="5" stroke-linejoin="round"/>
+    <!-- 独角熔岩高光脊 -->
+    <path d="M256,52 C254,96 258,132 256,160" fill="none" stroke="url(#lavaCore1)" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- 侧翼铁棘 -->
+    <path d="M204,196 L168,148 L220,174 Z" fill="#2c3340" stroke="#090507" stroke-width="4"/>
+    <path d="M308,196 L344,148 L292,174 Z" fill="#2c3340" stroke="#090507" stroke-width="4"/>
+    <!-- 头盔与面具主体 -->
+    <path d="M196,204 C196,154 224,138 256,138 C288,138 316,154 316,204 L300,274 L256,304 L212,274 Z"
+          fill="url(#armorDark1)" stroke="#090507" stroke-width="5" stroke-linejoin="round"/>
+    <!-- 面具内凹黑铁面甲 -->
+    <path d="M210,206 L256,174 L302,206 L290,264 L256,288 L222,264 Z"
+          fill="#0f1218" stroke="#090507" stroke-width="3.5"/>
+    <!-- 面具中央纵脊与熔岩裂痕 -->
+    <path d="M256,168 L256,288" stroke="#f97316" stroke-width="2.6" opacity="0.8"/>
+    <path d="M236,244 L256,262 L276,244" fill="none" stroke="#ea580c" stroke-width="3" stroke-linecap="round"/>
+    <!-- 炽橙金怒目双瞳 -->
+    <polygon points="218,218 248,226 244,235 222,229" fill="#fde047"/>
+    <polygon points="294,218 264,226 268,235 290,229" fill="#fde047"/>
+    <line x1="220" y1="222" x2="246" y2="229" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="292" y1="222" x2="266" y2="229" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+    <!-- 头盔金属边缘光 -->
+    <path d="M204,196 C210,160 232,146 256,146 C280,146 302,160 308,196"
+          fill="none" stroke="#fdba74" stroke-width="3" opacity="0.85" stroke-linecap="round"/>
+  </g>
+
+  <!-- 左臂与燃烧火焰巨拳（下压蓄力） -->
+  <g>
+    <circle cx="116" cy="540" r="102" fill="url(#fistFire1)" opacity="0.82"/>
+    <!-- 火焰尾焰 -->
+    <path d="M44,548 C26,472 72,410 108,374 C98,426 118,450 144,442 C176,472 190,542 162,608 C122,638 62,616 44,548 Z"
+          fill="#f97316" opacity="0.85"/>
+    <path d="M64,542 C54,488 86,442 114,416 C112,456 130,476 146,482 C164,518 164,568 134,598 C102,608 72,584 64,542 Z"
+          fill="#fde047" opacity="0.8"/>
+    <!-- 手臂铁护腕 -->
+    <path d="M98,354 L168,368 L156,472 L86,460 Z" fill="url(#armorDark1)" stroke="#090507" stroke-width="4.5"/>
+    <!-- 裂铁巨拳本体 -->
+    <path d="M64,474 L162,464 L182,534 L152,602 L86,596 L56,536 Z"
+          fill="url(#armorDark1)" stroke="#090507" stroke-width="5" stroke-linejoin="round"/>
+    <!-- 指节与炽橙熔岩裂缝 -->
+    <path d="M78,518 L166,512 M86,554 L160,548 M112,474 L106,592 M142,472 L138,592"
+          stroke="#090507" stroke-width="4"/>
+    <path d="M84,516 L160,510 M92,552 L152,546" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/>
+    <polygon points="94,488 124,484 122,504 92,508" fill="url(#lavaCore1)"/>
+    <polygon points="134,484 160,482 158,502 132,504" fill="url(#lavaCore1)"/>
+  </g>
+
+  <!-- 右臂与燃烧火焰巨拳（前挥重击） -->
+  <g>
+    <circle cx="386" cy="512" r="118" fill="url(#fistFire1)" opacity="0.9"/>
+    <!-- 巨拳环绕烈焰与冲击波弧 -->
+    <path d="M312,422 C368,368 456,388 476,464 C492,532 452,616 376,626 C318,632 288,582 296,522 Z"
+          fill="#f97316" opacity="0.88"/>
+    <path d="M332,442 C378,402 442,422 454,478 C464,530 432,588 378,596 C334,600 314,562 320,518 Z"
+          fill="#fde047" opacity="0.85"/>
+    <!-- 手臂铁护腕 -->
+    <path d="M342,366 L414,352 L434,448 L354,458 Z" fill="url(#armorDark1)" stroke="#090507" stroke-width="4.5"/>
+    <!-- 右裂铁巨拳本体（近景放大） -->
+    <path d="M326,456 L432,442 L462,516 L432,592 L350,596 L312,530 Z"
+          fill="url(#armorDark1)" stroke="#090507" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- 拳面熔岩裂隙与指节 -->
+    <path d="M322,516 L448,506 M336,554 L440,546 M366,454 L366,592 M404,448 L402,590"
+          stroke="#090507" stroke-width="4.5"/>
+    <path d="M330,514 L442,504 M344,552 L434,544 M368,468 L368,584"
+          stroke="#fb923c" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M340,512 L432,504" stroke="#fffbeb" stroke-width="1.5"/>
+    <polygon points="338,470 364,468 364,494 336,496" fill="url(#lavaCore1)"/>
+    <polygon points="374,466 400,462 400,490 374,492" fill="url(#lavaCore1)"/>
+    <polygon points="410,462 434,458 438,486 410,488" fill="url(#lavaCore1)"/>
+    <!-- 冲击波金橙弧线 -->
+    <path d="M278,452 C322,380 442,376 486,452" fill="none" stroke="#fed7aa" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+    <path d="M294,616 C356,668 456,646 492,572" fill="none" stroke="#f97316" stroke-width="4.5" stroke-linecap="round" opacity="0.75"/>
+  </g>
+
+  <!-- 飘散熔岩火星粒子 -->
+  <g>
+    <circle cx="88" cy="186" r="4" fill="#fde047"/>
+    <circle cx="142" cy="128" r="2.8" fill="#fb923c"/>
+    <circle cx="388" cy="142" r="4.5" fill="#fde047"/>
+    <circle cx="442" cy="212" r="3" fill="#f97316"/>
+    <circle cx="66" cy="402" r="3.5" fill="#fed7aa"/>
+    <circle cx="462" cy="368" r="4" fill="#fde047"/>
+    <polygon points="196,658 206,646 210,664" fill="#fb923c"/>
+    <polygon points="312,672 324,658 326,678" fill="#fde047"/>
+    <circle cx="242" cy="618" r="3.5" fill="#fffbeb"/>
+    <circle cx="148" cy="690" r="4.2" fill="#f97316"/>
+    <circle cx="378" cy="696" r="3.2" fill="#fb923c"/>
+  </g>
+
+  <!-- 暗角压边 -->
+  <rect width="512" height="768" fill="url(#vignette1)"/>
+</svg>

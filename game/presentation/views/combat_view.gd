@@ -37,7 +37,18 @@ const ROLE_BATTLE_VISUALS: Dictionary = {
 	"star_nomad": {"sprite": "res://assets/art/heroes/battle_lyra.jpg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 2, "style": "melee_slash", "color": "#ec4899"},
 	"ashen_lich": {"sprite": "res://assets/art/heroes/battle_viktor.jpg", "fallback_svg": "res://assets/art/heroes/battle_morpheus.svg", "key_mode": 2, "style": "ranged_poison", "color": "#10b981"},
 	# 历史别名兼容
-	"shadow_blade": {"sprite": "res://assets/art/heroes/battle_setsuna.jpg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "melee_slash", "color": "#06b6d4"}
+	"shadow_blade": {"sprite": "res://assets/art/heroes/battle_setsuna.jpg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "melee_slash", "color": "#06b6d4"},
+	# 标准模式二 10 位全新原创涌现角色（透明底高精暗黑奇幻矢量全身战斗立绘）
+	"m2_role_01": {"sprite": "res://assets/art/heroes_mode2/battle_m2_01.svg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_cleave", "color": "#f97316"},
+	"m2_role_02": {"sprite": "res://assets/art/heroes_mode2/battle_m2_02.svg", "fallback_svg": "res://assets/art/heroes/battle_morpheus.svg", "key_mode": 0, "style": "ranged_poison", "color": "#22c55e"},
+	"m2_role_03": {"sprite": "res://assets/art/heroes_mode2/battle_m2_03.svg", "fallback_svg": "res://assets/art/heroes/battle_rinya.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#c084fc"},
+	"m2_role_04": {"sprite": "res://assets/art/heroes_mode2/battle_m2_04.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "melee_heavy", "color": "#38bdf8"},
+	"m2_role_05": {"sprite": "res://assets/art/heroes_mode2/battle_m2_05.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#60a5fa"},
+	"m2_role_06": {"sprite": "res://assets/art/heroes_mode2/battle_m2_06.svg", "fallback_svg": "res://assets/art/heroes/battle_asura.svg", "key_mode": 0, "style": "melee_slash", "color": "#f43f5e"},
+	"m2_role_07": {"sprite": "res://assets/art/heroes_mode2/battle_m2_07.svg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_heavy", "color": "#fb923c"},
+	"m2_role_08": {"sprite": "res://assets/art/heroes_mode2/battle_m2_08.svg", "fallback_svg": "res://assets/art/heroes/battle_morpheus.svg", "key_mode": 0, "style": "ranged_poison", "color": "#10b981"},
+	"m2_role_09": {"sprite": "res://assets/art/heroes_mode2/battle_m2_09.svg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#14b8a6"},
+	"m2_role_10": {"sprite": "res://assets/art/heroes_mode2/battle_m2_10.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#eab308"}
 }
 
 const SPECIAL_FORM_CARDS: Array[String] = [
@@ -290,7 +301,10 @@ func start_encounter(
 	_hide_unit_inspect()
 	_refresh_fullscreen_btn_text()
 	_rebuild_relics_bar(run_bonuses)
-	_controller.start_combat(deck_ids, enemy_ids, seed_value, hero_title, _difficulty_level, initial_hp, initial_max_hp, run_bonuses)
+	var combat_bonuses: Dictionary = run_bonuses.duplicate(true)
+	if not _allowed_card_pools.is_empty():
+		combat_bonuses["allowed_card_pools"] = _allowed_card_pools.duplicate()
+	_controller.start_combat(deck_ids, enemy_ids, seed_value, hero_title, _difficulty_level, initial_hp, initial_max_hp, combat_bonuses)
 	_rebuild_enemy_stages()
 	_refresh_all()
 
@@ -1096,6 +1110,10 @@ func _build_overlays() -> void:
 
 func set_allowed_card_pools(pools: Array[String]) -> void:
 	_allowed_card_pools = pools.duplicate()
+
+
+func set_synergy_service(synergy_svc: CardSynergyService) -> void:
+	_synergy_svc = synergy_svc
 
 
 func set_map_peek_open(is_open: bool) -> void:

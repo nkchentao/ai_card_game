@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <!-- 脚底透明地面投影 -->
+    <radialGradient id="groundShad07" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1c0a03" stop-opacity="0.76"/>
+      <stop offset="65%" stop-color="#361407" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bIron07" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#603825"/>
+      <stop offset="42%" stop-color="#301a11"/>
+      <stop offset="85%" stop-color="#170c07"/>
+      <stop offset="100%" stop-color="#0b0503"/>
+    </linearGradient>
+    <linearGradient id="bBronze07" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c2600e"/>
+      <stop offset="50%" stop-color="#6e3013"/>
+      <stop offset="100%" stop-color="#281107"/>
+    </linearGradient>
+    <linearGradient id="bBone07" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="48%" stop-color="#d4b48c"/>
+      <stop offset="100%" stop-color="#5c3e28"/>
+    </linearGradient>
+    <linearGradient id="bLava07" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="40%" stop-color="#fb923c"/>
+      <stop offset="85%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#7c2d12"/>
+    </linearGradient>
+    <radialGradient id="bGlow07" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.88"/>
+      <stop offset="45%" stop-color="#fb923c" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#ea580c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 脚底阴影（完全透明背景，无任何背景矩形） -->
+  <ellipse cx="222" cy="476" rx="124" ry="19" fill="url(#groundShad07)"/>
+
+  <!-- 背后暗褐熔炉铁皮短披风 -->
+  <path d="M196,172 C136,184 94,234 72,334 C118,328 158,318 202,306 Z" fill="#1c0c06" stroke="#0a0402" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M84,324 C114,264 148,218 192,192" fill="none" stroke="#b45309" stroke-width="2.5" opacity="0.65"/>
+
+  <!-- 魁梧重甲双腿（扎马稳立朝右，脚底 y≈475） -->
+  <g stroke="#0a0402" stroke-width="4.5" stroke-linejoin="round">
+    <!-- 左后腿 -->
+    <path d="M188,312 L144,390 L124,466 L176,472 L198,398 L228,334 Z" fill="url(#bIron07)"/>
+    <path d="M116,454 L184,458 L192,476 L110,476 Z" fill="url(#bBronze07)"/>
+    <!-- 右前腿 -->
+    <path d="M236,312 L278,384 L290,466 L242,472 L228,396 L204,334 Z" fill="url(#bIron07)"/>
+    <!-- 重甲护膝与铁靴 -->
+    <polygon points="256,368 288,380 278,408 244,396" fill="url(#bBronze07)"/>
+    <circle cx="268" cy="388" r="4" fill="#fb923c" stroke="#0a0402" stroke-width="2"/>
+    <path d="M238,454 L310,456 L324,476 L234,476 Z" fill="url(#bBronze07)"/>
+    <path d="M248,464 L314,466" fill="none" stroke="#fb923c" stroke-width="2.2"/>
+  </g>
+
+  <!-- 熔炉重甲躯干（朝右挺立蓄势） -->
+  <g stroke="#0a0402" stroke-width="4.5" stroke-linejoin="round">
+    <!-- 锻铁裙甲 -->
+    <path d="M174,296 L266,296 L278,368 L226,356 L166,374 Z" fill="url(#bBronze07)"/>
+    <!-- 宽厚胸甲 -->
+    <path d="M168,176 L268,174 L264,308 L174,304 Z" fill="url(#bIron07)"/>
+    <!-- 胸口熔炉格栅透出金橙火光 -->
+    <polygon points="214,204 260,206 254,274 212,268" fill="url(#bLava07)" stroke="#291208" stroke-width="3.5"/>
+    <line x1="230" y1="205" x2="228" y2="270" stroke="#170b06" stroke-width="6"/>
+    <line x1="246" y1="206" x2="244" y2="272" stroke="#170b06" stroke-width="6"/>
+    <line x1="214" y1="236" x2="258" y2="238" stroke="#170b06" stroke-width="6"/>
+    <!-- 腰带与铁扣 -->
+    <path d="M168,288 L268,290 L268,314 L168,312 Z" fill="url(#bBronze07)"/>
+    <rect x="228" y="286" width="32" height="28" rx="4" fill="url(#bIron07)" stroke="#fb923c" stroke-width="2.5"/>
+  </g>
+
+  <!-- 头部（y≈85，朝右的铆钉熔炉铁盔面具） -->
+  <g stroke="#0a0402" stroke-width="4.5" stroke-linejoin="round">
+    <path d="M188,172 C184,124 204,88 242,88 C276,88 294,116 290,162 L268,184 L208,184 Z" fill="url(#bIron07)"/>
+    <!-- 头盔骨角与铁脊 -->
+    <path d="M226,90 L238,68 L252,92 Z" fill="url(#bBronze07)"/>
+    <path d="M204,118 C178,104 166,86 168,68 C184,84 202,94 218,104 Z" fill="url(#bBone07)"/>
+    <!-- 面具熔炉缝隙火光 -->
+    <polygon points="252,126 286,130 282,140 250,136" fill="#fef08a" stroke="#ea580c" stroke-width="2"/>
+    <line x1="258" y1="150" x2="258" y2="174" stroke="#fb923c" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="272" y1="148" x2="272" y2="172" stroke="#fef08a" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- 铆钉与受光边 -->
+    <circle cx="222" cy="116" r="3.5" fill="#fb923c" stroke="#0a0402" stroke-width="1.8"/>
+    <circle cx="220" cy="154" r="3.5" fill="#fb923c" stroke="#0a0402" stroke-width="1.8"/>
+    <path d="M244,90 C276,92 292,118 288,158" fill="none" stroke="#fb923c" stroke-width="2.5"/>
+  </g>
+
+  <!-- 后臂（右肩深处）与重甲前护肩 -->
+  <g stroke="#0a0402" stroke-width="4.5" stroke-linejoin="round">
+    <!-- 重甲大护肩（带骨刺与熔裂） -->
+    <path d="M150,180 C176,154 226,158 248,196 C230,224 190,236 146,226 Z" fill="url(#bIron07)"/>
+    <path d="M162,188 C184,170 218,174 236,198 C218,216 188,224 158,216 Z" fill="url(#bBronze07)"/>
+    <polygon points="168,168 144,132 194,158" fill="url(#bBone07)"/>
+    <path d="M174,196 L222,202" fill="none" stroke="#fb923c" stroke-width="3"/>
+    <circle cx="176" cy="212" r="4" fill="#fef08a" stroke="#0a0402" stroke-width="2"/>
+  </g>
+
+  <!-- 霸气朝右斜举/重砸的发光骨铁巨型战锤 -->
+  <g>
+    <!-- 锤头白炽铁水爆发光晕与砸击弧光 -->
+    <circle cx="394" cy="176" r="102" fill="url(#bGlow07)"/>
+    <path d="M352,66 C434,88 486,156 492,254 C466,184 422,126 356,104 Z" fill="url(#bLava07)" opacity="0.72"/>
+    <!-- 粗重锤柄 -->
+    <path d="M190,322 L374,172 L392,194 L208,344 Z" fill="url(#bBronze07)" stroke="#0a0402" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- 巨型骨铁锤头 -->
+    <path d="M326,118 L412,86 L474,186 L432,268 L352,272 L308,188 Z" fill="url(#bIron07)" stroke="#0a0402" stroke-width="5" stroke-linejoin="round"/>
+    <!-- 锤头内部流淌的熔铁炉芯 -->
+    <path d="M348,136 L410,118 L446,182 L416,242 L364,242 L334,182 Z" fill="url(#bLava07)" stroke="#431407" stroke-width="3"/>
+    <!-- 锤头表面铸骨护条 -->
+    <path d="M332,142 C368,124 402,114 434,122 L424,142 C394,136 364,144 338,160 Z" fill="url(#bBone07)" stroke="#0a0402" stroke-width="3.5"/>
+    <path d="M346,186 C384,174 422,168 456,178 L446,198 C414,190 382,194 352,206 Z" fill="url(#bBone07)" stroke="#0a0402" stroke-width="3.5"/>
+    <path d="M356,232 C390,224 422,222 444,232 L434,250 C410,242 384,244 360,252 Z" fill="url(#bBone07)" stroke="#0a0402" stroke-width="3.5"/>
+    <!-- 锤顶尖刺与滴落铁水 -->
+    <polygon points="412,86 442,60 446,112" fill="url(#bBone07)" stroke="#0a0402" stroke-width="3.5"/>
+    <path d="M406,258 C408,284 400,302 406,318 C414,302 418,284 414,258 Z" fill="#fef08a"/>
+    <path d="M448,224 C454,246 448,262 454,274 C462,260 462,244 456,222 Z" fill="#fb923c"/>
+  </g>
+
+  <!-- 双臂紧握锤柄 -->
+  <g stroke="#0a0402" stroke-width="4.5" stroke-linejoin="round">
+    <!-- 前手（右手）高握中段 -->
+    <path d="M248,214 L302,216 L316,250 L256,252 Z" fill="url(#bIron07)"/>
+    <path d="M294,206 L336,204 L344,246 L300,250 Z" fill="url(#bBronze07)"/>
+    <!-- 左手下托握柄 -->
+    <path d="M168,226 L212,286 L246,274 L208,214 Z" fill="url(#bIron07)"/>
+    <path d="M204,276 L248,264 L262,306 L216,318 Z" fill="url(#bBronze07)"/>
+    <path d="M298,214 L334,212 M212,282 L248,272" fill="none" stroke="#fb923c" stroke-width="2.5"/>
+  </g>
+
+  <!-- 四溅铁水火花 -->
+  <g>
+    <line x1="464" y1="126" x2="496" y2="98" stroke="#fef08a" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="474" y1="162" x2="504" y2="156" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>
+    <line x1="454" y1="268" x2="486" y2="296" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="492" cy="102" r="4.5" fill="#fef9c3"/>
+    <circle cx="492" cy="102" r="10" fill="#fb923c" opacity="0.45"/>
+    <circle cx="484" cy="294" r="4" fill="#fef08a"/>
+    <circle cx="352" cy="82" r="4" fill="#fb923c"/>
+    <circle cx="348" cy="316" r="3.5" fill="#fef08a"/>
+    <circle cx="102" cy="242" r="3.5" fill="#fb923c"/>
+  </g>
+</svg>

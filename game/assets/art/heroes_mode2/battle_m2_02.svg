@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="b2Robe" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#364540"/>
+      <stop offset="48%" stop-color="#18231f"/>
+      <stop offset="100%" stop-color="#080d0b"/>
+    </linearGradient>
+    <linearGradient id="b2Bronze" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ebd09c"/>
+      <stop offset="40%" stop-color="#b48349"/>
+      <stop offset="80%" stop-color="#6b4423"/>
+      <stop offset="100%" stop-color="#2e1b0d"/>
+    </linearGradient>
+    <radialGradient id="b2ToxicGlow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="30%" stop-color="#4ade80" stop-opacity="0.9"/>
+      <stop offset="68%" stop-color="#16a34a" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#14532d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="b2Ember" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="48%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 脚底接地阴影 -->
+  <ellipse cx="222" cy="476" rx="118" ry="15" fill="#050a08" opacity="0.35"/>
+
+  <!-- 后手提着的青铜余烬毒香炉（左侧） -->
+  <g>
+    <path d="M112,246 C86,216 96,174 128,162" fill="none" stroke="#f97316" stroke-width="4" opacity="0.7" stroke-linecap="round"/>
+    <path d="M168,218 L120,262 L138,284 L188,242 Z" fill="url(#b2Robe)" stroke="#060b09" stroke-width="4.5"/>
+    <line x1="122" y1="276" x2="112" y2="322" stroke="url(#b2Bronze)" stroke-width="4.5"/>
+    <polygon points="112,318 142,348 112,394 82,348" fill="url(#b2Bronze)" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="112,330 128,348 112,378 96,348" fill="url(#b2Ember)"/>
+    <circle cx="112" cy="350" r="6" fill="#fef08a"/>
+  </g>
+
+  <!-- 飘逸残灰破损长袍下摆与双靴（脚踩 y≈475） -->
+  <!-- 后腿靴 -->
+  <path d="M162,386 L200,392 L188,468 L138,475 L144,454 Z" fill="#131917" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- 前腿靴 -->
+  <path d="M242,384 L282,386 L284,456 L320,468 L316,476 L242,475 Z" fill="#18211e" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M246,432 L280,432" stroke="url(#b2Bronze)" stroke-width="3.5"/>
+
+  <!-- 残灰长袍主体（向左飘摆） -->
+  <path d="M174,178 L266,178 L294,418 L244,404 L212,438 L164,412 L106,442 L68,408 C112,334 148,252 174,178 Z"
+        fill="url(#b2Robe)" stroke="#060b09" stroke-width="5" stroke-linejoin="round"/>
+  <!-- 长袍焦橙边与衣褶 -->
+  <path d="M84,404 L112,432 L164,404 L212,428 L246,398 L286,412"
+        fill="none" stroke="#f97316" stroke-width="2.5" opacity="0.7" stroke-linecap="round"/>
+  <path d="M188,242 L152,392 M224,250 L216,412 M254,242 L268,396"
+        stroke="#09100e" stroke-width="3.5" opacity="0.85"/>
+
+  <!-- 披肩与腰间炼金小瓶 -->
+  <path d="M154,184 C188,162 248,162 284,186 L292,256 L242,240 L204,264 L144,244 Z"
+        fill="#24312d" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M174,268 L282,276 L280,296 L172,288 Z" fill="#2d1d12" stroke="#060b09" stroke-width="4"/>
+  <rect x="200" y="274" width="16" height="28" rx="6" fill="#22c55e" stroke="#060b09" stroke-width="3"/>
+  <rect x="228" y="276" width="16" height="28" rx="6" fill="url(#b2Ember)" stroke="#060b09" stroke-width="3"/>
+  <rect x="256" y="278" width="16" height="28" rx="6" fill="#4ade80" stroke="#060b09" stroke-width="3"/>
+
+  <!-- 头部：宽檐尖顶兜帽 + 朝右青铜鸟嘴面具（头顶 y≈82） -->
+  <g>
+    <!-- 宽大帽檐 -->
+    <path d="M148,128 C196,104 294,104 334,132 C304,154 176,154 148,128 Z"
+          fill="#111a17" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- 尖顶兜帽 -->
+    <path d="M182,124 C196,86 226,76 254,84 C278,90 296,106 300,126 Z"
+          fill="url(#b2Robe)" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M188,118 C222,106 266,108 296,120" fill="none" stroke="url(#b2Bronze)" stroke-width="4"/>
+    <!-- 面部阴影与朝右青铜鸟嘴面具 -->
+    <path d="M204,136 C204,166 224,186 256,184 L286,162 L286,136 Z" fill="#070c0a"/>
+    <path d="M236,134 L286,136 L296,152 L338,166 L294,174 L268,184 L234,172 Z"
+          fill="url(#b2Bronze)" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- 鸟喙高光与翠绿护目镜 -->
+    <path d="M286,154 L332,165" stroke="#fef3c7" stroke-width="2" opacity="0.8"/>
+    <circle cx="268" cy="150" r="11" fill="#1a120a" stroke="#060b09" stroke-width="3"/>
+    <circle cx="268" cy="150" r="7" fill="#4ade80"/>
+    <circle cx="266" cy="148" r="2.5" fill="#f0fdf4"/>
+  </g>
+
+  <!-- 前臂伸向右方 + 悬浮翠绿剧毒炼金瓶 + 毒雾旋涡 -->
+  <g>
+    <!-- 巨大翠绿毒雾旋涡特效 -->
+    <circle cx="408" cy="226" r="88" fill="url(#b2ToxicGlow)" opacity="0.88"/>
+    <path d="M342,248 C326,184 392,134 452,168 C496,194 494,268 446,296 C398,324 352,298 342,248 Z"
+          fill="none" stroke="#4ade80" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="84 26" opacity="0.85"/>
+    <path d="M366,186 C402,138 468,154 480,214 C488,256 456,288 416,282"
+          fill="none" stroke="#bbf7d0" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+    <path d="M376,278 C416,312 472,296 488,248"
+          fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+
+    <!-- 右臂宽袖与手掌 -->
+    <path d="M242,196 L338,214 L332,256 L236,244 Z" fill="url(#b2Robe)" stroke="#060b09" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M332,220 L368,224 L374,248 L334,252 Z" fill="#1a2420" stroke="#060b09" stroke-width="4"/>
+
+    <!-- 悬浮翠绿剧毒炼金圆底瓶 -->
+    <g transform="rotate(14 412 222)">
+      <rect x="400" y="160" width="24" height="26" rx="4" fill="#14532d" stroke="#060b09" stroke-width="4"/>
+      <rect x="394" y="154" width="36" height="10" rx="3" fill="url(#b2Bronze)" stroke="#060b09" stroke-width="3"/>
+      <circle cx="412" cy="224" r="40" fill="#0d2e1e" stroke="#060b09" stroke-width="5"/>
+      <path d="M376,222 C394,212 430,232 448,222 C448,248 432,260 412,260 C392,260 376,246 376,222 Z" fill="#22c55e"/>
+      <path d="M382,226 C398,218 426,234 442,226" fill="none" stroke="#bbf7d0" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="402" cy="240" r="5" fill="#bbf7d0"/>
+      <circle cx="424" cy="244" r="3.5" fill="#f0fdf4"/>
+      <path d="M386,204 C392,192 404,188 416,190" fill="none" stroke="#f0fdf4" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+    </g>
+  </g>
+
+  <!-- 飘散毒滴与余烬火星 -->
+  <g>
+    <circle cx="476" cy="166" r="4.5" fill="#bbf7d0"/>
+    <circle cx="490" cy="228" r="5" fill="#4ade80"/>
+    <circle cx="468" cy="292" r="4" fill="#fb923c"/>
+    <circle cx="358" cy="148" r="3.5" fill="#4ade80"/>
+    <circle cx="100" cy="204" r="3.5" fill="#fde047"/>
+  </g>
+</svg>

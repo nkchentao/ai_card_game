@@ -1,0 +1,242 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <!-- 背景暗绯红渐变 -->
+    <linearGradient id="bgGrad06" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#14040a"/>
+      <stop offset="45%" stop-color="#2c0714"/>
+      <stop offset="80%" stop-color="#19050c"/>
+      <stop offset="100%" stop-color="#090205"/>
+    </linearGradient>
+    <radialGradient id="haloGlow06" cx="50%" cy="38%" r="52%">
+      <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.65"/>
+      <stop offset="35%" stop-color="#be123c" stop-opacity="0.38"/>
+      <stop offset="70%" stop-color="#4c0519" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#090205" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bloodMoon06" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff4d6d" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#9f1239" stop-opacity="0.6"/>
+      <stop offset="85%" stop-color="#4c0519" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#2c0714" stop-opacity="0"/>
+    </radialGradient>
+    <!-- 鸦羽与暗甲渐变 -->
+    <linearGradient id="ravenDark06" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2a1622"/>
+      <stop offset="45%" stop-color="#140a10"/>
+      <stop offset="100%" stop-color="#070306"/>
+    </linearGradient>
+    <linearGradient id="crimsonCloak06" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#881337"/>
+      <stop offset="45%" stop-color="#4c0519"/>
+      <stop offset="100%" stop-color="#18040a"/>
+    </linearGradient>
+    <linearGradient id="maskMetal06" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4b2938"/>
+      <stop offset="35%" stop-color="#211018"/>
+      <stop offset="85%" stop-color="#0d060a"/>
+      <stop offset="100%" stop-color="#3b1626"/>
+    </linearGradient>
+    <linearGradient id="armorPlate06" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#3b1d2a"/>
+      <stop offset="50%" stop-color="#190b12"/>
+      <stop offset="100%" stop-color="#0a0407"/>
+    </linearGradient>
+    <!-- 血焰与双弯刀渐变 -->
+    <linearGradient id="bladeSteel06" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe4e6"/>
+      <stop offset="30%" stop-color="#fb7185"/>
+      <stop offset="65%" stop-color="#9f1239"/>
+      <stop offset="100%" stop-color="#2b0713"/>
+    </linearGradient>
+    <linearGradient id="flameOuter06" x1="0.5" y1="1" x2="0.5" y2="0">
+      <stop offset="0%" stop-color="#9f1239" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#f43f5e" stop-opacity="0.88"/>
+      <stop offset="80%" stop-color="#fb7185" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#fff1f2" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="flameCore06" x1="0.5" y1="1" x2="0.5" y2="0">
+      <stop offset="0%" stop-color="#f43f5e"/>
+      <stop offset="55%" stop-color="#fda4af"/>
+      <stop offset="100%" stop-color="#fff1f2"/>
+    </linearGradient>
+    <radialGradient id="eyeGlow06" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#ff4d6d"/>
+      <stop offset="100%" stop-color="#f43f5e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vignetteBottom06" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#090205" stop-opacity="0"/>
+      <stop offset="70%" stop-color="#090205" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#050103" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 背景底色与中心血月辉光 -->
+  <rect x="0" y="0" width="512" height="768" fill="url(#bgGrad06)"/>
+  <circle cx="256" cy="280" r="275" fill="url(#haloGlow06)"/>
+  <circle cx="256" cy="255" r="145" fill="url(#bloodMoon06)"/>
+
+  <!-- 血焰鸦纹魔法阵 -->
+  <g stroke="#f43f5e" fill="none" opacity="0.45">
+    <circle cx="256" cy="255" r="188" stroke-width="2.5"/>
+    <circle cx="256" cy="255" r="172" stroke-width="1.2" stroke-dasharray="12 8"/>
+    <circle cx="256" cy="255" r="126" stroke-width="1.5"/>
+    <polygon points="256,72 414,346 98,346" stroke-width="1.4" opacity="0.6"/>
+    <polygon points="256,438 98,164 414,164" stroke-width="1.2" opacity="0.4"/>
+    <line x1="256" y1="45" x2="256" y2="465" stroke-width="1" opacity="0.35"/>
+    <line x1="46" y1="255" x2="466" y2="255" stroke-width="1" opacity="0.35"/>
+  </g>
+
+  <!-- 背后展开的巨型黑红鸦翼披风 -->
+  <g stroke="#080205" stroke-width="4" stroke-linejoin="round">
+    <!-- 左翼外羽 -->
+    <path d="M210,275 C140,210 68,165 18,185 C62,218 82,250 112,272 C65,258 34,264 14,288 C58,296 92,312 126,328 C78,324 44,342 26,374 C76,368 118,376 154,394 C105,402 68,425 48,462 C104,448 148,442 192,438 Z" fill="url(#ravenDark06)"/>
+    <!-- 右翼外羽 -->
+    <path d="M302,275 C372,210 444,165 494,185 C450,218 430,250 400,272 C447,258 478,264 498,288 C454,296 420,312 386,328 C434,324 468,342 486,374 C436,368 394,376 358,394 C407,402 444,425 464,462 C408,448 364,442 320,438 Z" fill="url(#ravenDark06)"/>
+    <!-- 羽梢血焰高光边 -->
+    <path d="M22,186 C65,212 90,242 114,266 M18,288 C62,294 96,308 128,324 M30,372 C76,364 114,372 152,390" fill="none" stroke="#f43f5e" stroke-width="2.5" opacity="0.8"/>
+    <path d="M490,186 C447,212 422,242 398,266 M494,288 C450,294 416,308 384,324 M482,372 C436,364 398,372 360,390" fill="none" stroke="#f43f5e" stroke-width="2.5" opacity="0.8"/>
+  </g>
+
+  <!-- 后方翻涌血焰流 -->
+  <path d="M135,580 C95,490 120,395 162,330 C138,410 156,475 190,525 C178,430 218,350 256,290 C294,350 334,430 322,525 C356,475 374,410 350,330 C392,395 417,490 377,580 Z" fill="url(#flameOuter06)" opacity="0.62"/>
+
+  <!-- 角色下身与斗篷主体 -->
+  <g stroke="#090205" stroke-width="4" stroke-linejoin="round">
+    <!-- 宽大深绯红暗影长袍下摆 -->
+    <path d="M168,460 L118,750 L215,750 L256,645 L297,750 L394,750 L344,460 Z" fill="url(#crimsonCloak06)"/>
+    <!-- 暗黑鸦羽腰带垂片 -->
+    <path d="M185,468 L156,668 L220,625 L256,690 L292,625 L356,668 L327,468 Z" fill="url(#ravenDark06)"/>
+    <!-- 衣褶血红反光 -->
+    <path d="M174,500 L146,720 M338,500 L366,720 M256,515 L256,675" fill="none" stroke="#be123c" stroke-width="2.5" opacity="0.65"/>
+  </g>
+
+  <!-- 躯干与胸甲 -->
+  <g stroke="#080205" stroke-width="4" stroke-linejoin="round">
+    <!-- 颈部与高领暗影 -->
+    <path d="M210,272 L256,315 L302,272 L322,315 L256,358 L190,315 Z" fill="#16060d"/>
+    <!-- 胸甲核心 -->
+    <path d="M174,312 L256,294 L338,312 L326,472 L256,506 L186,472 Z" fill="url(#armorPlate06)"/>
+    <!-- 鸦肋骨状金属胸甲雕片 -->
+    <path d="M186,330 L248,354 L248,378 L192,360 Z" fill="#2e1420"/>
+    <path d="M326,330 L264,354 L264,378 L320,360 Z" fill="#2e1420"/>
+    <path d="M192,382 L248,402 L248,424 L198,408 Z" fill="#240f19"/>
+    <path d="M320,382 L264,402 L264,424 L314,408 Z" fill="#240f19"/>
+    <!-- 胸口血晶核心 -->
+    <polygon points="256,342 276,374 256,416 236,374" fill="#f43f5e" stroke="#4c0519" stroke-width="2.5"/>
+    <polygon points="256,352 267,374 256,400 245,374" fill="#ffe4e6" stroke="none"/>
+    <!-- 绯红腰带与金属扣 -->
+    <path d="M184,458 L256,486 L328,458 L334,488 L256,518 L178,488 Z" fill="#881337"/>
+    <polygon points="256,474 278,496 256,520 234,496" fill="#2b121d" stroke="#fb7185" stroke-width="2.5"/>
+  </g>
+
+  <!-- 双肩鸦羽披肩与尖锐护肩 -->
+  <g stroke="#080205" stroke-width="4" stroke-linejoin="round">
+    <!-- 左肩多层鸦羽 -->
+    <path d="M195,286 C155,274 115,296 98,342 C126,348 152,356 178,374 C144,374 120,388 106,416 C144,410 174,408 202,404 Z" fill="url(#ravenDark06)"/>
+    <path d="M196,294 C162,286 132,306 116,338 C142,336 168,340 192,352 Z" fill="#881337" opacity="0.85"/>
+    <!-- 右肩多层鸦羽 -->
+    <path d="M317,286 C357,274 397,296 414,342 C386,348 360,356 334,374 C368,374 392,388 406,416 C368,410 338,408 310,404 Z" fill="url(#ravenDark06)"/>
+    <path d="M316,294 C350,286 380,306 396,338 C370,336 344,340 320,352 Z" fill="#881337" opacity="0.85"/>
+    <!-- 护肩边缘烈焰高光 -->
+    <path d="M192,288 C154,280 120,300 104,338" fill="none" stroke="#fb7185" stroke-width="2.5"/>
+    <path d="M320,288 C358,280 392,300 408,338" fill="none" stroke="#fb7185" stroke-width="2.5"/>
+  </g>
+
+  <!-- 头部：暗红兜帽 + 黑红鸦羽半面具 -->
+  <g stroke="#070204" stroke-width="4" stroke-linejoin="round">
+    <!-- 兜帽后衬暗影 -->
+    <path d="M188,282 C178,225 190,152 256,128 C322,152 334,225 324,282 C298,302 214,302 188,282 Z" fill="url(#crimsonCloak06)"/>
+    <!-- 兜帽内深渊阴影 -->
+    <path d="M206,272 C198,224 208,168 256,152 C304,168 314,224 306,272 C282,292 230,292 206,272 Z" fill="#090205"/>
+    <!-- 兜帽边缘绯红高光描边 -->
+    <path d="M192,262 C184,212 198,154 256,132 C314,154 328,212 320,262" fill="none" stroke="#f43f5e" stroke-width="3"/>
+    <!-- 下半脸黑红鸦羽领巾遮面 -->
+    <path d="M214,242 L256,296 L298,242 L292,286 L256,316 L220,286 Z" fill="#180810"/>
+    <!-- 尖锐黑红鸦喙上半面具 -->
+    <path d="M196,210 C216,186 240,188 256,204 C272,188 296,186 316,210 L300,248 L272,244 L256,278 L240,244 L212,248 Z" fill="url(#maskMetal06)"/>
+    <!-- 面具两侧翘起的黑红鸦羽眉翼 -->
+    <path d="M206,210 C178,196 164,174 156,154 C180,164 202,178 222,196 Z" fill="#be123c"/>
+    <path d="M306,210 C334,196 348,174 356,154 C332,164 310,178 290,196 Z" fill="#be123c"/>
+    <!-- 面具中央猩红棱脊高光 -->
+    <path d="M256,204 L256,274" fill="none" stroke="#fb7185" stroke-width="2.5"/>
+    <path d="M206,214 L244,238 M306,214 L268,238" fill="none" stroke="#f43f5e" stroke-width="2"/>
+  </g>
+
+  <!-- 炽热绯红双眸 -->
+  <g>
+    <ellipse cx="234" cy="226" rx="16" ry="9" fill="url(#eyeGlow06)"/>
+    <ellipse cx="278" cy="226" rx="16" ry="9" fill="url(#eyeGlow06)"/>
+    <polygon points="222,224 244,229 238,233 224,228" fill="#fff1f2"/>
+    <polygon points="290,224 268,229 274,233 288,228" fill="#fff1f2"/>
+  </g>
+
+  <!-- 交叉双臂与燃烧绯红血焰的双弯刀 -->
+  <!-- 左手刀（从右下向左上方挥斩） -->
+  <g>
+    <!-- 血焰刀气外焰 -->
+    <path d="M352,555 C270,518 160,440 76,320 C124,352 172,380 218,392 C142,334 86,270 50,198 C108,244 176,295 256,356 C300,392 345,455 378,518 Z" fill="url(#flameOuter06)" opacity="0.85"/>
+    <!-- 弯刀刃体 -->
+    <path d="M354,536 C272,494 166,412 88,292 C112,270 132,264 152,272 C202,348 278,424 374,496 Z" fill="url(#bladeSteel06)" stroke="#090205" stroke-width="4" stroke-linejoin="round"/>
+    <!-- 刀刃高光刃线 -->
+    <path d="M98,290 C168,392 264,474 356,522" fill="none" stroke="#fff1f2" stroke-width="3"/>
+    <!-- 刀柄与鸦爪护手 -->
+    <path d="M348,510 L382,482 L396,496 L364,528 Z" fill="#2a1019" stroke="#090205" stroke-width="3.5"/>
+    <path d="M366,526 L418,572 L404,588 L352,542 Z" fill="#18080e" stroke="#090205" stroke-width="3.5"/>
+    <circle cx="412" cy="581" r="9" fill="#f43f5e" stroke="#090205" stroke-width="3"/>
+  </g>
+
+  <!-- 右手刀（从左下向右上方交叉挥斩） -->
+  <g>
+    <!-- 血焰刀气外焰 -->
+    <path d="M160,555 C242,518 352,440 436,320 C388,352 340,380 294,392 C370,334 426,270 462,198 C404,244 336,295 256,356 C212,392 167,455 134,518 Z" fill="url(#flameOuter06)" opacity="0.88"/>
+    <!-- 弯刀刃体 -->
+    <path d="M158,536 C240,494 346,412 424,292 C400,270 380,264 360,272 C310,348 234,424 138,496 Z" fill="url(#bladeSteel06)" stroke="#090205" stroke-width="4" stroke-linejoin="round"/>
+    <!-- 刀刃炽白核心火焰与高光 -->
+    <path d="M414,290 C344,392 248,474 156,522" fill="none" stroke="#fff1f2" stroke-width="3.2"/>
+    <path d="M418,296 C380,348 338,390 292,424 C346,386 392,340 442,262 Z" fill="url(#flameCore06)" opacity="0.85"/>
+    <!-- 刀柄与鸦爪护手 -->
+    <path d="M164,510 L130,482 L116,496 L148,528 Z" fill="#2a1019" stroke="#090205" stroke-width="3.5"/>
+    <path d="M146,526 L94,572 L108,588 L160,542 Z" fill="#18080e" stroke="#090205" stroke-width="3.5"/>
+    <circle cx="100" cy="581" r="9" fill="#f43f5e" stroke="#090205" stroke-width="3"/>
+  </g>
+
+  <!-- 交叉握刀的双臂护腕与手甲 -->
+  <g stroke="#080205" stroke-width="4" stroke-linejoin="round">
+    <!-- 左臂斜伸向右下方握柄 -->
+    <path d="M154,368 C192,418 272,474 346,512 L332,544 C252,506 168,452 128,396 Z" fill="url(#armorPlate06)"/>
+    <!-- 右臂斜伸向左下方握柄 -->
+    <path d="M358,368 C320,418 240,474 166,512 L180,544 C260,506 344,452 384,396 Z" fill="url(#armorPlate06)"/>
+    <!-- 护腕尖刺与红边 -->
+    <path d="M324,502 L366,518 L354,552 L312,534 Z" fill="#2d101b"/>
+    <path d="M188,502 L146,518 L158,552 L200,534 Z" fill="#2d101b"/>
+    <path d="M146,518 L194,502 M366,518 L318,502" fill="none" stroke="#fb7185" stroke-width="2.5"/>
+  </g>
+
+  <!-- 底部暗角压深 -->
+  <rect x="0" y="530" width="512" height="238" fill="url(#vignetteBottom06)"/>
+
+  <!-- 飘散黑红鸦羽与血红火星 -->
+  <g>
+    <!-- 飞舞鸦羽 -->
+    <path d="M72,495 C88,480 112,475 128,485 C108,494 90,504 72,495 Z" fill="#18060d" stroke="#f43f5e" stroke-width="1.5"/>
+    <path d="M418,452 C438,440 462,444 472,458 C450,460 434,462 418,452 Z" fill="#18060d" stroke="#f43f5e" stroke-width="1.5"/>
+    <path d="M98,142 C116,128 138,132 148,146 C128,150 112,152 98,142 Z" fill="#260812" stroke="#fb7185" stroke-width="1.4"/>
+    <path d="M388,128 C410,118 428,124 438,138 C418,140 402,138 388,128 Z" fill="#260812" stroke="#fb7185" stroke-width="1.4"/>
+    <!-- 血红火星粒子 -->
+    <circle cx="88" cy="222" r="4.5" fill="#fff1f2"/>
+    <circle cx="88" cy="222" r="10" fill="#f43f5e" opacity="0.4"/>
+    <circle cx="434" cy="212" r="5" fill="#fff1f2"/>
+    <circle cx="434" cy="212" r="11" fill="#f43f5e" opacity="0.4"/>
+    <circle cx="136" cy="610" r="4" fill="#fb7185"/>
+    <circle cx="386" cy="628" r="4.5" fill="#fb7185"/>
+    <circle cx="256" cy="104" r="3.5" fill="#fda4af"/>
+    <circle cx="64" cy="368" r="3.5" fill="#f43f5e"/>
+    <circle cx="454" cy="356" r="4" fill="#fda4af"/>
+    <circle cx="195" cy="688" r="3" fill="#f43f5e"/>
+    <circle cx="328" cy="672" r="3.5" fill="#fff1f2"/>
+    <polygon points="154,178 160,164 166,178 160,188" fill="#fda4af" opacity="0.9"/>
+    <polygon points="362,172 368,156 374,172 368,182" fill="#f43f5e" opacity="0.9"/>
+    <polygon points="248,608 254,592 260,608 254,618" fill="#ffe4e6" opacity="0.85"/>
+  </g>
+</svg>

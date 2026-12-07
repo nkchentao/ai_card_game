@@ -5,6 +5,7 @@ extends RefCounted
 ## 为全部 12 位涌现英雄提供纯 JSON 配置的专属初始宝物，驱动开局启动体验与战后续航。
 
 const DEFAULT_PATH: String = "res://data/starter_relics.json"
+const MODE2_PATH: String = "res://data/starter_relics_mode2.json"
 
 var _relics_by_id: Dictionary = {}      # relic_id -> Dictionary
 var _relics_by_role_id: Dictionary = {} # role_id -> Dictionary

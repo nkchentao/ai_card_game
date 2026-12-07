@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <radialGradient id="bgGrad5" cx="50%" cy="36%" r="70%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="36%" stop-color="#0f1d45"/>
+      <stop offset="72%" stop-color="#080e24"/>
+      <stop offset="100%" stop-color="#040712"/>
+    </radialGradient>
+    <radialGradient id="coreHalo5" cx="50%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="#dbeafe" stop-opacity="0.82"/>
+      <stop offset="32%" stop-color="#60a5fa" stop-opacity="0.5"/>
+      <stop offset="68%" stop-color="#2563eb" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brassGrad5" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="28%" stop-color="#e5a93c"/>
+      <stop offset="68%" stop-color="#9a6318"/>
+      <stop offset="100%" stop-color="#452708"/>
+    </linearGradient>
+    <linearGradient id="cobaltArmor5" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#47669e"/>
+      <stop offset="45%" stop-color="#1d2f57"/>
+      <stop offset="100%" stop-color="#0a1126"/>
+    </linearGradient>
+    <radialGradient id="frostOrb5" cx="42%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="32%" stop-color="#bae6fd"/>
+      <stop offset="68%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </radialGradient>
+    <radialGradient id="lightningOrb5" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="30%" stop-color="#fef08a"/>
+      <stop offset="62%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vignette5" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#040712" stop-opacity="0.48"/>
+      <stop offset="24%" stop-color="#040712" stop-opacity="0"/>
+      <stop offset="72%" stop-color="#040712" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#02050d" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 深钴蓝魔导星象背景 -->
+  <rect width="512" height="768" fill="url(#bgGrad5)"/>
+
+  <!-- 远景星象仪与机械高塔剪影 -->
+  <g fill="#060b1c" opacity="0.48">
+    <polygon points="0,768 48,330 92,410 124,250 160,768"/>
+    <polygon points="356,768 398,260 434,390 472,300 512,768"/>
+  </g>
+
+  <!-- 背后精密发条黄铜齿轮光环 -->
+  <circle cx="256" cy="272" r="230" fill="url(#coreHalo5)"/>
+  <g stroke="url(#brassGrad5)" fill="none" opacity="0.58">
+    <circle cx="256" cy="272" r="176" stroke-width="5" stroke-dasharray="16 14"/>
+    <circle cx="256" cy="272" r="158" stroke-width="3"/>
+    <circle cx="256" cy="272" r="134" stroke-width="1.8" stroke-dasharray="26 10"/>
+    <!-- 机械辐条 -->
+    <line x1="256" y1="96" x2="256" y2="448" stroke-width="2" opacity="0.5"/>
+    <line x1="80" y1="272" x2="432" y2="272" stroke-width="2" opacity="0.5"/>
+    <line x1="132" y1="148" x2="380" y2="396" stroke-width="2" opacity="0.45"/>
+    <line x1="380" y1="148" x2="132" y2="396" stroke-width="2" opacity="0.45"/>
+  </g>
+
+  <!-- 构装体披风/魔导垂摆 -->
+  <path d="M148,312 L364,312 L412,768 L100,768 Z" fill="#0d1736" stroke="#050814" stroke-width="5"/>
+  <path d="M174,332 L144,768 M338,332 L368,768" stroke="url(#brassGrad5)" stroke-width="3" opacity="0.65"/>
+
+  <!-- 构装体躯干：钴蓝装甲与发条黄铜框架 -->
+  <path d="M164,306 L348,306 L322,526 L256,574 L190,526 Z"
+        fill="url(#cobaltArmor5)" stroke="#050814" stroke-width="5" stroke-linejoin="round"/>
+  <!-- 胸腔黄铜机械镶框 -->
+  <polygon points="184,322 328,322 308,494 256,534 204,494"
+           fill="none" stroke="url(#brassGrad5)" stroke-width="6" stroke-linejoin="round"/>
+  <!-- 胸腔璀璨菱形冰晶魔导核心 -->
+  <circle cx="256" cy="416" r="56" fill="url(#coreHalo5)" opacity="0.9"/>
+  <polygon points="256,356 298,416 256,476 214,416" fill="url(#frostOrb5)" stroke="#050814" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="256,374 282,416 256,458 230,416" fill="#ffffff" opacity="0.72"/>
+  <line x1="256" y1="356" x2="256" y2="476" stroke="#ffffff" stroke-width="2.5"/>
+  <line x1="214" y1="416" x2="298" y2="416" stroke="#bae6fd" stroke-width="2"/>
+
+  <!-- 下身机械腰甲与齿轮关节 -->
+  <rect x="176" y="514" width="160" height="32" rx="6" fill="url(#brassGrad5)" stroke="#050814" stroke-width="4"/>
+  <circle cx="256" cy="530" r="14" fill="#60a5fa" stroke="#050814" stroke-width="3.5"/>
+  <polygon points="180,546 236,566 220,768 148,768" fill="url(#cobaltArmor5)" stroke="#050814" stroke-width="4.5"/>
+  <polygon points="332,546 276,566 292,768 364,768" fill="url(#cobaltArmor5)" stroke="#050814" stroke-width="4.5"/>
+
+  <!-- 黄铜发条双肩甲 -->
+  <g stroke="#050814" stroke-width="4.5" stroke-linejoin="round">
+    <path d="M84,296 C94,240 154,224 202,262 L188,366 C138,372 90,346 84,296 Z" fill="url(#brassGrad5)"/>
+    <circle cx="144" cy="304" r="24" fill="url(#cobaltArmor5)"/>
+    <circle cx="144" cy="304" r="10" fill="#93c5fd"/>
+    <path d="M428,296 C418,240 358,224 310,262 L324,366 C374,372 422,346 428,296 Z" fill="url(#brassGrad5)"/>
+    <circle cx="368" cy="304" r="24" fill="url(#cobaltArmor5)"/>
+    <circle cx="368" cy="304" r="10" fill="#93c5fd"/>
+  </g>
+
+  <!-- 头部：发条黄铜外框 + 发光蓝色晶核无脸面具 -->
+  <g>
+    <!-- 头顶星象仪黄铜天线与冠弧 -->
+    <circle cx="256" cy="108" r="26" fill="none" stroke="url(#brassGrad5)" stroke-width="5"/>
+    <polygon points="256,64 268,108 256,134 244,108" fill="url(#frostOrb5)" stroke="#050814" stroke-width="3.5"/>
+    <!-- 机械兜帽外框 -->
+    <path d="M188,202 C188,144 220,126 256,126 C292,126 324,144 324,202 L308,286 L256,316 L204,286 Z"
+          fill="url(#brassGrad5)" stroke="#050814" stroke-width="5" stroke-linejoin="round"/>
+    <!-- 深钴蓝内凹面罩 -->
+    <path d="M206,204 C208,162 232,148 256,148 C280,148 304,162 306,204 L294,272 L256,296 L218,272 Z"
+          fill="#0a132c" stroke="#050814" stroke-width="4"/>
+    <!-- 发光蓝色晶核面具核心（大型竖棱魔导眼） -->
+    <polygon points="256,164 288,218 256,276 224,218" fill="url(#frostOrb5)" stroke="#93c5fd" stroke-width="2.5"/>
+    <polygon points="256,182 274,218 256,256 238,218" fill="#ffffff"/>
+    <!-- 精密机械黄铜刻纹 -->
+    <line x1="208" y1="218" x2="226" y2="218" stroke="url(#brassGrad5)" stroke-width="4"/>
+    <line x1="286" y1="218" x2="304" y2="218" stroke="url(#brassGrad5)" stroke-width="4"/>
+    <circle cx="256" cy="218" r="36" fill="none" stroke="url(#brassGrad5)" stroke-width="2.5" stroke-dasharray="14 8"/>
+  </g>
+
+  <!-- 环绕魔导双球轨道弧 -->
+  <ellipse cx="256" cy="526" rx="212" ry="64" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-dasharray="28 12" opacity="0.6" transform="rotate(-10 256 526)"/>
+
+  <!-- 左侧：悬浮冰霜菱晶球 -->
+  <g>
+    <circle cx="106" cy="508" r="88" fill="url(#coreHalo5)" opacity="0.82"/>
+    <!-- 冰霜外环与尖锐冰棱 -->
+    <circle cx="106" cy="508" r="64" fill="none" stroke="#bae6fd" stroke-width="3" stroke-dasharray="24 12"/>
+    <g fill="#bae6fd" stroke="#050814" stroke-width="3.5" stroke-linejoin="round">
+      <polygon points="106,422 120,456 92,456"/>
+      <polygon points="106,594 120,560 92,560"/>
+      <polygon points="20,508 54,494 54,522"/>
+      <polygon points="192,508 158,494 158,522"/>
+    </g>
+    <!-- 冰霜菱晶球本体 -->
+    <polygon points="106,454 156,508 106,562 56,508" fill="url(#frostOrb5)" stroke="#050814" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="106,454 156,508 106,508" fill="#ffffff" opacity="0.65"/>
+    <polygon points="106,454 106,508 56,508" fill="#dbeafe" opacity="0.5"/>
+    <polygon points="106,482 128,508 106,534 84,508" fill="#ffffff" opacity="0.9"/>
+    <!-- 左机械手承托 -->
+    <path d="M78,596 L112,576 L146,592 L134,644 L82,638 Z" fill="url(#brassGrad5)" stroke="#050814" stroke-width="4.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 右侧：悬浮闪电电弧球 -->
+  <g>
+    <circle cx="406" cy="494" r="96" fill="url(#lightningOrb5)" opacity="0.9"/>
+    <!-- 闪电球本体 -->
+    <circle cx="406" cy="494" r="46" fill="#3b82f6" stroke="#050814" stroke-width="4.5"/>
+    <circle cx="406" cy="494" r="32" fill="#93c5fd"/>
+    <circle cx="406" cy="494" r="18" fill="#ffffff"/>
+    <!-- 跃动的尖锐闪电电弧 -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M362,462 L334,440 L356,422 L322,386" stroke="#fef08a" stroke-width="4.5"/>
+      <path d="M446,460 L476,434 L458,412 L488,378" stroke="#bae6fd" stroke-width="4.5"/>
+      <path d="M450,516 L486,528 L466,554 L496,584" stroke="#fef08a" stroke-width="4"/>
+      <path d="M364,524 L330,548 L350,568 L316,596" stroke="#60a5fa" stroke-width="4.5"/>
+      <path d="M362,462 L334,440 L356,422" stroke="#ffffff" stroke-width="2"/>
+      <path d="M446,460 L476,434 L458,412" stroke="#ffffff" stroke-width="2"/>
+    </g>
+    <!-- 右机械手引导 -->
+    <path d="M366,582 L404,566 L436,584 L424,634 L372,628 Z" fill="url(#brassGrad5)" stroke="#050814" stroke-width="4.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 飘散冰晶屑与电弧火花 -->
+  <g>
+    <polygon points="88,214 96,204 104,214 96,224" fill="#bae6fd"/>
+    <circle cx="424" cy="202" r="4.5" fill="#fef08a"/>
+    <circle cx="152" cy="142" r="3.5" fill="#93c5fd"/>
+    <circle cx="364" cy="138" r="4" fill="#fde047"/>
+    <polygon points="204,668 214,656 224,668 214,680" fill="#93c5fd"/>
+    <circle cx="316" cy="672" r="4" fill="#fef08a"/>
+  </g>
+
+  <!-- 暗角压边 -->
+  <rect width="512" height="768" fill="url(#vignette5)"/>
+</svg>

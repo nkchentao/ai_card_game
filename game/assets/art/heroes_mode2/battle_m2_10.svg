@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <!-- 透明脚底星芒投影 -->
+    <radialGradient id="groundShad10" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1a092e" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#eab308" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bRobe10" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#311852"/>
+      <stop offset="48%" stop-color="#170a29"/>
+      <stop offset="100%" stop-color="#090312"/>
+    </linearGradient>
+    <linearGradient id="bInner10" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4c1d95"/>
+      <stop offset="55%" stop-color="#220d3d"/>
+      <stop offset="100%" stop-color="#0a0414"/>
+    </linearGradient>
+    <linearGradient id="bMask10" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#402957"/>
+      <stop offset="45%" stop-color="#160c24"/>
+      <stop offset="100%" stop-color="#080310"/>
+    </linearGradient>
+    <linearGradient id="bGold10" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="35%" stop-color="#facc15"/>
+      <stop offset="72%" stop-color="#ca8a04"/>
+      <stop offset="100%" stop-color="#713f12"/>
+    </linearGradient>
+    <linearGradient id="bBlade10" x1="0" y1="0.5" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#b45309"/>
+      <stop offset="35%" stop-color="#eab308"/>
+      <stop offset="75%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <radialGradient id="bCorona10" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.9"/>
+      <stop offset="42%" stop-color="#eab308" stop-opacity="0.5"/>
+      <stop offset="78%" stop-color="#f97316" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 脚底阴影（完全透明背景，无任何背景矩形） -->
+  <ellipse cx="198" cy="476" rx="110" ry="18" fill="url(#groundShad10)"/>
+
+  <!-- 脑后神圣黑金日蚀光环（随角色朝右微微偏移） -->
+  <g>
+    <circle cx="196" cy="134" r="78" fill="url(#bCorona10)"/>
+    <circle cx="196" cy="134" r="56" fill="#090312" stroke="url(#bGold10)" stroke-width="5"/>
+    <circle cx="196" cy="134" r="68" fill="none" stroke="#facc15" stroke-width="1.6" stroke-dasharray="10 6" opacity="0.8"/>
+    <!-- 日冕金芒射线 -->
+    <g stroke="#facc15" stroke-width="2.4" stroke-linecap="round">
+      <line x1="196" y1="54" x2="196" y2="70"/>
+      <line x1="116" y1="134" x2="132" y2="134"/>
+      <line x1="260" y1="134" x2="276" y2="134"/>
+      <line x1="140" y1="78" x2="152" y2="90"/>
+      <line x1="252" y1="78" x2="240" y2="90"/>
+    </g>
+  </g>
+
+  <!-- 向左侧优雅飘荡的鎏金星纱披帛与星河长袍后摆 -->
+  <g stroke="#08020f" stroke-width="4" stroke-linejoin="round">
+    <path d="M182,190 C118,214 66,274 34,376 C76,356 108,354 134,368 C154,344 176,326 202,318 Z" fill="url(#bRobe10)"/>
+    <path d="M46,360 C78,284 120,234 174,206" fill="none" stroke="url(#bGold10)" stroke-width="3"/>
+    <path d="M174,230 C112,248 64,292 26,340 C72,316 116,294 166,274 Z" fill="url(#bGold10)" opacity="0.58" stroke="none"/>
+  </g>
+
+  <!-- 庄严朝右站立的星河长袍主体与双足（脚落于 y≈475） -->
+  <g stroke="#08020f" stroke-width="4" stroke-linejoin="round">
+    <!-- 下摆落地星河长袍（左侧飘展、右侧修身开叉） -->
+    <path d="M160,290 L108,468 L174,474 L214,458 L254,472 L244,290 Z" fill="url(#bRobe10)"/>
+    <path d="M180,294 L152,468 L234,470 L226,294 Z" fill="url(#bInner10)"/>
+    <!-- 鎏金袍边与星象长垂带 -->
+    <path d="M114,462 L176,468 L214,454 L250,466" fill="none" stroke="url(#bGold10)" stroke-width="4"/>
+    <path d="M204,296 L232,296 L242,466 L218,476 L194,466 Z" fill="#130824" stroke="url(#bGold10)" stroke-width="3"/>
+    <line x1="218" y1="314" x2="218" y2="454" stroke="#facc15" stroke-width="2"/>
+    <polygon points="218,350 230,372 218,394 206,372" fill="none" stroke="#fef08a" stroke-width="2"/>
+    <!-- 长袍星点 -->
+    <circle cx="144" cy="392" r="2.2" fill="#fef08a" stroke="none"/>
+    <circle cx="164" cy="436" r="2" fill="#facc15" stroke="none"/>
+    <circle cx="132" cy="442" r="2.4" fill="#fef9c3" stroke="none"/>
+    <!-- 袍下隐现黑金星官长靴尖 -->
+    <path d="M236,462 L278,464 L288,476 L232,476 Z" fill="#190a2e" stroke="#eab308" stroke-width="2.5"/>
+
+    <!-- 上身星河礼袍与鎏金披肩 -->
+    <path d="M168,184 L244,186 L240,302 L168,300 Z" fill="url(#bRobe10)"/>
+    <!-- 鎏金高领与雕花肩披 -->
+    <path d="M156,184 C186,164 234,168 256,196 C230,220 192,226 154,216 Z" fill="url(#bRobe10)"/>
+    <path d="M160,186 C188,168 230,172 252,196 C228,216 192,222 158,212" fill="none" stroke="url(#bGold10)" stroke-width="4"/>
+    <path d="M174,174 L164,132 L202,166 Z" fill="#190a2e" stroke="url(#bGold10)" stroke-width="2.8"/>
+  </g>
+
+  <!-- 头部（y≈85，朝右的黑金日蚀无脸面具与尖冠） -->
+  <g stroke="#08020f" stroke-width="4" stroke-linejoin="round">
+    <!-- 鎏金日蚀三尖冠 -->
+    <polygon points="214,94 218,62 232,92" fill="url(#bGold10)"/>
+    <polygon points="196,104 182,76 212,96" fill="url(#bGold10)"/>
+    <polygon points="234,98 254,74 246,108" fill="url(#bGold10)"/>
+    <!-- 星纱兜帽后衬 -->
+    <path d="M178,172 C172,126 190,88 226,88 C258,88 274,118 268,162 C252,182 204,184 178,172 Z" fill="#130824"/>
+    <!-- 朝右光滑黑曜石无脸面具 -->
+    <path d="M214,104 C244,102 268,120 266,152 C264,172 246,182 224,180 C210,164 206,130 214,104 Z" fill="url(#bMask10)" stroke="url(#bGold10)" stroke-width="3.2"/>
+    <!-- 面具中央鎏金日蚀新月印 -->
+    <circle cx="244" cy="140" r="13" fill="#08020f" stroke="#facc15" stroke-width="2.6"/>
+    <path d="M244,128 C254,130 258,138 256,146 C252,138 248,132 244,128 Z" fill="#fef08a" stroke="none"/>
+  </g>
+
+  <!-- 左手托举的旋转日蚀星轨球（身前偏下） -->
+  <g>
+    <!-- 左宽袖伸出 -->
+    <path d="M180,224 L228,278 L194,312 L152,256 Z" fill="url(#bRobe10)" stroke="#08020f" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M224,276 L194,306" fill="none" stroke="url(#bGold10)" stroke-width="3.5"/>
+    <!-- 微型黑金日蚀星轨 -->
+    <circle cx="256" cy="284" r="46" fill="url(#bCorona10)" opacity="0.72"/>
+    <ellipse cx="256" cy="284" rx="44" ry="13" fill="none" stroke="#fef08a" stroke-width="2.2" transform="rotate(-24 256 284)"/>
+    <ellipse cx="256" cy="284" rx="40" ry="12" fill="none" stroke="#f97316" stroke-width="1.8" transform="rotate(30 256 284)"/>
+    <circle cx="256" cy="284" r="17" fill="#090312" stroke="#fef08a" stroke-width="3.2"/>
+    <circle cx="292" cy="268" r="3.5" fill="#fef9c3"/>
+  </g>
+
+  <!-- 右手朝右御剑施法 + 三柄锋芒毕露的金色悬浮长剑直指右侧 -->
+  <g>
+    <!-- 右宽袖前挥 -->
+    <path d="M226,200 L294,204 L286,244 L220,236 Z" fill="url(#bRobe10)" stroke="#08020f" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M292,206 L284,242" fill="none" stroke="url(#bGold10)" stroke-width="3.5"/>
+
+    <!-- 右侧金色星芒剑阵光晕 -->
+    <ellipse cx="404" cy="204" rx="100" ry="72" fill="url(#bCorona10)" opacity="0.52"/>
+
+    <!-- 副剑 1（上方斜指右前） -->
+    <g transform="rotate(-12 396 144)">
+      <polygon points="334,136 456,144 334,152 344,144" fill="url(#bBlade10)" stroke="#451a03" stroke-width="2.8" stroke-linejoin="round"/>
+      <line x1="344" y1="144" x2="444" y2="144" stroke="#ffffff" stroke-width="2"/>
+      <path d="M332,126 L342,144 L332,162 L322,144 Z" fill="url(#bGold10)" stroke="#1e0e33" stroke-width="2.4"/>
+      <rect x="304" y="140" width="22" height="8" rx="3" fill="#1e0e33" stroke="#eab308" stroke-width="1.8"/>
+    </g>
+
+    <!-- 主剑（正中巨大华丽鎏金日蚀圣剑，直指右侧） -->
+    <g>
+      <polygon points="338,192 496,206 338,220 348,206" fill="url(#bBlade10)" stroke="#451a03" stroke-width="3.5" stroke-linejoin="round"/>
+      <line x1="350" y1="206" x2="482" y2="206" stroke="#ffffff" stroke-width="2.8"/>
+      <!-- 镂空黑金日蚀护手 -->
+      <path d="M334,172 C346,188 346,224 334,240 L322,228 L330,206 L322,184 Z" fill="url(#bGold10)" stroke="#1e0e33" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="332" cy="206" r="10" fill="#090312" stroke="#fef08a" stroke-width="2.6"/>
+      <rect x="292" y="200" width="32" height="12" rx="3" fill="#1e0e33" stroke="#eab308" stroke-width="2.2"/>
+      <polygon points="292,206 280,196 270,206 280,216" fill="url(#bGold10)" stroke="#1e0e33" stroke-width="2.2"/>
+    </g>
+
+    <!-- 副剑 2（下方斜指右前） -->
+    <g transform="rotate(14 396 272)">
+      <polygon points="334,264 456,272 334,280 344,272" fill="url(#bBlade10)" stroke="#451a03" stroke-width="2.8" stroke-linejoin="round"/>
+      <line x1="344" y1="272" x2="444" y2="272" stroke="#ffffff" stroke-width="2"/>
+      <path d="M332,254 L342,272 L332,290 L322,272 Z" fill="url(#bGold10)" stroke="#1e0e33" stroke-width="2.4"/>
+      <rect x="304" y="268" width="22" height="8" rx="3" fill="#1e0e33" stroke="#eab308" stroke-width="1.8"/>
+    </g>
+  </g>
+
+  <!-- 飘散星芒与金辉粒子 -->
+  <g>
+    <polygon points="468,162 471,152 474,162 484,165 474,168 471,178 468,168 458,165" fill="#fef9c3"/>
+    <polygon points="454,324 457,316 460,324 468,327 460,330 457,338 454,330 446,327" fill="#facc15"/>
+    <polygon points="104,196 107,188 110,196 118,199 110,202 107,210 104,202 96,199" fill="#fef08a"/>
+    <circle cx="484" cy="242" r="4" fill="#fef08a"/>
+    <circle cx="384" cy="96" r="3.5" fill="#facc15"/>
+    <circle cx="88" cy="392" r="3.5" fill="#fef9c3"/>
+  </g>
+</svg>

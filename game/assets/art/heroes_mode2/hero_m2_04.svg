@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <radialGradient id="bgGrad4" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#0369a1"/>
+      <stop offset="36%" stop-color="#0c2d4a"/>
+      <stop offset="72%" stop-color="#071626"/>
+      <stop offset="100%" stop-color="#030912"/>
+    </radialGradient>
+    <radialGradient id="prismHalo4" cx="50%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.82"/>
+      <stop offset="30%" stop-color="#38bdf8" stop-opacity="0.52"/>
+      <stop offset="68%" stop-color="#0284c7" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0369a1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="silverArmor4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="32%" stop-color="#94a3b8"/>
+      <stop offset="72%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="capeGrad4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#075985"/>
+      <stop offset="48%" stop-color="#0c2640"/>
+      <stop offset="100%" stop-color="#040d1a"/>
+    </linearGradient>
+    <linearGradient id="prismGlass4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
+      <stop offset="35%" stop-color="#7dd3fc" stop-opacity="0.78"/>
+      <stop offset="70%" stop-color="#0284c7" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#0c4a6e" stop-opacity="0.85"/>
+    </linearGradient>
+    <radialGradient id="shieldGlow4" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="32%" stop-color="#7dd3fc" stop-opacity="0.75"/>
+      <stop offset="68%" stop-color="#38bdf8" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vignette4" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#030912" stop-opacity="0.45"/>
+      <stop offset="25%" stop-color="#030912" stop-opacity="0"/>
+      <stop offset="72%" stop-color="#030912" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#02070e" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 深海暗蓝背景 -->
+  <rect width="512" height="768" fill="url(#bgGrad4)"/>
+
+  <!-- 远景冰晶尖柱剪影 -->
+  <g fill="#061321" opacity="0.45">
+    <polygon points="0,768 42,320 96,420 124,240 162,768"/>
+    <polygon points="354,768 398,250 434,400 478,290 512,768"/>
+  </g>
+
+  <!-- 背后棱镜几何光环与反制波纹 -->
+  <circle cx="256" cy="272" r="234" fill="url(#prismHalo4)"/>
+  <g fill="none" stroke="#7dd3fc" opacity="0.48">
+    <circle cx="256" cy="272" r="188" stroke-width="2" stroke-dasharray="24 12"/>
+    <circle cx="256" cy="272" r="154" stroke-width="2.8"/>
+    <polygon points="256,88 416,180 416,364 256,456 96,364 96,180" stroke-width="2.2" opacity="0.65"/>
+    <polygon points="256,118 388,195 388,349 256,426 124,349 124,195" stroke-width="1.4" opacity="0.45"/>
+  </g>
+
+  <!-- 流光深海蓝长披风 -->
+  <path d="M126,282 C74,358 46,512 28,768 L484,768 C466,512 438,358 386,282 Z"
+        fill="url(#capeGrad4)" stroke="#040b14" stroke-width="5" stroke-linejoin="round"/>
+  <!-- 披风流光折线高光 -->
+  <path d="M98,354 L66,768 M414,354 L446,768" stroke="#38bdf8" stroke-width="2.5" opacity="0.55"/>
+  <path d="M138,348 L112,768 M374,348 L400,768" stroke="#040e1c" stroke-width="4.5"/>
+
+  <!-- 躯干冰银重甲 -->
+  <path d="M164,306 L348,306 L326,538 L256,584 L186,538 Z"
+        fill="url(#silverArmor4)" stroke="#050c17" stroke-width="5" stroke-linejoin="round"/>
+  <!-- 胸甲棱镜切面分色 -->
+  <polygon points="184,324 256,356 256,488 196,448" fill="#cbd5e1" opacity="0.28"/>
+  <polygon points="328,324 256,356 256,488 316,448" fill="#0f172a" opacity="0.45"/>
+  <polygon points="256,352 284,412 256,472 228,412" fill="url(#prismGlass4)" stroke="#050c17" stroke-width="3.5"/>
+  <line x1="256" y1="356" x2="256" y2="468" stroke="#ffffff" stroke-width="2" opacity="0.85"/>
+
+  <!-- 下身冰银战裙 -->
+  <path d="M174,522 L338,522 L372,768 L140,768 Z" fill="#0c2036" stroke="#050c17" stroke-width="5"/>
+  <polygon points="180,524 234,548 214,768 144,768" fill="url(#silverArmor4)" stroke="#050c17" stroke-width="4"/>
+  <polygon points="332,524 278,548 298,768 368,768" fill="url(#silverArmor4)" stroke="#050c17" stroke-width="4"/>
+
+  <!-- 棱角冰银肩甲 -->
+  <g stroke="#050c17" stroke-width="4.5" stroke-linejoin="round">
+    <polygon points="78,298 158,242 204,296 184,368 104,358" fill="url(#silverArmor4)"/>
+    <polygon points="78,298 158,242 152,312 104,358" fill="#e0f2fe" opacity="0.35"/>
+    <polygon points="434,298 354,242 308,296 328,368 408,358" fill="url(#silverArmor4)"/>
+    <polygon points="434,298 354,242 360,312 408,358" fill="#38bdf8" opacity="0.25"/>
+  </g>
+  <line x1="88" y1="300" x2="156" y2="250" stroke="#ffffff" stroke-width="2.5" opacity="0.8"/>
+  <line x1="424" y1="300" x2="356" y2="250" stroke="#7dd3fc" stroke-width="2.5" opacity="0.8"/>
+
+  <!-- 头部：银蓝几何多面体棱镜面具 -->
+  <g>
+    <!-- 棱镜光冠翼片 -->
+    <polygon points="204,174 156,112 224,142" fill="url(#prismGlass4)" stroke="#050c17" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="308,174 356,112 288,142" fill="url(#prismGlass4)" stroke="#050c17" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="256,74 274,148 238,148" fill="url(#silverArmor4)" stroke="#050c17" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- 几何多面体面具本体 -->
+    <polygon points="256,126 312,174 300,264 256,308 212,264 200,174"
+             fill="url(#silverArmor4)" stroke="#050c17" stroke-width="5" stroke-linejoin="round"/>
+    <!-- 多面体折光切面 -->
+    <polygon points="256,126 256,220 200,174" fill="#f0f9ff" opacity="0.55"/>
+    <polygon points="256,126 312,174 256,220" fill="#7dd3fc" opacity="0.4"/>
+    <polygon points="200,174 256,220 212,264" fill="#38bdf8" opacity="0.32"/>
+    <polygon points="312,174 300,264 256,220" fill="#0f172a" opacity="0.55"/>
+    <polygon points="212,264 256,220 256,308" fill="#94a3b8" opacity="0.35"/>
+    <polygon points="300,264 256,308 256,220" fill="#020617" opacity="0.6"/>
+    <!-- 切面棱线与青蓝眼缝 -->
+    <g stroke="#050c17" stroke-width="2.5">
+      <line x1="256" y1="126" x2="256" y2="308"/>
+      <line x1="200" y1="174" x2="312" y2="174"/>
+      <line x1="212" y1="264" x2="256" y2="220"/>
+      <line x1="300" y1="264" x2="256" y2="220"/>
+    </g>
+    <!-- 额心菱晶与发光青蓝双目 -->
+    <polygon points="256,148 266,174 256,196 246,174" fill="#ffffff"/>
+    <polygon points="216,204 248,214 244,222 220,214" fill="#e0f2fe"/>
+    <polygon points="296,204 264,214 268,222 292,214" fill="#e0f2fe"/>
+    <line x1="218" y1="208" x2="246" y2="218" stroke="#ffffff" stroke-width="2"/>
+    <line x1="294" y1="208" x2="266" y2="218" stroke="#ffffff" stroke-width="2"/>
+  </g>
+
+  <!-- 身前悬浮：巨型多面体棱镜光盾与反制波纹 -->
+  <g>
+    <circle cx="256" cy="548" r="158" fill="url(#shieldGlow4)" opacity="0.72"/>
+    <!-- 外圈同心青蓝反制波纹 -->
+    <circle cx="256" cy="548" r="144" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-dasharray="48 18" opacity="0.75"/>
+    <circle cx="256" cy="548" r="122" fill="none" stroke="#bae6fd" stroke-width="2.2" opacity="0.8"/>
+
+    <!-- 悬浮外围四块折光棱镜护片 -->
+    <g fill="url(#prismGlass4)" stroke="#e0f2fe" stroke-width="2.5" stroke-linejoin="round">
+      <polygon points="256,396 286,422 256,438 226,422"/>
+      <polygon points="256,700 286,674 256,658 226,674"/>
+      <polygon points="104,548 134,518 152,548 134,578"/>
+      <polygon points="408,548 378,518 360,548 378,578"/>
+    </g>
+
+    <!-- 多面体棱镜光盾核心（六边形水晶盾） -->
+    <polygon points="256,446 346,496 346,600 256,650 166,600 166,496"
+             fill="url(#prismGlass4)" stroke="#050c17" stroke-width="5" stroke-linejoin="round"/>
+    <!-- 盾面多棱折射几何面 -->
+    <polygon points="256,446 346,496 256,548" fill="#ffffff" opacity="0.48"/>
+    <polygon points="256,446 256,548 166,496" fill="#bae6fd" opacity="0.45"/>
+    <polygon points="166,496 256,548 166,600" fill="#38bdf8" opacity="0.38"/>
+    <polygon points="346,496 346,600 256,548" fill="#0369a1" opacity="0.48"/>
+    <polygon points="166,600 256,548 256,650" fill="#0ea5e9" opacity="0.36"/>
+    <polygon points="346,600 256,650 256,548" fill="#082f49" opacity="0.55"/>
+    <!-- 盾面能量棱线与亮白核心 -->
+    <g stroke="#e0f2fe" stroke-width="2.2" opacity="0.9">
+      <line x1="256" y1="446" x2="256" y2="650"/>
+      <line x1="166" y1="496" x2="346" y2="600"/>
+      <line x1="346" y1="496" x2="166" y2="600"/>
+      <polygon points="256,494 302,520 302,576 256,602 210,576 210,520" fill="none" stroke="#ffffff" stroke-width="2.8"/>
+    </g>
+    <polygon points="256,518 280,548 256,578 232,548" fill="#ffffff" opacity="0.92"/>
+  </g>
+
+  <!-- 飘散棱镜光屑粒子 -->
+  <g>
+    <polygon points="94,194 102,184 110,194 102,204" fill="#bae6fd"/>
+    <polygon points="416,184 426,172 436,184 426,196" fill="#ffffff"/>
+    <polygon points="74,432 82,422 90,432 82,442" fill="#38bdf8"/>
+    <polygon points="434,438 444,426 454,438 444,450" fill="#7dd3fc"/>
+    <circle cx="144" cy="686" r="4" fill="#bae6fd"/>
+    <circle cx="378" cy="692" r="4.5" fill="#38bdf8"/>
+    <circle cx="256" cy="368" r="3" fill="#ffffff"/>
+  </g>
+
+  <!-- 暗角遮罩 -->
+  <rect width="512" height="768" fill="url(#vignette4)"/>
+</svg>

@@ -6,11 +6,14 @@ extends Control
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _synergy_svc: CardSynergyService = null
+var _synergy_svc_mode2: CardSynergyService = null
 var _relic_db: RelicDatabase = null
+var _relic_db_mode2: RelicDatabase = null
 var _lan_net: LanNetworkService = null
 
 var _home_view: HomeView = null
 var _char_select_view: CharacterSelectView = null
+var _char_select_view_mode2: CharacterSelectView = null
 var _draft_view: DeckDraftView = null
 var _coop_lobby_view: CoopLobbyView = null
 var _coop_combat_view: CoopCombatView = null
@@ -19,7 +22,7 @@ var _combat_view: CombatView = null
 var _rest_view: RestSiteView = null
 var _shop_view: ShopView = null
 
-var _launch_mode: String = "standard" # standard | deck
+var _launch_mode: String = "standard" # standard | standard_mode2 | deck | coop
 var _active_role_id: String = ""
 
 var _current_act_id: String = "overgrowth"
@@ -66,14 +69,21 @@ func _ready() -> void:
 	_synergy_svc = CardSynergyService.new()
 	_synergy_svc.load_from_file()
 
+	_synergy_svc_mode2 = CardSynergyService.new()
+	_synergy_svc_mode2.load_from_file(CardSynergyService.MODE2_CLUSTER_PATH)
+
 	_relic_db = RelicDatabase.new()
 	_relic_db.load_default_data()
+
+	_relic_db_mode2 = RelicDatabase.new()
+	_relic_db_mode2.load_from_json(RelicDatabase.MODE2_PATH)
 
 	_lan_net = LanNetworkService.new()
 
 	_home_view = HomeView.new()
-	_home_view.setup(_synergy_svc)
+	_home_view.setup(_synergy_svc, _synergy_svc_mode2)
 	_home_view.standard_mode_requested.connect(_on_open_standard_mode)
+	_home_view.standard_mode2_requested.connect(_on_open_standard_mode2)
 	_home_view.deck_mode_requested.connect(_on_open_deck_mode)
 	_home_view.coop_mode_requested.connect(_on_open_coop_mode)
 	_home_view.visible = true
@@ -98,6 +108,14 @@ func _ready() -> void:
 	_char_select_view.character_confirmed.connect(_on_character_confirmed)
 	_char_select_view.visible = false
 	add_child(_char_select_view)
+
+	_char_select_view_mode2 = CharacterSelectView.new()
+	_char_select_view_mode2.hotspot_key = "char_select_mode2"
+	_char_select_view_mode2.setup(_card_db, _synergy_svc_mode2, _relic_db_mode2)
+	_char_select_view_mode2.back_to_home_requested.connect(_on_return_to_home_requested)
+	_char_select_view_mode2.character_confirmed.connect(_on_character_mode2_confirmed)
+	_char_select_view_mode2.visible = false
+	add_child(_char_select_view_mode2)
 
 	_draft_view = DeckDraftView.new()
 	_draft_view.setup(_card_db, _enemy_db, _synergy_svc)
@@ -185,6 +203,8 @@ func _hide_all_views() -> void:
 		_home_view.visible = false
 	if _char_select_view != null:
 		_char_select_view.visible = false
+	if _char_select_view_mode2 != null:
+		_char_select_view_mode2.visible = false
 	if _coop_lobby_view != null:
 		_coop_lobby_view.visible = false
 	if _coop_combat_view != null:
@@ -217,6 +237,13 @@ func _on_open_standard_mode() -> void:
 	_char_select_view.visible = true
 
 
+func _on_open_standard_mode2() -> void:
+	_launch_mode = "standard_mode2"
+	_hide_all_views()
+	_draft_view.release_pool_cards()
+	_char_select_view_mode2.visible = true
+
+
 func _on_open_deck_mode() -> void:
 	_launch_mode = "deck"
 	_active_role_id = ""
@@ -237,16 +264,36 @@ func _on_character_confirmed(role_id: String, deck_ids: Array, hero_title: Strin
 	_begin_new_run(deck_ids, hero_title, difficulty_level)
 
 
+func _on_character_mode2_confirmed(role_id: String, deck_ids: Array, hero_title: String, difficulty_level: int) -> void:
+	_launch_mode = "standard_mode2"
+	_active_role_id = role_id
+	_begin_new_run(deck_ids, hero_title, difficulty_level)
+
+
 func _on_start_battle_requested(deck_ids: Array, hero_title: String, _start_stage_idx: int = 0, difficulty_level: int = 3) -> void:
 	_launch_mode = "deck"
 	_active_role_id = ""
 	_begin_new_run(deck_ids, hero_title, difficulty_level)
 
 
+func _get_active_synergy_svc() -> CardSynergyService:
+	if _launch_mode == "standard_mode2" and _synergy_svc_mode2 != null:
+		return _synergy_svc_mode2
+	return _synergy_svc
+
+
+func _get_active_relic_db() -> RelicDatabase:
+	if _launch_mode == "standard_mode2" and _relic_db_mode2 != null:
+		return _relic_db_mode2
+	return _relic_db
+
+
 func _get_active_allowed_pools() -> Array[String]:
-	## Phase 7.1 全职业融合卡池规则：
-	## - 标准模式（standard）与套牌模式（deck）均全面开放 5 大职业（铁甲/静默/故障机器人/储君/亡灵契约师）全部可发放卡牌；
-	## - 先古之民（ancient）牌仅参与胜率相关性建模，在奖励与商店页面始终被 CardSynergyService.is_eligible_offer_card 严格排除。
+	## 双模式 100% 物理隔离规则：
+	## - 标准模式一（standard）与套牌模式（deck）全面开放 STS2 五职业，严禁出现 mode2 原创牌；
+	## - 标准模式二（standard_mode2）专属开放 mode2 500 张原创平衡牌，使用专属 500×500 胜率矩阵与 10 位涌现角色！
+	if _launch_mode == "standard_mode2":
+		return CardSynergyService.MODE2_ALLOWED_POOLS.duplicate()
 	if _launch_mode == "deck":
 		return CardSynergyService.ALL_PLAYABLE_POOLS.duplicate()
 	return CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
@@ -254,6 +301,11 @@ func _get_active_allowed_pools() -> Array[String]:
 
 func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int = 3) -> void:
 	var active_pools: Array[String] = _get_active_allowed_pools()
+	var active_syn: CardSynergyService = _get_active_synergy_svc()
+	var active_rdb: RelicDatabase = _get_active_relic_db()
+	_combat_view.set_synergy_service(active_syn)
+	_shop_view.set_synergy_service(active_syn)
+	_map_view.set_synergy_service(active_syn)
 	_combat_view.set_allowed_card_pools(active_pools)
 	_shop_view.set_allowed_card_pools(active_pools)
 	_map_view.set_allowed_card_pools(active_pools)
@@ -267,8 +319,8 @@ func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int =
 	_run_gold = RunMapService.STARTING_GOLD
 	_card_remove_cost = RunMapService.BASE_CARD_REMOVE_COST
 	var starter_relics: Array[Dictionary] = []
-	if _launch_mode == "standard" and _relic_db != null and not _active_role_id.is_empty():
-		var starter_relic: Dictionary = _relic_db.get_relic_for_role(_active_role_id)
+	if (_launch_mode == "standard" or _launch_mode == "standard_mode2") and active_rdb != null and not _active_role_id.is_empty():
+		var starter_relic: Dictionary = active_rdb.get_relic_for_role(_active_role_id)
 		if not starter_relic.is_empty():
 			starter_relics.append(starter_relic)
 	_run_bonuses = {
@@ -282,8 +334,8 @@ func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int =
 	_stage_start_max_hp = 80
 	_is_run_victory = false
 	_current_act_id = "overgrowth"
-	if _synergy_svc != null:
-		_synergy_svc.reset_run_seen_cards()
+	if active_syn != null:
+		active_syn.reset_run_seen_cards()
 	_draft_view.release_pool_cards()
 	_init_act_graph(_current_act_id)
 	_show_run_map(false)
@@ -352,7 +404,7 @@ func _capture_room_entry_snapshot(node_id: int, kind: String, room_seed: int, ti
 		"gold": _run_gold,
 		"remove_cost": _card_remove_cost,
 		"bonuses": _run_bonuses.duplicate(true),
-		"seen_counts": _synergy_svc.get_run_seen_snapshot() if _synergy_svc != null else {},
+		"seen_counts": _get_active_synergy_svc().get_run_seen_snapshot() if _get_active_synergy_svc() != null else {},
 		"room_seed": room_seed
 	}
 
@@ -370,10 +422,11 @@ func _restore_room_entry_snapshot() -> void:
 	var b_snap: Variant = _room_entry_snapshot.get("bonuses", {})
 	if b_snap is Dictionary:
 		_run_bonuses = (b_snap as Dictionary).duplicate(true)
-	if _synergy_svc != null:
+	var active_syn_r: CardSynergyService = _get_active_synergy_svc()
+	if active_syn_r != null:
 		var s_snap: Variant = _room_entry_snapshot.get("seen_counts", {})
 		if s_snap is Dictionary:
-			_synergy_svc.restore_run_seen_counts(s_snap as Dictionary)
+			active_syn_r.restore_run_seen_counts(s_snap as Dictionary)
 	_refresh_hero_title()
 
 
@@ -588,14 +641,18 @@ func _on_return_to_draft_requested() -> void:
 	if _launch_mode == "standard":
 		_draft_view.release_pool_cards()
 		_char_select_view.visible = true
+	elif _launch_mode == "standard_mode2":
+		_draft_view.release_pool_cards()
+		_char_select_view_mode2.visible = true
 	else:
 		_draft_view.visible = true
 		_draft_view.ensure_pool_built()
 
 
 func _refresh_hero_title() -> void:
-	if _launch_mode == "standard" and not _active_role_id.is_empty() and _synergy_svc != null:
-		var role: Dictionary = _synergy_svc.get_role(_active_role_id)
+	var active_syn_t: CardSynergyService = _get_active_synergy_svc()
+	if (_launch_mode == "standard" or _launch_mode == "standard_mode2") and not _active_role_id.is_empty() and active_syn_t != null:
+		var role: Dictionary = active_syn_t.get_role(_active_role_id)
 		var rname: String = str(role.get("name", ""))
 		if not rname.is_empty():
 			_last_hero_title = rname

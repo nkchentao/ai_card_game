@@ -16,6 +16,7 @@ var _selected_difficulty: int = 3
 
 var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
+var hotspot_key: String = "char_select"
 var _role_card_panels: Array[PanelContainer] = []
 var _role_textures: Array[TextureRect] = []
 var _selected_role_lbl: Label = null
@@ -51,9 +52,9 @@ func get_selected_role_id() -> String:
 
 func _process(delta: float) -> void:
 	if not visible:
-		FullscreenHelper.sync_web_button_hotspot("char_select", _fullscreen_btn, false)
+		FullscreenHelper.sync_web_button_hotspot(hotspot_key, _fullscreen_btn, false)
 		return
-	FullscreenHelper.sync_web_button_hotspot("char_select", _fullscreen_btn, true)
+	FullscreenHelper.sync_web_button_hotspot(hotspot_key, _fullscreen_btn, true)
 	_fs_poll_accum += delta
 	if _fs_poll_accum >= 0.20:
 		_fs_poll_accum = 0.0
@@ -63,10 +64,10 @@ func _process(delta: float) -> void:
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# 1. 12 张高清英雄立绘采用 2 行 × 6 列全屏无缝矩阵 100% 铺满整个屏幕（零外边距、立绘上零遮挡文字）
+	# 1. 高清英雄立绘无缝矩阵 100% 铺满整个屏幕（12 英雄为 2×6，10 英雄为 2×5，立绘上零遮挡文字）
 	var heroes_grid := GridContainer.new()
 	heroes_grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	heroes_grid.columns = 6 if _roles.size() > 6 else maxi(1, _roles.size())
+	heroes_grid.columns = 5 if _roles.size() == 10 else (6 if _roles.size() > 6 else maxi(1, _roles.size()))
 	heroes_grid.add_theme_constant_override("h_separation", 0)
 	heroes_grid.add_theme_constant_override("v_separation", 0)
 	add_child(heroes_grid)
@@ -268,7 +269,7 @@ func _select_role(idx: int) -> void:
 	_selected_role_idx = idx
 	for i in range(_role_card_panels.size()):
 		var p: PanelContainer = _role_card_panels[i]
-		var r_col := Color(str(_roles[i].get("theme_color", "#fde047")))
+		var r_col := Color(str(_roles[i].get("theme_color", _roles[i].get("accent_color", "#fde047"))))
 		var st := StyleBoxFlat.new()
 		st.bg_color = Color("#020617")
 		if i == idx:
@@ -290,7 +291,7 @@ func _refresh_selected_role_label() -> void:
 		return
 	var role: Dictionary = _roles[_selected_role_idx]
 	var r_name: String = str(role.get("name", ""))
-	var r_col := Color(str(role.get("theme_color", "#fef08a"))).lightened(0.28)
+	var r_col := Color(str(role.get("theme_color", role.get("accent_color", "#fef08a")))).lightened(0.28)
 	var sig_names: PackedStringArray = PackedStringArray()
 	var raw_sigs: Variant = role.get("signature_cards", [])
 	if raw_sigs is Array:
@@ -341,7 +342,7 @@ func _on_fullscreen_pressed() -> void:
 func _refresh_fullscreen_btn_text() -> void:
 	if _fullscreen_btn != null:
 		_fullscreen_btn.text = FullscreenHelper.get_button_text()
-	FullscreenHelper.sync_web_button_hotspot("char_select", _fullscreen_btn, visible)
+	FullscreenHelper.sync_web_button_hotspot(hotspot_key, _fullscreen_btn, visible)
 
 
 func _make_styled_button(text_val: String, min_sz: Vector2, bg_col: Color, border_col: Color) -> Button:

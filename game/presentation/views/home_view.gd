@@ -1,24 +1,29 @@
 class_name HomeView
 extends Control
 
-## Phase 8.1 首页三大模式入口：
-## - 【标准模式】：从 12 大全职业胜率聚类涌现角色中选择角色，全 5 职业卡牌融合爬塔；
+## Phase 9.0 首页四大模式入口：
+## - 【标准模式一】：从 12 大全职业胜率聚类涌现角色中选择角色，全 5 职业 STS2 卡牌融合爬塔；
+## - 【标准模式二】：独立 500 张全新原创平衡卡牌 + 独立 500×500 胜率矩阵与 K=10 谱聚类涌现角色，与模式一 100% 物理隔离；
 ## - 【套牌模式】：进入全 5 职业全牌库自由选牌购物车，并可通过下拉框一键加载任意 12 位角色的初始卡牌；
 ## - 【联机对战】：2~4 人局域网 IP+端口直连合作爬塔（仅标准选角，1:1 复刻《杀戮尖塔 2》官方联机规则）。
 signal standard_mode_requested()
+signal standard_mode2_requested()
 signal deck_mode_requested()
 signal coop_mode_requested()
 
 var _synergy_svc: CardSynergyService = null
+var _synergy_svc_mode2: CardSynergyService = null
 var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
 var _standard_btn: Button = null
+var _standard2_btn: Button = null
 var _deck_btn: Button = null
 var _coop_btn: Button = null
 
 
-func setup(synergy_svc: CardSynergyService = null) -> void:
+func setup(synergy_svc: CardSynergyService = null, synergy_svc_mode2: CardSynergyService = null) -> void:
 	_synergy_svc = synergy_svc
+	_synergy_svc_mode2 = synergy_svc_mode2
 	_build_ui()
 
 
@@ -92,14 +97,17 @@ func _build_ui() -> void:
 	title_lbl.add_theme_constant_override("outline_size", 6)
 	header_box.add_child(title_lbl)
 
-	# 三大模式入口卡片并排展示（标准模式 / 套牌模式 / 联机对战）
+	# 四大模式入口卡片并排展示（标准模式一 / 标准模式二 / 套牌模式 / 联机对战）
 	var cards_row := HBoxContainer.new()
 	cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	cards_row.add_theme_constant_override("separation", 20)
+	cards_row.add_theme_constant_override("separation", 12)
 	main_vbox.add_child(cards_row)
 
 	var standard_card: PanelContainer = _build_standard_mode_card()
 	cards_row.add_child(standard_card)
+
+	var standard2_card: PanelContainer = _build_standard_mode2_card()
+	cards_row.add_child(standard2_card)
 
 	var deck_card: PanelContainer = _build_deck_mode_card()
 	cards_row.add_child(deck_card)
@@ -110,38 +118,38 @@ func _build_ui() -> void:
 
 func _build_standard_mode_card() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(360, 290)
+	panel.custom_minimum_size = Vector2(310, 290)
 	var st := StyleBoxEmpty.new()
-	st.content_margin_left = 20
-	st.content_margin_right = 20
-	st.content_margin_top = 18
-	st.content_margin_bottom = 18
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	st.content_margin_top = 16
+	st.content_margin_bottom = 16
 	panel.add_theme_stylebox_override("panel", st)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 16)
+	vbox.add_theme_constant_override("separation", 14)
 	panel.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "标准模式"
+	title.text = "标准模式一"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color("#fffbeb"))
 	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
 	title.add_theme_constant_override("outline_size", 5)
 	vbox.add_child(title)
 
-	# 12 位英雄肖像缩略矩阵（2 行 × 6 列整齐展示全部涌现角色）
+	# 12 位英雄肖像缩略矩阵（2 行 × 6 列整齐展示全部经典涌现角色）
 	var portrait_grid := GridContainer.new()
 	portrait_grid.columns = 6
-	portrait_grid.add_theme_constant_override("h_separation", 5)
-	portrait_grid.add_theme_constant_override("v_separation", 5)
+	portrait_grid.add_theme_constant_override("h_separation", 4)
+	portrait_grid.add_theme_constant_override("v_separation", 4)
 	portrait_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	portrait_grid.custom_minimum_size = Vector2(0, 128)
 	vbox.add_child(portrait_grid)
 
 	var roles: Array[Dictionary] = _synergy_svc.get_roles() if _synergy_svc != null else []
-	var cell_sz: Vector2 = Vector2(48, 56) if roles.size() > 6 else Vector2(56, 114)
+	var cell_sz: Vector2 = Vector2(43, 56) if roles.size() > 6 else Vector2(56, 114)
 	for role in roles:
 		var frame := PanelContainer.new()
 		frame.custom_minimum_size = cell_sz
@@ -162,32 +170,93 @@ func _build_standard_mode_card() -> PanelContainer:
 		frame.add_child(tex)
 		portrait_grid.add_child(frame)
 
-	_standard_btn = _make_styled_button("开始", Vector2(0, 48), Color("#b91c1c"), Color("#fde047"))
-	_standard_btn.add_theme_font_size_override("font_size", 18)
+	_standard_btn = _make_styled_button("经典 12 英雄", Vector2(0, 48), Color("#b91c1c"), Color("#fde047"))
+	_standard_btn.add_theme_font_size_override("font_size", 17)
 	_standard_btn.pressed.connect(func() -> void: standard_mode_requested.emit())
 	vbox.add_child(_standard_btn)
 
 	return panel
 
 
-func _build_deck_mode_card() -> PanelContainer:
+func _build_standard_mode2_card() -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(310, 290)
 	var st := StyleBoxEmpty.new()
-	st.content_margin_left = 20
-	st.content_margin_right = 20
-	st.content_margin_top = 18
-	st.content_margin_bottom = 18
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	st.content_margin_top = 16
+	st.content_margin_bottom = 16
 	panel.add_theme_stylebox_override("panel", st)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 16)
+	vbox.add_theme_constant_override("separation", 14)
+	panel.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "标准模式二"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color("#f5d0fe"))
+	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
+	title.add_theme_constant_override("outline_size", 5)
+	vbox.add_child(title)
+
+	# 10 位全新原创涌现英雄缩略矩阵（2 行 × 5 列）
+	var portrait_grid := GridContainer.new()
+	portrait_grid.columns = 5
+	portrait_grid.add_theme_constant_override("h_separation", 5)
+	portrait_grid.add_theme_constant_override("v_separation", 4)
+	portrait_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	portrait_grid.custom_minimum_size = Vector2(0, 128)
+	vbox.add_child(portrait_grid)
+
+	var roles2: Array[Dictionary] = _synergy_svc_mode2.get_roles() if _synergy_svc_mode2 != null else []
+	for role in roles2:
+		var frame := PanelContainer.new()
+		frame.custom_minimum_size = Vector2(50, 56)
+		var fst := StyleBoxFlat.new()
+		fst.bg_color = Color("#1e1033")
+		fst.border_color = Color(str(role.get("theme_color", role.get("accent_color", "#c084fc"))))
+		fst.set_border_width_all(2)
+		fst.set_corner_radius_all(5)
+		frame.add_theme_stylebox_override("panel", fst)
+
+		var tex := TextureRect.new()
+		tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var p_path: String = str(role.get("portrait_path", ""))
+		if not p_path.is_empty() and ResourceLoader.exists(p_path):
+			tex.texture = load(p_path)
+		frame.add_child(tex)
+		portrait_grid.add_child(frame)
+
+	_standard2_btn = _make_styled_button("原创 500 卡 · 10 英雄", Vector2(0, 48), Color("#7e22ce"), Color("#f0abfc"))
+	_standard2_btn.add_theme_font_size_override("font_size", 17)
+	_standard2_btn.pressed.connect(func() -> void: standard_mode2_requested.emit())
+	vbox.add_child(_standard2_btn)
+
+	return panel
+
+
+func _build_deck_mode_card() -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(276, 290)
+	var st := StyleBoxEmpty.new()
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	st.content_margin_top = 16
+	st.content_margin_bottom = 16
+	panel.add_theme_stylebox_override("panel", st)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
 	panel.add_child(vbox)
 
 	var title := Label.new()
 	title.text = "套牌模式"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color("#f0f9ff"))
 	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
 	title.add_theme_constant_override("outline_size", 5)
@@ -199,18 +268,18 @@ func _build_deck_mode_card() -> PanelContainer:
 	vbox.add_child(spacer)
 
 	var sub := Label.new()
-	sub.text = "全 5 职业 430+ 卡牌自由构筑"
+	sub.text = "全 5 职业 430+ 卡牌\n自由构筑"
 	sub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 19)
+	sub.add_theme_font_size_override("font_size", 18)
 	sub.add_theme_color_override("font_color", Color("#e0f2fe"))
 	sub.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
 	sub.add_theme_constant_override("outline_size", 4)
 	spacer.add_child(sub)
 
 	_deck_btn = _make_styled_button("自由构筑", Vector2(0, 48), Color("#0369a1"), Color("#7dd3fc"))
-	_deck_btn.add_theme_font_size_override("font_size", 18)
+	_deck_btn.add_theme_font_size_override("font_size", 17)
 	_deck_btn.pressed.connect(func() -> void: deck_mode_requested.emit())
 	vbox.add_child(_deck_btn)
 
@@ -219,22 +288,22 @@ func _build_deck_mode_card() -> PanelContainer:
 
 func _build_coop_mode_card() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(330, 290)
+	panel.custom_minimum_size = Vector2(276, 290)
 	var st := StyleBoxEmpty.new()
-	st.content_margin_left = 20
-	st.content_margin_right = 20
-	st.content_margin_top = 18
-	st.content_margin_bottom = 18
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	st.content_margin_top = 16
+	st.content_margin_bottom = 16
 	panel.add_theme_stylebox_override("panel", st)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 16)
+	vbox.add_theme_constant_override("separation", 14)
 	panel.add_child(vbox)
 
 	var title := Label.new()
 	title.text = "联机对战"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color("#ecfdf5"))
 	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
 	title.add_theme_constant_override("outline_size", 5)
@@ -246,7 +315,7 @@ func _build_coop_mode_card() -> PanelContainer:
 	vbox.add_child(spacer)
 
 	var sub := Label.new()
-	sub.text = "2~4 人局域网合作爬塔\n同步出牌 · 投票选路 · 专属协作卡"
+	sub.text = "2~4 人局域网合作爬塔\n同步出牌 · 专属协作卡"
 	sub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -257,7 +326,7 @@ func _build_coop_mode_card() -> PanelContainer:
 	spacer.add_child(sub)
 
 	_coop_btn = _make_styled_button("局域网联机", Vector2(0, 48), Color("#047857"), Color("#6ee7b7"))
-	_coop_btn.add_theme_font_size_override("font_size", 18)
+	_coop_btn.add_theme_font_size_override("font_size", 17)
 	_coop_btn.pressed.connect(func() -> void: coop_mode_requested.emit())
 	vbox.add_child(_coop_btn)
 
