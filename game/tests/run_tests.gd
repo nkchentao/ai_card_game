@@ -1204,7 +1204,10 @@ func _test_bonus_highlight_and_dynamic_colored_preview() -> void:
 	var cas_card := CardInstance.new(9933, card_db.get_card("cascade"))
 	ctrl.state.energy = 2
 	var cas_txt: String = ctrl.preview_card_description(cas_card, -1, false)
-	_assert_true(cas_txt.contains("（当前打出 3 张）"), "2 能量时倾泻(X+1)应提示当前打出 3 张: %s" % cas_txt)
+	_assert_true(cas_txt.contains("（当前打出 2 张）"), "2 能量时未升级倾泻(X)应提示当前打出 2 张: %s" % cas_txt)
+	var cas_upg_card := CardInstance.new(9934, card_db.get_card("cascade"), true)
+	var cas_upg_txt: String = ctrl.preview_card_description(cas_upg_card, -1, false)
+	_assert_true(cas_upg_txt.contains("（当前打出 3 张）"), "2 能量时升级版倾泻+(X+1)应提示当前打出 3 张: %s" % cas_upg_txt)
 
 	# 4.4 整手消耗 / 弃牌张数精确排除自身（恶魔之焰 / 重振精神 / 钢铁风暴 / 计算下注）
 	var ff_card := CardInstance.new(9940, card_db.get_card("fiend_fire"))
