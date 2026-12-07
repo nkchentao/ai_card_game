@@ -26,6 +26,8 @@ var _hp_bar_frame_style: StyleBoxFlat = null
 var _trail_hp_bar: ProgressBar = null
 var _main_hp_bar: ProgressBar = null
 var _poison_hp_fill: ColorRect = null
+var _doom_hp_fill: ColorRect = null
+var _doom_edge_mark: ColorRect = null
 var _plow_threshold_mark: ColorRect = null
 var _hp_text_label: Label = null
 var _block_badge: _ShieldBlockBadge = null
@@ -201,6 +203,25 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false) -> void:
 	_poison_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hp_bar_frame.add_child(_poison_hp_fill)
 
+	# 1:1 《杀戮尖塔 2》亡灵契约师标志性灾厄（Doom）紫色斩杀覆盖段（从血条最左端向右延伸，与中毒左右对称）：
+	# 精确覆盖 [0, min(doom层数, hp)] 区间；当灾厄 >= 当前生命时，整条当前血量全化作亮紫死灵斩杀态！
+	_doom_hp_fill = ColorRect.new()
+	_doom_hp_fill.color = Color("#9333ea")
+	_doom_hp_fill.position = Vector2(1.0, 1.0)
+	_doom_hp_fill.size = Vector2(0.0, bar_h - 2.0)
+	_doom_hp_fill.visible = false
+	_doom_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_bar_frame.add_child(_doom_hp_fill)
+
+	# 灾厄右缘 2px 亮紫高光刻度线（未达斩杀线时清晰勾勒死神逼近位置）
+	_doom_edge_mark = ColorRect.new()
+	_doom_edge_mark.color = Color("#f0abfc")
+	_doom_edge_mark.position = Vector2(1.0, 1.0)
+	_doom_edge_mark.size = Vector2(2.0, bar_h - 2.0)
+	_doom_edge_mark.visible = false
+	_doom_edge_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_bar_frame.add_child(_doom_edge_mark)
+
 	# 仪式兽【猛冲护势(Plow)】破防眩晕血量刻度线（参考《杀戮尖塔 2》血条金线：打过此线立刻破防眩晕！）
 	_plow_threshold_mark = ColorRect.new()
 	_plow_threshold_mark.color = Color("#fde047")
@@ -258,8 +279,10 @@ func apply_visual_status_delta(status_id: String, new_value: int, meta: Dictiona
 			_visual_status_meta[status_id] = meta.duplicate(true)
 	if _status_bar != null:
 		_status_bar.update_statuses(_visual_statuses, _visual_status_meta)
-	if status_id == "poison" and unit_ref != null and _last_hp >= 0:
-		apply_visual_vitals(_last_hp, unit_ref.max_hp, _last_block, unit_ref.is_dormant and _last_hp <= 0, opponent_for_intent, unit_ref, maxi(0, new_value))
+	if (status_id == "poison" or status_id == "doom") and unit_ref != null and _last_hp >= 0:
+		var p_ov: int = maxi(0, new_value) if status_id == "poison" else -1
+		var d_ov: int = maxi(0, new_value) if status_id == "doom" else -1
+		apply_visual_vitals(_last_hp, unit_ref.max_hp, _last_block, unit_ref.is_dormant and _last_hp <= 0, opponent_for_intent, unit_ref, p_ov, d_ov)
 
 
 func apply_visual_intent(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
@@ -297,7 +320,8 @@ func apply_visual_vitals(
 		is_dormant: bool = false,
 		opponent_for_intent: UnitState = null,
 		unit_ref: UnitState = null,
-		vis_poison_override: int = -1
+		vis_poison_override: int = -1,
+		vis_doom_override: int = -1
 	) -> void:
 	## 表现层逐击实时更新血条、缓降残影条、护甲蓝盾与毒伤预测绿段（严格同步每一次攻击命中！）
 	var safe_max: int = maxi(1, vis_max_hp)
@@ -346,15 +370,15 @@ func apply_visual_vitals(
 	_block_badge.visible = has_block
 	_block_badge.set_block_value(safe_blk)
 
-	# 更新血条上的剧毒绿色预测段（优先使用当前视觉中毒层数，防止动作未挥出前血条提前变绿！）
+	# 更新血条上的剧毒绿色预测段（从当前血量右端往左延伸，优先使用视觉中毒层数，防止提前剧透！）
+	var inner_w: float = _main_hp_bar.size.x
+	var inner_h: float = _main_hp_bar.size.y
+	var hp_ratio: float = clampf(float(safe_hp) / float(safe_max), 0.0, 1.0)
 	var poison_layers_vis: int = vis_poison_override if vis_poison_override >= 0 else int(_visual_statuses.get("poison", unit_ref.get_status("poison") if unit_ref != null else 0))
 	var poison_dmg: int = calc_predicted_poison_damage_from_layers(poison_layers_vis, unit_ref, opponent_for_intent) if (unit_ref != null and safe_hp > 0) else 0
 	var is_poison_lethal: bool = (safe_hp > 0 and poison_dmg >= safe_hp)
 	if _poison_hp_fill != null:
 		if safe_hp > 0 and poison_dmg > 0 and safe_max > 0:
-			var inner_w: float = _main_hp_bar.size.x
-			var inner_h: float = _main_hp_bar.size.y
-			var hp_ratio: float = clampf(float(safe_hp) / float(safe_max), 0.0, 1.0)
 			var survive_ratio: float = clampf(float(maxi(0, safe_hp - poison_dmg)) / float(safe_max), 0.0, 1.0)
 			_poison_hp_fill.position = Vector2(1.0 + inner_w * survive_ratio, 1.0)
 			_poison_hp_fill.size = Vector2(maxf(0.0, inner_w * (hp_ratio - survive_ratio)), inner_h)
@@ -363,6 +387,31 @@ func apply_visual_vitals(
 		else:
 			_poison_hp_fill.size.x = 0.0
 			_poison_hp_fill.visible = false
+
+	# 更新血条上的灾厄（Doom）紫色斩杀覆盖段（1:1 《杀戮尖塔 2》亡灵契约师：从血条最左端向右延伸 [0, min(doom, hp)]）
+	var doom_layers_vis: int = vis_doom_override if vis_doom_override >= 0 else int(_visual_statuses.get("doom", unit_ref.get_status("doom") if unit_ref != null else 0))
+	var is_doom_lethal: bool = (safe_hp > 0 and doom_layers_vis >= safe_hp)
+	if _doom_hp_fill != null:
+		if safe_hp > 0 and doom_layers_vis > 0 and safe_max > 0:
+			var doom_covered: int = mini(safe_hp, doom_layers_vis)
+			var doom_ratio: float = clampf(float(doom_covered) / float(safe_max), 0.0, hp_ratio)
+			var doom_w: float = maxf(0.0, inner_w * doom_ratio)
+			_doom_hp_fill.position = Vector2(1.0, 1.0)
+			_doom_hp_fill.size = Vector2(doom_w, inner_h)
+			_doom_hp_fill.color = Color("#c084fc") if is_doom_lethal else Color("#9333ea")
+			_doom_hp_fill.visible = true
+			if _doom_edge_mark != null:
+				if not is_doom_lethal and doom_w >= 2.0:
+					_doom_edge_mark.position = Vector2(1.0 + doom_w - 1.5, 1.0)
+					_doom_edge_mark.size = Vector2(2.0, inner_h)
+					_doom_edge_mark.visible = true
+				else:
+					_doom_edge_mark.visible = false
+		else:
+			_doom_hp_fill.size.x = 0.0
+			_doom_hp_fill.visible = false
+			if _doom_edge_mark != null:
+				_doom_edge_mark.visible = false
 
 	# 更新血条上的【猛冲护势】金色破防眩晕刻度线（如仪式兽 150 / 252 处亮金线）
 	if _plow_threshold_mark != null:
@@ -374,7 +423,7 @@ func apply_visual_vitals(
 		else:
 			_plow_threshold_mark.visible = false
 
-	_hp_bar_frame_style.border_color = Color("#38bdf8") if has_block else (Color("#4ade80") if is_poison_lethal else Color("#475569"))
+	_hp_bar_frame_style.border_color = Color("#38bdf8") if has_block else (Color("#d8b4fe") if is_doom_lethal else (Color("#4ade80") if is_poison_lethal else Color("#475569")))
 	if safe_blk > _last_block and is_inside_tree():
 		_block_badge.pulse()
 	_last_block = safe_blk

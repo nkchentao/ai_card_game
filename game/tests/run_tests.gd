@@ -2259,6 +2259,28 @@ func _test_slim_hp_bar_geometry() -> void:
 	_assert_true(absf(enemy_stage._poison_hp_fill.size.x - inner_w * 0.50) < 1.5, "50/100血中50毒时整条当前血量必须 100%% 全变绿")
 	_assert_true(enemy_stage._hp_bar_frame.size.y <= 10.5, "叠加剧毒绿条后血条物理高度仍必须严格 <= 10.5px")
 
+	# 专项校验 1:1 《杀戮尖塔 2》亡灵契约师血条灾厄（Doom）从左往右紫色覆盖段
+	p_unit.set_status("poison", 0)
+	p_unit.set_status("doom", 0)
+	enemy_stage.sync_unit(p_unit, null)
+	_assert_true(not enemy_stage._doom_hp_fill.visible, "无灾厄时血条紫色灾厄覆盖段必须隐藏")
+	p_unit.set_status("doom", 20)
+	enemy_stage.sync_unit(p_unit, null)
+	_assert_true(enemy_stage._doom_hp_fill.visible, "挂 20 层灾厄时血条必须显示紫色覆盖段")
+	_assert_true(absf(enemy_stage._doom_hp_fill.position.x - 1.0) < 0.5, "灾厄紫条必须严格从血条最左侧起点(x=1.0)向右延伸")
+	_assert_true(absf(enemy_stage._doom_hp_fill.size.x - inner_w * 0.20) < 1.5, "50/100血挂20灾厄时紫条宽应约为血条总宽 20%%")
+	_assert_true(enemy_stage._doom_edge_mark.visible, "未达灾厄斩杀线时右缘亮紫高光刻度线必须显示")
+	# 同时挂 15 中毒 + 20 灾厄：左侧 0%-20% 为灾厄紫，右侧 35%-50% 为中毒绿，左右对称清晰共存！
+	p_unit.set_status("poison", 15)
+	enemy_stage.sync_unit(p_unit, null)
+	_assert_true(enemy_stage._doom_hp_fill.visible and enemy_stage._poison_hp_fill.visible, "灾厄(左->右紫)与中毒(右->左绿)必须能同屏对称显示")
+	# 挂 60 灾厄（>= 50 血，达到斩杀线）：整条 50% 当前血量全被亮紫吞没！
+	enemy_stage.apply_visual_status_delta("doom", 60, {}, null, p_unit)
+	_assert_true(absf(enemy_stage._doom_hp_fill.position.x - 1.0) < 0.5, "灾厄斩杀态紫条必须从最左侧开始覆盖")
+	_assert_true(absf(enemy_stage._doom_hp_fill.size.x - inner_w * 0.50) < 1.5, "50/100血挂60灾厄时紫条必须完整吞没当前全部 50%% 血量")
+	_assert_true(not enemy_stage._doom_edge_mark.visible, "已达灾厄斩杀线时应隐藏分割刻度线并整条血呈亮紫斩杀态")
+	_assert_true(enemy_stage._hp_bar_frame.size.y <= 10.5, "叠加灾厄紫条后血条物理高度仍必须严格 <= 10.5px")
+
 	hero_stage.free()
 	enemy_stage.free()
 
@@ -3888,7 +3910,7 @@ func _test_starter_relics_for_all_12_heroes() -> void:
 
 	var cv_r := CombatView.new()
 	cv_r.setup(card_db, enemy_db)
-	cv_r.start_encounter(base_deck, ["phrog_parasite"], 8113, "零号机", 3, "测试", 80, 80, {"relics": [relic_db.get_relic_for_role("frost_automaton")]})
+	cv_r.start_encounter(base_deck, ["phrog_parasite"], 8113, "零号机", "测试", false, "", 3, 0, 80, 80, {"relics": [relic_db.get_relic_for_role("frost_automaton")]})
 	_assert_eq(cv_r._relics_bar.get_child_count(), 1, "战斗顶栏必须展示当前携带的初始宝物徽章")
 	cv_r.free()
 
