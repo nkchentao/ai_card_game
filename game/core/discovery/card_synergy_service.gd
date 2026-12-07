@@ -48,7 +48,7 @@ const UNIQUE_NON_STACK_POWERS: Array[String] = [
 	"master_planner", "forbidden_grimoire"
 ]
 
-const SEEN_COOLDOWN_ROUNDS: int = 6   # 已出现卡牌经 5~6 场战斗后冷却完全消失，恢复 1.00 原概率
+const SEEN_COOLDOWN_ROUNDS: int = 8   # 已出现卡牌经 8 场战斗后冷却完全消失，恢复 1.00 原出现频率
 
 var _loaded: bool = false
 var _simulation_meta: Dictionary = {}
@@ -240,7 +240,7 @@ func reset_run_seen_cards() -> void:
 
 
 func record_cards_seen(card_ids: Array) -> void:
-	## 记录一批在战后奖励或商店货架中展示过的卡牌：推进发牌时钟 +1，更新每张牌的最近出现轮次（用于 5~6 场滑动冷却恢复）
+	## 记录一批在战后奖励或商店货架中展示过的卡牌：推进发牌时钟 +1，更新每张牌的最近出现轮次（用于 8 场滑动冷却恢复）
 	_run_offer_step += 1
 	for raw_id in card_ids:
 		var base_id: String = strip_upgrade_suffix(str(raw_id))
@@ -259,7 +259,7 @@ func get_run_offer_step() -> int:
 
 
 func get_card_rounds_since_seen(card_id: String) -> int:
-	## 返回即将到来的下一轮发牌距离该卡牌上次出现的间隔场次（0 表示从未见过；1 表示刚在上 1 场出现过；>=6 表示冷却已满完全恢复）
+	## 返回即将到来的下一轮发牌距离该卡牌上次出现的间隔场次（0 表示从未见过；1 表示刚在上 1 场出现过；>=8 表示冷却已满完全恢复）
 	var base_id: String = strip_upgrade_suffix(card_id)
 	if not _run_card_last_seen_step.has(base_id):
 		return 0
@@ -272,7 +272,7 @@ func get_run_seen_counts() -> Dictionary:
 
 
 func get_run_seen_multipliers() -> Dictionary:
-	## 计算本轮发牌时每张仍在冷却期内的卡牌权重乘数（刚出现 0.08 -> 逐步回升 -> 5~6 场后完全恢复 1.00）
+	## 计算本轮发牌时每张仍在冷却期内的卡牌权重乘数（刚出现 0.08 -> 逐步回升 -> 8 场后完全恢复 1.00）
 	var out: Dictionary = {}
 	var next_step: int = _run_offer_step + 1
 	for k in _run_card_last_seen_step.keys():
@@ -325,27 +325,33 @@ func restore_run_seen_counts(snapshot: Dictionary) -> void:
 
 
 static func calc_seen_cooldown_multiplier(rounds_since_seen: int) -> float:
-	## 已出现卡牌滑动冷却恢复曲线（刚出现大幅降低重复概率，绝不永久封杀，5~6 场战斗后影响完全消失恢复原概率）：
-	## - 未见过(<=0) 或距上次出现 >= 6 场：1.000（影响完全消失，100% 恢复原概率）
+	## 已出现卡牌滑动冷却恢复曲线（刚出现大幅降低重复概率，绝不永久封杀，8 场战斗后影响完全消失恢复原概率）：
+	## - 未见过(<=0) 或距上次出现 >= 8 场：1.000（影响完全消失，100% 恢复原概率）
 	## - 刚出现过，紧接着下 1 场奖励(1)：0.080（大幅降低 12.5 倍）
-	## - 隔 1 场后(2)：0.220（逐步回升）
-	## - 隔 2 场后(3)：0.420
-	## - 隔 3 场后(4)：0.650
-	## - 隔 4 场后(5)：0.850
-	## - 隔 5 场后(>=6，即 5~6 场战斗后)：1.000（完全恢复）
+	## - 隔 1 场后(2)：0.160（逐步回升）
+	## - 隔 2 场后(3)：0.280
+	## - 隔 3 场后(4)：0.420
+	## - 隔 4 场后(5)：0.580
+	## - 隔 5 场后(6)：0.740
+	## - 隔 6 场后(7)：0.880
+	## - 经过 8 场战斗后(>=8)：1.000（完全恢复原出现频率）
 	if rounds_since_seen <= 0 or rounds_since_seen >= SEEN_COOLDOWN_ROUNDS:
 		return 1.0
 	match rounds_since_seen:
 		1:
 			return 0.08
 		2:
-			return 0.22
+			return 0.16
 		3:
-			return 0.42
+			return 0.28
 		4:
-			return 0.65
+			return 0.42
 		5:
-			return 0.85
+			return 0.58
+		6:
+			return 0.74
+		7:
+			return 0.88
 		_:
 			return 1.0
 

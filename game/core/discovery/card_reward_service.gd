@@ -74,12 +74,12 @@ static func _roll_tiered_synergy_cards(
 	var ranks_map: Dictionary = clusters.get("ranks", {})
 	var seen_multipliers: Dictionary = synergy_svc.get_run_seen_multipliers()
 
-	# 规划五档推荐槽位（严格兑现每档承诺，绝不因已见卡牌取消聚类槽位！）：
-	# - 卡牌奖励页（5 张）：第2档(Top 20)×1 + 第3档(Top 50)×1 + 第4档(Top 80)×1 + 第5档(Top 120)×1 + 全局随机×1
-	# - 商店页面（9 张）：第2档(Top 20)×1 + 第3档(Top 50)×2 + 第4档(Top 80)×2 + 第5档(Top 120)×2 + 全局随机×2
+	# 规划聚类推荐槽位（彻底移除第 2 档 medium，严格兑现每档承诺，绝不因已见卡牌取消聚类槽位！）：
+	# - 卡牌奖励页（5 张）：第3档(Top 50)×2 + 第4档(Top 80)×1 + 第5档(Top 120)×1 + 完全随机×1
+	# - 商店页面（9 张）：第3档(Top 50)×3 + 第4档(Top 80)×2 + 第5档(Top 120)×2 + 完全随机×2
 	var slot_plan: Array[String] = []
-	var shop_9_plan: Array[String] = ["medium", "large", "large", "xlarge", "xlarge", "xxlarge", "xxlarge", "global", "global"]
-	var reward_5_plan: Array[String] = ["medium", "large", "xlarge", "xxlarge", "global"]
+	var shop_9_plan: Array[String] = ["large", "large", "large", "xlarge", "xlarge", "xxlarge", "xxlarge", "global", "global"]
+	var reward_5_plan: Array[String] = ["large", "large", "xlarge", "xxlarge", "global"]
 	var active_plan: Array[String] = shop_9_plan if is_shop else reward_5_plan
 	for i in range(count):
 		if i < active_plan.size():
@@ -110,8 +110,8 @@ static func _roll_tiered_synergy_cards(
 
 		var force_high: bool = (i == slot_plan.size() - 1 and not has_high_rarity)
 
-		# 按【稀有度权重 × 滑动冷却恢复乘数（0.08 -> 逐步回升 -> 5~6场后恢复1.00）】在当前目标档位池中抽牌，
-		# 绝不取消 2/3/4/5 档聚类槽位，仅当目标档池极端耗尽时才安全回退全局池！
+		# 按【稀有度权重 × 滑动冷却恢复乘数（0.08 -> 逐步回升 -> 8场后恢复1.00）】在当前目标档位池中抽牌，
+		# 绝不取消 3/4/5 档聚类槽位，仅当目标档池极端耗尽时才安全回退全局池！
 		var chosen_def: CardDefinition = CardSynergyService.pick_weighted_card_from_pool(
 			target_pool,
 			votes,
