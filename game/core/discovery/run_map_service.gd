@@ -12,6 +12,7 @@ const CARD_REMOVE_STEP_COST: int = 25
 const SHOP_HEAL_COST: int = 45
 const SHOP_HEAL_AMOUNT: int = 20
 const REST_HEAL_RATIO: float = 0.30
+const MAX_COMBAT_STREAK_WITHOUT_REST: int = 4 # 允许最多四连战，严禁五连战及以上无火堆
 
 
 static func build_linear_nodes(enemy_db: EnemyDatabase) -> Array[Dictionary]:
@@ -435,16 +436,16 @@ static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_val
 		var allow_shop: bool = (f >= 1) and (not parent_types.has("shop")) and (in_max_shop < 3)
 
 		var chosen_slot: String = "normal"
-		if in_max_csr >= 3:
-			# 硬防四连战无火堆：已连续 3 场战斗无火堆时，本层严禁再出战斗，优先火堆，若父节点刚出过火堆则用商店缓冲
+		if in_max_csr >= MAX_COMBAT_STREAK_WITHOUT_REST:
+			# 硬防五连战无火堆（最多允许四连战）：已连续 4 场战斗无火堆时，本层严禁再出战斗，优先火堆，否则用商店缓冲
 			if allow_rest:
 				chosen_slot = "rest"
 			elif allow_shop:
 				chosen_slot = "shop"
 			else:
 				chosen_slot = "normal" # 交由第 5 步后验修复器回溯前序节点安全化解
-		elif f == NUM_FLOORS - 3 and in_max_csr >= 2 and allow_rest:
-			# 第 13 层(floor=12)前瞻防死锁：Floor 13 禁止火堆，若到 Floor 12 已累计 >=2 战，直接放火堆最稳妥
+		elif f == NUM_FLOORS - 3 and in_max_csr >= MAX_COMBAT_STREAK_WITHOUT_REST - 1 and allow_rest:
+			# 第 13 层(floor=12)前瞻防死锁：Floor 13 禁止火堆，若到 Floor 12 已累计 >=3 战，直接放火堆确保绝不出现五连战
 			chosen_slot = "rest"
 		else:
 			var roll_pool: Array[Dictionary] = [{"type": "normal", "w": 46}]
@@ -457,8 +458,8 @@ static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_val
 				roll_pool.append({"type": "elite", "w": ew})
 			if allow_rest and in_max_rest < 4:
 				var rw: int = 10 if sibling_types.has("rest") else 20
-				if in_max_csr >= 2:
-					rw += 24 # 连打 2 场后提高火堆概率，续航节奏更舒适
+				if in_max_csr >= 3:
+					rw += 24 # 连打 3 场后显著提高火堆概率，兼顾三/四连战张力与续航节奏
 				elif in_max_rest >= 3:
 					rw = 5 # 已有 3 个中途火堆（含终点共 4 个）时显著降权防过简
 				roll_pool.append({"type": "rest", "w": rw})
@@ -497,7 +498,7 @@ static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_val
 	}
 
 	# 5. 全图 O(V+E) 拓扑 DP 路线平衡硬不变量校验与定向修复：
-	#    100% 保证全图任意路径：绝无四连战无火堆(<=3)、精英数均衡(1~3)、火堆数均衡(3~5)、商店数均衡(1~3)、无连续同特殊房！
+	#    100% 保证全图任意路径：最多四连战无火堆(<=4)、精英数均衡(1~3)、火堆数均衡(3~5)、商店数均衡(1~3)、无连续同特殊房！
 	_rebalance_act_graph_paths(graph, parents_by_id, weak_pool, normal_pool, elite_pool, cursors, enemy_db)
 	return graph
 
@@ -792,7 +793,7 @@ static func _rebalance_act_graph_paths(
 		enemy_db: EnemyDatabase
 	) -> void:
 	## 带事务回滚的全图 DAG 路线平衡修复器：
-	## 严格依次收敛：① 绝对无四连战无火堆(<=3) ② 精英数 1~3 且路线差 <=2 ③ 火堆数 3~5 且路线差 <=2 ④ 商店数 1~3 ⑤ 总战斗数差距 <=3
+	## 严格依次收敛：① 最多四连战无火堆(<=4，严禁五连战) ② 精英数 1~3 且路线差 <=2 ③ 火堆数 3~5 且路线差 <=2 ④ 商店数 1~3 ⑤ 总战斗数差距 <=3
 	var nodes: Array = graph.get("nodes", [])
 	var boss_id: int = int(graph.get("boss_node_id", -1))
 
@@ -810,8 +811,8 @@ static func _rebalance_act_graph_paths(
 
 		var changed: bool = false
 
-		# 优先级 1：绝对消灭任意路径上的四连战无火堆（max_csr >= 4）
-		if worst_csr >= 4:
+		# 优先级 1：绝对消灭任意路径上的五连战及以上无火堆（允许四连战，max_csr > 4 即修复）
+		if worst_csr > MAX_COMBAT_STREAK_WITHOUT_REST:
 			var chain: Array[int] = _trace_prev_path(int(st["worst_csr_node"]), st["csr_prev"])
 			var combat_chain: Array[int] = []
 			for cid in chain:
@@ -902,7 +903,7 @@ static func _rebalance_act_graph_paths(
 						var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
 						_assign_node_slot(nodes[cid], "elite", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
 						var chk: Dictionary = analyze_act_graph_balance(graph)
-						if int(chk["max_elite"]) <= max_e_lim and int(chk["max_combat_streak_without_rest"]) <= 3:
+						if int(chk["max_elite"]) <= max_e_lim and int(chk["max_combat_streak_without_rest"]) <= MAX_COMBAT_STREAK_WITHOUT_REST:
 							changed = true
 							break
 						nodes[cid] = backup
@@ -937,7 +938,7 @@ static func _rebalance_act_graph_paths(
 					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
 					_assign_node_slot(nodes[cid], "normal", fl, weak_pool, normal_pool, elite_pool, cursors, enemy_db)
 					var chk: Dictionary = analyze_act_graph_balance(graph)
-					if int(chk["max_combat_streak_without_rest"]) <= 3 and int(chk["min_rest"]) >= 3:
+					if int(chk["max_combat_streak_without_rest"]) <= MAX_COMBAT_STREAK_WITHOUT_REST and int(chk["min_rest"]) >= 3:
 						changed = true
 						break
 					nodes[cid] = backup
@@ -953,7 +954,7 @@ static func _rebalance_act_graph_paths(
 						var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
 						_assign_node_slot(nodes[cid], "shop", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
 						var chk: Dictionary = analyze_act_graph_balance(graph)
-						if int(chk["max_shop"]) <= max_s_lim and int(chk["max_combat_streak_without_rest"]) <= 3:
+						if int(chk["max_shop"]) <= max_s_lim and int(chk["max_combat_streak_without_rest"]) <= MAX_COMBAT_STREAK_WITHOUT_REST:
 							changed = true
 							break
 						nodes[cid] = backup
@@ -970,7 +971,7 @@ static func _rebalance_act_graph_paths(
 					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
 					_assign_node_slot(nodes[cid], "normal", fl, weak_pool, normal_pool, elite_pool, cursors, enemy_db)
 					var chk: Dictionary = analyze_act_graph_balance(graph)
-					if int(chk["max_combat_streak_without_rest"]) <= 3 and int(chk["min_shop"]) >= 1:
+					if int(chk["max_combat_streak_without_rest"]) <= MAX_COMBAT_STREAK_WITHOUT_REST and int(chk["min_shop"]) >= 1:
 						changed = true
 						break
 					nodes[cid] = backup
@@ -990,7 +991,7 @@ static func _rebalance_act_graph_paths(
 					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
 					_assign_node_slot(nodes[cid], alt_t, fl, weak_pool, normal_pool, elite_pool, cursors, enemy_db)
 					var chk: Dictionary = analyze_act_graph_balance(graph)
-					if int(chk["max_combat_streak_without_rest"]) <= 3 and int(chk["max_shop"]) <= 3 and int(chk["max_rest"]) <= 5 and int(chk["max_combat"]) < max_c:
+					if int(chk["max_combat_streak_without_rest"]) <= MAX_COMBAT_STREAK_WITHOUT_REST and int(chk["max_shop"]) <= 3 and int(chk["max_rest"]) <= 5 and int(chk["max_combat"]) < max_c:
 						changed = true
 						break
 					nodes[cid] = backup

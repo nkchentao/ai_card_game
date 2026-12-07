@@ -1811,7 +1811,7 @@ func _test_branch_dag_map_and_growth_bonuses() -> void:
 						q.append(ni)
 			_assert_true(reached_boss, "%s 起点节点 %d 必须存在通往终极 Boss 的完整路径" % [aid, int(sid)])
 
-	# 1.5 暴力校验 4 幕 × 25 随机种子 = 100 张完整 DAG 爬塔图的【全路径平衡性与无四连战无火堆】硬不变量！
+	# 1.5 暴力校验 4 幕 × 25 随机种子 = 100 张完整 DAG 爬塔图的【全路径平衡性与最多四连战无火堆】硬不变量！
 	for aid in ["overgrowth", "underdocks", "hive", "glory"]:
 		for si in range(25):
 			var seed_v: int = 20261207 + si * 997 + aid.length() * 31
@@ -1825,7 +1825,7 @@ func _test_branch_dag_map_and_growth_bonuses() -> void:
 			var max_r: int = int(bal["max_rest"])
 			var min_s: int = int(bal["min_shop"])
 			var max_s: int = int(bal["max_shop"])
-			_assert_true(max_streak <= 3, "%s(seed=%d) 严禁任何路线出现四连战无火堆（实际最长连战=%d）" % [aid, seed_v, max_streak])
+			_assert_true(max_streak <= RunMapService.MAX_COMBAT_STREAK_WITHOUT_REST, "%s(seed=%d) 允许四连战但严禁出现五连战及以上无火堆（实际最长连战=%d）" % [aid, seed_v, max_streak])
 			_assert_eq(adj_v, 0, "%s(seed=%d) 严禁出现连续精英/火堆/商店（违规边=%d）" % [aid, seed_v, adj_v])
 			_assert_true(min_e >= 1 and max_e <= 3, "%s(seed=%d) 任意路线精英数必须均衡在 1~3 之间（实际=%d~%d）" % [aid, seed_v, min_e, max_e])
 			_assert_true(min_r >= 3 and max_r <= 5, "%s(seed=%d) 任意路线含决战营火总数必须均衡在 3~5 之间（实际=%d~%d）" % [aid, seed_v, min_r, max_r])
