@@ -901,12 +901,13 @@ func apply_direct_hp_loss(unit: UnitState, amount: int, from_card: bool, events:
 static func _is_negative_status(status_id: String, delta: int) -> bool:
 	if status_id == "temp_strength_down":
 		return delta > 0
-	if status_id in ["strength", "dexterity"]:
+	if status_id in ["strength", "dexterity", "focus"]:
 		return delta < 0
 	if delta <= 0:
 		return false
 	return status_id in [
 		"vulnerable", "weak", "frail", "poison", "doom", "debilitate", "strangle", "no_draw",
+		"sic_em", "oblivion",
 		"ringing", "sloth", "mind_rot", "disintegration", "sandpit",
 		"dampen", "hex", "slow"
 	]
@@ -960,7 +961,8 @@ func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigge
 		})
 		return
 
-	# 特殊语义：本回合降低敌人力量（如凌虐）需同时记录回合末恢复量
+	# 特殊语义：本回合降低敌人力量（如弱化之触 / 凌虐 / 尖啸 / 下砸 / 星灭）需同时记录回合末恢复量，
+	# 并与所有其他负面状态一样统一触发血肉戏法（Sleight of Flesh）与 on_status_applied 事件！
 	if status_id == "temp_strength_down":
 		var next_s: int = unit.add_status("strength", -delta)
 		unit.add_status("enemy_temp_strength_down", delta)
@@ -972,6 +974,15 @@ func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigge
 			"value": next_s,
 			"trigger": trigger_tag
 		})
+		_trigger_sleight_of_flesh(unit, status_id, delta, events)
+		if delta > 0:
+			dispatch_trigger("on_status_applied", {
+				"unit_id": unit.id,
+				"target_side": "player" if unit.is_player else "enemy",
+				"status": status_id,
+				"amount": delta,
+				"value": next_s
+			}, events)
 		return
 
 	# 特殊语义：本回合临时力量（如预备打击）立即加力量并记入回合末扣除
@@ -1032,10 +1043,8 @@ func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigge
 			state.player.block += shroud_v
 			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": shroud_v, "total_block": state.player.block})
 
-	# 血肉戏法（Sleight of Flesh）：每当你给予敌人负面状态时，使其受到伤害
-	if not unit.is_player and _is_negative_status(status_id, delta) and state.player != null and state.player.get_status("sleight_of_flesh") > 0 and unit.is_alive():
-		var sof_dmg: int = state.player.get_status("sleight_of_flesh")
-		apply_attack_damage(state.player, unit, sof_dmg, events)
+	# 血肉戏法（Sleight of Flesh）：每当你给予敌人负面状态时，使其受到非攻击直接伤害（受格挡吸收，不吃力量/易伤/荆棘/涂毒递归！）
+	_trigger_sleight_of_flesh(unit, status_id, delta, events)
 
 	# 派发通用 on_status_applied 事件（例如凶恶：怪物得易伤 -> 抽牌，或任意配置动作！）
 	if delta > 0:
@@ -1046,6 +1055,41 @@ func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigge
 			"amount": delta,
 			"value": new_val
 		}, events)
+
+
+func _trigger_sleight_of_flesh(unit: UnitState, status_id: String, delta: int, events: Array[Dictionary]) -> void:
+	if unit == null or unit.is_player or not unit.is_alive():
+		return
+	if not _is_negative_status(status_id, delta):
+		return
+	if state.player == null or not state.player.is_alive():
+		return
+	var sof_dmg: int = state.player.get_status("sleight_of_flesh")
+	if sof_dmg <= 0:
+		return
+	var dmg: int = sof_dmg
+	if unit.get_status("intangible") > 0 and dmg > 1:
+		dmg = 1
+	var blocked: int = mini(unit.block, dmg)
+	unit.block -= blocked
+	var hp_dmg: int = maxi(0, dmg - blocked)
+	unit.hp = maxi(0, unit.hp - hp_dmg)
+	events.append({
+		"type": "damage_dealt",
+		"source_id": "sleight_of_flesh",
+		"indirect_kind": "sleight_of_flesh",
+		"target_id": unit.id,
+		"raw_amount": dmg,
+		"blocked": blocked,
+		"hp_damage": hp_dmg,
+		"target_hp": unit.hp,
+		"target_block": unit.block,
+		"trigger_status": status_id
+	})
+	if hp_dmg > 0 and unit.hp > 0:
+		_check_enemy_plow_stun_threshold(unit, events)
+	if unit.hp <= 0:
+		_handle_enemy_zero_hp(unit, events)
 
 
 func draw_cards(count: int, events: Array[Dictionary]) -> void:

@@ -1716,6 +1716,7 @@ func _on_combat_events(events: Array) -> void:
 			has_any_vital_event = true
 
 	var defer_vitals_now: bool = is_inside_tree() and has_any_vital_event
+	var sof_hit_count_by_target: Dictionary = {}
 	var my_vital_gen: int = _vital_timeline_gen
 	if defer_vitals_now:
 		_vital_timeline_gen += 1
@@ -1817,6 +1818,14 @@ func _on_combat_events(events: Array) -> void:
 					var ind_delay: float = maxf(fx_timeline, last_player_impact_t + 0.08)
 					max_vital_t = maxf(max_vital_t, ind_delay + 0.22)
 					_schedule_fx(ind_delay, func() -> void: _handle_damage_vfx(ev_copy))
+				elif ind_kind == "sleight_of_flesh" or src_id_ev == "sleight_of_flesh":
+					# 血肉戏法：每次给敌方施加负面状态独立触发 1 次（如死亡使者双负面 -> 同怪错峰 0.22s 连跳 2 次紫伤！）
+					var prev_sof_n: int = int(sof_hit_count_by_target.get(tgt_id, 0))
+					sof_hit_count_by_target[tgt_id] = prev_sof_n + 1
+					var sof_base: float = last_player_impact_t + 0.08 if has_player_attack_dmg else 0.14
+					var sof_delay: float = sof_base + float(prev_sof_n) * 0.22
+					max_vital_t = maxf(max_vital_t, sof_delay + 0.22)
+					_schedule_fx(sof_delay, func() -> void: _handle_damage_vfx(ev_copy))
 				elif src_id_ev == "poison":
 					# 中毒跳伤（敌方回合初怪物掉毒 / 玩家回合初玩家掉毒）：严格走顺序时间轴！
 					var pois_delay: float = fx_timeline if in_enemy_phase else (last_player_impact_t + 0.08)
@@ -2531,7 +2540,8 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 	var ind_kind: String = str(ev.get("indirect_kind", ""))
 	var is_thorns_dmg: bool = (src_id == "thorns" or ind_kind == "thorns")
 	var is_steam_boom: bool = (ind_kind == "steam_eruption")
-	var is_indirect_dmg: bool = is_poison_dmg or is_thorns_dmg or is_steam_boom or (src_id == "strangle")
+	var is_sleight_dmg: bool = (src_id == "sleight_of_flesh" or ind_kind == "sleight_of_flesh")
+	var is_indirect_dmg: bool = is_poison_dmg or is_thorns_dmg or is_steam_boom or is_sleight_dmg or (src_id == "strangle")
 
 	# 1. 强视觉因果关联：先执行蓄力/挥斩/远程抬手动作 -> 在出刀/出手峰值发射弹道 -> 动作与弹道同一毫秒精准撞中目标再扣血！
 	var impact_delay: float = 0.0
@@ -2605,6 +2615,12 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 			_shake_screen(13.0, 0.26)
 			var st_txt: String = "蒸汽爆破格挡 %d" % blocked if (hp_dmg == 0 and blocked > 0) else "蒸汽自爆 -%d!" % hp_dmg
 			_floating_text.spawn_text(def_center + Vector2(0, -84), st_txt, Color("#7dd3fc"), 30)
+		elif is_sleight_dmg:
+			_vfx_layer.play_power_surge(def_center, true)
+			defender_stage.play_hit_shake(false, Color(0.84, 0.36, 1.0, 1.0), hp_dmg == 0 and blocked > 0)
+			_shake_screen(6.0, 0.14)
+			var sf_txt: String = "血肉戏法格挡 %d" % blocked if (hp_dmg == 0 and blocked > 0) else "血肉戏法 -%d" % hp_dmg
+			_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.6, -78 + jitter.y), sf_txt, Color("#d8b4fe"), 27)
 		elif hp_dmg == 0 and blocked > 0:
 			_vfx_layer.play_block_deflect(def_center + jitter * 0.4)
 			defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0), true)

@@ -3563,6 +3563,48 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 	_assert_eq(cv_nec._controller.state.enemies[0].hp, 0, "灾厄层数 >= 当前生命值时敌人必须被灾厄斩杀归 0")
 	cv_nec.free()
 
+	# 5.5 亡灵契约师「血肉戏法(Sleight of Flesh)」精准联动回归校验：
+	#   - 弱化之触(enfeebling_touch, temp_strength_down) 必须触发 1 次血肉戏法；
+	#   - 死亡使者(deathbringer, doom + weak 双负面) 必须对每个敌人触发 2 次血肉戏法；
+	#   - 血肉戏法为非攻击直接伤害：不受玩家力量/虚弱、敌人易伤加成，且与涂毒(envenom)共存绝不递归死循环！
+	var ctrl_sof := CombatController.new(card_db, enemy_db)
+	ctrl_sof.start_combat(["sleight_of_flesh", "enfeebling_touch", "deathbringer", "strike", "defend"], ["bygone_effigy", "phrog_parasite"], 7019, "测试员")
+	ctrl_sof.state.energy = 10
+	ctrl_sof.state.player.set_status("sleight_of_flesh", 9)
+	ctrl_sof.state.player.set_status("strength", 5)
+	ctrl_sof.state.player.set_status("envenom", 2)
+	ctrl_sof.state.enemies[0].max_hp = 200
+	ctrl_sof.state.enemies[0].hp = 200
+	ctrl_sof.state.enemies[0].set_status("vulnerable", 2)
+	ctrl_sof.state.enemies[1].max_hp = 200
+	ctrl_sof.state.enemies[1].hp = 200
+	var enf_c: CardInstance = _find_card_in_hand(ctrl_sof, "enfeebling_touch")
+	_assert_true(enf_c != null, "起手应包含弱化之触")
+	if enf_c != null:
+		var enf_evs: Array[Dictionary] = ctrl_sof.play_card(enf_c.uid, 0)
+		var enf_sof_hits: int = 0
+		for eev in enf_evs:
+			if str(eev.get("type", "")) == "damage_dealt" and str(eev.get("source_id", "")) == "sleight_of_flesh":
+				enf_sof_hits += 1
+		_assert_eq(enf_sof_hits, 1, "弱化之触(temp_strength_down)必须触发 1 次血肉戏法")
+		_assert_eq(ctrl_sof.state.enemies[0].hp, 191, "弱化之触触发 9 点血肉戏法非攻击直接伤害（不吃 5 力量与易伤，也不触发涂毒死循环），200 -> 191")
+	var db_c: CardInstance = _find_card_in_hand(ctrl_sof, "deathbringer")
+	_assert_true(db_c != null, "起手应包含死亡使者")
+	if db_c != null:
+		var db_evs: Array[Dictionary] = ctrl_sof.play_card(db_c.uid, 0)
+		var db_hits_e0: int = 0
+		var db_hits_e1: int = 0
+		for dev in db_evs:
+			if str(dev.get("type", "")) == "damage_dealt" and str(dev.get("source_id", "")) == "sleight_of_flesh":
+				if str(dev.get("target_id", "")) == ctrl_sof.state.enemies[0].id:
+					db_hits_e0 += 1
+				elif str(dev.get("target_id", "")) == ctrl_sof.state.enemies[1].id:
+					db_hits_e1 += 1
+		_assert_eq(db_hits_e0, 2, "死亡使者(灾厄+虚弱双负面)必须对敌人0触发 2 次血肉戏法")
+		_assert_eq(db_hits_e1, 2, "死亡使者(灾厄+虚弱双负面)必须对敌人1触发 2 次血肉戏法")
+		_assert_eq(ctrl_sof.state.enemies[0].hp, 173, "敌人0受 2 次 9 点血肉戏法（191 - 18 = 173）")
+		_assert_eq(ctrl_sof.state.enemies[1].hp, 182, "敌人1受 2 次 9 点血肉戏法（200 - 18 = 182）")
+
 	# 6. Phase 7.1 标准模式全 5 职业融合 & 先古之民绝不发放回归校验：
 	#    标准模式已全面开放铁甲/静默/故障机器人/储君/亡灵契约师全部 5 职业卡牌，但奖励与商店依然 100% 绝不发任何先古之民(ancient)牌！
 	var svc := CardSynergyService.new()
