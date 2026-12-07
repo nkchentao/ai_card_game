@@ -64,3 +64,4 @@
 | 日期 | 变更摘要 |
 | :--- | :--- |
 | 2026-12-06 | Phase 8.0 实现设计文档定稿：定义 `cards_coop.json`、多英雄同步战斗引擎、大局仲裁器、ENet 局域网 IP:Port 房主权威通信层及全套测试验收标准 |
+| 2026-12-07 | 按当前阶段要求，先将 20 张多人联机专属卡牌从全游戏所有卡牌奖励、商店、宝箱与战斗内自动生牌范畴中彻底剔除（`CardSynergyService.is_eligible_offer_card()`、`COOP_ALLOWED_POOLS` 与 `CombatController.pick_random_card_def()` 全部无条件拦截 `multiplayer_only / coop`），联机卡牌数据资产保留供后续按需开启 |

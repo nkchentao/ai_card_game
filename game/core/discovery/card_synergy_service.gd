@@ -31,8 +31,8 @@ const BASIC_EXCLUDED_IDS: Array[String] = [
 const ALL_PLAYABLE_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
 # Phase 7.1：标准模式全面融合全部 12 位涌现角色与全部 5 大职业卡牌（先古之民 ancient 牌依然严禁在奖励与商店出现！）
 const STANDARD_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
-# Phase 8.0：联机模式额外解锁 20 张《杀戮尖塔 2》官方联机专属协作卡牌池（单人模式严格隔离绝不出现！）
-const COOP_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder", "coop"]
+# 当前策略：先将全部 20 张多人联机专属协作卡牌从所有奖励、商店与自动生牌范畴中彻底剔除（仅保留资产以便后续按需启用）
+const COOP_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
 
 const MIN_SMALL_CLUSTER_SIZE: int = 10
 const SMALL_CLUSTER_SIZE: int = 10    # 第 1 档：Top 10
@@ -469,10 +469,10 @@ static func is_eligible_synergy_card(def: CardDefinition) -> bool:
 
 
 static func is_eligible_offer_card(def: CardDefinition, allowed_pools: Array[String] = []) -> bool:
-	## 卡牌奖励与商店发牌资格：
+	## 卡牌奖励、宝箱与商店发牌总闸门：
 	## 1) 严禁给出先古之民(ancient)卡牌（先古牌可参与相关性计算，但绝不在奖励与商店出现）；
-	## 2) 联机专属卡牌（multiplayer_only / pool=="coop"）仅当 allowed_pools 明确包含 "coop"（即联机模式）时放行，单人模式 100% 隔离；
-	## 3) 标准模式与套牌模式开放全 5 职业（铁甲/静默/故障机器人/储君/亡灵契约师）。
+	## 2) 全部多人联机专属卡牌（multiplayer_only / pool=="coop"）当前从所有奖励、商店、宝箱与自动生牌范畴中无条件剔除；
+	## 3) 开放全 5 大正式职业（铁甲/静默/故障机器人/储君/亡灵契约师）。
 	if def == null or def.unplayable:
 		return false
 	if def.rarity in ["starter", "basic", "status", "token", "ancient"]:
@@ -481,7 +481,7 @@ static func is_eligible_offer_card(def: CardDefinition, allowed_pools: Array[Str
 		return false
 	var pool: String = def.get_card_pool()
 	if def.multiplayer_only or pool == "coop":
-		return "coop" in allowed_pools
+		return false
 	if not allowed_pools.is_empty() and not (pool in allowed_pools):
 		return false
 	return true

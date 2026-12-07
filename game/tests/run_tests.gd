@@ -3242,7 +3242,8 @@ func _test_sts2_lan_coop_multiplayer() -> void:
 		_assert_true(cdef.multiplayer_only and cdef.get_card_pool() == "coop", "联机卡 %s 必须标记 multiplayer_only 且归属 coop 池" % cdef.id)
 		_assert_true(not cdef.art_path.is_empty() and ResourceLoader.exists(cdef.art_path), "联机卡 %s 插画必须存在: %s" % [cdef.id, cdef.art_path])
 		_assert_true(not CardSynergyService.is_eligible_offer_card(cdef, CardSynergyService.STANDARD_ALLOWED_POOLS), "单人标准模式绝不得发放联机专属卡: %s" % cdef.id)
-		_assert_true(CardSynergyService.is_eligible_offer_card(cdef, CardSynergyService.COOP_ALLOWED_POOLS), "联机模式必须允许发放联机专属卡: %s" % cdef.id)
+		_assert_true(not CardSynergyService.is_eligible_offer_card(cdef, CardSynergyService.COOP_ALLOWED_POOLS), "当前全模式卡牌奖励与商店均已先剔除多人联机卡: %s" % cdef.id)
+		_assert_true(not CardSynergyService.is_eligible_offer_card(cdef, ["coop"]), "无论传入何种 allowed_pools，发牌总闸门均先无条件剔除多人联机卡: %s" % cdef.id)
 
 	var draft_svc := DeckDraftService.new(card_db)
 	for dc in draft_svc.get_available_cards():
