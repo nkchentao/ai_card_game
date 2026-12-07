@@ -48,7 +48,8 @@ const UNIQUE_NON_STACK_POWERS: Array[String] = [
 	"master_planner", "forbidden_grimoire"
 ]
 
-const SEEN_COOLDOWN_ROUNDS: int = 8   # 已出现卡牌经 8 场战斗后冷却完全消失，恢复 1.00 原出现频率
+const RECENT_OFFER_WINDOW: int = 5    # 滑动统计最近 5 次选牌（含商店与战后奖励），按近期出现频次指数级降权
+const SEEN_COOLDOWN_ROUNDS: int = RECENT_OFFER_WINDOW # 兼容旧常量引用
 
 var _loaded: bool = false
 var _simulation_meta: Dictionary = {}
@@ -56,8 +57,9 @@ var _roles: Array[Dictionary] = []
 var _roles_by_id: Dictionary = {}
 var _card_clusters: Dictionary = {}
 var _run_seen_card_counts: Dictionary = {} # 本局已出现卡牌累计频次统计：base_card_id -> count
-var _run_offer_step: int = 0 # 本局已结算的奖励/商店发牌轮次时钟（每次 record_cards_seen +1）
-var _run_card_last_seen_step: Dictionary = {} # 本局每张牌最近一次出现时的发牌轮次：base_card_id -> step
+var _run_offer_step: int = 0 # 本局已结算的奖励/商店选牌轮次时钟（每次 record_cards_seen +1）
+var _run_card_last_seen_step: Dictionary = {} # 本局每张牌最近一次出现时的选牌轮次：base_card_id -> step
+var _run_recent_offer_history: Array[Array] = [] # 最近 5 次选牌（含商店+奖励）每轮出现的去重基础卡 ID 列表
 var _macro_members: Dictionary = {} # 保留兼容角色展示，不再用于硬投票
 
 # Phase 6.0 全量稠密净协同矩阵与 12 维高胜率构筑潜空间向量
@@ -233,20 +235,30 @@ func get_indexed_card_count() -> int:
 
 
 func reset_run_seen_cards() -> void:
-	## 开启新局时清零本局奖励与商店已出现卡牌账本与发牌冷却时钟
+	## 开启新局时清零本局奖励与商店已出现卡牌账本与最近 5 次选牌滑动窗口
 	_run_seen_card_counts.clear()
 	_run_card_last_seen_step.clear()
+	_run_recent_offer_history.clear()
 	_run_offer_step = 0
 
 
 func record_cards_seen(card_ids: Array) -> void:
-	## 记录一批在战后奖励或商店货架中展示过的卡牌：推进发牌时钟 +1，更新每张牌的最近出现轮次（用于 8 场滑动冷却恢复）
+	## 记录一次选牌（战后奖励或商店货架）中展示过的卡牌：推进选牌轮次 +1，并维护最近 5 次选牌滑动窗口（单轮同卡按基础 ID 去重）
 	_run_offer_step += 1
+	var unique_batch: Array[String] = []
+	var seen_in_batch: Dictionary = {}
 	for raw_id in card_ids:
 		var base_id: String = strip_upgrade_suffix(str(raw_id))
-		if not base_id.is_empty():
-			_run_seen_card_counts[base_id] = int(_run_seen_card_counts.get(base_id, 0)) + 1
-			_run_card_last_seen_step[base_id] = _run_offer_step
+		if base_id.is_empty():
+			continue
+		_run_seen_card_counts[base_id] = int(_run_seen_card_counts.get(base_id, 0)) + 1
+		_run_card_last_seen_step[base_id] = _run_offer_step
+		if not seen_in_batch.has(base_id):
+			seen_in_batch[base_id] = true
+			unique_batch.append(base_id)
+	_run_recent_offer_history.append(unique_batch)
+	while _run_recent_offer_history.size() > RECENT_OFFER_WINDOW:
+		_run_recent_offer_history.pop_front()
 
 
 func get_seen_card_count(card_id: String) -> int:
@@ -254,12 +266,24 @@ func get_seen_card_count(card_id: String) -> int:
 	return int(_run_seen_card_counts.get(base_id, 0))
 
 
+func get_recent_seen_count(card_id: String) -> int:
+	## 返回该卡牌在最近 5 次选牌（含商店与卡牌奖励）中出现的次数（0 ~ 5）
+	var base_id: String = strip_upgrade_suffix(card_id)
+	if base_id.is_empty():
+		return 0
+	var cnt: int = 0
+	for batch in _run_recent_offer_history:
+		if (batch as Array).has(base_id):
+			cnt += 1
+	return cnt
+
+
 func get_run_offer_step() -> int:
 	return _run_offer_step
 
 
 func get_card_rounds_since_seen(card_id: String) -> int:
-	## 返回即将到来的下一轮发牌距离该卡牌上次出现的间隔场次（0 表示从未见过；1 表示刚在上 1 场出现过；>=8 表示冷却已满完全恢复）
+	## 返回即将到来的下一轮选牌距离该卡牌上次出现的间隔轮次（0 表示从未见过；1 表示刚在上 1 次选牌出现过）
 	var base_id: String = strip_upgrade_suffix(card_id)
 	if not _run_card_last_seen_step.has(base_id):
 		return 0
@@ -271,31 +295,49 @@ func get_run_seen_counts() -> Dictionary:
 	return _run_seen_card_counts.duplicate()
 
 
-func get_run_seen_multipliers() -> Dictionary:
-	## 计算本轮发牌时每张仍在冷却期内的卡牌权重乘数（刚出现 0.08 -> 逐步回升 -> 8 场后完全恢复 1.00）
+func get_run_recent_seen_counts() -> Dictionary:
+	## 汇总最近 5 次选牌（含商店+奖励）中每张卡牌的出现频次：base_card_id -> count (1..5)
 	var out: Dictionary = {}
-	var next_step: int = _run_offer_step + 1
-	for k in _run_card_last_seen_step.keys():
+	for batch in _run_recent_offer_history:
+		for raw_id in (batch as Array):
+			var base_id: String = str(raw_id)
+			if not base_id.is_empty():
+				out[base_id] = int(out.get(base_id, 0)) + 1
+	return out
+
+
+func get_run_seen_multipliers() -> Dictionary:
+	## 按最近 5 次选牌（含商店与卡牌奖励）中的出现频次计算展现降权乘数：
+	## - 未在最近 5 次出现（0 次）：不在表内（默认 1.00 原频率）
+	## - 出现次数越多降权越狠（1次=0.35 / 2次=0.12 / 3次=0.04 / 4次=0.015 / 5次=0.005），仍保持非零随机出现概率！
+	var recent_counts: Dictionary = get_run_recent_seen_counts()
+	var out: Dictionary = {}
+	for k in recent_counts.keys():
 		var base_id: String = str(k)
-		var age: int = maxi(1, next_step - int(_run_card_last_seen_step[k]))
-		var mult: float = calc_seen_cooldown_multiplier(age)
+		var rcnt: int = int(recent_counts[k])
+		var mult: float = calc_recent_seen_frequency_multiplier(rcnt)
 		if mult < 0.999:
 			out[base_id] = mult
 	return out
 
 
 func get_run_seen_snapshot() -> Dictionary:
+	var hist_copy: Array = []
+	for batch in _run_recent_offer_history:
+		hist_copy.append((batch as Array).duplicate())
 	return {
 		"offer_step": _run_offer_step,
 		"last_seen": _run_card_last_seen_step.duplicate(),
-		"counts": _run_seen_card_counts.duplicate()
+		"counts": _run_seen_card_counts.duplicate(),
+		"recent_history": hist_copy
 	}
 
 
 func restore_run_seen_counts(snapshot: Dictionary) -> void:
-	## 房间重玩/回滚时精确还原进房前的已见卡牌账本与发牌冷却时钟（同时兼容旧版纯计数字典格式）
+	## 房间重玩/回滚时精确还原进房前的已见卡牌账本与最近 5 次选牌滑动窗口（兼容旧版快照格式）
 	_run_seen_card_counts.clear()
 	_run_card_last_seen_step.clear()
+	_run_recent_offer_history.clear()
 	_run_offer_step = 0
 	if snapshot.has("offer_step") and snapshot.has("last_seen"):
 		_run_offer_step = maxi(0, int(snapshot.get("offer_step", 0)))
@@ -313,52 +355,66 @@ func restore_run_seen_counts(snapshot: Dictionary) -> void:
 				var v: int = int((cnt_raw as Dictionary)[k])
 				if not base_id.is_empty() and v > 0:
 					_run_seen_card_counts[base_id] = v
+		var hist_raw: Variant = snapshot.get("recent_history", [])
+		if hist_raw is Array:
+			for b_raw in (hist_raw as Array):
+				if b_raw is Array:
+					var b_clean: Array[String] = []
+					for bid in (b_raw as Array):
+						var s: String = strip_upgrade_suffix(str(bid))
+						if not s.is_empty() and not b_clean.has(s):
+							b_clean.append(s)
+					_run_recent_offer_history.append(b_clean)
+			while _run_recent_offer_history.size() > RECENT_OFFER_WINDOW:
+				_run_recent_offer_history.pop_front()
 		return
+	var legacy_batch: Array[String] = []
 	for k in snapshot.keys():
 		var base_id: String = strip_upgrade_suffix(str(k))
 		var v: int = int(snapshot[k])
 		if not base_id.is_empty() and v > 0:
 			_run_seen_card_counts[base_id] = v
 			_run_card_last_seen_step[base_id] = 1
-	if not _run_card_last_seen_step.is_empty():
+			if not legacy_batch.has(base_id):
+				legacy_batch.append(base_id)
+	if not legacy_batch.is_empty():
 		_run_offer_step = 1
+		_run_recent_offer_history.append(legacy_batch)
 
 
-static func calc_seen_cooldown_multiplier(rounds_since_seen: int) -> float:
-	## 已出现卡牌滑动冷却恢复曲线（刚出现大幅降低重复概率，绝不永久封杀，8 场战斗后影响完全消失恢复原概率）：
-	## - 未见过(<=0) 或距上次出现 >= 8 场：1.000（影响完全消失，100% 恢复原概率）
-	## - 刚出现过，紧接着下 1 场奖励(1)：0.080（大幅降低 12.5 倍）
-	## - 隔 1 场后(2)：0.160（逐步回升）
-	## - 隔 2 场后(3)：0.280
-	## - 隔 3 场后(4)：0.420
-	## - 隔 4 场后(5)：0.580
-	## - 隔 5 场后(6)：0.740
-	## - 隔 6 场后(7)：0.880
-	## - 经过 8 场战斗后(>=8)：1.000（完全恢复原出现频率）
-	if rounds_since_seen <= 0 or rounds_since_seen >= SEEN_COOLDOWN_ROUNDS:
+static func calc_recent_seen_frequency_multiplier(recent_count: int) -> float:
+	## 最近 5 次选牌（含商店+奖励）已出现频次降权曲线：
+	## - 仍保留随机出现频率，不硬性封禁；
+	## - 近期出现次数越多，降权越狠、再现概率越低；滑出最近 5 次窗口后自动恢复 1.00 原频率！
+	##   0 次 -> 1.000
+	##   1 次 -> 0.350
+	##   2 次 -> 0.120
+	##   3 次 -> 0.040
+	##   4 次 -> 0.015
+	##   5+次 -> 0.005
+	if recent_count <= 0:
 		return 1.0
-	match rounds_since_seen:
+	match recent_count:
 		1:
-			return 0.08
+			return 0.35
 		2:
-			return 0.16
+			return 0.12
 		3:
-			return 0.28
+			return 0.04
 		4:
-			return 0.42
-		5:
-			return 0.58
-		6:
-			return 0.74
-		7:
-			return 0.88
+			return 0.015
 		_:
-			return 1.0
+			return 0.005
 
 
-static func calc_seen_frequency_multiplier(rounds_since_seen: int) -> float:
-	## 兼容别名：统一委托给滑动冷却恢复曲线 calc_seen_cooldown_multiplier()
-	return calc_seen_cooldown_multiplier(rounds_since_seen)
+static func calc_seen_cooldown_multiplier(recent_count: int) -> float:
+	## 兼容别名：统一委托给最近 5 次选牌频次降权曲线 calc_recent_seen_frequency_multiplier()
+	return calc_recent_seen_frequency_multiplier(recent_count)
+
+
+static func calc_seen_frequency_multiplier(recent_count: int) -> float:
+	## 兼容别名：统一委托给最近 5 次选牌频次降权曲线 calc_recent_seen_frequency_multiplier()
+	return calc_recent_seen_frequency_multiplier(recent_count)
 
 
 func get_roles() -> Array[Dictionary]:
@@ -939,11 +995,11 @@ static func pick_weighted_card_from_pool(
 		if seen_counts.has(base_id) or seen_counts.has(base_id + "+"):
 			var raw_sv: Variant = seen_counts.get(base_id, seen_counts.get(base_id + "+", 1.0))
 			if raw_sv is float:
-				# 精确冷却恢复乘数表（由 get_run_seen_multipliers() 提供，范围 0.08 ~ 1.00）
-				seen_mult = clampf(float(raw_sv), 0.01, 1.0)
+				# 精确频次降权乘数表（由 get_run_seen_multipliers() 提供，范围 0.005 ~ 1.00）
+				seen_mult = clampf(float(raw_sv), 0.004, 1.0)
 			else:
-				# 兼容旧调用传入距上次出现轮次整数（1 = 刚出现过 -> 0.08，逐步回升，>=6 -> 1.0）
-				seen_mult = calc_seen_cooldown_multiplier(int(raw_sv))
+				# 兼容调用传入最近 5 次选牌出现次数整数（0->1.0, 1->0.35, 2->0.12, ...）
+				seen_mult = calc_recent_seen_frequency_multiplier(int(raw_sv))
 		var w: float = maxf(0.0005, rar_w * seen_mult)
 		weights.append(w)
 		total_weight += w

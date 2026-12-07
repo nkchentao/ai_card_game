@@ -2606,7 +2606,7 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_eq(int(r_tiers.get("xxlarge", 0)), 1, "战后 5 选 1 必须恰好有 1 张随机来自第 5 档(Top 120)")
 	_assert_eq(int(r_tiers.get("global", 0)), 1, "战后 5 选 1 必须恰好有 1 张来自完全随机(全局池)")
 
-	# 5. 校验商店 9 张在售卡牌：全新局下精确包含 3档×3 + 4档×2 + 5档×2 + 全局随机×2（彻底移除2档），去重且已出现频次衰减生效 + 商店升级版出现率大幅降低
+	# 5. 校验商店 9 张在售卡牌：全新局下精确包含 2档×1 + 3档×2 + 4档×2 + 5档×2 + 全局随机×2，去重且已出现频次降权生效 + 商店升级版出现率大幅降低
 	svc.reset_run_seen_cards()
 	var rng2 := SeededRNG.new(20260502)
 	var shop_stock: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng2, 3, RunMapService.DEFAULT_SHOP_CARD_COUNT, poison_deck, svc, "plague_alchemist")
@@ -2621,8 +2621,8 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 		_assert_true(svc.get_seen_card_count(did) >= 1, "商店上架卡牌应自动记入已出现频次账本: %s" % did)
 		s_ids[did] = true
 	_assert_eq(int(s_tiers.get("small", 0)), 0, "商店 9 张卡不单独锁定第 1 档槽位")
-	_assert_eq(int(s_tiers.get("medium", 0)), 0, "商店 9 张卡已彻底移除第 2 档(Top 20)槽位")
-	_assert_eq(int(s_tiers.get("large", 0)), 3, "商店 9 张卡应恰好有 3 张随机来自第 3 档(Top 50)")
+	_assert_eq(int(s_tiers.get("medium", 0)), 1, "商店 9 张卡应恰好有 1 张随机来自第 2 档(Top 20)")
+	_assert_eq(int(s_tiers.get("large", 0)), 2, "商店 9 张卡应恰好有 2 张随机来自第 3 档(Top 50)")
 	_assert_eq(int(s_tiers.get("xlarge", 0)), 2, "商店 9 张卡应恰好有 2 张随机来自第 4 档(Top 80)")
 	_assert_eq(int(s_tiers.get("xxlarge", 0)), 2, "商店 9 张卡应恰好有 2 张随机来自第 5 档(Top 120)")
 	_assert_eq(int(s_tiers.get("global", 0)), 2, "商店 9 张卡应恰好有 2 张来自全局随机")
@@ -2639,37 +2639,48 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_true(CardRewardService.calc_upgrade_probability(0, 3, false) <= 0.05, "第 1 幕奖励升级概率应 <= 5%%")
 	_assert_true(CardRewardService.calc_upgrade_probability(2, 3, true) <= 0.06, "商店升级概率应 <= 6%%")
 
-	# 5.5 校验已出现卡牌「8 场滑动冷却恢复机制」：刚出现下一场大幅压低(0.08)，随后逐场回升，8 场战斗后完全恢复 1.00，且永不取消 3/4/5 档聚类槽位！
-	_assert_true(CardSynergyService.calc_seen_cooldown_multiplier(1) <= 0.10, "刚出现过的卡牌在下 1 场奖励权重必须大幅压低（<=0.10，实际=%.4f）" % CardSynergyService.calc_seen_cooldown_multiplier(1))
-	_assert_true(CardSynergyService.calc_seen_cooldown_multiplier(2) > CardSynergyService.calc_seen_cooldown_multiplier(1), "隔 1 场后权重必须开始回升")
-	_assert_true(CardSynergyService.calc_seen_cooldown_multiplier(3) > CardSynergyService.calc_seen_cooldown_multiplier(2), "隔 2 场后权重必须继续回升")
-	_assert_true(CardSynergyService.calc_seen_cooldown_multiplier(4) > CardSynergyService.calc_seen_cooldown_multiplier(3), "隔 3 场后权重必须继续回升")
-	_assert_true(CardSynergyService.calc_seen_cooldown_multiplier(5) > CardSynergyService.calc_seen_cooldown_multiplier(4), "隔 4 场后权重必须继续回升")
-	_assert_true(CardSynergyService.calc_seen_cooldown_multiplier(6) > CardSynergyService.calc_seen_cooldown_multiplier(5), "隔 5 场后权重必须继续回升")
-	_assert_true(CardSynergyService.calc_seen_cooldown_multiplier(7) > CardSynergyService.calc_seen_cooldown_multiplier(6) and CardSynergyService.calc_seen_cooldown_multiplier(7) < 1.0, "第 7 场仍处于冷却尾声（<1.0）")
-	_assert_true(is_equal_approx(CardSynergyService.calc_seen_cooldown_multiplier(8), 1.0), "经过 8 场战斗后已出现惩罚必须完全消失，恢复 1.00（实际=%.4f）" % CardSynergyService.calc_seen_cooldown_multiplier(8))
+	# 5.5 校验已出现卡牌「最近 5 次选牌（含商店+奖励）频次降权机制」：出现次数越多降权越重，仍保留随机出现频率，滑出最近 5 次后恢复 1.00！
+	_assert_true(is_equal_approx(CardSynergyService.calc_recent_seen_frequency_multiplier(0), 1.0), "最近 5 次选牌出现 0 次权重应为 1.00")
+	var m1: float = CardSynergyService.calc_recent_seen_frequency_multiplier(1)
+	var m2: float = CardSynergyService.calc_recent_seen_frequency_multiplier(2)
+	var m3: float = CardSynergyService.calc_recent_seen_frequency_multiplier(3)
+	var m4: float = CardSynergyService.calc_recent_seen_frequency_multiplier(4)
+	var m5: float = CardSynergyService.calc_recent_seen_frequency_multiplier(5)
+	_assert_true(m1 > 0.0 and m1 < 1.0, "最近 5 次出现 1 次应降权且保留随机机会（实际=%.4f）" % m1)
+	_assert_true(m2 > 0.0 and m2 < m1, "最近 5 次出现 2 次应比 1 次降权更狠（%.4f < %.4f）" % [m2, m1])
+	_assert_true(m3 > 0.0 and m3 < m2, "最近 5 次出现 3 次应比 2 次降权更狠（%.4f < %.4f）" % [m3, m2])
+	_assert_true(m4 > 0.0 and m4 < m3, "最近 5 次出现 4 次应比 3 次降权更狠（%.4f < %.4f）" % [m4, m3])
+	_assert_true(m5 > 0.0 and m5 < m4, "最近 5 次出现 5 次应比 4 次降权更狠且仍 >0（%.4f < %.4f）" % [m5, m4])
+
 	var two_pool: Array[String] = ["deadly_poison", "poisoned_stab"]
-	var heavy_seen: Dictionary = {"deadly_poison": 0.08}
+	var freq_seen: Dictionary = {"deadly_poison": CardSynergyService.calc_recent_seen_frequency_multiplier(2)}
 	var rng_seen := SeededRNG.new(20260509)
 	var seen_pick_a: int = 0
 	var seen_pick_b: int = 0
-	for _trial in range(200):
-		var pdef: CardDefinition = CardSynergyService.pick_weighted_card_from_pool(two_pool, {}, card_db, rng_seen, 0, 3, {}, false, heavy_seen)
+	for _trial in range(300):
+		var pdef: CardDefinition = CardSynergyService.pick_weighted_card_from_pool(two_pool, {}, card_db, rng_seen, 0, 3, {}, false, freq_seen)
 		if pdef != null and pdef.id == "deadly_poison":
 			seen_pick_a += 1
 		else:
 			seen_pick_b += 1
-	_assert_true(seen_pick_b > seen_pick_a * 5, "未出现过的卡牌抽中次数应大幅高于刚出现过的卡牌（未见=%d vs 刚出现=%d）" % [seen_pick_b, seen_pick_a])
+	_assert_true(seen_pick_a > 0, "已出现卡牌仍应保留非零随机出现概率（出现=%d）" % seen_pick_a)
+	_assert_true(seen_pick_b > seen_pick_a * 4, "未出现卡牌抽中概率应远高于最近 5 次出现 2 次的卡牌（未见=%d vs 出现2次=%d）" % [seen_pick_b, seen_pick_a])
 
-	# 模拟推进 8 场战斗后，原本在冷却中的卡牌权重应 100% 恢复为 1.00（第 7 场仍在冷却中，第 8 场完全恢复）
+	# 模拟连续选牌（含商店+奖励）：出现 2 次降权 > 出现 1 次；再经过 5 次不含该牌的选牌滑出窗口后，自动恢复 1.00（不在降权表中）
 	svc.reset_run_seen_cards()
 	svc.record_cards_seen(["deadly_poison"])
-	_assert_true(float(svc.get_run_seen_multipliers().get("deadly_poison", 1.0)) <= 0.10, "刚出现过的牌在下一场冷却乘数应 <= 0.10")
-	for _adv in range(6):
+	_assert_eq(svc.get_recent_seen_count("deadly_poison"), 1, "出现 1 次后最近 5 次窗口计数应为 1")
+	var mult_after_1: float = float(svc.get_run_seen_multipliers().get("deadly_poison", 1.0))
+	svc.record_cards_seen(["deadly_poison+"])
+	_assert_eq(svc.get_recent_seen_count("deadly_poison"), 2, "再出现升级版后（同一基础 ID），最近 5 次窗口计数应为 2")
+	var mult_after_2: float = float(svc.get_run_seen_multipliers().get("deadly_poison", 1.0))
+	_assert_true(mult_after_2 < mult_after_1, "最近 5 次出现 2 次的权重乘数必须显著低于出现 1 次（%.4f < %.4f）" % [mult_after_2, mult_after_1])
+	for _adv in range(4):
 		svc.record_cards_seen(["strike"])
-	_assert_true(svc.get_run_seen_multipliers().has("deadly_poison"), "仅经过 7 场间隔时该卡牌仍应保持轻微冷却降权")
+	_assert_eq(svc.get_recent_seen_count("deadly_poison"), 1, "推进 4 次其他选牌后，第 1 次已滑出窗口，最近 5 次应仅剩 1 次")
 	svc.record_cards_seen(["strike"])
-	_assert_true(not svc.get_run_seen_multipliers().has("deadly_poison"), "经过 8 场战斗后，已出现过卡牌的冷却惩罚必须完全消失恢复 1.00")
+	_assert_eq(svc.get_recent_seen_count("deadly_poison"), 0, "推进满 5 次其他选牌后，该卡牌应完全滑出最近 5 次窗口")
+	_assert_true(not svc.get_run_seen_multipliers().has("deadly_poison"), "滑出最近 5 次选牌窗口后，该卡牌降权必须完全消失恢复 1.00 原频率")
 
 	# 哪怕 3/4/5 档卡牌均已在前几场出现过，战后 5 选 1 仍必须严格兑现 3档×2 + 4档×1 + 5档×1 + 全局×1，绝不熔断成多张全局杂牌！
 	svc.reset_run_seen_cards()
