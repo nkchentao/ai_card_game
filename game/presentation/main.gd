@@ -48,6 +48,14 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_apply_global_chinese_theme()
 
+	# 每次启动游戏使用系统时间戳与微秒熵初始化主种子，彻底告别硬编码 20261203 固定剧本
+	randomize()
+	var unix_ms: int = int(Time.get_unix_time_from_system() * 1000.0)
+	var ticks_us: int = Time.get_ticks_usec()
+	_battle_seed_counter = absi(hash([unix_ms, ticks_us, randi()])) % 2147483647
+	if _battle_seed_counter < 1000:
+		_battle_seed_counter += 20261207
+
 	_card_db = CardDatabase.new()
 	_card_db.load_default_data()
 
@@ -273,7 +281,7 @@ func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int =
 
 func _init_act_graph(act_id: String) -> void:
 	_current_act_id = act_id
-	_battle_seed_counter += 137
+	_battle_seed_counter += 104729
 	_act_graph = RunMapService.generate_act_graph(act_id, _enemy_db, _battle_seed_counter)
 	_visited_node_ids.clear()
 	_last_cleared_node_id = -1
@@ -384,13 +392,13 @@ func _on_enter_graph_node(node_id: int) -> void:
 		_rest_view.visible = true
 		_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold)
 	elif kind == "shop":
-		_battle_seed_counter += 1
+		_battle_seed_counter += 3571
 		var s_seed: int = _battle_seed_counter * 17 + node_id * 53
 		_capture_room_entry_snapshot(node_id, "shop", s_seed, title)
 		_shop_view.visible = true
 		_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, s_seed, _difficulty_level, _active_role_id)
 	else:
-		_battle_seed_counter += 1
+		_battle_seed_counter += 7919
 		_stage_start_hp = _run_hp
 		_stage_start_max_hp = _run_max_hp
 		_capture_room_entry_snapshot(node_id, "combat", _battle_seed_counter, title)

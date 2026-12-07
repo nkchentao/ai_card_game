@@ -292,6 +292,18 @@ func _test_deterministic_seed() -> void:
 		ids2.append(c.definition.id)
 	_assert_eq(ids1, ids2, "相同随机种子应产生完全一致的起手手牌顺序")
 
+	# 校验相邻种子（s, s+1, ..., s+19）绝不高度相关：光谱偏移/随机生牌首次抽卡应均匀分散，且只出合法单人正式牌
+	var first_gen_ids: Dictionary = {}
+	for offset in range(20):
+		var c_seq := CombatController.new(dbs["card_db"], dbs["enemy_db"])
+		c_seq.start_combat(["strike", "defend", "spectrum_shift"], ["ironmaw_sentinel"], 20261341 + offset)
+		var gdef: CardDefinition = c_seq.pick_random_card_def("any")
+		_assert_true(gdef != null, "战斗内随机生牌必须返回有效卡牌")
+		_assert_true(not gdef.unplayable and not gdef.multiplayer_only and gdef.get_card_pool() != "coop", "随机生牌不得出现不可打出或联机专属卡: %s" % gdef.id)
+		_assert_true(not (gdef.rarity in ["starter", "basic", "status", "token", "ancient"]), "随机生牌不得出现基础/状态/先古牌: %s(%s)" % [gdef.id, gdef.rarity])
+		first_gen_ids[gdef.id] = true
+	_assert_true(first_gen_ids.size() >= 14, "相邻 20 个战斗种子的光谱偏移首次生牌应高度随机分散（至少 14 种不同卡，实际=%d）" % first_gen_ids.size())
+
 
 func _test_main_scene_load() -> void:
 	var packed: Resource = load("res://presentation/main.tscn")

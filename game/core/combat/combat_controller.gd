@@ -1160,7 +1160,20 @@ func on_card_generated_in_combat(def: CardDefinition, events: Array[Dictionary])
 
 
 func pick_random_card_def(card_type_filter: String = "any") -> CardDefinition:
-	var pool: Array[CardDefinition] = card_db.get_all_cards(false) if card_type_filter == "any" else card_db.get_cards_by_type(card_type_filter, false)
+	## 战斗内随机生成卡牌（光谱偏移/虚空之唤/创造性AI/类星体等）：
+	## 仅从合法可打出的单人正式卡牌池抽取（排除状态牌、诅咒、基础打击/防御、先古牌与联机专属卡）
+	var raw_pool: Array[CardDefinition] = card_db.get_all_cards(false) if card_type_filter == "any" else card_db.get_cards_by_type(card_type_filter, false)
+	var pool: Array[CardDefinition] = []
+	for def in raw_pool:
+		if def == null or def.unplayable:
+			continue
+		if def.multiplayer_only or def.get_card_pool() == "coop":
+			continue
+		if def.rarity in ["starter", "basic", "status", "token", "ancient"]:
+			continue
+		if CardSynergyService.is_basic_excluded_card(def.id):
+			continue
+		pool.append(def)
 	if pool.is_empty():
 		return null
 	return pool[rng.randi_range(0, pool.size() - 1)]
