@@ -248,16 +248,16 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false, crowd_count: i
 	_plow_threshold_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hp_bar_frame.add_child(_plow_threshold_mark)
 
-	# 血量数字独立悬浮在纤细血条正中，绝不撑高血条一像素
+	# 血量数字独立悬浮在纤细血条正中，字号提升至 13px + 纯黑 4px 描边，绝不撑高血条一像素
 	_hp_text_label = Label.new()
-	_hp_text_label.position = Vector2(0.0, -1.0)
-	_hp_text_label.size = Vector2(bar_w, 17.0)
+	_hp_text_label.position = Vector2(0.0, -2.0)
+	_hp_text_label.size = Vector2(bar_w, 19.0)
 	_hp_text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hp_text_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hp_text_label.add_theme_font_size_override("font_size", 11)
+	_hp_text_label.add_theme_font_size_override("font_size", 13)
 	_hp_text_label.add_theme_color_override("font_color", Color("#ffffff"))
 	_hp_text_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
-	_hp_text_label.add_theme_constant_override("outline_size", 3)
+	_hp_text_label.add_theme_constant_override("outline_size", 4)
 	_hp_text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp_wrap.add_child(_hp_text_label)
 

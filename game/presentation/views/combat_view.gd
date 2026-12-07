@@ -471,7 +471,7 @@ func _build_ui() -> void:
 	_play_zone_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_play_zone_panel.add_child(_play_zone_label)
 
-	_status_toast_panel = _make_panel(Color(0.10, 0.12, 0.18, 0.94), Color("#c084fc"))
+	_status_toast_panel = _make_panel(Color(0.05, 0.07, 0.13, 0.97), Color("#d8b4fe"))
 	_status_toast_panel.visible = false
 	_status_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_center_col.add_child(_status_toast_panel)
@@ -479,8 +479,10 @@ func _build_ui() -> void:
 	_status_toast_label = Label.new()
 	_status_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_toast_label.add_theme_font_size_override("font_size", 13)
-	_status_toast_label.add_theme_color_override("font_color", Color("#f3e8ff"))
+	_status_toast_label.add_theme_font_size_override("font_size", 16)
+	_status_toast_label.add_theme_color_override("font_color", Color("#ffffff"))
+	_status_toast_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	_status_toast_label.add_theme_constant_override("outline_size", 3)
 	_status_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_toast_panel.add_child(_status_toast_label)
 
@@ -1380,11 +1382,11 @@ func _show_unit_inspect(unit: UnitState, is_hero: bool) -> void:
 	if srect.size.x < 10.0:
 		srect = Rect2(140.0, 170.0, 210.0, 250.0) if is_hero else Rect2(840.0, 170.0, 210.0, 250.0)
 
-	var col_w: float = 236.0
-	var max_col_h: float = clampf(vp.y - 246.0, 260.0, 440.0)
-	var est_item_h: float = 64.0
+	var col_w: float = 296.0
+	var max_col_h: float = clampf(vp.y - 220.0, 300.0, 470.0)
+	var est_item_h: float = 84.0
 	var cols: int = maxi(1, int(ceil(float(item_count) * est_item_h / max_col_h)))
-	var total_w: float = float(cols) * col_w + float(cols - 1) * 8.0
+	var total_w: float = float(cols) * col_w + float(cols - 1) * 10.0
 	var est_h: float = minf(max_col_h, float(item_count) * est_item_h)
 
 	var px: float = 0.0
@@ -1396,7 +1398,7 @@ func _show_unit_inspect(unit: UnitState, is_hero: bool) -> void:
 		px = clampf(srect.position.x - total_w - 12.0, 16.0, vp.x - total_w - 16.0)
 
 	var stage_cy: float = srect.position.y + srect.size.y * 0.48
-	var py: float = clampf(stage_cy - est_h * 0.5, 62.0, maxf(62.0, vp.y - 188.0 - est_h))
+	var py: float = clampf(stage_cy - est_h * 0.5, 56.0, maxf(56.0, vp.y - 170.0 - est_h))
 
 	_unit_inspect_panel.position = Vector2(px, py)
 	_unit_inspect_panel.size = Vector2(total_w, max_col_h)
@@ -1405,29 +1407,31 @@ func _show_unit_inspect(unit: UnitState, is_hero: bool) -> void:
 
 func _make_inspect_item_card(title: String, desc: String, accent: Color, bg_c: Color, status_id: String = "", status_val: int = 1) -> PanelContainer:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(246, 0)
+	card.custom_minimum_size = Vector2(292, 0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var st := StyleBoxFlat.new()
-	st.bg_color = bg_c
+	st.bg_color = Color(bg_c.r * 0.72, bg_c.g * 0.72, bg_c.b * 0.72, 0.97)
 	st.border_color = accent
-	st.border_width_left = 3
-	st.border_width_top = 0
-	st.border_width_right = 0
-	st.border_width_bottom = 0
-	st.set_corner_radius_all(6)
-	st.content_margin_left = 10
-	st.content_margin_right = 10
-	st.content_margin_top = 6
-	st.content_margin_bottom = 6
+	st.border_width_left = 4
+	st.border_width_top = 1
+	st.border_width_right = 1
+	st.border_width_bottom = 1
+	st.set_corner_radius_all(8)
+	st.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
+	st.shadow_size = 8
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
 	card.add_theme_stylebox_override("panel", st)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
+	vb.add_theme_constant_override("separation", 4)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(vb)
 
 	var head_row := HBoxContainer.new()
-	head_row.add_theme_constant_override("separation", 6)
+	head_row.add_theme_constant_override("separation", 8)
 	head_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	head_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(head_row)
@@ -1439,17 +1443,21 @@ func _make_inspect_item_card(title: String, desc: String, accent: Color, bg_c: C
 
 	var tl := Label.new()
 	tl.text = title
-	tl.add_theme_font_size_override("font_size", 14 if not status_id.is_empty() else 16)
-	tl.add_theme_color_override("font_color", accent.lightened(0.28))
+	tl.add_theme_font_size_override("font_size", 18 if not status_id.is_empty() else 20)
+	tl.add_theme_color_override("font_color", accent.lightened(0.35))
+	tl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	tl.add_theme_constant_override("outline_size", 4)
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head_row.add_child(tl)
 
 	var dl := Label.new()
 	dl.text = desc
-	dl.custom_minimum_size = Vector2(224, 0)
+	dl.custom_minimum_size = Vector2(264, 0)
 	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dl.add_theme_font_size_override("font_size", 11)
-	dl.add_theme_color_override("font_color", Color("#f1f5f9"))
+	dl.add_theme_font_size_override("font_size", 15)
+	dl.add_theme_color_override("font_color", Color("#ffffff"))
+	dl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	dl.add_theme_constant_override("outline_size", 3)
 	dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(dl)
 	return card

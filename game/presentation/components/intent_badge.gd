@@ -20,10 +20,10 @@ func _init() -> void:
 
 	_move_name_label = Label.new()
 	_move_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_move_name_label.add_theme_font_size_override("font_size", 12)
-	_move_name_label.add_theme_color_override("font_color", Color("#f1f5f9"))
-	_move_name_label.add_theme_color_override("font_outline_color", Color(0.03, 0.05, 0.08, 0.95))
-	_move_name_label.add_theme_constant_override("outline_size", 4)
+	_move_name_label.add_theme_font_size_override("font_size", 14)
+	_move_name_label.add_theme_color_override("font_color", Color("#ffffff"))
+	_move_name_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	_move_name_label.add_theme_constant_override("outline_size", 5)
 	_move_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_move_name_label)
 

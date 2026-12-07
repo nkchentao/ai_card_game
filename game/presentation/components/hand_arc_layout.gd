@@ -21,7 +21,7 @@ enum InteractionMode {
 }
 
 const CARD_SIZE: Vector2 = CardView.DEFAULT_SIZE
-const SELECTED_SCALE: float = 1.34
+const SELECTED_SCALE: float = 1.40
 const DRAG_THRESHOLD: float = 18.0
 const PLAY_LINE_RATIO: float = 0.64
 const LERP_SPEED: float = 15.0

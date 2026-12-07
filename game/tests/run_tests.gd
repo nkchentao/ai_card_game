@@ -2352,17 +2352,38 @@ func _test_slim_hp_bar_geometry() -> void:
 	hero_stage.free()
 	enemy_stage.free()
 
-	# 校验正负面状态分类与点击英雄/怪物弹出《杀戮尖塔》详情浮卡
+	# 校验正负面状态分类与点击英雄/怪物弹出《杀戮尖塔》详情浮卡 + 全局字号与描边可读性底线
 	var grouped: Dictionary = StatusBadgeBar.collect_unit_status_entries({"strength": 3, "rupture": 1, "vulnerable": 2, "weak": 1})
 	_assert_eq((grouped["buffs"] as Array).size(), 2, "力量与撕裂应归类为正面状态")
 	_assert_eq((grouped["debuffs"] as Array).size(), 2, "易伤与虚弱应归类为负面状态")
 
+	var sb_read := StatusBadgeBar.new()
+	sb_read.update_statuses({"strength": 5, "vulnerable": 2})
+	_assert_eq(sb_read.get_child_count(), 2, "状态栏应渲染 2 个状态徽章")
+	var first_badge: Node = sb_read.get_child(0)
+	var num_lbl: Label = first_badge.get_child(1) as Label
+	_assert_true(num_lbl != null and num_lbl.get_theme_font_size("font_size") >= 20, "状态图标右侧数值字号必须 >= 20px 以保证手机端清晰可读")
+	_assert_true(num_lbl != null and num_lbl.get_theme_constant("outline_size") >= 4, "状态图标右侧数值必须具备 >= 4px 黑色描边防止融入背景")
+	sb_read.free()
+
 	var dbs: Dictionary = _load_dbs()
+	var cv_read := CardView.new()
+	cv_read.setup_static(dbs["card_db"].get_card("strike"), false)
+	_assert_true(cv_read._desc_label.get_theme_font_size("normal_font_size") >= 17, "常规短文案卡牌正文字号应 >= 17px")
+	cv_read.update_description("这是一段超长测试卡牌说明文本用于检验多行极限压缩时的可读性底线\n第二行补充说明\n第三行补充说明\n第四行动态计数提示")
+	_assert_true(cv_read._desc_label.get_theme_font_size("normal_font_size") >= 13, "超长多行卡牌正文最小字号底线必须 >= 13px")
+	cv_read.free()
+
 	var cv := CombatView.new()
 	cv.setup(dbs["card_db"], dbs["enemy_db"])
 	cv.start_encounter(["strike", "defend", "bash", "rupture", "bloodletting"], ["bygone_effigy"], 1122, "血怒觉醒者", "测试战")
 	cv._controller.state.player.set_status("strength", 2)
 	cv._controller.state.enemies[0].set_status("vulnerable", 2)
+	var inspect_card := cv._make_inspect_item_card("易伤 2", "受到的攻击伤害提高 50%", Color("#fb7185"), Color(0.14, 0.04, 0.06, 0.96), "vulnerable", 2)
+	var inspect_vb: VBoxContainer = inspect_card.get_child(0) as VBoxContainer
+	var inspect_desc_lbl: Label = inspect_vb.get_child(1) as Label
+	_assert_true(inspect_desc_lbl != null and inspect_desc_lbl.get_theme_font_size("font_size") >= 15, "点击怪物弹出的状态说明正文字号必须 >= 15px")
+	inspect_card.free()
 	cv._on_enemy_stage_clicked(0)
 	_assert_true(cv._unit_inspect_panel.visible and cv._inspected_unit_id == cv._controller.state.enemies[0].id, "点击怪物应无框浮现该怪物状态浮标")
 	_assert_true(cv._unit_inspect_flow != null and cv._unit_inspect_flow.get_child_count() >= 2, "无框状态浮层应采用流式平铺（无外框无滚动条）展示全部意图与状态")

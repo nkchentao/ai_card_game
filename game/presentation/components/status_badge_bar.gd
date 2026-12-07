@@ -13,8 +13,8 @@ var _prev_values: Dictionary = {}
 func _init() -> void:
 	alignment = FlowContainer.ALIGNMENT_CENTER
 	add_theme_constant_override("h_separation", 10)
-	add_theme_constant_override("v_separation", 4)
-	custom_minimum_size = Vector2(208, 30)
+	add_theme_constant_override("v_separation", 5)
+	custom_minimum_size = Vector2(216, 34)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -178,16 +178,20 @@ class _StatusIconItem extends HBoxContainer:
 		var glyph := _TransparentGlyph.new(status_id, value)
 		add_child(glyph)
 
-		# 右侧：清晰大号核心叠加数值（显示在图标正右侧，绝不重叠遮挡）
+		# 右侧：超大清晰核心叠加数值 + 厚重纯黑描边（绝不融入背景，手机横屏一眼看清！）
 		if _should_show_number():
 			var num := Label.new()
 			num.text = str(disp_val)
 			num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			num.add_theme_font_size_override("font_size", 16)
-			num.add_theme_color_override("font_color", Color("#fca5a5") if disp_val < 0 else Color("#ffffff"))
-			num.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.72))
+			num.add_theme_font_size_override("font_size", 20)
+			var is_deb: bool = StatusBadgeBar.is_debuff_status(status_id, value)
+			var val_col: Color = Color("#ff7b89") if disp_val < 0 else (Color("#fde047") if is_deb else Color("#ffffff"))
+			num.add_theme_color_override("font_color", val_col)
+			num.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+			num.add_theme_constant_override("outline_size", 5)
+			num.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
 			num.add_theme_constant_override("shadow_offset_x", 1)
-			num.add_theme_constant_override("shadow_offset_y", 1)
+			num.add_theme_constant_override("shadow_offset_y", 2)
 			num.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			add_child(num)
 

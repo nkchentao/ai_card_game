@@ -91,9 +91,9 @@ func _build_ui() -> void:
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frame_panel.add_child(vbox)
 
-	# 顶部弧形标题栏
+	# 顶部弧形标题栏（字号加大至 18px + 厚重纯黑描边，手机横屏一眼看清牌名）
 	_banner_panel = PanelContainer.new()
-	_banner_panel.custom_minimum_size = Vector2(0, 26)
+	_banner_panel.custom_minimum_size = Vector2(0, 28)
 	_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner_style = StyleBoxFlat.new()
 	_banner_style.bg_color = Color("#3a4252")
@@ -112,16 +112,16 @@ func _build_ui() -> void:
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_name_label.clip_text = true
-	_name_label.add_theme_font_size_override("font_size", 16)
+	_name_label.add_theme_font_size_override("font_size", 18)
 	_name_label.add_theme_color_override("font_color", Color("#ffffff"))
-	_name_label.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.04, 0.95))
-	_name_label.add_theme_constant_override("outline_size", 4)
+	_name_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	_name_label.add_theme_constant_override("outline_size", 5)
 	_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner_panel.add_child(_name_label)
 
-	# 上半部高占比彩色卡面插画区（高度拉高至 138px，与整张 186x298 大卡形成饱满《杀戮尖塔》视觉比例）
+	# 上半部彩色卡面插画区（114px，兼顾饱满卡图与下半部宽裕大字正文空间）
 	var art_holder := Control.new()
-	art_holder.custom_minimum_size = Vector2(0, 138)
+	art_holder.custom_minimum_size = Vector2(0, 114)
 	art_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(art_holder)
 
@@ -176,24 +176,24 @@ func _build_ui() -> void:
 	_type_pill_label.text = "攻击"
 	_type_pill_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_type_pill_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_type_pill_label.add_theme_font_size_override("font_size", 11)
-	_type_pill_label.add_theme_color_override("font_color", Color("#1e293b"))
+	_type_pill_label.add_theme_font_size_override("font_size", 12)
+	_type_pill_label.add_theme_color_override("font_color", Color("#0f172a"))
 	_type_pill_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_type_pill_panel.add_child(_type_pill_label)
 
-	# 下半部清晰文案面板（暖深炭底 + 明亮白字）
+	# 下半部高对比清晰文案面板（深黑曜石底 + 高亮纯白大字 + 纯黑描边）
 	var desc_panel := PanelContainer.new()
 	desc_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	desc_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var desc_style := StyleBoxFlat.new()
-	desc_style.bg_color = Color(0.14, 0.12, 0.14, 0.90)
-	desc_style.border_color = Color(0.55, 0.45, 0.40, 0.45)
+	desc_style.bg_color = Color(0.05, 0.05, 0.08, 0.96)
+	desc_style.border_color = Color(0.58, 0.50, 0.44, 0.62)
 	desc_style.set_border_width_all(1)
 	desc_style.set_corner_radius_all(7)
-	desc_style.content_margin_left = 5
-	desc_style.content_margin_right = 5
+	desc_style.content_margin_left = 4
+	desc_style.content_margin_right = 4
 	desc_style.content_margin_top = 8
-	desc_style.content_margin_bottom = 5
+	desc_style.content_margin_bottom = 4
 	desc_panel.add_theme_stylebox_override("panel", desc_style)
 	vbox.add_child(desc_panel)
 
@@ -224,10 +224,11 @@ func _build_ui() -> void:
 	_desc_label.scroll_active = false
 	_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_desc_label.add_theme_font_size_override("normal_font_size", 15)
+	_desc_label.add_theme_font_size_override("normal_font_size", 18)
 	_desc_label.add_theme_color_override("default_color", Color("#ffffff"))
-	_desc_label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.06, 0.90))
-	_desc_label.add_theme_constant_override("outline_size", 2)
+	_desc_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	_desc_label.add_theme_constant_override("outline_size", 3)
+	_desc_label.add_theme_constant_override("line_separation", 1)
 	_desc_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	desc_center_wrap.add_child(_desc_label)
 
@@ -287,33 +288,35 @@ func _build_ui() -> void:
 	_sheen_overlay.visible = false
 	add_child(_sheen_overlay)
 
-	# 3. 选中静止检视时旁侧弹出的精巧机制关键词气泡（拖拽/打出时自动隐藏）
+	# 3. 选中静止检视时旁侧弹出的高清晰机制关键词气泡（拖拽/打出时自动隐藏）
 	_keyword_popup = PanelContainer.new()
-	_keyword_popup.custom_minimum_size = Vector2(204, 0)
-	_keyword_popup.size = Vector2(204, 0)
+	_keyword_popup.custom_minimum_size = Vector2(246, 0)
+	_keyword_popup.size = Vector2(246, 0)
 	_keyword_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_keyword_popup.visible = false
 	_keyword_popup.z_index = 6
 	var kw_style := StyleBoxFlat.new()
-	kw_style.bg_color = Color(0.10, 0.15, 0.22, 0.92)
+	kw_style.bg_color = Color(0.04, 0.07, 0.13, 0.97)
 	kw_style.border_color = Color("#7dd3fc")
 	kw_style.set_border_width_all(2)
-	kw_style.set_corner_radius_all(8)
-	kw_style.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
-	kw_style.shadow_size = 6
-	kw_style.content_margin_left = 10
-	kw_style.content_margin_right = 10
-	kw_style.content_margin_top = 7
-	kw_style.content_margin_bottom = 7
+	kw_style.set_corner_radius_all(9)
+	kw_style.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
+	kw_style.shadow_size = 8
+	kw_style.content_margin_left = 12
+	kw_style.content_margin_right = 12
+	kw_style.content_margin_top = 8
+	kw_style.content_margin_bottom = 8
 	_keyword_popup.add_theme_stylebox_override("panel", kw_style)
 	add_child(_keyword_popup)
 
 	_keyword_label = Label.new()
-	_keyword_label.custom_minimum_size = Vector2(184, 0)
+	_keyword_label.custom_minimum_size = Vector2(222, 0)
 	_keyword_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_keyword_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_keyword_label.add_theme_font_size_override("font_size", 12)
-	_keyword_label.add_theme_color_override("font_color", Color("#e2e8f0"))
+	_keyword_label.add_theme_font_size_override("font_size", 15)
+	_keyword_label.add_theme_color_override("font_color", Color("#ffffff"))
+	_keyword_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	_keyword_label.add_theme_constant_override("outline_size", 3)
 	_keyword_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_keyword_popup.add_child(_keyword_label)
 
@@ -322,24 +325,24 @@ func _build_ui() -> void:
 
 func _update_overlay_positions() -> void:
 	if _type_pill_panel != null:
-		var pill_w: float = 62.0
-		_type_pill_panel.position = Vector2((size.x - 14.0 - pill_w) * 0.5, 127.0)
+		var pill_w: float = 64.0
+		_type_pill_panel.position = Vector2((size.x - 14.0 - pill_w) * 0.5, 103.0)
 	if _upgrade_badge != null:
 		_upgrade_badge.position = Vector2(size.x - 21.0, -9.0)
 	if _keyword_popup != null:
 		# 紧贴文字重新收紧尺寸，杜绝纵向拉伸成大长框
-		_keyword_popup.size = Vector2(204.0, 0.0)
+		_keyword_popup.size = Vector2(246.0, 0.0)
 		_keyword_popup.reset_size()
 		# 默认弹出在卡牌右侧；若靠近视口右缘则自动换至左侧防裁切
 		var place_left: bool = false
 		if is_inside_tree():
 			var vp_w: float = get_viewport_rect().size.x
-			if global_position.x + size.x * scale.x + 216.0 > vp_w:
+			if global_position.x + size.x * scale.x + 258.0 > vp_w:
 				place_left = true
 		if place_left:
-			_keyword_popup.position = Vector2(-212.0, 34.0)
+			_keyword_popup.position = Vector2(-254.0, 28.0)
 		else:
-			_keyword_popup.position = Vector2(size.x + 8.0, 34.0)
+			_keyword_popup.position = Vector2(size.x + 8.0, 28.0)
 
 
 func setup(
@@ -507,23 +510,23 @@ func set_cluster_tier_badge(source_tier: String) -> void:
 func _set_desc_bbcode(raw_text: String) -> void:
 	if _desc_label == null:
 		return
-	# 按纯文案长度与换行段数自适应字号，确保长描述+实时动态计数尾注完整呈现在统一 186×298 卡框内，绝不撑破或截断
+	# 按纯文案长度与换行段数自适应大字号（底线从 10px 提升至 13px，短文案直达 19px，手机横屏一眼看清！）
 	var plain := raw_text
 	var re := RegEx.new()
 	if re.compile("\\[[^\\]]*\\]") == OK:
 		plain = re.sub(plain, "", true)
 	var plen: int = plain.length()
 	var line_breaks: int = plain.count("\n")
-	var visual_len: int = plen + line_breaks * 7
-	var fsize: int = 15
-	if visual_len > 62 or line_breaks >= 4:
-		fsize = 10
-	elif visual_len > 48 or line_breaks >= 3:
-		fsize = 11
-	elif visual_len > 36:
-		fsize = 12
-	elif visual_len > 24:
+	var visual_len: int = plen + line_breaks * 6
+	var fsize: int = 19
+	if visual_len > 64 or line_breaks >= 4:
 		fsize = 13
+	elif visual_len > 46 or line_breaks >= 3:
+		fsize = 14
+	elif visual_len > 32:
+		fsize = 15
+	elif visual_len > 20:
+		fsize = 17
 	_desc_label.add_theme_font_size_override("normal_font_size", fsize)
 	_desc_label.text = "[center]%s[/center]" % raw_text
 
@@ -565,16 +568,17 @@ func _refresh_visual_state() -> void:
 	_banner_style.set_border_width_all(1)
 
 	# 升级版回归《杀戮尖塔》克制经典风：仅标题采用鲜明亮翠绿字体 + 末尾 "+" 号（降费费用仍保持绿字），不加多余绿框与星章
+	var title_fs: int = 16 if _name_label.text.length() >= 7 else 18
 	if is_upgraded:
-		_name_label.add_theme_font_size_override("font_size", 16)
+		_name_label.add_theme_font_size_override("font_size", title_fs)
 		_name_label.add_theme_color_override("font_color", Color("#4dff79"))
-		_name_label.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.03, 1.0))
+		_name_label.add_theme_color_override("font_outline_color", Color(0.0, 0.05, 0.02, 1.0))
 		_name_label.add_theme_constant_override("outline_size", 5)
 	else:
-		_name_label.add_theme_font_size_override("font_size", 16)
+		_name_label.add_theme_font_size_override("font_size", title_fs)
 		_name_label.add_theme_color_override("font_color", Color("#ffffff"))
-		_name_label.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.03, 0.96))
-		_name_label.add_theme_constant_override("outline_size", 4)
+		_name_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+		_name_label.add_theme_constant_override("outline_size", 5)
 	_desc_label.add_theme_color_override("default_color", Color("#ffffff"))
 
 	if _upgrade_badge != null:

@@ -69,13 +69,13 @@ def subset_font(input_path: Path, output_path: Path, repo_root: Path) -> None:
     font_kwargs = {"fontNumber": 0} if input_path.suffix.lower() == ".ttc" else {}
     font = TTFont(str(input_path), **font_kwargs)
 
-    # 若是可变字体，先固化为 wght=500（Medium，在手机横屏清晰醒目且轮廓体积立减 60%+）
+    # 若是可变字体，先固化为 wght=650（SemiBold-Bold，在手机横屏小字号下笔画扎实锐利不发虚）
     if "fvar" in font:
         axes = {a.axisTag: a for a in font["fvar"].axes}
         if "wght" in axes:
             a = axes["wght"]
-            target_wght = min(max(500.0, a.minValue), a.maxValue)
-            print(f"[subset_font] 检测到可变字体，固化单字重 wght={target_wght}")
+            target_wght = min(max(650.0, a.minValue), a.maxValue)
+            print(f"[subset_font] 检测到可变字体，固化清晰粗体字重 wght={target_wght}")
             font = instancer.instantiateVariableFont(font, {"wght": target_wght}, inplace=True)
 
     options = Options()

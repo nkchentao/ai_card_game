@@ -157,8 +157,8 @@ func _apply_global_chinese_theme() -> void:
 				var ff: FontFile = font_res as FontFile
 				ff.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 				ff.hinting = TextServer.HINTING_NORMAL
-				ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
-				ff.oversampling = 2.5
+				ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+				ff.oversampling = 3.0
 			app_theme.default_font = font_res
 	else:
 		var sys_font := SystemFont.new()
@@ -171,7 +171,7 @@ func _apply_global_chinese_theme() -> void:
 			"sans-serif"
 		])
 		app_theme.default_font = sys_font
-	app_theme.default_font_size = 15
+	app_theme.default_font_size = 16
 	theme = app_theme
 
 
