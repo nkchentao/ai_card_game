@@ -98,17 +98,20 @@ static func roll_combat_gold_reward(tier: String, difficulty_level: int, rng: Se
 	return raw + maxi(0, difficulty_level - 3) * 4
 
 
+const DEFAULT_SHOP_CARD_COUNT: int = 9
+
+
 static func roll_shop_cards(
 		card_db: CardDatabase,
 		rng: SeededRNG,
 		difficulty_level: int = 3,
-		count: int = 6,
+		count: int = DEFAULT_SHOP_CARD_COUNT,
 		deck_ids: Array[String] = [],
 		synergy_svc: CardSynergyService = null,
 		role_id: String = "",
 		allowed_pools: Array[String] = []
 	) -> Array[Dictionary]:
-	## 生成商店 6 张在售卡牌：前 5 张按整套牌组五档推荐（第2/3/4/5档各1张 + 全局随机1张），剩余第 6 张从第 5 档(Top 120)随机出；升级版低频(4%~6%)，严禁先古之民牌
+	## 生成商店 9 张在售卡牌：2档(Top 20)×1 + 3档(Top 50)×2 + 4档(Top 80)×2 + 5档(Top 120)×2 + 全局随机×2；升级版低频(4%~6%)，严禁先古之民牌
 	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(
 		card_db, rng, 2, difficulty_level, count, deck_ids, synergy_svc, role_id, true, true, allowed_pools
 	)

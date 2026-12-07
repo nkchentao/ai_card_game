@@ -1055,19 +1055,20 @@ func _open_shop_phase() -> void:
 
 	var rng := SeededRNG.new(_run_seed + _active_node_id * 71)
 	var stock: Array[Dictionary] = RunMapService.roll_shop_cards(
-		_card_db, rng, _difficulty, 6, my_p["deck_ids"], _synergy_svc, str(my_p["role_id"]), CardSynergyService.COOP_ALLOWED_POOLS
+		_card_db, rng, _difficulty, RunMapService.DEFAULT_SHOP_CARD_COUNT, my_p["deck_ids"], _synergy_svc, str(my_p["role_id"]), CardSynergyService.COOP_ALLOWED_POOLS
 	)
 
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
-	_overlay_body.add_child(row)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	_overlay_body.add_child(grid)
 
 	for it in stock:
 		var cdef: CardDefinition = it["def"]
 		var price: int = int(it.get("price", 60))
 		var coop_tag: String = "[联机] " if cdef.multiplayer_only else ""
-		var btn := _make_btn("%s%s\n%d 金币\n%s" % [coop_tag, cdef.name, price, cdef.description_template], Vector2(165, 160), Color("#1e293b"), Color("#f59e0b"))
+		var btn := _make_btn("%s%s\n%d 金币\n%s" % [coop_tag, cdef.name, price, cdef.description_template], Vector2(165, 130), Color("#1e293b"), Color("#f59e0b"))
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.add_theme_font_size_override("font_size", 11)
 		btn.disabled = int(my_p["gold"]) < price
@@ -1081,7 +1082,7 @@ func _open_shop_phase() -> void:
 				btn.text = "已购入"
 				_overlay_title.text = "💰 联机神秘商店（各自独立钱包 · 你的金币：%d）" % int(my_p["gold"])
 		)
-		row.add_child(btn)
+		grid.add_child(btn)
 
 	var leave_btn := _make_btn("离开商店，返回地图 →", Vector2(200, 42), Color("#047857"), Color("#6ee7b7"))
 	leave_btn.pressed.connect(_finish_current_node)

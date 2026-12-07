@@ -1655,11 +1655,13 @@ func _test_rest_site_and_shop_nodes() -> void:
 	_assert_eq(rv2._hp, 55, "选择锻造升级不应顺带回血，仍保持 55 HP")
 	rv2.free()
 
-	# 4. 校验神秘商店：6 张在售卡（含特惠7折）、买卡扣金币入卡组、删牌服务与疗伤秘药
+	# 4. 校验神秘商店：9 张在售卡（含特惠7折，5×2对称货架）、买卡扣金币入卡组、删牌服务
 	var sv := ShopView.new()
 	sv.setup(card_db)
 	sv.open_shop(["strike", "strike", "defend", "defend", "bash", "rupture"], 300, 50, 80, 75, 9201, 3)
-	_assert_eq(sv._stock.size(), 6, "商店货架应展示 6 张在售卡牌")
+	_assert_eq(sv._stock.size(), 9, "商店货架应展示 9 张在售卡牌")
+	_assert_eq(sv._top_shelf_row.get_child_count(), 5, "商店上排应展示 5 张商品大卡")
+	_assert_eq(sv._bottom_shelf_row.get_child_count(), 5, "商店下排应展示 4 张商品大卡 + 1 张移除服务，构成对称 5×2 货架")
 	_assert_true(bool(sv._stock[0]["on_sale"]), "商店第 1 张卡牌应为特惠 7 折商品")
 	_assert_true(sv._leave_btn != null and sv._leave_btn.anchor_left == 1.0 and sv._leave_btn.anchor_right == 1.0, "商店【离开 →】按钮必须位于屏幕右下角")
 	_assert_true(sv._buy_confirm_btn.anchor_left == 1.0 and sv._buy_confirm_btn.anchor_right == 1.0, "商店【确认购买】按钮必须位于屏幕右下角")
@@ -2140,36 +2142,36 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_eq(int(r_tiers.get("xxlarge", 0)), 1, "战后 5 选 1 必须恰好有 1 张随机来自超超大聚类(120)")
 	_assert_eq(int(r_tiers.get("global", 0)), 1, "战后 5 选 1 必须恰好有 1 张来自全局随机")
 
-	# 5. 校验商店 6 张在售卡牌：全新局下精确包含 1 中 + 1 大 + 4 全局，去重且已出现频次衰减生效 + 商店升级版出现率大幅降低
+	# 5. 校验商店 9 张在售卡牌：全新局下精确包含 2档×1 + 3档×2 + 4档×2 + 5档×2 + 全局随机×2，去重且已出现频次衰减生效 + 商店升级版出现率大幅降低
 	svc.reset_run_seen_cards()
 	var rng2 := SeededRNG.new(20260502)
-	var shop_stock: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng2, 3, 6, poison_deck, svc, "plague_alchemist")
-	_assert_eq(shop_stock.size(), 6, "商店货架必须精确生成 6 张在售卡牌")
+	var shop_stock: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng2, 3, RunMapService.DEFAULT_SHOP_CARD_COUNT, poison_deck, svc, "plague_alchemist")
+	_assert_eq(shop_stock.size(), 9, "商店货架必须精确生成 9 张在售卡牌")
 	var s_tiers: Dictionary = {}
 	var s_ids: Dictionary = {}
 	for sitem in shop_stock:
 		var st: String = str(sitem.get("source_tier", ""))
 		s_tiers[st] = int(s_tiers.get(st, 0)) + 1
 		var did: String = CardSynergyService.strip_upgrade_suffix((sitem["def"] as CardDefinition).id)
-		_assert_true(not s_ids.has(did), "商店 6 张在售卡不得重复（含升级与未升级互斥）: %s" % did)
+		_assert_true(not s_ids.has(did), "商店 9 张在售卡不得重复（含升级与未升级互斥）: %s" % did)
 		_assert_true(svc.get_seen_card_count(did) >= 1, "商店上架卡牌应自动记入已出现频次账本: %s" % did)
 		s_ids[did] = true
-	_assert_eq(int(s_tiers.get("small", 0)), 0, "商店 6 张卡不单独锁定第 1 档槽位")
-	_assert_eq(int(s_tiers.get("medium", 0)), 1, "商店 6 张卡应恰好有 1 张随机来自第 2 档(Top 20)")
-	_assert_eq(int(s_tiers.get("large", 0)), 1, "商店 6 张卡应恰好有 1 张随机来自第 3 档(Top 50)")
-	_assert_eq(int(s_tiers.get("xlarge", 0)), 1, "商店 6 张卡应恰好有 1 张随机来自第 4 档(Top 80)")
-	_assert_eq(int(s_tiers.get("xxlarge", 0)), 2, "商店 6 张卡应恰好有 2 张随机来自第 5 档(Top 120：基础 1 张 + 剩余 1 张)")
-	_assert_eq(int(s_tiers.get("global", 0)), 1, "商店 6 张卡应恰好有 1 张来自全局随机")
+	_assert_eq(int(s_tiers.get("small", 0)), 0, "商店 9 张卡不单独锁定第 1 档槽位")
+	_assert_eq(int(s_tiers.get("medium", 0)), 1, "商店 9 张卡应恰好有 1 张随机来自第 2 档(Top 20)")
+	_assert_eq(int(s_tiers.get("large", 0)), 2, "商店 9 张卡应恰好有 2 张随机来自第 3 档(Top 50)")
+	_assert_eq(int(s_tiers.get("xlarge", 0)), 2, "商店 9 张卡应恰好有 2 张随机来自第 4 档(Top 80)")
+	_assert_eq(int(s_tiers.get("xxlarge", 0)), 2, "商店 9 张卡应恰好有 2 张随机来自第 5 档(Top 120)")
+	_assert_eq(int(s_tiers.get("global", 0)), 2, "商店 9 张卡应恰好有 2 张来自全局随机")
 
-	# 5.2 校验商店升级版出现概率已大幅压低（300 张商店样本中升级率应 <= 10%，理论值约 4%）
+	# 5.2 校验商店升级版出现概率已大幅压低（450 张商店样本中升级率应 <= 10%，理论值约 4%）
 	var shop_upg_cnt: int = 0
 	var rng_shop_upg := SeededRNG.new(20260599)
 	for _si in range(50):
-		var st_batch: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_shop_upg, 3, 6, poison_deck, svc, "plague_alchemist")
+		var st_batch: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_shop_upg, 3, RunMapService.DEFAULT_SHOP_CARD_COUNT, poison_deck, svc, "plague_alchemist")
 		for sb in st_batch:
 			if bool(sb.get("upgraded", false)):
 				shop_upg_cnt += 1
-	_assert_true(shop_upg_cnt <= 28, "商店 300 张样本中升级版出现率应大幅降低（约 4%%，实际升级数=%d）" % shop_upg_cnt)
+	_assert_true(shop_upg_cnt <= 42, "商店 450 张样本中升级版出现率应大幅降低（约 4%%，实际升级数=%d）" % shop_upg_cnt)
 	_assert_true(CardRewardService.calc_upgrade_probability(0, 3, false) <= 0.05, "第 1 幕奖励升级概率应 <= 5%%")
 	_assert_true(CardRewardService.calc_upgrade_probability(2, 3, true) <= 0.06, "商店升级概率应 <= 6%%")
 
@@ -3158,7 +3160,7 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 			seen_std_pools[d.get_card_pool()] = true
 			_assert_true(d.get_card_pool() in CardSynergyService.ALL_PLAYABLE_POOLS, "标准模式卡牌奖励应来自 5 大正式职业池: %s(%s)" % [d.id, d.get_card_pool()])
 			_assert_true(d.rarity != "ancient", "标准模式卡牌奖励绝不得出现先古之民卡牌: %s" % d.id)
-		var deck_shop: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 6, ["zap", "venerate", "bodyguard"], svc, "", CardSynergyService.STANDARD_ALLOWED_POOLS)
+		var deck_shop: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, RunMapService.DEFAULT_SHOP_CARD_COUNT, ["zap", "venerate", "bodyguard"], svc, "", CardSynergyService.STANDARD_ALLOWED_POOLS)
 		for sit in deck_shop:
 			var sd: CardDefinition = sit["def"]
 			seen_std_pools[sd.get_card_pool()] = true

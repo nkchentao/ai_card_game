@@ -2,7 +2,7 @@ class_name ShopView
 extends Control
 
 ## Phase 5.7：1:1 复刻《杀戮尖塔 2》无外框全屏直铺商店 UI 与统一交互流程：
-## - 彻底移除最外层黄色大框，上排 5 张在售大卡 + 下排 1 张在售大卡与「卡牌移除服务」直接悬浮舒展铺展于暗色画幅；
+## - 彻底移除最外层黄色大框，上排 5 张在售大卡 + 下排 4 张在售大卡与「卡牌移除服务」组成对称 5×2 货架直接悬浮铺展于暗色画幅；
 ## - 单击任意商品卡进入全屏放大预览确认层（左下【取消】/ 右下【确认购买】），防误触；
 ## - 卡牌移除服务严格遵循两步确认：全屏牌组选牌网格（左下【取消】）→ 中央放大确认屏（左下【取消】/ 右下【确认】）；
 ## - 右下角固定全站统一的【离开 →】大按钮返回地图。
@@ -81,7 +81,7 @@ func open_shop(
 	_pending_remove_deck_idx = -1
 	_pending_buy_idx = -1
 	var rng := SeededRNG.new(seed_value)
-	_stock = RunMapService.roll_shop_cards(_card_db, rng, difficulty_level, 6, _deck_ids, _synergy_svc, _active_role_id, _allowed_card_pools)
+	_stock = RunMapService.roll_shop_cards(_card_db, rng, difficulty_level, RunMapService.DEFAULT_SHOP_CARD_COUNT, _deck_ids, _synergy_svc, _active_role_id, _allowed_card_pools)
 	_buy_confirm_overlay.visible = false
 	_remove_overlay.visible = false
 	_remove_confirm_overlay.visible = false
@@ -201,17 +201,17 @@ func _build_ui() -> void:
 	var rug_vb := VBoxContainer.new()
 	rug_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rug_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	rug_vb.add_theme_constant_override("separation", 18)
+	rug_vb.add_theme_constant_override("separation", 14)
 	rug_scroll.add_child(rug_vb)
 
 	_top_shelf_row = HBoxContainer.new()
 	_top_shelf_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_top_shelf_row.add_theme_constant_override("separation", 18)
+	_top_shelf_row.add_theme_constant_override("separation", 14)
 	rug_vb.add_child(_top_shelf_row)
 
 	_bottom_shelf_row = HBoxContainer.new()
 	_bottom_shelf_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_bottom_shelf_row.add_theme_constant_override("separation", 42)
+	_bottom_shelf_row.add_theme_constant_override("separation", 14)
 	rug_vb.add_child(_bottom_shelf_row)
 
 	# 严格对齐《杀戮尖塔 2》全站统一：右下角悬浮【离开 →】大按钮（与营火/战利品【前进 →】完全同位）
@@ -486,9 +486,9 @@ func _refresh_ui() -> void:
 	for i in range(mini(5, _stock.size())):
 		_top_shelf_row.add_child(_build_shop_card_slot(i))
 
-	# 下排：第 6 张商品大卡 + 右侧《杀戮尖塔》经典「卡牌移除服务」大卡
-	if _stock.size() > 5:
-		_bottom_shelf_row.add_child(_build_shop_card_slot(5))
+	# 下排：其余 4 张商品大卡（共 9 张）+ 右侧《杀戮尖塔》经典「卡牌移除服务」大卡，组成对称 5×2 货架
+	for i in range(5, _stock.size()):
+		_bottom_shelf_row.add_child(_build_shop_card_slot(i))
 	_bottom_shelf_row.add_child(_build_purge_service_slot())
 
 
@@ -501,7 +501,7 @@ func _build_shop_card_slot(idx: int) -> VBoxContainer:
 	var def: CardDefinition = item["def"]
 	var is_upg: bool = bool(item.get("upgraded", false))
 
-	var s: float = 0.86
+	var s: float = 0.80
 	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * s + 10.0)
 	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * s + 10.0)
 
@@ -571,7 +571,7 @@ func _build_purge_service_slot() -> VBoxContainer:
 	col.add_theme_constant_override("separation", 4)
 
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(170, 256)
+	btn.custom_minimum_size = Vector2(159, 249)
 	btn.disabled = not can_use
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.18, 0.08, 0.14, 0.94) if not _remove_used else Color(0.10, 0.11, 0.14, 0.72)

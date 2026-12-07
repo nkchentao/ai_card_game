@@ -75,15 +75,17 @@ static func _roll_tiered_synergy_cards(
 	var seen_counts: Dictionary = synergy_svc.get_run_seen_counts()
 
 	# 规划五档推荐槽位（按玩家现有整套牌组最值得拿的卡牌分 5 档逐层嵌套）：
-	# - 卡牌奖励页（5 张）：第2档(Top 20) + 第3档(Top 50) + 第4档(Top 80) + 第5档(Top 120) + 全局随机 1 张
-	# - 商店页面（6 张）：前 5 张同上（第2/3/4/5档各1张 + 全局随机1张），剩余第 6 张从第 5 档(Top 120)随机出！
+	# - 卡牌奖励页（5 张）：第2档(Top 20)×1 + 第3档(Top 50)×1 + 第4档(Top 80)×1 + 第5档(Top 120)×1 + 全局随机×1
+	# - 商店页面（9 张）：第2档(Top 20)×1 + 第3档(Top 50)×2 + 第4档(Top 80)×2 + 第5档(Top 120)×2 + 全局随机×2
 	var slot_plan: Array[String] = []
-	var base_5_plan: Array[String] = ["medium", "large", "xlarge", "xxlarge", "global"]
+	var shop_9_plan: Array[String] = ["medium", "large", "large", "xlarge", "xlarge", "xxlarge", "xxlarge", "global", "global"]
+	var reward_5_plan: Array[String] = ["medium", "large", "xlarge", "xxlarge", "global"]
+	var active_plan: Array[String] = shop_9_plan if is_shop else reward_5_plan
 	for i in range(count):
-		if i < base_5_plan.size():
-			slot_plan.append(base_5_plan[i])
+		if i < active_plan.size():
+			slot_plan.append(active_plan[i])
 		else:
-			slot_plan.append("xxlarge" if is_shop else "global")
+			slot_plan.append("global")
 
 	var upgrade_prob: float = calc_upgrade_probability(stage_index, difficulty_level, is_shop)
 	var picked_ids: Dictionary = {}
