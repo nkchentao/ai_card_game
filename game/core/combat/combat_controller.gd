@@ -1590,7 +1590,7 @@ func _handle_enemy_zero_hp(enemy: UnitState, events: Array[Dictionary]) -> void:
 		enemy.set_status("steam_eruption", 0)
 		apply_attack_damage(enemy, state.player, steam_v, events)
 
-	# 2. 多形态 Boss「适者生存」(Adaptable)：仍有剩余进化阶段时，进入待重生状态（下回合满血进化！）
+	# 2. 多形态 Boss「适者生存」(Adaptable)：仍有剩余进化阶段时，清空上一阶段全部状态与能力并进入待重生状态（下回合满血进化为全新独立形态！）
 	var adapt_left: int = enemy.get_status("adaptable")
 	if adapt_left > 0 and _enemy_defs.has(enemy.id):
 		var edef: EnemyDefinition = _enemy_defs[enemy.id]
@@ -1598,6 +1598,19 @@ func _handle_enemy_zero_hp(enemy: UnitState, events: Array[Dictionary]) -> void:
 			enemy.is_dormant = true
 			enemy.hp = 0
 			enemy.block = 0
+			var prev_sids: Array = enemy.statuses.keys()
+			for sid_raw in prev_sids:
+				var sid: String = str(sid_raw)
+				if sid == "adaptable":
+					continue
+				var old_v: int = enemy.get_status(sid)
+				enemy.set_status(sid, 0)
+				if old_v != 0:
+					events.append({"type": "status_changed", "unit_id": enemy.id, "status": sid, "delta": -old_v, "value": 0, "trigger": "boss_phase_reset"})
+			enemy.status_meta.clear()
+			enemy.multi_claw_uses = 0
+			enemy.nemesis_turn_count = 0
+			enemy.slow_plays_this_turn = 0
 			enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, enemy.enemy_action_index, rng, enemy)
 			events.append({"type": "enemy_dormant", "enemy_id": enemy.id, "enemy_name": enemy.name, "reason": "boss_respawn"})
 			return
@@ -1657,12 +1670,28 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 				var at: String = str(act0.get("type", ""))
 				if at == "boss_respawn" and edef != null and enemy.respawn_count < edef.respawn_phases.size():
 					var ph: Dictionary = edef.respawn_phases[enemy.respawn_count]
+					var next_adaptable: int = maxi(0, enemy.get_status("adaptable") - 1)
 					enemy.respawn_count += 1
-					enemy.add_status("adaptable", -1)
 					enemy.is_dormant = false
 					enemy.max_hp = maxi(1, int(round(float(int(ph.get("max_hp", enemy.max_hp))) * enemy.hp_scale)))
 					enemy.hp = enemy.max_hp
 					enemy.block = 0
+					# 三阶段互相完全独立（相当于重新打一只新怪物）：彻底清空上一阶段所有状态、能力与计数器，仅保留剩余重生次数 adaptable
+					var old_keys: Array = enemy.statuses.keys()
+					for sid_raw in old_keys:
+						var sid: String = str(sid_raw)
+						var old_v: int = enemy.get_status(sid)
+						enemy.set_status(sid, 0)
+						if old_v != 0:
+							events.append({"type": "status_changed", "unit_id": enemy.id, "status": sid, "delta": -old_v, "value": 0, "trigger": "boss_phase_reset"})
+					enemy.statuses.clear()
+					enemy.status_meta.clear()
+					enemy.multi_claw_uses = 0
+					enemy.nemesis_turn_count = 0
+					enemy.slow_plays_this_turn = 0
+					if next_adaptable > 0:
+						enemy.set_status("adaptable", next_adaptable)
+						events.append({"type": "status_changed", "unit_id": enemy.id, "status": "adaptable", "delta": next_adaptable, "value": next_adaptable, "trigger": "boss_respawn"})
 					if ph.has("phase_name"):
 						enemy.name = str(ph["phase_name"])
 					var add_st: Variant = ph.get("add_statuses", {})

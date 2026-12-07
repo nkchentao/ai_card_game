@@ -901,18 +901,29 @@ func _test_sts2_five_stage_monsters() -> void:
 	var boss: UnitState = c5.state.enemies[0]
 	_assert_eq(boss.max_hp, 100, "三头蜥蜴形态 1 血量应为 100")
 	_assert_eq(boss.get_status("enrage"), 2, "形态 1 必须天生持有激怒 2")
-	# 打出 1 张技能牌防御触发激怒 +2 力量
+	# 打出 1 张技能牌防御触发激怒 +2 力量，并额外叠毒与易伤以验证跨阶段彻底清空
 	c5.play_card(c5.state.hand[0].uid, 0)
 	_assert_eq(boss.get_status("strength"), 2, "玩家打出技能牌应触发三头蜥蜴激怒 +2 力量")
-	# 击破形态 1 -> 重生为形态 2（200 HP + 疼痛戳刺 + 多次爪击 10x3 起步递增）
+	boss.set_status("poison", 8)
+	boss.set_status("vulnerable", 3)
+	# 击破形态 1 -> 重生为形态 2（200 HP + 疼痛戳刺 + 多次爪击 10x3 起步递增；不继承形态 1 任何状态与能力！）
 	var ev5: Array[Dictionary] = []
 	c5.apply_attack_damage(c5.state.player, boss, 200, ev5)
 	_assert_true(boss.is_dormant, "击破形态 1 后应触发适者生存进入重生待机")
 	c5.end_player_turn()
 	_assert_eq(boss.max_hp, 200, "重生进入形态 2 后最大生命应进化为 200")
 	_assert_eq(boss.hp, 200, "形态 2 必须满血 200 复活")
+	_assert_eq(boss.get_status("enrage"), 0, "形态 2 严禁继承形态 1 的激怒能力")
+	_assert_eq(boss.get_status("strength"), 0, "形态 2 严禁继承形态 1 累积的力量")
+	_assert_eq(boss.get_status("poison"), 0, "形态 2 严禁继承形态 1 的中毒状态")
+	_assert_eq(boss.get_status("vulnerable"), 0, "形态 2 严禁继承形态 1 的易伤状态")
 	_assert_true(boss.get_status("painful_stabs") > 0, "形态 2 必须获得疼痛戳刺")
 	_assert_eq(str(boss.current_intent.get("id", "")), "multi_claw", "形态 2 招式应为多次爪击")
+	# 形态 2 打出技能牌后力量仍必须为 0（彻底不再触发形态 1 的激怒）
+	c5.play_card(c5.state.hand[0].uid, 0)
+	_assert_eq(boss.get_status("strength"), 0, "形态 2 打出技能牌不得再触发形态 1 的激怒加力")
+	boss.set_status("strength", 4)
+	boss.set_status("weak", 2)
 	c5.end_player_turn() # 多次爪击命中玩家，洗入伤口，且 multi_claw_uses 递增为 1
 	_assert_eq(boss.multi_claw_uses, 1, "每次施放多次爪击后段数计数器必须 +1")
 	var wound_cnt: int = 0
@@ -921,11 +932,17 @@ func _test_sts2_five_stage_monsters() -> void:
 			if dc.definition.id == "wound":
 				wound_cnt += 1
 	_assert_true(wound_cnt >= 3, "形态 2 疼痛戳刺 3 段扣血后必须往玩家牌库洗入 3 张伤口牌（实际=%d）" % wound_cnt)
-	# 击破形态 2 -> 重生为形态 3（300 HP + 天罚无实体 + 撕碎 -> 45猛扑 -> 燃烧之吼）
+	# 击破形态 2 -> 重生为形态 3（300 HP + 天罚无实体；彻底清空形态 2 的疼痛戳刺/力量/虚弱/计数器！）
 	c5.apply_attack_damage(c5.state.player, boss, 300, ev5)
 	_assert_true(boss.is_dormant, "击破形态 2 后应再次进入重生待机")
 	c5.end_player_turn()
 	_assert_eq(boss.max_hp, 300, "重生进入形态 3 后最大生命应进化为 300")
+	_assert_eq(boss.get_status("painful_stabs"), 0, "形态 3 严禁继承形态 2 的疼痛戳刺能力")
+	_assert_eq(boss.get_status("enrage"), 0, "形态 3 严禁继承形态 1 的激怒能力")
+	_assert_eq(boss.get_status("strength"), 0, "形态 3 严禁继承上一阶段的力量")
+	_assert_eq(boss.get_status("weak"), 0, "形态 3 严禁继承上一阶段的虚弱")
+	_assert_eq(boss.get_status("adaptable"), 0, "形态 3 为最终形态，剩余重生次数 adaptable 应归 0")
+	_assert_eq(boss.multi_claw_uses, 0, "形态 3 应重置形态 2 的爪击递增计数器")
 	_assert_true(boss.get_status("nemesis") > 0, "形态 3 必须获得天罚(Nemesis)")
 	_assert_eq(str(boss.current_intent.get("id", "")), "phase3_lacerate", "形态 3 起手招式应为撕碎")
 	c5.end_player_turn() # 形态 3 首回合末天罚触发无实体！下回合大力猛扑(45)
