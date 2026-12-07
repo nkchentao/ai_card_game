@@ -141,7 +141,7 @@ static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dicti
 		var meta: Dictionary = status_meta.get(sid, {}) if status_meta.has(sid) else {}
 		var tmp := _StatusIconItem.new(sid, val, meta)
 		var entry: Dictionary = {
-			"id": sid,
+			"id": str(meta.get("icon_template", sid)),
 			"name": tmp._cn_name(),
 			"value": tmp._display_value(),
 			"show_number": tmp._should_show_number(),
@@ -174,8 +174,9 @@ class _StatusIconItem extends HBoxContainer:
 		var disp_val: int = _display_value()
 		tooltip_text = "%s（%d）：%s" % [_cn_name(), disp_val, _desc()]
 
-		# 左侧：100% 透明无黑框矢量图标
-		var glyph := _TransparentGlyph.new(status_id, value)
+		# 左侧：100% 透明无黑框矢量图标（标准模式二 m2_rule: 命名空间自动映射至专属模板图标）
+		var glyph_id: String = str(meta.get("icon_template", status_id))
+		var glyph := _TransparentGlyph.new(glyph_id, value)
 		add_child(glyph)
 
 		# 右侧：超大清晰核心叠加数值 + 厚重纯黑描边（绝不融入背景，手机横屏一眼看清！）
@@ -227,6 +228,8 @@ class _StatusIconItem extends HBoxContainer:
 				accept_event()
 
 	func _cn_name() -> String:
+		if status_id.begins_with("m2_rule:"):
+			return str(meta.get("name", status_id))
 		match status_id:
 			"vulnerable":
 				return "易伤"
@@ -543,6 +546,8 @@ class _StatusIconItem extends HBoxContainer:
 				return dyn_name if not dyn_name.is_empty() else status_id
 
 	func _desc() -> String:
+		if status_id.begins_with("m2_rule:"):
+			return "「%s」持续生效中（当前强度 %d）。" % [_cn_name(), value]
 		match status_id:
 			"vulnerable":
 				return "受到的攻击伤害提高 50%（×1.5），每回合结束减少 1 层。"

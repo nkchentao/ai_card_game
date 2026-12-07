@@ -1838,8 +1838,9 @@
       "vfx_preset": "crimson_sacrifice",
       "mechanic_tags": ["strength", "energy", "draw"],
       "keywords": ["power", "strength"],
-      "description_template": "每当一名敌人被击杀时，获得 2 点力量、1 点能量并抽 1 张牌。",
+      "description_template": "获得 2 点力量。每当一名敌人被击杀时，再获得 2 点力量、1 点能量并抽 1 张牌。",
       "effects": [
+        {"type": "apply_status", "target": "self", "status": "strength", "amount": 2},
         {
           "type": "register_rule",
           "rule_id": "m2_a49_rule",
@@ -1857,8 +1858,9 @@
         }
       ],
       "upgrade": {
-        "description_template": "每当一名敌人被击杀时，获得 3 点力量、1 点能量并抽 2 张牌。",
+        "description_template": "获得 3 点力量。每当一名敌人被击杀时，再获得 3 点力量、1 点能量并抽 2 张牌。",
         "effects": [
+          {"type": "apply_status", "target": "self", "status": "strength", "amount": 3},
           {
             "type": "register_rule",
             "rule_id": "m2_a49_rule",
@@ -9372,13 +9374,13 @@
       "exhaust_self": false,
       "retain": false,
       "innate": false,
-      "ethereal": true,
+      "ethereal": false,
       "sly": false,
       "art_path": "",
       "vfx_preset": "hellfire_eruption",
-      "mechanic_tags": ["ethereal", "exhaust", "strength", "block"],
-      "keywords": ["ethereal", "exhaust", "strength"],
-      "description_template": "虚无。获得 1 点力量，对所有敌人造成 5 点伤害，下回合获得 5 点格挡。当此牌位于消耗堆时，每回合结束再次触发上述效果。",
+      "mechanic_tags": ["exhaust", "strength", "block"],
+      "keywords": ["exhaust", "strength"],
+      "description_template": "获得 1 点力量，对所有敌人造成 5 点伤害，下回合获得 5 点格挡。当此牌位于消耗堆时，每回合结束再次触发上述效果。",
       "effects": [
         {"type": "apply_status", "target": "self", "status": "strength", "amount": 1},
         {"type": "damage", "target": "all_enemies", "amount": 5},
@@ -9392,7 +9394,7 @@
         }
       ],
       "upgrade": {
-        "description_template": "虚无。获得 1 点力量，对所有敌人造成 8 点伤害，下回合获得 8 点格挡。当此牌位于消耗堆时，每回合结束再次触发上述效果。",
+        "description_template": "获得 1 点力量，对所有敌人造成 8 点伤害，下回合获得 8 点格挡。当此牌位于消耗堆时，每回合结束再次触发上述效果。",
         "effects": [
           {"type": "apply_status", "target": "self", "status": "strength", "amount": 1},
           {"type": "damage", "target": "all_enemies", "amount": 8},

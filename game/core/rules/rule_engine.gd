@@ -69,13 +69,16 @@ func get_status_icon_summary() -> Dictionary:
 		var icon_id: String = str(r.get("status_icon", ""))
 		if icon_id.is_empty():
 			continue
+		var rid_str: String = str(r.get("rule_id", ""))
+		# 标准模式二（m2_）原创能力规则采用独立 m2_rule: 命名空间，严防复用旧图标名时意外触发模式一引擎硬编码状态！
+		var out_key: String = ("m2_rule:" + rid_str) if rid_str.begins_with("m2_") else icon_id
 		var unit_val: int = _extract_rule_core_value(r)
 		var total_add: int = unit_val * maxi(1, int(r.get("stacks", 1)))
-		if not out.has(icon_id):
+		if not out.has(out_key):
 			var clean_name: String = str(r.get("display_name", icon_id)).replace("+", "")
-			out[icon_id] = {"value": total_add, "name": clean_name}
+			out[out_key] = {"value": total_add, "name": clean_name, "icon_template": icon_id}
 		else:
-			out[icon_id]["value"] = int(out[icon_id]["value"]) + total_add
+			out[out_key]["value"] = int(out[out_key]["value"]) + total_add
 	return out
 
 

@@ -665,7 +665,10 @@ func sync_rule_status_icons(events: Array[Dictionary] = []) -> void:
 		var info: Dictionary = summary[sid]
 		var new_val: int = int(info["value"])
 		var old_val: int = state.player.get_status(str(sid))
-		state.player.status_meta[str(sid)] = {"name": str(info["name"])}
+		state.player.status_meta[str(sid)] = {
+			"name": str(info["name"]),
+			"icon_template": str(info.get("icon_template", str(sid)))
+		}
 		_synced_rule_status_keys[str(sid)] = true
 		if new_val != old_val:
 			state.player.set_status(str(sid), new_val)

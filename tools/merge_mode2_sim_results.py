@@ -63,6 +63,7 @@ TAG_CN = {
     "dark": "黑暗",
     "plasma": "等离子",
     "star": "星辉",
+    "stars": "星辉",
     "forge": "铸造",
     "summon": "召唤",
     "soul": "灵魂",
@@ -72,6 +73,12 @@ TAG_CN = {
     "retain": "保留",
     "aoe": "群体",
     "multi_hit": "连击",
+    "ethereal": "虚无",
+    "combo": "连招",
+    "generate": "创造",
+    "sacrifice": "献祭",
+    "glass": "琉璃",
+    "x_cost": "变费",
 }
 
 ROLE_TEMPLATES = [
