@@ -7,6 +7,9 @@ extends Control
 ## 3. 能力牌（如撕裂） -> 放大闪金飞向英雄融入吸收
 ## 4. 回合结束 -> 剩余手牌依次错峰划弧飞入右下角弃牌堆
 ## 5. 洗牌重洗 -> 暗金卡背队列从弃牌堆划高弧线飞回左下抽牌堆
+## 6. 状态牌生成 -> 屏幕中央弹性弹出清晰亮相停留 -> 弧线飞入抽牌堆 / 弃牌堆 / 手牌
+
+const CREATED_SHOWCASE_DURATION: float = 0.96
 
 var _active_flights: Array[Dictionary] = []
 
@@ -54,6 +57,8 @@ func _process(delta: float) -> void:
 			_step_exhaust_flight(fl, node, raw_t)
 		elif kind == "power_absorb":
 			_step_power_flight(fl, node, raw_t)
+		elif kind == "created_showcase":
+			_step_created_showcase_flight(fl, node, raw_t)
 		else:
 			_step_bezier_flight(fl, node, raw_t)
 
@@ -233,13 +238,58 @@ func fly_reshuffle_discard_to_draw(
 		})
 
 
-func _spawn_ghost_card(def: CardDefinition, card_db: CardDatabase, desc: String, center_global: Vector2, rot_deg: float, sc: Vector2) -> CardView:
+func fly_created_card_showcase(
+		def: CardDefinition,
+		card_db: CardDatabase,
+		desc: String,
+		showcase_global: Vector2,
+		dest_global: Vector2,
+		dest_pile: String = "discard",
+		on_arrive: Callable = Callable(),
+		delay_sec: float = 0.0,
+		is_upgraded: bool = false
+	) -> void:
+	## 1:1 复刻《杀戮尖塔》生成状态牌演出：先在屏幕中央清晰亮相停留片刻，再沿弧线飞入抽牌堆 / 弃牌堆 / 手牌！
+	if def == null:
+		return
+	var ghost: CardView = _spawn_ghost_card(def, card_db, desc, showcase_global, 0.0, Vector2(0.24, 0.24), is_upgraded)
+	var d: float = maxf(0.0, delay_sec)
+	if d > 0.001:
+		ghost.visible = false
+	var p_mid: Vector2 = showcase_global - global_position
+	var p_dest: Vector2 = dest_global - global_position
+	var end_rot: float = 0.0
+	var end_sc := Vector2(0.90, 0.90)
+	if dest_pile == "draw":
+		end_rot = -30.0
+		end_sc = Vector2(0.16, 0.16)
+	elif dest_pile == "discard":
+		end_rot = 30.0
+		end_sc = Vector2(0.16, 0.16)
+	_active_flights.append({
+		"kind": "created_showcase",
+		"node": ghost,
+		"delay": d,
+		"started": d <= 0.001,
+		"elapsed": 0.0,
+		"duration": CREATED_SHOWCASE_DURATION,
+		"pm": p_mid,
+		"p2": p_dest,
+		"dest_pile": dest_pile,
+		"end_rot": end_rot,
+		"end_scale": end_sc,
+		"is_status": (def.type == "status"),
+		"on_arrive": on_arrive
+	})
+
+
+func _spawn_ghost_card(def: CardDefinition, card_db: CardDatabase, desc: String, center_global: Vector2, rot_deg: float, sc: Vector2, is_upgraded: bool = false) -> CardView:
 	var cv := CardView.new()
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cv.custom_minimum_size = HandArcLayout.CARD_SIZE
 	cv.size = HandArcLayout.CARD_SIZE
 	cv.pivot_offset = HandArcLayout.CARD_SIZE * 0.5
-	cv.setup(def, card_db, desc)
+	cv.setup(def, card_db, desc, -1, -1, "", is_upgraded)
 	add_child(cv)
 	cv.position = (center_global - global_position) - cv.size * 0.5
 	cv.rotation_degrees = rot_deg
@@ -311,6 +361,52 @@ func _step_power_flight(fl: Dictionary, node: Control, t: float) -> void:
 	node.scale = Vector2(sc_val, sc_val)
 	node.rotation_degrees = lerpf(float(fl["start_rot"]), 0.0, ease_t)
 	node.modulate = Color(1.45, 1.25, 0.55, clampf(1.0 - maxf(0.0, (t - 0.55) / 0.45), 0.0, 1.0))
+
+
+func _step_created_showcase_flight(fl: Dictionary, node: Control, t: float) -> void:
+	## 三段式中央亮相飞行：0.00~0.22 弹性弹出 -> 0.22~0.62 清晰定格展示 -> 0.62~1.00 划弧飞入抽/弃牌堆或手牌
+	var pm: Vector2 = fl["pm"]
+	var p2: Vector2 = fl["p2"]
+	var dest_pile: String = str(fl.get("dest_pile", "discard"))
+	var end_rot: float = float(fl.get("end_rot", 0.0))
+	var end_sc: Vector2 = fl.get("end_scale", Vector2(0.16, 0.16))
+	var is_status: bool = bool(fl.get("is_status", true))
+
+	if t < 0.22:
+		var u: float = clampf(t / 0.22, 0.0, 1.0)
+		# EaseOutBack 柔和弹性亮相，快速放大至 1.06 再回弹到 1.00
+		var c1: float = 1.65
+		var c3: float = c1 + 1.0
+		var back_u: float = 1.0 + c3 * pow(u - 1.0, 3.0) + c1 * pow(u - 1.0, 2.0)
+		var sc_v: float = lerpf(0.24, 1.02, back_u)
+		var rise_y: float = lerpf(26.0, 0.0, 1.0 - pow(1.0 - u, 3.0))
+		node.position = (pm + Vector2(0.0, rise_y)) - node.size * 0.5
+		node.scale = Vector2(sc_v, sc_v)
+		node.rotation_degrees = lerpf(-8.0, 0.0, u)
+		var tint: Color = Color(1.22, 0.92, 1.15, u) if is_status else Color(1.12, 1.12, 1.05, u)
+		node.modulate = tint.lerp(Color.WHITE, u * 0.7)
+		node.modulate.a = clampf(u * 2.4, 0.0, 1.0)
+	elif t < 0.62:
+		var u: float = clampf((t - 0.22) / 0.40, 0.0, 1.0)
+		var float_y: float = sin(u * PI) * -5.0
+		node.position = (pm + Vector2(0.0, float_y)) - node.size * 0.5
+		node.scale = Vector2(1.02, 1.02)
+		node.rotation_degrees = 0.0
+		node.modulate = Color(1.06, 0.98, 1.04, 1.0) if is_status else Color.WHITE
+	else:
+		var u: float = clampf((t - 0.62) / 0.38, 0.0, 1.0)
+		var ease_in: float = u * u
+		var arch_x: float = -70.0 if dest_pile == "draw" else (70.0 if dest_pile == "discard" else 0.0)
+		var arch_y: float = -85.0 if dest_pile != "hand" else -35.0
+		var ctrl: Vector2 = pm.lerp(p2, 0.48) + Vector2(arch_x, arch_y)
+		var pos: Vector2 = _quad_bezier(pm, ctrl, p2, ease_in)
+		node.position = pos - node.size * 0.5
+		node.scale = Vector2(1.02, 1.02).lerp(end_sc, ease_in)
+		node.rotation_degrees = lerpf(0.0, end_rot, ease_in)
+		if dest_pile == "hand":
+			node.modulate = Color(1.0, 1.0, 1.0, 1.0 - maxf(0.0, (u - 0.80) / 0.20))
+		else:
+			node.modulate = Color(1.0, 1.0, 1.0, 1.0 - maxf(0.0, (u - 0.68) / 0.32))
 
 
 func _step_bezier_flight(fl: Dictionary, node: Control, t: float) -> void:

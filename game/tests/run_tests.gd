@@ -441,7 +441,56 @@ func _test_card_flight_and_draw_stagger() -> void:
 	# 1 + 1 + 1 + 3 + 5 = 11 条飞行轨迹
 	_assert_eq(flight.get_active_flight_count(), 11, "5 类卡牌飞行接口应共生成 11 条并发飞行轨迹")
 
-	# 3. 验证消耗焚烧特效正常入队
+	# 3. 验证状态牌中央亮相 -> 弧线飞入抽牌堆 / 弃牌堆 / 手牌全链路演出（含英雄打牌生成 + 怪物塞状态牌）
+	var burn_def: CardDefinition = card_db.get_card("burn")
+	var wound_def: CardDefinition = card_db.get_card("wound")
+	var slimed_def: CardDefinition = card_db.get_card("slimed")
+	var arrived_count: Array[int] = [0]
+	flight.fly_created_card_showcase(burn_def, card_db, "灼伤", Vector2(560, 280), Vector2(72, 684), "draw", func() -> void: arrived_count[0] += 1)
+	flight.fly_created_card_showcase(wound_def, card_db, "伤口", Vector2(640, 280), Vector2(1200, 640), "discard", func() -> void: arrived_count[0] += 1)
+	flight.fly_created_card_showcase(slimed_def, card_db, "黏液", Vector2(720, 280), Vector2(640, 620), "hand", func() -> void: arrived_count[0] += 1)
+	_assert_eq(flight.get_active_flight_count(), 14, "追加 3 类目标牌堆的状态牌中央亮相飞行后应共 14 条轨迹")
+	# 推进飞行动画走完 1.2 秒，确认全部平滑落地回调且自动清理替身节点
+	for _fstep in range(24):
+		flight._process(0.06)
+	_assert_eq(arrived_count[0], 3, "抽/弃/手牌 3 张状态牌亮相飞行结束时必须全部触发落地回调")
+	_assert_eq(flight.get_active_flight_count(), 0, "所有飞行动画完成后应自动清空飞行队列")
+
+	# 4. 验证 CombatController + CombatView 事件流：英雄打牌造状态牌与怪物塞状态牌均精准触发中央亮相飞行
+	var cv_st := CombatView.new()
+	cv_st.setup(card_db, dbs["enemy_db"])
+	cv_st.start_encounter(["fight_through", "strike", "defend", "strike", "defend"], ["ironmaw_sentinel"], 1109, "测试旅者")
+	var ft_inst: CardInstance = null
+	for hc in cv_st._controller.state.hand:
+		if hc.definition.id == "fight_through":
+			ft_inst = hc
+			break
+	if ft_inst == null:
+		ft_inst = CardInstance.new(9801, card_db.get_card("fight_through"))
+		cv_st._controller.state.hand.append(ft_inst)
+	cv_st._controller.state.energy = 3
+	var before_fl: int = cv_st._flight_layer.get_active_flight_count()
+	cv_st._controller.play_card(ft_inst.uid, 0)
+	_assert_true(cv_st._flight_layer.get_active_flight_count() >= before_fl + 2, "英雄打出坚持战斗生成 2 张伤口时，必须触发 2 条屏幕中央亮相飞行动画")
+
+	# 模拟三种牌堆生成状态牌（抽牌堆 / 弃牌堆 / 手牌）均发出 card_created 并触发中央展示飞行，且入手状态牌带有交接延迟防重影
+	var sim_events: Array[Dictionary] = []
+	var c_draw: CardInstance = cv_st._controller.create_card_into_pile(burn_def, "draw", false, sim_events)
+	var c_disc: CardInstance = cv_st._controller.create_card_into_pile(wound_def, "discard", false, sim_events)
+	var c_hand: CardInstance = cv_st._controller.create_card_into_pile(slimed_def, "hand", false, sim_events)
+	var created_piles: Array[String] = []
+	for se in sim_events:
+		if str(se.get("type", "")) == "card_created":
+			created_piles.append(str(se.get("pile", "")))
+	_assert_true(created_piles.has("draw") and created_piles.has("discard") and created_piles.has("hand"), "create_card_into_pile 必须为 draw/discard/hand 全部发出带真实 pile 的 card_created 事件")
+	var fl_before_3: int = cv_st._flight_layer.get_active_flight_count()
+	cv_st._on_combat_events(sim_events)
+	_assert_eq(cv_st._flight_layer.get_active_flight_count(), fl_before_3 + 3, "抽牌堆/弃牌堆/手牌 3 张状态牌必须全部触发中央亮相->飞入对应牌堆动画")
+	_assert_true(cv_st._pending_showcase_hand_delays.has(c_hand.uid), "直接生成进手牌的状态牌必须登记无缝交接延迟，避免展示期间底部重影")
+	_assert_true(c_draw != null and c_disc != null, "新生成状态牌实例应非空")
+	cv_st.free()
+
+	# 5. 验证消耗焚烧特效正常入队
 	var vfx := CombatVFXLayer.new()
 	vfx.play_exhaust_burn(Vector2(640, 360))
 	_assert_eq(vfx.get_active_effect_count(), 1, "消耗焚烧灰烬特效应正常入队")

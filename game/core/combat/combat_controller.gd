@@ -742,7 +742,7 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 				var wound_def: CardDefinition = card_db.get_card("wound")
 				if wound_def != null:
 					create_card_into_pile(wound_def, "discard", false, events)
-					events.append({"type": "status_card_added", "card_id": "wound", "card_name": "伤口", "count": 1})
+					events.append({"type": "status_card_added", "card_id": "wound", "card_name": "伤口", "count": 1, "pile": "discard"})
 			dispatch_trigger("on_hp_lost", {
 				"amount": hp_damage,
 				"from_card": false,
@@ -1107,17 +1107,32 @@ func create_card_into_pile(def: CardDefinition, pile: String, free_this_turn: bo
 	inst.free_this_turn = free_this_turn
 	if is_ethereal_override:
 		inst.ethereal_combat = true
+	var actual_pile: String = "discard"
 	match pile:
 		"hand":
 			if state.hand.size() < CombatState.MAX_HAND_SIZE:
 				state.hand.append(inst)
+				actual_pile = "hand"
 				events.append({"type": "card_drawn", "card_id": def.id, "card_name": inst.get_display_name(), "card_uid": inst.uid})
 			else:
 				state.discard_pile.append(inst)
+				actual_pile = "discard"
 		"draw":
 			state.draw_pile.append(inst)
+			actual_pile = "draw"
 		_:
 			state.discard_pile.append(inst)
+			actual_pile = "discard"
+	events.append({
+		"type": "card_created",
+		"card_id": def.id,
+		"card_name": inst.get_display_name(state),
+		"card_type": def.type,
+		"card_uid": inst.uid,
+		"upgraded": is_upgraded,
+		"pile": actual_pile,
+		"requested_pile": pile
+	})
 	on_card_generated_in_combat(def, events)
 	return inst
 
@@ -1325,7 +1340,7 @@ func _execute_card_play_pipeline(
 				var w_def: CardDefinition = card_db.get_card("burn")
 				if w_def != null:
 					create_card_into_pile(w_def, "hand", false, events)
-					events.append({"type": "status_card_added", "card_id": "burn", "card_name": w_def.name, "count": 1})
+					events.append({"type": "status_card_added", "card_id": "burn", "card_name": w_def.name, "count": 1, "pile": "hand"})
 			events.append({"type": "status_changed", "unit_id": e.id, "status": "withering_presence", "delta": 0, "value": e.get_status("withering_presence"), "trigger": "withering_presence"})
 		var strangle_v: int = e.get_status("strangle")
 		if strangle_v > 0 and e.is_alive():
@@ -1821,7 +1836,7 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 						if scdef != null:
 							for _k in range(scnt):
 								create_card_into_pile(scdef, spile, false, events)
-							events.append({"type": "status_card_added", "card_id": scid, "card_name": scdef.name, "count": scnt})
+							events.append({"type": "status_card_added", "card_id": scid, "card_name": scdef.name, "count": scnt, "pile": spile})
 
 		# 敌人回合末通用被动：金属化（metallicize）/ 镀层（plating）加格挡、仪式（ritual）加力量
 		if enemy.is_alive():

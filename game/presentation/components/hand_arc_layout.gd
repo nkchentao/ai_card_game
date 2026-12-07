@@ -211,7 +211,16 @@ func set_hand_cards(
 
 			var delay_val: float = 0.0
 			var launched: bool = true
-			if use_draw_origin:
+			var showcase_delay: float = float(p.get("showcase_delay", 0.0))
+			if showcase_delay > 0.001:
+				var area_sz_s: Vector2 = size if (size.x > 1.0 and size.y > 1.0) else (get_viewport_rect().size if is_inside_tree() else Vector2(1280.0, 720.0))
+				cv.position = Vector2(area_sz_s.x * 0.5 - CARD_SIZE.x * 0.5, area_sz_s.y - CARD_SIZE.y * 0.85)
+				cv.scale = Vector2(0.92, 0.92)
+				cv.rotation_degrees = 0.0
+				delay_val = showcase_delay
+				cv.visible = false
+				launched = false
+			elif use_draw_origin:
 				var local_origin: Vector2 = draw_origin_global - global_position
 				cv.position = local_origin - CARD_SIZE * 0.5
 				cv.scale = Vector2(0.22, 0.22)
@@ -288,6 +297,11 @@ func get_pending_draw_flight_count() -> int:
 		if not bool(entry.get("draw_launched", true)):
 			cnt += 1
 	return cnt
+
+
+func get_hand_drop_center_global() -> Vector2:
+	var area_sz: Vector2 = size if (size.x > 1.0 and size.y > 1.0) else (get_viewport_rect().size if is_inside_tree() else Vector2(1280.0, 720.0))
+	return global_position + Vector2(area_sz.x * 0.5, area_sz.y - CARD_SIZE.y * 0.42)
 
 
 func update_card_description(card_uid: int, desc: String) -> void:

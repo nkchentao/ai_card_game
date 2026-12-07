@@ -190,6 +190,7 @@ var _result_delay_scheduled: bool = false
 var _result_fallback_countdown: float = -1.0
 var _vital_timeline_gen: int = 0
 var _defer_vitals_this_refresh: bool = false
+var _pending_showcase_hand_delays: Dictionary = {} # card_uid -> delay_sec（状态牌中央亮相飞入手牌时的无缝交接延迟）
 var _reward_packs: Array[Dictionary] = [] # [{id, label, cards, claimed, claimed_name}]
 var _gold_reward_amount: int = 0
 var _gold_reward_claimed: bool = false
@@ -262,6 +263,7 @@ func start_encounter(
 	_targeting_card_uid = -1
 	_pending_card_snaps.clear()
 	_pending_source_card_snap.clear()
+	_pending_showcase_hand_delays.clear()
 	_next_draw_delay = 0.08
 	_result_shown_for_this_battle = false
 	_pending_result_delay = 0.0
@@ -1661,6 +1663,9 @@ func _on_combat_events(events: Array) -> void:
 	var aoe_wave_order: Array[String] = []
 	var aoe_wave_delay: Dictionary = {} # wave_key -> float
 	var aoe_wave_meta: Dictionary = {} # wave_key -> {"card_id", "wave_idx"}
+	var status_batches: Dictionary = {} # batch_key -> Array[Dictionary]
+	var status_batch_order: Array[String] = []
+	var status_batch_delay: Dictionary = {} # batch_key -> float
 
 	# 预扫描本批事件：区分每个动作是攻击/防御/施法，并判断是否启用逐击延迟血量/护甲同步（彻底根治先扣血后演动画！）
 	var has_player_attack_dmg: bool = false
@@ -1920,10 +1925,24 @@ func _on_combat_events(events: Array) -> void:
 						_vfx_layer.play_power_surge(r_stg.get_vfx_center_global(), true)
 						_floating_text.spawn_text(r_stg.get_vfx_center_global() + Vector2(0, -90), "进化复活 %dHP!" % r_hp if is_boss_p else "接续复活 +%d!" % r_hp, Color("#4ade80"), 28)
 				)
+			"card_created":
+				if str(ev.get("card_type", "")) == "status":
+					var bkey: String = ("enemy_%d" % enemy_actors_seen) if in_enemy_phase else "player"
+					if not status_batches.has(bkey):
+						status_batches[bkey] = []
+						status_batch_order.append(bkey)
+						var s_base: float = fx_timeline if in_enemy_phase else 0.14
+						status_batch_delay[bkey] = s_base
+						if in_enemy_phase:
+							fx_timeline += 0.28
+							_next_draw_delay = maxf(_next_draw_delay, s_base + 0.56)
+					(status_batches[bkey] as Array).append(ev.duplicate(true))
 			"status_card_added":
 				var sc_name: String = str(ev.get("card_name", "状态牌"))
 				var sc_cnt: int = int(ev.get("count", 1))
-				_push_log("弃牌堆被洗入 %d 张【%s】！" % [sc_cnt, sc_name])
+				var sc_pile: String = str(ev.get("pile", "discard"))
+				var pile_cn: String = "抽牌堆" if sc_pile == "draw" else ("手牌" if sc_pile == "hand" else "弃牌堆")
+				_push_log("%s被加入 %d 张【%s】！" % [pile_cn, sc_cnt, sc_name])
 				var sc_delay: float = fx_timeline if in_enemy_phase else 0.0
 				_schedule_fx(sc_delay, func() -> void:
 					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -104), "+%d张 %s!" % [sc_cnt, sc_name], Color("#fb923c"), 24)
@@ -2017,6 +2036,42 @@ func _on_combat_events(events: Array) -> void:
 				_push_log("战斗胜利！" if res == "victory" else "战斗失败...")
 				var death_finish_t: float = maxf(fx_timeline, float(player_hit_idx) * 0.24) + 1.35
 				_pending_result_delay = maxf(_pending_result_delay, death_finish_t)
+
+	# 统一派发新生成状态牌的《杀戮尖塔》中央亮相 -> 飞入目标牌堆（抽牌堆 / 弃牌堆 / 手牌）演出
+	for bkey in status_batch_order:
+		var s_items: Array = status_batches.get(bkey, [])
+		if s_items.is_empty():
+			continue
+		var s_base_delay: float = float(status_batch_delay.get(bkey, 0.14))
+		var vp_sz: Vector2 = get_viewport_rect().size if is_inside_tree() else Vector2(1280.0, 720.0)
+		var total_n: int = s_items.size()
+		var step_x: float = 0.0 if total_n <= 1 else minf(164.0, maxf(68.0, (vp_sz.x - 240.0) / float(total_n - 1)))
+		var stagger: float = 0.055 if total_n <= 5 else 0.038
+		var show_y: float = vp_sz.y * 0.39
+		for k in range(total_n):
+			var s_ev: Dictionary = s_items[k]
+			var s_cid: String = str(s_ev.get("card_id", ""))
+			var s_def: CardDefinition = _card_db.get_card(s_cid) if _card_db != null else null
+			if s_def == null:
+				continue
+			var s_upg: bool = bool(s_ev.get("upgraded", false))
+			var s_pile: String = str(s_ev.get("pile", "discard"))
+			var s_uid: int = int(s_ev.get("card_uid", -1))
+			var offset_x: float = (float(k) - float(total_n - 1) * 0.5) * step_x
+			var show_global := Vector2(vp_sz.x * 0.5 + offset_x, show_y)
+			var card_delay: float = s_base_delay + float(k) * stagger
+			var dest_global: Vector2 = _get_pile_center(_discard_pile_btn)
+			var on_arr: Callable = func() -> void: _pulse_pile_button(_discard_pile_btn)
+			if s_pile == "draw":
+				dest_global = _get_pile_center(_draw_pile_btn)
+				on_arr = func() -> void: _pulse_pile_button(_draw_pile_btn)
+			elif s_pile == "hand":
+				dest_global = _hand_arc.get_hand_drop_center_global()
+				on_arr = Callable()
+				if s_uid >= 0:
+					_pending_showcase_hand_delays[s_uid] = maxf(0.12, card_delay + CardFlightLayer.CREATED_SHOWCASE_DURATION - 0.06)
+			var s_desc: String = DamageCalculator.format_card_description(s_def, _controller.state.player if _controller != null and _controller.state != null else null, null, null, null, s_upg)
+			_flight_layer.fly_created_card_showcase(s_def, _card_db, s_desc, show_global, dest_global, s_pile, on_arr, card_delay, s_upg)
 
 	# 统一派发聚合后的群杀同步波次（每一波一次性放群杀大特效 + 全怪同一瞬间受击，绝不挨个打击！）
 	for w_key in aoe_wave_order:
@@ -2538,6 +2593,7 @@ func _refresh_all() -> void:
 	for card_inst in st.hand:
 		var eff_cost: int = card_inst.get_effective_cost(st)
 		var eff_upg: bool = card_inst.is_effectively_upgraded(st)
+		var sh_delay: float = float(_pending_showcase_hand_delays.get(card_inst.uid, 0.0))
 		payloads.append({
 			"uid": card_inst.uid,
 			"def": card_inst.definition,
@@ -2548,8 +2604,10 @@ func _refresh_all() -> void:
 			"unplayable_reason": _controller.get_unplayable_reason(card_inst.uid),
 			"upgraded": eff_upg,
 			"bonus_highlighted": _controller.is_card_bonus_ready(card_inst, -1),
-			"cost_reduced": (not card_inst.definition.is_x_cost) and (eff_cost < card_inst.definition.cost)
+			"cost_reduced": (not card_inst.definition.is_x_cost) and (eff_cost < card_inst.definition.cost),
+			"showcase_delay": sh_delay
 		})
+	_pending_showcase_hand_delays.clear()
 	_hand_arc.set_hand_cards(payloads, _card_db, _get_pile_center(_draw_pile_btn), _next_draw_delay)
 	_next_draw_delay = 0.0
 	_refresh_target_reticle(false, false)
