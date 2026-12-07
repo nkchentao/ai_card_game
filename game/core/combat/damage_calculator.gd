@@ -112,7 +112,8 @@ static func format_card_description(
 		include_non_target_actual: bool = false
 	) -> String:
 	var is_upg: bool = force_upgraded or (card_inst != null and card_inst.is_effectively_upgraded(state))
-	var text: String = def.get_description_template(is_upg)
+	var raw_template: String = def.get_description_template(is_upg)
+	var text: String = raw_template
 	var ctx: Dictionary = {
 		"card": card_inst,
 		"target_enemy": defender,
@@ -168,9 +169,611 @@ static func format_card_description(
 			final_blk *= 2
 		var blk_str: String = _format_dynamic_number(final_blk, base_static_blk, attacker != null and use_bbcode)
 		text = text.replace("{block}", blk_str)
+	if state != null and not def.unplayable:
+		var hint_line: String = _format_dynamic_runtime_hint(def, attacker, defender, state, card_inst, is_upg, use_bbcode, raw_template, include_non_target_actual)
+		if not hint_line.is_empty():
+			text += "\n" + hint_line
 	if state != null and state.player != null and state.player.get_status("hex") > 0 and not text.contains("虚无"):
 		text += "\n[恶咒：虚无]"
 	return text
+
+
+static func _format_dynamic_runtime_hint(
+		def: CardDefinition,
+		attacker: UnitState,
+		defender: UnitState,
+		state: CombatState,
+		card_inst: CardInstance,
+		is_upg: bool,
+		use_bbcode: bool,
+		raw_template: String,
+		include_non_target_actual: bool = false
+	) -> String:
+	## 通用战斗卡面实时动态次数/张数/条件提示引擎（零单卡硬编码，100% 复用 ECA 结构与结算规则）：
+	## 仅在战斗内（state != null）生效，自动推导并展示当前状态下卡牌实际可触发的次数、消耗/弃牌张数或条件就绪状态。
+	if def == null or state == null:
+		return ""
+	var effs: Array[Dictionary] = card_inst.get_active_effects(state) if card_inst != null else def.get_effects(is_upg)
+	var targetable_enemies: Array[UnitState] = []
+	for e in state.enemies:
+		if e != null and e.is_targetable():
+			targetable_enemies.append(e)
+	var single_enemy: UnitState = defender
+	if single_enemy == null and targetable_enemies.size() == 1:
+		single_enemy = targetable_enemies[0]
+
+	var in_hand: bool = (card_inst != null and state.hand.has(card_inst))
+	var eff_cost: int = card_inst.get_effective_cost(state) if card_inst != null else def.get_cost(is_upg)
+	var is_free_play: bool = (state.free_plays_left_this_turn > 0 and not def.is_x_cost and not def.is_x_star_cost)
+	if card_inst != null and card_inst.free_this_turn:
+		is_free_play = true
+	if def.type == "attack" and state.player != null and state.player.get_status("next_attack_free") > 0 and not def.is_x_cost:
+		is_free_play = true
+	var actual_energy_cost: int = 0 if (is_free_play or def.is_x_cost) else maxi(0, eff_cost)
+
+	var hints: Array[Dictionary] = [] # 每项: {"text": String, "active": bool}
+
+	# 0. 出牌前置条件（如华丽收场：抽牌堆为空才可打出）
+	for pcond in def.play_conditions:
+		if pcond is Dictionary and str((pcond as Dictionary).get("type", "")) == "draw_pile_empty":
+			var rem: int = state.draw_pile.size()
+			if rem == 0:
+				hints.append({"text": "抽牌堆 0 张，可打出", "active": true})
+			else:
+				hints.append({"text": "抽牌堆剩 %d 张" % rem, "active": false})
+
+	# 模拟顺序执行上下文（与 ActionExecutor 结算顺序严格同源）
+	var sim_ctx: Dictionary = {
+		"card": card_inst,
+		"target_enemy": single_enemy,
+		"no_fallback_target": (single_enemy == null),
+		"x_paid": state.energy,
+		"x_star_paid": state.stars
+	}
+	var sim_exhausted_cnt: int = -1
+	var sim_exhausted_consumed: bool = false
+	var sim_discarded_cnt: int = -1
+	var sim_discarded_consumed: bool = false
+	var pre_enemy_status_added: Dictionary = {} # sid -> int（例如主宰先施易伤再按目标易伤加力量）
+	var pre_enemy_hits_added: int = 0           # 例如锻打成型先攻击 1 次再按本回合击中次数铸造
+	var x_hint_added: bool = false
+
+	for eff in effs:
+		if not (eff is Dictionary):
+			continue
+		var etype: String = str(eff.get("type", ""))
+		match etype:
+			"exhaust_all_status_and_damage":
+				var st_cnt: int = _count_status_cards_in_active_piles(state, card_inst)
+				var per_dmg: int = ValueResolver.resolve_int(eff.get("amount", 8), state, sim_ctx)
+				var dmg_def_u: UnitState = defender if defender != null else (single_enemy if include_non_target_actual else null)
+				var actual_dmg: int = calculate_attack_damage(per_dmg, attacker, dmg_def_u, card_inst, state)
+				var msg_s: String = "当前攻击 %d 次" % st_cnt
+				if st_cnt > 0 and actual_dmg != per_dmg:
+					msg_s = "当前攻击 %d 次，每次 %d 伤" % [st_cnt, actual_dmg]
+				hints.append({"text": msg_s, "active": st_cnt > 0})
+
+			"exhaust_hand":
+				var emode: String = str(eff.get("mode", "choose"))
+				if emode == "all" or emode == "non_attack":
+					sim_exhausted_cnt = _count_hand_cards_for_mode(state, card_inst, emode)
+					sim_ctx["last_exhausted_count"] = sim_exhausted_cnt
+
+			"discard_hand":
+				var dmode: String = str(eff.get("mode", "choose"))
+				if dmode == "all":
+					sim_discarded_cnt = _count_hand_cards_for_mode(state, card_inst, "all")
+					sim_ctx["last_discarded_count"] = sim_discarded_cnt
+
+			"damage", "osty_damage":
+				pre_enemy_hits_added += 1
+				var hits_spec: Variant = eff.get("hits", 1)
+				if hits_spec is Dictionary:
+					var h_dict: Dictionary = hits_spec
+					var h_src: String = str(h_dict.get("source", ""))
+					if h_src == "last_exhausted_count":
+						sim_exhausted_consumed = true
+					elif h_src == "last_discarded_count":
+						sim_discarded_consumed = true
+					if h_src in ["x_cost", "x_cost_double_if_4", "x_star_cost"]:
+						x_hint_added = true
+					var h_cnt: int = _resolve_preview_dynamic_int(h_dict, def, state, card_inst, sim_ctx, actual_energy_cost, in_hand, etype == "osty_damage")
+					var msg_d: String = "当前攻击 %d 次" % h_cnt
+					if not raw_template.contains("{damage}") and h_cnt > 0:
+						var base_d: int = ValueResolver.resolve_int(eff.get("amount", 0), state, sim_ctx)
+						if card_inst != null:
+							base_d += card_inst.bonus_damage
+						var dmg_def_u2: UnitState = defender if defender != null else (single_enemy if include_non_target_actual else null)
+						var act_d: int = calculate_attack_damage(base_d, attacker, dmg_def_u2, card_inst, state)
+						if act_d != base_d:
+							msg_d = "当前攻击 %d 次，每次 %d 伤" % [h_cnt, act_d]
+					hints.append({"text": msg_d, "active": h_cnt > 0})
+
+			"block":
+				var bspec: Variant = eff.get("amount", 0)
+				if bspec is Dictionary:
+					var b_dict: Dictionary = bspec
+					var b_src: String = str(b_dict.get("source", ""))
+					if b_src == "last_exhausted_count":
+						sim_exhausted_consumed = true
+						var ex_n: int = maxi(0, sim_exhausted_cnt)
+						var raw_b: int = ValueResolver.resolve_int(b_dict, state, sim_ctx)
+						var fin_b: int = calculate_block_gain(raw_b, attacker)
+						if state.player != null and state.player.get_status("unmovable") > 0 and not state.first_card_block_used_this_turn:
+							fin_b *= 2
+						hints.append({"text": "当前消耗 %d 张，获 %d 格挡" % [ex_n, fin_b], "active": ex_n > 0})
+					elif not raw_template.contains("{block}"):
+						var raw_b2: int = _resolve_preview_dynamic_int(b_dict, def, state, card_inst, sim_ctx, actual_energy_cost, in_hand, false)
+						var fin_b2: int = calculate_block_gain(raw_b2, attacker)
+						if state.player != null and state.player.get_status("unmovable") > 0 and not state.first_card_block_used_this_turn:
+							fin_b2 *= 2
+						hints.append({"text": "当前获 %d 格挡" % fin_b2, "active": fin_b2 > 0})
+
+			"draw":
+				var dspec: Variant = eff.get("amount", 0)
+				if dspec is Dictionary:
+					var d_src: String = str((dspec as Dictionary).get("source", ""))
+					if d_src == "last_discarded_count":
+						sim_discarded_consumed = true
+						var dn: int = maxi(0, sim_discarded_cnt)
+						hints.append({"text": "当前弃抽 %d 张" % dn, "active": dn > 0})
+					else:
+						var draw_n: int = _resolve_preview_dynamic_int(dspec as Dictionary, def, state, card_inst, sim_ctx, actual_energy_cost, in_hand, false)
+						hints.append({"text": "当前抽 %d 张" % draw_n, "active": draw_n > 0})
+
+			"add_named_card_to_hand":
+				var acspec: Variant = eff.get("count", 1)
+				if acspec is Dictionary:
+					var ac_src: String = str((acspec as Dictionary).get("source", ""))
+					if ac_src == "last_discarded_count":
+						sim_discarded_consumed = true
+						var disc_n: int = maxi(0, sim_discarded_cnt)
+						hints.append({"text": "当前弃 %d 张，造 %d 张" % [disc_n, disc_n], "active": disc_n > 0})
+					else:
+						var add_n: int = _resolve_preview_dynamic_int(acspec as Dictionary, def, state, card_inst, sim_ctx, actual_energy_cost, in_hand, false)
+						hints.append({"text": "当前生成 %d 张" % add_n, "active": add_n > 0})
+
+			"generate_random_card":
+				var gspec: Variant = eff.get("count", 1)
+				if gspec is Dictionary:
+					var g_src: String = str((gspec as Dictionary).get("source", ""))
+					if g_src == "last_exhausted_count":
+						sim_exhausted_consumed = true
+						var ex_g: int = maxi(0, sim_exhausted_cnt)
+						hints.append({"text": "当前消耗 %d 张，造 %d 张" % [ex_g, ex_g], "active": ex_g > 0})
+					else:
+						var gen_n: int = _resolve_preview_dynamic_int(gspec as Dictionary, def, state, card_inst, sim_ctx, actual_energy_cost, in_hand, false)
+						hints.append({"text": "当前生成 %d 张" % gen_n, "active": gen_n > 0})
+
+			"play_top_draw":
+				var pspec: Variant = eff.get("count", 1)
+				if pspec is Dictionary:
+					if str((pspec as Dictionary).get("source", "")) in ["x_cost", "x_cost_double_if_4", "x_star_cost"]:
+						x_hint_added = true
+					var play_n: int = _resolve_preview_dynamic_int(pspec as Dictionary, def, state, card_inst, sim_ctx, actual_energy_cost, in_hand, false)
+					hints.append({"text": "当前打出 %d 张" % play_n, "active": play_n > 0})
+
+			"channel_orb":
+				var cspec: Variant = eff.get("count", 1)
+				if cspec is Dictionary:
+					if str((cspec as Dictionary).get("source", "")) in ["x_cost", "x_cost_double_if_4", "x_star_cost"]:
+						x_hint_added = true
+					var orb_n: int = _resolve_preview_dynamic_int(cspec as Dictionary, def, state, card_inst, sim_ctx, actual_energy_cost, in_hand, false)
+					hints.append({"text": "当前生成 %d 个" % orb_n, "active": orb_n > 0})
+
+			"evoke_orb":
+				var espec: Variant = eff.get("times", 1)
+				if espec is Dictionary:
+					if str((espec as Dictionary).get("source", "")) in ["x_cost", "x_cost_double_if_4", "x_star_cost"]:
+						x_hint_added = true
+					var ev_n: int = _resolve_preview_dynamic_int(espec as Dictionary, def, state, card_inst, sim_ctx, actual_energy_cost, in_hand, false)
+					if state.orbs.is_empty():
+						hints.append({"text": "当前无充能球", "active": false})
+					else:
+						hints.append({"text": "当前激发 %d 次" % ev_n, "active": ev_n > 0})
+
+			"evoke_all_orbs":
+				var o_cnt: int = state.orbs.size()
+				if o_cnt <= 0:
+					hints.append({"text": "当前无充能球", "active": false})
+				else:
+					hints.append({"text": "当前 %d 个充能球" % o_cnt, "active": true})
+
+			"summon_osty":
+				var stimes: Variant = eff.get("times", 1)
+				var samt: Variant = eff.get("amount", 0)
+				if stimes is Dictionary:
+					if str((stimes as Dictionary).get("source", "")) in ["x_cost", "x_cost_double_if_4", "x_star_cost"]:
+						x_hint_added = true
+					var sn: int = _resolve_preview_dynamic_int(stimes as Dictionary, def, state, card_inst, sim_ctx, actual_energy_cost, in_hand, false)
+					hints.append({"text": "当前触发 %d 次" % sn, "active": sn > 0})
+				elif samt is Dictionary and str((samt as Dictionary).get("source", "")) in ["x_cost", "x_star_cost"]:
+					x_hint_added = true
+					var xv: int = state.energy if str((samt as Dictionary).get("source", "")) == "x_cost" else state.stars
+					hints.append({"text": "当前触发 %d 次" % xv, "active": xv > 0})
+
+			"forge":
+				var fspec: Variant = eff.get("amount", 0)
+				if fspec is Dictionary:
+					var f_dict: Dictionary = fspec
+					if str(f_dict.get("source", "")) == "enemy_hits_this_turn":
+						var f_hint: Dictionary = _build_target_range_hint(
+							f_dict, state, defender, targetable_enemies,
+							func(e_u: UnitState) -> int:
+								var base_f: int = int(f_dict.get("base", 0))
+								var mult_f: int = int(f_dict.get("mult", 1))
+								var hits_now: int = int(state.enemy_hits_this_turn.get(e_u.id, 0)) + pre_enemy_hits_added
+								return maxi(0, base_f + hits_now * mult_f),
+							"当前铸造 %s"
+						)
+						if not f_hint.is_empty():
+							hints.append(f_hint)
+					else:
+						var f_val: int = _resolve_preview_dynamic_int(f_dict, def, state, card_inst, sim_ctx, actual_energy_cost, in_hand, false)
+						hints.append({"text": "当前铸造 %d" % f_val, "active": f_val > 0})
+
+			"apply_status":
+				var sid: String = str(eff.get("status", ""))
+				var tgt_s: String = str(eff.get("target", "self"))
+				var aspec: Variant = eff.get("amount", 0)
+				if aspec is int or aspec is float:
+					if tgt_s == "enemy" and not sid.is_empty():
+						pre_enemy_status_added[sid] = int(pre_enemy_status_added.get(sid, 0)) + int(aspec)
+				elif aspec is Dictionary:
+					var a_dict: Dictionary = aspec
+					var a_src: String = str(a_dict.get("source", ""))
+					if a_src in ["x_cost", "x_star_cost"]:
+						if not x_hint_added:
+							x_hint_added = true
+							var xv2: int = state.energy if a_src == "x_cost" else state.stars
+							hints.append({"text": "当前 X = %d" % xv2, "active": xv2 > 0})
+					elif a_src == "target_status" or a_src == "target_status_div":
+						var ref_sid: String = str(a_dict.get("status", ""))
+						var pre_add: int = int(pre_enemy_status_added.get(ref_sid, 0))
+						var st_cn: String = _status_cn_name(sid)
+						var fmt_tpl: String = ("当前 +%s " + st_cn) if tgt_s == "self" else ("当前共 %s 层" + st_cn)
+						var s_hint: Dictionary = _build_target_range_hint(
+							a_dict, state, defender, targetable_enemies,
+							func(e_u: UnitState) -> int:
+								var cur_st: int = e_u.get_status(ref_sid) + pre_add
+								var base_a: int = int(a_dict.get("base", 0))
+								var mult_a: int = int(a_dict.get("mult", 1))
+								if a_src == "target_status_div":
+									var dv_a: int = maxi(1, int(a_dict.get("divisor", 10)))
+									return maxi(0, base_a + (cur_st / dv_a) * mult_a)
+								return maxi(0, base_a + cur_st * mult_a),
+							fmt_tpl
+						)
+						if not s_hint.is_empty():
+							hints.append(s_hint)
+					else:
+						var s_val: int = _resolve_preview_dynamic_int(a_dict, def, state, card_inst, sim_ctx, actual_energy_cost, in_hand, false)
+						var st_cn2: String = _status_cn_name(sid)
+						if tgt_s == "self":
+							hints.append({"text": "当前 +%d %s" % [s_val, st_cn2], "active": s_val > 0})
+						else:
+							hints.append({"text": "当前 %d 层%s" % [s_val, st_cn2], "active": s_val > 0})
+
+			"play_exhausted_by_name":
+				var kw_n: String = str(eff.get("keyword", "小刀"))
+				var m_cnt: int = 0
+				for ec in state.exhaust_pile:
+					if ec.definition.name.contains(kw_n):
+						m_cnt += 1
+				hints.append({"text": "当前触发 %d 次" % m_cnt, "active": m_cnt > 0})
+
+			"play_exhausted_ethereal":
+				var eth_cnt: int = 0
+				for ec in state.exhaust_pile:
+					if ec.is_ethereal(state) and not ec.definition.unplayable:
+						eth_cnt += 1
+				hints.append({"text": "当前触发 %d 次" % eth_cnt, "active": eth_cnt > 0})
+
+			"return_zero_cost_from_discard":
+				var z_cnt: int = 0
+				for dc in state.discard_pile:
+					if dc.get_effective_cost(state) == 0 and not dc.definition.unplayable:
+						z_cnt += 1
+				var room_z: int = maxi(0, CombatState.MAX_HAND_SIZE - (state.hand.size() - (1 if in_hand else 0)))
+				var take_z: int = mini(z_cnt, room_z)
+				hints.append({"text": "当前取回 %d 张" % take_z, "active": take_z > 0})
+
+			"transform_status_in_hand":
+				var sh_cnt: int = 0
+				for hc in state.hand:
+					if hc != card_inst and hc.definition.type == "status":
+						sh_cnt += 1
+				hints.append({"text": "当前转化 %d 张" % sh_cnt, "active": sh_cnt > 0})
+
+			"transform_hand_cards":
+				var mt: String = str(eff.get("match_type", "attack"))
+				var mh_cnt: int = 0
+				for hc in state.hand:
+					if hc != card_inst and hc.definition.type == mt:
+						mh_cnt += 1
+				hints.append({"text": "当前转化 %d 张" % mh_cnt, "active": mh_cnt > 0})
+
+			"fill_hand_with_card":
+				var cur_h: int = state.hand.size() - (1 if in_hand else 0)
+				var fill_n: int = maxi(0, CombatState.MAX_HAND_SIZE - cur_h)
+				hints.append({"text": "当前填充 %d 张" % fill_n, "active": fill_n > 0})
+
+			"double_energy":
+				var gain_e: int = maxi(0, state.energy - actual_energy_cost)
+				hints.append({"text": "当前 +%d 能量" % gain_e, "active": gain_e > 0})
+
+			"conditional":
+				var c_hint: Dictionary = _build_conditional_preview_hint(eff, attacker, defender, targetable_enemies, state, card_inst, sim_ctx, raw_template)
+				if not c_hint.is_empty():
+					hints.append(c_hint)
+
+	# 若存在 exhaust_hand(all/non_attack) 或 discard_hand(all) 但没有后续消费其张数（例如暗影步丢弃所有手牌）
+	if sim_exhausted_cnt >= 0 and not sim_exhausted_consumed:
+		hints.append({"text": "当前消耗 %d 张" % sim_exhausted_cnt, "active": sim_exhausted_cnt > 0})
+	if sim_discarded_cnt >= 0 and not sim_discarded_consumed:
+		hints.append({"text": "当前丢弃 %d 张" % sim_discarded_cnt, "active": sim_discarded_cnt > 0})
+
+	if hints.is_empty():
+		return ""
+
+	var parts: Array[String] = []
+	var any_active: bool = false
+	for h in hints:
+		var t: String = str(h.get("text", ""))
+		if not t.is_empty() and not parts.has(t):
+			parts.append(t)
+			if bool(h.get("active", false)):
+				any_active = true
+	if parts.is_empty():
+		return ""
+	var joined: String = "（%s）" % " · ".join(parts)
+	if not use_bbcode:
+		return joined
+	var col_hex: String = "#38bdf8" if any_active else "#94a3b8"
+	return "[color=%s]%s[/color]" % [col_hex, joined]
+
+
+static func _count_status_cards_in_active_piles(state: CombatState, exclude_card: CardInstance) -> int:
+	var total: int = 0
+	for pile in [state.hand, state.draw_pile, state.discard_pile]:
+		for item in pile:
+			var ci: CardInstance = item
+			if ci != exclude_card and ci.definition.type == "status":
+				total += 1
+	return total
+
+
+static func _count_hand_cards_for_mode(state: CombatState, exclude_card: CardInstance, mode: String) -> int:
+	var total: int = 0
+	for hc in state.hand:
+		if hc == exclude_card:
+			continue
+		if mode == "non_attack" and hc.definition.type == "attack":
+			continue
+		total += 1
+	return total
+
+
+static func _resolve_preview_dynamic_int(
+		spec: Dictionary,
+		def: CardDefinition,
+		state: CombatState,
+		card_inst: CardInstance,
+		sim_ctx: Dictionary,
+		actual_energy_cost: int,
+		in_hand: bool,
+		is_osty_action: bool
+	) -> int:
+	## 按战斗打出管线的真实递增时机做 100% 同源预估：
+	## - attacks_played_this_turn / skills_played_this_turn / ethereal_played_combat 在 execute_actions 前已计入当前牌；
+	## - energy_spent_this_turn 在 play_card 扣费后已计入当前牌实付能耗；
+	## - hand_skill_count 在打牌时当前牌已离手；
+	## - osty_attacks_this_turn 在 osty_damage 读取 hits 之后才自增，故不加自身。
+	var src: String = str(spec.get("source", "const"))
+	var base_val: int = int(spec.get("base", spec.get("value", 0)))
+	var mult: int = int(spec.get("mult", 1))
+	match src:
+		"attacks_played_this_turn":
+			var cnt_a: int = state.attacks_played_this_turn + (1 if def.type == "attack" else 0)
+			return maxi(0, base_val + cnt_a * mult)
+		"skills_played_this_turn":
+			var cnt_s: int = state.skills_played_this_turn + (1 if def.type == "skill" else 0)
+			return maxi(0, base_val + cnt_s * mult)
+		"ethereal_played_combat":
+			var is_eth_now: bool = card_inst.is_ethereal(state) if card_inst != null else def.is_ethereal(false)
+			var cnt_e: int = state.ethereal_played_combat + (1 if is_eth_now else 0)
+			return maxi(0, base_val + cnt_e * mult)
+		"energy_spent_this_turn":
+			var cnt_en: int = state.energy_spent_this_turn + actual_energy_cost
+			return maxi(0, base_val + cnt_en * mult)
+		"hand_skill_count":
+			var cnt_hs: int = 0
+			for hc in state.hand:
+				if in_hand and hc == card_inst:
+					continue
+				if hc.definition.type == "skill":
+					cnt_hs += 1
+			return maxi(0, base_val + cnt_hs * mult)
+		"osty_attacks_this_turn":
+			var cnt_o: int = state.osty_attacks_this_turn
+			if not is_osty_action and def.is_osty_attack:
+				cnt_o += 1
+			return maxi(0, base_val + cnt_o * mult)
+		_:
+			return maxi(0, ValueResolver.resolve_int(spec, state, sim_ctx))
+
+
+static func _build_target_range_hint(
+		_spec: Dictionary,
+		_state: CombatState,
+		defender: UnitState,
+		targetable_enemies: Array[UnitState],
+		eval_fn: Callable,
+		fmt_tpl: String
+	) -> Dictionary:
+	if defender != null and defender.is_targetable():
+		var v: int = int(eval_fn.call(defender))
+		return {"text": fmt_tpl % str(v), "active": v > 0}
+	if targetable_enemies.is_empty():
+		return {}
+	if targetable_enemies.size() == 1:
+		var v1: int = int(eval_fn.call(targetable_enemies[0]))
+		return {"text": fmt_tpl % str(v1), "active": v1 > 0}
+	var min_v: int = 999999
+	var max_v: int = -999999
+	for e in targetable_enemies:
+		var ve: int = int(eval_fn.call(e))
+		if ve < min_v:
+			min_v = ve
+		if ve > max_v:
+			max_v = ve
+	if min_v == max_v:
+		return {"text": fmt_tpl % str(min_v), "active": min_v > 0}
+	return {"text": fmt_tpl % ("%d~%d" % [min_v, max_v]), "active": max_v > 0}
+
+
+static func _build_conditional_preview_hint(
+		eff: Dictionary,
+		attacker: UnitState,
+		defender: UnitState,
+		targetable_enemies: Array[UnitState],
+		state: CombatState,
+		card_inst: CardInstance,
+		sim_ctx: Dictionary,
+		raw_template: String
+	) -> Dictionary:
+	var conds: Variant = eff.get("conditions", [])
+	if not (conds is Array) or (conds as Array).is_empty():
+		return {}
+	var cond_arr: Array = conds
+	var then_acts: Array = eff.get("then_actions", [])
+	var else_acts: Array = eff.get("else_actions", [])
+
+	var needs_enemy: bool = false
+	for c in cond_arr:
+		if c is Dictionary and str((c as Dictionary).get("type", "")) in ["target_has_status", "enemy_intent_is_attack"]:
+			needs_enemy = true
+			break
+
+	# 1. 精确求值条件（注意 cards_played_lt 与 card_first_play_this_turn 在打出时已先 +1，故预览前需精确对齐！）
+	var eval_conds_for := func(target_u: UnitState) -> bool:
+		for c in cond_arr:
+			if not (c is Dictionary):
+				continue
+			var cd: Dictionary = c
+			var ct: String = str(cd.get("type", ""))
+			if ct == "cards_played_lt":
+				var max_v: int = int(cd.get("max", 3))
+				if not (state.cards_played_this_turn < max_v):
+					return false
+			elif ct == "card_first_play_this_turn":
+				if card_inst == null or card_inst.played_count_this_turn > 0:
+					return false
+			else:
+				if not ConditionEvaluator.evaluate_one(cd, state, {"card": card_inst, "target_enemy": target_u}):
+					return false
+		return true
+
+	var cond_met: bool = false
+	var any_enemy_met: bool = false
+	var all_enemy_met: bool = true
+	if needs_enemy:
+		if defender != null and defender.is_targetable():
+			cond_met = bool(eval_conds_for.call(defender))
+			any_enemy_met = cond_met
+			all_enemy_met = cond_met
+		elif targetable_enemies.size() == 1:
+			cond_met = bool(eval_conds_for.call(targetable_enemies[0]))
+			any_enemy_met = cond_met
+			all_enemy_met = cond_met
+		else:
+			if targetable_enemies.is_empty():
+				all_enemy_met = false
+			for e in targetable_enemies:
+				if bool(eval_conds_for.call(e)):
+					any_enemy_met = true
+				else:
+					all_enemy_met = false
+			cond_met = all_enemy_met
+	else:
+		cond_met = bool(eval_conds_for.call(null))
+		any_enemy_met = cond_met
+		all_enemy_met = cond_met
+
+	# 2. 特化可读提示：攻击段数切换（如怨恨：1次 vs 2/3次；拆卸：1次 vs 2次）
+	var then_hits: int = _extract_action_hits(then_acts)
+	var else_hits: int = _extract_action_hits(else_acts)
+	if then_hits > 0 and else_hits > 0 and then_hits != else_hits:
+		if needs_enemy and defender == null and targetable_enemies.size() > 1 and any_enemy_met and not all_enemy_met:
+			return {"text": "当前攻击 %d~%d 次" % [mini(then_hits, else_hits), maxi(then_hits, else_hits)], "active": true}
+		var cur_hits: int = then_hits if cond_met else else_hits
+		return {"text": "当前攻击 %d 次" % cur_hits, "active": cond_met}
+
+	# 3. 特化可读提示：条件额外格挡次数（如死亡之门：额外获得 2 次格挡）
+	if else_acts.is_empty() and then_acts.size() >= 2:
+		var all_blk: bool = true
+		for ta in then_acts:
+			if not (ta is Dictionary) or str((ta as Dictionary).get("type", "")) != "block":
+				all_blk = false
+				break
+		if all_blk:
+			var total_blk_times: int = (1 + then_acts.size()) if cond_met else 1
+			return {"text": "当前格挡 %d 次" % total_blk_times, "active": cond_met}
+
+	# 4. 特化可读提示：消耗堆门槛（契约终结）、打牌数上限（超越光速）、奥斯提存活（牺牲/碎骨）
+	for c in cond_arr:
+		if not (c is Dictionary):
+			continue
+		var cd2: Dictionary = c
+		var ct2: String = str(cd2.get("type", ""))
+		if ct2 == "exhaust_pile_gte":
+			var req_ex: int = int(cd2.get("min", 3))
+			var cur_ex: int = state.exhaust_pile.size()
+			if cond_met:
+				return {"text": "消耗堆 %d/%d，可触发" % [cur_ex, req_ex], "active": true}
+			return {"text": "消耗堆 %d/%d" % [cur_ex, req_ex], "active": false}
+		if ct2 == "cards_played_lt":
+			var max_p: int = int(cd2.get("max", 3))
+			var cur_p: int = state.cards_played_this_turn
+			if cond_met:
+				return {"text": "已打 %d/%d 张，可触发" % [cur_p, max_p], "active": true}
+			return {"text": "已打 %d/%d 张，不触发" % [cur_p, max_p], "active": false}
+		if ct2 == "osty_alive":
+			if not cond_met:
+				return {"text": "当前奥斯提未存活", "active": false}
+			# 若 then_actions 含无 {block} 的动态格挡（如牺牲：奥斯提最大生命值 3 倍格挡），直接报精确格挡值
+			if not raw_template.contains("{block}"):
+				for ta in then_acts:
+					if ta is Dictionary and str((ta as Dictionary).get("type", "")) == "block":
+						var bspec2: Variant = (ta as Dictionary).get("amount", 0)
+						if bspec2 is Dictionary:
+							var raw_sb: int = ValueResolver.resolve_int(bspec2, state, sim_ctx)
+							var fin_sb: int = calculate_block_gain(raw_sb, attacker)
+							if state.player != null and state.player.get_status("unmovable") > 0 and not state.first_card_block_used_this_turn:
+								fin_sb *= 2
+							return {"text": "当前获 %d 格挡" % fin_sb, "active": fin_sb > 0}
+			return {"text": "当前可触发", "active": true}
+
+	# 5. 通用条件状态提示（如邪眼、咕嘟冒泡、眼部攻击、取回等）
+	if needs_enemy and defender == null and targetable_enemies.size() > 1:
+		if any_enemy_met and not all_enemy_met:
+			return {"text": "有目标可触发", "active": true}
+		if not any_enemy_met:
+			return {"text": "无目标可触发", "active": false}
+	if cond_met:
+		return {"text": "当前可触发", "active": true}
+	return {"text": "当前未满足", "active": false}
+
+
+static func _extract_action_hits(actions: Array) -> int:
+	for act in actions:
+		if act is Dictionary:
+			var t: String = str((act as Dictionary).get("type", ""))
+			if t == "damage" or t == "osty_damage":
+				var h: Variant = (act as Dictionary).get("hits", 1)
+				if h is int or h is float:
+					return maxi(1, int(h))
+	return 0
 
 
 static func _format_dynamic_number(current_val: int, base_val: int, colored: bool) -> String:
@@ -258,6 +861,8 @@ static func _status_cn_name(status_id: String) -> String:
 			return "集中"
 		"vigor":
 			return "活力"
+		"poison":
+			return "中毒"
 		"buffer":
 			return "缓冲"
 		_:

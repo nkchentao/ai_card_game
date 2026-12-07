@@ -1120,6 +1120,168 @@ func _test_bonus_highlight_and_dynamic_colored_preview() -> void:
 	_assert_true(cv.is_bonus_highlighted, "CardView 应正确进入条件金黄高亮态")
 	cv.free()
 
+	# 4. 全库通用战斗卡面动态次数/张数/条件提示引擎回归校验（含散射炮、动态段数、X费/X星、消耗/弃牌、条件分支）
+	ctrl.state.player.set_status("weak", 0)
+	ctrl.state.player.set_status("strength", 0)
+	ctrl.state.enemies[0].set_status("intangible", 0)
+	ctrl.state.enemies[0].set_status("vulnerable", 0)
+	ctrl.state.enemies[1].set_status("vulnerable", 2)
+
+	# 4.1 散射炮（flak_cannon）：跨手牌/抽牌堆/弃牌堆实时统计所有状态牌次数，且非战斗静态预览不附带战斗尾注
+	var flak_def: CardDefinition = card_db.get_card("flak_cannon")
+	_assert_true(flak_def != null, "牌库必须存在散射炮 flak_cannon")
+	var flak_static: String = DamageCalculator.format_card_description(flak_def, null, null, null, null, false, false)
+	_assert_true(not flak_static.contains("当前攻击"), "非战斗静态预览散射炮不应附加实时次数提示: %s" % flak_static)
+	var flak_card := CardInstance.new(9910, flak_def)
+	ctrl.state.hand.clear()
+	ctrl.state.draw_pile.clear()
+	ctrl.state.discard_pile.clear()
+	ctrl.state.hand.append(flak_card)
+	var flak_zero: String = ctrl.preview_card_description(flak_card, -1, true)
+	_assert_true(flak_zero.contains("（当前攻击 0 次）") and flak_zero.contains("#94a3b8"), "三堆无状态牌时散射炮应灰字提示当前攻击 0 次: %s" % flak_zero)
+	ctrl.state.hand.append(CardInstance.new(9911, card_db.get_card("slimed")))
+	ctrl.state.draw_pile.append(CardInstance.new(9912, card_db.get_card("burn")))
+	ctrl.state.discard_pile.append(CardInstance.new(9913, card_db.get_card("wound")))
+	var flak_three: String = ctrl.preview_card_description(flak_card, -1, true)
+	_assert_true(flak_three.contains("（当前攻击 3 次）") and flak_three.contains("#38bdf8"), "手/抽/弃共有 3 张状态牌时散射炮应亮蓝提示当前攻击 3 次: %s" % flak_three)
+	ctrl.state.player.set_status("strength", 2)
+	var flak_str: String = ctrl.preview_card_description(flak_card, -1, false)
+	_assert_true(flak_str.contains("当前攻击 3 次，每次 10 伤"), "力量 +2 时散射炮应同步预告单发 10 伤: %s" % flak_str)
+	ctrl.state.player.set_status("strength", 0)
+
+	# 4.2 动态段数攻击牌（终结技 / 弹幕齐射 / 飞镖 / 扯碎 / 猛晃）
+	var fin_card := CardInstance.new(9920, card_db.get_card("finisher"))
+	ctrl.state.attacks_played_this_turn = 2
+	var fin_txt: String = ctrl.preview_card_description(fin_card, -1, false)
+	_assert_true(fin_txt.contains("（当前攻击 3 次）"), "本回合已打 2 张攻击牌时终结技(含自身)应提示当前攻击 3 次: %s" % fin_txt)
+
+	var bar_card := CardInstance.new(9921, card_db.get_card("barrage"))
+	ctrl.state.orb_slots = 3
+	ctrl.state.orbs.clear()
+	ctrl.state.orbs.append({"type": "lightning", "evoke_bonus": 0})
+	ctrl.state.orbs.append({"type": "frost", "evoke_bonus": 0})
+	var bar_txt: String = ctrl.preview_card_description(bar_card, -1, false)
+	_assert_true(bar_txt.contains("（当前攻击 2 次）"), "持有 2 个充能球时弹幕齐射应提示当前攻击 2 次: %s" % bar_txt)
+
+	var flech_card := CardInstance.new(9922, card_db.get_card("flechettes"))
+	ctrl.state.hand.clear()
+	ctrl.state.hand.append(flech_card)
+	ctrl.state.hand.append(CardInstance.new(9923, card_db.get_card("defend")))
+	ctrl.state.hand.append(CardInstance.new(9924, card_db.get_card("defend")))
+	ctrl.state.hand.append(CardInstance.new(9925, card_db.get_card("strike")))
+	var flech_txt: String = ctrl.preview_card_description(flech_card, -1, false)
+	_assert_true(flech_txt.contains("（当前攻击 2 次）"), "手牌含 2 张技能牌时飞镖应提示当前攻击 2 次: %s" % flech_txt)
+
+	var tear_card := CardInstance.new(9926, card_db.get_card("tear_asunder"))
+	ctrl.state.hp_loss_count_combat = 2
+	var tear_txt: String = ctrl.preview_card_description(tear_card, -1, false)
+	_assert_true(tear_txt.contains("（当前攻击 3 次）"), "本战失血 2 次时扯碎应提示当前攻击 3 次: %s" % tear_txt)
+
+	var rat_card := CardInstance.new(9927, card_db.get_card("rattle"))
+	ctrl.state.osty_attacks_this_turn = 1
+	var rat_txt: String = ctrl.preview_card_description(rat_card, -1, false)
+	_assert_true(rat_txt.contains("（当前攻击 2 次）"), "本回合奥斯提攻击 1 次时猛晃应提示当前攻击 2 次: %s" % rat_txt)
+
+	# 4.3 X 费 / X 星牌（旋风斩 / 天际钻头>=4翻倍 / 星尘 / 倾泻）
+	var ww_card := CardInstance.new(9930, card_db.get_card("whirlwind"))
+	ctrl.state.energy = 3
+	var ww_txt: String = ctrl.preview_card_description(ww_card, -1, false)
+	_assert_true(ww_txt.contains("（当前攻击 3 次）"), "3 能量时旋风斩应提示当前攻击 3 次: %s" % ww_txt)
+
+	var hdrill_card := CardInstance.new(9931, card_db.get_card("heavenly_drill"))
+	ctrl.state.energy = 3
+	var hd3_txt: String = ctrl.preview_card_description(hdrill_card, -1, false)
+	_assert_true(hd3_txt.contains("（当前攻击 3 次）"), "3 能量时天际钻头应提示当前攻击 3 次: %s" % hd3_txt)
+	ctrl.state.energy = 4
+	var hd4_txt: String = ctrl.preview_card_description(hdrill_card, -1, false)
+	_assert_true(hd4_txt.contains("（当前攻击 8 次）"), "4 能量时天际钻头触发翻倍应提示当前攻击 8 次: %s" % hd4_txt)
+
+	var sdu_card := CardInstance.new(9932, card_db.get_card("stardust"))
+	ctrl.state.stars = 5
+	var sdu_txt: String = ctrl.preview_card_description(sdu_card, -1, false)
+	_assert_true(sdu_txt.contains("（当前攻击 5 次）"), "5 星星时星尘应提示当前攻击 5 次: %s" % sdu_txt)
+
+	var cas_card := CardInstance.new(9933, card_db.get_card("cascade"))
+	ctrl.state.energy = 2
+	var cas_txt: String = ctrl.preview_card_description(cas_card, -1, false)
+	_assert_true(cas_txt.contains("（当前打出 3 张）"), "2 能量时倾泻(X+1)应提示当前打出 3 张: %s" % cas_txt)
+
+	# 4.4 整手消耗 / 弃牌张数精确排除自身（恶魔之焰 / 重振精神 / 钢铁风暴 / 计算下注）
+	var ff_card := CardInstance.new(9940, card_db.get_card("fiend_fire"))
+	var sw_card := CardInstance.new(9941, card_db.get_card("second_wind"))
+	var sos_card := CardInstance.new(9942, card_db.get_card("storm_of_steel"))
+	var cg_card := CardInstance.new(9943, card_db.get_card("calculated_gamble"))
+	ctrl.state.hand.clear()
+	ctrl.state.hand.append(ff_card)
+	ctrl.state.hand.append(CardInstance.new(9944, card_db.get_card("defend")))
+	ctrl.state.hand.append(CardInstance.new(9945, card_db.get_card("defend")))
+	ctrl.state.hand.append(CardInstance.new(9946, card_db.get_card("strike")))
+	var ff_txt: String = ctrl.preview_card_description(ff_card, -1, false)
+	_assert_true(ff_txt.contains("（当前攻击 3 次）"), "4 张手牌含恶魔之焰自身时应排除自身提示当前攻击 3 次: %s" % ff_txt)
+
+	ctrl.state.hand[0] = sw_card
+	var sw_txt: String = ctrl.preview_card_description(sw_card, -1, false)
+	_assert_true(sw_txt.contains("（当前消耗 2 张，获 10 格挡）"), "重振精神应排除自身仅统计其他 2 张非攻击牌并算出 10 格挡: %s" % sw_txt)
+
+	ctrl.state.hand[0] = sos_card
+	var sos_txt: String = ctrl.preview_card_description(sos_card, -1, false)
+	_assert_true(sos_txt.contains("（当前弃 3 张，造 3 张）"), "钢铁风暴应排除自身提示当前弃 3 张造 3 张: %s" % sos_txt)
+
+	ctrl.state.hand[0] = cg_card
+	var cg_txt: String = ctrl.preview_card_description(cg_card, -1, false)
+	_assert_true(cg_txt.contains("（当前弃抽 3 张）"), "计算下注应排除自身提示当前弃抽 3 张: %s" % cg_txt)
+
+	# 4.5 条件分支与目标敏感实时提示（拆卸 / 怨恨 / 契约终结 / 超越光速 / 主宰 / 锻打成型 / 牺牲 / 死亡之门）
+	var dis0_txt: String = ctrl.preview_card_description(dismantle_card, 0, false)
+	var dis1_txt: String = ctrl.preview_card_description(dismantle_card, 1, false)
+	_assert_true(dis0_txt.contains("（当前攻击 1 次）"), "拆卸指向无易伤敌人 0 应提示当前攻击 1 次: %s" % dis0_txt)
+	_assert_true(dis1_txt.contains("（当前攻击 2 次）"), "拆卸指向易伤敌人 1 应提示当前攻击 2 次: %s" % dis1_txt)
+
+	var spite_card := CardInstance.new(9950, card_db.get_card("spite"))
+	ctrl.state.hp_loss_count_turn = 0
+	_assert_true(ctrl.preview_card_description(spite_card, -1, false).contains("（当前攻击 1 次）"), "本回合未失血时怨恨应提示当前攻击 1 次")
+	ctrl.state.hp_loss_count_turn = 1
+	_assert_true(ctrl.preview_card_description(spite_card, -1, false).contains("（当前攻击 2 次）"), "本回合失血后怨恨应提示当前攻击 2 次")
+
+	var pact_card := CardInstance.new(9951, card_db.get_card("pacts_end"))
+	ctrl.state.exhaust_pile.clear()
+	ctrl.state.exhaust_pile.append(CardInstance.new(9952, card_db.get_card("strike")))
+	ctrl.state.exhaust_pile.append(CardInstance.new(9953, card_db.get_card("strike")))
+	_assert_true(ctrl.preview_card_description(pact_card, -1, false).contains("（消耗堆 2/3）"), "消耗堆 2 张时契约终结应提示消耗堆 2/3")
+	ctrl.state.exhaust_pile.append(CardInstance.new(9954, card_db.get_card("strike")))
+	_assert_true(ctrl.preview_card_description(pact_card, -1, false).contains("（消耗堆 3/3，可触发）"), "消耗堆满 3 张时契约终结应提示可触发")
+
+	var ftl_card := CardInstance.new(9955, card_db.get_card("ftl"))
+	ctrl.state.cards_played_this_turn = 2
+	_assert_true(ctrl.preview_card_description(ftl_card, -1, false).contains("（已打 2/3 张，可触发）"), "已打 2 张牌时超越光速应提示可触发")
+	ctrl.state.cards_played_this_turn = 3
+	_assert_true(ctrl.preview_card_description(ftl_card, -1, false).contains("（已打 3/3 张，不触发）"), "已打 3 张牌时超越光速应提示不触发")
+
+	var dom_card := CardInstance.new(9956, card_db.get_card("dominate"))
+	var dom1_txt: String = ctrl.preview_card_description(dom_card, 1, false)
+	_assert_true(dom1_txt.contains("（当前 +3 力量）"), "主宰指向 2 层易伤敌人时(含先手 +1 易伤)应提示当前 +3 力量: %s" % dom1_txt)
+
+	var bis_card := CardInstance.new(9957, card_db.get_card("beat_into_shape"))
+	ctrl.state.enemy_hits_this_turn[ctrl.state.enemies[1].id] = 2
+	var bis_txt: String = ctrl.preview_card_description(bis_card, 1, false)
+	_assert_true(bis_txt.contains("（当前铸造 15）"), "锻打成型指向已受击 2 次敌人时(含自身先手 1 击)应提示当前铸造 15: %s" % bis_txt)
+
+	var sac_card := CardInstance.new(9958, card_db.get_card("sacrifice"))
+	ctrl.state.osty_summoned = false
+	ctrl.state.osty_hp = 0
+	ctrl.state.osty_max_hp = 0
+	_assert_true(ctrl.preview_card_description(sac_card, -1, false).contains("（当前奥斯提未存活）"), "奥斯提未存活时牺牲应提示当前奥斯提未存活")
+	ctrl.state.osty_summoned = true
+	ctrl.state.osty_hp = 8
+	ctrl.state.osty_max_hp = 8
+	_assert_true(ctrl.preview_card_description(sac_card, -1, false).contains("（当前获 24 格挡）"), "8 血奥斯提存活时牺牲应提示当前获 24 格挡")
+
+	var dd_card := CardInstance.new(9959, card_db.get_card("deaths_door"))
+	ctrl.state.doom_applied_this_turn = false
+	_assert_true(ctrl.preview_card_description(dd_card, -1, false).contains("（当前格挡 1 次）"), "未施灾厄时死亡之门应提示当前格挡 1 次")
+	ctrl.state.doom_applied_this_turn = true
+	_assert_true(ctrl.preview_card_description(dd_card, -1, false).contains("（当前格挡 3 次）"), "本回合施过灾厄时死亡之门应提示当前格挡 3 次")
+
 
 func _test_plugin_card_pack_hot_swap() -> void:
 	var dbs: Dictionary = _load_dbs()

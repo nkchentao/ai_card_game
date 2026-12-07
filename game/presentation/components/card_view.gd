@@ -507,18 +507,22 @@ func set_cluster_tier_badge(source_tier: String) -> void:
 func _set_desc_bbcode(raw_text: String) -> void:
 	if _desc_label == null:
 		return
-	# 按纯文案长度自适应字号，确保长描述完整呈现在统一 186×298 卡框内，绝不撑破或截断
+	# 按纯文案长度与换行段数自适应字号，确保长描述+实时动态计数尾注完整呈现在统一 186×298 卡框内，绝不撑破或截断
 	var plain := raw_text
 	var re := RegEx.new()
 	if re.compile("\\[[^\\]]*\\]") == OK:
 		plain = re.sub(plain, "", true)
 	var plen: int = plain.length()
+	var line_breaks: int = plain.count("\n")
+	var visual_len: int = plen + line_breaks * 7
 	var fsize: int = 15
-	if plen > 44:
+	if visual_len > 62 or line_breaks >= 4:
+		fsize = 10
+	elif visual_len > 48 or line_breaks >= 3:
 		fsize = 11
-	elif plen > 32:
+	elif visual_len > 36:
 		fsize = 12
-	elif plen > 22:
+	elif visual_len > 24:
 		fsize = 13
 	_desc_label.add_theme_font_size_override("normal_font_size", fsize)
 	_desc_label.text = "[center]%s[/center]" % raw_text
