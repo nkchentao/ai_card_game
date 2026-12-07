@@ -124,6 +124,30 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 				for ec in state.exhaust_pile:
 					if ec.definition.id == "soul":
 						dynamic_count += 1
+		"target_debuff_types":
+			if target != null:
+				for sid_k in target.statuses.keys():
+					var sv_k: int = int(target.statuses[sid_k])
+					if sv_k != 0 and StatusBadgeBar.is_debuff_status(str(sid_k), sv_k):
+						dynamic_count += 1
+		"target_all_debuffs_sum":
+			if target != null:
+				for d_sid in ["vulnerable", "weak", "frail", "poison", "doom", "debilitate", "strangle"]:
+					dynamic_count += maxi(0, target.get_status(d_sid))
+		"self_buff_types":
+			if state != null and state.player != null:
+				for sid_b in state.player.statuses.keys():
+					var sb_s: String = str(sid_b)
+					var sv_b: int = int(state.player.statuses[sid_b])
+					if sv_b > 0 and not StatusBadgeBar.is_hidden_status(sb_s) and not StatusBadgeBar.is_debuff_status(sb_s, sv_b):
+						dynamic_count += 1
+		"missing_hp_div":
+			if state != null and state.player != null:
+				var miss_hp: int = maxi(0, state.player.max_hp - state.player.hp)
+				var dv_m: int = maxi(1, int(d.get("divisor", 10)))
+				dynamic_count = miss_hp / dv_m
+		"zero_cost_played_this_turn":
+			dynamic_count = state.zero_cost_played_this_turn if state != null else 0
 		"event_value":
 			var key: String = str(d.get("key", "amount"))
 			var ev: Dictionary = ctx.get("event", {})

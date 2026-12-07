@@ -21,6 +21,7 @@ extends RefCounted
 ##    - global（全局候选池）：全牌库全部有效非基础牌
 
 const DEFAULT_CLUSTER_PATH: String = "res://data/card_synergy_clusters.json"
+const MODE2_CLUSTER_PATH: String = "res://data/card_synergy_clusters_mode2.json"
 const BASIC_EXCLUDED_IDS: Array[String] = [
 	"strike", "defend",
 	"strike_silent", "defend_silent",
@@ -29,8 +30,10 @@ const BASIC_EXCLUDED_IDS: Array[String] = [
 	"strike_necrobinder", "defend_necrobinder"
 ]
 const ALL_PLAYABLE_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
-# Phase 7.1：标准模式全面融合全部 12 位涌现角色与全部 5 大职业卡牌（先古之民 ancient 牌依然严禁在奖励与商店出现！）
+# Phase 7.1：标准模式一全面融合全部 12 位涌现角色与全部 5 大职业卡牌（先古之民 ancient 牌依然严禁在奖励与商店出现！）
 const STANDARD_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
+# Phase 9.0：标准模式二（千机原创 · 500 张全新原创卡牌独立池，与标准模式一 100% 物理隔离！）
+const MODE2_ALLOWED_POOLS: Array[String] = ["mode2"]
 # 当前策略：先将全部 20 张多人联机专属协作卡牌从所有奖励、商店与自动生牌范畴中彻底剔除（仅保留资产以便后续按需启用）
 const COOP_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
 
@@ -517,12 +520,19 @@ static func is_basic_excluded_card(card_id: String) -> bool:
 	return strip_upgrade_suffix(card_id) in BASIC_EXCLUDED_IDS
 
 
-static func is_eligible_synergy_card(def: CardDefinition) -> bool:
-	## 胜率相关性计算资格：允许全 5 职业单人非基础牌与「先古之民(ancient)」卡牌参与单人相关性计算（联机专属协作牌排除在单人矩阵外）
+static func is_eligible_synergy_card(def: CardDefinition, allowed_pools: Array[String] = []) -> bool:
+	## 胜率相关性计算资格：默认仅限标准模式一 5 职业单人池（严格物理隔离 mode2 与 coop）；传入 allowed_pools 时按指定池过滤
 	if def == null or def.unplayable:
 		return false
-	if def.multiplayer_only or def.get_card_pool() == "coop":
+	var pool: String = def.get_card_pool()
+	if def.multiplayer_only or pool == "coop":
 		return false
+	if allowed_pools.is_empty():
+		if pool == "mode2":
+			return false
+	else:
+		if not (pool in allowed_pools):
+			return false
 	if def.rarity in ["starter", "basic", "status", "token"]:
 		return false
 	if is_basic_excluded_card(def.id):
@@ -534,7 +544,7 @@ static func is_eligible_offer_card(def: CardDefinition, allowed_pools: Array[Str
 	## 卡牌奖励、宝箱与商店发牌总闸门：
 	## 1) 严禁给出先古之民(ancient)卡牌（先古牌可参与相关性计算，但绝不在奖励与商店出现）；
 	## 2) 全部多人联机专属卡牌（multiplayer_only / pool=="coop"）当前从所有奖励、商店、宝箱与自动生牌范畴中无条件剔除；
-	## 3) 开放全 5 大正式职业（铁甲/静默/故障机器人/储君/亡灵契约师）。
+	## 3) 标准模式一（默认 5 职业）与标准模式二（mode2）100% 物理隔离绝不串池。
 	if def == null or def.unplayable:
 		return false
 	if def.rarity in ["starter", "basic", "status", "token", "ancient"]:
@@ -544,13 +554,14 @@ static func is_eligible_offer_card(def: CardDefinition, allowed_pools: Array[Str
 	var pool: String = def.get_card_pool()
 	if def.multiplayer_only or pool == "coop":
 		return false
-	if not allowed_pools.is_empty() and not (pool in allowed_pools):
+	var eff_pools: Array[String] = allowed_pools if not allowed_pools.is_empty() else STANDARD_ALLOWED_POOLS
+	if not (pool in eff_pools):
 		return false
 	return true
 
 
-static func is_eligible_pool_card(def: CardDefinition) -> bool:
-	return is_eligible_synergy_card(def)
+static func is_eligible_pool_card(def: CardDefinition, allowed_pools: Array[String] = []) -> bool:
+	return is_eligible_synergy_card(def, allowed_pools)
 
 
 func compute_tiered_clusters(
@@ -572,7 +583,7 @@ func compute_tiered_clusters(
 	if card_db != null:
 		for def in card_db.get_all_cards():
 			var ok: bool = is_eligible_offer_card(def, allowed_pools) if exclude_ancient else (
-				is_eligible_synergy_card(def) and (allowed_pools.is_empty() or def.get_card_pool() in allowed_pools)
+				is_eligible_synergy_card(def, allowed_pools)
 			)
 			if ok:
 				all_candidates.append(def.id)

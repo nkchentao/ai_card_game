@@ -93,6 +93,21 @@ static func evaluate_one(cond: Dictionary, state: CombatState, ctx: Dictionary =
 			return ci != null and ci.played_count_this_turn <= 1
 		"first_status_drawn_this_turn":
 			return state != null and state.status_drawn_this_turn == 1
+		"target_debuff_types_gte":
+			if target == null:
+				return false
+			var dt_cnt: int = 0
+			for sid_dt in target.statuses.keys():
+				var sv_dt: int = int(target.statuses[sid_dt])
+				if sv_dt != 0 and StatusBadgeBar.is_debuff_status(str(sid_dt), sv_dt):
+					dt_cnt += 1
+			return dt_cnt >= int(cond.get("min", 2))
+		"self_block_gte":
+			return state != null and state.player != null and state.player.block >= int(cond.get("min", 10))
+		"hand_size_lte":
+			return state != null and state.hand.size() <= int(cond.get("max", 3))
+		"hand_size_gte":
+			return state != null and state.hand.size() >= int(cond.get("min", 6))
 		"always":
 			return true
 		_:

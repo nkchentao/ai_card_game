@@ -71,6 +71,16 @@
       "enabled": true,
       "cards_file": "res://data/cards_coop.json",
       "description": "《杀戮尖塔 2》20 张官方联机合作专属协作卡牌包（仅在联机模式奖励与商店生效，单人模式严格隔离）"
+    },
+    {
+      "pack_id": "core_mode2",
+      "name": "标准模式二原创 500 卡包",
+      "version": "1.0.0",
+      "author": "mode2_design",
+      "source": "builtin",
+      "enabled": true,
+      "cards_file": "res://data/cards_mode2.json",
+      "description": "标准模式二专属 500 张全新原创平衡卡牌包（275白+150蓝+75金，物理隔离于标准模式一与套牌模式）"
     }
   ]
 }

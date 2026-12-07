@@ -17,7 +17,7 @@ func _init(card_db: CardDatabase) -> void:
 func get_available_cards() -> Array[CardDefinition]:
 	var out: Array[CardDefinition] = []
 	for c in _card_db.get_all_cards():
-		if not c.multiplayer_only and c.get_card_pool() != "coop":
+		if not c.multiplayer_only and c.get_card_pool() != "coop" and c.get_card_pool() != "mode2":
 			out.append(c)
 	return out
 

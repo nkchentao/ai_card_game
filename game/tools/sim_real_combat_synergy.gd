@@ -37,6 +37,7 @@ const BENCHMARKS: Array[Dictionary] = [
 
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
+var _sim_pool_mode: String = "standard" # "standard"（标准模式一 5 职业）或 "mode2"（标准模式二 500 张原创牌）
 var _pool_defs: Array[CardDefinition] = []
 var _pool_ids: Array[String] = []
 var _pool_base_idxs: Array[int] = []
@@ -70,6 +71,8 @@ func _init() -> void:
 			seed_base = int(a.substr(7))
 		elif a.begins_with("--out="):
 			out_path = a.substr(6)
+		elif a.begins_with("--pool="):
+			_sim_pool_mode = a.substr(7).strip_edges().to_lower()
 
 	var t0: int = Time.get_ticks_msec()
 	_card_db = CardDatabase.new()
@@ -103,6 +106,12 @@ func _init_pool() -> void:
 			continue
 		if def.multiplayer_only or def.get_card_pool() == "coop":
 			continue
+		if _sim_pool_mode == "mode2":
+			if def.get_card_pool() != "mode2":
+				continue
+		else:
+			if def.get_card_pool() == "mode2":
+				continue
 		if def.rarity in ["starter", "basic", "status", "token"]:
 			continue
 		if def.id in BASIC_IDS:
@@ -346,6 +355,8 @@ func _simulate_single_battle(ctrl: CombatController, deck_ids: Array[String], en
 		"max_energy": 3,
 		"base_turn_draw_override": BASE_TURN_DRAW
 	}
+	if _sim_pool_mode == "mode2":
+		bonuses["allowed_card_pools"] = ["mode2"]
 	ctrl.start_combat(deck_ids, enemy_ids, fight_seed, "仿真测试员", 4, PLAYER_START_HP, PLAYER_START_HP, bonuses)
 
 	var total_enemy_max_hp: int = 0
@@ -929,10 +940,15 @@ func _resolve_hand_choice_ai(ctrl: CombatController) -> void:
 		var cid: String = c.definition.id
 		var prio: float = 0.0
 		if kind in ["exhaust", "exhaust_draw", "transform", "transform_draw"]:
-			# 消耗或变形：最优先烧/变状态牌(灼伤/伤口) -> 哨卫 -> 打击/防御 -> 低价值普通牌
+			# 消耗或变形：最优先烧/变状态牌(灼伤/伤口) -> 哨卫或任意 on_self_exhausted 被动牌 -> 打击/防御 -> 低价值普通牌
+			var has_self_exhaust_trig: bool = false
+			for tr in c.definition.passive_rules:
+				if str(tr.get("trigger", "")) == "on_self_exhausted":
+					has_self_exhaust_trig = true
+					break
 			if c.definition.unplayable or cid in ["burn", "wound", "slimed", "dazed"]:
 				prio = 150.0
-			elif cid == "sentinel" and kind == "exhaust":
+			elif (cid == "sentinel" or has_self_exhaust_trig) and kind == "exhaust":
 				prio = 135.0
 			elif cid in BASIC_IDS:
 				prio = 65.0
@@ -941,10 +957,15 @@ func _resolve_hand_choice_ai(ctrl: CombatController) -> void:
 			else:
 				prio = 10.0 - float(c.definition.cost) * 2.0
 		elif kind == "discard":
-			# 弃牌：最优先弃反射/战术大师/奇巧牌触发神级收益 -> 状态牌 -> 打击/防御
-			if cid == "reflex" or cid == "tactician":
+			# 弃牌：最优先弃反射/战术大师/任意 on_self_discarded 被动牌/奇巧牌触发神级收益 -> 状态牌 -> 打击/防御
+			var has_self_discard_trig: bool = false
+			for tr in c.definition.passive_rules:
+				if str(tr.get("trigger", "")) == "on_self_discarded":
+					has_self_discard_trig = true
+					break
+			if cid == "reflex" or cid == "tactician" or has_self_discard_trig:
 				prio = 165.0
-			elif c.definition.keywords.has("sly"):
+			elif c.definition.sly or c.definition.keywords.has("sly"):
 				prio = 145.0
 			elif c.definition.unplayable or cid in ["burn", "wound", "slimed", "dazed"]:
 				prio = 95.0

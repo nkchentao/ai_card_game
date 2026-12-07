@@ -52,6 +52,10 @@ func start_combat(
 		for r_item in raw_relics:
 			if r_item is Dictionary:
 				state.active_relics.append((r_item as Dictionary).duplicate(true))
+	var raw_pools: Variant = run_bonuses.get("allowed_card_pools", [])
+	if raw_pools is Array:
+		for p_item in raw_pools:
+			state.allowed_card_pools.append(str(p_item))
 	var draw_override: int = int(run_bonuses.get("base_turn_draw_override", 0))
 	if draw_override > 0:
 		state.base_turn_draw = draw_override
@@ -1245,10 +1249,14 @@ func pick_random_card_def(card_type_filter: String = "any") -> CardDefinition:
 	## 仅从合法可打出的单人正式卡牌池抽取（排除状态牌、诅咒、基础打击/防御、先古牌与联机专属卡）
 	var raw_pool: Array[CardDefinition] = card_db.get_all_cards(false) if card_type_filter == "any" else card_db.get_cards_by_type(card_type_filter, false)
 	var pool: Array[CardDefinition] = []
+	var filter_pools: Array[String] = state.allowed_card_pools if (state != null and not state.allowed_card_pools.is_empty()) else CardSynergyService.STANDARD_ALLOWED_POOLS
 	for def in raw_pool:
 		if def == null or def.unplayable:
 			continue
-		if def.multiplayer_only or def.get_card_pool() == "coop":
+		var cpool: String = def.get_card_pool()
+		if def.multiplayer_only or cpool == "coop":
+			continue
+		if not (cpool in filter_pools):
 			continue
 		if def.rarity in ["starter", "basic", "status", "token", "ancient"]:
 			continue

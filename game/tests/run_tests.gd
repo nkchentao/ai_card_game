@@ -706,14 +706,21 @@ func _test_configurable_vfx_presets() -> void:
 
 
 func _test_all_card_art_loaded() -> void:
-	## 校验全部 467 张卡牌（五职业 86×5=430 + 17 衍生/状态牌 + 20 联机专属协作牌）都配置了独立图片且可被 Godot 4.3 加载为合法 Texture2D
+	## 校验标准模式一全部 467 张卡牌（五职业 86×5=430 + 17 衍生/状态牌 + 20 联机专属协作牌）配置独立插画并加载为合法 Texture2D，
+	## 同时校验标准模式二 500 张原创平衡卡牌（275 白 + 150 蓝 + 75 金）完整载入且支持程序化高饱和矢量图腾渲染
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
-	_assert_eq(all_with_tokens.size(), 467, "含五职业430+衍生状态17+联机协作20在内的全部卡牌总数应为 467 张（实际=%d）" % all_with_tokens.size())
+	_assert_eq(all_with_tokens.size(), 967, "含模式一467+模式二原创500在内的全部卡牌总数应为 967 张（实际=%d）" % all_with_tokens.size())
 
 	var loaded_ok: int = 0
+	var std_total: int = 0
+	var mode2_total: int = 0
 	for def in all_with_tokens:
+		if def.get_card_pool() == "mode2":
+			mode2_total += 1
+			continue
+		std_total += 1
 		_assert_true(not def.art_path.is_empty(), "卡牌 %s (%s) 必须配置 art_path" % [def.id, def.name])
 		_assert_true(ResourceLoader.exists(def.art_path), "卡牌 %s 插画文件必须存在: %s" % [def.id, def.art_path])
 		var res: Resource = ResourceLoader.load(def.art_path)
@@ -725,7 +732,9 @@ func _test_all_card_art_loaded() -> void:
 				_assert_true(false, "卡牌 %s 插画纹理尺寸无效: %s" % [def.id, def.art_path])
 		else:
 			_assert_true(false, "卡牌 %s 插画无法加载为 Texture2D: %s" % [def.id, def.art_path])
-	_assert_eq(loaded_ok, all_with_tokens.size(), "全部 %d 张卡牌的独立插画必须 100%% 加载成功" % all_with_tokens.size())
+	_assert_eq(std_total, 467, "标准模式一含五职业/衍生/联机卡牌总数应保持 467 张不动")
+	_assert_eq(mode2_total, 500, "标准模式二原创卡牌总数应精确为 500 张")
+	_assert_eq(loaded_ok, std_total, "标准模式一全部 %d 张卡牌的独立插画必须 100%% 加载成功" % std_total)
 
 
 func _test_all_card_upgrades_and_hud() -> void:

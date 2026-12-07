@@ -289,11 +289,16 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 		"move_discard_random_to_hand":
 			var match_type: String = str(eff.get("card_type", "attack"))
 			var do_upgrade: bool = bool(eff.get("upgrade", false))
-			var candidates: Array[CardInstance] = []
-			for c in st.discard_pile:
-				if match_type == "any" or c.definition.type == match_type:
-					candidates.append(c)
-			if not candidates.is_empty() and st.hand.size() < CombatState.MAX_HAND_SIZE:
+			var move_cnt: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
+			for _mc in range(move_cnt):
+				if st.hand.size() >= CombatState.MAX_HAND_SIZE:
+					break
+				var candidates: Array[CardInstance] = []
+				for c in st.discard_pile:
+					if match_type == "any" or c.definition.type == match_type:
+						candidates.append(c)
+				if candidates.is_empty():
+					break
 				var idx: int = controller.rng.randi_range(0, candidates.size() - 1)
 				var chosen: CardInstance = candidates[idx]
 				st.discard_pile.erase(chosen)
@@ -338,7 +343,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 
 		"modify_self_bonus_damage":
 			if card != null:
-				card.bonus_damage += ValueResolver.resolve_int(eff.get("amount", 5), st, ctx)
+				card.bonus_damage += ValueResolver.resolve_int(eff.get("amount", eff.get("delta", 5)), st, ctx)
 
 		"register_rule":
 			var reg_spec: Dictionary = eff.duplicate(true)
@@ -350,9 +355,9 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 		"conditional":
 			var conds: Array = eff.get("conditions", [])
 			if ConditionEvaluator.evaluate_all(conds, st, ctx):
-				return execute_actions(eff.get("then_actions", []), controller, ctx, events)
+				return execute_actions(eff.get("then_actions", eff.get("then", [])), controller, ctx, events)
 			else:
-				var else_acts: Array = eff.get("else_actions", [])
+				var else_acts: Array = eff.get("else_actions", eff.get("else", []))
 				if not else_acts.is_empty():
 					return execute_actions(else_acts, controller, ctx, events)
 
@@ -392,10 +397,11 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 			var cid_add: String = str(eff.get("card_id", "shiv"))
 			var cnt_add: int = maxi(0, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
 			var upg_add: bool = bool(eff.get("upgraded", false))
+			var free_add: bool = bool(eff.get("free_this_turn", false))
 			var add_def: CardDefinition = controller.card_db.get_card(cid_add)
 			if add_def != null:
 				for _a in range(cnt_add):
-					controller.create_card_into_pile(add_def, "hand", false, events, upg_add)
+					controller.create_card_into_pile(add_def, "hand", free_add, events, upg_add)
 
 		"trigger_poison":
 			var p_tgt: String = str(eff.get("target", "all_enemies"))
@@ -547,7 +553,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 			controller.modify_orb_slots(delta_slots, events)
 
 		"trigger_orb_passives":
-			var filter_o: String = str(eff.get("orb_type", "front")) # front | all | lightning | dark | frost
+			var filter_o: String = str(eff.get("orb_type", eff.get("filter", "front"))) # front | all | lightning | dark | frost
 			var t_times: int = maxi(1, ValueResolver.resolve_int(eff.get("times", 1), st, ctx))
 			for _tt in range(t_times):
 				if st.is_combat_over():
@@ -645,7 +651,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 
 		"modify_self_bonus_block":
 			if card != null:
-				card.bonus_block += ValueResolver.resolve_int(eff.get("amount", 3), st, ctx)
+				card.bonus_block += ValueResolver.resolve_int(eff.get("amount", eff.get("delta", 3)), st, ctx)
 
 		"add_claw_bonus":
 			st.claw_bonus_combat += ValueResolver.resolve_int(eff.get("amount", 2), st, ctx)

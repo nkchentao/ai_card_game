@@ -1,0 +1,159 @@
+name: 标准模式二 500 张原创牌 16核真战仿真与 10 角色谱聚类
+
+on:
+  workflow_dispatch:
+    inputs:
+      decks_per_worker:
+        description: "每个并行子进程测试的模式二 16 张卡组数（4 Runner × 4 核 = 16 核，默认 8000 = 128,000 套 / 512,000 场真战）"
+        required: false
+        default: "8000"
+      seed_base:
+        description: "基础随机种子"
+        required: false
+        default: "20262001"
+      reuse_shards_run_id:
+        description: "可选：复用已有 Run 的 16 核模式二分片，仅重跑聚合与聚类"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GODOT_VERSION: "4.3"
+  GODOT_RELEASE: "stable"
+
+jobs:
+  simulate_mode2_shards:
+    name: 模式二云端并发真战分片 ${{ matrix.runner_idx }}
+    if: ${{ inputs.reuse_shards_run_id == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: true
+      matrix:
+        runner_idx: [0, 1, 2, 3]
+    steps:
+      - name: 拉取代码仓库
+        uses: actions/checkout@v4
+
+      - name: 缓存 Godot 4.3 引擎
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot_bin
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE }}-linux-sim-v1
+
+      - name: 安装 Godot 4.3-stable 无头引擎
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot_bin
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot_bin
+          mv /tmp/godot_bin/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64 /tmp/godot_bin/godot
+          chmod +x /tmp/godot_bin/godot
+          rm -f /tmp/godot.zip
+
+      - name: Godot 4.3 脚本检查与导入
+        run: |
+          /tmp/godot_bin/godot --headless --path game --import --quit
+
+      - name: 4 核并行运行标准模式二 500 张原创牌真实战斗仿真
+        run: |
+          RUNNER_IDX="${{ matrix.runner_idx }}"
+          DECKS_PER_W="${{ inputs.decks_per_worker || '8000' }}"
+          SEED_BASE="${{ inputs.seed_base || '20262001' }}"
+          mkdir -p /tmp/mode2_sim_out
+          echo "[Runner ${RUNNER_IDX}] 启动模式二 4 核真战仿真：每核 ${DECKS_PER_W} 套 × 4 标杆战"
+          PIDS=""
+          for w in 0 1 2 3; do
+            GLOBAL_W=$((RUNNER_IDX * 4 + w))
+            W_SEED=$((SEED_BASE + GLOBAL_W * 10007))
+            /tmp/godot_bin/godot --headless --path game -s res://tools/sim_real_combat_synergy.gd -- \
+              --pool=mode2 \
+              --decks="${DECKS_PER_W}" \
+              --seed="${W_SEED}" \
+              --out="/tmp/mode2_sim_out/sim_shard_${GLOBAL_W}.json" &
+            PIDS="$PIDS $!"
+          done
+          FAIL=0
+          for pid in $PIDS; do
+            if ! wait "$pid"; then
+              FAIL=1
+            fi
+          done
+          if [ "$FAIL" -ne 0 ]; then
+            echo "有模式二仿真分片异常退出！"
+            exit 1
+          fi
+          ls -lh /tmp/mode2_sim_out/sim_shard_*.json
+
+      - name: 上传本节点模式二真战分片
+        uses: actions/upload-artifact@v4
+        with:
+          name: mode2-sim-shards-${{ matrix.runner_idx }}
+          path: /tmp/mode2_sim_out/sim_shard_*.json
+          retention-days: 2
+
+  merge_and_cluster_mode2:
+    name: 合并 16 核真战并执行 K=10 谱聚类挖掘 10 位涌现角色
+    needs: simulate_mode2_shards
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 拉取代码仓库
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 下载本次 16 核模式二真战分片
+        if: ${{ inputs.reuse_shards_run_id == '' }}
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mode2-sim-shards-*
+          path: /tmp/mode2_shards
+          merge-multiple: true
+
+      - name: 复用历史 Run 的 16 核模式二真战分片
+        if: ${{ inputs.reuse_shards_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/mode2_shards_raw /tmp/mode2_shards
+          gh run download "${{ inputs.reuse_shards_run_id }}" --pattern "mode2-sim-shards-*" --dir /tmp/mode2_shards_raw
+          find /tmp/mode2_shards_raw -name "sim_shard_*.json" -exec mv {} /tmp/mode2_shards/ \;
+
+      - name: 检查 16 分片完整性
+        run: |
+          ls -lh /tmp/mode2_shards/sim_shard_*.json
+          COUNT=$(ls -1 /tmp/mode2_shards/sim_shard_*.json | wc -l)
+          echo "已聚合模式二分片总数: ${COUNT}"
+          test "${COUNT}" -ge 16
+
+      - name: 生成 500×500 去 Hub 净协同矩阵、K=10 涌现角色与平衡审计报告
+        run: |
+          python3 tools/merge_mode2_sim_results.py "/tmp/mode2_shards/sim_shard_*.json"
+
+      - name: 上传模式二协同矩阵与报告产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: mode2-synergy-output
+          path: |
+            game/data/card_synergy_clusters_mode2.json
+            docs/data_tables/mode2_synergy_report.md
+
+      - name: 自动回写标准模式二协同矩阵与平衡报告至 main 分支
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/data/card_synergy_clusters_mode2.json docs/data_tables/mode2_synergy_report.md
+          if git diff --cached --quiet; then
+            echo "无文件变化，跳过提交"
+          else
+            git commit -m "data(mode2): 512,000场真战生成500×500净协同矩阵与K=10涌现角色聚类"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

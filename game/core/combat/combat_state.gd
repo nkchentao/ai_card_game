@@ -31,6 +31,7 @@ var discard_pile: Array[CardInstance] = []
 var exhaust_pile: Array[CardInstance] = []
 var active_powers: Array[CardDefinition] = []
 var active_relics: Array[Dictionary] = []
+var allowed_card_pools: Array[String] = []
 var post_combat_relics_applied: bool = false
 
 ## === 故障机器人（Defect）：充能球系统 ===

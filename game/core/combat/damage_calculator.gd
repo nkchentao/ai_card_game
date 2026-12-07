@@ -599,6 +599,9 @@ static func _resolve_preview_dynamic_int(
 			if not is_osty_action and def.is_osty_attack:
 				cnt_o += 1
 			return maxi(0, base_val + cnt_o * mult)
+		"zero_cost_played_this_turn":
+			var cnt_z: int = state.zero_cost_played_this_turn + (1 if actual_energy_cost == 0 else 0)
+			return maxi(0, base_val + cnt_z * mult)
 		_:
 			return maxi(0, ValueResolver.resolve_int(spec, state, sim_ctx))
 
@@ -646,12 +649,12 @@ static func _build_conditional_preview_hint(
 	if not (conds is Array) or (conds as Array).is_empty():
 		return {}
 	var cond_arr: Array = conds
-	var then_acts: Array = eff.get("then_actions", [])
-	var else_acts: Array = eff.get("else_actions", [])
+	var then_acts: Array = eff.get("then_actions", eff.get("then", []))
+	var else_acts: Array = eff.get("else_actions", eff.get("else", []))
 
 	var needs_enemy: bool = false
 	for c in cond_arr:
-		if c is Dictionary and str((c as Dictionary).get("type", "")) in ["target_has_status", "enemy_intent_is_attack"]:
+		if c is Dictionary and str((c as Dictionary).get("type", "")) in ["target_has_status", "enemy_intent_is_attack", "target_debuff_types_gte"]:
 			needs_enemy = true
 			break
 
@@ -738,6 +741,24 @@ static func _build_conditional_preview_hint(
 			if cond_met:
 				return {"text": "已打 %d/%d 张，可触发" % [cur_p, max_p], "active": true}
 			return {"text": "已打 %d/%d 张，不触发" % [cur_p, max_p], "active": false}
+		if ct2 == "self_block_gte":
+			var req_b: int = int(cd2.get("min", 10))
+			var cur_b: int = state.player.block if state.player != null else 0
+			if cond_met:
+				return {"text": "格挡 %d/%d，可触发" % [cur_b, req_b], "active": true}
+			return {"text": "格挡 %d/%d" % [cur_b, req_b], "active": false}
+		if ct2 == "hand_size_lte":
+			var max_h: int = int(cd2.get("max", 3))
+			var cur_h2: int = state.hand.size()
+			if cond_met:
+				return {"text": "手牌 %d/%d，可触发" % [cur_h2, max_h], "active": true}
+			return {"text": "手牌 %d/%d" % [cur_h2, max_h], "active": false}
+		if ct2 == "hand_size_gte":
+			var min_h: int = int(cd2.get("min", 5))
+			var cur_h3: int = state.hand.size()
+			if cond_met:
+				return {"text": "手牌 %d/%d，可触发" % [cur_h3, min_h], "active": true}
+			return {"text": "手牌 %d/%d" % [cur_h3, min_h], "active": false}
 		if ct2 == "osty_alive":
 			if not cond_met:
 				return {"text": "当前奥斯提未存活", "active": false}

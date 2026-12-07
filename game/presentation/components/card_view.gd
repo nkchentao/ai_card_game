@@ -931,7 +931,8 @@ class _CardSheenOverlay extends Control:
 
 
 class _ProceduralCardArt extends Control:
-	## 暂待生成高清手绘卡面的卡牌，按卡牌 ID / 机制标签渲染风格化高饱和矢量插画
+	## 暂待生成高清手绘卡面的卡牌，以及标准模式二 500 张原创牌：
+	## 按卡牌 ID 确定性哈希 + 主机制标签 + 类型绘制风格化高饱和矢量插画（全程禁用 antialiased=true 以严格兼容 WebGL2）
 	var _card_id: String = ""
 	var _card_type: String = "attack"
 	var _primary_tag: String = "common"
@@ -949,12 +950,15 @@ class _ProceduralCardArt extends Control:
 		var w: float = size.x
 		var h: float = size.y
 		var c := Vector2(w * 0.5, h * 0.5)
+		if _card_id.begins_with("m2_"):
+			_draw_mode2_emblem(w, h, c)
+			return
 		match _card_id:
 			"bloodletting":
 				draw_rect(Rect2(0, 0, w, h), Color("#2a1026"))
 				draw_circle(c, h * 0.52, Color(0.75, 0.10, 0.24, 0.55))
-				draw_polyline(PackedVector2Array([Vector2(18, h - 14), c + Vector2(-8, 4), c + Vector2(8, -10), Vector2(w - 16, 12)]), Color("#facc15"), 5.0, true)
-				draw_polyline(PackedVector2Array([Vector2(28, 18), c, Vector2(w - 22, h - 18)]), Color("#fb7185"), 7.0, true)
+				draw_polyline(PackedVector2Array([Vector2(18, h - 14), c + Vector2(-8, 4), c + Vector2(8, -10), Vector2(w - 16, 12)]), Color("#facc15"), 5.0, false)
+				draw_polyline(PackedVector2Array([Vector2(28, 18), c, Vector2(w - 22, h - 18)]), Color("#fb7185"), 7.0, false)
 				draw_circle(c + Vector2(-24, 16), 9.0, Color("#f43f5e"))
 				draw_circle(c + Vector2(26, -12), 7.0, Color("#fde047"))
 				return
@@ -964,31 +968,31 @@ class _ProceduralCardArt extends Control:
 				var scroll := Rect2(c.x - 28, c.y - 32, 56, 64)
 				draw_rect(scroll, Color("#fef3c7"))
 				draw_rect(scroll, Color("#f59e0b"), false, 3.0)
-				draw_polyline(PackedVector2Array([c + Vector2(-34, 34), c + Vector2(-18, -26), c, c + Vector2(12, -38), c + Vector2(32, 30)]), Color("#fb923c"), 5.0, true)
-				draw_polyline(PackedVector2Array([c + Vector2(-22, 34), c + Vector2(0, -18), c + Vector2(20, 34)]), Color("#fde047"), 4.0, true)
+				draw_polyline(PackedVector2Array([c + Vector2(-34, 34), c + Vector2(-18, -26), c, c + Vector2(12, -38), c + Vector2(32, 30)]), Color("#fb923c"), 5.0, false)
+				draw_polyline(PackedVector2Array([c + Vector2(-22, 34), c + Vector2(0, -18), c + Vector2(20, 34)]), Color("#fde047"), 4.0, false)
 				return
 			"limit_break":
 				draw_rect(Rect2(0, 0, w, h), Color("#26121b"))
 				draw_rect(Rect2(c.x - 24, 0, 48, h), Color(0.98, 0.56, 0.14, 0.72))
 				draw_rect(Rect2(c.x - 10, 0, 20, h), Color("#fef08a"))
 				draw_circle(c, 34.0, Color(1.0, 0.82, 0.25, 0.65))
-				draw_arc(c + Vector2(-36, -6), 14.0, 0.0, TAU, 16, Color("#94a3b8"), 4.5, true)
-				draw_arc(c + Vector2(36, 8), 14.0, 0.0, TAU, 16, Color("#94a3b8"), 4.5, true)
+				draw_arc(c + Vector2(-36, -6), 14.0, 0.0, TAU, 16, Color("#94a3b8"), 4.5, false)
+				draw_arc(c + Vector2(36, 8), 14.0, 0.0, TAU, 16, Color("#94a3b8"), 4.5, false)
 				return
 			"pommel_strike":
 				draw_rect(Rect2(0, 0, w, h), Color("#13294b"))
-				draw_arc(c + Vector2(14, 0), 34.0, 0.0, TAU, 24, Color("#38bdf8"), 4.5, true)
-				draw_arc(c + Vector2(14, 0), 20.0, 0.0, TAU, 20, Color("#e0f2fe"), 3.0, true)
-				draw_line(Vector2(14, h - 18), c + Vector2(8, -2), Color("#fbbf24"), 11.0, true)
+				draw_arc(c + Vector2(14, 0), 34.0, 0.0, TAU, 24, Color("#38bdf8"), 4.5, false)
+				draw_arc(c + Vector2(14, 0), 20.0, 0.0, TAU, 20, Color("#e0f2fe"), 3.0, false)
+				draw_line(Vector2(14, h - 18), c + Vector2(8, -2), Color("#fbbf24"), 11.0, false)
 				draw_circle(c + Vector2(10, -4), 14.0, Color("#f59e0b"))
 				return
 
-		# 通用机制主题高饱和矢量图腾（确保 91 张牌色彩鲜明、辨识度高）
+		# 通用机制主题高饱和矢量图腾（确保每张牌色彩鲜明、辨识度高）
 		match _primary_tag:
 			"self_damage":
 				draw_rect(Rect2(0, 0, w, h), Color("#381122"))
 				draw_circle(c, 38.0, Color(0.92, 0.16, 0.30, 0.50))
-				draw_polyline(PackedVector2Array([c + Vector2(-36, 22), c + Vector2(-6, -18), c + Vector2(12, 8), c + Vector2(36, -24)]), Color("#fda4af"), 5.5, true)
+				draw_polyline(PackedVector2Array([c + Vector2(-36, 22), c + Vector2(-6, -18), c + Vector2(12, 8), c + Vector2(36, -24)]), Color("#fda4af"), 5.5, false)
 			"strength":
 				draw_rect(Rect2(0, 0, w, h), Color("#361b12"))
 				draw_circle(c, 36.0, Color(0.96, 0.56, 0.12, 0.55))
@@ -997,16 +1001,16 @@ class _ProceduralCardArt extends Control:
 			"vulnerable":
 				draw_rect(Rect2(0, 0, w, h), Color("#2b123a"))
 				draw_circle(c, 34.0, Color(0.75, 0.18, 0.85, 0.50))
-				draw_polyline(PackedVector2Array([c + Vector2(0, -34), c + Vector2(-10, -8), c + Vector2(10, 8), c + Vector2(0, 34)]), Color("#fae8ff"), 5.0, true)
+				draw_polyline(PackedVector2Array([c + Vector2(0, -34), c + Vector2(-10, -8), c + Vector2(10, 8), c + Vector2(0, 34)]), Color("#fae8ff"), 5.0, false)
 			"exhaust":
 				draw_rect(Rect2(0, 0, w, h), Color("#2d142c"))
-				draw_arc(c, 32.0, 0.0, TAU, 24, Color("#f43f5e"), 5.0, true)
+				draw_arc(c, 32.0, 0.0, TAU, 24, Color("#f43f5e"), 5.0, false)
 				draw_circle(c, 16.0, Color("#fb923c"))
 			"block":
 				draw_rect(Rect2(0, 0, w, h), Color("#132b47"))
 				var sh := PackedVector2Array([c + Vector2(0, -32), c + Vector2(28, -18), c + Vector2(22, 12), c + Vector2(0, 34), c + Vector2(-22, 12), c + Vector2(-28, -18)])
 				draw_colored_polygon(sh, Color("#0ea5e9"))
-				draw_polyline(PackedVector2Array([sh[0], sh[1], sh[2], sh[3], sh[4], sh[5], sh[0]]), Color("#e0f2fe"), 3.0, true)
+				draw_polyline(PackedVector2Array([sh[0], sh[1], sh[2], sh[3], sh[4], sh[5], sh[0]]), Color("#e0f2fe"), 3.0, false)
 			"draw":
 				draw_rect(Rect2(0, 0, w, h), Color("#123042"))
 				draw_rect(Rect2(c.x - 28, c.y - 22, 26, 38), Color("#38bdf8"))
@@ -1015,16 +1019,159 @@ class _ProceduralCardArt extends Control:
 			"energy":
 				draw_rect(Rect2(0, 0, w, h), Color("#2c2210"))
 				draw_circle(c, 32.0, Color(0.98, 0.78, 0.14, 0.55))
-				draw_polyline(PackedVector2Array([c + Vector2(8, -32), c + Vector2(-12, 2), c + Vector2(4, 2), c + Vector2(-8, 32)]), Color("#fef08a"), 6.0, true)
+				draw_polyline(PackedVector2Array([c + Vector2(8, -32), c + Vector2(-12, 2), c + Vector2(4, 2), c + Vector2(-8, 32)]), Color("#fef08a"), 6.0, false)
 			"weak":
 				draw_rect(Rect2(0, 0, w, h), Color("#123228"))
-				draw_arc(c, 28.0, 0.0, TAU, 20, Color("#34d399"), 4.5, true)
-				draw_line(c + Vector2(-20, -20), c + Vector2(20, 20), Color("#a7f3d0"), 5.0, true)
+				draw_arc(c, 28.0, 0.0, TAU, 20, Color("#34d399"), 4.5, false)
+				draw_line(c + Vector2(-20, -20), c + Vector2(20, 20), Color("#a7f3d0"), 5.0, false)
 			_:
 				draw_rect(Rect2(0, 0, w, h), Color("#242b3d"))
 				var col: Color = Color("#ef4444") if _card_type == "attack" else (Color("#38bdf8") if _card_type == "skill" else Color("#fbbf24"))
-				draw_line(Vector2(20, h - 18), Vector2(w - 20, 18), col, 7.0, true)
+				draw_line(Vector2(20, h - 18), Vector2(w - 20, 18), col, 7.0, false)
 				draw_circle(c, 16.0, col.lightened(0.25))
+
+	func _draw_mode2_emblem(w: float, h: float, c: Vector2) -> void:
+		## 标准模式二 500 张原创牌专属矢量图腾渲染器：按 card_id 哈希 + 主题标签生成高反差独特构图
+		var hv: int = absi(int(_card_id.hash()))
+		var palette: Dictionary = _get_mode2_palette(_primary_tag, _card_type)
+		var bg_dark: Color = palette["bg"]
+		var main_col: Color = palette["main"]
+		var hi_col: Color = palette["hi"]
+
+		# 1. 渐变背景底板 + 斜向主题光带
+		draw_rect(Rect2(0, 0, w, h), bg_dark)
+		var tilt_x: float = float((hv % 5) - 2) * 14.0
+		var band := PackedVector2Array([
+			Vector2(c.x - w * 0.32 + tilt_x, 0.0),
+			Vector2(c.x + w * 0.24 + tilt_x, 0.0),
+			Vector2(c.x + w * 0.06 - tilt_x, h),
+			Vector2(c.x - w * 0.44 - tilt_x, h)
+		])
+		draw_colored_polygon(band, Color(main_col.r, main_col.g, main_col.b, 0.22))
+
+		# 2. 外围符文光环与核心晕影
+		var r_base: float = minf(w, h) * 0.36
+		draw_circle(c, r_base * 1.18, Color(main_col.r, main_col.g, main_col.b, 0.26))
+		var ring_mode: int = hv % 3
+		if ring_mode == 0:
+			draw_arc(c, r_base * 0.96, 0.0, TAU, 24, Color(hi_col.r, hi_col.g, hi_col.b, 0.60), 2.5, false)
+		elif ring_mode == 1:
+			var hex_pts := PackedVector2Array()
+			for i in range(7):
+				var a: float = (TAU / 6.0) * float(i) + float(hv % 6) * 0.2
+				hex_pts.append(c + Vector2(cos(a) * r_base, sin(a) * r_base))
+			draw_polyline(hex_pts, Color(hi_col.r, hi_col.g, hi_col.b, 0.58), 2.4, false)
+		else:
+			var dia := PackedVector2Array([
+				c + Vector2(0, -r_base * 1.04), c + Vector2(r_base * 1.04, 0),
+				c + Vector2(0, r_base * 1.04), c + Vector2(-r_base * 1.04, 0),
+				c + Vector2(0, -r_base * 1.04)
+			])
+			draw_polyline(dia, Color(hi_col.r, hi_col.g, hi_col.b, 0.58), 2.4, false)
+
+		# 3. 按类型与哈希选择独特核心图腾（剑刃/重斧/法盾/旋涡/星冠/晶球/镰骨/毒瓶）
+		var motif: int = (hv / 7) % 8
+		if _card_type == "attack":
+			motif = (hv / 7) % 4 # 攻击倾向锋刃/斩击/双刃/烈矛
+		elif _card_type == "power":
+			motif = 4 + ((hv / 7) % 4) # 能力倾向法阵/王冠/晶核/光轮
+		match motif:
+			0: # 破空斜斩双刃
+				draw_line(c + Vector2(-r_base * 0.85, r_base * 0.72), c + Vector2(r_base * 0.85, -r_base * 0.72), main_col, 7.5, false)
+				draw_line(c + Vector2(-r_base * 0.72, r_base * 0.62), c + Vector2(r_base * 0.75, -r_base * 0.64), hi_col, 3.0, false)
+				draw_line(c + Vector2(-r_base * 0.45, -r_base * 0.45), c + Vector2(r_base * 0.35, r_base * 0.35), hi_col, 3.5, false)
+			1: # 十字锋芒巨剑
+				var blade := PackedVector2Array([
+					c + Vector2(0, -r_base * 0.92), c + Vector2(12, -r_base * 0.25),
+					c + Vector2(8, r_base * 0.38), c + Vector2(-8, r_base * 0.38),
+					c + Vector2(-12, -r_base * 0.25)
+				])
+				draw_colored_polygon(blade, main_col)
+				draw_line(c + Vector2(0, -r_base * 0.82), c + Vector2(0, r_base * 0.68), hi_col, 3.2, false)
+				draw_line(c + Vector2(-18, r_base * 0.36), c + Vector2(18, r_base * 0.36), hi_col, 4.5, false)
+			2: # 弧月连斩波纹
+				draw_arc(c + Vector2(-6, 4), r_base * 0.76, -PI * 0.75, PI * 0.35, 18, main_col, 7.0, false)
+				draw_arc(c + Vector2(4, -4), r_base * 0.56, -PI * 0.65, PI * 0.42, 16, hi_col, 3.5, false)
+				draw_circle(c + Vector2(12, -10), 6.0, hi_col)
+			3: # 裂隙雷矛
+				var bolt := PackedVector2Array([
+					c + Vector2(-r_base * 0.75, r_base * 0.65),
+					c + Vector2(-6, -12),
+					c + Vector2(10, 6),
+					c + Vector2(r_base * 0.78, -r_base * 0.68)
+				])
+				draw_polyline(bolt, main_col, 7.5, false)
+				draw_polyline(bolt, hi_col, 2.8, false)
+			4: # 棱晶护盾徽章
+				var sh := PackedVector2Array([
+					c + Vector2(0, -r_base * 0.84), c + Vector2(r_base * 0.72, -r_base * 0.44),
+					c + Vector2(r_base * 0.56, r_base * 0.36), c + Vector2(0, r_base * 0.88),
+					c + Vector2(-r_base * 0.56, r_base * 0.36), c + Vector2(-r_base * 0.72, -r_base * 0.44)
+				])
+				draw_colored_polygon(sh, main_col)
+				var sh_edge := PackedVector2Array(sh)
+				sh_edge.append(sh[0])
+				draw_polyline(sh_edge, hi_col, 2.8, false)
+			5: # 八芒星穹圣冠
+				var star := PackedVector2Array()
+				for i in range(16):
+					var a: float = (TAU / 16.0) * float(i) - PI * 0.5
+					var rr: float = r_base * (0.86 if i % 2 == 0 else 0.36)
+					star.append(c + Vector2(cos(a) * rr, sin(a) * rr))
+				draw_colored_polygon(star, main_col)
+				draw_circle(c, r_base * 0.24, hi_col)
+			6: # 双环元素核芯
+				draw_arc(c, r_base * 0.64, 0.0, TAU, 20, main_col, 4.5, false)
+				draw_circle(c, r_base * 0.34, main_col)
+				draw_circle(c, r_base * 0.16, hi_col)
+				draw_circle(c + Vector2(r_base * 0.64, 0), 5.5, hi_col)
+				draw_circle(c + Vector2(-r_base * 0.64, 0), 5.5, hi_col)
+			_: # 三叶秘术三角阵
+				var tri := PackedVector2Array([
+					c + Vector2(0, -r_base * 0.86),
+					c + Vector2(r_base * 0.78, r_base * 0.54),
+					c + Vector2(-r_base * 0.78, r_base * 0.54)
+				])
+				draw_colored_polygon(tri, Color(main_col.r, main_col.g, main_col.b, 0.82))
+				var tri_e := PackedVector2Array([tri[0], tri[1], tri[2], tri[0]])
+				draw_polyline(tri_e, hi_col, 2.8, false)
+				draw_circle(c + Vector2(0, 4), r_base * 0.22, hi_col)
+
+		# 4. 点缀星屑粒子（按 ID 哈希固定位置）
+		for p_i in range(4):
+			var ang: float = float((hv + p_i * 73) % 360) * PI / 180.0
+			var dist: float = r_base * (0.88 + float((hv / (p_i + 2)) % 35) / 100.0)
+			var pt := c + Vector2(cos(ang) * dist, sin(ang) * dist * 0.82)
+			draw_circle(pt, 2.6 if p_i % 2 == 0 else 1.8, Color(hi_col.r, hi_col.g, hi_col.b, 0.80))
+
+	static func _get_mode2_palette(tag: String, ctype: String) -> Dictionary:
+		match tag:
+			"strength", "vulnerable":
+				return {"bg": Color("#2d1118"), "main": Color("#f97316"), "hi": Color("#fef08a")}
+			"weak", "debuff":
+				return {"bg": Color("#1d1233"), "main": Color("#a855f7"), "hi": Color("#f3e8ff")}
+			"block", "dexterity", "thorns":
+				return {"bg": Color("#0f253d"), "main": Color("#38bdf8"), "hi": Color("#e0f2fe")}
+			"self_damage", "blood", "heal":
+				return {"bg": Color("#330e1c"), "main": Color("#f43f5e"), "hi": Color("#ffe4e6")}
+			"exhaust":
+				return {"bg": Color("#2c1320"), "main": Color("#fb923c"), "hi": Color("#ffedd5")}
+			"shiv", "discard", "sly", "zero_cost":
+				return {"bg": Color("#0e2b27"), "main": Color("#14b8a6"), "hi": Color("#ccfbf1")}
+			"poison", "doom":
+				return {"bg": Color("#112c1c"), "main": Color("#22c55e"), "hi": Color("#dcfce7")}
+			"orb", "focus", "lightning", "frost", "dark", "plasma":
+				return {"bg": Color("#0f1f3c"), "main": Color("#60a5fa"), "hi": Color("#dbeafe")}
+			"star", "forge":
+				return {"bg": Color("#261838"), "main": Color("#eab308"), "hi": Color("#fef9c3")}
+			"summon", "soul", "osty":
+				return {"bg": Color("#1d1433"), "main": Color("#c084fc"), "hi": Color("#fae8ff")}
+			_:
+				if ctype == "attack":
+					return {"bg": Color("#2c161c"), "main": Color("#ef4444"), "hi": Color("#fecaca")}
+				if ctype == "power":
+					return {"bg": Color("#2b2110"), "main": Color("#f59e0b"), "hi": Color("#fef3c7")}
+				return {"bg": Color("#14263b"), "main": Color("#38bdf8"), "hi": Color("#e0f2fe")}
 
 
 class _StarCostBadge extends Control:
