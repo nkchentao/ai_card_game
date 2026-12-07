@@ -1008,10 +1008,11 @@ func _test_sts2_five_stage_monsters() -> void:
 	# 6.1 活雾(living_fog)给玩家施毒 -> 下一玩家回合开始必须真实扣血并衰减 1 层
 	var c_fog := CombatController.new(card_db, enemy_db)
 	c_fog.start_combat(["strike", "defend", "strike", "defend", "strike"], ["living_fog"], 861)
+	c_fog.state.enemies[0].current_intent = {"id": "idle", "name": "观望", "intent_type": "buff", "actions": []}
 	c_fog.state.player.hp = 60
 	c_fog.state.player.set_status("poison", 4)
 	c_fog.end_player_turn()
-	_assert_true(c_fog.state.player.hp <= 56, "玩家中毒 4 层在下一玩家回合开始必须至少扣除 4 点毒伤（当前=%d）" % c_fog.state.player.hp)
+	_assert_eq(c_fog.state.player.hp, 56, "玩家中毒 4 层在下一玩家回合开始必须精准扣除 4 点毒伤（60->56）")
 	_assert_eq(c_fog.state.player.get_status("poison"), 3, "玩家中毒结算后层数必须衰减 1 层（4->3）")
 
 	# 6.2 遗忘之物(the_forgotten)叠敏捷后，怪物的格挡结算与意图预览必须同步享受敏捷加成
@@ -1579,11 +1580,11 @@ func _test_power_status_icons_and_stacking() -> void:
 			if not icon_id.is_empty():
 				discovered_statuses[icon_id] = true
 	for edef in enemy_db.get_all_enemies():
-		for raw_k in edef.initial_statuses.keys():
+		for raw_k in edef.innate_statuses.keys():
 			var isk: String = str(raw_k)
 			if not isk.is_empty():
 				discovered_statuses[isk] = true
-		for intent in edef.intents:
+		for intent in edef.moves_by_id.values():
 			var acts: Variant = intent.get("actions", [])
 			if acts is Array:
 				for act in acts:
