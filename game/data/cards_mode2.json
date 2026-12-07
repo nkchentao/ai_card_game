@@ -2,6 +2,27 @@
   "schema_version": "3.0",
   "pack_id": "core_mode2",
   "card_pool": "mode2",
+  "tags": [
+    {"id": "aoe", "name": "群体清场", "color": "#f97316", "description": "同时打击全体敌人的群体伤害与压制牌"},
+    {"id": "combo", "name": "连招节奏", "color": "#14b8a6", "description": "依赖单回合打牌次数与连击次序放大的节奏牌"},
+    {"id": "dark", "name": "黑暗蓄能", "color": "#7c3aed", "description": "通过黑暗充能球蓄力斩杀高血量目标"},
+    {"id": "debuff", "name": "多重减益", "color": "#a855f7", "description": "利用多种异常状态叠加与引爆的减益联动"},
+    {"id": "dexterity", "name": "敏捷护势", "color": "#38bdf8", "description": "通过敏捷成长全面放大所有格挡牌收益"},
+    {"id": "ethereal", "name": "虚无织灰", "color": "#c084fc", "description": "利用虚无高性价比与自动消耗触发联动"},
+    {"id": "frost", "name": "冰霜防线", "color": "#60a5fa", "description": "通过冰霜充能球持续构建自动化高额护甲"},
+    {"id": "generate", "name": "衍生创造", "color": "#eab308", "description": "战斗中生成衍生牌与随机牌并触发创造联动"},
+    {"id": "glass", "name": "琉璃裂锋", "color": "#93c5fd", "description": "通过玻璃充能球打出群体高频穿透伤害"},
+    {"id": "lightning", "name": "雷霆电弧", "color": "#facc15", "description": "通过闪电充能球实现自动化高频雷击输出"},
+    {"id": "multi_hit", "name": "多段连击", "color": "#ef4444", "description": "单张多段打击，高效放大力量与活力收益"},
+    {"id": "osty", "name": "骨偶协同", "color": "#d8b4fe", "description": "围绕骨偶奥斯提召唤、强化与协同突击"},
+    {"id": "plasma", "name": "等离子核", "color": "#fbbf24", "description": "通过等离子充能球提供爆发式额外能量"},
+    {"id": "retain", "name": "保留蓄势", "color": "#34d399", "description": "将关键连招与蓄力牌保留在手等待最佳爆发窗口"},
+    {"id": "sacrifice", "name": "献祭核爆", "color": "#f43f5e", "description": "献祭召唤物或生命换取毁灭性爆发伤害"},
+    {"id": "sly", "name": "奇巧弃发", "color": "#2dd4bf", "description": "被丢弃时自动免费打出的奇巧暗影连携"},
+    {"id": "stars", "name": "星辉能流", "color": "#fde047", "description": "汇聚与消耗星能驱动星穹剑庭高阶效果"},
+    {"id": "vigor", "name": "蓄力活力", "color": "#fb923c", "description": "为下一次攻击积蓄巨额单次爆发加成"},
+    {"id": "x_cost", "name": "可变费用", "color": "#f59e0b", "description": "消耗全部剩余能量或星能释放弹性规模终结技"}
+  ],
   "cards": [
     {
       "id": "m2_a01_shatter_blow",
