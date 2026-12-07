@@ -318,7 +318,7 @@
       "innate_statuses": {"artifact": 2},
       "moves": [
         {"id": "clamp", "name": "猛夹", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 2}]},
-        {"id": "screech", "name": "尖锐鸣叫", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "burn", "pile": "discard", "amount": 1}]}
+        {"id": "screech", "name": "尖锐鸣叫", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "dazed", "pile": "discard", "amount": 1}]}
       ],
       "pattern_opening": [],
       "pattern_loop": ["clamp", "screech"]
@@ -478,7 +478,7 @@
       "description": "《杀戮尖塔 2》利齿之眼（Always uses 牵制）",
       "innate_statuses": {},
       "moves": [
-        {"id": "distract", "name": "牵制", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 1}]}
+        {"id": "distract", "name": "牵制", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "dazed", "pile": "discard", "amount": 1}]}
       ],
       "pattern_opening": [],
       "pattern_loop": ["distract"]
@@ -823,7 +823,7 @@
       "innate_statuses": {},
       "moves": [
         {"id": "clump_shot", "name": "团块射击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 1}]},
-        {"id": "sticky_shot", "name": "黏糊射击", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 1}]}
+        {"id": "sticky_shot", "name": "黏糊射击", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "slimed", "pile": "discard", "amount": 1}]}
       ],
       "pattern_opening": [],
       "pattern_loop": ["sticky_shot", "clump_shot"]
@@ -840,7 +840,7 @@
       "innate_statuses": {},
       "moves": [
         {"id": "tackle", "name": "冲撞", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 1}]},
-        {"id": "goop", "name": "黏液", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 1}]}
+        {"id": "goop", "name": "黏液", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "slimed", "pile": "discard", "amount": 1}]}
       ],
       "pattern_opening": [],
       "pattern_loop": ["tackle", "goop"]
@@ -1202,7 +1202,7 @@
       "description": "《杀戮尖塔 2》史莱姆狂战士（Always uses 喷吐脓水）",
       "innate_statuses": {},
       "moves": [
-        {"id": "vomit_ichor", "name": "喷吐脓水", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "burn", "pile": "discard", "amount": 1}]},
+        {"id": "vomit_ichor", "name": "喷吐脓水", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "slimed", "pile": "discard", "amount": 1}]},
         {"id": "leeching_hug", "name": "汲取之拥", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "weak", "amount": 3}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]},
         {"id": "smother", "name": "窒息缠绕", "intent_type": "attack", "actions": [{"type": "damage", "amount": 30, "hits": 1}]},
         {"id": "furious_pummeling", "name": "狂怒连击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 4}]}
@@ -1307,9 +1307,9 @@
       "description": "《杀戮尖塔 2》灵魂异鱼（呼唤 → 排气 → 凝视 → 消逝 → 尖叫 → repeat）",
       "innate_statuses": {},
       "moves": [
-        {"id": "beckon", "name": "呼唤", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 2}]},
+        {"id": "beckon", "name": "呼唤", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "dazed", "pile": "discard", "amount": 2}]},
         {"id": "de_gas", "name": "排气", "intent_type": "attack", "actions": [{"type": "damage", "amount": 16, "hits": 1}]},
-        {"id": "gaze", "name": "凝视", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 7, "hits": 1}, {"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 2}]},
+        {"id": "gaze", "name": "凝视", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 7, "hits": 1}, {"type": "add_status_card", "card_id": "dazed", "pile": "discard", "amount": 2}]},
         {"id": "fade", "name": "消逝", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "intangible", "amount": 2}]},
         {"id": "scream", "name": "尖叫", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 13, "hits": 1}, {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 3}]}
       ],
@@ -1382,7 +1382,7 @@
       "description": "《杀戮尖塔 2》遗忘之物（Always uses 瘴气）",
       "innate_statuses": {},
       "moves": [
-        {"id": "miasma", "name": "瘴气", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 8}, {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 2}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 2}]},
+        {"id": "miasma", "name": "瘴气", "intent_type": "defend_debuff", "actions": [{"type": "block", "amount": 8}, {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 2}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 2}]},
         {"id": "dread", "name": "恐惧", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]}
       ],
       "pattern_opening": [],
@@ -1457,7 +1457,7 @@
         {"id": "thievery", "name": "偷盗", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 17, "hits": 1}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 1}]},
         {"id": "nab", "name": "抢夺", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
         {"id": "hat_trick", "name": "帽子戏法", "intent_type": "attack", "actions": [{"type": "damage", "amount": 21, "hits": 1}]},
-        {"id": "flutter", "name": "振翅", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "intangible", "amount": 5}]},
+        {"id": "flutter", "name": "振翅", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "slippery", "amount": 5}]},
         {"id": "escape", "name": "逃跑", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 8}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]}
       ],
       "pattern_opening": [],
@@ -1584,7 +1584,7 @@
       "innate_statuses": {},
       "moves": [
         {"id": "pokey_pounce", "name": "戳刺扑击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 11, "hits": 1}]},
-        {"id": "sticky_shot", "name": "黏糊射击", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "wound", "pile": "discard", "amount": 1}]}
+        {"id": "sticky_shot", "name": "黏糊射击", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "slimed", "pile": "discard", "amount": 1}]}
       ],
       "pattern_opening": [],
       "pattern_loop": ["sticky_shot", "pokey_pounce"]

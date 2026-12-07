@@ -774,13 +774,15 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 				attacker.hp = maxi(0, attacker.hp - t_hp)
 				events.append({
 					"type": "damage_dealt",
-					"source_id": defender.id,
+					"source_id": "thorns",
+					"attacker_unit_id": defender.id,
 					"target_id": attacker.id,
 					"raw_amount": e_thorns,
 					"blocked": t_blk,
 					"hp_damage": t_hp,
 					"target_hp": attacker.hp,
-					"target_block": attacker.block
+					"target_block": attacker.block,
+					"indirect_kind": "thorns"
 				})
 		# 敌方受未格挡生命伤害后的通用被动：乐加维林惊醒、护甲镀层 -1、仪式兽猛冲破防眩晕阈值检查
 		if hp_damage > 0 and defender.is_alive():
@@ -1462,6 +1464,37 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 				for _pc in range(pcnt):
 					create_card_into_pile(pdef, "hand", false, events, pupg)
 
+	# 玩家自身中毒（如活雾先进毒气）：回合开始扣除等同层数生命并衰减 1 层
+	var p_poison: int = state.player.get_status("poison")
+	if p_poison > 0 and state.player.is_alive():
+		var p_dmg: int = p_poison
+		if state.player.get_status("intangible") > 0 and p_dmg > 1:
+			p_dmg = 1
+		state.player.hp = maxi(0, state.player.hp - p_dmg)
+		state.hp_loss_count_turn += 1
+		state.hp_loss_count_combat += 1
+		events.append({
+			"type": "damage_dealt",
+			"source_id": "poison",
+			"target_id": state.player.id,
+			"raw_amount": p_dmg,
+			"blocked": 0,
+			"hp_damage": p_dmg,
+			"target_hp": state.player.hp,
+			"target_block": state.player.block
+		})
+		var next_pp: int = state.player.add_status("poison", -1)
+		events.append({
+			"type": "status_changed",
+			"unit_id": state.player.id,
+			"status": "poison",
+			"delta": -1,
+			"value": next_pp,
+			"trigger": "poison_tick"
+		})
+		if _check_combat_end(events):
+			return
+
 	# 回合开始通用触发（恶魔形态、绯红披风、狱火、薪火之源、毒雾、无尽刀刃、必备工具、幽魂形态降敏等）
 	dispatch_trigger("on_turn_start", {"turn": state.turn_number}, events)
 	if _check_combat_end(events):
@@ -1603,7 +1636,7 @@ func _handle_enemy_zero_hp(enemy: UnitState, events: Array[Dictionary]) -> void:
 	var steam_v: int = enemy.get_status("steam_eruption")
 	if steam_v > 0 and state.player != null and state.player.is_alive():
 		enemy.set_status("steam_eruption", 0)
-		apply_attack_damage(enemy, state.player, steam_v, events)
+		apply_attack_damage(enemy, state.player, steam_v, events, {"indirect_kind": "steam_eruption"})
 
 	# 2. 多形态 Boss「适者生存」(Adaptable)：仍有剩余进化阶段时，清空上一阶段全部状态与能力并进入待重生状态（下回合满血进化为全新独立形态！）
 	var adapt_left: int = enemy.get_status("adaptable")
@@ -1671,6 +1704,7 @@ func _handle_enemy_zero_hp(enemy: UnitState, events: Array[Dictionary]) -> void:
 
 
 func _run_enemy_turn(events: Array[Dictionary]) -> void:
+	events.append({"type": "enemy_turn_started"})
 	for enemy in state.enemies:
 		if not enemy.is_still_in_fight() or not state.player.is_alive():
 			continue
@@ -1743,7 +1777,9 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 						enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, enemy.enemy_action_index, rng, enemy)
 			continue
 
-		enemy.block = 0
+		if enemy.block > 0:
+			enemy.block = 0
+			events.append({"type": "unit_block_cleared", "unit_id": enemy.id})
 		# 中毒（Poison）：敌方回合开始失去等同层数生命并衰减 1 层；若玩家持有触媒(Accelerant)则按官方规则额外触发对应次数
 		if enemy.get_status("poison") > 0 and enemy.is_alive():
 			var total_ticks: int = 1 + state.player.get_status("accelerant")
@@ -1790,21 +1826,25 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 							var final_dmg: int = DamageCalculator.calculate_attack_damage(base_dmg, enemy, state.player)
 							apply_attack_damage(enemy, state.player, final_dmg, events)
 					"block":
-						var blk: int = int(act.get("amount", 0))
+						var base_blk_e: int = int(act.get("amount", 0))
 						var b_tgt: String = str(act.get("target", "self"))
 						if b_tgt == "all_enemies":
 							for ally in state.enemies:
 								if ally.is_alive():
-									ally.block += blk
-									events.append({"type": "block_gained", "unit_id": ally.id, "amount": blk, "total_block": ally.block})
+									var blk_ally: int = DamageCalculator.calculate_block_gain(base_blk_e, ally)
+									if blk_ally > 0:
+										ally.block += blk_ally
+										events.append({"type": "block_gained", "unit_id": ally.id, "amount": blk_ally, "total_block": ally.block})
 						else:
-							enemy.block += blk
-							events.append({
-								"type": "block_gained",
-								"unit_id": enemy.id,
-								"amount": blk,
-								"total_block": enemy.block
-							})
+							var blk_self: int = DamageCalculator.calculate_block_gain(base_blk_e, enemy)
+							if blk_self > 0:
+								enemy.block += blk_self
+								events.append({
+									"type": "block_gained",
+									"unit_id": enemy.id,
+									"amount": blk_self,
+									"total_block": enemy.block
+								})
 					"heal_self":
 						var h_amt: int = maxi(1, int(act.get("amount", 0)))
 						var before_hp: int = enemy.hp

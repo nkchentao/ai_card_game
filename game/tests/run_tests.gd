@@ -1004,6 +1004,73 @@ func _test_sts2_five_stage_monsters() -> void:
 	c5._check_combat_end(ev5)
 	_assert_eq(c5.state.phase, CombatState.Phase.VICTORY, "击倒三头蜥蜴第 3 形态后应彻底胜利通关")
 
+	# === 6. 全量 STS2 怪物深度 Review 回归校验（玩家中毒 / 怪物敏捷加盾 / 史莱姆黏液 / 意图完整性 / 动作视觉同步冻结） ===
+	# 6.1 活雾(living_fog)给玩家施毒 -> 下一玩家回合开始必须真实扣血并衰减 1 层
+	var c_fog := CombatController.new(card_db, enemy_db)
+	c_fog.start_combat(["strike", "defend", "strike", "defend", "strike"], ["living_fog"], 861)
+	c_fog.state.player.hp = 60
+	c_fog.state.player.set_status("poison", 4)
+	c_fog.end_player_turn()
+	_assert_true(c_fog.state.player.hp <= 56, "玩家中毒 4 层在下一玩家回合开始必须至少扣除 4 点毒伤（当前=%d）" % c_fog.state.player.hp)
+	_assert_eq(c_fog.state.player.get_status("poison"), 3, "玩家中毒结算后层数必须衰减 1 层（4->3）")
+
+	# 6.2 遗忘之物(the_forgotten)叠敏捷后，怪物的格挡结算与意图预览必须同步享受敏捷加成
+	var c_fg := CombatController.new(card_db, enemy_db)
+	c_fg.start_combat(["strike", "defend", "strike", "defend", "strike"], ["the_forgotten"], 862)
+	var fg_u: UnitState = c_fg.state.enemies[0]
+	fg_u.set_status("dexterity", 4)
+	fg_u.current_intent = enemy_db.get_enemy("the_forgotten").get_move("miasma")
+	var fg_intent_txt: String = DamageCalculator.format_enemy_intent(fg_u, c_fg.state.player)
+	_assert_true(fg_intent_txt.contains("护甲 +12"), "遗忘之物持 +4 敏捷时瘴气(8甲)意图必须同源显示护甲 +12: %s" % fg_intent_txt)
+	c_fg.end_player_turn()
+	_assert_eq(fg_u.block, 12, "遗忘之物实际执行瘴气加甲时必须获得 8+4=12 点护甲")
+
+	# 6.3 史莱姆/眩晕/草蜢数据修正与意图多张状态牌、治疗、零英文残留校验
+	var slime_def: EnemyDefinition = enemy_db.get_enemy("leaf_slime_m")
+	_assert_eq(str(slime_def.get_move("sticky_shot")["actions"][0].get("card_id", "")), "slimed", "树叶史莱姆黏糊射击必须塞入黏液(slimed)")
+	var hopper_def: EnemyDefinition = enemy_db.get_enemy("thieving_hopper")
+	_assert_eq(str(hopper_def.get_move("flutter")["actions"][0].get("status", "")), "slippery", "偷窃草蜢振翅应施加滑溜(slippery)而非 5 回合无实体")
+	var aeon_u := UnitState.new()
+	aeon_u.id = "aeonglass"
+	aeon_u.current_intent = enemy_db.get_enemy("aeonglass").get_move("increasing_intensity")
+	var aeon_txt: String = DamageCalculator.format_enemy_intent(aeon_u, c_fg.state.player)
+	_assert_true(aeon_txt.contains("2张灼伤"), "永世沙漏加大力度(amount=2)意图必须准确显示 2 张灼伤而非 1 张: %s" % aeon_txt)
+	var kd_u := UnitState.new()
+	kd_u.id = "knowledge_demon"
+	kd_u.current_intent = enemy_db.get_enemy("knowledge_demon").get_move("ponder")
+	var kd_txt: String = DamageCalculator.format_enemy_intent(kd_u, c_fg.state.player)
+	_assert_true(kd_txt.contains("回复 30 生命"), "知识恶魔思考招式意图必须明确展示回复 30 生命: %s" % kd_txt)
+
+	# 遍历全库所有怪物招式，确保意图文本零未汉化的核心状态英文残留
+	var raw_en_statuses: Array[String] = ["steam_eruption", "sandpit", "mind_rot", "disintegration", "ringing", "sloth", "frail", "ritual", "thorns", "dexterity"]
+	for e_all_def in enemy_db.get_all_enemies():
+		var tmp_u := UnitState.new()
+		tmp_u.id = e_all_def.id
+		for m_id in e_all_def.moves_by_id.keys():
+			tmp_u.current_intent = e_all_def.get_move(str(m_id))
+			var itxt: String = DamageCalculator.format_enemy_intent(tmp_u, c_fg.state.player)
+			for raw_s in raw_en_statuses:
+				_assert_true(not itxt.contains(raw_s), "怪物 %s 招式 %s 意图严禁出现未汉化英文 %s: %s" % [e_all_def.id, str(m_id), raw_s, itxt])
+
+	# 6.4 验证动作视觉冻结：UnitStageCard.sync_unit(..., defer_vitals=true) 绝不提前剧透状态与血量，且动作命中时长与峰值匹配
+	var stg_chk := UnitStageCard.new()
+	stg_chk.setup(false, "res://assets/art/monsters/seapunk.svg", Color.WHITE, true)
+	var u_vis := UnitState.new()
+	u_vis.id = "seapunk"
+	u_vis.name = "海洋混混"
+	u_vis.max_hp = 50
+	u_vis.hp = 50
+	stg_chk.sync_unit(u_vis, c_fg.state.player, false)
+	u_vis.hp = 35
+	u_vis.set_status("vulnerable", 2)
+	stg_chk.sync_unit(u_vis, c_fg.state.player, true)
+	_assert_eq(stg_chk._last_hp, 50, "动作时间轴演出期间 defer=true 严禁提前扣除视觉血条")
+	_assert_true(not stg_chk._visual_statuses.has("vulnerable"), "动作时间轴演出期间 defer=true 严禁提前剧透易伤状态图标")
+	stg_chk.apply_visual_status_delta("vulnerable", 2)
+	_assert_eq(int(stg_chk._visual_statuses.get("vulnerable", 0)), 2, "命中瞬间增量更新应精准点亮易伤图标")
+	_assert_true(UnitStageCard.get_attack_impact_delay("melee_heavy_slam") >= 0.28, "重锤跃砸命中时刻应严格对齐动作砸地峰值(>=0.28s)")
+	stg_chk.free()
+
 
 func _test_five_difficulty_levels_and_draft_upgrade() -> void:
 	var dbs: Dictionary = _load_dbs()

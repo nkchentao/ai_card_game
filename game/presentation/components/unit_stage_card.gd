@@ -34,6 +34,8 @@ var _status_bar: StatusBadgeBar = null
 
 var _last_hp: int = -1
 var _last_block: int = 0
+var _visual_statuses: Dictionary = {}
+var _visual_status_meta: Dictionary = {}
 var _death_anim_played: bool = false
 var _trail_tween: Tween = null
 var _motion_tween: Tween = null
@@ -232,15 +234,60 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null, defer_vit
 		return
 	_name_label.text = unit.name
 
-	if not defer_vitals:
-		apply_visual_vitals(unit.hp, unit.max_hp, unit.block, unit.is_dormant, opponent_for_intent, unit)
+	if defer_vitals:
+		# 动作时间轴演出期间完整冻结血条、护甲、状态图标栏与怪物头顶意图，严禁在攻击/施法动作做完前提前剧透终态！
+		return
 
-	_status_bar.update_statuses(unit.statuses, unit.status_meta)
+	_visual_statuses = unit.statuses.duplicate(true)
+	_visual_status_meta = unit.status_meta.duplicate(true)
+	apply_visual_vitals(unit.hp, unit.max_hp, unit.block, unit.is_dormant, opponent_for_intent, unit)
+	_status_bar.update_statuses(_visual_statuses, _visual_status_meta)
+	apply_visual_intent(unit, opponent_for_intent)
 
-	if _intent_badge != null:
-		_intent_badge.visible = unit.is_still_in_fight()
-		if _intent_badge.visible:
-			_intent_badge.update_intent(unit, opponent_for_intent)
+
+func apply_visual_status_delta(status_id: String, new_value: int, meta: Dictionary = {}, opponent_for_intent: UnitState = null, unit_ref: UnitState = null) -> void:
+	## 供战斗时间轴在攻击命中/施法生效那一精准瞬间增量更新单个状态图标与血条毒伤预测段
+	if status_id.is_empty():
+		return
+	if new_value == 0:
+		_visual_statuses.erase(status_id)
+		_visual_status_meta.erase(status_id)
+	else:
+		_visual_statuses[status_id] = new_value
+		if not meta.is_empty():
+			_visual_status_meta[status_id] = meta.duplicate(true)
+	if _status_bar != null:
+		_status_bar.update_statuses(_visual_statuses, _visual_status_meta)
+	if status_id == "poison" and unit_ref != null and _last_hp >= 0:
+		apply_visual_vitals(_last_hp, unit_ref.max_hp, _last_block, unit_ref.is_dormant and _last_hp <= 0, opponent_for_intent, unit_ref, maxi(0, new_value))
+
+
+func apply_visual_intent(unit: UnitState, opponent_for_intent: UnitState = null) -> void:
+	## 在怪物演完本回合全部动作后，再平滑刷新该怪物头顶下一回合意图
+	if _intent_badge == null or unit == null:
+		return
+	_intent_badge.visible = unit.is_still_in_fight()
+	if _intent_badge.visible:
+		_intent_badge.update_intent(unit, opponent_for_intent)
+
+
+static func get_attack_impact_delay(motion_kind: String) -> float:
+	## 与下方各动作 Tween 峰值帧 100% 对齐的权威命中时刻（秒）：动作挥到/砸到/射中那一瞬才扣血！
+	match motion_kind:
+		"melee_heavy_slam":
+			return 0.30
+		"aoe_whirl":
+			return 0.24
+		"enemy_ranged":
+			return 0.24
+		"ranged_attack":
+			return 0.22
+		"melee_lunge":
+			return 0.22
+		"melee_flash_dash":
+			return 0.16
+		_:
+			return 0.22
 
 
 func apply_visual_vitals(
@@ -249,7 +296,8 @@ func apply_visual_vitals(
 		vis_block: int,
 		is_dormant: bool = false,
 		opponent_for_intent: UnitState = null,
-		unit_ref: UnitState = null
+		unit_ref: UnitState = null,
+		vis_poison_override: int = -1
 	) -> void:
 	## 表现层逐击实时更新血条、缓降残影条、护甲蓝盾与毒伤预测绿段（严格同步每一次攻击命中！）
 	var safe_max: int = maxi(1, vis_max_hp)
@@ -298,8 +346,9 @@ func apply_visual_vitals(
 	_block_badge.visible = has_block
 	_block_badge.set_block_value(safe_blk)
 
-	# 更新血条上的剧毒绿色预测段（精确计入中毒层数与玩家触媒层数）
-	var poison_dmg: int = calc_predicted_poison_damage(unit_ref, opponent_for_intent) if unit_ref != null else 0
+	# 更新血条上的剧毒绿色预测段（优先使用当前视觉中毒层数，防止动作未挥出前血条提前变绿！）
+	var poison_layers_vis: int = vis_poison_override if vis_poison_override >= 0 else int(_visual_statuses.get("poison", unit_ref.get_status("poison") if unit_ref != null else 0))
+	var poison_dmg: int = calc_predicted_poison_damage_from_layers(poison_layers_vis, unit_ref, opponent_for_intent) if (unit_ref != null and safe_hp > 0) else 0
 	var is_poison_lethal: bool = (safe_hp > 0 and poison_dmg >= safe_hp)
 	if _poison_hp_fill != null:
 		if safe_hp > 0 and poison_dmg > 0 and safe_max > 0:
@@ -335,14 +384,17 @@ static func calc_predicted_poison_damage(unit: UnitState, opponent_for_intent: U
 	## 计算该单位在下回合开始时预计受到的中毒总伤害（支持玩家触媒 accelerant 多次跳毒）
 	if unit == null or unit.hp <= 0:
 		return 0
-	var p: int = unit.get_status("poison")
-	if p <= 0:
+	return calc_predicted_poison_damage_from_layers(unit.get_status("poison"), unit, opponent_for_intent)
+
+
+static func calc_predicted_poison_damage_from_layers(poison_layers: int, unit: UnitState, opponent_for_intent: UnitState = null) -> int:
+	if unit == null or poison_layers <= 0:
 		return 0
 	var ticks: int = 1
 	if not unit.is_player and opponent_for_intent != null:
 		ticks += maxi(0, opponent_for_intent.get_status("accelerant"))
 	var total: int = 0
-	var cur_p: int = p
+	var cur_p: int = poison_layers
 	for _t in range(ticks):
 		if cur_p <= 0:
 			break

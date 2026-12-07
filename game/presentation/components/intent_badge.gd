@@ -45,8 +45,12 @@ func update_intent(enemy: UnitState, player: UnitState) -> void:
 
 	var intent: Dictionary = enemy.current_intent
 	_move_name_label.text = str(intent.get("name", ""))
-	if str(intent.get("intent_type", "")) == "sleep":
+	var itype: String = str(intent.get("intent_type", ""))
+	if itype == "sleep":
 		_items_box.add_child(_IntentGlyph.new("buff", "Zzz", Color("#93c5fd")))
+		return
+	if itype == "stun":
+		_items_box.add_child(_IntentGlyph.new("stun", "眩晕", Color("#fde047")))
 		return
 	var actions: Variant = intent.get("actions", [])
 	if actions is Array:
@@ -65,18 +69,23 @@ func update_intent(enemy: UnitState, player: UnitState) -> void:
 					var txt: String = "%d×%d" % [final_dmg, hits] if hits > 1 else str(final_dmg)
 					_items_box.add_child(_IntentGlyph.new("attack", txt, col))
 				"block":
-					_items_box.add_child(_IntentGlyph.new("block", "+%d" % int(act.get("amount", 0)), Color("#7dd3fc")))
+					var blk_val: int = DamageCalculator.calculate_block_gain(int(act.get("amount", 0)), enemy)
+					_items_box.add_child(_IntentGlyph.new("block", "+%d" % blk_val, Color("#7dd3fc")))
+				"heal_self":
+					_items_box.add_child(_IntentGlyph.new("heal", "+%d" % int(act.get("amount", 0)), Color("#4ade80")))
 				"apply_status":
 					var sid: String = str(act.get("status", ""))
 					if sid.ends_with("_aura"):
 						continue
 					var amt: int = int(act.get("amount", 0))
-					if str(act.get("target", "self")) == "self":
-						_items_box.add_child(_IntentGlyph.new("buff", "+%d" % amt, Color("#fde047")))
+					var st_tgt: String = str(act.get("target", "self"))
+					if st_tgt == "self" or st_tgt == "all_enemies":
+						_items_box.add_child(_IntentGlyph.new("buff", "+%d" % amt if amt >= 0 else str(amt), Color("#fde047")))
 					else:
-						_items_box.add_child(_IntentGlyph.new("debuff", "%d" % amt, Color("#f0abfc")))
+						_items_box.add_child(_IntentGlyph.new("debuff", "%d" % absi(amt), Color("#f0abfc")))
 				"add_status_card":
-					_items_box.add_child(_IntentGlyph.new("debuff", "+%d" % int(act.get("count", 1)), Color("#fb923c")))
+					var card_cnt: int = maxi(1, int(act.get("count", act.get("amount", 1))))
+					_items_box.add_child(_IntentGlyph.new("debuff", "+%d" % card_cnt, Color("#fb923c")))
 				"boss_respawn":
 					_items_box.add_child(_IntentGlyph.new("buff", "进化!", Color("#4ade80")))
 				"reattach_revive":
@@ -127,10 +136,10 @@ class _VectorIcon extends Control:
 				draw_colored_polygon(blade, Color("#ef4444"))
 				var outline := PackedVector2Array(blade)
 				outline.append(blade[0])
-				draw_polyline(outline, Color(0.05, 0.03, 0.05, 0.95), 2.0, true)
-				draw_line(c + Vector2(8, -8), c + Vector2(-4, 4), Color("#fff1f2"), 2.2, true)
-				draw_line(c + Vector2(-10, 1), c + Vector2(-1, 10), Color("#facc15"), 3.4, true)
-				draw_line(c + Vector2(-6, 6), c + Vector2(-11, 11), Color("#d97706"), 3.4, true)
+				draw_polyline(outline, Color(0.05, 0.03, 0.05, 0.95), 2.0, false)
+				draw_line(c + Vector2(8, -8), c + Vector2(-4, 4), Color("#fff1f2"), 2.2, false)
+				draw_line(c + Vector2(-10, 1), c + Vector2(-1, 10), Color("#facc15"), 3.4, false)
+				draw_line(c + Vector2(-6, 6), c + Vector2(-11, 11), Color("#d97706"), 3.4, false)
 			"block":
 				var shield := PackedVector2Array([
 					c + Vector2(0, -12),
@@ -143,17 +152,26 @@ class _VectorIcon extends Control:
 				draw_colored_polygon(shield, Color("#0ea5e9"))
 				var closed := PackedVector2Array(shield)
 				closed.append(shield[0])
-				draw_polyline(closed, Color("#e0f2fe"), 2.2, true)
+				draw_polyline(closed, Color("#e0f2fe"), 2.2, false)
+			"heal":
+				draw_circle(c, 11.5, Color("#15803d"))
+				draw_arc(c, 11.5, 0.0, TAU, 20, Color("#bbf7d0"), 2.0, false)
+				draw_rect(Rect2(c + Vector2(-2.5, -7.5), Vector2(5.0, 15.0)), Color("#ecfdf5"), true)
+				draw_rect(Rect2(c + Vector2(-7.5, -2.5), Vector2(15.0, 5.0)), Color("#ecfdf5"), true)
+			"stun":
+				draw_arc(c, 10.0, 0.2, TAU - 0.5, 18, Color("#facc15"), 2.8, false)
+				draw_circle(c + Vector2(-5, -6), 3.0, Color("#fef08a"))
+				draw_circle(c + Vector2(6, 5), 2.6, Color("#fde047"))
 			"buff":
 				draw_polyline(PackedVector2Array([
 					c + Vector2(-9, 2), c + Vector2(0, -9), c + Vector2(9, 2)
-				]), Color("#facc15"), 3.8, true)
+				]), Color("#facc15"), 3.8, false)
 				draw_polyline(PackedVector2Array([
 					c + Vector2(-7, 10), c + Vector2(0, 1), c + Vector2(7, 10)
-				]), Color("#fef08a"), 3.0, true)
+				]), Color("#fef08a"), 3.0, false)
 			"debuff":
 				draw_circle(c, 11.0, Color("#c026d3"))
-				draw_arc(c, 11.0, 0.0, TAU, 20, Color("#fae8ff"), 2.0, true)
+				draw_arc(c, 11.0, 0.0, TAU, 20, Color("#fae8ff"), 2.0, false)
 				draw_polyline(PackedVector2Array([
 					c + Vector2(0, -9), c + Vector2(-3, -1), c + Vector2(3, 2), c + Vector2(0, 9)
-				]), Color("#ffffff"), 2.6, true)
+				]), Color("#ffffff"), 2.6, false)

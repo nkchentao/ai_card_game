@@ -190,6 +190,7 @@ var _result_delay_scheduled: bool = false
 var _result_fallback_countdown: float = -1.0
 var _vital_timeline_gen: int = 0
 var _defer_vitals_this_refresh: bool = false
+var _pending_authoritative_sync: bool = false
 var _pending_showcase_hand_delays: Dictionary = {} # card_uid -> delay_sec（状态牌中央亮相飞入手牌时的无缝交接延迟）
 var _reward_packs: Array[Dictionary] = [] # [{id, label, cards, claimed, claimed_name}]
 var _gold_reward_amount: int = 0
@@ -264,6 +265,7 @@ func start_encounter(
 	_pending_card_snaps.clear()
 	_pending_source_card_snap.clear()
 	_pending_showcase_hand_delays.clear()
+	_pending_authoritative_sync = false
 	_next_draw_delay = 0.08
 	_result_shown_for_this_battle = false
 	_pending_result_delay = 0.0
@@ -1645,6 +1647,10 @@ func _schedule_fx(delay: float, action: Callable) -> void:
 
 
 func _on_combat_events(events: Array) -> void:
+	# 若上一张牌/上一轮的时间轴动画尚未走完最终权威对齐，先瞬时拉平到当前最新基准状态，防止连续快打串帧
+	if _pending_authoritative_sync and is_inside_tree():
+		_sync_all_units_authoritative()
+
 	var played_uid: int = -1
 	var played_card_type: String = ""
 	var played_is_power: bool = false
@@ -1657,8 +1663,10 @@ func _on_combat_events(events: Array) -> void:
 	var enemy_actors_seen: int = 0
 	var fx_timeline: float = 0.0
 	var player_hit_idx: int = 0
+	var last_player_impact_t: float = 0.0
 	var cur_enemy_move_name: String = ""
 	var max_vital_t: float = 0.0
+	var pending_osty_dmg_ev: Dictionary = {}
 	var aoe_wave_batches: Dictionary = {} # wave_key -> Array[Dictionary]
 	var aoe_wave_order: Array[String] = []
 	var aoe_wave_delay: Dictionary = {} # wave_key -> float
@@ -1667,7 +1675,7 @@ func _on_combat_events(events: Array) -> void:
 	var status_batch_order: Array[String] = []
 	var status_batch_delay: Dictionary = {} # batch_key -> float
 
-	# 预扫描本批事件：区分每个动作是攻击/防御/施法，并判断是否启用逐击延迟血量/护甲同步（彻底根治先扣血后演动画！）
+	# 预扫描本批事件：区分每个动作是攻击/防御/施法，并判断是否启用全视觉延迟（彻底根治动作未做完就先扣血/先亮状态/先变意图！）
 	var has_player_attack_dmg: bool = false
 	var has_player_block_gain: bool = false
 	var has_any_vital_event: bool = false
@@ -1681,6 +1689,7 @@ func _on_combat_events(events: Array) -> void:
 		if tp == "card_played":
 			played_card_type = str(ev_d.get("card_type", ""))
 		elif tp == "enemy_action_started":
+			has_any_vital_event = true
 			scan_ea_idx += 1
 			enemy_has_dmg_or_blk[scan_ea_idx] = false
 		elif tp == "damage_dealt":
@@ -1695,7 +1704,7 @@ func _on_combat_events(events: Array) -> void:
 				has_player_block_gain = true
 			elif scan_ea_idx >= 0:
 				enemy_has_dmg_or_blk[scan_ea_idx] = true
-		elif tp in ["hp_lost", "hp_healed", "enemy_revived"]:
+		elif tp in ["hp_lost", "hp_healed", "enemy_revived", "status_changed", "osty_damaged", "enemy_turn_started", "unit_block_cleared", "enemy_dormant"]:
 			has_any_vital_event = true
 
 	var defer_vitals_now: bool = is_inside_tree() and has_any_vital_event
@@ -1704,18 +1713,35 @@ func _on_combat_events(events: Array) -> void:
 		_vital_timeline_gen += 1
 		my_vital_gen = _vital_timeline_gen
 		_defer_vitals_this_refresh = true
+		_pending_authoritative_sync = true
 
 	for ev in events:
 		if not (ev is Dictionary):
 			continue
 		var etype: String = str(ev.get("type", ""))
 		match etype:
+			"enemy_turn_started":
+				in_enemy_phase = true
+				fx_timeline = maxf(fx_timeline, 0.22)
+			"unit_block_cleared":
+				var clr_uid: String = str(ev.get("unit_id", ""))
+				var clr_delay: float = fx_timeline if in_enemy_phase else 0.0
+				max_vital_t = maxf(max_vital_t, clr_delay + 0.05)
+				_schedule_fx(clr_delay, func() -> void:
+					_apply_unit_visual_vitals(clr_uid, -1, 0)
+				)
 			"turn_started":
 				var tnum: int = int(ev.get("turn", 1))
 				_push_log("--- 第 %d 回合开始 ---" % tnum)
-				var banner_delay: float = fx_timeline + 0.28 if in_enemy_phase else 0.0
+				var banner_delay: float = fx_timeline + 0.26 if in_enemy_phase else 0.0
 				if in_enemy_phase:
-					_next_draw_delay = maxf(_next_draw_delay, banner_delay + 0.22)
+					fx_timeline = banner_delay + 0.16
+					_next_draw_delay = maxf(_next_draw_delay, banner_delay + 0.24)
+					# 进入玩家新回合后先将英雄旧护甲（若未保留）在回合横幅瞬间刷新同步
+					var next_hero_blk: int = _controller.state.player.block if (_controller != null and _controller.state != null and _controller.state.player != null) else 0
+					_schedule_fx(banner_delay + 0.04, func() -> void:
+						_apply_unit_visual_vitals("player", -1, next_hero_blk)
+					)
 				if _turn_banner != null:
 					_schedule_fx(banner_delay, func() -> void:
 						if _turn_banner != null:
@@ -1759,20 +1785,46 @@ func _on_combat_events(events: Array) -> void:
 				var preset_id: String = str(ev.get("vfx_preset", ""))
 				if not preset_id.is_empty() and _vfx_db != null and _vfx_db.has_preset(preset_id):
 					played_had_vfx_preset = true
-					_play_card_vfx_preset(preset_id, str(ev.get("card_target", "enemy")))
+					var card_tgt_str: String = str(ev.get("card_target", "enemy"))
+					# 攻击牌大招特效对齐动作命中时刻（不再在 t=0.00s 抢跑在怪物脸上爆炸！）
+					var preset_delay: float = 0.0
+					if has_player_attack_dmg and card_tgt_str != "self":
+						preset_delay = maxf(0.06, _get_hero_attack_impact_delay(played_cid) - 0.04)
+					elif ctype != "attack":
+						preset_delay = 0.12
+					_play_card_vfx_preset(preset_id, card_tgt_str, preset_delay)
 			"hand_choice_required":
 				played_is_suspended = true
 			"damage_dealt":
 				var tgt_id: String = str(ev.get("target_id", ""))
+				var src_id_ev: String = str(ev.get("source_id", ""))
+				var ind_kind: String = str(ev.get("indirect_kind", ""))
 				var ev_copy: Dictionary = ev.duplicate(true)
-				if tgt_id == "player":
+				if not pending_osty_dmg_ev.is_empty() and tgt_id == "player":
+					ev_copy["synced_osty_ev"] = pending_osty_dmg_ev.duplicate(true)
+					pending_osty_dmg_ev.clear()
+
+				if ind_kind == "thorns" or ind_kind == "steam_eruption":
+					# 荆棘反伤 / 瀑布巨兽亡语自爆：严格在触发攻击命中后再爆出反伤/自爆！
+					var ind_delay: float = maxf(fx_timeline, last_player_impact_t + 0.08)
+					max_vital_t = maxf(max_vital_t, ind_delay + 0.22)
+					_schedule_fx(ind_delay, func() -> void: _handle_damage_vfx(ev_copy))
+				elif src_id_ev == "poison":
+					# 中毒跳伤（敌方回合初怪物掉毒 / 玩家回合初玩家掉毒）：严格走顺序时间轴！
+					var pois_delay: float = fx_timeline if in_enemy_phase else (last_player_impact_t + 0.08)
+					if in_enemy_phase:
+						fx_timeline += 0.34
+					max_vital_t = maxf(max_vital_t, pois_delay + 0.22)
+					_schedule_fx(pois_delay, func() -> void: _handle_damage_vfx(ev_copy))
+				elif tgt_id == "player":
 					ev_copy["enemy_move_name"] = cur_enemy_move_name
 					if not in_enemy_phase:
 						in_enemy_phase = true
 						fx_timeline = maxf(fx_timeline, 0.20)
 					var hit_delay: float = fx_timeline
-					fx_timeline += 0.44
-					max_vital_t = maxf(max_vital_t, hit_delay + 0.24)
+					var e_imp: float = UnitStageCard.get_attack_impact_delay("enemy_ranged" if _is_ranged_enemy_move(cur_enemy_move_name) else "melee_lunge")
+					fx_timeline += 0.46
+					max_vital_t = maxf(max_vital_t, hit_delay + e_imp + 0.14)
 					_schedule_fx(hit_delay, func() -> void: _handle_damage_vfx(ev_copy))
 				elif bool(ev_copy.get("is_aoe", false)):
 					# 群杀波次同步聚合：同一波次(aoe_wave)命中的所有怪物 100% 共享同一时间戳，一次性同步触发专属群杀特效与全体受击！
@@ -1780,25 +1832,30 @@ func _on_combat_events(events: Array) -> void:
 					var w_idx: int = int(ev_copy.get("aoe_wave", 0))
 					var w_key: String = "%s#%d" % [aoe_cid, w_idx]
 					if not aoe_wave_batches.has(w_key):
-						var w_delay: float = float(player_hit_idx) * 0.22
+						var w_delay: float = float(player_hit_idx) * 0.28
 						player_hit_idx += 1
 						aoe_wave_batches[w_key] = []
 						aoe_wave_order.append(w_key)
 						aoe_wave_delay[w_key] = w_delay
 						aoe_wave_meta[w_key] = {"card_id": aoe_cid, "wave_idx": w_idx}
-						max_vital_t = maxf(max_vital_t, w_delay + 0.24)
+						var aoe_imp: float = _get_aoe_impact_delay(aoe_cid)
+						last_player_impact_t = maxf(last_player_impact_t, w_delay + aoe_imp)
+						max_vital_t = maxf(max_vital_t, w_delay + aoe_imp + 0.16)
 					(aoe_wave_batches[w_key] as Array).append(ev_copy)
 				else:
-					var p_delay: float = float(player_hit_idx) * 0.24
+					var p_delay: float = float(player_hit_idx) * 0.30
 					player_hit_idx += 1
-					max_vital_t = maxf(max_vital_t, p_delay + 0.24)
+					var h_imp: float = _get_hero_attack_impact_delay(_last_played_card_id)
+					last_player_impact_t = maxf(last_player_impact_t, p_delay + h_imp)
+					max_vital_t = maxf(max_vital_t, p_delay + h_imp + 0.16)
 					_schedule_fx(p_delay, func() -> void: _handle_damage_vfx(ev_copy))
 			"hp_lost":
 				var amt: int = int(ev.get("amount", 0))
 				var hl_uid: String = str(ev.get("unit_id", "player"))
 				var hl_hp: int = int(ev.get("unit_hp", 0))
-				var hl_delay: float = fx_timeline if in_enemy_phase else 0.0
-				max_vital_t = maxf(max_vital_t, hl_delay + 0.12)
+				var hl_delay: float = fx_timeline if in_enemy_phase else (0.14 if SPECIAL_BLOOD_CARDS.has(_last_played_card_id) else 0.10)
+				last_player_impact_t = maxf(last_player_impact_t, hl_delay + 0.04)
+				max_vital_t = maxf(max_vital_t, hl_delay + 0.18)
 				_push_log("自残失去 %d 点生命（无视护甲）" % amt)
 				_schedule_fx(hl_delay, func() -> void:
 					_apply_unit_visual_vitals(hl_uid, hl_hp, -1)
@@ -1820,23 +1877,31 @@ func _on_combat_events(events: Array) -> void:
 				var heal_uid: String = str(ev.get("unit_id", "player"))
 				var heal_hp: int = int(ev.get("unit_hp", -1))
 				if heal > 0:
-					var h_delay: float = fx_timeline if (in_enemy_phase and heal_uid != "player" and not heal_uid.is_empty()) else 0.0
-					max_vital_t = maxf(max_vital_t, h_delay + 0.12)
+					var h_delay: float = fx_timeline if (in_enemy_phase and heal_uid != "player" and not heal_uid.is_empty()) else 0.14
+					if in_enemy_phase and heal_uid != "player" and not heal_uid.is_empty():
+						fx_timeline += 0.34
+					max_vital_t = maxf(max_vital_t, h_delay + 0.20)
 					if heal_uid == "player" or heal_uid.is_empty():
 						_push_log("回复 %d 点生命" % heal)
 						_schedule_fx(h_delay, func() -> void:
 							if heal_hp >= 0:
 								_apply_unit_visual_vitals("player", heal_hp, -1)
+							_vfx_layer.play_power_surge(_hero_stage.get_vfx_center_global(), false)
 							_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -76), "+%d 生命" % heal, Color("#4ade80"), 26)
 						)
 					else:
 						_push_log("敌人回复 %d 点生命" % heal)
 						_schedule_fx(h_delay, func() -> void:
 							var estg: UnitStageCard = _get_stage_by_unit_id(heal_uid)
-							if heal_hp >= 0:
-								_apply_unit_visual_vitals(heal_uid, heal_hp, -1)
 							if estg != null:
-								_floating_text.spawn_text(estg.get_vfx_center_global() + Vector2(0, -76), "+%d 生命" % heal, Color("#4ade80"), 24)
+								estg.play_cast_motion(false)
+								_vfx_layer.play_power_surge(estg.get_vfx_center_global(), false)
+							_schedule_fx(0.14, func() -> void:
+								if heal_hp >= 0:
+									_apply_unit_visual_vitals(heal_uid, heal_hp, -1)
+								if estg != null:
+									_floating_text.spawn_text(estg.get_vfx_center_global() + Vector2(0, -76), "+%d 生命" % heal, Color("#4ade80"), 26)
+							)
 						)
 			"max_hp_gained":
 				var inc: int = int(ev.get("amount", 0))
@@ -1858,24 +1923,28 @@ func _on_combat_events(events: Array) -> void:
 			"blade_forged":
 				var f_amt: int = int(ev.get("amount", 0))
 				if f_amt > 0:
-					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -82), "铸造 +%d 剑伤!" % f_amt, Color("#fbbf24"), 24)
+					var fg_delay: float = last_player_impact_t if has_player_attack_dmg else 0.14
+					_schedule_fx(fg_delay, func() -> void:
+						_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -82), "铸造 +%d 剑伤!" % f_amt, Color("#fbbf24"), 24)
+					)
 			"osty_summoned":
 				var o_amt: int = int(ev.get("amount", 0))
 				var is_first_o: bool = bool(ev.get("first_appear", false))
 				var is_rev_o: bool = bool(ev.get("revived", false))
-				if _osty_widget != null:
-					_osty_widget.sync_osty(true, int(ev.get("osty_hp", o_amt)), int(ev.get("osty_max_hp", o_amt)))
-					if is_rev_o:
-						_osty_widget.play_summon_pop()
-				var o_txt: String = "奥斯提现身! +%d" % o_amt if is_first_o else ("奥斯提复活! +%d" % o_amt if is_rev_o else "召唤 +%d" % o_amt)
-				_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(128, -42), o_txt, Color("#d8b4fe"), 24)
+				var os_hp: int = int(ev.get("osty_hp", o_amt))
+				var os_max: int = int(ev.get("osty_max_hp", o_amt))
+				var os_delay: float = last_player_impact_t if has_player_attack_dmg else 0.12
+				_schedule_fx(os_delay, func() -> void:
+					if _osty_widget != null:
+						_osty_widget.sync_osty(true, os_hp, os_max)
+						if is_rev_o:
+							_osty_widget.play_summon_pop()
+					var o_txt: String = "奥斯提现身! +%d" % o_amt if is_first_o else ("奥斯提复活! +%d" % o_amt if is_rev_o else "召唤 +%d" % o_amt)
+					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(128, -42), o_txt, Color("#d8b4fe"), 24)
+				)
 			"osty_damaged":
-				var od_amt: int = int(ev.get("amount", 0))
-				if _osty_widget != null:
-					_osty_widget.sync_osty(true, int(ev.get("osty_hp", 0)), int(ev.get("osty_max_hp", 1)))
-					_osty_widget.play_hit_flash()
-				if od_amt > 0:
-					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(68, -22), "奥斯提代伤 -%d" % od_amt, Color("#f472b6"), 22)
+				# 暂存并绑定到紧随其后的那次怪物攻击精准撞击瞬间同步扣奥斯提血条，绝不提前在 t=0 扣血！
+				pending_osty_dmg_ev = ev.duplicate(true)
 			"orb_channeled":
 				var ot_cn: String = str(ev.get("orb_type", ""))
 				_push_log("生成充能球：%s" % ot_cn)
@@ -1885,19 +1954,22 @@ func _on_combat_events(events: Array) -> void:
 				var blk: int = int(ev.get("amount", 0))
 				var total_blk: int = int(ev.get("total_block", blk))
 				_push_log("%s获得 %d 点护甲" % ["你" if is_player else "敌人", blk])
-				var blk_delay: float = fx_timeline if (in_enemy_phase and not is_player) else 0.0
+				var blk_delay: float = fx_timeline if (in_enemy_phase and not is_player) else (0.0 if is_player else 0.0)
 				if in_enemy_phase and not is_player:
-					fx_timeline += 0.28
-				max_vital_t = maxf(max_vital_t, blk_delay + 0.14)
+					fx_timeline += 0.34
+				max_vital_t = maxf(max_vital_t, blk_delay + 0.22)
 				_schedule_fx(blk_delay, func() -> void:
 					var stage: UnitStageCard = _get_stage_by_unit_id(uid_blk)
 					if stage != null:
 						if not is_player or played_card_type != "attack":
 							stage.play_defend_stance()
-						_apply_unit_visual_vitals(uid_blk, -1, total_blk)
-						var center: Vector2 = stage.get_vfx_center_global()
-						_vfx_layer.play_shield_gain(center)
-						_floating_text.spawn_text(center + Vector2(0, -68), "+%d 护甲" % blk, Color("#38bdf8"), 26)
+						# 等举盾动作沉身到位瞬间（+0.12s）才跳出护盾光效与蓝盾数字
+						_schedule_fx(0.12, func() -> void:
+							_apply_unit_visual_vitals(uid_blk, -1, total_blk)
+							var center: Vector2 = stage.get_vfx_center_global()
+							_vfx_layer.play_shield_gain(center)
+							_floating_text.spawn_text(center + Vector2(0, -68), "+%d 护甲" % blk, Color("#38bdf8"), 26)
+						)
 				)
 			"enemy_dormant":
 				var d_eid: String = str(ev.get("enemy_id", ""))
@@ -1905,8 +1977,14 @@ func _on_combat_events(events: Array) -> void:
 				var d_reason: String = str(ev.get("reason", ""))
 				var d_txt: String = "进化重生蓄力中!" if d_reason == "boss_respawn" else "假死休眠(2回合复活)!"
 				_push_log("【%s】%s" % [d_name, d_txt])
-				var d_stg: UnitStageCard = _get_stage_by_unit_id(d_eid)
-				_floating_text.spawn_text(d_stg.get_vfx_center_global() + Vector2(0, -82), d_txt, Color("#c084fc"), 25)
+				var dorm_delay: float = maxf(last_player_impact_t, fx_timeline)
+				max_vital_t = maxf(max_vital_t, dorm_delay + 0.24)
+				_schedule_fx(dorm_delay, func() -> void:
+					var d_stg: UnitStageCard = _get_stage_by_unit_id(d_eid)
+					_apply_unit_visual_vitals(d_eid, 0, 0)
+					if d_stg != null:
+						_floating_text.spawn_text(d_stg.get_vfx_center_global() + Vector2(0, -82), d_txt, Color("#c084fc"), 25)
+				)
 			"enemy_revived":
 				var r_eid: String = str(ev.get("enemy_id", ""))
 				var r_name: String = str(ev.get("enemy_name", "敌人"))
@@ -1915,15 +1993,18 @@ func _on_combat_events(events: Array) -> void:
 				_push_log("【%s】复活！（生命 %d）" % [r_name, r_hp])
 				var rev_delay: float = fx_timeline if in_enemy_phase else 0.0
 				if in_enemy_phase:
-					fx_timeline += 0.40
-				max_vital_t = maxf(max_vital_t, rev_delay + 0.16)
+					fx_timeline += 0.48
+				max_vital_t = maxf(max_vital_t, rev_delay + 0.28)
 				_schedule_fx(rev_delay, func() -> void:
 					var r_stg: UnitStageCard = _get_stage_by_unit_id(r_eid)
-					_apply_unit_visual_vitals(r_eid, r_hp, 0)
 					if r_stg != null:
 						r_stg.play_cast_motion(true)
 						_vfx_layer.play_power_surge(r_stg.get_vfx_center_global(), true)
-						_floating_text.spawn_text(r_stg.get_vfx_center_global() + Vector2(0, -90), "进化复活 %dHP!" % r_hp if is_boss_p else "接续复活 +%d!" % r_hp, Color("#4ade80"), 28)
+					_schedule_fx(0.16, func() -> void:
+						_apply_unit_visual_vitals(r_eid, r_hp, 0)
+						if r_stg != null:
+							_floating_text.spawn_text(r_stg.get_vfx_center_global() + Vector2(0, -90), "进化复活 %dHP!" % r_hp if is_boss_p else "接续复活 +%d!" % r_hp, Color("#4ade80"), 28)
+					)
 				)
 			"card_created":
 				if str(ev.get("card_type", "")) == "status":
@@ -1931,10 +2012,10 @@ func _on_combat_events(events: Array) -> void:
 					if not status_batches.has(bkey):
 						status_batches[bkey] = []
 						status_batch_order.append(bkey)
-						var s_base: float = fx_timeline if in_enemy_phase else 0.14
+						var s_base: float = fx_timeline if in_enemy_phase else maxf(0.16, last_player_impact_t)
 						status_batch_delay[bkey] = s_base
 						if in_enemy_phase:
-							fx_timeline += 0.28
+							fx_timeline += 0.30
 							_next_draw_delay = maxf(_next_draw_delay, s_base + 0.56)
 					(status_batches[bkey] as Array).append(ev.duplicate(true))
 			"status_card_added":
@@ -1943,14 +2024,14 @@ func _on_combat_events(events: Array) -> void:
 				var sc_pile: String = str(ev.get("pile", "discard"))
 				var pile_cn: String = "抽牌堆" if sc_pile == "draw" else ("手牌" if sc_pile == "hand" else "弃牌堆")
 				_push_log("%s被加入 %d 张【%s】！" % [pile_cn, sc_cnt, sc_name])
-				var sc_delay: float = fx_timeline if in_enemy_phase else 0.0
+				var sc_delay: float = fx_timeline if in_enemy_phase else maxf(0.16, last_player_impact_t)
 				_schedule_fx(sc_delay, func() -> void:
 					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(0, -104), "+%d张 %s!" % [sc_cnt, sc_name], Color("#fb923c"), 24)
 				)
 			"artifact_blocked":
 				var ab_uid: String = str(ev.get("unit_id", ""))
 				_push_log("人工制品抵消了负面状态！")
-				var ab_delay: float = fx_timeline if in_enemy_phase else 0.0
+				var ab_delay: float = fx_timeline if in_enemy_phase else (last_player_impact_t if has_player_attack_dmg else 0.16)
 				_schedule_fx(ab_delay, func() -> void:
 					var stg: UnitStageCard = _get_stage_by_unit_id(ab_uid)
 					if stg != null:
@@ -1958,8 +2039,29 @@ func _on_combat_events(events: Array) -> void:
 				)
 			"status_changed":
 				var st_copy: Dictionary = ev.duplicate(true)
-				var st_delay: float = fx_timeline if in_enemy_phase else 0.0
+				var st_trig: String = str(st_copy.get("trigger", ""))
+				var st_delay: float = 0.0
+				if in_enemy_phase:
+					st_delay = fx_timeline + (0.04 if st_trig == "enemy_action" else 0.02)
+					if st_trig in ["ritual", "nemesis"]:
+						fx_timeline += 0.24
+				elif has_player_attack_dmg:
+					# 玩家攻击牌附带的状态（如痛击易伤、涂毒、滑溜抵消、镀层裂纹、惊醒、仪式兽破防眩晕）：严格对齐到攻击命中瞬间！
+					st_delay = maxf(0.14, last_player_impact_t)
+				elif st_trig == "rupture":
+					st_delay = maxf(0.22, last_player_impact_t + 0.08)
+				else:
+					# 纯技能/能力牌状态施加：对齐到施法动作释能瞬间（0.16s）
+					st_delay = 0.16
+				max_vital_t = maxf(max_vital_t, st_delay + 0.16)
 				_schedule_fx(st_delay, func() -> void: _handle_status_vfx(st_copy))
+			"enemy_intent_updated":
+				var iu_eid: String = str(ev.get("enemy_id", ""))
+				var iu_delay: float = fx_timeline + 0.10 if in_enemy_phase else maxf(0.18, last_player_impact_t)
+				max_vital_t = maxf(max_vital_t, iu_delay + 0.08)
+				_schedule_fx(iu_delay, func() -> void:
+					_apply_enemy_visual_intent(iu_eid)
+				)
 			"card_exhausted":
 				var reason: String = str(ev.get("reason", ""))
 				var exh_uid: int = int(ev.get("card_uid", -1))
@@ -2124,7 +2226,7 @@ func _play_card_pos_vfx_preset(preset_id: String, card_pos_global: Vector2, extr
 	_vfx_layer.play_preset(preset, anchors, extra_delay)
 
 
-func _play_card_vfx_preset(preset_id: String, card_target: String) -> void:
+func _play_card_vfx_preset(preset_id: String, card_target: String, extra_delay: float = 0.0) -> void:
 	var preset: Dictionary = _vfx_db.get_preset(preset_id)
 	if preset.is_empty():
 		return
@@ -2143,7 +2245,7 @@ func _play_card_vfx_preset(preset_id: String, card_target: String) -> void:
 		"target_feet": hero_feet if is_self_card else enemy_feet,
 		"arena": arena_center
 	}
-	_vfx_layer.play_preset(preset, anchors)
+	_vfx_layer.play_preset(preset, anchors, extra_delay)
 
 
 func _launch_played_card_flight(snap: Dictionary, is_power: bool, is_exhaust: bool) -> void:
@@ -2231,6 +2333,25 @@ func _apply_hero_role_visuals(role_id: String, deck_ids: Array[String]) -> void:
 var _last_played_card_id: String = ""
 
 
+func _get_hero_attack_impact_delay(cid: String) -> float:
+	if SPECIAL_AOE_CARDS.has(cid):
+		return UnitStageCard.get_attack_impact_delay("aoe_whirl")
+	if SPECIAL_HEAVY_SLAM_CARDS.has(cid) or _hero_combat_style == "melee_heavy":
+		return UnitStageCard.get_attack_impact_delay("melee_heavy_slam")
+	if SPECIAL_FLASH_DASH_CARDS.has(cid) or _hero_combat_style == "melee_slash":
+		return UnitStageCard.get_attack_impact_delay("melee_flash_dash")
+	if _hero_combat_style.begins_with("ranged"):
+		return UnitStageCard.get_attack_impact_delay("ranged_attack")
+	return UnitStageCard.get_attack_impact_delay("melee_lunge")
+
+
+func _get_aoe_impact_delay(card_id: String) -> float:
+	var style: String = _resolve_aoe_vfx_style(card_id)
+	if style == "dagger_rain" or style == "poison_wave":
+		return UnitStageCard.get_attack_impact_delay("ranged_attack")
+	return UnitStageCard.get_attack_impact_delay("aoe_whirl")
+
+
 func _play_hero_attack_motion(cid: String) -> void:
 	if _hero_stage == null:
 		return
@@ -2247,7 +2368,7 @@ func _play_hero_attack_motion(cid: String) -> void:
 
 
 func _is_ranged_enemy_move(move_name: String) -> bool:
-	for kw in ["激光", "射线", "炮", "火", "焰", "酸", "毒", "泡", "弹", "咒", "雷", "电", "光", "球", "箭", "喷", "射", "灵", "法", "墨", "风", "啸", "波", "息", "雾", "针", "刺"]:
+	for kw in ["激光", "射线", "光束", "炮", "火", "焰", "酸", "毒", "泡", "弹", "咒", "雷", "电", "光", "球", "箭", "喷", "射", "灵", "法", "墨", "风", "啸", "波", "息", "雾", "针", "刺", "孢子", "气", "凝视", "尖叫", "鸣叫", "吐", "蜂", "爆"]:
 		if move_name.contains(kw):
 			return true
 	return false
@@ -2288,6 +2409,8 @@ func _handle_aoe_damage_wave(wave_events: Array[Dictionary], aoe_card_id: String
 			heavy_wave = true
 
 	var hero_center: Vector2 = _hero_stage.get_vfx_center_global()
+	var impact_delay: float = _get_aoe_impact_delay(aoe_card_id)
+	var sweep_launch_delay: float = maxf(0.06, impact_delay - 0.12)
 	if _hero_stage != null:
 		if style == "dagger_rain" or style == "poison_wave":
 			_hero_stage.play_ranged_attack(1.0, _hero_theme_color)
@@ -2296,9 +2419,11 @@ func _handle_aoe_damage_wave(wave_events: Array[Dictionary], aoe_card_id: String
 		else:
 			_hero_stage.play_special_card_action("aoe_whirl", _hero_theme_color)
 
-	_vfx_layer.play_aoe_sweep(hero_center + Vector2(36.0, -8.0), target_centers, style, heavy_wave, wave_idx)
+	var cap_targets: Array[Vector2] = target_centers.duplicate()
+	_schedule_fx(sweep_launch_delay, func() -> void:
+		_vfx_layer.play_aoe_sweep(hero_center + Vector2(36.0, -8.0), cap_targets, style, heavy_wave, wave_idx)
+	)
 
-	var impact_delay: float = 0.14
 	var captured_events: Array[Dictionary] = wave_events.duplicate(true)
 	_schedule_fx(impact_delay, func() -> void:
 		var any_killed: bool = false
@@ -2387,28 +2512,51 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 	var jitter := Vector2(randf_range(-24.0, 24.0), randf_range(-10.0, 10.0))
 
 	var is_poison_dmg: bool = (src_id == "poison")
-	var is_indirect_dmg: bool = is_poison_dmg or (src_id == "thorns") or (src_id == "strangle")
+	var ind_kind: String = str(ev.get("indirect_kind", ""))
+	var is_thorns_dmg: bool = (src_id == "thorns" or ind_kind == "thorns")
+	var is_steam_boom: bool = (ind_kind == "steam_eruption")
+	var is_indirect_dmg: bool = is_poison_dmg or is_thorns_dmg or is_steam_boom or (src_id == "strangle")
 
-	# 1. 强视觉因果关联：按英雄近战/远程风格触发专属动作与弹道特效从攻击者飞向受击者！
+	# 1. 强视觉因果关联：先执行蓄力/挥斩/远程抬手动作 -> 在出刀/出手峰值发射弹道 -> 动作与弹道同一毫秒精准撞中目标再扣血！
 	var impact_delay: float = 0.0
 	if src_id != tgt_id and not is_indirect_dmg and attacker_stage != null:
 		var proj_style: String = "sword_wave"
 		if target_is_player:
-			attacker_stage.play_attack_lunge(lunge_dir)
 			var mname: String = str(ev.get("enemy_move_name", ""))
-			proj_style = "enemy_ranged" if _is_ranged_enemy_move(mname) else "enemy_claw"
+			if _is_ranged_enemy_move(mname):
+				attacker_stage.play_ranged_attack(lunge_dir, Color(0.88, 0.42, 1.0, 1.0))
+				proj_style = "enemy_ranged"
+				impact_delay = UnitStageCard.get_attack_impact_delay("enemy_ranged")
+			else:
+				attacker_stage.play_attack_lunge(lunge_dir)
+				proj_style = "enemy_claw"
+				impact_delay = UnitStageCard.get_attack_impact_delay("melee_lunge")
 		else:
 			_play_hero_attack_motion(_last_played_card_id)
+			impact_delay = _get_hero_attack_impact_delay(_last_played_card_id)
 			if _hero_combat_style.begins_with("ranged"):
 				proj_style = "hero_" + _hero_combat_style
 			else:
 				proj_style = "hero_" + _hero_combat_style if _hero_combat_style in ["melee_heavy", "melee_slash"] else "sword_wave"
-		_vfx_layer.play_attack_projectile(att_center + Vector2(36.0 * lunge_dir, -8.0), def_center + jitter * 0.25, proj_style, heavy, 0.26 if proj_style.begins_with("hero_ranged") else 0.24)
-		impact_delay = 0.18 if proj_style.begins_with("hero_ranged") else 0.16
+		var launch_delay: float = maxf(0.04, impact_delay - 0.12)
+		var proj_dur: float = clampf(impact_delay - launch_delay + 0.06, 0.14, 0.22)
+		var cap_p0: Vector2 = att_center + Vector2(36.0 * lunge_dir, -8.0)
+		var cap_p1: Vector2 = def_center + jitter * 0.25
+		_schedule_fx(launch_delay, func() -> void:
+			_vfx_layer.play_attack_projectile(cap_p0, cap_p1, proj_style, heavy, proj_dur)
+		)
 
-	# 2. 剑气/弹道精准抵达目标瞬间（+0.16s）同步扣除该次血量与护甲，并触发命中冲击、震动白闪、飘字与死亡动画
+	# 2. 剑气/弹道与攻击动作精准抵达目标瞬间（impact_delay）同步扣除奥斯提/血量/护甲，并触发命中冲击、震动白闪、飘字与死亡动画
 	var target_hp_after: int = int(ev.get("target_hp", 1))
+	var synced_osty: Dictionary = ev.get("synced_osty_ev", {})
 	_schedule_fx(impact_delay, func() -> void:
+		if not synced_osty.is_empty():
+			var od_amt: int = int(synced_osty.get("amount", 0))
+			if _osty_widget != null:
+				_osty_widget.sync_osty(true, int(synced_osty.get("osty_hp", 0)), int(synced_osty.get("osty_max_hp", 1)))
+				_osty_widget.play_hit_flash()
+			if od_amt > 0:
+				_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(68, -22), "奥斯提代伤 -%d" % od_amt, Color("#f472b6"), 24)
 		_apply_unit_visual_vitals(tgt_id, target_hp_after, rem_block)
 		if target_hp_after <= 0 and defender_stage != null:
 			var is_dormant_now: bool = false
@@ -2428,6 +2576,19 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 			defender_stage.play_hit_shake(false, Color(0.32, 0.96, 0.45, 1.0))
 			_shake_screen(5.0, 0.12)
 			_floating_text.spawn_text(def_center + Vector2(jitter.x, -70 + jitter.y), "毒 -%d" % hp_dmg, Color("#4ade80"), 28)
+		elif is_thorns_dmg:
+			_vfx_layer.play_slash_impact(def_center, false, false)
+			defender_stage.play_hit_shake(false, Color(0.98, 0.62, 0.24, 1.0), hp_dmg == 0 and blocked > 0)
+			_shake_screen(6.0, 0.14)
+			var th_txt: String = "荆棘格挡 %d" % blocked if (hp_dmg == 0 and blocked > 0) else "荆棘反伤 -%d" % hp_dmg
+			_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.4, -76), th_txt, Color("#fb923c"), 26)
+		elif is_steam_boom:
+			_vfx_layer.play_blood_burst(def_center)
+			_vfx_layer.play_exhaust_burn(def_center)
+			defender_stage.play_hit_shake(true, Color(0.95, 0.98, 1.0, 1.0), hp_dmg == 0 and blocked > 0)
+			_shake_screen(13.0, 0.26)
+			var st_txt: String = "蒸汽爆破格挡 %d" % blocked if (hp_dmg == 0 and blocked > 0) else "蒸汽自爆 -%d!" % hp_dmg
+			_floating_text.spawn_text(def_center + Vector2(0, -84), st_txt, Color("#7dd3fc"), 30)
 		elif hp_dmg == 0 and blocked > 0:
 			_vfx_layer.play_block_deflect(def_center + jitter * 0.4)
 			defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0), true)
@@ -2478,21 +2639,89 @@ func _handle_status_vfx(ev: Dictionary) -> void:
 	var uid_st: String = str(ev.get("unit_id", ""))
 	var is_p: bool = (uid_st == "player")
 	var stage: UnitStageCard = _get_stage_by_unit_id(uid_st)
+	if stage == null:
+		return
 	var center: Vector2 = stage.get_vfx_center_global()
 
+	# 1. 在时间轴抵达本状态的精确时刻，增量刷新对应单位的视觉状态图标（绝不提前剧透！）
+	var unit_ref: UnitState = null
+	var opp_ref: UnitState = null
+	if _controller != null and _controller.state != null:
+		opp_ref = null if is_p else _controller.state.player
+		if is_p:
+			unit_ref = _controller.state.player
+		else:
+			for e in _controller.state.enemies:
+				if e.id == uid_st:
+					unit_ref = e
+					break
+	var meta_d: Dictionary = {}
+	if unit_ref != null and unit_ref.status_meta.has(sid):
+		var raw_m: Variant = unit_ref.status_meta[sid]
+		if raw_m is Dictionary:
+			meta_d = raw_m
+	stage.apply_visual_status_delta(sid, val, meta_d, opp_ref, unit_ref)
+
+	# 2. 针对特殊事件与全库所有正负面状态播放清晰可感知的中文飘字与光效
 	if trig == "rupture":
 		_push_log("【撕裂】触发！你获得 +%d 力量（当前 %d）" % [delta, val])
 		_vfx_layer.play_power_surge(center, false)
 		_floating_text.spawn_text(center + Vector2(0, -96), "撕裂 力量 +%d!" % delta, Color("#facc15"), 26)
-	elif delta > 0:
+	elif trig == "plow_stun":
+		_push_log("猛冲护势被击破！敌人陷入眩晕！")
+		_vfx_layer.play_shield_shatter(center)
+		_shake_screen(10.0, 0.24)
+		_floating_text.spawn_text(center + Vector2(0, -98), "破防眩晕!", Color("#fde047"), 30)
+	elif trig == "awakened":
+		_push_log("沉睡的敌人被惊醒了！")
+		stage.play_cast_motion(true)
+		_floating_text.spawn_text(center + Vector2(0, -92), "惊醒!", Color("#f97316"), 28)
+	elif trig == "slippery_mitigate":
+		_floating_text.spawn_text(center + Vector2(0, -92), "滑溜抵消!", Color("#7dd3fc"), 23)
+	elif trig == "buffer_blocked":
+		_vfx_layer.play_block_deflect(center)
+		_floating_text.spawn_text(center + Vector2(0, -92), "缓冲免伤!", Color("#7dd3fc"), 26)
+	elif trig == "boss_phase_reset":
+		return
+	elif delta != 0:
+		var label_cn: String = DamageCalculator._status_cn_name(sid)
+		if label_cn == sid:
+			label_cn = _status_cn(sid)
 		var unit_label: String = "你" if is_p else "敌人"
-		_push_log("%s获得 %s +%d（当前 %d）" % [unit_label, _status_cn(sid), delta, val])
-		if sid == "strength":
-			var intense: bool = (delta >= 2 and val >= 4)
+		if delta > 0:
+			_push_log("%s获得 %s +%d（当前 %d）" % [unit_label, label_cn, delta, val])
+		else:
+			_push_log("%s的 %s 变化 %d（当前 %d）" % [unit_label, label_cn, delta, val])
+
+		# 跳过普通回合末自然衰减（避免满屏刷 -1）
+		if delta < 0 and trig in ["", "sleep_tick", "poison_tick", "plating_crack", "sandpit_tick", "withering_presence", "aura_cleared"]:
+			return
+
+		var is_debuff: bool = StatusBadgeBar.is_debuff_status(sid, val) or (delta < 0 and sid in ["strength", "dexterity", "focus"])
+		var txt_show: String = ("%s +%d" if delta > 0 else "%s %d") % [label_cn, delta]
+		var col_show: Color = Color("#fde047")
+		if sid == "poison":
+			col_show = Color("#4ade80")
+		elif sid == "doom":
+			col_show = Color("#c084fc")
+		elif sid in ["vulnerable", "weak", "frail", "ringing", "sloth", "mind_rot", "disintegration", "sandpit", "dampen", "hex"]:
+			col_show = Color("#f472b6") if sid in ["ringing", "sloth", "mind_rot", "disintegration", "sandpit"] else Color("#e879f9")
+		elif sid in ["intangible", "slippery", "artifact", "metallicize", "plating", "thorns"]:
+			col_show = Color("#7dd3fc")
+		elif sid == "steam_eruption":
+			col_show = Color("#38bdf8")
+		elif is_debuff:
+			col_show = Color("#f87171")
+
+		if sid in ["strength", "ritual", "enrage", "nemesis", "intangible", "plow", "thorns"] and delta > 0:
+			var intense: bool = (delta >= 2 and val >= 4) or sid in ["intangible", "plow", "nemesis"]
 			_vfx_layer.play_power_surge(center, intense)
-			_floating_text.spawn_text(center + Vector2(0, -86), "力量 +%d!" % delta, Color("#fde047"), 28 if intense else 24)
-		elif sid == "vulnerable":
-			_floating_text.spawn_text(center + Vector2(0, -86), "易伤 +%d" % delta, Color("#e879f9"), 25)
+			_floating_text.spawn_text(center + Vector2(0, -86), txt_show + "!", col_show, 28 if intense else 24)
+		elif sid in ["ringing", "sloth", "mind_rot", "disintegration", "sandpit"] and delta > 0:
+			_vfx_layer.play_power_surge(center, false)
+			_floating_text.spawn_text(center + Vector2(0, -92), "诅咒：" + label_cn + "!", col_show, 26)
+		else:
+			_floating_text.spawn_text(center + Vector2(0, -86), txt_show, col_show, 24)
 
 
 func _shake_screen(intensity: float, duration: float) -> void:
@@ -2578,7 +2807,7 @@ func _refresh_all() -> void:
 		_star_counter.visible = st.stars_ui_unlocked
 		if st.stars_ui_unlocked:
 			_star_counter.set_stars(st.stars)
-	if _osty_widget != null:
+	if _osty_widget != null and not defer_now:
 		_osty_widget.sync_osty(st.osty_summoned, st.osty_hp, st.osty_max_hp)
 	if _orb_slots_widget != null:
 		_orb_slots_widget.sync_orbs(st.orb_ui_unlocked, st.orb_slots, st.orbs, hero.get_status("focus"))
@@ -2680,7 +2909,21 @@ func _apply_unit_visual_vitals(unit_id: String, vis_hp: int, vis_block: int) -> 
 		estg.apply_visual_vitals(cur_hp, eu.max_hp, cur_blk, eu.is_dormant and cur_hp <= 0, hero, eu)
 
 
+func _apply_enemy_visual_intent(enemy_id: String) -> void:
+	if _controller == null or _controller.state == null:
+		return
+	var st: CombatState = _controller.state
+	var estg: UnitStageCard = _get_stage_by_unit_id(enemy_id)
+	if estg == null:
+		return
+	for e in st.enemies:
+		if e.id == enemy_id:
+			estg.apply_visual_intent(e, st.player)
+			break
+
+
 func _sync_all_units_authoritative() -> void:
+	_pending_authoritative_sync = false
 	if _controller == null or _controller.state == null:
 		return
 	var st: CombatState = _controller.state
@@ -2691,6 +2934,10 @@ func _sync_all_units_authoritative() -> void:
 	for i in range(st.enemies.size()):
 		if i < _enemy_stages.size():
 			_enemy_stages[i].sync_unit(st.enemies[i], hero, false)
+	if _osty_widget != null:
+		_osty_widget.sync_osty(st.osty_summoned, st.osty_hp, st.osty_max_hp)
+	if _orb_slots_widget != null:
+		_orb_slots_widget.sync_orbs(st.orb_ui_unlocked, st.orb_slots, st.orbs, hero.get_status("focus"))
 
 
 func _sync_hand_interaction_lock() -> void:

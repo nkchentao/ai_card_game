@@ -794,6 +794,8 @@ static func format_enemy_intent(enemy: UnitState, player: UnitState) -> String:
 	var itype: String = str(intent.get("intent_type", ""))
 	if itype == "sleep":
 		return "%s（无行动）" % move_name
+	if itype == "stun":
+		return "%s（本回合无法行动）" % move_name
 	var actions: Variant = intent.get("actions", [])
 	var parts: Array[String] = []
 	if actions is Array:
@@ -812,7 +814,11 @@ static func format_enemy_intent(enemy: UnitState, player: UnitState) -> String:
 					else:
 						parts.append("攻击 %d" % dmg)
 				"block":
-					parts.append("护甲 +%d" % int(act.get("amount", 0)))
+					var blk_e: int = calculate_block_gain(int(act.get("amount", 0)), enemy)
+					var b_tgt: String = str(act.get("target", "self"))
+					parts.append(("全体护甲 +%d" if b_tgt == "all_enemies" else "护甲 +%d") % blk_e)
+				"heal_self":
+					parts.append("回复 %d 生命" % int(act.get("amount", 0)))
 				"apply_status":
 					var status_id: String = str(act.get("status", ""))
 					if status_id.ends_with("_aura"):
@@ -821,13 +827,17 @@ static func format_enemy_intent(enemy: UnitState, player: UnitState) -> String:
 					var target_str: String = str(act.get("target", "self"))
 					var label: String = _status_cn_name(status_id)
 					if target_str == "self":
-						parts.append("自身%s +%d" % [label, amt])
+						parts.append("自身%s %s%d" % [label, "+" if amt >= 0 else "", amt])
+					elif target_str == "all_enemies":
+						parts.append("全体敌方%s %s%d" % [label, "+" if amt >= 0 else "", amt])
 					else:
-						parts.append("施加%s %d" % [label, amt])
+						parts.append(("施加%s %d" if amt >= 0 else "削减%s %d") % [label, absi(amt)])
 				"add_status_card":
-					var cnt: int = int(act.get("count", 1))
-					var cname: String = "灼伤" if str(act.get("card_id", "")) == "burn" else "伤口"
-					parts.append("洗入%d张%s" % [cnt, cname])
+					var cnt: int = maxi(1, int(act.get("count", act.get("amount", 1))))
+					var cname: String = _status_card_cn_name(str(act.get("card_id", "wound")))
+					var spile: String = str(act.get("pile", "discard"))
+					var pile_cn: String = "手牌加入" if spile == "hand" else ("抽牌堆洗入" if spile == "draw" else "弃牌堆洗入")
+					parts.append("%s%d张%s" % [pile_cn, cnt, cname])
 				"boss_respawn":
 					parts.append("下回合满血进化重生！")
 				"reattach_revive":
@@ -839,14 +849,36 @@ static func format_enemy_intent(enemy: UnitState, player: UnitState) -> String:
 	return "%s（%s）" % [move_name, " / ".join(parts)]
 
 
+static func _status_card_cn_name(card_id: String) -> String:
+	match card_id:
+		"burn":
+			return "灼伤"
+		"wound":
+			return "伤口"
+		"slimed":
+			return "黏液"
+		"dazed":
+			return "晕眩"
+		"void":
+			return "虚空"
+		"debris":
+			return "碎片"
+		_:
+			return "状态牌"
+
+
 static func _status_cn_name(status_id: String) -> String:
 	match status_id:
 		"strength":
 			return "力量"
+		"dexterity":
+			return "敏捷"
 		"vulnerable":
 			return "易伤"
 		"weak":
 			return "虚弱"
+		"frail":
+			return "脆弱"
 		"dampen":
 			return "抑制降级"
 		"hex":
@@ -865,5 +897,45 @@ static func _status_cn_name(status_id: String) -> String:
 			return "中毒"
 		"buffer":
 			return "缓冲"
+		"thorns":
+			return "荆棘"
+		"ritual":
+			return "仪式"
+		"metallicize":
+			return "金属化"
+		"plating":
+			return "镀层"
+		"artifact":
+			return "人工制品"
+		"plow":
+			return "猛冲护势"
+		"ringing":
+			return "鸣响"
+		"sloth":
+			return "懒惰"
+		"mind_rot":
+			return "心智腐化"
+		"disintegration":
+			return "衰败"
+		"sandpit":
+			return "流沙陷阱"
+		"steam_eruption":
+			return "蒸汽蓄压"
+		"slippery":
+			return "滑溜"
+		"enrage":
+			return "激怒"
+		"painful_stabs":
+			return "疼痛戳刺"
+		"asleep":
+			return "沉睡"
+		"withering_presence":
+			return "枯萎光环"
+		"adaptable":
+			return "适者生存"
+		"reattach":
+			return "接续重生"
+		"nemesis":
+			return "天罚"
 		_:
 			return status_id
