@@ -796,7 +796,7 @@ static func _rebalance_act_graph_paths(
 	var nodes: Array = graph.get("nodes", [])
 	var boss_id: int = int(graph.get("boss_node_id", -1))
 
-	for _iter in range(36):
+	for _iter in range(60):
 		var st: Dictionary = analyze_act_graph_balance(graph)
 		var worst_csr: int = int(st["max_combat_streak_without_rest"])
 		var min_e: int = int(st["min_elite"])
@@ -813,7 +813,6 @@ static func _rebalance_act_graph_paths(
 		# 优先级 1：绝对消灭任意路径上的四连战无火堆（max_csr >= 4）
 		if worst_csr >= 4:
 			var chain: Array[int] = _trace_prev_path(int(st["worst_csr_node"]), st["csr_prev"])
-			# 先尝试在最近 4 个战斗节点（优先倒数第 2/第 1/第 3 个）放一个合法火堆
 			var combat_chain: Array[int] = []
 			for cid in chain:
 				var ct: String = _get_node_slot_type(nodes[cid])
@@ -840,7 +839,41 @@ static func _rebalance_act_graph_paths(
 						changed = true
 						break
 			if not changed:
-				# 极端汇合冲突：先把链尾/次尾战斗改成商店打断连战，再继续收敛
+				# 极端交汇化解（火堆平移交换）：把某个可置火堆的战斗节点改为 rest，同时将与其相邻的非 Floor 14 冲突 rest 转为 normal
+				for cid in try_order:
+					var fl_c: int = int(nodes[cid]["floor"])
+					if fl_c < 2 or fl_c == 8 or fl_c >= 13:
+						continue
+					var blockers: Array[int] = []
+					var can_shift: bool = true
+					for pid_raw in parents_by_id.get(cid, []):
+						var pid_i: int = int(pid_raw)
+						if _get_node_slot_type(nodes[pid_i]) == "rest":
+							if int(nodes[pid_i]["floor"]) >= 14:
+								can_shift = false
+							else:
+								blockers.append(pid_i)
+					for ch_raw in (nodes[cid] as Dictionary).get("next_ids", []):
+						var ch_i: int = int(ch_raw)
+						if _get_node_slot_type(nodes[ch_i]) == "rest":
+							if int(nodes[ch_i]["floor"]) >= 14:
+								can_shift = false
+							else:
+								blockers.append(ch_i)
+					if can_shift and not blockers.is_empty():
+						var bak_map: Dictionary = {cid: (nodes[cid] as Dictionary).duplicate(true)}
+						for bi in blockers:
+							bak_map[bi] = (nodes[bi] as Dictionary).duplicate(true)
+							_assign_node_slot(nodes[bi], "normal", int(nodes[bi]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+						_assign_node_slot(nodes[cid], "rest", fl_c, weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+						var chk_s: Dictionary = analyze_act_graph_balance(graph)
+						if int(chk_s["adjacent_special_violations"]) == 0 and int(chk_s["max_combat_streak_without_rest"]) <= worst_csr:
+							changed = true
+							break
+						for bk_k in bak_map.keys():
+							nodes[int(bk_k)] = bak_map[bk_k]
+			if not changed:
+				# 终极兜底：把链上任意战斗节点改为 shop 打断本次四连战
 				for cid in try_order:
 					if _can_set_slot_safely(cid, "shop", nodes, parents_by_id):
 						_assign_node_slot(nodes[cid], "shop", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
@@ -862,30 +895,37 @@ static func _rebalance_act_graph_paths(
 
 		if min_e < 1:
 			var epath_min: Array[int] = _trace_prev_path(boss_id, st["min_e_prev"])
-			for cid in epath_min:
-				if _get_node_slot_type(nodes[cid]) == "normal" and _can_set_slot_safely(cid, "elite", nodes, parents_by_id):
-					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
-					_assign_node_slot(nodes[cid], "elite", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
-					var chk: Dictionary = analyze_act_graph_balance(graph)
-					if int(chk["max_elite"]) <= 3 and int(chk["max_combat_streak_without_rest"]) <= 3:
-						changed = true
-						break
-					nodes[cid] = backup
+			# 先严格不突破 max_elite <= 3，若共享交汇导致暂时无解则允许先放宽至 <= 4，下一轮由 max_e > 3 裁切
+			for max_e_lim in [3, 4]:
+				for cid in epath_min:
+					if _get_node_slot_type(nodes[cid]) == "normal" and _can_set_slot_safely(cid, "elite", nodes, parents_by_id):
+						var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
+						_assign_node_slot(nodes[cid], "elite", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+						var chk: Dictionary = analyze_act_graph_balance(graph)
+						if int(chk["max_elite"]) <= max_e_lim and int(chk["max_combat_streak_without_rest"]) <= 3:
+							changed = true
+							break
+						nodes[cid] = backup
+				if changed:
+					break
 			if changed:
 				continue
 
 		# 优先级 3：火堆数收敛（含第 15 层总火堆 3~5 个，且任意两路线火堆差 <= 2）
 		if min_r < 3:
 			var rpath_min: Array[int] = _trace_prev_path(boss_id, st["min_r_prev"])
-			for cid in rpath_min:
-				if _get_node_slot_type(nodes[cid]) == "normal" and _can_set_slot_safely(cid, "rest", nodes, parents_by_id):
-					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
-					_assign_node_slot(nodes[cid], "rest", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
-					var chk: Dictionary = analyze_act_graph_balance(graph)
-					if int(chk["max_rest"]) <= 5:
-						changed = true
-						break
-					nodes[cid] = backup
+			for max_r_lim in [5, 6]:
+				for cid in rpath_min:
+					if _get_node_slot_type(nodes[cid]) == "normal" and _can_set_slot_safely(cid, "rest", nodes, parents_by_id):
+						var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
+						_assign_node_slot(nodes[cid], "rest", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+						var chk: Dictionary = analyze_act_graph_balance(graph)
+						if int(chk["max_rest"]) <= max_r_lim:
+							changed = true
+							break
+						nodes[cid] = backup
+				if changed:
+					break
 			if changed:
 				continue
 
@@ -907,15 +947,18 @@ static func _rebalance_act_graph_paths(
 		# 优先级 4：商店数收敛（每条路线 1~3 个商店，既不缺商店也不满屏逛街）
 		if min_s < 1:
 			var spath_min: Array[int] = _trace_prev_path(boss_id, st["min_s_prev"])
-			for cid in spath_min:
-				if _get_node_slot_type(nodes[cid]) == "normal" and _can_set_slot_safely(cid, "shop", nodes, parents_by_id):
-					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
-					_assign_node_slot(nodes[cid], "shop", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
-					var chk: Dictionary = analyze_act_graph_balance(graph)
-					if int(chk["max_shop"]) <= 3 and int(chk["max_combat_streak_without_rest"]) <= 3:
-						changed = true
-						break
-					nodes[cid] = backup
+			for max_s_lim in [3, 4]:
+				for cid in spath_min:
+					if _get_node_slot_type(nodes[cid]) == "normal" and _can_set_slot_safely(cid, "shop", nodes, parents_by_id):
+						var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
+						_assign_node_slot(nodes[cid], "shop", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
+						var chk: Dictionary = analyze_act_graph_balance(graph)
+						if int(chk["max_shop"]) <= max_s_lim and int(chk["max_combat_streak_without_rest"]) <= 3:
+							changed = true
+							break
+						nodes[cid] = backup
+				if changed:
+					break
 			if changed:
 				continue
 
