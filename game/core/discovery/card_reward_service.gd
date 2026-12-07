@@ -72,9 +72,9 @@ static func _roll_tiered_synergy_cards(
 	var xxlarge_pool: Array[String] = clusters.get("xxlarge", [])
 	var global_pool: Array[String] = clusters.get("global", [])
 	var ranks_map: Dictionary = clusters.get("ranks", {})
-	var seen_counts: Dictionary = synergy_svc.get_run_seen_counts()
+	var seen_multipliers: Dictionary = synergy_svc.get_run_seen_multipliers()
 
-	# 规划五档推荐槽位（按玩家现有整套牌组最值得拿的卡牌分 5 档逐层嵌套）：
+	# 规划五档推荐槽位（严格兑现每档承诺，绝不因已见卡牌取消聚类槽位！）：
 	# - 卡牌奖励页（5 张）：第2档(Top 20)×1 + 第3档(Top 50)×1 + 第4档(Top 80)×1 + 第5档(Top 120)×1 + 全局随机×1
 	# - 商店页面（9 张）：第2档(Top 20)×1 + 第3档(Top 50)×2 + 第4档(Top 80)×2 + 第5档(Top 120)×2 + 全局随机×2
 	var slot_plan: Array[String] = []
@@ -110,14 +110,8 @@ static func _roll_tiered_synergy_cards(
 
 		var force_high: bool = (i == slot_plan.size() - 1 and not has_high_rarity)
 
-		# Phase 6.3.9 + 8.2 聚类高频防刷屏熔断机制：
-		# 1) 若中/大/超大/超超大聚类池内剩余有效牌中几乎全为高频熟面孔，直接取消本次聚类位置改走全局池！
-		var is_cluster_slot: bool = (tier_name in ["small", "medium", "large", "xlarge", "xxlarge"])
-		if is_cluster_slot and _should_cancel_cluster_pool(target_pool, picked_ids, seen_counts):
-			tier_name = "global"
-			target_pool = global_pool
-			is_cluster_slot = false
-
+		# 按【稀有度权重 × 滑动冷却恢复乘数（0.08 -> 逐步回升 -> 5~6场后恢复1.00）】在当前目标档位池中抽牌，
+		# 绝不取消 2/3/4/5 档聚类槽位，仅当目标档池极端耗尽时才安全回退全局池！
 		var chosen_def: CardDefinition = CardSynergyService.pick_weighted_card_from_pool(
 			target_pool,
 			votes,
@@ -127,37 +121,10 @@ static func _roll_tiered_synergy_cards(
 			difficulty_level,
 			picked_ids,
 			force_high,
-			seen_counts,
+			seen_multipliers,
 			allowed_pools,
 			true
 		)
-		# 2) 即便池子未熔断，若本次聚类槽位抽出的卡牌属于高频老面孔（已出现>=2次必然取消；已出现1次也有 70% 概率取消），
-		#    取消本次聚类位置，改从全局池抽取全新低频卡牌！
-		if is_cluster_slot and chosen_def != null:
-			var c_base: String = CardSynergyService.strip_upgrade_suffix(chosen_def.id)
-			var c_seen: int = int(seen_counts.get(c_base, 0)) + int(seen_counts.get(c_base + "+", 0))
-			var cancel_due_to_repeat: bool = false
-			if c_seen >= 2:
-				cancel_due_to_repeat = true
-			elif c_seen == 1:
-				var cancel_roll: float = rng.randf() if rng != null else randf()
-				if cancel_roll < 0.70:
-					cancel_due_to_repeat = true
-			if cancel_due_to_repeat:
-				tier_name = "global"
-				chosen_def = CardSynergyService.pick_weighted_card_from_pool(
-					global_pool,
-					votes,
-					card_db,
-					rng,
-					stage_index,
-					difficulty_level,
-					picked_ids,
-					force_high,
-					seen_counts,
-					allowed_pools,
-					true
-				)
 
 		# 若该分层池意外耗尽，安全回退到全局池
 		if chosen_def == null and tier_name != "global":
@@ -171,7 +138,7 @@ static func _roll_tiered_synergy_cards(
 				difficulty_level,
 				picked_ids,
 				force_high,
-				seen_counts,
+				seen_multipliers,
 				allowed_pools,
 				true
 			)
@@ -292,36 +259,6 @@ static func _roll_legacy_global_cards(
 		})
 
 	return result
-
-
-static func _should_cancel_cluster_pool(
-		pool_ids: Array[String],
-		picked_ids: Dictionary,
-		seen_counts: Dictionary
-	) -> bool:
-	## 判定某中/大聚类池是否因老面孔出现过于频繁而应直接取消本次聚类位置：
-	## - 若池内剩余候选全部已出现过(全新牌=0)且高频牌(>=2次)存在，直接取消；
-	## - 或高频牌(>=2次)占比 >= 50% 且全新未见牌不足 3 张，直接取消本次聚类槽位改走全局随机。
-	var avail: int = 0
-	var fresh: int = 0
-	var frequent: int = 0
-	for cid in pool_ids:
-		var base_id: String = CardSynergyService.strip_upgrade_suffix(cid)
-		if base_id.is_empty() or picked_ids.has(base_id) or picked_ids.has(base_id + "+"):
-			continue
-		avail += 1
-		var sc: int = int(seen_counts.get(base_id, 0)) + int(seen_counts.get(base_id + "+", 0))
-		if sc <= 0:
-			fresh += 1
-		if sc >= 2:
-			frequent += 1
-	if avail <= 0:
-		return true
-	if fresh == 0 and frequent > 0:
-		return true
-	if fresh < 3 and float(frequent) / float(avail) >= 0.50:
-		return true
-	return false
 
 
 static func _pick_unique_from_bucket(bucket: Array[CardDefinition], picked_ids: Dictionary, rng: SeededRNG) -> CardDefinition:

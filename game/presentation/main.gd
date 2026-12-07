@@ -334,7 +334,7 @@ func _capture_room_entry_snapshot(node_id: int, kind: String, room_seed: int, ti
 		"gold": _run_gold,
 		"remove_cost": _card_remove_cost,
 		"bonuses": _run_bonuses.duplicate(true),
-		"seen_counts": _synergy_svc.get_run_seen_counts() if _synergy_svc != null else {},
+		"seen_counts": _synergy_svc.get_run_seen_snapshot() if _synergy_svc != null else {},
 		"room_seed": room_seed
 	}
 

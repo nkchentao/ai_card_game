@@ -48,12 +48,16 @@ const UNIQUE_NON_STACK_POWERS: Array[String] = [
 	"master_planner", "forbidden_grimoire"
 ]
 
+const SEEN_COOLDOWN_ROUNDS: int = 6   # 已出现卡牌经 5~6 场战斗后冷却完全消失，恢复 1.00 原概率
+
 var _loaded: bool = false
 var _simulation_meta: Dictionary = {}
 var _roles: Array[Dictionary] = []
 var _roles_by_id: Dictionary = {}
 var _card_clusters: Dictionary = {}
-var _run_seen_card_counts: Dictionary = {} # 本局已在奖励/商店出现过的卡牌频次账本：base_card_id -> count
+var _run_seen_card_counts: Dictionary = {} # 本局已出现卡牌累计频次统计：base_card_id -> count
+var _run_offer_step: int = 0 # 本局已结算的奖励/商店发牌轮次时钟（每次 record_cards_seen +1）
+var _run_card_last_seen_step: Dictionary = {} # 本局每张牌最近一次出现时的发牌轮次：base_card_id -> step
 var _macro_members: Dictionary = {} # 保留兼容角色展示，不再用于硬投票
 
 # Phase 6.0 全量稠密净协同矩阵与 12 维高胜率构筑潜空间向量
@@ -229,16 +233,20 @@ func get_indexed_card_count() -> int:
 
 
 func reset_run_seen_cards() -> void:
-	## 开启新局时清零本局奖励与商店已出现卡牌频次账本
+	## 开启新局时清零本局奖励与商店已出现卡牌账本与发牌冷却时钟
 	_run_seen_card_counts.clear()
+	_run_card_last_seen_step.clear()
+	_run_offer_step = 0
 
 
 func record_cards_seen(card_ids: Array) -> void:
-	## 记录一批在战后奖励或商店货架中已经展示过的卡牌，供后续发牌降低重复出现频率
+	## 记录一批在战后奖励或商店货架中展示过的卡牌：推进发牌时钟 +1，更新每张牌的最近出现轮次（用于 5~6 场滑动冷却恢复）
+	_run_offer_step += 1
 	for raw_id in card_ids:
 		var base_id: String = strip_upgrade_suffix(str(raw_id))
 		if not base_id.is_empty():
 			_run_seen_card_counts[base_id] = int(_run_seen_card_counts.get(base_id, 0)) + 1
+			_run_card_last_seen_step[base_id] = _run_offer_step
 
 
 func get_seen_card_count(card_id: String) -> int:
@@ -246,34 +254,105 @@ func get_seen_card_count(card_id: String) -> int:
 	return int(_run_seen_card_counts.get(base_id, 0))
 
 
+func get_run_offer_step() -> int:
+	return _run_offer_step
+
+
+func get_card_rounds_since_seen(card_id: String) -> int:
+	## 返回即将到来的下一轮发牌距离该卡牌上次出现的间隔场次（0 表示从未见过；1 表示刚在上 1 场出现过；>=6 表示冷却已满完全恢复）
+	var base_id: String = strip_upgrade_suffix(card_id)
+	if not _run_card_last_seen_step.has(base_id):
+		return 0
+	var last_step: int = int(_run_card_last_seen_step[base_id])
+	return maxi(1, (_run_offer_step + 1) - last_step)
+
+
 func get_run_seen_counts() -> Dictionary:
 	return _run_seen_card_counts.duplicate()
 
 
+func get_run_seen_multipliers() -> Dictionary:
+	## 计算本轮发牌时每张仍在冷却期内的卡牌权重乘数（刚出现 0.08 -> 逐步回升 -> 5~6 场后完全恢复 1.00）
+	var out: Dictionary = {}
+	var next_step: int = _run_offer_step + 1
+	for k in _run_card_last_seen_step.keys():
+		var base_id: String = str(k)
+		var age: int = maxi(1, next_step - int(_run_card_last_seen_step[k]))
+		var mult: float = calc_seen_cooldown_multiplier(age)
+		if mult < 0.999:
+			out[base_id] = mult
+	return out
+
+
+func get_run_seen_snapshot() -> Dictionary:
+	return {
+		"offer_step": _run_offer_step,
+		"last_seen": _run_card_last_seen_step.duplicate(),
+		"counts": _run_seen_card_counts.duplicate()
+	}
+
+
 func restore_run_seen_counts(snapshot: Dictionary) -> void:
-	## 房间重玩/回滚时精确还原进房前的已见卡牌频次账本，避免重复累计污染发牌概率
+	## 房间重玩/回滚时精确还原进房前的已见卡牌账本与发牌冷却时钟（同时兼容旧版纯计数字典格式）
 	_run_seen_card_counts.clear()
+	_run_card_last_seen_step.clear()
+	_run_offer_step = 0
+	if snapshot.has("offer_step") and snapshot.has("last_seen"):
+		_run_offer_step = maxi(0, int(snapshot.get("offer_step", 0)))
+		var ls_raw: Variant = snapshot.get("last_seen", {})
+		if ls_raw is Dictionary:
+			for k in (ls_raw as Dictionary).keys():
+				var base_id: String = strip_upgrade_suffix(str(k))
+				var st_v: int = int((ls_raw as Dictionary)[k])
+				if not base_id.is_empty() and st_v > 0:
+					_run_card_last_seen_step[base_id] = st_v
+		var cnt_raw: Variant = snapshot.get("counts", {})
+		if cnt_raw is Dictionary:
+			for k in (cnt_raw as Dictionary).keys():
+				var base_id: String = strip_upgrade_suffix(str(k))
+				var v: int = int((cnt_raw as Dictionary)[k])
+				if not base_id.is_empty() and v > 0:
+					_run_seen_card_counts[base_id] = v
+		return
 	for k in snapshot.keys():
 		var base_id: String = strip_upgrade_suffix(str(k))
 		var v: int = int(snapshot[k])
 		if not base_id.is_empty() and v > 0:
 			_run_seen_card_counts[base_id] = v
+			_run_card_last_seen_step[base_id] = 1
+	if not _run_card_last_seen_step.is_empty():
+		_run_offer_step = 1
 
 
-static func calc_seen_frequency_multiplier(seen_count: int) -> float:
-	## Phase 6.3.9 已出现卡牌大幅频率衰减因子（强指数级陡降，彻底压制老面孔刷屏）：
-	## - 未见过(0次)：1.000
-	## - 出现 1 次：0.080（降低 12.5 倍）
-	## - 出现 2 次：0.015（降低 66 倍）
-	## - 出现 3 次及以上：0.003（降低 330 倍，彻底沉底）
-	var c: int = maxi(0, seen_count)
-	if c <= 0:
+static func calc_seen_cooldown_multiplier(rounds_since_seen: int) -> float:
+	## 已出现卡牌滑动冷却恢复曲线（刚出现大幅降低重复概率，绝不永久封杀，5~6 场战斗后影响完全消失恢复原概率）：
+	## - 未见过(<=0) 或距上次出现 >= 6 场：1.000（影响完全消失，100% 恢复原概率）
+	## - 刚出现过，紧接着下 1 场奖励(1)：0.080（大幅降低 12.5 倍）
+	## - 隔 1 场后(2)：0.220（逐步回升）
+	## - 隔 2 场后(3)：0.420
+	## - 隔 3 场后(4)：0.650
+	## - 隔 4 场后(5)：0.850
+	## - 隔 5 场后(>=6，即 5~6 场战斗后)：1.000（完全恢复）
+	if rounds_since_seen <= 0 or rounds_since_seen >= SEEN_COOLDOWN_ROUNDS:
 		return 1.0
-	if c == 1:
-		return 0.08
-	if c == 2:
-		return 0.015
-	return 0.003
+	match rounds_since_seen:
+		1:
+			return 0.08
+		2:
+			return 0.22
+		3:
+			return 0.42
+		4:
+			return 0.65
+		5:
+			return 0.85
+		_:
+			return 1.0
+
+
+static func calc_seen_frequency_multiplier(rounds_since_seen: int) -> float:
+	## 兼容别名：统一委托给滑动冷却恢复曲线 calc_seen_cooldown_multiplier()
+	return calc_seen_cooldown_multiplier(rounds_since_seen)
 
 
 func get_roles() -> Array[Dictionary]:
@@ -850,8 +929,15 @@ static func pick_weighted_card_from_pool(
 		var cdef: CardDefinition = candidates[i]
 		var rar_w: float = calc_rarity_card_weight(cdef.rarity, stage_index, difficulty_level)
 		var base_id: String = strip_upgrade_suffix(cdef.id)
-		var seen_c: int = int(seen_counts.get(base_id, 0)) + int(seen_counts.get(base_id + "+", 0))
-		var seen_mult: float = calc_seen_frequency_multiplier(seen_c)
+		var seen_mult: float = 1.0
+		if seen_counts.has(base_id) or seen_counts.has(base_id + "+"):
+			var raw_sv: Variant = seen_counts.get(base_id, seen_counts.get(base_id + "+", 1.0))
+			if raw_sv is float:
+				# 精确冷却恢复乘数表（由 get_run_seen_multipliers() 提供，范围 0.08 ~ 1.00）
+				seen_mult = clampf(float(raw_sv), 0.01, 1.0)
+			else:
+				# 兼容旧调用传入距上次出现轮次整数（1 = 刚出现过 -> 0.08，逐步回升，>=6 -> 1.0）
+				seen_mult = calc_seen_cooldown_multiplier(int(raw_sv))
 		var w: float = maxf(0.0005, rar_w * seen_mult)
 		weights.append(w)
 		total_weight += w
