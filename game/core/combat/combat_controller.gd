@@ -246,8 +246,12 @@ func play_card(card_uid: int, target_enemy_index: int = 0) -> Array[Dictionary]:
 		if star_c > 0:
 			spend_stars(star_c, events)
 
+	var played_idx: int = state.hand.find(card)
+	var hand_n_before: int = state.hand.size()
+	state.last_played_hand_index = played_idx
+	state.last_played_was_edge = (played_idx == 0 or played_idx == hand_n_before - 1)
 	state.hand.erase(card)
-	_execute_card_play_pipeline(card, target_enemy, cost, x_paid, false, events, x_star_paid)
+	_execute_card_play_pipeline(card, target_enemy, cost, x_paid, false, events, x_star_paid, played_idx, state.last_played_was_edge)
 	_check_combat_end(events)
 	events_emitted.emit(events)
 	return events
@@ -1190,7 +1194,7 @@ func create_card_into_pile(def: CardDefinition, pile: String, free_this_turn: bo
 			else:
 				state.discard_pile.append(inst)
 				actual_pile = "discard"
-		"draw":
+		"draw", "draw_top":
 			state.draw_pile.append(inst)
 			actual_pile = "draw"
 		_:
@@ -1280,16 +1284,31 @@ func _execute_card_play_pipeline(
 		x_paid: int,
 		force_exhaust: bool,
 		events: Array[Dictionary],
-		x_star_paid: int = 0
+		x_star_paid: int = 0,
+		played_hand_idx: int = -1,
+		played_was_edge: bool = false
 	) -> void:
 	var prev_cards_played: int = state.cards_played_this_turn
+	var prev_type: String = state.last_played_type
 	var is_eth: bool = card.is_ethereal(state)
 	state.cards_played_this_turn += 1
 	card.played_count_this_turn += 1
 	if card.definition.type == "attack":
 		state.attacks_played_this_turn += 1
+		if prev_type == "skill":
+			state.alt_chain_this_turn += 1
+		elif prev_type.is_empty():
+			state.alt_chain_this_turn = 1
+		else:
+			state.alt_chain_this_turn = 1
 	elif card.definition.type == "skill":
 		state.skills_played_this_turn += 1
+		if prev_type == "attack":
+			state.alt_chain_this_turn += 1
+		elif prev_type.is_empty():
+			state.alt_chain_this_turn = 1
+		else:
+			state.alt_chain_this_turn = 1
 	elif card.definition.type == "power":
 		state.powers_played_this_turn += 1
 	if is_eth:
@@ -1313,7 +1332,10 @@ func _execute_card_play_pipeline(
 		"card": card,
 		"target_enemy": target_enemy,
 		"x_paid": x_paid,
-		"x_star_paid": x_star_paid
+		"x_star_paid": x_star_paid,
+		"prev_cards_played": prev_cards_played,
+		"played_hand_idx": played_hand_idx,
+		"played_was_edge": played_was_edge
 	}
 	var suspended: bool = ActionExecutor.execute_actions(card.get_active_effects(state), self, ctx, events)
 
@@ -1323,7 +1345,7 @@ func _execute_card_play_pipeline(
 		state.player.block += parry_blk
 		events.append({"type": "block_gained", "unit_id": state.player.id, "amount": parry_blk, "total_block": state.player.block})
 
-	# 重放（Replay / 剑圣 / 回响形态 / 信号增强）：自动额外执行一次卡牌效果
+	# 重放（Replay / 剑圣 / 回响形态 / 信号增强 / 通用下牌双发 next_card_double）：自动额外执行一次卡牌效果
 	if not suspended and not state.is_combat_over():
 		var extra_replays: int = card.replay_count
 		if card.definition.id == "sovereign_blade":
@@ -1333,16 +1355,24 @@ func _execute_card_play_pipeline(
 		if card.definition.type == "power" and state.player.get_status("signal_boost") > 0:
 			extra_replays += 1
 			state.player.add_status("signal_boost", -1)
+		if state.player.get_status("next_card_double") > 0:
+			extra_replays += 1
+			var ncd_left: int = state.player.add_status("next_card_double", -1)
+			events.append({"type": "status_changed", "unit_id": state.player.id, "status": "next_card_double", "delta": -1, "value": ncd_left})
 		for _rp in range(extra_replays):
 			if state.is_combat_over():
 				break
 			var rep_tgt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else _pick_random_alive_enemy()
-			var rctx: Dictionary = {"card": card, "target_enemy": rep_tgt, "x_paid": x_paid, "x_star_paid": x_star_paid, "is_repeat": true}
+			var rctx: Dictionary = {"card": card, "target_enemy": rep_tgt, "x_paid": x_paid, "x_star_paid": x_star_paid, "is_repeat": true, "prev_cards_played": prev_cards_played, "played_hand_idx": played_hand_idx, "played_was_edge": played_was_edge}
 			ActionExecutor.execute_actions(card.get_active_effects(state), self, rctx, events)
 			if card.definition.id == "sovereign_blade" and state.player.get_status("parry") > 0:
 				var pb2: int = state.player.get_status("parry")
 				state.player.block += pb2
 				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": pb2, "total_block": state.player.block})
+
+	# 记录本张已打出的卡牌类型与费用，供后续节奏连段牌查询
+	state.last_played_type = card.definition.type
+	state.last_played_cost = cost
 
 	# 首张小刀伤害结算后再递增 shivs_played_this_turn，确保幻影之刃首刀增伤与预览 100% 同源
 	if card.definition.type == "attack" and card.definition.name.contains("小刀"):
@@ -1525,6 +1555,15 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 		})
 
 	state.energy = state.max_energy
+	# 透支债务（debt）：偿还上回合借贷的能源，每 1 层少获 1 点本回合能量
+	var debt_v: int = state.player.get_status("debt")
+	if debt_v > 0:
+		state.player.set_status("debt", 0)
+		var paid_d: int = mini(state.energy, debt_v)
+		state.energy = maxi(0, state.energy - debt_v)
+		events.append({"type": "status_changed", "unit_id": state.player.id, "status": "debt", "delta": -debt_v, "value": 0, "trigger": "debt_repaid"})
+		if paid_d > 0:
+			events.append({"type": "energy_changed", "delta": -paid_d, "energy": state.energy})
 	# 侧步（next_turn_energy）：下回合开始额外加能量
 	var nt_en: int = state.player.get_status("next_turn_energy")
 	if nt_en > 0:
@@ -1710,14 +1749,28 @@ func _trigger_exhaust_pile_end_turn_passives(events: Array[Dictionary]) -> void:
 					ActionExecutor.execute_actions(c.get_active_effects(), self, pctx, events)
 
 
+func force_shuffle_discard_into_draw(events: Array[Dictionary]) -> int:
+	## 将弃牌堆全部洗回抽牌堆并派发 on_deck_shuffled（支持洗牌爆发引擎）
+	if state.discard_pile.is_empty():
+		return 0
+	var moved: int = state.discard_pile.size()
+	while not state.discard_pile.is_empty():
+		state.draw_pile.append(state.discard_pile.pop_back())
+	rng.shuffle_array(state.draw_pile)
+	state.shuffles_this_combat += 1
+	events.append({"type": "deck_reshuffled", "draw_pile_size": state.draw_pile.size(), "shuffles": state.shuffles_this_combat})
+	if not state.is_combat_over():
+		dispatch_trigger("on_deck_shuffled", {"shuffles": state.shuffles_this_combat, "moved": moved}, events)
+	return moved
+
+
 func _pop_top_draw_card(events: Array[Dictionary]) -> CardInstance:
 	if state.draw_pile.is_empty():
 		if state.discard_pile.is_empty():
 			return null
-		while not state.discard_pile.is_empty():
-			state.draw_pile.append(state.discard_pile.pop_back())
-		rng.shuffle_array(state.draw_pile)
-		events.append({"type": "deck_reshuffled", "draw_pile_size": state.draw_pile.size()})
+		force_shuffle_discard_into_draw(events)
+	if state.draw_pile.is_empty():
+		return null
 	return state.draw_pile.pop_back()
 
 

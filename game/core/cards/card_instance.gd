@@ -156,6 +156,23 @@ func get_effective_cost(state: CombatState = null) -> int:
 				"osty_attacked_this_turn":
 					if state.osty_attacked_this_turn:
 						return 0
+				"shuffles_this_combat":
+					cost_val += state.shuffles_this_combat * per_unit
+				"alt_chain_this_turn":
+					cost_val += state.alt_chain_this_turn * per_unit
+				"discards_this_turn":
+					cost_val += state.discards_this_turn * per_unit
+				"energy_spent_this_turn":
+					cost_val += state.energy_spent_this_turn * per_unit
+				"self_debt":
+					if state.player != null:
+						cost_val += state.player.get_status("debt") * per_unit
+				"hand_size":
+					cost_val += state.hand.size() * per_unit
+				"cards_played_this_turn":
+					cost_val += state.cards_played_this_turn * per_unit
+				"debts_taken_combat":
+					cost_val += state.debts_taken_combat * per_unit
 	return maxi(0, cost_val)
 
 

@@ -148,6 +148,37 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 				dynamic_count = miss_hp / dv_m
 		"zero_cost_played_this_turn":
 			dynamic_count = state.zero_cost_played_this_turn if state != null else 0
+		"self_debt":
+			dynamic_count = state.player.get_status("debt") if (state != null and state.player != null) else 0
+		"debts_taken_combat":
+			dynamic_count = state.debts_taken_combat if state != null else 0
+		"shuffles_this_combat":
+			dynamic_count = state.shuffles_this_combat if state != null else 0
+		"alt_chain_this_turn":
+			dynamic_count = state.alt_chain_this_turn if state != null else 0
+		"cards_played_this_turn":
+			dynamic_count = state.cards_played_this_turn if state != null else 0
+		"draw_pile_size":
+			dynamic_count = state.draw_pile.size() if state != null else 0
+		"discard_pile_size":
+			dynamic_count = state.discard_pile.size() if state != null else 0
+		"hand_total_cost":
+			if state != null:
+				for hc_t in state.hand:
+					if hc_t != card and not hc_t.definition.unplayable:
+						dynamic_count += maxi(0, hc_t.get_effective_cost(state))
+		"leftmost_hand_cost":
+			if state != null and not state.hand.is_empty():
+				dynamic_count = maxi(0, state.hand[0].get_effective_cost(state))
+		"rightmost_hand_cost":
+			if state != null and not state.hand.is_empty():
+				dynamic_count = maxi(0, state.hand[state.hand.size() - 1].get_effective_cost(state))
+		"last_played_cost":
+			dynamic_count = state.last_played_cost if state != null else 0
+		"last_exhausted_cost":
+			dynamic_count = int(ctx.get("last_exhausted_cost", 0))
+		"last_discarded_cost":
+			dynamic_count = int(ctx.get("last_discarded_cost", 0))
 		"event_value":
 			var key: String = str(d.get("key", "amount"))
 			var ev: Dictionary = ctx.get("event", {})

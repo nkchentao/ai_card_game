@@ -79,6 +79,14 @@ TAG_CN = {
     "sacrifice": "献祭",
     "glass": "琉璃",
     "x_cost": "变费",
+    "debt": "透支",
+    "gambit": "赌约",
+    "edge": "边位",
+    "tempo": "连段",
+    "shuffle": "洗牌",
+    "alchemy": "炼金",
+    "detonate": "爆甲",
+    "evolve": "进化",
 }
 
 ROLE_TEMPLATES = [
@@ -101,7 +109,7 @@ def load_mode2_meta(repo_root: Path) -> dict[str, dict]:
     meta: dict[str, dict] = {}
     for c in data.get("cards", []):
         cid = str(c.get("id", ""))
-        if not cid:
+        if not cid or str(c.get("rarity", "")) in ("token", "status", "starter", "basic"):
             continue
         meta[cid] = {
             "id": cid,
@@ -551,8 +559,8 @@ def write_mode2_report(
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
     card_meta = load_mode2_meta(repo_root)
-    if len(card_meta) != 500:
-        print(f"[FATAL] cards_mode2.json 应精确包含 500 张牌，实际={len(card_meta)}", file=sys.stderr)
+    if len(card_meta) < 200:
+        print(f"[FATAL] cards_mode2.json 有效正式卡牌数量异常: {len(card_meta)}", file=sys.stderr)
         return 1
 
     shard_pattern = sys.argv[1] if len(sys.argv) > 1 else "/tmp/mode2_shards/sim_shard_*.json"

@@ -871,6 +871,66 @@ func _evaluate_card_play(
 		var doom_mult: float = 4.2 if (tgt_e_d.get_status("doom") + est_doom >= tgt_e_d.hp) else 2.2
 		score += float(est_doom) * doom_mult
 
+	# F3. 标准模式二 v2 8大新规则玩具战术估值（让仿真AI真正玩懂透支/炸甲/边位/洗牌/炼金/赌约！）
+	for eff_m2 in effs:
+		if not (eff_m2 is Dictionary):
+			continue
+		var et_m2: String = str((eff_m2 as Dictionary).get("type", ""))
+		match et_m2:
+			"detonate_block":
+				if p.block <= 0:
+					score -= 80.0
+				else:
+					var det_dmg: float = float(p.block) * float((eff_m2 as Dictionary).get("mult", 1.5)) * float(alive_idxs.size())
+					if det_dmg >= float(st.enemies[best_target].hp):
+						score += 120.0 + det_dmg * 2.0
+					elif incoming > 8 and p.block >= incoming:
+						score -= 25.0 # 若留着护甲能保命且炸不死敌人，不要盲目炸甲自杀
+					else:
+						score += det_dmg * 1.4
+			"borrow_energy":
+				score += float(int((eff_m2 as Dictionary).get("amount", 2))) * 22.0 - float(int((eff_m2 as Dictionary).get("debt", 1))) * 7.0
+			"clear_debt":
+				var cur_d: int = p.get_status("debt")
+				score += float(cur_d) * 32.0 if cur_d > 0 else -18.0
+			"play_leftmost_hand":
+				if st.hand.size() > 1:
+					var lc: CardInstance = st.hand[0] if st.hand[0] != card else st.hand[1]
+					score += 24.0 + float(lc.get_effective_cost(st)) * 18.0
+			"play_rightmost_hand":
+				if st.hand.size() > 1:
+					var rc: CardInstance = st.hand[st.hand.size() - 1] if st.hand[st.hand.size() - 1] != card else st.hand[st.hand.size() - 2]
+					score += 24.0 + float(rc.get_effective_cost(st)) * 18.0
+			"copy_edge_hand":
+				if st.hand.size() > 1:
+					score += 26.0
+			"discount_adjacent_hand":
+				if st.hand.size() > 1:
+					score += 20.0
+			"mill_draw_pile":
+				score += 14.0 + (18.0 if st.draw_pile.size() <= 4 else 0.0)
+			"force_shuffle":
+				score += 22.0 if not st.discard_pile.is_empty() else -15.0
+			"steal_enemy_intent_block":
+				var inc_e: int = _enemy_single_incoming(st.enemies[best_target], st)
+				score += float(inc_e) * 2.4 if inc_e > 0 else -12.0
+			"steal_enemy_strength":
+				score += 28.0
+			"both_apply_status":
+				score += 20.0
+			"randomize_hand_costs", "discount_highest_cost_in_hand":
+				score += 24.0 if st.hand.size() >= 3 else 4.0
+			"discard_highest_and_damage":
+				if st.hand.size() > 1:
+					var max_c_h: int = 0
+					for hc_s in st.hand:
+						if hc_s != card:
+							max_c_h = maxi(max_c_h, hc_s.get_effective_cost(st))
+					score += float(max_c_h * int((eff_m2 as Dictionary).get("mult", 8))) * 1.9
+			"exhaust_and_gain_cost_energy":
+				if st.hand.size() > 1:
+					score += 22.0
+
 	# G. 消耗滤牌 & 弃牌联动估值（在 16 张含 6 废牌 + 抽 4 张下价值立显）
 	if does_exhaust_hand:
 		var exh_payoff: float = float(p.get_status("dark_embrace") * 12 + p.get_status("feel_no_pain") * 10)

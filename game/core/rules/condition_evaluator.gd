@@ -108,6 +108,43 @@ static func evaluate_one(cond: Dictionary, state: CombatState, ctx: Dictionary =
 			return state != null and state.hand.size() <= int(cond.get("max", 3))
 		"hand_size_gte":
 			return state != null and state.hand.size() >= int(cond.get("min", 6))
+		"self_has_debt":
+			return state != null and state.player != null and state.player.get_status("debt") >= int(cond.get("min", 1))
+		"played_was_edge":
+			if ctx.has("played_was_edge"):
+				return bool(ctx["played_was_edge"])
+			if state != null and ctx.has("card") and ctx["card"] != null:
+				var c_edge: CardInstance = ctx["card"]
+				var h_idx: int = state.hand.find(c_edge)
+				if h_idx >= 0:
+					return h_idx == 0 or h_idx == state.hand.size() - 1
+			return state != null and state.last_played_was_edge
+		"draw_pile_lte":
+			return state != null and state.draw_pile.size() <= int(cond.get("max", 3))
+		"discard_pile_gte":
+			return state != null and state.discard_pile.size() >= int(cond.get("min", 6))
+		"last_played_type":
+			return state != null and state.last_played_type == str(cond.get("card_type", "attack"))
+		"is_first_card_this_turn":
+			if ctx.has("prev_cards_played"):
+				return int(ctx["prev_cards_played"]) == 0
+			return state != null and state.cards_played_this_turn == 0
+		"hand_only_attacks":
+			if state == null:
+				return false
+			var self_c: CardInstance = ctx.get("card", null)
+			for hc_a in state.hand:
+				if hc_a == self_c:
+					continue
+				if hc_a.definition.type != "attack":
+					return false
+			return true
+		"alt_chain_gte":
+			return state != null and state.alt_chain_this_turn >= int(cond.get("min", 2))
+		"deck_size_lte":
+			if state == null:
+				return false
+			return (state.draw_pile.size() + state.hand.size() + state.discard_pile.size()) <= int(cond.get("max", 12))
 		"always":
 			return true
 		_:

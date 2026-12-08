@@ -1146,6 +1146,22 @@ class _ProceduralCardArt extends Control:
 
 	static func _get_mode2_palette(tag: String, ctype: String) -> Dictionary:
 		match tag:
+			"debt":
+				return {"bg": Color("#2b0d14"), "main": Color("#ef4444"), "hi": Color("#fde047")}
+			"gambit":
+				return {"bg": Color("#360e1d"), "main": Color("#fb7185"), "hi": Color("#fef08a")}
+			"edge":
+				return {"bg": Color("#0b2633"), "main": Color("#06b6d4"), "hi": Color("#cffafe")}
+			"tempo":
+				return {"bg": Color("#0f2c24"), "main": Color("#2dd4bf"), "hi": Color("#fef9c3")}
+			"shuffle":
+				return {"bg": Color("#1b133d"), "main": Color("#818cf8"), "hi": Color("#e0e7ff")}
+			"alchemy":
+				return {"bg": Color("#2b1c0e"), "main": Color("#f59e0b"), "hi": Color("#fef3c7")}
+			"detonate":
+				return {"bg": Color("#30140c"), "main": Color("#f97316"), "hi": Color("#ffedd5")}
+			"evolve":
+				return {"bg": Color("#1c1033"), "main": Color("#c084fc"), "hi": Color("#86efac")}
 			"strength", "vulnerable":
 				return {"bg": Color("#2d1118"), "main": Color("#f97316"), "hi": Color("#fef08a")}
 			"weak", "debuff":

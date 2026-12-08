@@ -1035,6 +1035,260 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				var ectx: Dictionary = {"card": ec, "target_enemy": controller._pick_random_alive_enemy(), "x_paid": 0, "is_repeat": true}
 				execute_actions(ec.get_active_effects(st), controller, ectx, events)
 
+		# === 标准模式二 v2 全新规则玩具原语（8大高张力玩法体系） ===
+		"borrow_energy":
+			var gain_e: int = maxi(0, ValueResolver.resolve_int(eff.get("amount", 2), st, ctx))
+			var debt_add: int = maxi(0, ValueResolver.resolve_int(eff.get("debt", 1), st, ctx))
+			if gain_e > 0:
+				st.energy += gain_e
+				events.append({"type": "energy_changed", "delta": gain_e, "energy": st.energy})
+			if debt_add > 0 and st.player != null:
+				st.debts_taken_combat += debt_add
+				controller.apply_status_to_unit(st.player, "debt", debt_add, "borrow_energy", events)
+
+		"clear_debt":
+			if st.player != null:
+				var cur_d: int = st.player.get_status("debt")
+				if cur_d > 0:
+					st.player.set_status("debt", 0)
+					events.append({"type": "status_changed", "unit_id": st.player.id, "status": "debt", "delta": -cur_d, "value": 0, "trigger": "clear_debt"})
+					var per_blk: int = int(eff.get("block_per_debt", 0))
+					if per_blk > 0:
+						var gb_d: int = DamageCalculator.calculate_block_gain(cur_d * per_blk, st.player)
+						st.player.block += gb_d
+						events.append({"type": "block_gained", "unit_id": st.player.id, "amount": gb_d, "total_block": st.player.block})
+					var per_dr: int = int(eff.get("draw_per_debt", 0))
+					if per_dr > 0:
+						controller.draw_cards(cur_d * per_dr, events)
+					var per_dmg: int = int(eff.get("damage_per_debt", 0))
+					if per_dmg > 0:
+						var dtgt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+						if dtgt != null:
+							var dd_f: int = DamageCalculator.calculate_attack_damage(cur_d * per_dmg, st.player, dtgt, card, st)
+							controller.apply_attack_damage(st.player, dtgt, dd_f, events)
+
+		"play_leftmost_hand":
+			if not st.hand.is_empty() and not st.is_combat_over():
+				var c_left: CardInstance = st.hand[0]
+				if not c_left.definition.unplayable:
+					controller.play_card_free_from_hand(c_left, events, bool(eff.get("exhaust", false)))
+
+		"play_rightmost_hand":
+			if not st.hand.is_empty() and not st.is_combat_over():
+				var c_right: CardInstance = st.hand[st.hand.size() - 1]
+				if not c_right.definition.unplayable:
+					controller.play_card_free_from_hand(c_right, events, bool(eff.get("exhaust", false)))
+
+		"exhaust_leftmost_hand":
+			if not st.hand.is_empty():
+				var el_c: CardInstance = st.hand[0]
+				ctx["last_exhausted_cost"] = maxi(0, el_c.get_effective_cost(st))
+				ctx["last_exhausted_count"] = 1
+				controller.exhaust_card_from_hand(el_c, "edge_exhaust", events)
+
+		"exhaust_rightmost_hand":
+			if not st.hand.is_empty():
+				var er_c: CardInstance = st.hand[st.hand.size() - 1]
+				ctx["last_exhausted_cost"] = maxi(0, er_c.get_effective_cost(st))
+				ctx["last_exhausted_count"] = 1
+				controller.exhaust_card_from_hand(er_c, "edge_exhaust", events)
+
+		"copy_edge_hand":
+			if not st.hand.is_empty() and st.hand.size() < CombatState.MAX_HAND_SIZE:
+				var edge_side: String = str(eff.get("side", "left"))
+				var src_ec: CardInstance = st.hand[0] if edge_side == "left" else st.hand[st.hand.size() - 1]
+				var copy_cnt: int = maxi(1, int(eff.get("count", 1)))
+				var free_c: bool = bool(eff.get("free_this_turn", false))
+				for _ci in range(copy_cnt):
+					if st.hand.size() >= CombatState.MAX_HAND_SIZE:
+						break
+					controller.create_card_into_pile(src_ec.definition, "hand", free_c, events, src_ec.upgraded)
+
+		"discount_adjacent_hand":
+			var p_idx: int = int(ctx.get("played_hand_idx", -1))
+			var disc_amt: int = maxi(1, int(eff.get("amount", 1)))
+			if p_idx >= 0 and not st.hand.is_empty():
+				# 移除 p_idx 后，原左邻为 p_idx - 1，原右邻顺移至 p_idx
+				var adj_idxs: Array[int] = []
+				if p_idx - 1 >= 0 and p_idx - 1 < st.hand.size():
+					adj_idxs.append(p_idx - 1)
+				if p_idx >= 0 and p_idx < st.hand.size():
+					adj_idxs.append(p_idx)
+				for ai in adj_idxs:
+					var ac: CardInstance = st.hand[ai]
+					if not ac.definition.unplayable:
+						ac.temp_cost_modifier -= disc_amt
+						events.append({"type": "card_cost_changed", "card_uid": ac.uid, "delta": -disc_amt})
+
+		"mill_draw_pile":
+			var mill_n: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 2), st, ctx))
+			var milled: int = 0
+			for _mi in range(mill_n):
+				if st.draw_pile.is_empty():
+					if not st.discard_pile.is_empty():
+						controller.force_shuffle_discard_into_draw(events)
+					else:
+						break
+				if st.draw_pile.is_empty():
+					break
+				var mc: CardInstance = st.draw_pile.pop_back()
+				st.discard_pile.append(mc)
+				st.discards_this_turn += 1
+				milled += 1
+				events.append({"type": "card_discarded", "card_id": mc.definition.id, "card_name": mc.get_display_name(), "card_uid": mc.uid, "sly_triggered": false})
+				controller.dispatch_trigger("on_card_discarded", {"card_id": mc.definition.id, "card_uid": mc.uid, "card_type": mc.definition.type}, events)
+			ctx["last_discarded_count"] = milled
+
+		"force_shuffle":
+			controller.force_shuffle_discard_into_draw(events)
+
+		"both_apply_status":
+			var b_sid: String = str(eff.get("status", "strength"))
+			var b_amt: int = ValueResolver.resolve_int(eff.get("amount", 2), st, ctx)
+			var b_tgt: String = str(eff.get("enemy_target", "all_enemies"))
+			if st.player != null and st.player.is_alive():
+				controller.apply_status_to_unit(st.player, b_sid, b_amt, "both_apply", events)
+			if b_tgt == "all_enemies":
+				for be in st.enemies:
+					if be.is_alive():
+						controller.apply_status_to_unit(be, b_sid, b_amt, "both_apply", events)
+			elif target_enemy != null and target_enemy.is_alive():
+				controller.apply_status_to_unit(target_enemy, b_sid, b_amt, "both_apply", events)
+
+		"steal_enemy_intent_block":
+			var ib_tgt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+			var intent_dmg: int = 0
+			if ib_tgt != null:
+				var acts_i: Variant = ib_tgt.current_intent.get("actions", [])
+				if acts_i is Array:
+					for ia in acts_i:
+						if ia is Dictionary and str((ia as Dictionary).get("type", "")) == "damage":
+							var per_h: int = DamageCalculator.calculate_attack_damage(int((ia as Dictionary).get("amount", 0)), ib_tgt, st.player)
+							var h_n: int = maxi(1, int((ia as Dictionary).get("hits", 1)))
+							intent_dmg += per_h * h_n
+			var base_b: int = int(eff.get("base", 0))
+			var mult_f: float = float(eff.get("mult", 1.0))
+			var raw_ib: int = base_b + int(round(float(intent_dmg) * mult_f))
+			if raw_ib > 0 and st.player != null:
+				var fin_ib: int = DamageCalculator.calculate_block_gain(raw_ib, st.player)
+				st.player.block += fin_ib
+				events.append({"type": "block_gained", "unit_id": st.player.id, "amount": fin_ib, "total_block": st.player.block})
+
+		"steal_enemy_strength":
+			var ss_tgt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+			var ss_amt: int = maxi(1, ValueResolver.resolve_int(eff.get("amount", 2), st, ctx))
+			if ss_tgt != null and ss_tgt.is_alive() and st.player != null:
+				controller.apply_status_to_unit(ss_tgt, "strength", -ss_amt, "steal_strength", events)
+				controller.apply_status_to_unit(st.player, "strength", ss_amt, "steal_strength", events)
+
+		"detonate_block":
+			if st.player != null and st.player.block > 0:
+				var spent_blk: int = st.player.block
+				st.player.block = 0
+				events.append({"type": "block_gained", "unit_id": st.player.id, "amount": -spent_blk, "total_block": 0})
+				var d_mult: float = float(eff.get("mult", 1.5))
+				var det_tgt: String = str(eff.get("target", "all_enemies"))
+				var det_base: int = maxi(1, int(round(float(spent_blk) * d_mult)))
+				var victims_d: Array[UnitState] = _resolve_damage_targets(det_tgt, target_enemy, controller, ctx)
+				for vd in victims_d:
+					if vd.is_alive():
+						var fd_b: int = DamageCalculator.calculate_attack_damage(det_base, st.player, vd, card, st)
+						controller.apply_attack_damage(st.player, vd, fd_b, events, {"is_aoe": det_tgt == "all_enemies", "aoe_wave": 0, "aoe_card_id": card.definition.id if card != null else "detonate_block"})
+
+		"randomize_hand_costs":
+			var min_c: int = int(eff.get("min_cost", 0))
+			var max_c: int = maxi(min_c, int(eff.get("max_cost", 3)))
+			for hc_r in st.hand:
+				if hc_r.definition.unplayable or hc_r.definition.is_x_cost:
+					continue
+				var rolled_c: int = controller.rng.randi_range(min_c, max_c)
+				var base_c_r: int = hc_r.get_base_cost(st) + hc_r.combat_cost_modifier
+				hc_r.temp_cost_modifier = rolled_c - base_c_r
+				hc_r.free_this_turn = (rolled_c == 0)
+				events.append({"type": "card_cost_changed", "card_uid": hc_r.uid, "new_cost": rolled_c})
+
+		"discount_highest_cost_in_hand":
+			var dh_amt: int = maxi(1, int(eff.get("amount", 1)))
+			var make_zero: bool = bool(eff.get("set_zero", false))
+			var best_hc: CardInstance = null
+			var best_c: int = -1
+			for hc_h in st.hand:
+				if hc_h.definition.unplayable or hc_h.definition.is_x_cost:
+					continue
+				var ec_h: int = hc_h.get_effective_cost(st)
+				if ec_h > best_c:
+					best_c = ec_h
+					best_hc = hc_h
+			if best_hc != null and best_c > 0:
+				if make_zero:
+					best_hc.free_this_turn = true
+				else:
+					best_hc.temp_cost_modifier -= dh_amt
+				events.append({"type": "card_cost_changed", "card_uid": best_hc.uid, "delta": -dh_amt})
+
+		"discard_highest_and_damage":
+			var best_d: CardInstance = null
+			var best_dc: int = -1
+			for hc_d in st.hand:
+				var ec_d: int = maxi(0, hc_d.get_effective_cost(st))
+				if ec_d > best_dc:
+					best_dc = ec_d
+					best_d = hc_d
+			if best_d != null:
+				ctx["last_discarded_cost"] = best_dc
+				ctx["last_discarded_count"] = 1
+				controller.discard_card_from_hand(best_d, events)
+				var mult_d: int = maxi(1, int(eff.get("mult", 8)))
+				var base_d_h: int = int(eff.get("base", 0))
+				var raw_dh: int = base_d_h + best_dc * mult_d
+				var dt_h: String = str(eff.get("target", "enemy"))
+				var vics_h: Array[UnitState] = _resolve_damage_targets(dt_h, target_enemy, controller, ctx)
+				for vh in vics_h:
+					if vh.is_alive():
+						var fdh: int = DamageCalculator.calculate_attack_damage(raw_dh, st.player, vh, card, st)
+						controller.apply_attack_damage(st.player, vh, fdh, events)
+
+		"exhaust_and_gain_cost_energy":
+			var ex_side: String = str(eff.get("side", "highest")) # highest | left | right | random
+			var pick_ex: CardInstance = null
+			if not st.hand.is_empty():
+				if ex_side == "left":
+					pick_ex = st.hand[0]
+				elif ex_side == "right":
+					pick_ex = st.hand[st.hand.size() - 1]
+				elif ex_side == "random":
+					pick_ex = st.hand[controller.rng.randi_range(0, st.hand.size() - 1)]
+				else:
+					var top_ec: int = -1
+					for hx in st.hand:
+						var ec_x: int = maxi(0, hx.get_effective_cost(st))
+						if ec_x > top_ec:
+							top_ec = ec_x
+							pick_ex = hx
+			if pick_ex != null:
+				var ex_cost: int = maxi(0, pick_ex.get_effective_cost(st))
+				ctx["last_exhausted_cost"] = ex_cost
+				ctx["last_exhausted_count"] = 1
+				controller.exhaust_card_from_hand(pick_ex, "cost_alchemy", events)
+				var gain_en_x: int = ex_cost + int(eff.get("bonus_energy", 0))
+				if gain_en_x > 0:
+					st.energy += gain_en_x
+					events.append({"type": "energy_changed", "delta": gain_en_x, "energy": st.energy})
+				var ex_draw: int = int(eff.get("draw", 0))
+				if ex_draw > 0:
+					controller.draw_cards(ex_draw, events)
+
+		"add_card_to_pile":
+			var cid_p: String = str(eff.get("card_id", "m2_tok_slag"))
+			var pile_p: String = str(eff.get("pile", "discard")) # hand | draw | draw_top | discard
+			var cnt_p: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
+			var free_p: bool = bool(eff.get("free_this_turn", false))
+			var upg_p: bool = bool(eff.get("upgraded", false))
+			var pdef_c: CardDefinition = controller.card_db.get_card(cid_p)
+			if pdef_c != null:
+				for _ap in range(cnt_p):
+					controller.create_card_into_pile(pdef_c, pile_p, free_p, events, upg_p)
+
 	return false
 
 

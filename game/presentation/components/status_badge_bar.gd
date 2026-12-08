@@ -27,7 +27,7 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "tracking", "strangle",
 		"afterimage", "noxious_fumes", "infinite_blades", "tools_of_the_trade", "serpent_form", "speedster",
 		"corrosive_wave", "burst", "master_planner", "wraith_form",
-		"next_turn_block", "next_turn_draw", "draw_card_next_turn", "next_turn_energy", "next_turn_stars", "next_turn_double_damage", "double_damage", "double_block_turn", "next_skill_free", "next_attack_free", "next_power_free", "next_ethereal_free",
+		"next_turn_block", "next_turn_draw", "draw_card_next_turn", "next_turn_energy", "next_turn_stars", "next_turn_double_damage", "double_damage", "double_block_turn", "next_skill_free", "next_attack_free", "next_power_free", "next_ethereal_free", "next_card_double", "debt",
 		"vicious", "rupture", "demon_form", "juggernaut", "feel_no_pain", "dark_embrace",
 		"inferno", "crimson_mantle", "pyre", "flame_barrier", "rage", "one_two_punch",
 		"cruelty", "unmovable", "colossus", "hellraiser", "aggression", "stampede", "juggling",
@@ -83,7 +83,7 @@ static func is_debuff_status(sid: String, val: int) -> bool:
 	return sid in [
 		"vulnerable", "weak", "frail", "poison", "doom", "debilitate", "strangle", "no_draw", "slow", "dampen", "hex", "wraith_form",
 		"ringing", "sloth", "mind_rot", "disintegration", "sandpit", "biased_cognition",
-		"borrowed_time_cost", "neurosurge", "oblivion", "temp_strength_down"
+		"borrowed_time_cost", "neurosurge", "oblivion", "temp_strength_down", "debt"
 	]
 
 
@@ -115,7 +115,7 @@ static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dicti
 		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "tracking", "strangle",
 		"afterimage", "noxious_fumes", "infinite_blades", "tools_of_the_trade", "serpent_form", "speedster",
 		"corrosive_wave", "burst", "master_planner", "wraith_form",
-		"next_turn_block", "next_turn_draw", "draw_card_next_turn", "next_turn_energy", "next_turn_stars", "next_turn_double_damage", "double_damage", "double_block_turn", "next_skill_free", "next_attack_free", "next_power_free", "next_ethereal_free",
+		"next_turn_block", "next_turn_draw", "draw_card_next_turn", "next_turn_energy", "next_turn_stars", "next_turn_double_damage", "double_damage", "double_block_turn", "next_skill_free", "next_attack_free", "next_power_free", "next_ethereal_free", "next_card_double", "debt",
 		"vicious", "rupture", "demon_form", "juggernaut", "feel_no_pain", "dark_embrace",
 		"inferno", "crimson_mantle", "pyre", "flame_barrier", "rage", "one_two_punch",
 		"cruelty", "unmovable", "colossus", "hellraiser", "aggression", "stampede", "juggling",
@@ -233,6 +233,10 @@ class _StatusIconItem extends HBoxContainer:
 		match status_id:
 			"vulnerable":
 				return "易伤"
+			"debt":
+				return "透支债务"
+			"next_card_double":
+				return "双发回响"
 			"weak":
 				return "虚弱"
 			"strength":
@@ -551,6 +555,10 @@ class _StatusIconItem extends HBoxContainer:
 		match status_id:
 			"vulnerable":
 				return "受到的攻击伤害提高 50%（×1.5），每回合结束减少 1 层。"
+			"debt":
+				return "下回合开始时少获得 %d 点能量（偿还后清零）。" % value
+			"next_card_double":
+				return "你接下来打出的 %d 张牌会额外执行一次！" % value
 			"weak":
 				return "造成的攻击伤害降低 25%（×0.75），每回合结束减少 1 层。"
 			"frail":
@@ -888,7 +896,7 @@ class _TransparentGlyph extends Control:
 		"next_ethereal_free", "oblivion", "pagestorm", "reaper_form", "sentry_mode", "shroud", "sic_em",
 		"sleight_of_flesh", "spirit_of_ash",
 		"coop_concoct", "coop_hibernate", "coop_sneaky", "coop_soulbound", "coop_tank", "draw_card_next_turn",
-		"temp_strength_down"
+		"temp_strength_down", "debt", "next_card_double"
 	]
 
 	var status_id: String = ""
@@ -1646,7 +1654,17 @@ class _TransparentGlyph extends Control:
 					c + Vector2(0, 10), c + Vector2(8, 0), c + Vector2(3.5, 0),
 					c + Vector2(3.5, -9), c + Vector2(-3.5, -9), c + Vector2(-3.5, 0), c + Vector2(-8, 0)
 				]), Color("#f87171"))
-				draw_line(c + Vector2(-6, -4), c + Vector2(6, 4), Color("#fecaca"), 1.8, true)
+				draw_line(c + Vector2(-6, -4), c + Vector2(6, 4), Color("#fecaca"), 1.8, false)
+			"debt":
+				# 透支债务：暗红金锁链负能印记
+				draw_circle(c, 8.2, Color("#991b1b"))
+				draw_arc(c + Vector2(-3.5, 0), 4.2, 0.0, TAU, 14, Color("#fca5a5"), 2.2, false)
+				draw_arc(c + Vector2(3.5, 0), 4.2, 0.0, TAU, 14, Color("#fbbf24"), 2.2, false)
+				draw_line(c + Vector2(-5, 5), c + Vector2(5, -5), Color("#fef08a"), 2.0, false)
+			"next_card_double":
+				# 双发回响：青金双菱重叠星芒
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-3, -9), c + Vector2(4, -2), c + Vector2(-3, 5), c + Vector2(-10, -2)]), Color("#38bdf8"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(3, -5), c + Vector2(10, 2), c + Vector2(3, 9), c + Vector2(-4, 2)]), Color("#fde047"))
 			_:
 				# 未来 AI 生成新能力牌默认透明金星徽记
 				draw_colored_polygon(PackedVector2Array([

@@ -759,6 +759,31 @@ static func _build_conditional_preview_hint(
 			if cond_met:
 				return {"text": "手牌 %d/%d，可触发" % [cur_h3, min_h], "active": true}
 			return {"text": "手牌 %d/%d" % [cur_h3, min_h], "active": false}
+		if ct2 == "played_was_edge":
+			if cond_met:
+				return {"text": "边缘位，可触发", "active": true}
+			return {"text": "需置手牌最左/最右", "active": false}
+		if ct2 == "is_first_card_this_turn":
+			if cond_met:
+				return {"text": "本回合首牌，可触发", "active": true}
+			return {"text": "已非首牌", "active": false}
+		if ct2 == "draw_pile_lte":
+			var max_d: int = int(cd2.get("max", 3))
+			var cur_d: int = state.draw_pile.size()
+			if cond_met:
+				return {"text": "抽牌堆 %d/%d，可触发" % [cur_d, max_d], "active": true}
+			return {"text": "抽牌堆剩 %d 张" % cur_d, "active": false}
+		if ct2 == "self_has_debt":
+			var cur_db: int = state.player.get_status("debt") if state.player != null else 0
+			if cond_met:
+				return {"text": "透支 %d，可触发" % cur_db, "active": true}
+			return {"text": "当前无透支", "active": false}
+		if ct2 == "alt_chain_gte":
+			var req_ac: int = int(cd2.get("min", 2))
+			var cur_ac: int = state.alt_chain_this_turn
+			if cond_met:
+				return {"text": "交替连段 %d/%d，可触发" % [cur_ac, req_ac], "active": true}
+			return {"text": "交替连段 %d/%d" % [cur_ac, req_ac], "active": false}
 		if ct2 == "osty_alive":
 			if not cond_met:
 				return {"text": "当前奥斯提未存活", "active": false}
@@ -958,5 +983,9 @@ static func _status_cn_name(status_id: String) -> String:
 			return "接续重生"
 		"nemesis":
 			return "天罚"
+		"debt":
+			return "透支债务"
+		"next_card_double":
+			return "双发回响"
 		_:
 			return status_id
