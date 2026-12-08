@@ -872,7 +872,7 @@ func _evaluate_card_play(
 		score += float(est_doom) * doom_mult
 
 	# F3. 标准模式二 v2 8大新规则玩具战术估值（让仿真AI真正玩懂透支/炸甲/边位/洗牌/炼金/赌约！）
-	for eff_m2 in effs:
+	for eff_m2 in effects:
 		if not (eff_m2 is Dictionary):
 			continue
 		var et_m2: String = str((eff_m2 as Dictionary).get("type", ""))
@@ -881,7 +881,7 @@ func _evaluate_card_play(
 				if p.block <= 0:
 					score -= 80.0
 				else:
-					var det_dmg: float = float(p.block) * float((eff_m2 as Dictionary).get("mult", 1.5)) * float(alive_idxs.size())
+					var det_dmg: float = float(p.block) * float((eff_m2 as Dictionary).get("mult", 1.5)) * float(alive_indices.size())
 					if det_dmg >= float(st.enemies[best_target].hp):
 						score += 120.0 + det_dmg * 2.0
 					elif incoming > 8 and p.block >= incoming:

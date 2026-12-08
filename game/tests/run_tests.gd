@@ -712,14 +712,18 @@ func _test_all_card_art_loaded() -> void:
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
-	_assert_eq(all_with_tokens.size(), 967, "含模式一467+模式二原创500在内的全部卡牌总数应为 967 张（实际=%d）" % all_with_tokens.size())
+	_assert_eq(all_with_tokens.size(), 720, "含模式一467+模式二v2原创250正式牌与3专属衍生牌在内的全部卡牌总数应为 720 张（实际=%d）" % all_with_tokens.size())
 
 	var loaded_ok: int = 0
 	var std_total: int = 0
 	var mode2_total: int = 0
+	var mode2_tokens: int = 0
 	for def in all_with_tokens:
 		if def.get_card_pool() == "mode2":
-			mode2_total += 1
+			if def.rarity == "token":
+				mode2_tokens += 1
+			else:
+				mode2_total += 1
 			continue
 		std_total += 1
 		_assert_true(not def.art_path.is_empty(), "卡牌 %s (%s) 必须配置 art_path" % [def.id, def.name])
@@ -734,7 +738,8 @@ func _test_all_card_art_loaded() -> void:
 		else:
 			_assert_true(false, "卡牌 %s 插画无法加载为 Texture2D: %s" % [def.id, def.art_path])
 	_assert_eq(std_total, 467, "标准模式一含五职业/衍生/联机卡牌总数应保持 467 张不动")
-	_assert_eq(mode2_total, 500, "标准模式二原创卡牌总数应精确为 500 张")
+	_assert_eq(mode2_total, 250, "标准模式二 v2 正式原创卡牌总数应精确为 250 张")
+	_assert_eq(mode2_tokens, 3, "标准模式二 v2 专属可交互衍生牌应精确为 3 张")
 	_assert_eq(loaded_ok, std_total, "标准模式一全部 %d 张卡牌的独立插画必须 100%% 加载成功" % std_total)
 
 
@@ -804,15 +809,34 @@ func _test_all_card_upgrades_and_hud() -> void:
 		c2.start_combat(["strike", "defend", "bash", "strike", "defend", "pommel_strike"], ["ironmaw_sentinel"], 2000 + upg_ok)
 		c2.state.energy = 15
 		c2.state.stars = 15
-		if def.id == "grand_finale":
-			c2.state.draw_pile.clear()
+		for pc in def.play_conditions:
+			if not (pc is Dictionary):
+				continue
+			var pct: String = str((pc as Dictionary).get("type", ""))
+			if pct in ["draw_pile_empty", "draw_pile_lte"]:
+				c2.state.draw_pile.clear()
+			elif pct == "self_has_debt":
+				c2.state.player.set_status("debt", 2)
+			elif pct == "hand_only_attacks":
+				c2.state.hand.clear()
+			elif pct == "discard_pile_gte":
+				for _dp in range(8):
+					c2.state.discard_pile.append(CardInstance.new(9700 + _dp, card_db.get_card("strike")))
+			elif pct == "self_block_gte":
+				c2.state.player.block = 30
+			elif pct == "alt_chain_gte":
+				c2.state.alt_chain_this_turn = 4
 		var u_inst := CardInstance.new(8888, def, true)
 		c2.state.hand.append(u_inst)
 		if c2.can_play_card(u_inst.uid):
 			c2.play_card(u_inst.uid, 0)
 			var guard: int = 0
-			while c2.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and not c2.state.hand.is_empty() and guard < 6:
-				c2.submit_hand_selection(c2.state.hand[0].uid)
+			while c2.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and guard < 6:
+				var csrc: String = str(c2.state.pending_hand_choice.get("choice_source", "hand"))
+				var cpile: Array[CardInstance] = c2.state.discard_pile if csrc == "discard" else (c2.state.draw_pile if csrc == "draw" else c2.state.hand)
+				if cpile.is_empty():
+					break
+				c2.submit_hand_selection(cpile[0].uid)
 				guard += 1
 			upg_ok += 1
 		else:

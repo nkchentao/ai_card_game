@@ -89,11 +89,11 @@ static func roll_combat_gold_reward(tier: String, difficulty_level: int, rng: Se
 	var base_min: int = 18
 	var base_max: int = 25
 	if tier == "elite":
-		base_min = 32
-		base_max = 44
+		base_min = 38
+		base_max = 52
 	elif tier == "boss":
-		base_min = 75
-		base_max = 95
+		base_min = 90
+		base_max = 115
 	var raw: int = rng.randi_range(base_min, base_max) if rng != null else randi_range(base_min, base_max)
 	# 较高难度额外小幅奖励金币
 	return raw + maxi(0, difficulty_level - 3) * 4

@@ -12,23 +12,31 @@ extends RefCounted
 const DEFAULT_REWARD_COUNT: int = 5
 
 
-static func calc_upgrade_probability(stage_index: int = 0, difficulty_level: int = 3, is_shop: bool = false, rarity: String = "common") -> float:
-	## 已升级卡牌(+)稀缺概率：已升级本身代表高稀缺性，整体出现比例显著低于罕见蓝卡：
+static func calc_upgrade_probability(stage_index: int = 0, difficulty_level: int = 3, is_shop: bool = false, rarity: String = "common", encounter_tier: String = "normal") -> float:
+	## 已升级卡牌(+)稀缺概率：
 	## - 商店：基础 4%，高难度微升封顶 6%；
-	## - 战后卡牌奖励：首幕 3.5%，随幕数温和爬升，硬封顶 10%；
-	## - 叠加卡牌自身稀有度稀缺衰减：白卡 1.0x / 罕见蓝卡 0.85x / 稀有金卡 0.65x（金卡+极度珍稀）。
+	## - 普通战后奖励：首幕 3.5%，随幕数温和爬升，封顶 10%；
+	## - 精英战奖励：额外 +6%（封顶 16%）；
+	## - Boss 战奖励：额外 +14%（封顶 26%），让击败首领有更丰厚的精锐回报！
 	var base_p: float = 0.04
+	var cap_p: float = 0.10
 	if is_shop:
 		base_p = clampf(0.04 + float(maxi(0, difficulty_level - 3)) * 0.005, 0.03, 0.06)
 	else:
 		base_p = clampf(0.035 + float(maxi(0, stage_index)) * 0.022 + float(maxi(0, difficulty_level - 3)) * 0.005, 0.03, 0.10)
+		if encounter_tier == "elite":
+			base_p += 0.06
+			cap_p = 0.16
+		elif encounter_tier == "boss":
+			base_p += 0.14
+			cap_p = 0.26
 	var rar_mult: float = 1.0
 	match rarity:
 		"uncommon":
 			rar_mult = 0.85
 		"rare", "ancient":
-			rar_mult = 0.65
-	return clampf(base_p * rar_mult, 0.015, 0.10)
+			rar_mult = 0.80 if encounter_tier in ["elite", "boss"] else 0.65
+	return clampf(base_p * rar_mult, 0.015, cap_p)
 
 
 static func roll_reward_cards(
@@ -42,11 +50,12 @@ static func roll_reward_cards(
 		role_id: String = "",
 		record_seen: bool = true,
 		is_shop: bool = false,
-		allowed_pools: Array[String] = []
+		allowed_pools: Array[String] = [],
+		encounter_tier: String = "normal"
 	) -> Array[Dictionary]:
 	if synergy_svc != null and synergy_svc.is_loaded() and card_db != null:
-		return _roll_tiered_synergy_cards(card_db, rng, stage_index, difficulty_level, count, deck_ids, synergy_svc, role_id, record_seen, is_shop, allowed_pools)
-	return _roll_legacy_global_cards(card_db, rng, stage_index, difficulty_level, count, is_shop, allowed_pools)
+		return _roll_tiered_synergy_cards(card_db, rng, stage_index, difficulty_level, count, deck_ids, synergy_svc, role_id, record_seen, is_shop, allowed_pools, encounter_tier)
+	return _roll_legacy_global_cards(card_db, rng, stage_index, difficulty_level, count, is_shop, allowed_pools, encounter_tier)
 
 
 static func _roll_tiered_synergy_cards(
@@ -60,7 +69,8 @@ static func _roll_tiered_synergy_cards(
 		role_id: String,
 		record_seen: bool = true,
 		is_shop: bool = false,
-		allowed_pools: Array[String] = []
+		allowed_pools: Array[String] = [],
+		encounter_tier: String = "normal"
 	) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var clusters: Dictionary = synergy_svc.compute_tiered_clusters(deck_ids, card_db, role_id, allowed_pools, true)
@@ -87,9 +97,10 @@ static func _roll_tiered_synergy_cards(
 		else:
 			slot_plan.append("global")
 
-	var upgrade_prob: float = calc_upgrade_probability(stage_index, difficulty_level, is_shop)
 	var picked_ids: Dictionary = {}
-	var has_high_rarity: bool = false
+	var high_rarity_count: int = 0
+	var rare_count: int = 0
+	var eff_tier: String = "normal" if is_shop else encounter_tier
 
 	for i in range(slot_plan.size()):
 		var tier_name: String = slot_plan[i]
@@ -108,10 +119,14 @@ static func _roll_tiered_synergy_cards(
 			_:
 				target_pool = global_pool
 
-		var force_high: bool = (i == slot_plan.size() - 1 and not has_high_rarity)
+		var rem_slots: int = slot_plan.size() - i
+		# 奖励保底机制：
+		# - Boss 战：全部 5 张强制稀缺金卡（全金卡盛宴！若聚类池金卡不足则回退全局金卡）；
+		# - 精英战：至少保底 1 张稀缺金卡 + 至少 2 张蓝/金高稀有度牌；
+		# - 普通战：保底至少 1 张蓝/金高稀有度牌。
+		var force_rare: bool = (eff_tier == "boss") or (eff_tier == "elite" and rare_count == 0 and rem_slots <= 1)
+		var force_high: bool = force_rare or (eff_tier == "elite" and high_rarity_count < 2 and rem_slots <= (2 - high_rarity_count)) or (i == slot_plan.size() - 1 and high_rarity_count == 0)
 
-		# 按【稀有度权重 × 最近 5 次选牌（含商店+奖励）频次降权乘数】在当前目标档位池中抽牌，
-		# 最近 5 次出现次数越多降权越重，但始终保留随机出现机会，绝不取消聚类槽位！
 		var chosen_def: CardDefinition = CardSynergyService.pick_weighted_card_from_pool(
 			target_pool,
 			votes,
@@ -123,13 +138,14 @@ static func _roll_tiered_synergy_cards(
 			force_high,
 			seen_multipliers,
 			allowed_pools,
-			true
+			true,
+			eff_tier,
+			force_rare
 		)
 
-		# 若该分层池意外耗尽，安全回退到全局池
-		if chosen_def == null and tier_name != "global":
-			tier_name = "global"
-			chosen_def = CardSynergyService.pick_weighted_card_from_pool(
+		# 若需要强制金卡但目标分层池无剩余金卡，优先从全局池抽取金卡（确保 Boss 全金 & 精英必出金！）
+		if (chosen_def == null or (force_rare and chosen_def.rarity != "rare")) and tier_name != "global":
+			var global_rare_try: CardDefinition = CardSynergyService.pick_weighted_card_from_pool(
 				global_pool,
 				votes,
 				card_db,
@@ -140,18 +156,26 @@ static func _roll_tiered_synergy_cards(
 				force_high,
 				seen_multipliers,
 				allowed_pools,
-				true
+				true,
+				eff_tier,
+				force_rare
 			)
+			if global_rare_try != null:
+				tier_name = "global"
+				chosen_def = global_rare_try
+
 		if chosen_def == null:
 			break
 
 		var base_picked_id: String = CardSynergyService.strip_upgrade_suffix(chosen_def.id)
 		picked_ids[base_picked_id] = true
 		if chosen_def.rarity in ["uncommon", "rare", "ancient"]:
-			has_high_rarity = true
+			high_rarity_count += 1
+		if chosen_def.rarity in ["rare", "ancient"]:
+			rare_count += 1
 
 		var upg_roll: float = rng.randf() if rng != null else randf()
-		var card_upg_prob: float = calc_upgrade_probability(stage_index, difficulty_level, is_shop, chosen_def.rarity)
+		var card_upg_prob: float = calc_upgrade_probability(stage_index, difficulty_level, is_shop, chosen_def.rarity, eff_tier)
 		var is_upg: bool = (upg_roll < card_upg_prob)
 		result.append({
 			"def": chosen_def,
@@ -184,7 +208,8 @@ static func _roll_legacy_global_cards(
 		difficulty_level: int = 3,
 		count: int = DEFAULT_REWARD_COUNT,
 		is_shop: bool = false,
-		allowed_pools: Array[String] = []
+		allowed_pools: Array[String] = [],
+		encounter_tier: String = "normal"
 	) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if card_db == null:
@@ -207,12 +232,12 @@ static func _roll_legacy_global_cards(
 			_:
 				commons.append(def)
 
-	var is_elite_or_higher: bool = (stage_index >= 1)
-	var rare_prob: float = 0.35 if is_elite_or_higher else 0.23
-	var uncommon_prob: float = 0.43 if is_elite_or_higher else 0.42
-	rare_prob = clampf(rare_prob + float(maxi(0, difficulty_level - 3)) * 0.03, 0.20, 0.45)
-
-	var upgrade_prob: float = calc_upgrade_probability(stage_index, difficulty_level, is_shop)
+	var eff_tier_l: String = "normal" if is_shop else encounter_tier
+	var is_elite_or_higher: bool = (eff_tier_l in ["elite", "boss"] or stage_index >= 1)
+	var rare_prob: float = 1.0 if eff_tier_l == "boss" else (0.42 if eff_tier_l == "elite" else (0.35 if is_elite_or_higher else 0.23))
+	var uncommon_prob: float = 0.0 if eff_tier_l == "boss" else (0.44 if eff_tier_l == "elite" else (0.43 if is_elite_or_higher else 0.42))
+	if eff_tier_l != "boss":
+		rare_prob = clampf(rare_prob + float(maxi(0, difficulty_level - 3)) * 0.03, 0.20, 0.55)
 
 	var picked_ids: Dictionary = {}
 	var has_high_rarity: bool = false
@@ -223,7 +248,9 @@ static func _roll_legacy_global_cards(
 		var roll: float = rng.randf() if rng != null else randf()
 
 		var bucket_order: Array = []
-		if force_high:
+		if eff_tier_l == "boss":
+			bucket_order = [rares, uncommons, commons]
+		elif force_high:
 			if roll < 0.45:
 				bucket_order = [rares, uncommons, commons]
 			else:
@@ -248,7 +275,7 @@ static func _roll_legacy_global_cards(
 			has_high_rarity = true
 
 		var upg_roll: float = rng.randf() if rng != null else randf()
-		var card_upg_prob: float = calc_upgrade_probability(stage_index, difficulty_level, is_shop, chosen_def.rarity)
+		var card_upg_prob: float = calc_upgrade_probability(stage_index, difficulty_level, is_shop, chosen_def.rarity, eff_tier_l)
 		var is_upg: bool = (upg_roll < card_upg_prob)
 		result.append({
 			"def": chosen_def,

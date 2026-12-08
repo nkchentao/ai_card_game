@@ -936,12 +936,31 @@ func _extract_deck_prototypes(deck_items: Array[Dictionary]) -> Array[PackedFloa
 	return out
 
 
-static func calc_rarity_card_weight(rarity: String, stage_index: int = 0, difficulty_level: int = 3) -> float:
-	## 五档抽卡稀缺性权重（严格遵循：普通白卡 > 罕见蓝卡 > 稀有金卡）：
-	## - 结合五职业卡库白/蓝/金基数，精准拉开稀缺梯度（普通约50~59% / 罕见蓝卡约33~38% / 稀有金卡约8~13%）；
-	## - 随关卡推进（高幕/精英/高难度）罕见蓝卡与稀有金卡相对权重温和上调，但始终严格保持白 > 蓝 > 金的稀缺层次。
+static func calc_rarity_card_weight(rarity: String, stage_index: int = 0, difficulty_level: int = 3, encounter_tier: String = "normal") -> float:
+	## 五档抽卡稀缺性权重（严格区分普通战 / 精英战 / Boss 战三档奖励阶梯）：
+	## - 普通战（normal）：白 > 蓝 > 金健康稀缺梯度；
+	## - 精英战（elite）：大幅提高罕见蓝卡与稀缺金卡权重（蓝/金占比跃升至 ~72%+，金卡概率提升约 3 倍！）；
+	## - Boss 战（boss）：极致稀缺金卡主导（配合强制全金保底，呈现《杀戮尖塔》级首领豪华奖励！）。
 	var is_high_stage: bool = (stage_index >= 1)
 	var diff_boost: float = float(maxi(0, difficulty_level - 3)) * 0.035
+	if encounter_tier == "boss":
+		match rarity:
+			"rare", "ancient":
+				return 3.20 + diff_boost
+			"uncommon":
+				return 0.65
+			_:
+				return 0.08
+	if encounter_tier == "elite":
+		match rarity:
+			"common":
+				return 0.58 if is_high_stage else 0.66
+			"uncommon":
+				return (1.22 if is_high_stage else 1.14) + diff_boost * 0.8
+			"rare", "ancient":
+				return (0.86 if is_high_stage else 0.72) + diff_boost * 1.5
+			_:
+				return 0.60
 	match rarity:
 		"common":
 			return 1.15 if is_high_stage else 1.35
@@ -964,11 +983,13 @@ static func pick_weighted_card_from_pool(
 		force_high_rarity: bool = false,
 		seen_counts: Dictionary = {},
 		allowed_pools: Array[String] = [],
-		exclude_ancient: bool = true
+		exclude_ancient: bool = true,
+		encounter_tier: String = "normal",
+		force_rare_only: bool = false
 	) -> CardDefinition:
 	## 在指定聚类池内结合【稀有度频率权重 × 本局已出现卡牌衰减系数】随机抽取 1 张不重复卡牌：
-	## - 池内不再过度偏斜向第 1 名，保证中聚类(20)/大聚类(50)内真正的随机探索感；
-	## - 本局已经在奖励或商店中出现过的卡牌权重随出现次数大幅衰减，显著降低老面孔反复刷屏；
+	## - 池内不再过度偏斜向第 1 名，保证各聚类档位内真正的随机探索感；
+	## - 支持精英战（elite）高蓝金权重、精英金卡保底与 Boss 战全金卡（force_rare_only）豪华奖励；
 	## - 默认双重门控排除先古之民(ancient)牌并遵循当前模式允许职业池。
 	if card_db == null or pool_ids.is_empty():
 		return null
@@ -985,13 +1006,18 @@ static func pick_weighted_card_from_pool(
 		)
 		if not ok:
 			continue
+		if force_rare_only and def.rarity != "rare":
+			continue
 		if force_high_rarity and not (def.rarity in ["uncommon", "rare"]):
 			continue
 		seen_base_in_pool[base_cid] = true
 		candidates.append(def)
 
+	if candidates.is_empty() and force_rare_only:
+		return pick_weighted_card_from_pool(pool_ids, votes, card_db, rng, stage_index, difficulty_level, picked_ids, true, seen_counts, allowed_pools, exclude_ancient, encounter_tier, false)
+
 	if candidates.is_empty() and force_high_rarity:
-		return pick_weighted_card_from_pool(pool_ids, votes, card_db, rng, stage_index, difficulty_level, picked_ids, false, seen_counts, allowed_pools, exclude_ancient)
+		return pick_weighted_card_from_pool(pool_ids, votes, card_db, rng, stage_index, difficulty_level, picked_ids, false, seen_counts, allowed_pools, exclude_ancient, encounter_tier, false)
 
 	if candidates.is_empty():
 		return null
@@ -1000,7 +1026,7 @@ static func pick_weighted_card_from_pool(
 	var total_weight: float = 0.0
 	for i in range(candidates.size()):
 		var cdef: CardDefinition = candidates[i]
-		var rar_w: float = calc_rarity_card_weight(cdef.rarity, stage_index, difficulty_level)
+		var rar_w: float = calc_rarity_card_weight(cdef.rarity, stage_index, difficulty_level, encounter_tier)
 		var base_id: String = strip_upgrade_suffix(cdef.id)
 		var seen_mult: float = 1.0
 		if seen_counts.has(base_id) or seen_counts.has(base_id + "+"):

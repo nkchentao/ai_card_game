@@ -122,7 +122,7 @@ const VALID_EFFECT_TYPES: Array[String] = [
 	"discount_highest_cost_in_hand",
 	"discard_highest_and_damage",
 	"exhaust_and_gain_cost_energy",
-	"add_card_to_pile"
+	"add_card_to_pile",
 	"coop_summon_allies",
 	"coop_channel_orb_ally",
 	"coop_heal_ally"

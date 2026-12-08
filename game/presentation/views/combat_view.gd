@@ -3579,9 +3579,11 @@ func _show_result_modal() -> void:
 				_active_role_id,
 				true,
 				false,
-				_allowed_card_pools
+				_allowed_card_pools,
+				enc_tier
 			)
-			var label_str: String = "卡牌奖励（5 选 1）" if pi == 0 else "狩猎额外卡牌奖励（5 选 1）"
+			var base_pack_lbl: String = "首领全金奖励（5 选 1）" if enc_tier == "boss" else ("精英高稀缺奖励（5 选 1）" if enc_tier == "elite" else "卡牌奖励（5 选 1）")
+			var label_str: String = base_pack_lbl if pi == 0 else "狩猎额外卡牌奖励（5 选 1）"
 			_reward_packs.append({
 				"label": label_str,
 				"cards": rolled,
