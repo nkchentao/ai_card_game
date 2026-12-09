@@ -1,0 +1,367 @@
+{
+  "label": "sts2_feel_v2",
+  "pool": "mode1",
+  "pool_size": 414,
+  "shards": 16,
+  "total_fun_score": 56.3,
+  "dimension_scores": {
+    "M1_相变联动跨度": 43.5,
+    "M2_灰姑娘反转惊喜": 100.0,
+    "M3_战术操作纵深": 16.5,
+    "M4_罗马大道路径数": 100.0,
+    "M5_跨轴意外桥接率": 31.3,
+    "M6_白卡多栖与覆盖": 28.4,
+    "M7_勉强过关心流": 67.3,
+    "M8_反固化持续调牌": 76.0,
+    "M9_考题切换正交度": 100.0,
+    "M10_次优解拼凑韧性": 0.0
+  },
+  "raw_metrics": {
+    "w_rand": 0.2531,
+    "w_draft_smart": 0.3984,
+    "w_draft_greedy": 0.3187,
+    "phase_gain": 0.1453,
+    "burst_median": 1.483,
+    "agency_gap": 0.0797,
+    "tested_cards": 400,
+    "cinderella_rate": 0.455,
+    "auto_pick_rate": 0.035,
+    "dead_cards_count": 2,
+    "n_eff_paths": 9.61,
+    "cross_bridge_rate": 0.044,
+    "cross_type_rate": 0.6813,
+    "multi_home_deg": 2.54,
+    "viable_coverage": 0.5072,
+    "campaign_runs": 320,
+    "norm_clear_rate": 0.0406,
+    "frozen_clear_rate": 0.0125,
+    "subopt_clear_rate": 0.0094,
+    "subopt_ratio": 0.0,
+    "act_pick_rates": [
+      0.989,
+      0.534,
+      0.139
+    ],
+    "clutch_rate": 0.6301,
+    "avg_norm_hp_loss": 0.1467,
+    "avg_elite_hp_loss": 0.2979,
+    "avg_boss_win_hp": 0.4433,
+    "mean_ortho_rho": 0.325,
+    "avg_turns_normal": 4.69,
+    "avg_turns_elite": 6.04,
+    "avg_turns_boss": 9.33,
+    "clunk_rate": 0.0197,
+    "self_hp_ratio": 0.0238,
+    "act_peak_outputs": [
+      41.6,
+      61.6,
+      99.7
+    ],
+    "act_peak_plays": [
+      4.34,
+      5.1,
+      6.69
+    ]
+  },
+  "sample_diaries": [
+    {
+      "battles": "A1-normal 胜(6回合,血65/80,峰18) -> A1-normal 胜(7回合,血71/80,峰28) -> A1-elite 胜(9回合,血76/80,峰31) -> A1-normal 胜(5回合,血77/80,峰31) -> A1-boss 胜(8回合,血58/86,峰61) -> A2-normal 胜(4回合,血86/86,峰97) -> A2-normal 胜(6回合,血86/86,峰73) -> A2-elite 胜(5回合,血86/86,峰73) -> A2-normal 胜(4回合,血86/86,峰45) -> A2-boss 胜(5回合,血92/92,峰132) -> A3-normal 胜(4回合,血92/92,峰45) -> A3-normal 胜(6回合,血84/92,峰68) -> A3-elite 胜(6回合,血25/92,峰79) -> A3-normal 胜(7回合,血30/92,峰29) -> A3-boss 胜(6回合,血76/98,峰348)",
+      "cleared": true,
+      "final_hp": "76/98",
+      "highlight": "Act3(boss) 单回合爆发 348（连打10张: 高速脱离+打击+护驾！！！+仆从捐躯+仆从捐躯+仆从捐躯+仆从捐躯+仆从捐躯+仆从捐躯+仆从捐躯）",
+      "picks": "A1:不死, A1:暴走, A1:势不可当, A1:君权自授, A1:护驾！！！, A1:余像, A2:守墓人, A2:绯红披风, A2:计划妥当, A2:预判, A2:压缩, A2:护驾！！！, A3:预判, A3:高速脱离, A3:创世之柱, A3:无惧疼痛, A3:所向无敌",
+      "seed": 20465320,
+      "wins": 15
+    },
+    {
+      "battles": "A1-normal 胜(4回合,血68/80,峰18) -> A1-normal 胜(5回合,血58/80,峰24) -> A1-elite 胜(9回合,血67/80,峰21) -> A1-normal 胜(4回合,血58/80,峰21) -> A1-boss 胜(8回合,血50/86,峰67) -> A2-normal 胜(4回合,血65/86,峰51) -> A2-normal 胜(5回合,血48/86,峰38) -> A2-elite 胜(6回合,血53/86,峰36) -> A2-normal 胜(5回合,血41/86,峰44) -> A2-boss 胜(7回合,血42/92,峰68) -> A3-normal 胜(3回合,血69/92,峰69) -> A3-normal 胜(3回合,血58/92,峰64) -> A3-elite 胜(3回合,血53/92,峰100) -> A3-normal 胜(3回合,血47/92,峰65) -> A3-boss 胜(5回合,血51/98,峰100)",
+      "cleared": true,
+      "final_hp": "51/98",
+      "highlight": "Act3(elite) 单回合爆发 100（连打6张: 超频+适应打击+适应打击+苦难++适应打击+打击）",
+      "picks": "A1:光束射线, A1:爪击, A1:苦难, A1:重振精神, A1:野性, A1:适应打击, A2:热修复, A2:趁势打击, A2:重启, A2:暴政, A2:超频, A2:重启, A3:趁势打击, A3:眼部攻击, A3:螺旋钻击, A3:超频, A3:速行者, A3:超临界态",
+      "seed": 20481235,
+      "wins": 15
+    },
+    {
+      "battles": "A1-normal 胜(4回合,血74/80,峰18) -> A1-normal 胜(7回合,血70/80,峰25) -> A1-elite 胜(19回合,血49/80,峰25) -> A1-normal 胜(5回合,血34/80,峰32) -> A1-boss 胜(9回合,血37/86,峰69) -> A2-normal 胜(4回合,血76/86,峰53) -> A2-normal 胜(4回合,血80/86,峰45) -> A2-elite 胜(2回合,血86/86,峰88) -> A2-normal 胜(3回合,血86/86,峰54) -> A2-boss 胜(8回合,血7/92,峰93) -> A3-normal 胜(4回合,血75/92,峰60) -> A3-normal 胜(7回合,血48/92,峰41) -> A3-elite 胜(6回合,血63/92,峰102) -> A3-normal 胜(5回合,血66/92,峰82) -> A3-boss 胜(8回合,血11/98,峰89)",
+      "cleared": true,
+      "final_hp": "11/98",
+      "highlight": "Act3(elite) 单回合爆发 102（连打7张: 战火铸就+君王之剑+污秽攻击+不死++不死++不死+逃脱计划+）",
+      "picks": "A1:不死, A1:逃脱计划, A1:势不可当, A1:君权自授, A1:势不可当, A1:不死, A2:势不可当, A2:创世之柱, A2:领会, A2:压缩, A2:启动流程, A2:绯红披风, A3:巨像, A3:压缩, A3:逃脱计划, A3:后空翻, A3:余像, A3:机器学习",
+      "seed": 20501249,
+      "wins": 15
+    },
+    {
+      "battles": "A1-normal 胜(6回合,血65/80,峰18) -> A1-normal 胜(3回合,血54/80,峰27) -> A1-elite 胜(5回合,血42/80,峰29) -> A1-normal 胜(3回合,血31/80,峰31) -> A1-boss 胜(6回合,血49/86,峰133) -> A2-normal 胜(3回合,血72/86,峰36) -> A2-normal 胜(3回合,血78/86,峰32) -> A2-elite 胜(6回合,血67/86,峰63) -> A2-normal 胜(5回合,血70/86,峰78) -> A2-boss 胜(6回合,血67/92,峰105) -> A3-normal 胜(2回合,血92/92,峰33) -> A3-normal 胜(3回合,血75/92,峰72) -> A3-elite 胜(6回合,血18/92,峰65) -> A3-normal 胜(5回合,血24/92,峰73) -> A3-boss 阵亡(第7回合,卡手0)",
+      "cleared": false,
+      "final_hp": "73/98",
+      "highlight": "Act1(boss) 单回合爆发 133（连打4张: 大爆炸+追踪之刃+君王之剑+战火铸就）",
+      "picks": "A1:大爆炸, A1:战火铸就, A1:战利品, A1:战利品, A1:追踪之刃, A1:暴政, A2:淬炼刀刃, A2:铸墙, A2:精神过载, A2:淬炼刀刃, A2:大爆炸, A2:锻打成型, A3:熔炉, A3:放血, A3:征召上前, A3:双倍能量, A3:大爆炸",
+      "seed": 20561291,
+      "wins": 14
+    },
+    {
+      "battles": "A1-normal 胜(4回合,血61/80,峰18) -> A1-normal 胜(4回合,血61/80,峰24) -> A1-elite 胜(5回合,血35/80,峰38) -> A1-normal 胜(2回合,血31/80,峰29) -> A1-boss 胜(8回合,血20/86,峰51) -> A2-normal 胜(6回合,血61/117,峰107) -> A2-normal 胜(4回合,血38/117,峰47) -> A2-elite 胜(4回合,血60/117,峰74) -> A2-normal 胜(3回合,血16/117,峰43) -> A2-boss 胜(7回合,血22/123,峰108) -> A3-normal 胜(4回合,血87/123,峰68) -> A3-normal 胜(2回合,血86/123,峰86) -> A3-elite 胜(5回合,血50/123,峰54) -> A3-normal 胜(4回合,血40/123,峰70) -> A3-boss 阵亡(第7回合,卡手2)",
+      "cleared": false,
+      "final_hp": "98/129",
+      "highlight": "Act2(boss) 单回合爆发 108（连打3张: 焚烧++天穹之力+烙印）",
+      "picks": "A1:燃烧, A1:怨恨, A1:如此甚好, A1:天穹之力, A1:时候未到, A1:焚烧, A2:烙印, A2:祭品, A2:突破极限, A2:愤怒, A2:暴涨, A2:绯红披风, A3:血墙, A3:天穹之力, A3:坚定不移, A3:污秽攻击, A3:独白",
+      "seed": 20541277,
+      "wins": 14
+    }
+  ],
+  "path_clusters": [
+    {
+      "cluster": 3,
+      "count": 15,
+      "pct": 14.423076923076923,
+      "signature": "多段连击 + 常规格挡"
+    },
+    {
+      "cluster": 5,
+      "count": 14,
+      "pct": 13.461538461538462,
+      "signature": "多段连击 + 产费/0费"
+    },
+    {
+      "cluster": 8,
+      "count": 13,
+      "pct": 12.5,
+      "signature": "单段重击 + 产费/0费"
+    },
+    {
+      "cluster": 1,
+      "count": 12,
+      "pct": 11.538461538461538,
+      "signature": "毒/触发伤 + 常规格挡"
+    },
+    {
+      "cluster": 2,
+      "count": 12,
+      "pct": 11.538461538461538,
+      "signature": "产费/0费 + 超额抽牌"
+    },
+    {
+      "cluster": 6,
+      "count": 8,
+      "pct": 7.6923076923076925,
+      "signature": "触发格挡 + 单段重击"
+    },
+    {
+      "cluster": 7,
+      "count": 8,
+      "pct": 7.6923076923076925,
+      "signature": "虚弱减伤 + 多段连击"
+    },
+    {
+      "cluster": 9,
+      "count": 8,
+      "pct": 7.6923076923076925,
+      "signature": "超额抽牌 + 单段重击"
+    },
+    {
+      "cluster": 0,
+      "count": 7,
+      "pct": 6.730769230769231,
+      "signature": "触发格挡 + 毒/触发伤"
+    },
+    {
+      "cluster": 4,
+      "count": 7,
+      "pct": 6.730769230769231,
+      "signature": "常规格挡 + 虚弱减伤"
+    }
+  ],
+  "top_cinderella": [
+    {
+      "id": "sleight_of_flesh",
+      "name": "血肉戏法",
+      "med": -3.35,
+      "p90": 26.64
+    },
+    {
+      "id": "devastate",
+      "name": "葬送",
+      "med": -3.49,
+      "p90": 23.81
+    },
+    {
+      "id": "glitterstream",
+      "name": "流光溢彩",
+      "med": -0.86,
+      "p90": 25.87
+    },
+    {
+      "id": "banshees_cry",
+      "name": "女妖之嚎",
+      "med": -1.18,
+      "p90": 25.07
+    },
+    {
+      "id": "pull_from_below",
+      "name": "亡魂牵引",
+      "med": -5.14,
+      "p90": 20.82
+    },
+    {
+      "id": "burning_pact",
+      "name": "燃烧契约",
+      "med": -2.82,
+      "p90": 21.88
+    },
+    {
+      "id": "murder",
+      "name": "谋杀",
+      "med": 0.45,
+      "p90": 25.07
+    },
+    {
+      "id": "no_escape",
+      "name": "无处可逃",
+      "med": -3.14,
+      "p90": 21.23
+    },
+    {
+      "id": "all_for_one",
+      "name": "万物一心",
+      "med": 0.04,
+      "p90": 24.0
+    },
+    {
+      "id": "pyre",
+      "name": "薪火之源",
+      "med": 0.37,
+      "p90": 23.74
+    },
+    {
+      "id": "shared_fate",
+      "name": "命运同担",
+      "med": -3.51,
+      "p90": 19.46
+    },
+    {
+      "id": "monologue",
+      "name": "独白",
+      "med": -0.3,
+      "p90": 22.22
+    },
+    {
+      "id": "comet",
+      "name": "彗星",
+      "med": -0.39,
+      "p90": 22.02
+    },
+    {
+      "id": "thunder",
+      "name": "雷霆",
+      "med": -2.96,
+      "p90": 19.25
+    },
+    {
+      "id": "up_my_sleeve",
+      "name": "袖里乾坤",
+      "med": -1.71,
+      "p90": 20.32
+    }
+  ],
+  "top_auto_pick_suspects": [
+    {
+      "id": "pacts_end",
+      "name": "契约终结",
+      "med": 19.97,
+      "pos_ratio": 0.87
+    },
+    {
+      "id": "spinner",
+      "name": "旋转工艺",
+      "med": 19.27,
+      "pos_ratio": 0.84
+    },
+    {
+      "id": "hyperbeam",
+      "name": "超能光束",
+      "med": 17.53,
+      "pos_ratio": 0.8
+    },
+    {
+      "id": "outbreak",
+      "name": "毒性爆发",
+      "med": 17.27,
+      "pos_ratio": 0.75
+    },
+    {
+      "id": "crash_landing",
+      "name": "迫降",
+      "med": 12.9,
+      "pos_ratio": 0.77
+    },
+    {
+      "id": "bombardment",
+      "name": "轰击",
+      "med": 12.76,
+      "pos_ratio": 0.79
+    },
+    {
+      "id": "neurosurge",
+      "name": "精神过载",
+      "med": 11.69,
+      "pos_ratio": 0.93
+    },
+    {
+      "id": "primal_force",
+      "name": "原始力量",
+      "med": 11.23,
+      "pos_ratio": 0.76
+    },
+    {
+      "id": "whirlwind",
+      "name": "旋风斩",
+      "med": 10.45,
+      "pos_ratio": 0.73
+    },
+    {
+      "id": "refract",
+      "name": "折射",
+      "med": 10.42,
+      "pos_ratio": 0.75
+    },
+    {
+      "id": "storm",
+      "name": "雷暴",
+      "med": 9.93,
+      "pos_ratio": 0.77
+    },
+    {
+      "id": "adaptive_strike",
+      "name": "适应打击",
+      "med": 9.91,
+      "pos_ratio": 0.73
+    },
+    {
+      "id": "strangle",
+      "name": "紧勒",
+      "med": 7.81,
+      "pos_ratio": 0.75
+    },
+    {
+      "id": "thunderclap",
+      "name": "闪电霹雳",
+      "med": 7.61,
+      "pos_ratio": 0.77
+    }
+  ],
+  "top_dead_suspects": [
+    {
+      "id": "calculated_gamble",
+      "name": "计算下注",
+      "med": -23.81,
+      "p90": -6.68
+    },
+    {
+      "id": "compile_driver",
+      "name": "编译冲击",
+      "med": -10.67,
+      "p90": -1.43
+    }
+  ]
+}
