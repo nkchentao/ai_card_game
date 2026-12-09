@@ -90,16 +90,16 @@ TAG_CN = {
 }
 
 ROLE_TEMPLATES = [
-    {"id": "m2_role_01", "name": "裂甲狂战·雷骁", "title": "流派一", "accent": "#f97316", "combat_style": "melee_cleave", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_01.svg"},
-    {"id": "m2_role_02", "name": "烬毒药师·溟烟", "title": "流派二", "accent": "#22c55e", "combat_style": "ranged_poison", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_02.svg"},
-    {"id": "m2_role_03", "name": "冥冢守墓·枯骸", "title": "流派三", "accent": "#c084fc", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_03.svg"},
-    {"id": "m2_role_04", "name": "幻盾御守·沧岚", "title": "流派四", "accent": "#38bdf8", "combat_style": "melee_heavy", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_04.svg"},
-    {"id": "m2_role_05", "name": "棱核构装·霜枢", "title": "流派五", "accent": "#60a5fa", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_05.svg"},
-    {"id": "m2_role_06", "name": "焚血灰烬·炽鸦", "title": "流派六", "accent": "#f43f5e", "combat_style": "melee_slash", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_06.svg"},
-    {"id": "m2_role_07", "name": "熔窑铸骨·烬铁", "title": "流派七", "accent": "#fb923c", "combat_style": "melee_heavy", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_07.svg"},
-    {"id": "m2_role_08", "name": "暮障瘟卫·幽磐", "title": "流派八", "accent": "#10b981", "combat_style": "ranged_poison", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_08.svg"},
-    {"id": "m2_role_09", "name": "焦刃焚影·烬刃", "title": "流派九", "accent": "#14b8a6", "combat_style": "ranged_dagger", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_09.svg"},
-    {"id": "m2_role_10", "name": "日蚀星官·曜华", "title": "流派十", "accent": "#eab308", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_10.svg"},
+    {"id": "m2_role_01", "name": "震甲炮手·雷骁", "title": "爆甲铁壁", "accent": "#f97316", "combat_style": "melee_cleave", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_01.svg"},
+    {"id": "m2_role_02", "name": "疾血赌徒·溟烟", "title": "连段自伤", "accent": "#22c55e", "combat_style": "ranged_dagger", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_02.svg"},
+    {"id": "m2_role_03", "name": "血炼洗师·枯骸", "title": "血洗炼金", "accent": "#c084fc", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_03.svg"},
+    {"id": "m2_role_04", "name": "碾磨机匠·沧岚", "title": "弃牌洗牌", "accent": "#38bdf8", "combat_style": "melee_heavy", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_04.svg"},
+    {"id": "m2_role_05", "name": "边锋谋士·霜枢", "title": "边位赌约", "accent": "#60a5fa", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_05.svg"},
+    {"id": "m2_role_06", "name": "焚炉灰使·炽鸦", "title": "火种消耗", "accent": "#f43f5e", "combat_style": "melee_slash", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_06.svg"},
+    {"id": "m2_role_07", "name": "边壁毒卫·烬铁", "title": "铁壁边毒", "accent": "#fb923c", "combat_style": "melee_heavy", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_07.svg"},
+    {"id": "m2_role_08", "name": "瘴矿毒师·幽磐", "title": "剧毒矿渣", "accent": "#10b981", "combat_style": "ranged_poison", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_08.svg"},
+    {"id": "m2_role_09", "name": "赤字债主·烬刃", "title": "透支洗牌", "accent": "#14b8a6", "combat_style": "ranged_dagger", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_09.svg"},
+    {"id": "m2_role_10", "name": "熔边炼士·曜华", "title": "消耗炼金", "accent": "#eab308", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_10.svg"},
 ]
 
 
