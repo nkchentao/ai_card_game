@@ -121,6 +121,9 @@ func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
 	var rand_total: int = 0
 	var draft_smart_wins: int = 0
 	var draft_greedy_wins: int = 0
+	var draft_rand_order_wins: int = 0
+	var draft_smart_score_sum: float = 0.0
+	var draft_rand_order_score_sum: float = 0.0
 	var draft_total: int = 0
 	var burst_ratios: Array[float] = []
 	var ortho_rows: Array[Array] = []       # 每套构筑卡组在 4 道正交考题上的得分 [s1, s2, s3, s4]
@@ -156,6 +159,7 @@ func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
 			# 2) 构筑卡组 + 聪明 AI
 			var ds_res: Dictionary = _fight_battle(ctrl, draft_deck, eids, bseed, "smart", PLAYER_START_HP, PLAYER_START_HP, [], "elite")
 			draft_total += 1
+			draft_smart_score_sum += float(ds_res["score"])
 			if bool(ds_res["won"]):
 				draft_smart_wins += 1
 				deck_wins_smart += 1
@@ -171,6 +175,12 @@ func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
 			var dg_res: Dictionary = _fight_battle(ctrl, draft_deck, eids, bseed, "greedy", PLAYER_START_HP, PLAYER_START_HP, [], "elite")
 			if bool(dg_res["won"]):
 				draft_greedy_wins += 1
+
+			# 4) 构筑卡组 + 随机乱序出牌（同一批种子测纯「出牌顺序敏感度」！）
+			var dro_res: Dictionary = _fight_battle(ctrl, draft_deck, eids, bseed, "rand_order", PLAYER_START_HP, PLAYER_START_HP, [], "elite")
+			draft_rand_order_score_sum += float(dro_res["score"])
+			if bool(dro_res["won"]):
+				draft_rand_order_wins += 1
 
 		ortho_rows.append(q_scores)
 		if deck_wins_smart >= 3:
@@ -194,8 +204,10 @@ func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
 	var sample_cards_per_worker: int = mini(_pool_ids.size(), maxi(40, int(_pool_ids.size() / 4) + 12))
 	var shuffled_cids: Array[String] = _pool_ids.duplicate()
 	rng.shuffle_array(shuffled_cids)
+	var sampled_ids: Array[String] = []
 	for ci in range(sample_cards_per_worker):
 		var cid: String = shuffled_cids[ci]
+		sampled_ids.append(cid)
 		var deltas: Array[float] = []
 		for pi in range(active_probes):
 			var test_d: Array[String] = probe_decks[pi].duplicate()
@@ -204,6 +216,81 @@ func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
 			var ts2: float = float(_fight_battle(ctrl, test_d, probe_eids_2, seed_base + 60000 + pi * 37, "smart", PLAYER_START_HP, PLAYER_START_HP, [], "elite")["score"])
 			deltas.append(((ts1 + ts2) * 0.5) - probe_base_scores[pi])
 		card_deltas[cid] = deltas
+
+	# --- 实验 B2：成对「1+1 > 3」超线性化学反应探针（测规则碰撞而非单卡数值叠加！） ---
+	var pair_probes: Array[Dictionary] = []
+	var pair_probe_n: int = mini(6, active_probes)
+	var candidate_pairs: Array[Array] = []
+	# 优先挑选跨类型（能力+技/攻、技+攻）且至少 1 张含标签或规则引擎的牌对，兼顾同标签与跨标签碰撞
+	var sc_len: int = sampled_ids.size()
+	var tries: int = 0
+	var seen_p: Dictionary = {}
+	while candidate_pairs.size() < 40 and tries < 600 and sc_len >= 2:
+		tries += 1
+		var ia: int = rng.randi_range(0, sc_len - 1)
+		var ib: int = rng.randi_range(0, sc_len - 1)
+		if ia == ib:
+			continue
+		var ca: String = sampled_ids[ia]
+		var cb: String = sampled_ids[ib]
+		var pk: String = (ca + "|" + cb) if ca < cb else (cb + "|" + ca)
+		if seen_p.has(pk):
+			continue
+		var da_def: CardDefinition = _card_db.get_card(ca)
+		var db_def: CardDefinition = _card_db.get_card(cb)
+		if da_def == null or db_def == null:
+			continue
+		# 70% 挑有至少 1 个共享机制标签的潜在组合，30% 挑完全跨标签意外碰撞
+		var share_tag: bool = false
+		for tg in da_def.mechanic_tags:
+			if tg != "common" and db_def.mechanic_tags.has(tg):
+				share_tag = true
+				break
+		if candidate_pairs.size() < 28 and not share_tag:
+			continue
+		if candidate_pairs.size() >= 28 and share_tag:
+			continue
+		seen_p[pk] = true
+		candidate_pairs.append([ca, cb])
+	for pr in candidate_pairs:
+		var ca: String = str(pr[0])
+		var cb: String = str(pr[1])
+		var arr_a: Array = card_deltas.get(ca, [])
+		var arr_b: Array = card_deltas.get(cb, [])
+		if arr_a.size() < pair_probe_n or arr_b.size() < pair_probe_n:
+			continue
+		var sum_da: float = 0.0
+		var sum_db: float = 0.0
+		var sum_dab: float = 0.0
+		var max_super: float = -999.0
+		for pi in range(pair_probe_n):
+			var test_ab: Array[String] = probe_decks[pi].duplicate()
+			test_ab.append(ca + "+")
+			test_ab.append(cb + "+")
+			var ts1: float = float(_fight_battle(ctrl, test_ab, probe_eids_1, seed_base + 50000 + pi * 37, "smart", PLAYER_START_HP, PLAYER_START_HP, [], "boss")["score"])
+			var ts2: float = float(_fight_battle(ctrl, test_ab, probe_eids_2, seed_base + 60000 + pi * 37, "smart", PLAYER_START_HP, PLAYER_START_HP, [], "elite")["score"])
+			var dab: float = ((ts1 + ts2) * 0.5) - probe_base_scores[pi]
+			var da_v: float = float(arr_a[pi])
+			var db_v: float = float(arr_b[pi])
+			sum_da += da_v
+			sum_db += db_v
+			sum_dab += dab
+			var sup: float = dab - (da_v + db_v)
+			if sup > max_super:
+				max_super = sup
+		var inv_n: float = 1.0 / float(maxi(1, pair_probe_n))
+		var avg_da: float = sum_da * inv_n
+		var avg_db: float = sum_db * inv_n
+		var avg_dab: float = sum_dab * inv_n
+		pair_probes.append({
+			"a": ca,
+			"b": cb,
+			"da": snappedf(avg_da, 0.01),
+			"db": snappedf(avg_db, 0.01),
+			"dab": snappedf(avg_dab, 0.01),
+			"super_add": snappedf(avg_dab - (avg_da + avg_db), 0.01),
+			"max_super": snappedf(max_super, 0.01)
+		})
 
 	# --- 实验 D：全三幕动态爬塔心流压测（主时间线 vs 冻结 Act1 vs 禁 Top-15% 次优解） ---
 	var campaign_runs: int = maxi(12, int(num_runs / 2))
@@ -231,6 +318,12 @@ func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
 	var act1_play_peaks: Array[int] = []
 	var act2_play_peaks: Array[int] = []
 	var act3_play_peaks: Array[int] = []
+	var highlight_cards_list: Array[Array] = []
+	var lethal_turns_total: int = 0
+	var lethal_survived_total: int = 0
+	var lethal_kill_total: int = 0
+	var pivot_counts: Array[int] = []
+	var deck_shifts: Array[float] = []
 	var diaries: Array[Dictionary] = []
 
 	for ri in range(campaign_runs):
@@ -274,6 +367,16 @@ func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
 			act2_play_peaks.append(int(pp_arr[1]))
 		if int(pp_arr[2]) > 0:
 			act3_play_peaks.append(int(pp_arr[2]))
+		var hl_ids: Array = norm_r.get("peak_card_ids", [])
+		if not hl_ids.is_empty():
+			highlight_cards_list.append(hl_ids)
+		lethal_turns_total += int(norm_r.get("lethal_turns", 0))
+		lethal_survived_total += int(norm_r.get("lethal_survived", 0))
+		lethal_kill_total += int(norm_r.get("lethal_kills", 0))
+		pivot_counts.append(int(norm_r.get("pivot_count", 0)))
+		var dshift: float = float(norm_r.get("deck_shift", -1.0))
+		if dshift >= 0.0:
+			deck_shifts.append(dshift)
 		if record_diary and norm_r.has("diary"):
 			diaries.append(norm_r["diary"])
 
@@ -291,12 +394,16 @@ func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
 			"rand_total": rand_total,
 			"draft_smart_wins": draft_smart_wins,
 			"draft_greedy_wins": draft_greedy_wins,
+			"draft_rand_order_wins": draft_rand_order_wins,
+			"draft_smart_score_sum": snappedf(draft_smart_score_sum, 0.01),
+			"draft_rand_order_score_sum": snappedf(draft_rand_order_score_sum, 0.01),
 			"draft_total": draft_total,
 			"burst_ratios": burst_ratios,
 			"ortho_rows": ortho_rows
 		},
 		"exp_b": {
 			"card_deltas": card_deltas,
+			"pair_probes": pair_probes,
 			"winning_decks_cards": winning_decks_cards
 		},
 		"exp_c": {
@@ -328,6 +435,12 @@ func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
 			"act1_play_peaks": act1_play_peaks,
 			"act2_play_peaks": act2_play_peaks,
 			"act3_play_peaks": act3_play_peaks,
+			"highlight_cards_list": highlight_cards_list,
+			"lethal_turns": lethal_turns_total,
+			"lethal_survived": lethal_survived_total,
+			"lethal_kills": lethal_kill_total,
+			"pivot_counts": pivot_counts,
+			"deck_shifts": deck_shifts,
 			"diaries": diaries
 		}
 	}
@@ -509,6 +622,12 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 	var diary_battles: Array[String] = []
 	var best_highlight: String = ""
 	var best_highlight_val: float = 0.0
+	var best_highlight_card_ids: Array[String] = []
+	var lethal_turns: int = 0
+	var lethal_survived: int = 0
+	var lethal_kills: int = 0
+	var pivot_count: int = 0
+	var act1_end_tags: Dictionary = {}
 
 	var global_step: int = 0
 	var cleared: bool = true
@@ -531,6 +650,8 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 					if not chosen_sp.is_empty():
 						deck.append(chosen_sp)
 						act_pick_taken[act_idx] += 1
+						if _maybe_pivot_focus(chosen_sp, focus_tags, act_idx):
+							pivot_count += 1
 						if record_diary:
 							var cdef_sp: CardDefinition = _card_db.get_card(chosen_sp.trim_suffix("+"))
 							diary_picks.append("A%d:%s" % [act_idx + 1, (cdef_sp.name if cdef_sp != null else chosen_sp)])
@@ -562,13 +683,20 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 			total_turns += b_turns
 			self_hp_loss += b_self_hp
 			gross_hp_loss += maxi(0, hp_before - int(bres.get("end_hp", 0))) + b_self_hp
+			lethal_turns += int(bres.get("lethal_turns", 0))
+			lethal_survived += int(bres.get("lethal_survived", 0))
+			lethal_kills += int(bres.get("lethal_kills", 0))
 			if b_peak > act_peaks[act_idx]:
 				act_peaks[act_idx] = b_peak
 			if b_play_peak > act_play_peaks[act_idx]:
 				act_play_peaks[act_idx] = b_play_peak
-			if record_diary and b_peak > best_highlight_val:
+			if b_peak > best_highlight_val:
 				best_highlight_val = b_peak
-				best_highlight = "Act%d(%s) 单回合爆发 %.0f（连打%d张: %s）" % [act_idx + 1, node_kind, b_peak, b_play_peak, str(bres.get("peak_turn_cards", ""))]
+				best_highlight_card_ids.clear()
+				for hcid in bres.get("peak_turn_card_ids", []):
+					best_highlight_card_ids.append(str(hcid))
+				if record_diary:
+					best_highlight = "Act%d(%s) 单回合爆发 %.0f（连打%d张: %s）" % [act_idx + 1, node_kind, b_peak, b_play_peak, str(bres.get("peak_turn_cards", ""))]
 			if not bool(bres["won"]):
 				if record_diary:
 					diary_battles.append("A%d-%s 阵亡(第%d回合,卡手%d)" % [act_idx + 1, node_kind, b_turns, b_clunk])
@@ -615,10 +743,14 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 				if not chosen.is_empty():
 					deck.append(chosen)
 					act_pick_taken[act_idx] += 1
+					if _maybe_pivot_focus(chosen, focus_tags, act_idx):
+						pivot_count += 1
 					if record_diary:
 						var cdef_p: CardDefinition = _card_db.get_card(chosen.trim_suffix("+"))
 						diary_picks.append("A%d:%s" % [act_idx + 1, (cdef_p.name if cdef_p != null else chosen)])
 
+		if act_idx == 0:
+			act1_end_tags = _extract_deck_tag_vec(deck)
 		if not cleared:
 			break
 		# 过幕休整回血 75% 已损生命 + 首领宝箱宝物三选一（取第 1 件先古/稀有宝物！）
@@ -654,7 +786,13 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 		"self_hp_loss": self_hp_loss,
 		"gross_hp_loss": gross_hp_loss,
 		"act_peaks": act_peaks,
-		"act_play_peaks": act_play_peaks
+		"act_play_peaks": act_play_peaks,
+		"peak_card_ids": best_highlight_card_ids,
+		"lethal_turns": lethal_turns,
+		"lethal_survived": lethal_survived,
+		"lethal_kills": lethal_kills,
+		"pivot_count": pivot_count,
+		"deck_shift": _calc_tag_shift(act1_end_tags, _extract_deck_tag_vec(deck)) if not act1_end_tags.is_empty() else -1.0
 	}
 	if record_diary:
 		res_out["diary"] = {
@@ -667,6 +805,65 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 			"highlight": best_highlight
 		}
 	return res_out
+
+
+func _maybe_pivot_focus(chosen_entry: String, focus_tags: Array[String], act_idx: int) -> bool:
+	## 模拟真人“拿到关键规则引擎蓝/金卡后大呼一声改打这个套路”的构筑拐点
+	if act_idx > 1:
+		return false
+	var cdef: CardDefinition = _card_db.get_card(chosen_entry.trim_suffix("+"))
+	if cdef == null:
+		return false
+	var is_pivot_anchor: bool = (cdef.rarity == "rare") or (cdef.rarity == "uncommon" and cdef.type == "power")
+	if not is_pivot_anchor:
+		return false
+	var new_tags: Array[String] = []
+	for tg in cdef.mechanic_tags:
+		if tg != "common" and not focus_tags.has(tg):
+			new_tags.append(tg)
+	if new_tags.is_empty():
+		return false
+	# 发生真实构筑转向：将主轴切向新拿到的核心引擎！
+	if focus_tags.size() >= 2:
+		focus_tags[1] = focus_tags[0]
+		focus_tags[0] = new_tags[0]
+	else:
+		focus_tags.insert(0, new_tags[0])
+	return true
+
+
+func _extract_deck_tag_vec(deck: Array[String]) -> Dictionary:
+	var vec: Dictionary = {}
+	for raw in deck:
+		var clean: String = raw.trim_suffix("+")
+		if clean in ["strike", "defend"]:
+			continue
+		var cdef: CardDefinition = _card_db.get_card(clean)
+		if cdef == null:
+			continue
+		for tg in cdef.mechanic_tags:
+			if tg != "common":
+				vec[tg] = float(vec.get(tg, 0.0)) + 1.0
+	return vec
+
+
+func _calc_tag_shift(v1: Dictionary, v2: Dictionary) -> float:
+	if v1.is_empty() or v2.is_empty():
+		return 0.0
+	var dot: float = 0.0
+	var n1: float = 0.0
+	var n2: float = 0.0
+	for k in v1.keys():
+		var a: float = float(v1[k])
+		n1 += a * a
+		if v2.has(k):
+			dot += a * float(v2[k])
+	for k in v2.keys():
+		var b: float = float(v2[k])
+		n2 += b * b
+	if n1 <= 0.0001 or n2 <= 0.0001:
+		return 0.0
+	return clampf(1.0 - dot / (sqrt(n1) * sqrt(n2)), 0.0, 1.0)
 
 
 func _pick_act_encounter_enemies(act_id: String, tier: String, rng: SeededRNG) -> Array[String]:
@@ -722,17 +919,28 @@ func _fight_battle(
 	var peak_turn_out: float = 0.0
 	var peak_turn_plays: int = 0
 	var peak_turn_cards: String = ""
+	var peak_turn_card_ids: Array[String] = []
+	var lethal_turns: int = 0
+	var lethal_survived: int = 0
+	var lethal_kills: int = 0
 
 	var turn_guard: int = 0
 	while not st.is_combat_over() and turn_guard < MAX_TURNS:
 		turn_guard += 1
 		var cur_turn: int = st.turn_number
 		var turn_enemy_hp_before: int = 0
+		var turn_incoming_start: int = 0
 		for e in st.enemies:
 			turn_enemy_hp_before += e.hp
+			if e.is_targetable():
+				turn_incoming_start += _enemy_incoming(e, st)
+		var is_lethal_threat: bool = (turn_incoming_start >= st.player.hp and turn_incoming_start >= 10)
+		if is_lethal_threat:
+			lethal_turns += 1
 		var turn_blk_before: int = st.player.block
 		var turn_player_hp_before: int = st.player.hp
 		var turn_played_names: Array[String] = []
+		var turn_played_ids: Array[String] = []
 
 		var plays: int = 0
 		while st.phase == CombatState.Phase.PLAYER_TURN and not st.is_combat_over() and plays < MAX_PLAYS_PER_TURN:
@@ -748,6 +956,9 @@ func _fight_battle(
 					break
 			if played_card != null:
 				turn_played_names.append(played_card.get_display_name())
+				var base_pid: String = played_card.definition.id.trim_suffix("+")
+				if not (base_pid in ["strike", "defend", "strike_ironclad", "defend_ironclad", "strike_silent", "defend_silent", "strike_defect", "defend_defect", "strike_regent", "defend_regent", "strike_necrobinder", "defend_necrobinder"]):
+					turn_played_ids.append(base_pid)
 			var evs: Array[Dictionary] = ctrl.play_card(cid_uid, tgt_idx)
 			# 自动处理手牌选择交互
 			var hguard: int = 0
@@ -811,6 +1022,7 @@ func _fight_battle(
 			peak_turn_out = turn_out
 			peak_turn_plays = plays
 			peak_turn_cards = "+".join(turn_played_names)
+			peak_turn_card_ids = turn_played_ids.duplicate()
 		if cur_turn == 1:
 			t1_output = maxf(6.0, turn_out)
 		elif cur_turn >= 4 and cur_turn <= 7:
@@ -822,6 +1034,12 @@ func _fight_battle(
 			for ev in end_evs:
 				if str(ev.get("type", "")) == "damage_dealt" and str(ev.get("target_id", "")) != "player":
 					sig_dot_trig += float(int(ev.get("raw_amount", 0)))
+		if is_lethal_threat:
+			if st.phase == CombatState.Phase.VICTORY:
+				lethal_survived += 1
+				lethal_kills += 1
+			elif st.player.hp > 0:
+				lethal_survived += 1
 
 	var won: bool = (st.phase == CombatState.Phase.VICTORY)
 	var hp_pct: float = float(st.player.hp) / float(maxi(1, st.player.max_hp))
@@ -843,6 +1061,10 @@ func _fight_battle(
 		"peak_turn_out": peak_turn_out,
 		"peak_turn_plays": peak_turn_plays,
 		"peak_turn_cards": peak_turn_cards,
+		"peak_turn_card_ids": peak_turn_card_ids,
+		"lethal_turns": lethal_turns,
+		"lethal_survived": lethal_survived,
+		"lethal_kills": lethal_kills,
 		"sig": [sig_single_hit, sig_multi_hit, sig_dot_trig, sig_card_blk, sig_trig_blk, sig_debuff_mit, sig_extra_draw, sig_extra_eng]
 	}
 
@@ -861,8 +1083,43 @@ func _choose_ai_move(ctrl: CombatController, ai_mode: String) -> Dictionary:
 		incoming += _enemy_incoming(st.enemies[idx], st)
 	var needed_blk: int = maxi(0, incoming - st.player.block)
 
+	if ai_mode == "rand_order":
+		# 纯乱序对照组：从全部可打出的手牌里按确定性伪随机挑一张打出，精准量化「出牌顺序与思考决策」的真实含金量
+		var playable: Array[CardInstance] = []
+		for hc in st.hand:
+			if ctrl.can_play_card(hc.uid):
+				playable.append(hc)
+		if playable.is_empty():
+			return {}
+		var hval: int = absi((st.turn_number * 7919 + st.hand.size() * 104729 + st.energy * 313 + playable[0].uid * 17) % playable.size())
+		return {"uid": playable[hval].uid, "target": alive_idxs[0]}
+
 	var best_score: float = -9999.0
 	var best_move: Dictionary = {}
+	# 预扫描手牌上下文：识别是否握有盾击/终结技/增幅卡，让聪明 AI 真正懂得“先叠甲再盾击、先易伤/翻倍再重击、先挂毒再催化”的顺序博弈！
+	var hand_has_block_finisher: bool = false
+	var hand_has_heavy_attack: bool = false
+	var hand_has_poison_amp: bool = false
+	for hc0 in st.hand:
+		if not ctrl.can_play_card(hc0.uid):
+			continue
+		var d0: CardDefinition = hc0.definition
+		var e0s: Array = d0.get_effects(hc0.is_effectively_upgraded(st))
+		for ef0 in e0s:
+			if not (ef0 is Dictionary):
+				continue
+			var et0: String = str((ef0 as Dictionary).get("type", ""))
+			if et0 == "detonate_block":
+				hand_has_block_finisher = true
+			elif et0 == "damage":
+				var amt0: Variant = (ef0 as Dictionary).get("amount", 0)
+				var hits0: Variant = (ef0 as Dictionary).get("hits", 1)
+				if amt0 is Dictionary and str((amt0 as Dictionary).get("source", "")) == "self_block":
+					hand_has_block_finisher = true
+				elif not (amt0 is Dictionary) and not (hits0 is Dictionary) and int(amt0) * maxi(1, int(hits0)) >= 12:
+					hand_has_heavy_attack = true
+			elif et0 in ["multiply_status", "trigger_poison_now"]:
+				hand_has_poison_amp = true
 	for i in range(st.hand.size()):
 		var c: CardInstance = st.hand[i]
 		if not ctrl.can_play_card(c.uid):
@@ -873,7 +1130,7 @@ func _choose_ai_move(ctrl: CombatController, ai_mode: String) -> Dictionary:
 			# 贪心直觉 AI：不懂易伤前置、不懂能力优先、不懂过牌/边位/连段顺序，只看单卡面板分
 			sc = _score_card_greedy(c, st, alive_idxs)
 		else:
-			var res: Dictionary = _score_card_smart(c, i, st, alive_idxs, incoming, needed_blk)
+			var res: Dictionary = _score_card_smart(c, i, st, alive_idxs, incoming, needed_blk, hand_has_block_finisher, hand_has_heavy_attack, hand_has_poison_amp)
 			sc = float(res["score"])
 			tgt = int(res["target"])
 		if sc > best_score:
@@ -907,7 +1164,7 @@ func _score_card_greedy(c: CardInstance, st: CombatState, alive_idxs: Array[int]
 	return sc + float(alive_idxs.size() % 2) * 0.01
 
 
-func _score_card_smart(c: CardInstance, hand_idx: int, st: CombatState, alive_idxs: Array[int], incoming: int, needed_blk: int) -> Dictionary:
+func _score_card_smart(c: CardInstance, hand_idx: int, st: CombatState, alive_idxs: Array[int], incoming: int, needed_blk: int, hand_has_block_finisher: bool = false, hand_has_heavy_attack: bool = false, hand_has_poison_amp: bool = false) -> Dictionary:
 	var def: CardDefinition = c.definition
 	var is_upg: bool = c.is_effectively_upgraded(st)
 	var effs: Array = def.get_effects(is_upg)
@@ -941,13 +1198,21 @@ func _score_card_smart(c: CardInstance, hand_idx: int, st: CombatState, alive_id
 		var et: String = str(ed.get("type", ""))
 		match et:
 			"damage":
-				var amt: int = int(ed.get("amount", 6)) if not (ed.get("amount", 6) is Dictionary) else 10
-				var hits: int = maxi(1, int(ed.get("hits", 1))) if not (ed.get("hits", 1) is Dictionary) else 2
+				var raw_amt: Variant = ed.get("amount", 6)
+				var raw_hits: Variant = ed.get("hits", 1)
+				var is_self_blk_dmg: bool = (raw_amt is Dictionary and str((raw_amt as Dictionary).get("source", "")) == "self_block")
+				var amt: int = st.player.block if is_self_blk_dmg else (int(raw_amt) if not (raw_amt is Dictionary) else 10)
+				var hits: int = maxi(1, int(raw_hits)) if not (raw_hits is Dictionary) else 2
 				var tgt_s: String = str(ed.get("target", "enemy"))
 				var est: int = DamageCalculator.calculate_attack_damage(amt, st.player, st.enemies[best_tgt], c, st) * hits
 				if tgt_s == "all_enemies":
 					est *= alive_idxs.size()
-				if est >= st.enemies[best_tgt].hp:
+				if is_self_blk_dmg and st.player.block <= 0:
+					sc -= 40.0
+				elif is_self_blk_dmg and st.energy >= cost + 1 and st.player.block < 12:
+					# 手里还有能量可以继续叠甲时，把盾击往后排！
+					sc += float(est) * 0.45
+				elif est >= st.enemies[best_tgt].hp:
 					sc += 95.0 + float(est)
 				else:
 					sc += float(est) * (1.55 if needed_blk <= 0 else 1.15)
@@ -955,22 +1220,29 @@ func _score_card_smart(c: CardInstance, hand_idx: int, st: CombatState, alive_id
 				var bamt: int = int(ed.get("amount", 5)) if not (ed.get("amount", 5) is Dictionary) else 8
 				var est_b: int = DamageCalculator.calculate_block_gain(bamt, st.player)
 				var useful_b: int = mini(est_b, needed_blk)
-				sc += float(useful_b) * 3.2 + float(maxi(0, est_b - useful_b)) * 0.35
+				var blk_bonus: float = float(est_b) * 2.2 if hand_has_block_finisher else 0.0
+				sc += float(useful_b) * 3.2 + float(maxi(0, est_b - useful_b)) * 0.35 + blk_bonus
 			"apply_status":
 				var sid: String = str(ed.get("status", ""))
 				var sv: int = int(ed.get("amount", 1)) if not (ed.get("amount", 1) is Dictionary) else 2
 				if sid == "vulnerable":
-					sc += 34.0 if st.enemies[best_tgt].get_status("vulnerable") == 0 else 8.0
+					var v_boost: float = 24.0 if hand_has_heavy_attack else 0.0
+					sc += (38.0 + v_boost) if st.enemies[best_tgt].get_status("vulnerable") == 0 else 8.0
 				elif sid == "weak":
 					sc += 28.0 if incoming >= 10 else 6.0
 				elif sid in ["strength", "dexterity", "focus"]:
-					sc += float(sv) * 22.0
+					sc += float(sv) * (28.0 if hand_has_heavy_attack else 22.0)
+				elif sid == "vigor":
+					sc += float(sv) * (4.5 if hand_has_heavy_attack else 2.2)
 				elif sid in ["poison", "doom"]:
-					sc += float(sv) * 5.2
+					sc += float(sv) * (8.5 if hand_has_poison_amp else 5.2)
 				elif sid in ["next_card_double", "double_damage"]:
-					sc += 32.0
+					sc += 48.0 if hand_has_heavy_attack else 24.0
 				else:
 					sc += float(sv) * 6.0
+			"multiply_status", "trigger_poison_now":
+				var cur_p: int = st.enemies[best_tgt].get_status("poison")
+				sc += float(cur_p) * 5.0 if cur_p >= 4 else -25.0
 			"draw":
 				sc += float(int(ed.get("amount", 1))) * 15.0
 			"gain_energy", "borrow_energy":

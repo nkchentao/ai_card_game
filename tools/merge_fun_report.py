@@ -39,12 +39,47 @@ def load_card_meta(pool_mode: str):
             cid = c.get("id", "")
             if not cid or c.get("rarity") in ("starter", "basic", "status", "token"):
                 continue
+            effs = c.get("effects", [])
+            eff_types = set()
+            has_cond = False
+            has_scale = False
+            has_rule = False
+            has_self_cost = bool(c.get("exhaust_self", False) or c.get("ethereal", False))
+            q = list(effs)
+            while q:
+                it = q.pop(0)
+                if not isinstance(it, dict):
+                    continue
+                et = str(it.get("type", ""))
+                eff_types.add(et)
+                if et == "register_rule":
+                    has_rule = True
+                if it.get("conditions") or et in ("if_condition", "conditional"):
+                    has_cond = True
+                if isinstance(it.get("amount"), dict) or isinstance(it.get("hits"), dict):
+                    has_scale = True
+                if et in ("lose_hp", "borrow_energy", "discard_hand", "discard_all_hand", "exhaust_hand", "exhaust_random_hand", "add_card_to_discard", "add_card_to_draw"):
+                    has_self_cost = True
+                for sk in ("actions", "then_actions", "else_actions", "then_effects", "else_effects"):
+                    sub = it.get(sk)
+                    if isinstance(sub, list):
+                        q.extend(sub)
             meta[cid] = {
                 "name": c.get("name", cid),
                 "rarity": c.get("rarity", "common"),
                 "type": c.get("type", "attack"),
                 "tags": [t for t in c.get("mechanic_tags", []) if t != "common"],
-                "cost": c.get("cost", 1),
+                "cost": int(c.get("cost", 1)),
+                "is_x_cost": bool(c.get("is_x_cost", False)),
+                "exhaust_self": bool(c.get("exhaust_self", False)),
+                "retain": bool(c.get("retain", False)),
+                "ethereal": bool(c.get("ethereal", False)),
+                "has_rule": has_rule,
+                "has_cond": has_cond,
+                "has_scale": has_scale,
+                "has_self_cost": has_self_cost,
+                "eff_count": len(effs),
+                "eff_types": sorted(eff_types),
             }
     return meta
 
@@ -136,10 +171,12 @@ def main():
     meta = load_card_meta(args.pool)
 
     # 聚合全部 16 核数据
-    rand_wins = rand_tot = draft_smart_wins = draft_greedy_wins = draft_tot = 0
+    rand_wins = rand_tot = draft_smart_wins = draft_greedy_wins = draft_rand_order_wins = draft_tot = 0
+    draft_smart_score_sum = draft_rand_order_score_sum = 0.0
     burst_ratios = []
     ortho_rows = []
     card_deltas = defaultdict(list)
+    pair_probes_all = []
     winning_decks_cards = []
     winning_sigs = []
 
@@ -152,6 +189,9 @@ def main():
     self_hp_tot, gross_hp_tot = 0, 0
     a1_peaks, a2_peaks, a3_peaks = [], [], []
     a1_ppeaks, a2_ppeaks, a3_ppeaks = [], [], []
+    highlight_cards_list = []
+    lethal_turns_tot = lethal_survived_tot = lethal_kills_tot = 0
+    pivot_counts, deck_shifts = [], []
     all_diaries = []
 
     for p in paths:
@@ -162,6 +202,9 @@ def main():
         rand_tot += ea["rand_total"]
         draft_smart_wins += ea["draft_smart_wins"]
         draft_greedy_wins += ea["draft_greedy_wins"]
+        draft_rand_order_wins += int(ea.get("draft_rand_order_wins", 0))
+        draft_smart_score_sum += float(ea.get("draft_smart_score_sum", 0.0))
+        draft_rand_order_score_sum += float(ea.get("draft_rand_order_score_sum", 0.0))
         draft_tot += ea["draft_total"]
         burst_ratios.extend(ea["burst_ratios"])
         ortho_rows.extend(ea["ortho_rows"])
@@ -169,6 +212,7 @@ def main():
         eb = d["exp_b"]
         for cid, arr in eb["card_deltas"].items():
             card_deltas[cid].extend(arr)
+        pair_probes_all.extend(eb.get("pair_probes", []))
         winning_decks_cards.extend(eb["winning_decks_cards"])
 
         ec = d["exp_c"]
@@ -200,6 +244,12 @@ def main():
         a1_ppeaks.extend(ed.get("act1_play_peaks", []))
         a2_ppeaks.extend(ed.get("act2_play_peaks", []))
         a3_ppeaks.extend(ed.get("act3_play_peaks", []))
+        highlight_cards_list.extend(ed.get("highlight_cards_list", []))
+        lethal_turns_tot += int(ed.get("lethal_turns", 0))
+        lethal_survived_tot += int(ed.get("lethal_survived", 0))
+        lethal_kills_tot += int(ed.get("lethal_kills", 0))
+        pivot_counts.extend(ed.get("pivot_counts", []))
+        deck_shifts.extend(ed.get("deck_shifts", []))
         all_diaries.extend(ed.get("diaries", []))
 
     # ========== 指标计算 ==========
@@ -330,6 +380,96 @@ def main():
     if len(sample_diaries) < 5:
         sample_diaries = (sample_diaries + lose_diaries[2:])[:5]
 
+    # ========== 真爽感 6 大硬指标（Fun-O-Meter v3） ==========
+    # V3-1: 顺序敏感度 & 思考溢价
+    w_rand_order = draft_rand_order_wins / max(1, draft_tot)
+    avg_smart_sc = draft_smart_score_sum / max(1, draft_tot)
+    avg_ro_sc = draft_rand_order_score_sum / max(1, draft_tot)
+    order_win_gap = w_draft - w_rand_order
+    order_score_drop = ((avg_smart_sc - avg_ro_sc) / max(1.0, avg_smart_sc)) if avg_smart_sc > 0 else 0.0
+
+    # V3-2: 成对 1+1>3 超线性化学反应
+    pair_agg = defaultdict(lambda: {"da": [], "db": [], "dab": [], "sup": [], "max_sup": []})
+    for pr in pair_probes_all:
+        a, b = sorted((pr["a"], pr["b"]))
+        pair_agg[(a, b)]["da"].append(float(pr["da"]))
+        pair_agg[(a, b)]["db"].append(float(pr["db"]))
+        pair_agg[(a, b)]["dab"].append(float(pr["dab"]))
+        pair_agg[(a, b)]["sup"].append(float(pr["super_add"]))
+        pair_agg[(a, b)]["max_sup"].append(float(pr.get("max_super", pr["super_add"])))
+    pair_rows = []
+    for (a, b), agg in pair_agg.items():
+        mda = float(np.mean(agg["da"]))
+        mdb = float(np.mean(agg["db"]))
+        mdab = float(np.mean(agg["dab"]))
+        msup = float(np.mean(agg["sup"]))
+        pmax = float(np.max(agg["max_sup"]))
+        pair_rows.append((msup, pmax, mda, mdb, mdab, a, b))
+    pair_rows.sort(reverse=True)
+    super_add_strong = [r for r in pair_rows if r[0] >= 3.0 or r[1] >= 10.0]
+    super_add_rate = len(super_add_strong) / max(1, len(pair_rows))
+    top20_super_avg = float(np.mean([r[0] for r in pair_rows[:20]])) if pair_rows else 0.0
+
+    # V3-3: 稀有度阶梯纪律（按 common / uncommon / rare 统计裸插边际中位数均值）
+    rar_meds = defaultdict(list)
+    for cid, vals in card_deltas.items():
+        if len(vals) >= 6 and cid in meta:
+            rar_meds[meta[cid]["rarity"]].append(float(np.median(vals)))
+    rar_avg_med = {r: round(float(np.mean(v)), 2) if v else 0.0 for r, v in rar_meds.items()}
+
+    # V3-4: 高光引擎多样性熵 & Top-1 主角垄断率
+    hl_run_cnt = Counter()  # 每张牌在多少局的最高光回合里当主角（按局去重防单回合打 6 张火种刷屏，也记录总打次数）
+    hl_play_cnt = Counter()
+    total_hl_runs = len(highlight_cards_list)
+    for cids in highlight_cards_list:
+        for cid in set(cids):
+            hl_run_cnt[cid] += 1
+        for cid in cids:
+            hl_play_cnt[cid] += 1
+    top1_hl_id, top1_hl_cnt = hl_run_cnt.most_common(1)[0] if hl_run_cnt else ("", 0)
+    top1_hl_share = top1_hl_cnt / max(1, total_hl_runs)
+    hl_tot_occ = sum(hl_run_cnt.values())
+    if hl_tot_occ > 0:
+        hl_probs = np.array([v / hl_tot_occ for v in hl_run_cnt.values()], dtype=float)
+        hl_n_eff = float(math.exp(-np.sum(hl_probs * np.log(hl_probs))))
+    else:
+        hl_n_eff = 0.0
+
+    # V3-5: 构筑拐点率 & 卡组演化位移
+    avg_pivots = float(np.mean(pivot_counts)) if pivot_counts else 0.0
+    avg_deck_shift = float(np.mean(deck_shifts)) if deck_shifts else 0.0
+
+    # V3-6: 生死临界逆转率
+    lethal_turn_rate = lethal_turns_tot / max(1, total_turns_tot)
+    lethal_survive_rate = lethal_survived_tot / max(1, lethal_turns_tot)
+    lethal_kill_rate = lethal_kills_tot / max(1, lethal_turns_tot)
+
+    # 静态卡池 DNA 结构解剖
+    n_meta = max(1, len(meta))
+    dna = {
+        "attack_pct": round(sum(1 for m in meta.values() if m["type"] == "attack") * 100.0 / n_meta, 1),
+        "skill_pct": round(sum(1 for m in meta.values() if m["type"] == "skill") * 100.0 / n_meta, 1),
+        "power_pct": round(sum(1 for m in meta.values() if m["type"] == "power") * 100.0 / n_meta, 1),
+        "cost0_pct": round(sum(1 for m in meta.values() if m["cost"] == 0 and not m["is_x_cost"]) * 100.0 / n_meta, 1),
+        "cost1_pct": round(sum(1 for m in meta.values() if m["cost"] == 1 and not m["is_x_cost"]) * 100.0 / n_meta, 1),
+        "cost2p_pct": round(sum(1 for m in meta.values() if m["cost"] >= 2 or m["is_x_cost"]) * 100.0 / n_meta, 1),
+        "rule_engine_pct": round(sum(1 for m in meta.values() if m["has_rule"]) * 100.0 / n_meta, 1),
+        "conditional_pct": round(sum(1 for m in meta.values() if m["has_cond"] or m["has_scale"]) * 100.0 / n_meta, 1),
+        "self_cost_pct": round(sum(1 for m in meta.values() if m["has_self_cost"]) * 100.0 / n_meta, 1),
+        "exhaust_pct": round(sum(1 for m in meta.values() if m["exhaust_self"]) * 100.0 / n_meta, 1),
+    }
+
+    # 真爽感 v3 综合分（6 大一票否决硬维加权平均）
+    v3_scores = {
+        "S1_操作顺序敏感与思考溢价": round(0.55 * score_up(order_win_gap, 0.04, 0.28) + 0.45 * score_up(agency_gap, 0.03, 0.18), 1),
+        "S2_超线性化学反应": round(0.55 * score_up(super_add_rate, 0.05, 0.35) + 0.45 * score_up(top20_super_avg, 1.5, 10.0), 1),
+        "S3_反超模裸抓纪律": round(0.60 * score_bell(w_rand, 0.18, 0.32, 0.22) + 0.40 * score_bell(rar_avg_med.get("common", 0.0), -1.5, 1.5, 4.0), 1),
+        "S4_高光引擎多样性": round(0.55 * score_bell(top1_hl_share, 0.0, 0.22, 0.35) + 0.45 * score_up(hl_n_eff, 8.0, 35.0), 1),
+        "S5_构筑拐点与演化": round(0.50 * score_bell(avg_pivots, 0.8, 2.5, 1.5) + 0.50 * score_up(avg_deck_shift, 0.08, 0.38), 1),
+        "S6_生死临界逆转爽感": round(0.50 * score_bell(lethal_turn_rate, 0.04, 0.18, 0.12) + 0.50 * score_up(lethal_survive_rate, 0.30, 0.78), 1),
+    }
+    v3_total_score = round(float(np.mean(list(v3_scores.values()))), 1)
+
     # ========== 10 维标准化评分（0~100） ==========
     scores = {
         "M1_相变联动跨度": round(0.65 * score_up(phase_gain, 0.03, 0.30) + 0.35 * score_up(burst_med, 0.9, 2.2), 1),
@@ -352,11 +492,30 @@ def main():
         "pool_size": len(meta),
         "shards": len(paths),
         "total_fun_score": total_fun_score,
+        "v3_fun_score": v3_total_score,
+        "v3_dimension_scores": v3_scores,
+        "pool_dna": dna,
         "dimension_scores": scores,
         "raw_metrics": {
             "w_rand": round(w_rand, 4),
             "w_draft_smart": round(w_draft, 4),
             "w_draft_greedy": round(w_greedy, 4),
+            "w_draft_rand_order": round(w_rand_order, 4),
+            "order_win_gap": round(order_win_gap, 4),
+            "order_score_drop": round(order_score_drop, 4),
+            "super_add_rate": round(super_add_rate, 4),
+            "top20_super_avg": round(top20_super_avg, 2),
+            "rarity_med_deltas": rar_avg_med,
+            "top1_hl_id": top1_hl_id,
+            "top1_hl_name": meta.get(top1_hl_id, {}).get("name", top1_hl_id),
+            "top1_hl_share": round(top1_hl_share, 4),
+            "hl_n_eff": round(hl_n_eff, 2),
+            "avg_pivots": round(avg_pivots, 2),
+            "avg_deck_shift": round(avg_deck_shift, 3),
+            "lethal_turns": lethal_turns_tot,
+            "lethal_turn_rate": round(lethal_turn_rate, 4),
+            "lethal_survive_rate": round(lethal_survive_rate, 4),
+            "lethal_kill_rate": round(lethal_kill_rate, 4),
             "phase_gain": round(phase_gain, 4),
             "burst_median": round(burst_med, 3),
             "agency_gap": round(agency_gap, 4),
@@ -402,6 +561,19 @@ def main():
             {"id": c, "name": meta.get(c, {}).get("name", c), "med": round(m, 2), "p90": round(p9, 2)}
             for c, m, p9 in sorted(dead_cards, key=lambda x: x[1])[:15]
         ],
+        "top_super_add_pairs": [
+            {
+                "a": a, "a_name": meta.get(a, {}).get("name", a),
+                "b": b, "b_name": meta.get(b, {}).get("name", b),
+                "da": round(mda, 1), "db": round(mdb, 1), "dab": round(mdab, 1),
+                "super_add": round(msup, 1), "max_super": round(pmax, 1),
+            }
+            for msup, pmax, mda, mdb, mdab, a, b in pair_rows[:15]
+        ],
+        "top_highlight_engines": [
+            {"id": cid, "name": meta.get(cid, {}).get("name", cid), "runs": cnt, "share": round(cnt / max(1, total_hl_runs), 4), "plays": hl_play_cnt[cid]}
+            for cid, cnt in hl_run_cnt.most_common(15)
+        ],
     }
 
     json_path = os.path.join(args.out_dir, f"fun_eval_{args.label}.json")
@@ -410,10 +582,34 @@ def main():
 
     # 输出可读 Markdown 诊断报告
     md_lines = [
-        f"# 10 维科学好玩度模拟评估报告（Fun-O-Meter）— `{args.label}`",
+        f"# 真爽感量化评估报告（Fun-O-Meter v3）— `{args.label}`",
         "",
         f"- **评测卡池**：`{args.pool}`（有效候选卡 `{len(meta)}` 张，16 核汇总 `{len(paths)}` 分片）",
-        f"- **综合好玩度总分**：**`{total_fun_score} / 100`**",
+        f"- **真爽感 v3 核心总分**：**`{v3_total_score} / 100`** ｜ 经典 10 维雷达分：`{total_fun_score} / 100`",
+        "",
+        "## -1、真爽感 6 大一票否决硬指标（Fun-O-Meter v3）",
+        "| 真爽感硬指标 | 得分 | 实测核心数据 | 判读标准（对标 STS2） |",
+        "| :--- | :---: | :--- | :--- |",
+        f"| **S1. 出牌顺序敏感与思考溢价** | **{v3_scores['S1_操作顺序敏感与思考溢价']}** | 智能 {w_draft*100:.1f}% vs 乱序 {w_rand_order*100:.1f}%（**Δ={order_win_gap*100:+.1f}%**, 乱序分跌 **{order_score_drop*100:.1f}%**）；vs 贪心 Δ={agency_gap*100:+.1f}% | 乱序必须大幅掉胜率，动脑才有爽感 |",
+        f"| **S2. 超线性 1+1>3 化学反应** | **{v3_scores['S2_超线性化学反应']}** | 强超加性牌对占比 **{super_add_rate*100:.1f}%**（{len(super_add_strong)}/{len(pair_rows)}对），Top20 平均超加红利 **+{top20_super_avg:.1f}** 分 | 拒绝线性数值叠加，追求规则乘法跃迁 |",
+        f"| **S3. 反超模裸抓纪律** | **{v3_scores['S3_反超模裸抓纪律']}** | 随机瞎抓胜率 **{w_rand*100:.1f}%**；稀有度单卡中位增益：白 `{rar_avg_med.get('common', 0.0):+.2f}` / 蓝 `{rar_avg_med.get('uncommon', 0.0):+.2f}` / 金 `{rar_avg_med.get('rare', 0.0):+.2f}` | 随机瞎抓压在 20~30%，强牌归位金卡 |",
+        f"| **S4. 高光引擎多样性** | **{v3_scores['S4_高光引擎多样性']}** | Top-1 主角 **{meta.get(top1_hl_id, {}).get('name', top1_hl_id)}** 占比 **{top1_hl_share*100:.1f}%**，有效高光主角数 **N_eff={hl_n_eff:.1f}**（样本 {total_hl_runs} 局） | 严禁单引擎垄断(≤22%)，每局不同爽法 |",
+        f"| **S5. 构筑拐点与卡组演化** | **{v3_scores['S5_构筑拐点与演化']}** | 局均构筑变阵拐点 **{avg_pivots:.2f} 次**，Act1→终局方向演化位移 **{avg_deck_shift:.3f}** | 拿关键蓝/金卡触发变阵惊喜 |",
+        f"| **S6. 生死临界逆转爽感** | **{v3_scores['S6_生死临界逆转爽感']}** | 临界生死回合占比 **{lethal_turn_rate*100:.1f}%**（{lethal_turns_tot}回），靠操作逆转存活 **{lethal_survive_rate*100:.1f}%** / 反杀 **{lethal_kill_rate*100:.1f}%** | 算牌保命/丝血反杀肾上腺素 |",
+        "",
+        "## -0.5、卡池机制基因（DNA）静态解剖",
+        f"- **牌型结构**：攻击 `{dna['attack_pct']}%` / 技能 `{dna['skill_pct']}%` / 能力 `{dna['power_pct']}%`",
+        f"- **费用曲线**：0费 `{dna['cost0_pct']}%` / 1费 `{dna['cost1_pct']}%` / 2+及X费 `{dna['cost2p_pct']}%`",
+        f"- **机制深度**：规则改写能力引擎 `{dna['rule_engine_pct']}%` ｜ 条件/动态缩放卡 `{dna['conditional_pct']}%` ｜ 带明确代价/消耗/丢弃约束 `{dna['self_cost_pct']}%`（含自消耗 `{dna['exhaust_pct']}%`）",
+        "",
+        "### Top 10 超线性「1+1 > 3」化学反应牌对",
+    ]
+    for it in summary["top_super_add_pairs"][:10]:
+        md_lines.append(f"- **{it['a_name']}** + **{it['b_name']}**：单插(`{it['da']:+.1f}`, `{it['db']:+.1f}`) → 同插 **`{it['dab']:+.1f}`**（超加红利 **`{it['super_add']:+.1f}`**，峰值 `{it['max_super']:+.1f}`）")
+    md_lines.append("\n### Top 10 最高光回合主角引擎（检测是否单一套路垄断）")
+    for it in summary["top_highlight_engines"][:10]:
+        md_lines.append(f"- `{it['id']}` **{it['name']}**：出现在 **{it['share']*100:.1f}%** 局的最高光回合（{it['runs']}/{total_hl_runs} 局，累计高光打出 {it['plays']} 次）")
+    md_lines.extend([
         "",
         "## 零、真人体感 6 项核心体检（对标《杀戮尖塔 2》黄金基准）",
         "| 体验维度 | 实测数据 | 体检判读 |",
