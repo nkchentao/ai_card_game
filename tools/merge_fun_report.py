@@ -636,7 +636,7 @@ def main():
         f"| ⑩ 次优解拼凑韧性 | **{scores['M10_次优解拼凑韧性']}** | 禁 Top-1 最优解后通关率 {subopt_clear_rate*100:.1f}%（保留率 {subopt_ratio*100:.0f}%） |",
         "",
         "## 二、物理破局「罗马大道」涌现分布",
-    ]
+    ])
     for cl in path_clusters:
         md_lines.append(f"- 路径 #{cl['cluster']}: **{cl['signature']}** — {cl['count']} 套 ({cl['pct']:.1f}%)")
 
