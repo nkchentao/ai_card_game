@@ -1,0 +1,299 @@
+{
+  "label": "mode2_v3_r3",
+  "pool": "mode2",
+  "pool_size": 500,
+  "shards": 16,
+  "total_fun_score": 62.1,
+  "dimension_scores": {
+    "M1_相变联动跨度": 55.9,
+    "M2_灰姑娘反转惊喜": 100.0,
+    "M3_战术操作纵深": 22.1,
+    "M4_罗马大道路径数": 100.0,
+    "M5_跨轴意外桥接率": 72.5,
+    "M6_白卡多栖与覆盖": 48.5,
+    "M7_勉强过关心流": 63.4,
+    "M8_反固化持续调牌": 58.3,
+    "M9_考题切换正交度": 100.0,
+    "M10_次优解拼凑韧性": 0.0
+  },
+  "raw_metrics": {
+    "w_rand": 0.3336,
+    "w_draft_smart": 0.4727,
+    "w_draft_greedy": 0.3797,
+    "phase_gain": 0.1391,
+    "burst_median": 2.0,
+    "agency_gap": 0.093,
+    "tested_cards": 496,
+    "cinderella_rate": 0.375,
+    "auto_pick_rate": 0.0282,
+    "dead_cards_count": 1,
+    "n_eff_paths": 8.65,
+    "cross_bridge_rate": 0.4231,
+    "cross_type_rate": 0.5385,
+    "multi_home_deg": 2.35,
+    "viable_coverage": 0.76,
+    "campaign_runs": 320,
+    "norm_clear_rate": 0.0312,
+    "frozen_clear_rate": 0.0281,
+    "subopt_clear_rate": 0.0187,
+    "subopt_ratio": 0.0,
+    "act_pick_rates": [
+      0.949,
+      0.29,
+      0.07
+    ],
+    "clutch_rate": 0.6646,
+    "avg_norm_hp_loss": 0.1803,
+    "avg_elite_hp_loss": 0.3404,
+    "avg_boss_win_hp": 0.4863,
+    "mean_ortho_rho": 0.26
+  },
+  "path_clusters": [
+    {
+      "cluster": 0,
+      "count": 37,
+      "pct": 20.218579234972676,
+      "signature": "产费/0费 + 超额抽牌"
+    },
+    {
+      "cluster": 5,
+      "count": 26,
+      "pct": 14.207650273224044,
+      "signature": "触发格挡 + 单段重击"
+    },
+    {
+      "cluster": 1,
+      "count": 22,
+      "pct": 12.021857923497267,
+      "signature": "单段重击 + 多段连击"
+    },
+    {
+      "cluster": 3,
+      "count": 22,
+      "pct": 12.021857923497267,
+      "signature": "多段连击 + 超额抽牌"
+    },
+    {
+      "cluster": 7,
+      "count": 20,
+      "pct": 10.92896174863388,
+      "signature": "毒/触发伤 + 虚弱减伤"
+    },
+    {
+      "cluster": 6,
+      "count": 18,
+      "pct": 9.836065573770492,
+      "signature": "虚弱减伤 + 毒/触发伤"
+    },
+    {
+      "cluster": 2,
+      "count": 16,
+      "pct": 8.743169398907105,
+      "signature": "单段重击 + 毒/触发伤"
+    },
+    {
+      "cluster": 4,
+      "count": 12,
+      "pct": 6.557377049180328,
+      "signature": "多段连击 + 触发格挡"
+    },
+    {
+      "cluster": 8,
+      "count": 8,
+      "pct": 4.371584699453552,
+      "signature": "单段重击 + 常规格挡"
+    },
+    {
+      "cluster": 9,
+      "count": 2,
+      "pct": 1.092896174863388,
+      "signature": "多段连击 + 超额抽牌"
+    }
+  ],
+  "top_cinderella": [
+    {
+      "id": "m2_127_idle_wheel",
+      "name": "空转轮",
+      "med": -6.43,
+      "p90": 40.01
+    },
+    {
+      "id": "m2_330_leaden_anvil",
+      "name": "铅砧",
+      "med": -8.99,
+      "p90": 33.78
+    },
+    {
+      "id": "m2_479_debt_detonator",
+      "name": "清债爆",
+      "med": -6.05,
+      "p90": 35.35
+    },
+    {
+      "id": "m2_130_salvage_zero",
+      "name": "抄底",
+      "med": -4.78,
+      "p90": 35.2
+    },
+    {
+      "id": "m2_120_rhythm_guard",
+      "name": "踏盾",
+      "med": -5.53,
+      "p90": 34.08
+    },
+    {
+      "id": "m2_276_coke_bellows",
+      "name": "焦风箱",
+      "med": 0.42,
+      "p90": 38.78
+    },
+    {
+      "id": "m2_307_bargain_step",
+      "name": "砍价",
+      "med": -2.85,
+      "p90": 34.98
+    },
+    {
+      "id": "m2_400_ash_plague",
+      "name": "焚瘟",
+      "med": -2.84,
+      "p90": 34.75
+    },
+    {
+      "id": "m2_150_curtain_slash",
+      "name": "终幕斩",
+      "med": -5.75,
+      "p90": 31.65
+    },
+    {
+      "id": "m2_355_press_boil",
+      "name": "挑脓",
+      "med": -4.03,
+      "p90": 32.64
+    },
+    {
+      "id": "m2_403_grind_edge",
+      "name": "磨锋",
+      "med": -3.56,
+      "p90": 32.62
+    },
+    {
+      "id": "m2_261_sift_ash",
+      "name": "筛渣",
+      "med": -0.43,
+      "p90": 35.58
+    },
+    {
+      "id": "m2_326_spark_hopper",
+      "name": "火星斗",
+      "med": -6.42,
+      "p90": 29.31
+    },
+    {
+      "id": "m2_392_curse_mirror",
+      "name": "厄镜",
+      "med": 0.65,
+      "p90": 36.36
+    },
+    {
+      "id": "m2_038_blood_wash",
+      "name": "血洗",
+      "med": -3.35,
+      "p90": 32.07
+    }
+  ],
+  "top_auto_pick_suspects": [
+    {
+      "id": "m2_027_blood_hearth",
+      "name": "血灶",
+      "med": 23.17,
+      "pos_ratio": 0.8
+    },
+    {
+      "id": "m2_384_bleed_venom",
+      "name": "血浸",
+      "med": 21.3,
+      "pos_ratio": 0.88
+    },
+    {
+      "id": "m2_391_plague_court",
+      "name": "瘟庭",
+      "med": 20.99,
+      "pos_ratio": 0.75
+    },
+    {
+      "id": "m2_091_edge_engine",
+      "name": "边轮机",
+      "med": 19.99,
+      "pos_ratio": 0.76
+    },
+    {
+      "id": "m2_427_edge_pendulum",
+      "name": "边摆",
+      "med": 18.57,
+      "pos_ratio": 0.75
+    },
+    {
+      "id": "m2_480_toxic_scales",
+      "name": "重毒秤",
+      "med": 18.46,
+      "pos_ratio": 0.75
+    },
+    {
+      "id": "m2_143_zero_furnace",
+      "name": "零度炉",
+      "med": 17.46,
+      "pos_ratio": 0.83
+    },
+    {
+      "id": "m2_337_shuffle_discount",
+      "name": "倒仓",
+      "med": 17.38,
+      "pos_ratio": 0.79
+    },
+    {
+      "id": "m2_366_acid_crack",
+      "name": "蚀甲",
+      "med": 16.87,
+      "pos_ratio": 0.79
+    },
+    {
+      "id": "m2_090_slag_clip",
+      "name": "夹渣",
+      "med": 15.2,
+      "pos_ratio": 0.75
+    },
+    {
+      "id": "m2_243_intent_vault",
+      "name": "窃意库",
+      "med": 15.18,
+      "pos_ratio": 0.73
+    },
+    {
+      "id": "m2_334_slag_jackpot",
+      "name": "翻矿",
+      "med": 13.65,
+      "pos_ratio": 0.73
+    },
+    {
+      "id": "m2_094_border_tax",
+      "name": "边税",
+      "med": 13.49,
+      "pos_ratio": 0.75
+    },
+    {
+      "id": "m2_296_slag_nova",
+      "name": "渣爆",
+      "med": 8.43,
+      "pos_ratio": 0.74
+    }
+  ],
+  "top_dead_suspects": [
+    {
+      "id": "m2_346_gold_smelter",
+      "name": "点金釜",
+      "med": -18.19,
+      "p90": 0.49
+    }
+  ]
+}
