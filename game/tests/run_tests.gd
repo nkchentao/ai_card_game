@@ -2557,7 +2557,12 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 					sig_defs.append(sd)
 		if sig_defs.size() == 2:
 			_assert_starter_pair_self_consistent(rid, sig_defs[0], sig_defs[1])
-	_assert_eq(used_sig_cards.size(), 24, "12 位角色合计必须持有 24 张互不重复的白/蓝代表牌")
+			# 2.6 反固化开局铁律：标准模式一全部 12 英雄初始双卡必须 100% 为 0~1 费低费白卡（common），严禁蓝卡/金卡/能力牌/终结大招！
+			for sdef in sig_defs:
+				_assert_eq(sdef.rarity, "common", "反固化开局铁律：角色 %s 初始牌 %s 必须为白卡(common)，严禁开局送蓝/金卡" % [rid, sdef.id])
+				_assert_true(sdef.type in ["attack", "skill"], "反固化开局铁律：角色 %s 初始牌 %s 不得为能力牌(power)" % [rid, sdef.id])
+				_assert_true(sdef.cost <= 1, "反固化开局铁律：角色 %s 初始牌 %s 必须为 0~1 费基础卡（实际=%d）" % [rid, sdef.id, sdef.cost])
+	_assert_eq(used_sig_cards.size(), 24, "12 位角色合计必须持有 24 张互不重复的白卡代表牌")
 
 	# 3. 校验 Phase 6.0 整体卡组胜率相关性与逐层嵌套分层（小=10 / 中=20含小 / 大=50含小与中，100% 跨职业开放）
 	var poison_deck: Array[String] = [
@@ -3979,13 +3984,13 @@ func _test_starter_relics_for_all_12_heroes() -> void:
 
 	var base_deck: Array[String] = ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "strike", "defend"]
 
-	# 1. 零号机「寒霜核芯」：开局至少 3 个充能球槽位 + 1 个冰霜充能球
+	# 1. 零号机「微冷核芯」：开局 5 格挡 + 战后回复 4 生命（轻量辅助，不锁死充能球）
 	var ctrl_frost := CombatController.new(card_db, enemy_db)
-	ctrl_frost.start_combat(base_deck, ["phrog_parasite"], 8101, "零号机", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("frost_automaton")]})
-	_assert_true(ctrl_frost.state.orb_ui_unlocked, "寒霜核芯应自动解锁充能球 UI")
-	_assert_true(ctrl_frost.state.orb_slots >= 3, "寒霜核芯开局至少应拥有 3 个充能球槽位，实际=%d" % ctrl_frost.state.orb_slots)
-	_assert_eq(ctrl_frost.state.orbs.size(), 1, "寒霜核芯开局应自动生成 1 个充能球")
-	_assert_eq(str(ctrl_frost.state.orbs[0].get("type", "")), "frost", "寒霜核芯开局生成的充能球应为冰霜球(frost)")
+	ctrl_frost.start_combat(["strike", "strike", "strike", "strike", "strike"], ["seapunk"], 8101, "零号机", 3, 50, 80, {"relics": [relic_db.get_relic_for_role("frost_automaton")]})
+	_assert_eq(ctrl_frost.state.player.block, 5, "微冷核芯开局必须提供 5 点格挡")
+	ctrl_frost.state.enemies[0].hp = 4
+	ctrl_frost.play_card(_find_card_in_hand(ctrl_frost, "strike").uid, 0)
+	_assert_eq(ctrl_frost.state.player.hp, 54, "微冷核芯战后必须回复 4 点生命（50 -> 54）")
 
 	# 2. 阿修罗「燃烧之血」：每场战斗胜利后回复 6 点生命且幂等不重复
 	var ctrl_blood := CombatController.new(card_db, enemy_db)
@@ -4005,88 +4010,73 @@ func _test_starter_relics_for_all_12_heroes() -> void:
 	ctrl_blood.check_combat_end([])
 	_assert_eq(ctrl_blood.state.player.hp, 46, "重复检测战斗结束不得重复触发燃烧之血回血")
 
-	# 3. 莱拉「圣辉星冠」：战斗开始拥有 2 颗星星
+	# 3. 莱拉「微光星徽」：战斗开始拥有 1 颗星星与 4 点格挡
 	var ctrl_star := CombatController.new(card_db, enemy_db)
 	ctrl_star.start_combat(base_deck, ["phrog_parasite"], 8103, "莱拉", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("star_nomad")]})
-	_assert_true(ctrl_star.state.stars_ui_unlocked, "圣辉星冠应解锁星星 UI")
-	_assert_eq(ctrl_star.state.stars, 2, "圣辉星冠开局必须拥有 2 颗星星")
+	_assert_true(ctrl_star.state.stars_ui_unlocked, "微光星徽应解锁星星 UI")
+	_assert_eq(ctrl_star.state.stars, 1, "微光星徽开局必须拥有 1 颗星星")
+	_assert_eq(ctrl_star.state.player.block, 4, "微光星徽开局必须获得 4 点格挡")
 
-	# 4. 维克托「缚魂匣」：开局即自动召唤 1（1/1 奥斯提），下回合继续自动成长至 2/2
+	# 4. 维克托「引魂轻匣」：开局 5 格挡 + 战后回复 4 生命（不强绑定奥斯提）
 	var ctrl_osty := CombatController.new(card_db, enemy_db)
-	ctrl_osty.start_combat(base_deck, ["phrog_parasite"], 8104, "维克托", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("ashen_lich")]})
-	_assert_true(ctrl_osty.state.osty_summoned, "缚魂匣开局第 1 回合必须直接唤出奥斯提")
-	_assert_eq(ctrl_osty.state.osty_hp, 1, "缚魂匣第 1 回合奥斯提血量应为 1/1")
-	ctrl_osty.state.enemies[0].current_intent = {"id": "idle_test", "name": "蓄力", "intent_type": "buff", "actions": []}
-	ctrl_osty.end_player_turn()
-	_assert_eq(ctrl_osty.state.osty_hp, 2, "缚魂匣第 2 回合开始必须继续自动召唤 1 成长至 2/2")
+	ctrl_osty.start_combat(["strike", "strike", "strike", "strike", "strike"], ["seapunk"], 8104, "维克托", 3, 50, 80, {"relics": [relic_db.get_relic_for_role("ashen_lich")]})
+	_assert_eq(ctrl_osty.state.player.block, 5, "引魂轻匣开局必须提供 5 点格挡")
+	ctrl_osty.state.enemies[0].hp = 4
+	ctrl_osty.play_card(_find_card_in_hand(ctrl_osty, "strike").uid, 0)
+	_assert_eq(ctrl_osty.state.player.hp, 54, "引魂轻匣战后必须回复 4 点生命（50 -> 54）")
 
-	# 5. 雷恩「破誓弹珠」：开局全体敌人 1 层易伤
+	# 5. 雷恩「破誓火石」：开局获得 3 点活力与 3 点格挡
 	var ctrl_vuln := CombatController.new(card_db, enemy_db)
-	ctrl_vuln.start_combat(base_deck, ["phrog_parasite", "phrog_parasite"], 8105, "雷恩", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("cinder_breaker")]})
-	for e_v in ctrl_vuln.state.enemies:
-		_assert_eq(e_v.get_status("vulnerable"), 1, "破誓弹珠开局必须给予全体敌人 1 层易伤")
+	ctrl_vuln.start_combat(base_deck, ["phrog_parasite"], 8105, "雷恩", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("cinder_breaker")]})
+	_assert_eq(ctrl_vuln.state.player.get_status("vigor"), 3, "破誓火石开局必须提供 3 点活力")
+	_assert_eq(ctrl_vuln.state.player.block, 3, "破誓火石开局必须提供 3 点格挡")
 
-	# 6. 墨菲斯「毒蛇颅骨」：开局全体敌人 3 层中毒
+	# 6. 墨菲斯「蛇牙护符」：开局 4 格挡 + 战后回 4 血（不再开局全屏挂毒固化）
 	var ctrl_poi := CombatController.new(card_db, enemy_db)
-	ctrl_poi.start_combat(base_deck, ["phrog_parasite", "phrog_parasite"], 8106, "墨菲斯", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("plague_alchemist")]})
-	for e_p in ctrl_poi.state.enemies:
-		_assert_eq(e_p.get_status("poison"), 3, "毒蛇颅骨开局必须给予全体敌人 3 层中毒")
+	ctrl_poi.start_combat(["strike", "strike", "strike", "strike", "strike"], ["seapunk"], 8106, "墨菲斯", 3, 50, 80, {"relics": [relic_db.get_relic_for_role("plague_alchemist")]})
+	_assert_eq(ctrl_poi.state.player.block, 4, "蛇牙护符开局必须提供 4 点格挡")
+	_assert_eq(ctrl_poi.state.enemies[0].get_status("poison"), 0, "反固化约束：蛇牙护符不得开局直接白送全屏叠毒")
+	ctrl_poi.state.enemies[0].hp = 4
+	ctrl_poi.play_card(_find_card_in_hand(ctrl_poi, "strike").uid, 0)
+	_assert_eq(ctrl_poi.state.player.hp, 54, "蛇牙护符战后必须回复 4 点生命（50 -> 54）")
 
-	# 7. 凛夜「隐刃袖囊」：开局手牌加 2 张小刀
+	# 7. 凛夜「轻刃袖鞘」：开局获得 2 点活力与 4 点格挡
 	var ctrl_shiv := CombatController.new(card_db, enemy_db)
 	ctrl_shiv.start_combat(base_deck, ["phrog_parasite"], 8107, "凛夜", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("serpent_reaper")]})
-	var shiv_cnt: int = 0
-	for hc in ctrl_shiv.state.hand:
-		if hc.definition.id == "shiv":
-			shiv_cnt += 1
-	_assert_eq(shiv_cnt, 2, "隐刃袖囊开局必须将 2 张小刀加入手牌")
-	_assert_eq(ctrl_shiv.state.hand.size(), 7, "基础 5 抽 + 2 张小刀 = 7 张起手手牌")
+	_assert_eq(ctrl_shiv.state.player.get_status("vigor"), 2, "轻刃袖鞘开局必须提供 2 点活力")
+	_assert_eq(ctrl_shiv.state.player.block, 4, "轻刃袖鞘开局必须提供 4 点格挡")
 
-	# 8. 苍穹「蛇之戒指」：第 1 回合额外抽 2 张（共 7 张），第 2 回合恢复 5 张
+	# 8. 苍穹「蛇纹轻戒」：第 1 回合额外抽 1 张（共 6 张）并获 3 点格挡，第 2 回合恢复 5 抽
 	var ctrl_ring := CombatController.new(card_db, enemy_db)
 	ctrl_ring.start_combat(base_deck, ["phrog_parasite"], 8108, "苍穹", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("aegis_phantom")]})
-	_assert_eq(ctrl_ring.state.hand.size(), 7, "蛇之戒指第 1 回合必须额外抽 2 张牌（共 7 张）")
+	_assert_eq(ctrl_ring.state.hand.size(), 6, "蛇纹轻戒第 1 回合必须额外抽 1 张牌（共 6 张）")
+	_assert_eq(ctrl_ring.state.player.block, 3, "蛇纹轻戒开局必须获得 3 点格挡")
 	ctrl_ring.state.enemies[0].current_intent = {"id": "idle_test", "name": "蓄力", "intent_type": "buff", "actions": []}
 	ctrl_ring.end_player_turn()
-	_assert_eq(ctrl_ring.state.hand.size(), 5, "蛇之戒指仅第 1 回合生效，第 2 回合应恢复基础 5 抽")
+	_assert_eq(ctrl_ring.state.hand.size(), 5, "蛇纹轻戒仅第 1 回合生效，第 2 回合应恢复基础 5 抽")
 
-	# 9. 刹那「零域指虎」：每回合打出的第 1 张 0 费牌额外抽 1 张，第 2 张不重复触发
+	# 9. 刹那「零域轻甲」：第 1 回合额外抽 1 张并获得 5 点格挡
 	var ctrl_zero := CombatController.new(card_db, enemy_db)
-	ctrl_zero.start_combat(["claw", "claw", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "defend"], ["phrog_parasite"], 8109, "刹那", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("demon_blademaster")]})
-	var claw1: CardInstance = _find_card_in_hand(ctrl_zero, "claw")
-	if claw1 == null:
-		ctrl_zero.create_card_into_pile(card_db.get_card("claw"), "hand", false, [])
-		claw1 = _find_card_in_hand(ctrl_zero, "claw")
-	ctrl_zero.create_card_into_pile(card_db.get_card("claw"), "hand", false, [])
-	var h_before_1: int = ctrl_zero.state.hand.size()
-	ctrl_zero.play_card(claw1.uid, 0)
-	_assert_eq(ctrl_zero.state.hand.size(), h_before_1, "零域指虎：打出本回合第 1 张 0 费爪击应额外抽 1 牌（手牌数不变）")
-	var claw2: CardInstance = _find_card_in_hand(ctrl_zero, "claw")
-	var h_before_2: int = ctrl_zero.state.hand.size()
-	ctrl_zero.play_card(claw2.uid, 0)
-	_assert_eq(ctrl_zero.state.hand.size(), h_before_2 - 1, "零域指虎：打出本回合第 2 张 0 费爪击不应再次抽牌")
+	ctrl_zero.start_combat(base_deck, ["phrog_parasite"], 8109, "刹那", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("demon_blademaster")]})
+	_assert_eq(ctrl_zero.state.hand.size(), 6, "零域轻甲第 1 回合必须额外抽 1 张牌（共 6 张）")
+	_assert_eq(ctrl_zero.state.player.block, 5, "零域轻甲开局必须提供 5 点格挡")
 
-	# 10. 奥古斯都「王庭火砧」：开局铸造 5（召出并强化君王之剑）
+	# 10. 奥古斯都「王庭试炼砧」：开局 6 点格挡 + 第 1 回合额外抽 1 张
 	var ctrl_anvil := CombatController.new(card_db, enemy_db)
 	ctrl_anvil.start_combat(base_deck, ["phrog_parasite"], 8110, "奥古斯都", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("sovereign_smith")]})
-	_assert_eq(ctrl_anvil.state.sovereign_blade_bonus, 5, "王庭火砧开局必须铸造 5 点剑伤")
-	_assert_true(_find_card_in_hand(ctrl_anvil, "sovereign_blade") != null, "王庭火砧开局铸造后必须将君王之剑加入手牌")
+	_assert_eq(ctrl_anvil.state.player.block, 6, "王庭试炼砧开局必须提供 6 点格挡")
+	_assert_eq(ctrl_anvil.state.hand.size(), 6, "王庭试炼砧第 1 回合必须额外抽 1 张牌（共 6 张）")
 
-	# 11. 莫拉「冥钟挂坠」：开局全体敌人 6 层灾厄
+	# 11. 莫拉「微鸣挂坠」：开局全体敌人 1 层虚弱
 	var ctrl_doom := CombatController.new(card_db, enemy_db)
 	ctrl_doom.start_combat(base_deck, ["phrog_parasite", "phrog_parasite"], 8111, "莫拉", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("doom_harbinger")]})
 	for e_d in ctrl_doom.state.enemies:
-		_assert_eq(e_d.get_status("doom"), 6, "冥钟挂坠开局必须给予全体敌人 6 层灾厄")
+		_assert_eq(e_d.get_status("weak"), 1, "微鸣挂坠开局必须给予全体敌人 1 层虚弱")
 
-	# 12. 塞勒涅「万花星镜」：开局加 1 张本回合 0 费随机牌入手
+	# 12. 塞勒涅「星辉轻镜」：第 1 回合额外获得 1 点能量（共 4 点）
 	var ctrl_prism := CombatController.new(card_db, enemy_db)
 	ctrl_prism.start_combat(base_deck, ["phrog_parasite"], 8112, "塞勒涅", 3, 80, 80, {"relics": [relic_db.get_relic_for_role("astral_conjurer")]})
-	_assert_eq(ctrl_prism.state.hand.size(), 6, "万花星镜开局必须额外加入 1 张随机牌入手（共 6 张）")
-	var free_cnt: int = 0
-	for hp_c in ctrl_prism.state.hand:
-		if hp_c.free_this_turn:
-			free_cnt += 1
-	_assert_eq(free_cnt, 1, "万花星镜开局加入的随机牌必须标记为本回合 0 费")
+	_assert_eq(ctrl_prism.state.energy, 4, "星辉轻镜第 1 回合必须提供 +1 额外能量（3 -> 4）")
 
 	# 13. UI 组件与三端（选角 / 战斗 / 地图）宝物展示冒烟校验
 	for r_item in relic_db.get_all_relics():
