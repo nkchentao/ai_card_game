@@ -1,0 +1,847 @@
+extends SceneTree
+
+## 10 维「好玩度数值评估器（Fun-O-Meter）」Godot 4.3 无头真战评测引擎（支持 16 核并发分片）：
+## 严格以科学对照实验度量：
+##   实验 A（构筑相变 & 战术纵深 & 考题正交）：随机卡组 vs 协同构筑卡组，贪心 AI vs 前瞻战术 AI，实打 4 道正交高压考题；
+##   实验 B（灰姑娘反转 & 万金油 & 跨轴桥接）：探针卡组插入单卡边际增益方差 + 通关卡组跨标签强联动；
+##   实验 C（罗马大道有效路径数）：从通关卡组真实战斗日志提取 8 维物理破局签名向量（直伤/多段/毒触发/常甲/被动甲/虚弱/抽牌/产费）；
+##   实验 D（全三幕动态心流压测）：Act1->Act2->Act3 完整爬塔（正常线 vs 冻结 Act1 线 vs Ban Top-15% 次优解线），测勉强过关心流率、反固化曲线与次优解拼凑韧性！
+##
+## 运行方式：
+##   godot --headless --path game -s res://tools/eval_fun_metrics.gd -- --pool=mode1 --runs=80 --seed=202601 --out=/tmp/fun_shard_0.json
+
+const MAX_TURNS: int = 24
+const MAX_PLAYS_PER_TURN: int = 35
+const PLAYER_START_HP: int = 80
+
+const ORTHO_BENCHMARKS: Array[Dictionary] = [
+	{"id": "q1_swarm", "name": "Act1群怪·劫掠者三人组", "enemies": ["assassin_ruby_raider", "axe_ruby_raider", "crossbow_ruby_raider"]},
+	{"id": "q2_boss1", "name": "Act1首领·仪式兽", "enemies": ["ceremonial_beast"]},
+	{"id": "q3_elite2", "name": "Act2精英·残杀千足虫", "enemies": ["decimillipede_front", "decimillipede_middle", "decimillipede_back"]},
+	{"id": "q4_boss3", "name": "Act3终极首领·永世沙漏", "enemies": ["aeonglass"]}
+]
+
+var _card_db: CardDatabase = null
+var _enemy_db: EnemyDatabase = null
+var _relic_db: RelicDatabase = null
+var _synergy_svc: CardSynergyService = null
+
+var _pool_mode: String = "mode1" # "mode1" (STS2五职业) | "mode2" (模式二原创牌)
+var _allowed_pools: Array[String] = []
+var _pool_defs: Array[CardDefinition] = []
+var _pool_ids: Array[String] = []
+var _tag_to_cards: Dictionary = {} # tag -> Array[String]
+
+
+func _init() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var num_runs: int = 60
+	var seed_base: int = 20261209
+	var out_path: String = "/tmp/fun_shard_0.json"
+
+	for a in args:
+		if a.begins_with("--pool="):
+			_pool_mode = a.substr(7).strip_edges().to_lower()
+		elif a.begins_with("--runs="):
+			num_runs = maxi(10, int(a.substr(7)))
+		elif a.begins_with("--seed="):
+			seed_base = int(a.substr(7))
+		elif a.begins_with("--out="):
+			out_path = a.substr(6)
+
+	var t0: int = Time.get_ticks_msec()
+	_card_db = CardDatabase.new()
+	if not _card_db.load_default_data():
+		printerr("[fun_eval] CardDatabase 加载失败")
+		quit(1)
+		return
+	_enemy_db = EnemyDatabase.new()
+	if not _enemy_db.load_default_data():
+		printerr("[fun_eval] EnemyDatabase 加载失败")
+		quit(1)
+		return
+	_relic_db = RelicDatabase.new()
+	_relic_db.load_default_data()
+
+	_synergy_svc = CardSynergyService.new()
+	if _pool_mode == "mode2":
+		_allowed_pools = CardSynergyService.MODE2_ALLOWED_POOLS.duplicate()
+		_synergy_svc.load_from_file(CardSynergyService.MODE2_CLUSTER_PATH)
+	else:
+		_allowed_pools = CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
+		_synergy_svc.load_from_file()
+
+	_init_pool()
+	var report: Dictionary = _run_all_experiments(num_runs, seed_base)
+	report["elapsed_ms"] = Time.get_ticks_msec() - t0
+	report["pool_mode"] = _pool_mode
+	report["pool_size"] = _pool_ids.size()
+
+	var f := FileAccess.open(out_path, FileAccess.WRITE)
+	if f == null:
+		printerr("[fun_eval] 无法写入输出文件: %s" % out_path)
+		quit(1)
+		return
+	f.store_string(JSON.stringify(report))
+	f.close()
+	print("[fun_eval] 完成 pool=%s runs=%d 耗时=%dms -> %s" % [_pool_mode, num_runs, int(report["elapsed_ms"]), out_path])
+	quit(0)
+
+
+func _init_pool() -> void:
+	for def in _card_db.get_all_cards():
+		if not CardSynergyService.is_eligible_offer_card(def, _allowed_pools):
+			continue
+		_pool_defs.append(def)
+		_pool_ids.append(def.id)
+		for tg in def.mechanic_tags:
+			if tg == "common":
+				continue
+			if not _tag_to_cards.has(tg):
+				_tag_to_cards[tg] = []
+			(_tag_to_cards[tg] as Array).append(def.id)
+
+
+## ==================== 四大科学实验主控 ====================
+
+func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
+	var rng := SeededRNG.new(seed_base)
+	var ctrl := CombatController.new(_card_db, _enemy_db)
+
+	# --- 实验 A & C 累加器 ---
+	var rand_wins: int = 0
+	var rand_total: int = 0
+	var draft_smart_wins: int = 0
+	var draft_greedy_wins: int = 0
+	var draft_total: int = 0
+	var burst_ratios: Array[float] = []
+	var ortho_rows: Array[Array] = []       # 每套构筑卡组在 4 道正交考题上的得分 [s1, s2, s3, s4]
+	var winning_signatures: Array[Array] = [] # 通关卡组 8 维物理破局签名
+	var winning_decks_cards: Array[Array] = [] # 通关卡组去重基础 ID 列表（用于跨轴桥接、覆盖率、白卡多栖度）
+
+	# --- 实验 A：随机抓 vs 协同构筑抓 × (贪心AI vs 前瞻AI) ---
+	var exp_a_decks: int = num_runs
+	var probe_decks: Array[Array] = []
+	for di in range(exp_a_decks):
+		var rand_deck: Array[String] = _build_random_deck(rng, 10)
+		var draft_deck: Array[String] = _build_drafted_deck(rng, 12, false)
+		if probe_decks.size() < 24:
+			probe_decks.append(draft_deck.duplicate())
+
+		var q_scores: Array[float] = []
+		var deck_wins_smart: int = 0
+		var agg_sig: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+		for bi in range(ORTHO_BENCHMARKS.size()):
+			var b: Dictionary = ORTHO_BENCHMARKS[bi]
+			var eids: Array[String] = []
+			for e in b["enemies"]:
+				eids.append(str(e))
+			var bseed: int = seed_base + di * 997 + bi * 131 + 17
+
+			# 1) 随机卡组 + 聪明 AI
+			var r_res: Dictionary = _fight_battle(ctrl, rand_deck, eids, bseed, "smart", PLAYER_START_HP, PLAYER_START_HP, [], "elite")
+			rand_total += 1
+			if bool(r_res["won"]):
+				rand_wins += 1
+
+			# 2) 构筑卡组 + 聪明 AI
+			var ds_res: Dictionary = _fight_battle(ctrl, draft_deck, eids, bseed, "smart", PLAYER_START_HP, PLAYER_START_HP, [], "elite")
+			draft_total += 1
+			if bool(ds_res["won"]):
+				draft_smart_wins += 1
+				deck_wins_smart += 1
+			q_scores.append(float(ds_res["score"]))
+			var b_ratio: float = float(ds_res["burst_ratio"])
+			if b_ratio > 0.01:
+				burst_ratios.append(b_ratio)
+			var sig: Array = ds_res["sig"]
+			for si in range(8):
+				agg_sig[si] += float(sig[si])
+
+			# 3) 构筑卡组 + 贪心 AI（同一批种子对比操作纵深！）
+			var dg_res: Dictionary = _fight_battle(ctrl, draft_deck, eids, bseed, "greedy", PLAYER_START_HP, PLAYER_START_HP, [], "elite")
+			if bool(dg_res["won"]):
+				draft_greedy_wins += 1
+
+		ortho_rows.append(q_scores)
+		if deck_wins_smart >= 3:
+			winning_signatures.append(agg_sig)
+			winning_decks_cards.append(_extract_non_basic_unique(draft_deck))
+
+	# --- 实验 B：灰姑娘反转 & 万金油单卡边际增益探针 ---
+	# 对卡池每张牌，在若干差异化探针卡组中测“插入该卡后打仪式兽+千足虫的边际分差”
+	var card_deltas: Dictionary = {} # card_id -> Array[float]
+	var probe_base_scores: Array[float] = []
+	var probe_eids_1: Array[String] = ["ceremonial_beast"]
+	var probe_eids_2: Array[String] = ["decimillipede_front", "decimillipede_middle", "decimillipede_back"]
+	var active_probes: int = mini(14, probe_decks.size())
+	for pi in range(active_probes):
+		var pd: Array[String] = probe_decks[pi]
+		var ps1: float = float(_fight_battle(ctrl, pd, probe_eids_1, seed_base + 50000 + pi * 37, "smart", PLAYER_START_HP, PLAYER_START_HP, [], "boss")["score"])
+		var ps2: float = float(_fight_battle(ctrl, pd, probe_eids_2, seed_base + 60000 + pi * 37, "smart", PLAYER_START_HP, PLAYER_START_HP, [], "elite")["score"])
+		probe_base_scores.append((ps1 + ps2) * 0.5)
+
+	# 每个 worker 负责全卡池的一个均匀切片或随机抽样（16 核合并后每张卡都有几十个跨卡组边际样本！）
+	var sample_cards_per_worker: int = mini(_pool_ids.size(), maxi(40, int(_pool_ids.size() / 4) + 12))
+	var shuffled_cids: Array[String] = _pool_ids.duplicate()
+	rng.shuffle_array(shuffled_cids)
+	for ci in range(sample_cards_per_worker):
+		var cid: String = shuffled_cids[ci]
+		var deltas: Array[float] = []
+		for pi in range(active_probes):
+			var test_d: Array[String] = probe_decks[pi].duplicate()
+			test_d.append(cid + "+")
+			var ts1: float = float(_fight_battle(ctrl, test_d, probe_eids_1, seed_base + 50000 + pi * 37, "smart", PLAYER_START_HP, PLAYER_START_HP, [], "boss")["score"])
+			var ts2: float = float(_fight_battle(ctrl, test_d, probe_eids_2, seed_base + 60000 + pi * 37, "smart", PLAYER_START_HP, PLAYER_START_HP, [], "elite")["score"])
+			deltas.append(((ts1 + ts2) * 0.5) - probe_base_scores[pi])
+		card_deltas[cid] = deltas
+
+	# --- 实验 D：全三幕动态爬塔心流压测（主时间线 vs 冻结 Act1 vs 禁 Top-15% 次优解） ---
+	var campaign_runs: int = maxi(12, int(num_runs / 2))
+	var normal_clears: int = 0
+	var frozen_clears: int = 0
+	var subopt_clears: int = 0
+	var act1_pick_rates: Array[float] = []
+	var act2_pick_rates: Array[float] = []
+	var act3_pick_rates: Array[float] = []
+	var clutch_battles: int = 0
+	var total_win_battles: int = 0
+	var hp_loss_pct_normal: Array[float] = []
+	var hp_loss_pct_elite: Array[float] = []
+	var boss_win_hp_pcts: Array[float] = []
+
+	for ri in range(campaign_runs):
+		var rseed: int = seed_base + 200000 + ri * 4099
+		var norm_r: Dictionary = _simulate_three_act_run(ctrl, rseed, false, false)
+		if bool(norm_r["cleared"]):
+			normal_clears += 1
+		act1_pick_rates.append(float(norm_r["act1_pick_rate"]))
+		act2_pick_rates.append(float(norm_r["act2_pick_rate"]))
+		act3_pick_rates.append(float(norm_r["act3_pick_rate"]))
+		clutch_battles += int(norm_r["clutch_battles"])
+		total_win_battles += int(norm_r["win_battles"])
+		for v in norm_r["normal_hp_losses"]:
+			hp_loss_pct_normal.append(float(v))
+		for v in norm_r["elite_hp_losses"]:
+			hp_loss_pct_elite.append(float(v))
+		for v in norm_r["boss_win_hp_pcts"]:
+			boss_win_hp_pcts.append(float(v))
+
+		var frz_r: Dictionary = _simulate_three_act_run(ctrl, rseed, true, false)
+		if bool(frz_r["cleared"]):
+			frozen_clears += 1
+
+		var sub_r: Dictionary = _simulate_three_act_run(ctrl, rseed, false, true)
+		if bool(sub_r["cleared"]):
+			subopt_clears += 1
+
+	return {
+		"exp_a": {
+			"rand_wins": rand_wins,
+			"rand_total": rand_total,
+			"draft_smart_wins": draft_smart_wins,
+			"draft_greedy_wins": draft_greedy_wins,
+			"draft_total": draft_total,
+			"burst_ratios": burst_ratios,
+			"ortho_rows": ortho_rows
+		},
+		"exp_b": {
+			"card_deltas": card_deltas,
+			"winning_decks_cards": winning_decks_cards
+		},
+		"exp_c": {
+			"winning_signatures": winning_signatures
+		},
+		"exp_d": {
+			"campaign_runs": campaign_runs,
+			"normal_clears": normal_clears,
+			"frozen_clears": frozen_clears,
+			"subopt_clears": subopt_clears,
+			"act1_pick_rates": act1_pick_rates,
+			"act2_pick_rates": act2_pick_rates,
+			"act3_pick_rates": act3_pick_rates,
+			"clutch_battles": clutch_battles,
+			"total_win_battles": total_win_battles,
+			"hp_loss_pct_normal": hp_loss_pct_normal,
+			"hp_loss_pct_elite": hp_loss_pct_elite,
+			"boss_win_hp_pcts": boss_win_hp_pcts
+		}
+	}
+
+
+## ==================== 卡组生成与模拟构筑 ====================
+
+func _build_random_deck(rng: SeededRNG, extra_count: int) -> Array[String]:
+	var deck: Array[String] = ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend"]
+	for _i in range(extra_count):
+		if _pool_ids.is_empty():
+			break
+		var cid: String = _pool_ids[rng.randi_range(0, _pool_ids.size() - 1)]
+		deck.append(cid)
+	return deck
+
+
+func _build_drafted_deck(rng: SeededRNG, picks: int, ban_top: bool) -> Array[String]:
+	## 模拟真实爬塔：12 次 5 选 1 构筑（带方向倾向 + 攻防运转平衡，支持禁掉最优答案测试次优解）
+	var deck: Array[String] = ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend"]
+	var focus_tags: Array[String] = _pick_focus_tags(rng)
+	for step in range(picks):
+		var tier: String = "boss" if (step == 5 or step == 11) else ("elite" if (step == 3 or step == 8) else "normal")
+		var offered: Array[Dictionary] = CardRewardService.roll_reward_cards(
+			_card_db, rng, int(step / 4), 3, 5, deck, null, "", false, false, _allowed_pools, tier
+		)
+		var picked: String = _choose_best_draft_card(offered, deck, focus_tags, step, ban_top)
+		if not picked.is_empty():
+			deck.append(picked)
+	return deck
+
+
+func _pick_focus_tags(rng: SeededRNG) -> Array[String]:
+	var keys: Array[String] = []
+	for k in _tag_to_cards.keys():
+		if (_tag_to_cards[k] as Array).size() >= 6:
+			keys.append(str(k))
+	if keys.is_empty():
+		return []
+	rng.shuffle_array(keys)
+	var out: Array[String] = []
+	for i in range(mini(2, keys.size())):
+		out.append(keys[i])
+	return out
+
+
+func _score_draft_candidate(cdef: CardDefinition, is_upg: bool, deck: Array[String], focus_tags: Array[String], step: int) -> float:
+	if cdef == null:
+		return -999.0
+	var sc: float = 10.0
+	# 1. 稀有度与升级加成
+	if cdef.rarity == "rare":
+		sc += 8.0
+	elif cdef.rarity == "uncommon":
+		sc += 4.5
+	if is_upg:
+		sc += 5.0
+	# 2. 主题标签协同（但优先跨轴能力/转换器，防单一孤岛）
+	var tag_match: int = 0
+	for tg in cdef.mechanic_tags:
+		if focus_tags.has(tg):
+			tag_match += 1
+	sc += float(tag_match) * 11.0
+	# 3. 牌组中已有相同标签的密度加分
+	var deck_tag_overlap: int = 0
+	var atk_cnt: int = 0
+	var blk_cnt: int = 0
+	var pwr_cnt: int = 0
+	var dup_cnt: int = 0
+	for raw in deck:
+		var clean: String = raw.trim_suffix("+")
+		if clean == cdef.id:
+			dup_cnt += 1
+		var d0: CardDefinition = _card_db.get_card(clean)
+		if d0 == null:
+			continue
+		if d0.type == "attack":
+			atk_cnt += 1
+		elif d0.type == "skill":
+			blk_cnt += 1
+		elif d0.type == "power":
+			pwr_cnt += 1
+		for t0 in d0.mechanic_tags:
+			if cdef.mechanic_tags.has(t0) and t0 != "common":
+				deck_tag_overlap += 1
+	sc += minf(16.0, float(deck_tag_overlap) * 1.4)
+	# 4. 攻防与长线成长结构平衡（前期补伤害，中后期补防/能力/过牌）
+	if step < 4 and cdef.type == "attack" and atk_cnt < 8:
+		sc += 6.0
+	if step >= 3 and cdef.type == "power" and pwr_cnt < 4:
+		sc += 9.5
+	if step >= 4 and cdef.type == "skill" and blk_cnt < 8:
+		sc += 5.5
+	if cdef.cost == 0 and not cdef.is_x_cost:
+		sc += 3.5
+	# 5. 同卡重复过多递减，避免死堆 5 张一样
+	if dup_cnt >= 2:
+		sc -= float(dup_cnt) * 6.0
+	if deck.size() >= 22:
+		sc -= float(deck.size() - 21) * 2.2
+	return sc
+
+
+func _choose_best_draft_card(offered: Array[Dictionary], deck: Array[String], focus_tags: Array[String], step: int, ban_top: bool) -> String:
+	var scored: Array[Dictionary] = []
+	for item in offered:
+		var cdef: CardDefinition = item.get("def", null)
+		var is_upg: bool = bool(item.get("upgraded", false))
+		var entry_id: String = str(item.get("entry_id", ""))
+		if cdef == null or entry_id.is_empty():
+			continue
+		scored.append({
+			"entry_id": entry_id,
+			"score": _score_draft_candidate(cdef, is_upg, deck, focus_tags, step)
+		})
+	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["score"]) > float(b["score"]))
+	if scored.is_empty():
+		return ""
+	# 次优解测试模式：强制跳过排第 1 的“完美标准答案”，只能选第 2 或第 3 名！
+	var pick_idx: int = 1 if (ban_top and scored.size() >= 2) else 0
+	var chosen: Dictionary = scored[pick_idx]
+	# 后期卡组较厚且候选分低时允许跳过（测反固化持续调牌率！）
+	var skip_thresh: float = 16.5 if deck.size() < 15 else (21.0 if deck.size() < 20 else 25.5)
+	if float(chosen["score"]) < skip_thresh:
+		return ""
+	return str(chosen["entry_id"])
+
+
+func _extract_non_basic_unique(deck: Array[String]) -> Array[String]:
+	var seen: Dictionary = {}
+	var out: Array[String] = []
+	for raw in deck:
+		var clean: String = raw.trim_suffix("+")
+		if clean in ["strike", "defend"] or seen.has(clean):
+			continue
+		seen[clean] = true
+		out.append(clean)
+	return out
+
+
+## ==================== 全三幕爬塔模拟（实验 D） ====================
+
+func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after_act1: bool, ban_top_picks: bool) -> Dictionary:
+	var rng := SeededRNG.new(run_seed)
+	var deck: Array[String] = ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend"]
+	var hp: int = PLAYER_START_HP
+	var max_hp: int = PLAYER_START_HP
+	var relics: Array[Dictionary] = []
+	var owned_rids: Array[String] = []
+	var focus_tags: Array[String] = _pick_focus_tags(rng)
+
+	var acts: Array[String] = ["overgrowth", "hive", "glory"]
+	var act_pick_taken: Array[int] = [0, 0, 0]
+	var act_pick_offers: Array[int] = [0, 0, 0]
+	var clutch_cnt: int = 0
+	var win_cnt: int = 0
+	var normal_losses: Array[float] = []
+	var elite_losses: Array[float] = []
+	var boss_win_hps: Array[float] = []
+
+	var global_step: int = 0
+	var cleared: bool = true
+
+	for act_idx in range(acts.size()):
+		var act_id: String = acts[act_idx]
+		var schedule: Array[String] = ["normal", "normal", "elite", "rest", "normal", "elite", "rest", "boss"]
+		for node_kind in schedule:
+			if node_kind == "rest":
+				# 血量 < 65% 则休息，否则随机升级 1 张非基础牌
+				if float(hp) < float(max_hp) * 0.65:
+					hp = mini(max_hp, hp + RunMapService.calc_rest_heal_amount(max_hp))
+				else:
+					for di in range(deck.size()):
+						if not deck[di].ends_with("+") and not (deck[di] in ["strike", "defend"]):
+							var udef: CardDefinition = _card_db.get_card(deck[di])
+							if udef != null and udef.has_upgrade():
+								deck[di] = deck[di] + "+"
+								break
+				continue
+
+			var eids: Array[String] = _pick_act_encounter_enemies(act_id, node_kind, rng)
+			var hp_before: int = hp
+			var bres: Dictionary = _fight_battle(ctrl, deck, eids, run_seed + global_step * 313 + 7, "smart", hp, max_hp, relics, node_kind)
+			global_step += 1
+			if not bool(bres["won"]):
+				cleared = false
+				break
+			win_cnt += 1
+			hp = clampi(int(bres["end_hp"]), 1, max_hp)
+			var loss_pct: float = float(maxi(0, hp_before - hp)) / float(maxi(1, max_hp))
+			if node_kind == "normal":
+				normal_losses.append(loss_pct)
+			elif node_kind == "elite":
+				elite_losses.append(loss_pct)
+			elif node_kind == "boss":
+				boss_win_hps.append(float(hp) / float(maxi(1, max_hp)))
+			if loss_pct >= 0.15 or float(hp) / float(maxi(1, max_hp)) <= 0.48:
+				clutch_cnt += 1
+
+			# 精英/Boss 掉落宝物（标准模式一/二均有宝物体验）
+			if (node_kind == "elite" or node_kind == "boss") and _relic_db != null and _relic_db.get_sts2_relic_count() > 0:
+				var rel: Dictionary = _relic_db.roll_boss_combat_relic(rng, owned_rids, deck, _card_db) if node_kind == "boss" else _relic_db.roll_elite_relic(rng, owned_rids, deck, _card_db)
+				if not rel.is_empty():
+					var rid: String = str(rel.get("id", ""))
+					owned_rids.append(rid)
+					relics.append(rel)
+					var rstate: Dictionary = {"hp": hp, "max_hp": max_hp, "gold": 100, "deck_ids": deck.duplicate(), "bonuses": {"max_energy": 3, "relics": relics.duplicate(true)}}
+					RelicEffectEngine.apply_pickup_effects(rel, rstate, _card_db, _relic_db, rng, _allowed_pools)
+					hp = int(rstate["hp"])
+					max_hp = int(rstate["max_hp"])
+
+			# 卡牌奖励（若启用冻结 Act1，则 Act 2/3 全部强制跳过选牌！）
+			if not (freeze_after_act1 and act_idx >= 1):
+				act_pick_offers[act_idx] += 1
+				var offered: Array[Dictionary] = CardRewardService.roll_reward_cards(
+					_card_db, rng, act_idx * 2 + (1 if node_kind != "normal" else 0), 3, 5, deck, null, "", false, false, _allowed_pools, node_kind
+				)
+				var chosen: String = _choose_best_draft_card(offered, deck, focus_tags, global_step, ban_top_picks)
+				if not chosen.is_empty():
+					deck.append(chosen)
+					act_pick_taken[act_idx] += 1
+
+		if not cleared:
+			break
+		# 过幕休整回血 75% 已损生命
+		if act_idx < 2:
+			hp = mini(max_hp, hp + RunMapService.calc_act_transition_heal(hp, max_hp))
+
+	return {
+		"cleared": cleared,
+		"act1_pick_rate": float(act_pick_taken[0]) / float(maxi(1, act_pick_offers[0])),
+		"act2_pick_rate": float(act_pick_taken[1]) / float(maxi(1, act_pick_offers[1])),
+		"act3_pick_rate": float(act_pick_taken[2]) / float(maxi(1, act_pick_offers[2])),
+		"clutch_battles": clutch_cnt,
+		"win_battles": win_cnt,
+		"normal_hp_losses": normal_losses,
+		"elite_hp_losses": elite_losses,
+		"boss_win_hp_pcts": boss_win_hps
+	}
+
+
+func _pick_act_encounter_enemies(act_id: String, tier: String, rng: SeededRNG) -> Array[String]:
+	var pool: Array[Dictionary] = _enemy_db.get_act_encounters(act_id, tier)
+	if pool.is_empty():
+		return ["ceremonial_beast"] if tier == "boss" else ["phrog_parasite"]
+	var chosen: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
+	var out: Array[String] = []
+	for eid in chosen.get("enemy_ids", []):
+		out.append(str(eid))
+	return out if not out.is_empty() else ["phrog_parasite"]
+
+
+## ==================== 真实单场战斗 + 双智商 AI + 8 维物理破局日志采集 ====================
+
+func _fight_battle(
+		ctrl: CombatController,
+		deck: Array[String],
+		enemy_ids: Array[String],
+		seed_val: int,
+		ai_mode: String,
+		init_hp: int,
+		max_hp: int,
+		relics: Array[Dictionary],
+		enc_tier: String
+	) -> Dictionary:
+	var bonuses: Dictionary = {
+		"allowed_card_pools": _allowed_pools.duplicate(),
+		"encounter_tier": enc_tier,
+		"relics": relics.duplicate(true)
+	}
+	ctrl.start_combat(deck, enemy_ids, seed_val, "评测者", 3, init_hp, max_hp, bonuses)
+	var st: CombatState = ctrl.state
+	var init_enemy_hp: int = 0
+	for e in st.enemies:
+		init_enemy_hp += e.max_hp
+
+	# 8 维物理破局签名累加器
+	var sig_single_hit: float = 0.0
+	var sig_multi_hit: float = 0.0
+	var sig_dot_trig: float = 0.0
+	var sig_card_blk: float = 0.0
+	var sig_trig_blk: float = 0.0
+	var sig_debuff_mit: float = 0.0
+	var sig_extra_draw: float = 0.0
+	var sig_extra_eng: float = 0.0
+	var t1_output: float = 0.0
+	var late_output: float = 0.0
+	var late_turns: int = 0
+
+	var turn_guard: int = 0
+	while not st.is_combat_over() and turn_guard < MAX_TURNS:
+		turn_guard += 1
+		var cur_turn: int = st.turn_number
+		var turn_enemy_hp_before: int = 0
+		for e in st.enemies:
+			turn_enemy_hp_before += e.hp
+		var turn_blk_before: int = st.player.block
+
+		var plays: int = 0
+		while st.phase == CombatState.Phase.PLAYER_TURN and not st.is_combat_over() and plays < MAX_PLAYS_PER_TURN:
+			var move: Dictionary = _choose_ai_move(ctrl, ai_mode)
+			if move.is_empty():
+				break
+			var cid_uid: int = int(move["uid"])
+			var tgt_idx: int = int(move["target"])
+			var played_card: CardInstance = null
+			for hc in st.hand:
+				if hc.uid == cid_uid:
+					played_card = hc
+					break
+			var evs: Array[Dictionary] = ctrl.play_card(cid_uid, tgt_idx)
+			# 自动处理手牌选择交互
+			var hguard: int = 0
+			while st.phase == CombatState.Phase.PENDING_HAND_CHOICE and not st.is_combat_over() and hguard < 6:
+				hguard += 1
+				var csrc: String = str(st.pending_hand_choice.get("choice_source", "hand"))
+				var cpile: Array[CardInstance] = st.hand
+				if csrc == "discard":
+					cpile = st.discard_pile
+				elif csrc == "draw":
+					cpile = st.draw_pile
+				if cpile.is_empty():
+					break
+				evs.append_array(ctrl.submit_hand_selection(cpile[0].uid))
+
+			# 解析本张牌的物理破局特征
+			var hit_cnt: int = 0
+			var hit_dmg: int = 0
+			for ev in evs:
+				var et: String = str(ev.get("type", ""))
+				if et == "damage_dealt" and str(ev.get("target_id", "")) != "player":
+					var d_amt: int = int(ev.get("raw_amount", 0))
+					var src: String = str(ev.get("source_id", ""))
+					if src in ["poison", "thorns", "strangle", "relic"]:
+						sig_dot_trig += float(d_amt)
+					else:
+						hit_cnt += 1
+						hit_dmg += d_amt
+				elif et == "block_gained" and str(ev.get("unit_id", "")) == "player":
+					var b_amt: int = int(ev.get("amount", 0))
+					if played_card != null and played_card.definition.type == "skill":
+						sig_card_blk += float(b_amt)
+					else:
+						sig_trig_blk += float(b_amt)
+				elif et == "status_changed" and str(ev.get("target_id", ev.get("unit_id", ""))) != "player":
+					var sid: String = str(ev.get("status", ""))
+					if sid in ["weak", "poison", "doom"]:
+						sig_debuff_mit += float(absi(int(ev.get("delta", 0)))) * 4.0
+				elif et == "card_drawn":
+					sig_extra_draw += 1.0
+				elif et == "energy_changed" and int(ev.get("delta", 0)) > 0:
+					sig_extra_eng += float(int(ev.get("delta", 0)))
+			if hit_cnt >= 2:
+				sig_multi_hit += float(hit_dmg)
+			elif hit_cnt == 1:
+				sig_single_hit += float(hit_dmg)
+			if played_card != null and played_card.get_effective_cost(st) == 0 and not played_card.definition.is_x_cost:
+				sig_extra_eng += 0.6
+			plays += 1
+
+		var turn_enemy_hp_after: int = 0
+		for e in st.enemies:
+			turn_enemy_hp_after += e.hp
+		var turn_out: float = float(maxi(0, turn_enemy_hp_before - turn_enemy_hp_after)) + float(maxi(0, st.player.block - turn_blk_before)) * 0.7
+		if cur_turn == 1:
+			t1_output = maxf(6.0, turn_out)
+		elif cur_turn >= 4 and cur_turn <= 7:
+			late_output += turn_out
+			late_turns += 1
+
+		if not st.is_combat_over() and st.phase == CombatState.Phase.PLAYER_TURN:
+			var end_evs: Array[Dictionary] = ctrl.end_player_turn()
+			for ev in end_evs:
+				if str(ev.get("type", "")) == "damage_dealt" and str(ev.get("target_id", "")) != "player":
+					sig_dot_trig += float(int(ev.get("raw_amount", 0)))
+
+	var won: bool = (st.phase == CombatState.Phase.VICTORY)
+	var hp_pct: float = float(st.player.hp) / float(maxi(1, st.player.max_hp))
+	var rem_enemy_hp: int = 0
+	for e in st.enemies:
+		rem_enemy_hp += maxi(0, e.hp)
+	var dmg_progress: float = 1.0 - float(rem_enemy_hp) / float(maxi(1, init_enemy_hp))
+	var score: float = (62.0 + hp_pct * 38.0 - float(mini(16, st.turn_number)) * 0.6) if won else (dmg_progress * 44.0)
+	var burst_ratio: float = ((late_output / float(late_turns)) / t1_output) if (late_turns > 0 and t1_output > 0.0) else 0.0
+
+	return {
+		"won": won,
+		"score": clampf(score, 0.0, 100.0),
+		"end_hp": st.player.hp,
+		"turns": st.turn_number,
+		"burst_ratio": burst_ratio,
+		"sig": [sig_single_hit, sig_multi_hit, sig_dot_trig, sig_card_blk, sig_trig_blk, sig_debuff_mit, sig_extra_draw, sig_extra_eng]
+	}
+
+
+func _choose_ai_move(ctrl: CombatController, ai_mode: String) -> Dictionary:
+	var st: CombatState = ctrl.state
+	var alive_idxs: Array[int] = []
+	for i in range(st.enemies.size()):
+		if st.enemies[i].is_targetable():
+			alive_idxs.append(i)
+	if alive_idxs.is_empty():
+		return {}
+
+	var incoming: int = 0
+	for idx in alive_idxs:
+		incoming += _enemy_incoming(st.enemies[idx], st)
+	var needed_blk: int = maxi(0, incoming - st.player.block)
+
+	var best_score: float = -9999.0
+	var best_move: Dictionary = {}
+	for i in range(st.hand.size()):
+		var c: CardInstance = st.hand[i]
+		if not ctrl.can_play_card(c.uid):
+			continue
+		var tgt: int = alive_idxs[0]
+		var sc: float = 0.0
+		if ai_mode == "greedy":
+			# 贪心直觉 AI：不懂易伤前置、不懂能力优先、不懂过牌/边位/连段顺序，只看单卡面板分
+			sc = _score_card_greedy(c, st, alive_idxs)
+		else:
+			var res: Dictionary = _score_card_smart(c, i, st, alive_idxs, incoming, needed_blk)
+			sc = float(res["score"])
+			tgt = int(res["target"])
+		if sc > best_score:
+			best_score = sc
+			best_move = {"uid": c.uid, "target": tgt}
+	if best_score < -15.0:
+		return {}
+	return best_move
+
+
+func _score_card_greedy(c: CardInstance, st: CombatState, alive_idxs: Array[int]) -> float:
+	var def: CardDefinition = c.definition
+	var effs: Array = def.get_effects(c.is_effectively_upgraded(st))
+	var sc: float = 2.0
+	for eff in effs:
+		if not (eff is Dictionary):
+			continue
+		var et: String = str((eff as Dictionary).get("type", ""))
+		if et == "damage":
+			sc += float(int((eff as Dictionary).get("amount", 6))) * float(maxi(1, int((eff as Dictionary).get("hits", 1))))
+		elif et == "gain_block":
+			sc += float(int((eff as Dictionary).get("amount", 5))) * 0.85
+		elif et == "draw":
+			sc += float(int((eff as Dictionary).get("amount", 1))) * 3.0
+		elif et == "apply_status":
+			sc += 4.0
+		elif et == "register_rule":
+			sc += 6.0
+	if def.type == "attack":
+		sc += 2.0
+	return sc + float(alive_idxs.size() % 2) * 0.01
+
+
+func _score_card_smart(c: CardInstance, hand_idx: int, st: CombatState, alive_idxs: Array[int], incoming: int, needed_blk: int) -> Dictionary:
+	var def: CardDefinition = c.definition
+	var is_upg: bool = c.is_effectively_upgraded(st)
+	var effs: Array = def.get_effects(is_upg)
+	var cost: int = c.get_effective_cost(st)
+	var best_tgt: int = alive_idxs[0]
+	var min_hp: int = 99999
+	for idx in alive_idxs:
+		if st.enemies[idx].hp < min_hp:
+			min_hp = st.enemies[idx].hp
+			best_tgt = idx
+
+	var sc: float = 0.0
+	# 1. 能力牌与长线引擎极高优先级（尽早拍下滚雪球！）
+	if def.type == "power":
+		sc += 48.0 if st.turn_number <= 3 else 26.0
+	# 2. 0 费牌与过牌/回能/借能前置
+	if cost == 0 and not def.is_x_cost:
+		sc += 16.0
+	# 3. 边位手牌顺手提权
+	var is_edge: bool = (hand_idx == 0 or hand_idx == st.hand.size() - 1)
+	if is_edge and def.mechanic_tags.has("edge"):
+		sc += 22.0
+	# 4. 交替连段顺手提权
+	if not st.last_played_type.is_empty() and def.type != st.last_played_type and def.mechanic_tags.has("tempo"):
+		sc += 18.0
+
+	for eff in effs:
+		if not (eff is Dictionary):
+			continue
+		var ed: Dictionary = eff
+		var et: String = str(ed.get("type", ""))
+		match et:
+			"damage":
+				var amt: int = int(ed.get("amount", 6)) if not (ed.get("amount", 6) is Dictionary) else 10
+				var hits: int = maxi(1, int(ed.get("hits", 1))) if not (ed.get("hits", 1) is Dictionary) else 2
+				var tgt_s: String = str(ed.get("target", "enemy"))
+				var est: int = DamageCalculator.calculate_attack_damage(amt, st.player, st.enemies[best_tgt], c, st) * hits
+				if tgt_s == "all_enemies":
+					est *= alive_idxs.size()
+				if est >= st.enemies[best_tgt].hp:
+					sc += 95.0 + float(est)
+				else:
+					sc += float(est) * (1.55 if needed_blk <= 0 else 1.15)
+			"gain_block":
+				var bamt: int = int(ed.get("amount", 5)) if not (ed.get("amount", 5) is Dictionary) else 8
+				var est_b: int = DamageCalculator.calculate_block_gain(bamt, st.player)
+				var useful_b: int = mini(est_b, needed_blk)
+				sc += float(useful_b) * 2.4 + float(maxi(0, est_b - useful_b)) * 0.35
+			"apply_status":
+				var sid: String = str(ed.get("status", ""))
+				var sv: int = int(ed.get("amount", 1)) if not (ed.get("amount", 1) is Dictionary) else 2
+				if sid == "vulnerable":
+					sc += 34.0 if st.enemies[best_tgt].get_status("vulnerable") == 0 else 8.0
+				elif sid == "weak":
+					sc += 28.0 if incoming >= 10 else 6.0
+				elif sid in ["strength", "dexterity", "focus"]:
+					sc += float(sv) * 22.0
+				elif sid in ["poison", "doom"]:
+					sc += float(sv) * 5.2
+				elif sid in ["next_card_double", "double_damage"]:
+					sc += 32.0
+				else:
+					sc += float(sv) * 6.0
+			"draw":
+				sc += float(int(ed.get("amount", 1))) * 15.0
+			"gain_energy", "borrow_energy":
+				sc += float(int(ed.get("amount", 1))) * 26.0
+			"clear_debt":
+				sc += float(st.player.get_status("debt")) * 30.0 if st.player.get_status("debt") > 0 else -10.0
+			"detonate_block":
+				if st.player.block <= 0:
+					sc -= 60.0
+				else:
+					var dd: float = float(st.player.block) * float(ed.get("mult", 1.5)) * float(alive_idxs.size())
+					if dd >= float(st.enemies[best_tgt].hp):
+						sc += 110.0 + dd
+					elif incoming > 8 and st.player.block >= incoming:
+						sc -= 20.0
+					else:
+						sc += dd * 1.3
+			"play_leftmost_hand", "play_rightmost_hand", "copy_edge_hand":
+				sc += 28.0 if st.hand.size() > 1 else 2.0
+			"force_shuffle":
+				sc += 24.0 if not st.discard_pile.is_empty() else -12.0
+			"mill_draw_pile":
+				sc += 16.0
+			"steal_enemy_intent_block":
+				sc += float(incoming) * 2.2 if incoming > 0 else -10.0
+			"steal_enemy_strength":
+				sc += 30.0
+			"both_apply_status":
+				sc += 20.0
+			"channel_orb", "evoke_orb":
+				sc += 18.0
+			"gain_stars", "forge":
+				sc += 16.0
+			"summon_osty":
+				sc += 16.0
+			"lose_hp":
+				var lhp: int = int(ed.get("amount", 2))
+				if st.player.hp - lhp <= maxi(3, needed_blk):
+					sc -= 85.0
+				else:
+					sc -= float(lhp) * 1.5
+			"register_rule":
+				sc += 24.0
+
+	if cost > 0 and not def.is_x_cost:
+		sc = sc / pow(float(cost), 0.30)
+	if sc == 0.0:
+		sc = 3.0
+	return {"score": sc, "target": best_tgt}
+
+
+func _enemy_incoming(enemy: UnitState, st: CombatState) -> int:
+	var sum: int = 0
+	var actions: Variant = enemy.current_intent.get("actions", [])
+	if actions is Array:
+		for act in (actions as Array):
+			if act is Dictionary and str((act as Dictionary).get("type", "")) == "attack":
+				var dmg: int = int((act as Dictionary).get("amount", 0))
+				var hits: int = maxi(1, int((act as Dictionary).get("hits", 1)))
+				sum += DamageCalculator.calculate_attack_damage(dmg, enemy, st.player, null, st) * hits
+	return sum

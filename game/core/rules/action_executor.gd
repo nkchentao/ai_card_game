@@ -1048,6 +1048,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 			if debt_add > 0 and st.player != null:
 				st.debts_taken_combat += debt_add
 				controller.apply_status_to_unit(st.player, "debt", debt_add, "borrow_energy", events)
+				controller.dispatch_trigger("on_debt_gained", {"amount": debt_add, "total_debt": st.player.get_status("debt")}, events)
 
 		"clear_debt":
 			if st.player != null:
@@ -1197,6 +1198,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					if vd.is_alive():
 						var fd_b: int = DamageCalculator.calculate_attack_damage(det_base, st.player, vd, card, st)
 						controller.apply_attack_damage(st.player, vd, fd_b, events, {"is_aoe": det_tgt == "all_enemies", "aoe_wave": 0, "aoe_card_id": card.definition.id if card != null else "detonate_block"})
+				controller.dispatch_trigger("on_block_detonated", {"spent_block": spent_blk, "damage": det_base}, events)
 
 		"randomize_hand_costs":
 			var min_c: int = int(eff.get("min_cost", 0))

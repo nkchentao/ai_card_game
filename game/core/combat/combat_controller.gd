@@ -1184,12 +1184,17 @@ func draw_single_card(events: Array[Dictionary]) -> CardInstance:
 		"card_name": drawn.get_display_name(),
 		"card_uid": drawn.uid
 	})
-	# 迭代（Iteration）：每回合第一次抽到状态牌时抽 N 张牌
-	if drawn.definition.type == "status":
+	# 迭代（Iteration）：每回合第一次抽到状态牌时抽 N 张牌；同时对状态牌与废渣衍生牌派发一等公民事件 on_status_drawn！
+	if drawn.definition.type == "status" or drawn.definition.id in ["m2_tok_slag", "m2_tok_omen"]:
 		state.status_drawn_this_turn += 1
 		var iter_v: int = state.player.get_status("iteration")
-		if iter_v > 0 and state.status_drawn_this_turn == 1:
+		if iter_v > 0 and state.status_drawn_this_turn == 1 and drawn.definition.type == "status":
 			draw_cards(iter_v, events)
+		dispatch_trigger("on_status_drawn", {
+			"card_id": drawn.definition.id,
+			"card_uid": drawn.uid,
+			"count_turn": state.status_drawn_this_turn
+		}, events)
 	# 书页风暴（Pagestorm）：每当抽到虚无牌时抽 N 张牌
 	if drawn.is_ethereal(state):
 		var ps_v: int = state.player.get_status("pagestorm")
@@ -1352,6 +1357,7 @@ func _execute_card_play_pipeline(
 		state.ethereal_played_combat += 1
 	if card.definition.id == "rocket_punch":
 		card.temp_cost_modifier = 0
+	var alt_triggered: bool = (card.definition.type == "attack" and prev_type == "skill") or (card.definition.type == "skill" and prev_type == "attack")
 
 	events.append({
 		"type": "card_played",
@@ -1533,6 +1539,19 @@ func _execute_card_play_pipeline(
 			"x_paid": x_paid,
 			"is_repeat": false
 		}, events)
+		if played_was_edge and not state.is_combat_over():
+			dispatch_trigger("on_edge_card_played", {
+				"card_id": card.definition.id,
+				"card_uid": card.uid,
+				"card_type": card.definition.type,
+				"hand_index": played_hand_idx
+			}, events)
+		if alt_triggered and not state.is_combat_over():
+			dispatch_trigger("on_alt_chain", {
+				"card_id": card.definition.id,
+				"card_type": card.definition.type,
+				"chain": state.alt_chain_this_turn
+			}, events)
 
 	if not suspended:
 		var corrupt_exhaust: bool = (card.definition.type == "skill" and state.player.get_status("corruption") > 0)

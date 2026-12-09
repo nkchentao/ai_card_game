@@ -1,0 +1,140 @@
+name: 10 维科学好玩度模拟评估器 (Fun-O-Meter)
+
+on:
+  workflow_dispatch:
+    inputs:
+      pool:
+        description: "评测卡池：mode1（STS2官方标杆）或 mode2（标准模式二原创500卡）"
+        required: true
+        default: "mode1"
+      label:
+        description: "本次评测报告标签（例如 sts2_baseline / mode2_v3_r1 / mode2_v3_r2）"
+        required: true
+        default: "sts2_baseline"
+      runs_per_worker:
+        description: "每个子进程跑的对照轮数（4 Runner × 4 核 = 16 核，默认 40 = 640 套全对照 + 320 局三幕三线爬塔）"
+        required: false
+        default: "40"
+      seed_base:
+        description: "基础随机种子"
+        required: false
+        default: "20261209"
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GODOT_VERSION: "4.3"
+  GODOT_RELEASE: "stable"
+
+jobs:
+  eval_fun_shards:
+    name: Fun-O-Meter 云端 16 核分片 ${{ matrix.runner_idx }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: true
+      matrix:
+        runner_idx: [0, 1, 2, 3]
+    steps:
+      - name: 拉取代码仓库
+        uses: actions/checkout@v4
+
+      - name: 缓存 Godot 4.3 引擎
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot_bin
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE }}-linux-sim-v1
+
+      - name: 安装 Godot 4.3-stable 无头引擎
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot_bin
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot_bin
+          mv /tmp/godot_bin/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64 /tmp/godot_bin/godot
+          chmod +x /tmp/godot_bin/godot
+          rm -f /tmp/godot.zip
+
+      - name: Godot 4.3 导入与脚本校验
+        run: |
+          /tmp/godot_bin/godot --headless --path game --import --quit
+
+      - name: 4 核并行运行 10 维好玩度对照仿真
+        run: |
+          RUNNER_IDX="${{ matrix.runner_idx }}"
+          POOL="${{ inputs.pool }}"
+          RUNS_PER_W="${{ inputs.runs_per_worker || '40' }}"
+          SEED_BASE="${{ inputs.seed_base || '20261209' }}"
+          mkdir -p /tmp/fun_eval_out
+          PIDS=""
+          for w in 0 1 2 3; do
+            GLOBAL_W=$((RUNNER_IDX * 4 + w))
+            W_SEED=$((SEED_BASE + GLOBAL_W * 10007))
+            /tmp/godot_bin/godot --headless --path game -s res://tools/eval_fun_metrics.gd -- \
+              --pool="${POOL}" \
+              --runs="${RUNS_PER_W}" \
+              --seed="${W_SEED}" \
+              --out="/tmp/fun_eval_out/fun_shard_${GLOBAL_W}.json" &
+            PIDS="$PIDS $!"
+          done
+          FAIL=0
+          for pid in $PIDS; do
+            if ! wait "$pid"; then
+              FAIL=1
+            fi
+          done
+          if [ "$FAIL" -ne 0 ]; then
+            echo "Fun-O-Meter 分片异常退出！"
+            exit 1
+          fi
+          ls -lh /tmp/fun_eval_out/fun_shard_*.json
+
+      - name: 上传分片产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: fun-eval-shards-${{ matrix.runner_idx }}
+          path: /tmp/fun_eval_out/fun_shard_*.json
+          retention-days: 2
+
+  merge_fun_report:
+    name: 聚合 10 维好玩度体检报告并落盘
+    needs: eval_fun_shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 拉取代码仓库
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 下载 16 核评测分片
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fun-eval-shards-*
+          path: /tmp/fun_shards
+          merge-multiple: true
+
+      - name: 运行 Python 10 维好玩度雷达聚合与诊断
+        run: |
+          python3 -m pip install --quiet numpy
+          python3 tools/merge_fun_report.py \
+            --shards-glob "/tmp/fun_shards/fun_shard_*.json" \
+            --pool "${{ inputs.pool }}" \
+            --label "${{ inputs.label }}" \
+            --out-dir "docs/data_tables"
+          cat "docs/data_tables/fun_eval_${{ inputs.label }}.md"
+
+      - name: 自动提交体检报告至仓库
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "docs/data_tables/fun_eval_${{ inputs.label }}.md" "docs/data_tables/fun_eval_${{ inputs.label }}.json"
+          if ! git diff --cached --quiet; then
+            git commit -m "data(fun-eval): 生成 10 维好玩度体检报告 (${{ inputs.label }})"
+            git pull --rebase origin main
+            git push origin main
+          fi
