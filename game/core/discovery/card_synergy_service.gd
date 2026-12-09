@@ -123,6 +123,9 @@ func load_from_file(path: String = DEFAULT_CLUSTER_PATH) -> bool:
 				var rd: Dictionary = (r_item as Dictionary).duplicate(true)
 				var rid: String = str(rd.get("id", ""))
 				if not rid.is_empty():
+					if str(rd.get("portrait_path", "")).is_empty() and rid.begins_with("m2_role_"):
+						var suf: String = rid.replace("m2_role_", "")
+						rd["portrait_path"] = "res://assets/art/heroes_mode2/hero_m2_%s.svg" % suf
 					_roles.append(rd)
 					_roles_by_id[rid] = rd
 

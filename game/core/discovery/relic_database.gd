@@ -192,13 +192,13 @@ func _infer_deck_affinities(deck_ids: Array[String], card_db: CardDatabase) -> D
 		if cdef == null:
 			continue
 		var pool_s: String = cdef.get_card_pool()
-		if pool_s == "defect" or cdef.tags.has("orb") or cdef.tags.has("focus"):
+		if pool_s == "defect" or cdef.mechanic_tags.has("orb") or cdef.mechanic_tags.has("focus"):
 			aff["defect"] = true
-		if pool_s == "regent" or cdef.tags.has("star") or cdef.tags.has("forge"):
+		if pool_s == "regent" or cdef.mechanic_tags.has("star") or cdef.mechanic_tags.has("forge"):
 			aff["regent"] = true
-		if pool_s == "necrobinder" or cdef.tags.has("summon") or cdef.tags.has("doom"):
+		if pool_s == "necrobinder" or cdef.mechanic_tags.has("summon") or cdef.mechanic_tags.has("doom"):
 			aff["necrobinder"] = true
-		if pool_s == "silent" or cdef.tags.has("poison") or cdef.tags.has("shiv") or cdef.tags.has("discard"):
+		if pool_s == "silent" or cdef.mechanic_tags.has("poison") or cdef.mechanic_tags.has("shiv") or cdef.mechanic_tags.has("discard"):
 			aff["silent"] = true
 	return aff
 
@@ -288,14 +288,18 @@ func roll_boss_relic_choices(rng: SeededRNG, owned_ids: Array[String], count: in
 	var out: Array[Dictionary] = []
 	var temp_owned: Array[String] = owned_ids.duplicate()
 	for i in range(maxi(1, count)):
-		var weights: Array[Dictionary] = [
-			{"rarity": "ancient", "w": 75},
-			{"rarity": "rare", "w": 25}
-		] if i < 2 else [
-			{"rarity": "ancient", "w": 55},
-			{"rarity": "rare", "w": 35},
-			{"rarity": "event", "w": 10}
-		]
+		var weights: Array[Dictionary] = []
+		if i < 2:
+			weights = [
+				{"rarity": "ancient", "w": 75},
+				{"rarity": "rare", "w": 25}
+			]
+		else:
+			weights = [
+				{"rarity": "ancient", "w": 55},
+				{"rarity": "rare", "w": 35},
+				{"rarity": "event", "w": 10}
+			]
 		var picked: Dictionary = _pick_from_rarity_weights(rng, weights, temp_owned, deck_ids, card_db)
 		if picked.is_empty():
 			break
@@ -318,11 +322,15 @@ func roll_shop_relics(rng: SeededRNG, owned_ids: Array[String], count: int = 3, 
 	var out: Array[Dictionary] = []
 	var temp_owned: Array[String] = owned_ids.duplicate()
 	for i in range(maxi(1, count)):
-		var weights: Array[Dictionary] = [{"rarity": "shop", "w": 100}] if i == count - 1 else [
-			{"rarity": "common", "w": 45},
-			{"rarity": "uncommon", "w": 35},
-			{"rarity": "rare", "w": 20}
-		]
+		var weights: Array[Dictionary] = []
+		if i == count - 1:
+			weights = [{"rarity": "shop", "w": 100}]
+		else:
+			weights = [
+				{"rarity": "common", "w": 45},
+				{"rarity": "uncommon", "w": 35},
+				{"rarity": "rare", "w": 20}
+			]
 		var picked: Dictionary = _pick_from_rarity_weights(rng, weights, temp_owned, deck_ids, card_db)
 		if picked.is_empty():
 			break

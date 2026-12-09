@@ -389,7 +389,7 @@ static func on_combat_start_pre_draw(ctrl: CombatController, events: Array[Dicti
 				var sv: int = int((sp_status as Dictionary)[sk])
 				if sv != 0:
 					ctrl.apply_status_to_unit(p, str(sk), sv, "relic", events)
-					tags.append("+%d %s" % [sv, StatusBadgeBar.get_status_name(str(sk))])
+			tags.append("开局增益")
 
 		# 开局全敌状态
 		var ae_status: Variant = effs.get("start_all_enemies_status", {})
@@ -400,7 +400,7 @@ static func on_combat_start_pre_draw(ctrl: CombatController, events: Array[Dicti
 					for enemy in st.enemies:
 						if enemy.is_alive():
 							ctrl.apply_status_to_unit(enemy, str(sk), sv, "relic", events)
-					tags.append("全敌+%d%s" % [sv, StatusBadgeBar.get_status_name(str(sk))])
+			tags.append("全敌施压")
 
 		# 开局全敌直伤（节日拉炮）
 		var ae_dmg: int = int(effs.get("start_all_enemies_damage", 0))

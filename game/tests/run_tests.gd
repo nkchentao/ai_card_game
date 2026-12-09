@@ -4175,23 +4175,23 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 		var rew1: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 2, 3, 5, std_deck, syn1, "cinder_breaker", false, false, CardSynergyService.STANDARD_ALLOWED_POOLS)
 		_assert_eq(rew1.size(), 5, "模式一战后奖励应稳定 5 张")
 		for it1 in rew1:
-			var d1: CardDefinition = card_db.get_card(str(it1.get("card_id", "")))
-			_assert_true(d1 != null and d1.get_card_pool() != "mode2", "标准模式一奖励严禁出现 mode2 原创牌: %s" % d1.id)
+			var d1: CardDefinition = it1.get("def", null)
+			_assert_true(d1 != null and d1.get_card_pool() != "mode2", "标准模式一奖励严禁出现 mode2 原创牌: %s" % (d1.id if d1 != null else "null"))
 		var rew2: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 2, 3, 5, m2_deck, syn2, "m2_role_01", false, false, CardSynergyService.MODE2_ALLOWED_POOLS)
 		_assert_eq(rew2.size(), 5, "模式二战后奖励应稳定 5 张")
 		for it2 in rew2:
-			var d2: CardDefinition = card_db.get_card(str(it2.get("card_id", "")))
-			_assert_true(d2 != null and d2.get_card_pool() == "mode2", "标准模式二奖励必须 100%% 来自 mode2 原创牌池: %s(%s)" % [d2.id, d2.get_card_pool()])
+			var d2: CardDefinition = it2.get("def", null)
+			_assert_true(d2 != null and d2.get_card_pool() == "mode2", "标准模式二奖励必须 100%% 来自 mode2 原创牌池: %s" % (d2.id if d2 != null else "null"))
 
 	var shop1: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 9, std_deck, syn1, "cinder_breaker", CardSynergyService.STANDARD_ALLOWED_POOLS)
 	for s1 in shop1:
-		var sd1: CardDefinition = card_db.get_card(str(s1.get("card_id", "")))
+		var sd1: CardDefinition = s1.get("def", null)
 		_assert_true(sd1 != null and sd1.get_card_pool() != "mode2", "模式一商店严禁出现 mode2 牌")
 	var shop2: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 9, m2_deck, syn2, "m2_role_01", CardSynergyService.MODE2_ALLOWED_POOLS)
 	_assert_eq(shop2.size(), 9, "模式二商店应稳定上架 9 张原创牌")
 	for s2 in shop2:
-		var sd2: CardDefinition = card_db.get_card(str(s2.get("card_id", "")))
-		_assert_true(sd2 != null and sd2.get_card_pool() == "mode2", "模式二商店必须 100%% 上架 mode2 牌: %s" % sd2.id)
+		var sd2: CardDefinition = s2.get("def", null)
+		_assert_true(sd2 != null and sd2.get_card_pool() == "mode2", "模式二商店必须 100%% 上架 mode2 牌: %s" % (sd2.id if sd2 != null else "null"))
 
 	var ctrl_m1 := CombatController.new(card_db, enemy_db)
 	ctrl_m1.start_combat(std_deck, ["phrog_parasite"], 90911, "模式一", 3, 80, 80, {"allowed_card_pools": CardSynergyService.STANDARD_ALLOWED_POOLS})
