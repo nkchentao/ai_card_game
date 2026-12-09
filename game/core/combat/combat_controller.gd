@@ -2632,7 +2632,7 @@ func _run_start_of_turn_class_passives(events: Array[Dictionary]) -> void:
 	# 战斗开始及每回合开始自动召唤 1（唤醒/强化 +1/+1，阵亡则以 1/1 复活）；该规则完全收归为宝物效果！
 	for relic in state.active_relics:
 		var effs: Dictionary = relic.get("effects", {})
-		var osty_sum: int = int(effs.get("start_turn_summon_osty", 0))
+		var osty_sum: int = int(effs.get("start_turn_summon_osty", effs.get("turn_start_summon_osty", 0)))
 		if osty_sum > 0:
 			summon_osty(osty_sum, events)
 			events.append({

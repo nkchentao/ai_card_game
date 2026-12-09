@@ -3700,8 +3700,8 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 	# 2) 装备维克托初始宝物「缚魂匣」(start_turn_summon_osty: 1) 后，阵亡下回合以 1/1 自动复活，再下回合存活成长至 2/2！
 	var relic_db_nec := RelicDatabase.new()
 	relic_db_nec.load_default_data()
-	var phylactery_relic: Dictionary = relic_db_nec.get_relic("bound_phylactery")
-	_assert_true(not phylactery_relic.is_empty(), "应能从 RelicDatabase 加载缚魂匣初始宝物")
+	var phylactery_relic: Dictionary = relic_db_nec.get_sts2_relic("bound_phylactery")
+	_assert_true(not phylactery_relic.is_empty(), "应能从 STS2 宝物库加载缚魂命匣(bound_phylactery)")
 	cv_nec._controller.state.active_relics.append(phylactery_relic)
 	cv_nec._controller.state.enemies[0].current_intent = {"id": "idle_test", "name": "蓄力", "intent_type": "buff", "actions": []}
 	cv_nec._controller.end_player_turn()
