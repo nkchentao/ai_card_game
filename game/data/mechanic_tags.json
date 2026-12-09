@@ -53,6 +53,96 @@
       "name": "削弱控场",
       "color": "#10b981",
       "description": "降低敌人攻击输出与力量以稳定防线"
+    },
+    {
+      "id": "debt",
+      "name": "透支债务",
+      "color": "#f43f5e",
+      "description": "预支能量背负债务，或借由清债与债转触发强力反哺"
+    },
+    {
+      "id": "gambit",
+      "name": "双向赌约",
+      "color": "#ec4899",
+      "description": "敌我同享风险状态或窃取敌方意图与力量"
+    },
+    {
+      "id": "edge",
+      "name": "手牌边位",
+      "color": "#06b6d4",
+      "description": "围绕最左/最右边缘手牌自动打出、复制、消耗或邻牌减费"
+    },
+    {
+      "id": "tempo",
+      "name": "交替连段",
+      "color": "#f97316",
+      "description": "攻击与技能交替打出叠加节奏连段与多段联动"
+    },
+    {
+      "id": "shuffle",
+      "name": "高速洗牌",
+      "color": "#8b5cf6",
+      "description": "主动碾牌、强制洗牌与利用牌堆厚薄极值爆发"
+    },
+    {
+      "id": "alchemy",
+      "name": "费用炼金",
+      "color": "#eab308",
+      "description": "费用重洗、弃高费砸人、消耗换能与废渣衍生转化"
+    },
+    {
+      "id": "detonate",
+      "name": "护甲引爆",
+      "color": "#fb923c",
+      "description": "将护甲引爆为高额群伤并触发返甲与二次核爆"
+    },
+    {
+      "id": "evolve",
+      "name": "战中进化",
+      "color": "#2dd4bf",
+      "description": "随打出与留牌不断成长强化或赋予双发回响"
+    },
+    {
+      "id": "aoe",
+      "name": "群体清场",
+      "color": "#ef4444",
+      "description": "同时打击全部敌人应对群怪高压战"
+    },
+    {
+      "id": "multi_hit",
+      "name": "多段连击",
+      "color": "#fbbf24",
+      "description": "单张牌多次命中，成倍放大力量与活力收益"
+    },
+    {
+      "id": "retain",
+      "name": "留牌蓄势",
+      "color": "#60a5fa",
+      "description": "保留关键手牌跨回合等待爆发或保命时机"
+    },
+    {
+      "id": "zero_cost",
+      "name": "零费狂潮",
+      "color": "#22d3ee",
+      "description": "零费高频倾泻、回收与连击运转"
+    },
+    {
+      "id": "dexterity",
+      "name": "敏捷灵巧",
+      "color": "#34d399",
+      "description": "提升所有卡牌格挡收益稳固防线"
+    },
+    {
+      "id": "poison",
+      "name": "剧毒腐蚀",
+      "color": "#22c55e",
+      "description": "叠毒、引爆毒伤与负面状态共振"
+    },
+    {
+      "id": "discard",
+      "name": "主动弃牌",
+      "color": "#c084fc",
+      "description": "通过弃牌滤牌、产费、叠甲或触发弃牌反击"
     }
   ],
   "compatibility": {

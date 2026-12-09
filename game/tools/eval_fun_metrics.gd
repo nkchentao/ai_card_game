@@ -76,7 +76,7 @@ func _init() -> void:
 	if _synergy_svc != null and _synergy_svc.is_loaded() and not _pool_ids.is_empty():
 		var covered: int = 0
 		for pid in _pool_ids:
-			if not _synergy_svc.get_card_info(pid).is_empty():
+			if not _synergy_svc.get_card_entry(pid).is_empty():
 				covered += 1
 		if covered < int(float(_pool_ids.size()) * 0.8):
 			_synergy_svc = null

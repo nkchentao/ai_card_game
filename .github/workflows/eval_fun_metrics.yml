@@ -74,7 +74,7 @@ jobs:
           for w in 0 1 2 3; do
             GLOBAL_W=$((RUNNER_IDX * 4 + w))
             W_SEED=$((SEED_BASE + GLOBAL_W * 10007))
-            /tmp/godot_bin/godot --headless --path game -s res://tools/eval_fun_metrics.gd -- \
+            timeout 600 /tmp/godot_bin/godot --headless --path game -s res://tools/eval_fun_metrics.gd -- \
               --pool="${POOL}" \
               --runs="${RUNS_PER_W}" \
               --seed="${W_SEED}" \
