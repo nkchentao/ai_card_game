@@ -23,12 +23,12 @@
     "keywords": ["exhaust"],
     "description_template": "造成 {damage} 点伤害。消耗。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 5, "hits": 1}
+      {"type": "damage", "target": "enemy", "amount": 4, "hits": 1}
     ],
     "upgrade": {
       "description_template": "造成 {damage} 点伤害。消耗。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1}
+        {"type": "damage", "target": "enemy", "amount": 6, "hits": 1}
       ]
     }
   },
@@ -47,19 +47,17 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["exhaust", "block", "draw"],
+    "mechanic_tags": ["exhaust", "block"],
     "keywords": ["exhaust"],
-    "description_template": "获得 {block} 点格挡，抽 1 张牌。消耗。",
+    "description_template": "获得 {block} 点格挡。消耗。",
     "effects": [
-      {"type": "block", "amount": 4},
-      {"type": "draw", "amount": 1}
+      {"type": "block", "amount": 3}
     ],
     "upgrade": {
       "cost": 0,
-      "description_template": "获得 {block} 点格挡，抽 1 张牌。消耗。",
+      "description_template": "获得 {block} 点格挡。消耗。",
       "effects": [
-        {"type": "block", "amount": 5},
-        {"type": "draw", "amount": 1}
+        {"type": "block", "amount": 4}
       ]
     }
   },
@@ -82,13 +80,13 @@
     "keywords": ["vulnerable"],
     "description_template": "造成 {damage} 点伤害，施加 1 层易伤。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
+      {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
       {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
     ],
     "upgrade": {
       "description_template": "造成 {damage} 点伤害，施加 2 层易伤。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
         {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
       ]
     }
@@ -113,13 +111,13 @@
     "description_template": "失去 2 点生命，造成 {damage} 点伤害。",
     "effects": [
       {"type": "lose_hp", "amount": 2},
-      {"type": "damage", "target": "enemy", "amount": 16, "hits": 1}
+      {"type": "damage", "target": "enemy", "amount": 13, "hits": 1}
     ],
     "upgrade": {
       "description_template": "失去 2 点生命，造成 {damage} 点伤害。",
       "effects": [
         {"type": "lose_hp", "amount": 2},
-        {"type": "damage", "target": "enemy", "amount": 21, "hits": 1}
+        {"type": "damage", "target": "enemy", "amount": 17, "hits": 1}
       ]
     }
   },
@@ -142,14 +140,14 @@
     "keywords": ["vulnerable"],
     "description_template": "对所有敌人造成 {damage} 点伤害并施加 1 层易伤。",
     "effects": [
-      {"type": "damage", "target": "all_enemies", "amount": 8, "hits": 1},
+      {"type": "damage", "target": "all_enemies", "amount": 5, "hits": 1},
       {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 1}
     ],
     "upgrade": {
-      "description_template": "对所有敌人造成 {damage} 点伤害并施加 2 层易伤。",
+      "description_template": "对所有敌人造成 {damage} 点伤害并施加 1 层易伤。",
       "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": 11, "hits": 1},
-        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2}
+        {"type": "damage", "target": "all_enemies", "amount": 7, "hits": 1},
+        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 1}
       ]
     }
   },
@@ -200,14 +198,14 @@
     "keywords": [],
     "description_template": "获得 {block} 点格挡，造成 {damage} 点伤害。",
     "effects": [
-      {"type": "block", "amount": 6},
-      {"type": "damage", "target": "enemy", "amount": 7, "hits": 1}
+      {"type": "block", "amount": 5},
+      {"type": "damage", "target": "enemy", "amount": 5, "hits": 1}
     ],
     "upgrade": {
       "description_template": "获得 {block} 点格挡，造成 {damage} 点伤害。",
       "effects": [
-        {"type": "block", "amount": 8},
-        {"type": "damage", "target": "enemy", "amount": 10, "hits": 1}
+        {"type": "block", "amount": 7},
+        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1}
       ]
     }
   },
@@ -230,13 +228,13 @@
     "keywords": [],
     "description_template": "造成 {damage} 点伤害，抽 1 张牌。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
+      {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
       {"type": "draw", "amount": 1}
     ],
     "upgrade": {
       "description_template": "造成 {damage} 点伤害，抽 2 张牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
         {"type": "draw", "amount": 2}
       ]
     }
@@ -258,15 +256,15 @@
     "vfx_preset": "meteor_bludgeon",
     "mechanic_tags": ["block", "strength", "detonate"],
     "keywords": [],
-    "description_template": "造成等同于当前格挡值 + 4 的伤害（当前 {damage} 点）。",
+    "description_template": "造成等同于你当前格挡值的伤害（当前 {damage} 点）。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": {"base": 4, "source": "self_block", "mult": 1}, "hits": 1}
+      {"type": "damage", "target": "enemy", "amount": {"base": 0, "source": "self_block", "mult": 1}, "hits": 1}
     ],
     "upgrade": {
       "cost": 0,
-      "description_template": "造成等同于当前格挡值 + 4 的伤害（当前 {damage} 点）。",
+      "description_template": "造成等同于你当前格挡值的伤害（当前 {damage} 点）。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": {"base": 4, "source": "self_block", "mult": 1}, "hits": 1}
+        {"type": "damage", "target": "enemy", "amount": {"base": 0, "source": "self_block", "mult": 1}, "hits": 1}
       ]
     }
   },
@@ -287,16 +285,16 @@
     "vfx_preset": "titan_surge",
     "mechanic_tags": ["strength", "common"],
     "keywords": ["strength"],
-    "description_template": "造成 {damage} 点伤害，获得 2 点力量。",
+    "description_template": "造成 {damage} 点伤害，获得 1 点力量。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 16, "hits": 1},
-      {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
+      {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
+      {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}
     ],
     "upgrade": {
-      "description_template": "造成 {damage} 点伤害，获得 3 点力量。",
+      "description_template": "造成 {damage} 点伤害，获得 1 点力量。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 20, "hits": 1},
-        {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}
+        {"type": "damage", "target": "enemy", "amount": 15, "hits": 1},
+        {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}
       ]
     }
   },
@@ -347,15 +345,15 @@
     "vfx_preset": "titan_surge",
     "mechanic_tags": ["strength", "multi_hit", "draw"],
     "keywords": ["vigor"],
-    "description_template": "获得 6 点活力，抽 1 张牌。",
+    "description_template": "获得 5 点活力，抽 1 张牌。",
     "effects": [
-      {"type": "apply_status", "target": "self", "status": "vigor", "amount": 6},
+      {"type": "apply_status", "target": "self", "status": "vigor", "amount": 5},
       {"type": "draw", "amount": 1}
     ],
     "upgrade": {
-      "description_template": "获得 9 点活力，抽 1 张牌。",
+      "description_template": "获得 8 点活力，抽 1 张牌。",
       "effects": [
-        {"type": "apply_status", "target": "self", "status": "vigor", "amount": 9},
+        {"type": "apply_status", "target": "self", "status": "vigor", "amount": 8},
         {"type": "draw", "amount": 1}
       ]
     }
@@ -465,15 +463,15 @@
     "vfx_preset": "golden_fortress",
     "mechanic_tags": ["block", "weak"],
     "keywords": ["weak"],
-    "description_template": "获得 {block} 点格挡，施加 2 层虚弱。",
+    "description_template": "获得 {block} 点格挡，施加 1 层虚弱。",
     "effects": [
-      {"type": "block", "amount": 7},
-      {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2}
+      {"type": "block", "amount": 6},
+      {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
     ],
     "upgrade": {
       "description_template": "获得 {block} 点格挡，施加 2 层虚弱。",
       "effects": [
-        {"type": "block", "amount": 10},
+        {"type": "block", "amount": 8},
         {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2}
       ]
     }
@@ -497,14 +495,14 @@
     "keywords": [],
     "description_template": "获得 {block} 点格挡，将 1 张「火种」加入手牌。",
     "effects": [
-      {"type": "block", "amount": 7},
+      {"type": "block", "amount": 5},
       {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 1}
     ],
     "upgrade": {
-      "description_template": "获得 {block} 点格挡，将 1 张「火种+」加入手牌。",
+      "description_template": "获得 {block} 点格挡，将 1 张「火种」加入手牌。",
       "effects": [
-        {"type": "block", "amount": 9},
-        {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 1, "upgraded": true}
+        {"type": "block", "amount": 7},
+        {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 1}
       ]
     }
   },
@@ -525,18 +523,16 @@
     "vfx_preset": "flame_barrier_ring",
     "mechanic_tags": ["block", "common"],
     "keywords": ["thorns"],
-    "description_template": "获得 {block} 点格挡、6 层反震与 2 层荆棘。",
+    "description_template": "获得 {block} 点格挡与 1 层荆棘。",
     "effects": [
-      {"type": "block", "amount": 14},
-      {"type": "apply_status", "target": "self", "status": "reflect", "amount": 6},
-      {"type": "apply_status", "target": "self", "status": "thorns", "amount": 2}
+      {"type": "block", "amount": 10},
+      {"type": "apply_status", "target": "self", "status": "thorns", "amount": 1}
     ],
     "upgrade": {
-      "description_template": "获得 {block} 点格挡、8 层反震与 3 层荆棘。",
+      "description_template": "获得 {block} 点格挡与 2 层荆棘。",
       "effects": [
-        {"type": "block", "amount": 18},
-        {"type": "apply_status", "target": "self", "status": "reflect", "amount": 8},
-        {"type": "apply_status", "target": "self", "status": "thorns", "amount": 3}
+        {"type": "block", "amount": 13},
+        {"type": "apply_status", "target": "self", "status": "thorns", "amount": 2}
       ]
     }
   },
@@ -546,7 +542,7 @@
     "type": "skill",
     "rarity": "common",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -560,7 +556,7 @@
     "description_template": "失去 2 点生命，获得 {block} 点格挡。",
     "effects": [
       {"type": "lose_hp", "amount": 2},
-      {"type": "block", "amount": 15}
+      {"type": "block", "amount": 16}
     ],
     "upgrade": {
       "description_template": "失去 2 点生命，获得 {block} 点格挡。",
@@ -617,16 +613,16 @@
     "vfx_preset": "golden_fortress",
     "mechanic_tags": ["block", "dexterity"],
     "keywords": ["plating"],
-    "description_template": "获得 {block} 点格挡和 3 层覆盖护甲。",
+    "description_template": "获得 {block} 点格挡和 2 层覆盖护甲。",
     "effects": [
-      {"type": "block", "amount": 6},
-      {"type": "apply_status", "target": "self", "status": "plating", "amount": 3}
+      {"type": "block", "amount": 4},
+      {"type": "apply_status", "target": "self", "status": "plating", "amount": 2}
     ],
     "upgrade": {
-      "description_template": "获得 {block} 点格挡和 4 层覆盖护甲。",
+      "description_template": "获得 {block} 点格挡和 3 层覆盖护甲。",
       "effects": [
-        {"type": "block", "amount": 8},
-        {"type": "apply_status", "target": "self", "status": "plating", "amount": 4}
+        {"type": "block", "amount": 6},
+        {"type": "apply_status", "target": "self", "status": "plating", "amount": 3}
       ]
     }
   },
@@ -646,18 +642,16 @@
     "art_path": "",
     "vfx_preset": "battle_focus",
     "mechanic_tags": ["block", "retain", "detonate"],
-    "keywords": ["blur"],
-    "description_template": "获得 {block} 点格挡与 1 层残影，下回合获得 4 点格挡。",
+    "keywords": [],
+    "description_template": "获得 {block} 点格挡，下回合获得 5 点格挡。",
     "effects": [
-      {"type": "block", "amount": 8},
-      {"type": "apply_status", "target": "self", "status": "blur", "amount": 1},
-      {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 4}
+      {"type": "block", "amount": 4},
+      {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 5}
     ],
     "upgrade": {
-      "description_template": "获得 {block} 点格挡与 1 层残影，下回合获得 6 点格挡。",
+      "description_template": "获得 {block} 点格挡，下回合获得 6 点格挡。",
       "effects": [
-        {"type": "block", "amount": 11},
-        {"type": "apply_status", "target": "self", "status": "blur", "amount": 1},
+        {"type": "block", "amount": 6},
         {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 6}
       ]
     }
@@ -679,14 +673,14 @@
     "vfx_preset": "corruption_abyss",
     "mechanic_tags": ["poison"],
     "keywords": ["poison"],
-    "description_template": "施加 6 层中毒。",
+    "description_template": "施加 5 层中毒。",
     "effects": [
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 6}
+      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 5}
     ],
     "upgrade": {
-      "description_template": "施加 9 层中毒。",
+      "description_template": "施加 7 层中毒。",
       "effects": [
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 9}
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 7}
       ]
     }
   },
@@ -707,16 +701,16 @@
     "vfx_preset": "blood_rend",
     "mechanic_tags": ["poison", "strength"],
     "keywords": ["poison"],
-    "description_template": "造成 {damage} 点伤害，施加 4 层中毒。",
+    "description_template": "造成 {damage} 点伤害，施加 3 层中毒。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 4}
+      {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
+      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
     ],
     "upgrade": {
-      "description_template": "造成 {damage} 点伤害，施加 6 层中毒。",
+      "description_template": "造成 {damage} 点伤害，施加 4 层中毒。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 6}
+        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 4}
       ]
     }
   },
@@ -726,24 +720,24 @@
     "type": "skill",
     "rarity": "common",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "all_enemies",
-    "exhaust_self": false,
+    "exhaust_self": true,
     "retain": false,
     "innate": false,
     "ethereal": false,
     "sly": false,
     "art_path": "",
     "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["poison", "weak", "aoe"],
-    "keywords": ["poison", "weak"],
-    "description_template": "对所有敌人施加 4 层中毒和 1 层虚弱。",
+    "mechanic_tags": ["poison", "weak", "aoe", "exhaust"],
+    "keywords": ["poison", "weak", "exhaust"],
+    "description_template": "对所有敌人施加 4 层中毒和 1 层虚弱。消耗。",
     "effects": [
       {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 4},
       {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 1}
     ],
     "upgrade": {
-      "description_template": "对所有敌人施加 6 层中毒和 2 层虚弱。",
+      "description_template": "对所有敌人施加 6 层中毒和 2 层虚弱。消耗。",
       "effects": [
         {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 6},
         {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2}
@@ -767,16 +761,16 @@
     "vfx_preset": "golden_fortress",
     "mechanic_tags": ["block", "poison"],
     "keywords": ["poison"],
-    "description_template": "获得 {block} 点格挡，施加 3 层中毒。",
+    "description_template": "获得 {block} 点格挡，施加 2 层中毒。",
     "effects": [
-      {"type": "block", "amount": 7},
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
+      {"type": "block", "amount": 5},
+      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 2}
     ],
     "upgrade": {
-      "description_template": "获得 {block} 点格挡，施加 5 层中毒。",
+      "description_template": "获得 {block} 点格挡，施加 3 层中毒。",
       "effects": [
-        {"type": "block", "amount": 10},
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 5}
+        {"type": "block", "amount": 7},
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
       ]
     }
   },
@@ -828,18 +822,18 @@
     "vfx_preset": "blood_rend",
     "mechanic_tags": ["poison", "weak", "strength"],
     "keywords": ["weak", "poison"],
-    "description_template": "造成 {damage} 点伤害，施加 2 层虚弱和 2 层中毒。",
+    "description_template": "造成 {damage} 点伤害，施加 1 层虚弱和 2 层中毒。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-      {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2},
+      {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
+      {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
       {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 2}
     ],
     "upgrade": {
-      "description_template": "造成 {damage} 点伤害，施加 2 层虚弱和 4 层中毒。",
+      "description_template": "造成 {damage} 点伤害，施加 1 层虚弱和 3 层中毒。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2},
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 4}
+        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
       ]
     }
   },
@@ -860,16 +854,16 @@
     "vfx_preset": "hellfire_eruption",
     "mechanic_tags": ["poison", "aoe"],
     "keywords": ["poison"],
-    "description_template": "对所有敌人造成 {damage} 点伤害并施加 5 层中毒。",
+    "description_template": "对所有敌人造成 {damage} 点伤害并施加 3 层中毒。",
     "effects": [
-      {"type": "damage", "target": "all_enemies", "amount": 12, "hits": 1},
-      {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 5}
+      {"type": "damage", "target": "all_enemies", "amount": 7, "hits": 1},
+      {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 3}
     ],
     "upgrade": {
-      "description_template": "对所有敌人造成 {damage} 点伤害并施加 7 层中毒。",
+      "description_template": "对所有敌人造成 {damage} 点伤害并施加 4 层中毒。",
       "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": 16, "hits": 1},
-        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 7}
+        {"type": "damage", "target": "all_enemies", "amount": 10, "hits": 1},
+        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 4}
       ]
     }
   },
@@ -888,20 +882,18 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "crimson_sacrifice",
-    "mechanic_tags": ["self_damage", "poison", "zero_cost", "draw"],
+    "mechanic_tags": ["self_damage", "poison", "zero_cost"],
     "keywords": ["poison"],
-    "description_template": "失去 2 点生命，施加 6 层中毒，抽 1 张牌。",
+    "description_template": "失去 2 点生命，施加 4 层中毒。",
     "effects": [
       {"type": "lose_hp", "amount": 2},
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 6},
-      {"type": "draw", "amount": 1}
+      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 4}
     ],
     "upgrade": {
-      "description_template": "失去 2 点生命，施加 9 层中毒，抽 1 张牌。",
+      "description_template": "失去 2 点生命，施加 6 层中毒。",
       "effects": [
         {"type": "lose_hp", "amount": 2},
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 9},
-        {"type": "draw", "amount": 1}
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 6}
       ]
     }
   },
@@ -924,14 +916,14 @@
     "keywords": [],
     "description_template": "造成 {damage} 点伤害，将 2 张「火种」加入手牌。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
+      {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
       {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 2}
     ],
     "upgrade": {
-      "description_template": "造成 {damage} 点伤害，将 2 张「火种+」加入手牌。",
+      "description_template": "造成 {damage} 点伤害，将 2 张「火种」加入手牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 2, "upgraded": true}
+        {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
+        {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 2}
       ]
     }
   },
@@ -950,18 +942,16 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "flame_barrier_ring",
-    "mechanic_tags": ["zero_cost", "exhaust", "draw"],
+    "mechanic_tags": ["zero_cost", "exhaust"],
     "keywords": [],
-    "description_template": "将 2 张「火种」加入手牌，抽 1 张牌。",
+    "description_template": "将 2 张「火种」加入手牌。",
     "effects": [
-      {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 2},
-      {"type": "draw", "amount": 1}
+      {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 2}
     ],
     "upgrade": {
-      "description_template": "将 3 张「火种」加入手牌，抽 1 张牌。",
+      "description_template": "将 3 张「火种」加入手牌。",
       "effects": [
-        {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 3},
-        {"type": "draw", "amount": 1}
+        {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 3}
       ]
     }
   },
@@ -982,16 +972,16 @@
     "vfx_preset": "battle_focus",
     "mechanic_tags": ["draw", "discard", "zero_cost"],
     "keywords": [],
-    "description_template": "抽 2 张牌，弃置 1 张牌。",
+    "description_template": "抽 1 张牌，弃置 1 张牌。",
     "effects": [
-      {"type": "draw", "amount": 2},
+      {"type": "draw", "amount": 1},
       {"type": "discard_hand", "mode": "choose", "count": 1}
     ],
     "upgrade": {
-      "description_template": "抽 3 张牌，弃置 1 张牌。",
+      "description_template": "抽 2 张牌，弃置 2 张牌。",
       "effects": [
-        {"type": "draw", "amount": 3},
-        {"type": "discard_hand", "mode": "choose", "count": 1}
+        {"type": "draw", "amount": 2},
+        {"type": "discard_hand", "mode": "choose", "count": 2}
       ]
     }
   },
@@ -1012,18 +1002,18 @@
     "vfx_preset": "whirlwind_cyclone",
     "mechanic_tags": ["discard", "draw", "strength"],
     "keywords": [],
-    "description_template": "造成 {damage} 点伤害，弃置 1 张牌并抽 1 张牌。",
+    "description_template": "造成 {damage} 点伤害，抽 1 张牌并弃置 1 张牌。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
-      {"type": "discard_hand", "mode": "choose", "count": 1},
-      {"type": "draw", "amount": 1}
+      {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
+      {"type": "draw", "amount": 1},
+      {"type": "discard_hand", "mode": "choose", "count": 1}
     ],
     "upgrade": {
-      "description_template": "造成 {damage} 点伤害，弃置 1 张牌并抽 1 张牌。",
+      "description_template": "造成 {damage} 点伤害，抽 1 张牌并弃置 1 张牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 14, "hits": 1},
-        {"type": "discard_hand", "mode": "choose", "count": 1},
-        {"type": "draw", "amount": 1}
+        {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
+        {"type": "draw", "amount": 1},
+        {"type": "discard_hand", "mode": "choose", "count": 1}
       ]
     }
   },
@@ -1042,20 +1032,18 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "card_exhaust_dissolve",
-    "mechanic_tags": ["block", "exhaust", "draw"],
+    "mechanic_tags": ["block", "exhaust"],
     "keywords": ["exhaust"],
-    "description_template": "获得 {block} 点格挡，消耗 1 张手牌并抽 1 张牌。",
+    "description_template": "获得 {block} 点格挡，消耗 1 张手牌。",
     "effects": [
-      {"type": "block", "amount": 9},
-      {"type": "exhaust_hand", "mode": "choose", "count": 1},
-      {"type": "draw", "amount": 1}
+      {"type": "block", "amount": 7},
+      {"type": "exhaust_hand", "mode": "choose", "count": 1}
     ],
     "upgrade": {
-      "description_template": "获得 {block} 点格挡，消耗 1 张手牌并抽 1 张牌。",
+      "description_template": "获得 {block} 点格挡，消耗 1 张手牌。",
       "effects": [
-        {"type": "block", "amount": 12},
-        {"type": "exhaust_hand", "mode": "choose", "count": 1},
-        {"type": "draw", "amount": 1}
+        {"type": "block", "amount": 10},
+        {"type": "exhaust_hand", "mode": "choose", "count": 1}
       ]
     }
   },
@@ -1074,20 +1062,19 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "card_exhaust_dissolve",
-    "mechanic_tags": ["exhaust", "energy", "draw", "zero_cost"],
+    "mechanic_tags": ["exhaust", "energy", "zero_cost"],
     "keywords": ["exhaust"],
-    "description_template": "消耗 1 张手牌，获得 1 点能量并抽 1 张牌。",
+    "description_template": "消耗 1 张手牌，获得 1 点能量。",
     "effects": [
       {"type": "exhaust_hand", "mode": "choose", "count": 1},
-      {"type": "gain_energy", "amount": 1},
-      {"type": "draw", "amount": 1}
+      {"type": "gain_energy", "amount": 1}
     ],
     "upgrade": {
-      "description_template": "消耗 1 张手牌，获得 1 点能量并抽 2 张牌。",
+      "description_template": "消耗 1 张手牌，获得 1 点能量并获得 {block} 点格挡。",
       "effects": [
         {"type": "exhaust_hand", "mode": "choose", "count": 1},
         {"type": "gain_energy", "amount": 1},
-        {"type": "draw", "amount": 2}
+        {"type": "block", "amount": 3}
       ]
     }
   },
@@ -1110,13 +1097,13 @@
     "keywords": [],
     "description_template": "造成 {damage} 点伤害，将 1 张「灰烬」加入弃牌堆。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 14, "hits": 1},
+      {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
       {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 1}
     ],
     "upgrade": {
       "description_template": "造成 {damage} 点伤害，将 1 张「灰烬」加入弃牌堆。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 18, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 15, "hits": 1},
         {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 1}
       ]
     }
@@ -1140,13 +1127,13 @@
     "keywords": [],
     "description_template": "获得 {block} 点格挡，将 1 张「灰烬」加入弃牌堆。",
     "effects": [
-      {"type": "block", "amount": 13},
+      {"type": "block", "amount": 10},
       {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 1}
     ],
     "upgrade": {
       "description_template": "获得 {block} 点格挡，将 1 张「灰烬」加入弃牌堆。",
       "effects": [
-        {"type": "block", "amount": 17},
+        {"type": "block", "amount": 14},
         {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 1}
       ]
     }
@@ -1170,14 +1157,14 @@
     "keywords": [],
     "description_template": "造成 {damage} 点伤害，本场战斗此牌伤害永久 +2。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
+      {"type": "damage", "target": "enemy", "amount": 3, "hits": 1},
       {"type": "modify_self_bonus_damage", "amount": 2}
     ],
     "upgrade": {
-      "description_template": "造成 {damage} 点伤害，本场战斗此牌伤害永久 +3。",
+      "description_template": "造成 {damage} 点伤害，本场战斗此牌伤害永久 +2。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
-        {"type": "modify_self_bonus_damage", "amount": 3}
+        {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
+        {"type": "modify_self_bonus_damage", "amount": 2}
       ]
     }
   },
@@ -1189,25 +1176,23 @@
     "card_pool": "mode2",
     "cost": 0,
     "target": "self",
-    "exhaust_self": false,
+    "exhaust_self": true,
     "retain": false,
     "innate": false,
     "ethereal": false,
     "sly": false,
     "art_path": "",
     "vfx_preset": "thunder_judgment",
-    "mechanic_tags": ["debt", "energy", "draw", "zero_cost"],
-    "keywords": ["debt"],
-    "description_template": "借 2 点能量并透支 1 点，抽 1 张牌。",
+    "mechanic_tags": ["debt", "energy", "exhaust", "zero_cost"],
+    "keywords": ["debt", "exhaust"],
+    "description_template": "借 2 点能量并透支 2 点。消耗。",
     "effects": [
-      {"type": "borrow_energy", "amount": 2, "debt": 1},
-      {"type": "draw", "amount": 1}
+      {"type": "borrow_energy", "amount": 2, "debt": 2}
     ],
     "upgrade": {
-      "description_template": "借 3 点能量并透支 1 点，抽 1 张牌。",
+      "description_template": "借 2 点能量并透支 1 点。消耗。",
       "effects": [
-        {"type": "borrow_energy", "amount": 3, "debt": 1},
-        {"type": "draw", "amount": 1}
+        {"type": "borrow_energy", "amount": 2, "debt": 1}
       ]
     }
   },
@@ -1288,16 +1273,16 @@
     "vfx_preset": "blood_rend",
     "mechanic_tags": ["evolve", "strength"],
     "keywords": [],
-    "description_template": "造成 {damage} 点伤害，本场战斗此牌伤害永久 +3。",
+    "description_template": "造成 {damage} 点伤害，本场战斗此牌伤害永久 +2。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-      {"type": "modify_self_bonus_damage", "amount": 3}
+      {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
+      {"type": "modify_self_bonus_damage", "amount": 2}
     ],
     "upgrade": {
-      "description_template": "造成 {damage} 点伤害，本场战斗此牌伤害永久 +5。",
+      "description_template": "造成 {damage} 点伤害，本场战斗此牌伤害永久 +3。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
-        {"type": "modify_self_bonus_damage", "amount": 5}
+        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
+        {"type": "modify_self_bonus_damage", "amount": 3}
       ]
     }
   },
@@ -1320,14 +1305,14 @@
     "keywords": [],
     "description_template": "获得 {block} 点格挡，本场战斗此牌格挡永久 +2。",
     "effects": [
-      {"type": "block", "amount": 7},
+      {"type": "block", "amount": 6},
       {"type": "modify_self_bonus_block", "amount": 2}
     ],
     "upgrade": {
-      "description_template": "获得 {block} 点格挡，本场战斗此牌格挡永久 +3。",
+      "description_template": "获得 {block} 点格挡，本场战斗此牌格挡永久 +2。",
       "effects": [
-        {"type": "block", "amount": 9},
-        {"type": "modify_self_bonus_block", "amount": 3}
+        {"type": "block", "amount": 8},
+        {"type": "modify_self_bonus_block", "amount": 2}
       ]
     }
   },
@@ -1350,13 +1335,13 @@
     "keywords": [],
     "description_template": "造成 {damage} 点伤害，本场战斗此牌费用永久 -1。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 16, "hits": 1},
+      {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
       {"type": "modify_self_cost", "delta": -1}
     ],
     "upgrade": {
       "description_template": "造成 {damage} 点伤害，本场战斗此牌费用永久 -1。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 21, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 16, "hits": 1},
         {"type": "modify_self_cost", "delta": -1}
       ]
     }
@@ -1380,13 +1365,13 @@
     "keywords": ["retain"],
     "description_template": "保留。造成 {damage} 点伤害，抽 1 张牌。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
+      {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
       {"type": "draw", "amount": 1}
     ],
     "upgrade": {
       "description_template": "保留。造成 {damage} 点伤害，抽 1 张牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
         {"type": "draw", "amount": 1}
       ]
     }
@@ -1397,7 +1382,7 @@
     "type": "skill",
     "rarity": "common",
     "card_pool": "mode2",
-    "cost": 0,
+    "cost": 1,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -1406,7 +1391,7 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "card_transform_morph",
-    "mechanic_tags": ["draw", "energy", "zero_cost", "alchemy"],
+    "mechanic_tags": ["draw", "energy", "alchemy"],
     "keywords": [],
     "description_template": "抽 2 张牌，手牌中费用最高的 1 张牌本回合费用 -1。",
     "effects": [
@@ -1414,9 +1399,11 @@
       {"type": "discount_highest_cost_in_hand", "amount": 1}
     ],
     "upgrade": {
-      "description_template": "抽 3 张牌，手牌中费用最高的 1 张牌本回合费用 -1。",
+      "cost": 0,
+      "exhaust_self": true,
+      "description_template": "抽 2 张牌，手牌中费用最高的 1 张牌本回合费用 -1。消耗。",
       "effects": [
-        {"type": "draw", "amount": 3},
+        {"type": "draw", "amount": 2},
         {"type": "discount_highest_cost_in_hand", "amount": 1}
       ]
     }
@@ -1427,7 +1414,7 @@
     "type": "power",
     "rarity": "uncommon",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -1438,7 +1425,7 @@
     "vfx_preset": "thunder_judgment",
     "mechanic_tags": ["zero_cost", "block", "exhaust"],
     "keywords": [],
-    "description_template": "每当你打出 0 费牌，获得 3 点格挡并对随机敌人造成 3 点伤害。",
+    "description_template": "每当你打出 0 费牌，获得 2 点格挡并对随机敌人造成 2 点伤害。",
     "effects": [
       {
         "type": "register_rule",
@@ -1449,14 +1436,15 @@
           {"type": "event_cost_eq", "value": 0}
         ],
         "actions": [
-          {"type": "block", "amount": 3},
-          {"type": "damage", "target": "random_enemy", "amount": 3, "hits": 1}
+          {"type": "block", "amount": 2},
+          {"type": "damage", "target": "random_enemy", "amount": 2, "hits": 1}
         ],
         "duration": "combat"
       }
     ],
     "upgrade": {
-      "description_template": "每当你打出 0 费牌，获得 4 点格挡并对随机敌人造成 4 点伤害。",
+      "cost": 1,
+      "description_template": "每当你打出 0 费牌，获得 3 点格挡并对随机敌人造成 3 点伤害。",
       "effects": [
         {
           "type": "register_rule",
@@ -1467,8 +1455,8 @@
             {"type": "event_cost_eq", "value": 0}
           ],
           "actions": [
-            {"type": "block", "amount": 4},
-            {"type": "damage", "target": "random_enemy", "amount": 4, "hits": 1}
+            {"type": "block", "amount": 3},
+            {"type": "damage", "target": "random_enemy", "amount": 3, "hits": 1}
           ],
           "duration": "combat"
         }
@@ -1639,9 +1627,9 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "demon_ascension",
-    "mechanic_tags": ["self_damage", "strength", "zero_cost", "exhaust"],
-    "keywords": ["strength"],
-    "description_template": "每当你失去生命时，获得 1 点力量并将 1 张「火种」加入手牌。",
+    "mechanic_tags": ["self_damage", "zero_cost", "exhaust"],
+    "keywords": [],
+    "description_template": "每当你失去生命时，将 1 张「火种」加入手牌。",
     "effects": [
       {
         "type": "register_rule",
@@ -1650,14 +1638,13 @@
         "trigger": "on_hp_lost",
         "conditions": [],
         "actions": [
-          {"type": "apply_status", "target": "self", "status": "strength", "amount": 1},
           {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 1}
         ],
         "duration": "combat"
       }
     ],
     "upgrade": {
-      "description_template": "每当你失去生命时，获得 1 点力量、3 点格挡并将 1 张「火种+」加入手牌。",
+      "description_template": "每当你失去生命时，将 1 张「火种+」加入手牌。",
       "effects": [
         {
           "type": "register_rule",
@@ -1666,8 +1653,6 @@
           "trigger": "on_hp_lost",
           "conditions": [],
           "actions": [
-            {"type": "apply_status", "target": "self", "status": "strength", "amount": 1},
-            {"type": "block", "amount": 3},
             {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 1, "upgraded": true}
           ],
           "duration": "combat"
@@ -1692,9 +1677,9 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "flame_barrier_ring",
-    "mechanic_tags": ["exhaust", "zero_cost", "block"],
+    "mechanic_tags": ["exhaust", "zero_cost"],
     "keywords": ["exhaust"],
-    "description_template": "每回合开始时，将 1 张「火种」与 1 张「灰烬」加入手牌。",
+    "description_template": "每回合开始时，将 1 张「火种」加入手牌。",
     "effects": [
       {
         "type": "register_rule",
@@ -1704,14 +1689,13 @@
         "duration": "combat",
         "status_value": 1,
         "actions": [
-          {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 1},
-          {"type": "add_named_card_to_hand", "card_id": "m2_tok_slag", "count": 1}
+          {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 1}
         ]
       }
     ],
     "upgrade": {
-      "cost": 0,
-      "description_template": "每回合开始时，将 1 张「火种」与 1 张「灰烬」加入手牌。",
+      "innate": true,
+      "description_template": "固有。每回合开始时，将 1 张「火种」加入手牌。",
       "effects": [
         {
           "type": "register_rule",
@@ -1721,8 +1705,7 @@
           "duration": "combat",
           "status_value": 1,
           "actions": [
-            {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 1},
-            {"type": "add_named_card_to_hand", "card_id": "m2_tok_slag", "count": 1}
+            {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 1}
           ]
         }
       ]
@@ -1734,7 +1717,7 @@
     "type": "power",
     "rarity": "uncommon",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -1745,7 +1728,7 @@
     "vfx_preset": "golden_fortress",
     "mechanic_tags": ["block", "strength"],
     "keywords": [],
-    "description_template": "每当你获得格挡时，对随机敌人造成 4 点伤害。",
+    "description_template": "每当你获得格挡时，对随机敌人造成 3 点伤害。",
     "effects": [
       {
         "type": "register_rule",
@@ -1753,14 +1736,14 @@
         "display_name": "铁壁震荡",
         "trigger": "on_block_gained",
         "duration": "combat",
-        "status_value": 4,
+        "status_value": 3,
         "actions": [
-          {"type": "damage", "target": "random_enemy", "amount": 4, "hits": 1}
+          {"type": "damage", "target": "random_enemy", "amount": 3, "hits": 1}
         ]
       }
     ],
     "upgrade": {
-      "description_template": "每当你获得格挡时，对随机敌人造成 6 点伤害。",
+      "description_template": "每当你获得格挡时，对随机敌人造成 5 点伤害。",
       "effects": [
         {
           "type": "register_rule",
@@ -1768,9 +1751,9 @@
           "display_name": "铁壁震荡",
           "trigger": "on_block_gained",
           "duration": "combat",
-          "status_value": 6,
+          "status_value": 5,
           "actions": [
-            {"type": "damage", "target": "random_enemy", "amount": 6, "hits": 1}
+            {"type": "damage", "target": "random_enemy", "amount": 5, "hits": 1}
           ]
         }
       ]
@@ -1782,7 +1765,7 @@
     "type": "power",
     "rarity": "uncommon",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -1791,9 +1774,9 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "battle_focus",
-    "mechanic_tags": ["poison", "vulnerable", "block", "draw"],
+    "mechanic_tags": ["poison", "vulnerable", "block"],
     "keywords": [],
-    "description_template": "每当你对敌人施加状态时，获得 4 点格挡；每回合首次触发时抽 1 张牌。",
+    "description_template": "每当你对敌人施加状态时，获得 3 点格挡。",
     "effects": [
       {
         "type": "register_rule",
@@ -1801,32 +1784,18 @@
         "display_name": "蚀印棱镜",
         "trigger": "on_status_applied",
         "duration": "combat",
-        "status_value": 4,
+        "status_value": 3,
         "conditions": [
           {"type": "event_equals", "key": "target_side", "value": "enemy"}
         ],
         "actions": [
-          {"type": "block", "amount": 4}
-        ]
-      },
-      {
-        "type": "register_rule",
-        "rule_id": "m2_053_venom_prism_draw",
-        "display_name": "蚀印棱镜",
-        "hide_status_icon": true,
-        "trigger": "on_status_applied",
-        "duration": "combat",
-        "max_triggers_per_turn": 1,
-        "conditions": [
-          {"type": "event_equals", "key": "target_side", "value": "enemy"}
-        ],
-        "actions": [
-          {"type": "draw", "amount": 1}
+          {"type": "block", "amount": 3}
         ]
       }
     ],
     "upgrade": {
-      "description_template": "每当你对敌人施加状态时，获得 6 点格挡；每回合前 2 次触发时抽 1 张牌。",
+      "cost": 1,
+      "description_template": "每当你对敌人施加状态时，获得 3 点格挡。",
       "effects": [
         {
           "type": "register_rule",
@@ -1834,27 +1803,12 @@
           "display_name": "蚀印棱镜",
           "trigger": "on_status_applied",
           "duration": "combat",
-          "status_value": 6,
+          "status_value": 3,
           "conditions": [
             {"type": "event_equals", "key": "target_side", "value": "enemy"}
           ],
           "actions": [
-            {"type": "block", "amount": 6}
-          ]
-        },
-        {
-          "type": "register_rule",
-          "rule_id": "m2_053_venom_prism_draw",
-          "display_name": "蚀印棱镜",
-          "hide_status_icon": true,
-          "trigger": "on_status_applied",
-          "duration": "combat",
-          "max_triggers_per_turn": 2,
-          "conditions": [
-            {"type": "event_equals", "key": "target_side", "value": "enemy"}
-          ],
-          "actions": [
-            {"type": "draw", "amount": 1}
+            {"type": "block", "amount": 3}
           ]
         }
       ]
@@ -1866,7 +1820,7 @@
     "type": "power",
     "rarity": "uncommon",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -1875,9 +1829,9 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "whirlwind_cyclone",
-    "mechanic_tags": ["shuffle", "strength", "poison", "aoe"],
-    "keywords": ["strength", "poison"],
-    "description_template": "每当你洗牌时，获得 2 点力量并对全体敌人施加 3 层中毒。",
+    "mechanic_tags": ["shuffle", "poison", "aoe"],
+    "keywords": ["poison"],
+    "description_template": "每当你洗牌时，对全体敌人施加 3 层中毒。",
     "effects": [
       {
         "type": "register_rule",
@@ -1885,15 +1839,15 @@
         "display_name": "回旋毒磨",
         "trigger": "on_deck_shuffled",
         "duration": "combat",
-        "status_value": 2,
+        "status_value": 3,
         "actions": [
-          {"type": "apply_status", "target": "self", "status": "strength", "amount": 2},
           {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 3}
         ]
       }
     ],
     "upgrade": {
-      "description_template": "每当你洗牌时，获得 3 点力量并对全体敌人施加 5 层中毒。",
+      "cost": 1,
+      "description_template": "每当你洗牌时，对全体敌人施加 4 层中毒。",
       "effects": [
         {
           "type": "register_rule",
@@ -1901,10 +1855,9 @@
           "display_name": "回旋毒磨",
           "trigger": "on_deck_shuffled",
           "duration": "combat",
-          "status_value": 3,
+          "status_value": 4,
           "actions": [
-            {"type": "apply_status", "target": "self", "status": "strength", "amount": 3},
-            {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 5}
+            {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 4}
           ]
         }
       ]
@@ -1916,7 +1869,7 @@
     "type": "power",
     "rarity": "uncommon",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -1927,7 +1880,7 @@
     "vfx_preset": "golden_fortress",
     "mechanic_tags": ["block", "multi_hit", "zero_cost"],
     "keywords": [],
-    "description_template": "每当你打出攻击牌时，获得 4 点格挡。",
+    "description_template": "每当你打出攻击牌时，获得 3 点格挡。",
     "effects": [
       {
         "type": "register_rule",
@@ -1935,17 +1888,18 @@
         "display_name": "剑盾合流",
         "trigger": "on_card_played",
         "duration": "combat",
-        "status_value": 4,
+        "status_value": 3,
         "conditions": [
           {"type": "event_equals", "key": "card_type", "value": "attack"}
         ],
         "actions": [
-          {"type": "block", "amount": 4}
+          {"type": "block", "amount": 3}
         ]
       }
     ],
     "upgrade": {
-      "description_template": "每当你打出攻击牌时，获得 6 点格挡。",
+      "cost": 1,
+      "description_template": "每当你打出攻击牌时，获得 3 点格挡。",
       "effects": [
         {
           "type": "register_rule",
@@ -1953,12 +1907,12 @@
           "display_name": "剑盾合流",
           "trigger": "on_card_played",
           "duration": "combat",
-          "status_value": 6,
+          "status_value": 3,
           "conditions": [
             {"type": "event_equals", "key": "card_type", "value": "attack"}
           ],
           "actions": [
-            {"type": "block", "amount": 6}
+            {"type": "block", "amount": 3}
           ]
         }
       ]
@@ -2126,7 +2080,7 @@
     "keywords": ["vulnerable"],
     "description_template": "造成 {damage} 点伤害 3 次；若目标带有易伤，获得 1 点能量。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 6, "hits": 3},
+      {"type": "damage", "target": "enemy", "amount": 5, "hits": 3},
       {
         "type": "conditional",
         "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
@@ -2136,7 +2090,7 @@
     "upgrade": {
       "description_template": "造成 {damage} 点伤害 3 次；若目标带有易伤，获得 1 点能量。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 3},
+        {"type": "damage", "target": "enemy", "amount": 6, "hits": 3},
         {
           "type": "conditional",
           "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
@@ -2181,7 +2135,7 @@
     "type": "attack",
     "rarity": "uncommon",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "enemy",
     "exhaust_self": false,
     "retain": false,
@@ -2195,14 +2149,14 @@
     "description_template": "移除目标所有格挡，造成 {damage} 点伤害并施加 2 层易伤。",
     "effects": [
       {"type": "strip_block"},
-      {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
+      {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
       {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
     ],
     "upgrade": {
       "description_template": "移除目标所有格挡，造成 {damage} 点伤害并施加 3 层易伤。",
       "effects": [
         {"type": "strip_block"},
-        {"type": "damage", "target": "enemy", "amount": 15, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 16, "hits": 1},
         {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 3}
       ]
     }
@@ -2270,13 +2224,13 @@
     "keywords": [],
     "description_template": "获得 {block} 点格挡，随后造成等同于你当前格挡值的伤害。",
     "effects": [
-      {"type": "block", "amount": 14},
+      {"type": "block", "amount": 10},
       {"type": "damage", "target": "enemy", "amount": {"source": "self_block", "base": 0, "mult": 1}, "hits": 1}
     ],
     "upgrade": {
       "description_template": "获得 {block} 点格挡，随后造成等同于你当前格挡值的伤害。",
       "effects": [
-        {"type": "block", "amount": 18},
+        {"type": "block", "amount": 13},
         {"type": "damage", "target": "enemy", "amount": {"source": "self_block", "base": 0, "mult": 1}, "hits": 1}
       ]
     }
@@ -2318,7 +2272,7 @@
     "type": "skill",
     "rarity": "uncommon",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -2329,16 +2283,16 @@
     "vfx_preset": "flame_barrier_ring",
     "mechanic_tags": ["block", "dexterity"],
     "keywords": ["thorns"],
-    "description_template": "获得 {block} 点格挡与 4 层荆棘。",
+    "description_template": "获得 {block} 点格挡与 3 层荆棘。",
     "effects": [
       {"type": "block", "amount": 10},
-      {"type": "apply_status", "target": "self", "status": "thorns", "amount": 4}
+      {"type": "apply_status", "target": "self", "status": "thorns", "amount": 3}
     ],
     "upgrade": {
-      "description_template": "获得 {block} 点格挡与 6 层荆棘。",
+      "description_template": "获得 {block} 点格挡与 4 层荆棘。",
       "effects": [
         {"type": "block", "amount": 13},
-        {"type": "apply_status", "target": "self", "status": "thorns", "amount": 6}
+        {"type": "apply_status", "target": "self", "status": "thorns", "amount": 4}
       ]
     }
   },
@@ -2348,24 +2302,24 @@
     "type": "skill",
     "rarity": "uncommon",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "all_enemies",
-    "exhaust_self": false,
+    "exhaust_self": true,
     "retain": false,
     "innate": false,
     "ethereal": false,
     "sly": false,
     "art_path": "",
     "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["poison", "weak", "aoe"],
-    "keywords": ["poison", "weak"],
-    "description_template": "对全体敌人施加 5 层中毒与 1 层虚弱。",
+    "mechanic_tags": ["poison", "weak", "aoe", "exhaust"],
+    "keywords": ["poison", "weak", "exhaust"],
+    "description_template": "对全体敌人施加 5 层中毒与 2 层虚弱。消耗。",
     "effects": [
       {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 5},
-      {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 1}
+      {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2}
     ],
     "upgrade": {
-      "description_template": "对全体敌人施加 7 层中毒与 2 层虚弱。",
+      "description_template": "对全体敌人施加 7 层中毒与 2 层虚弱。消耗。",
       "effects": [
         {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 7},
         {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2}
@@ -2380,23 +2334,21 @@
     "card_pool": "mode2",
     "cost": 1,
     "target": "enemy",
-    "exhaust_self": false,
+    "exhaust_self": true,
     "retain": false,
     "innate": false,
     "ethereal": false,
     "sly": false,
     "art_path": "",
     "vfx_preset": "thunder_judgment",
-    "mechanic_tags": ["poison"],
-    "keywords": ["poison"],
-    "description_template": "立刻触发目标的中毒伤害 2 次（不减少层数）。",
+    "mechanic_tags": ["poison", "exhaust"],
+    "keywords": ["poison", "exhaust"],
+    "description_template": "立刻触发目标的中毒伤害 1 次（不减少层数）。消耗。",
     "effects": [
-      {"type": "trigger_poison", "target": "enemy"},
       {"type": "trigger_poison", "target": "enemy"}
     ],
     "upgrade": {
-      "cost": 0,
-      "description_template": "立刻触发目标的中毒伤害 2 次（不减少层数）。",
+      "description_template": "立刻触发目标的中毒伤害 2 次（不减少层数）。消耗。",
       "effects": [
         {"type": "trigger_poison", "target": "enemy"},
         {"type": "trigger_poison", "target": "enemy"}
@@ -2479,20 +2431,18 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "card_transform_morph",
-    "mechanic_tags": ["discard", "energy", "draw", "exhaust"],
+    "mechanic_tags": ["discard", "energy", "exhaust"],
     "keywords": ["exhaust"],
-    "description_template": "选择弃置 1 张手牌，获得 2 点能量并抽 1 张牌。消耗。",
+    "description_template": "选择弃置 2 张手牌，获得 2 点能量。消耗。",
     "effects": [
-      {"type": "discard_hand", "mode": "choose", "count": 1},
-      {"type": "gain_energy", "amount": 2},
-      {"type": "draw", "amount": 1}
+      {"type": "discard_hand", "mode": "choose", "count": 2},
+      {"type": "gain_energy", "amount": 2}
     ],
     "upgrade": {
-      "description_template": "选择弃置 1 张手牌，获得 3 点能量并抽 1 张牌。消耗。",
+      "description_template": "选择弃置 1 张手牌，获得 2 点能量。消耗。",
       "effects": [
         {"type": "discard_hand", "mode": "choose", "count": 1},
-        {"type": "gain_energy", "amount": 3},
-        {"type": "draw", "amount": 1}
+        {"type": "gain_energy", "amount": 2}
       ]
     }
   },
@@ -2572,15 +2522,15 @@
     "description_template": "选择消耗 1 张手牌，获得 {block} 点格挡并将 1 张「火种」加入手牌。",
     "effects": [
       {"type": "exhaust_hand", "mode": "choose", "count": 1},
-      {"type": "block", "amount": 14},
+      {"type": "block", "amount": 10},
       {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 1}
     ],
     "upgrade": {
-      "description_template": "选择消耗 1 张手牌，获得 {block} 点格挡并将 2 张「火种」加入手牌。",
+      "description_template": "选择消耗 1 张手牌，获得 {block} 点格挡并将 1 张「火种」加入手牌。",
       "effects": [
         {"type": "exhaust_hand", "mode": "choose", "count": 1},
-        {"type": "block", "amount": 18},
-        {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 2}
+        {"type": "block", "amount": 13},
+        {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": 1}
       ]
     }
   },
@@ -2634,13 +2584,13 @@
     "description_template": "失去 2 点生命，造成 {damage} 点伤害。",
     "effects": [
       {"type": "lose_hp", "amount": 2},
-      {"type": "damage", "target": "enemy", "amount": 19, "hits": 1}
+      {"type": "damage", "target": "enemy", "amount": 15, "hits": 1}
     ],
     "upgrade": {
       "description_template": "失去 2 点生命，造成 {damage} 点伤害。",
       "effects": [
         {"type": "lose_hp", "amount": 2},
-        {"type": "damage", "target": "enemy", "amount": 25, "hits": 1}
+        {"type": "damage", "target": "enemy", "amount": 20, "hits": 1}
       ]
     }
   },
@@ -2661,18 +2611,17 @@
     "vfx_preset": "crimson_sacrifice",
     "mechanic_tags": ["self_damage", "energy", "draw", "exhaust"],
     "keywords": ["exhaust"],
-    "description_template": "失去 2 点生命，获得 2 点能量并抽 1 张牌。消耗。",
+    "description_template": "失去 3 点生命，获得 2 点能量。消耗。",
     "effects": [
-      {"type": "lose_hp", "amount": 2},
-      {"type": "gain_energy", "amount": 2},
-      {"type": "draw", "amount": 1}
+      {"type": "lose_hp", "amount": 3},
+      {"type": "gain_energy", "amount": 2}
     ],
     "upgrade": {
-      "description_template": "失去 2 点生命，获得 2 点能量并抽 2 张牌。消耗。",
+      "description_template": "失去 2 点生命，获得 2 点能量并抽 1 张牌。消耗。",
       "effects": [
         {"type": "lose_hp", "amount": 2},
         {"type": "gain_energy", "amount": 2},
-        {"type": "draw", "amount": 2}
+        {"type": "draw", "amount": 1}
       ]
     }
   },
@@ -2693,16 +2642,16 @@
     "vfx_preset": "blood_rend",
     "mechanic_tags": ["self_damage", "exhaust"],
     "keywords": ["exhaust"],
-    "description_template": "造成 {damage} 点伤害，回复 6 点生命。消耗。",
+    "description_template": "造成 {damage} 点伤害，回复 4 点生命。消耗。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 16, "hits": 1},
-      {"type": "heal_hp", "amount": 6}
+      {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
+      {"type": "heal_hp", "amount": 4}
     ],
     "upgrade": {
-      "description_template": "造成 {damage} 点伤害，回复 8 点生命。消耗。",
+      "description_template": "造成 {damage} 点伤害，回复 5 点生命。消耗。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 21, "hits": 1},
-        {"type": "heal_hp", "amount": 8}
+        {"type": "damage", "target": "enemy", "amount": 16, "hits": 1},
+        {"type": "heal_hp", "amount": 5}
       ]
     }
   },
@@ -2721,20 +2670,18 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["debt", "block", "energy", "draw"],
-    "keywords": [],
-    "description_template": "借取 2 点能量（透支 1），获得 {block} 点格挡并抽 1 张牌。",
+    "mechanic_tags": ["debt", "block", "energy"],
+    "keywords": ["debt"],
+    "description_template": "借取 1 点能量（透支 2），获得 {block} 点格挡。",
     "effects": [
-      {"type": "borrow_energy", "amount": 2, "debt": 1},
-      {"type": "block", "amount": 19},
-      {"type": "draw", "amount": 1}
+      {"type": "borrow_energy", "amount": 1, "debt": 2},
+      {"type": "block", "amount": 16}
     ],
     "upgrade": {
-      "description_template": "借取 2 点能量（透支 1），获得 {block} 点格挡并抽 1 张牌。",
+      "description_template": "借取 1 点能量（透支 2），获得 {block} 点格挡。",
       "effects": [
-        {"type": "borrow_energy", "amount": 2, "debt": 1},
-        {"type": "block", "amount": 25},
-        {"type": "draw", "amount": 1}
+        {"type": "borrow_energy", "amount": 1, "debt": 2},
+        {"type": "block", "amount": 20}
       ]
     }
   },
@@ -2846,7 +2793,7 @@
     "vfx_preset": "ash_incineration",
     "mechanic_tags": ["zero_cost", "poison", "exhaust"],
     "keywords": ["poison"],
-    "description_template": "每当你打出「火种」时，对随机敌人额外造成 4 点伤害并施加 2 层中毒。",
+    "description_template": "每当你打出「火种」时，对随机敌人额外造成 3 点伤害并施加 1 层中毒。",
     "effects": [
       {
         "type": "register_rule",
@@ -2854,18 +2801,18 @@
         "display_name": "翠焰增压",
         "trigger": "on_card_played",
         "duration": "combat",
-        "status_value": 4,
+        "status_value": 3,
         "conditions": [
           {"type": "event_equals", "key": "card_id", "value": "m2_tok_spark"}
         ],
         "actions": [
-          {"type": "damage", "target": "random_enemy", "amount": 4, "hits": 1},
-          {"type": "apply_status", "target": "random_enemy", "status": "poison", "amount": 2}
+          {"type": "damage", "target": "random_enemy", "amount": 3, "hits": 1},
+          {"type": "apply_status", "target": "random_enemy", "status": "poison", "amount": 1}
         ]
       }
     ],
     "upgrade": {
-      "description_template": "每当你打出「火种」时，对随机敌人额外造成 6 点伤害并施加 3 层中毒。",
+      "description_template": "每当你打出「火种」时，对随机敌人额外造成 4 点伤害并施加 2 层中毒。",
       "effects": [
         {
           "type": "register_rule",
@@ -2873,13 +2820,13 @@
           "display_name": "翠焰增压",
           "trigger": "on_card_played",
           "duration": "combat",
-          "status_value": 6,
+          "status_value": 4,
           "conditions": [
             {"type": "event_equals", "key": "card_id", "value": "m2_tok_spark"}
           ],
           "actions": [
-            {"type": "damage", "target": "random_enemy", "amount": 6, "hits": 1},
-            {"type": "apply_status", "target": "random_enemy", "status": "poison", "amount": 3}
+            {"type": "damage", "target": "random_enemy", "amount": 4, "hits": 1},
+            {"type": "apply_status", "target": "random_enemy", "status": "poison", "amount": 2}
           ]
         }
       ]
@@ -2891,7 +2838,7 @@
     "type": "power",
     "rarity": "rare",
     "card_pool": "mode2",
-    "cost": 2,
+    "cost": 3,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -2902,7 +2849,7 @@
     "vfx_preset": "golden_fortress",
     "mechanic_tags": ["block", "dexterity"],
     "keywords": ["barricade", "thorns"],
-    "description_template": "你的格挡在回合开始时不再消失；每回合开始时获得 3 层荆棘。",
+    "description_template": "你的格挡在回合开始时不再消失；每回合开始时获得 2 层荆棘。",
     "effects": [
       {"type": "apply_status", "target": "self", "status": "barricade", "amount": 1},
       {
@@ -2911,15 +2858,15 @@
         "display_name": "永固荆棘壁",
         "trigger": "on_turn_start",
         "duration": "combat",
-        "status_value": 3,
+        "status_value": 2,
         "actions": [
-          {"type": "apply_status", "target": "self", "status": "thorns", "amount": 3}
+          {"type": "apply_status", "target": "self", "status": "thorns", "amount": 2}
         ]
       }
     ],
     "upgrade": {
-      "cost": 1,
-      "description_template": "你的格挡在回合开始时不再消失；每回合开始时获得 3 层荆棘。",
+      "cost": 2,
+      "description_template": "你的格挡在回合开始时不再消失；每回合开始时获得 2 层荆棘。",
       "effects": [
         {"type": "apply_status", "target": "self", "status": "barricade", "amount": 1},
         {
@@ -2928,9 +2875,9 @@
           "display_name": "永固荆棘壁",
           "trigger": "on_turn_start",
           "duration": "combat",
-          "status_value": 3,
+          "status_value": 2,
           "actions": [
-            {"type": "apply_status", "target": "self", "status": "thorns", "amount": 3}
+            {"type": "apply_status", "target": "self", "status": "thorns", "amount": 2}
           ]
         }
       ]
@@ -3044,7 +2991,7 @@
     "type": "power",
     "rarity": "rare",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -3055,7 +3002,7 @@
     "vfx_preset": "crimson_sacrifice",
     "mechanic_tags": ["self_damage", "block", "aoe"],
     "keywords": [],
-    "description_template": "每当你失去生命时，获得 4 点格挡并对全体敌人造成 7 点伤害。",
+    "description_template": "每当你失去生命时，获得 3 点格挡并对全体敌人造成 5 点伤害。",
     "effects": [
       {
         "type": "register_rule",
@@ -3063,15 +3010,16 @@
         "display_name": "血怒反震",
         "trigger": "on_hp_lost",
         "duration": "combat",
-        "status_value": 7,
+        "status_value": 5,
         "actions": [
-          {"type": "block", "amount": 4},
-          {"type": "damage", "target": "all_enemies", "amount": 7, "hits": 1}
+          {"type": "block", "amount": 3},
+          {"type": "damage", "target": "all_enemies", "amount": 5, "hits": 1}
         ]
       }
     ],
     "upgrade": {
-      "description_template": "每当你失去生命时，获得 6 点格挡并对全体敌人造成 11 点伤害。",
+      "cost": 1,
+      "description_template": "每当你失去生命时，获得 4 点格挡并对全体敌人造成 7 点伤害。",
       "effects": [
         {
           "type": "register_rule",
@@ -3079,10 +3027,10 @@
           "display_name": "血怒反震",
           "trigger": "on_hp_lost",
           "duration": "combat",
-          "status_value": 11,
+          "status_value": 7,
           "actions": [
-            {"type": "block", "amount": 6},
-            {"type": "damage", "target": "all_enemies", "amount": 11, "hits": 1}
+            {"type": "block", "amount": 4},
+            {"type": "damage", "target": "all_enemies", "amount": 7, "hits": 1}
           ]
         }
       ]
@@ -3399,19 +3347,17 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "hellfire_eruption",
-    "mechanic_tags": ["zero_cost", "exhaust", "strength"],
-    "keywords": ["exhaust", "strength"],
-    "description_template": "将「火种」填满你的手牌，并获得 2 点力量。消耗。",
+    "mechanic_tags": ["zero_cost", "exhaust"],
+    "keywords": ["exhaust"],
+    "description_template": "将「火种」填满你的手牌。消耗。",
     "effects": [
-      {"type": "fill_hand_with_card", "card_id": "m2_tok_spark"},
-      {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
+      {"type": "fill_hand_with_card", "card_id": "m2_tok_spark"}
     ],
     "upgrade": {
       "cost": 1,
-      "description_template": "将「火种」填满你的手牌，并获得 3 点力量。消耗。",
+      "description_template": "将「火种」填满你的手牌。消耗。",
       "effects": [
-        {"type": "fill_hand_with_card", "card_id": "m2_tok_spark"},
-        {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}
+        {"type": "fill_hand_with_card", "card_id": "m2_tok_spark"}
       ]
     }
   },
@@ -3596,19 +3542,19 @@
     "vfx_preset": "ash_incineration",
     "mechanic_tags": ["exhaust", "aoe", "poison"],
     "keywords": ["exhaust", "poison"],
-    "description_template": "消耗手牌中所有非攻击牌，每张对全体敌人造成 12 点伤害并施加 3 层中毒（保底 6 伤）。消耗。",
+    "description_template": "消耗手牌中所有非攻击牌，每张对全体敌人造成 8 点伤害并施加 2 层中毒（保底 4 伤）。消耗。",
     "effects": [
       {"type": "exhaust_hand", "mode": "non_attack"},
-      {"type": "damage", "target": "all_enemies", "amount": {"source": "last_exhausted_count", "base": 6, "mult": 12}, "hits": 1},
-      {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": {"source": "last_exhausted_count", "base": 0, "mult": 3}}
+      {"type": "damage", "target": "all_enemies", "amount": {"source": "last_exhausted_count", "base": 4, "mult": 8}, "hits": 1},
+      {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": {"source": "last_exhausted_count", "base": 0, "mult": 2}}
     ],
     "upgrade": {
       "cost": 1,
-      "description_template": "消耗手牌中所有非攻击牌，每张对全体敌人造成 15 点伤害并施加 4 层中毒（保底 8 伤）。消耗。",
+      "description_template": "消耗手牌中所有非攻击牌，每张对全体敌人造成 11 点伤害并施加 3 层中毒（保底 6 伤）。消耗。",
       "effects": [
         {"type": "exhaust_hand", "mode": "non_attack"},
-        {"type": "damage", "target": "all_enemies", "amount": {"source": "last_exhausted_count", "base": 8, "mult": 15}, "hits": 1},
-        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": {"source": "last_exhausted_count", "base": 0, "mult": 4}}
+        {"type": "damage", "target": "all_enemies", "amount": {"source": "last_exhausted_count", "base": 6, "mult": 11}, "hits": 1},
+        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": {"source": "last_exhausted_count", "base": 0, "mult": 3}}
       ]
     }
   },

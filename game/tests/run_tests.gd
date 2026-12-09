@@ -4225,7 +4225,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	var blk_before_zero: int = ctrl_ns.state.player.block
 	ctrl_ns.state.hand.append(CardInstance.new(99104, card_db.get_card("m2_tok_spark"), false))
 	ctrl_ns.play_card(99104, 0)
-	_assert_true(ctrl_ns.state.player.block >= blk_before_zero + 3, "零域电机在打出 0 费火种后必须触发 event_cost_eq=0 获得格挡")
+	_assert_true(ctrl_ns.state.player.block >= blk_before_zero + 2, "零域电机在打出 0 费火种后必须触发 event_cost_eq=0 获得格挡")
 
 	# 5. 模式二 3 件轻量专属初始宝物全覆盖与开局实机校验
 	var rdb2 := RelicDatabase.new()
