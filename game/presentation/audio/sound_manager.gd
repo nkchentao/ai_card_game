@@ -318,6 +318,8 @@ func play_bgm(track_name: String, fade_sec: float = 0.75) -> void:
 	_active_bgm_idx = 1 - _active_bgm_idx
 	var new_player: AudioStreamPlayer = _get_active_bgm_player()
 	_current_bgm_track = track_name
+	if new_player == null:
+		return
 
 	if _bgm_tween != null and _bgm_tween.is_valid():
 		_bgm_tween.kill()

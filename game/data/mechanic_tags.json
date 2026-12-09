@@ -143,6 +143,12 @@
       "name": "主动弃牌",
       "color": "#c084fc",
       "description": "通过弃牌滤牌、产费、叠甲或触发弃牌反击"
+    },
+    {
+      "id": "sly",
+      "name": "奇巧白嫖",
+      "color": "#a855f7",
+      "description": "被弃置或磨牌时自动免费打出，与主动弃牌/洗牌产生超线性联动"
     }
   ],
   "compatibility": {
