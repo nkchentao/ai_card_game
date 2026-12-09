@@ -4145,7 +4145,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	_assert_true(syn1.load_from_file(), "标准模式一矩阵应正常加载")
 	var syn2 := CardSynergyService.new()
 	_assert_true(syn2.load_from_file(CardSynergyService.MODE2_CLUSTER_PATH), "标准模式二专属矩阵 card_synergy_clusters_mode2.json 必须成功加载")
-	_assert_eq(syn2.get_roles().size(), 10, "标准模式二必须包含精确 10 位聚类涌现角色")
+	_assert_eq(syn2.get_roles().size(), 3, "标准模式二 100 张精品池必须包含精确 3 位聚类涌现角色")
 	_assert_eq(syn1.get_roles().size(), 12, "标准模式一原有 12 位角色必须保持原样不受影响")
 
 	var seen_sigs: Dictionary = {}
@@ -4227,16 +4227,17 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	ctrl_ns.play_card(99104, 0)
 	_assert_true(ctrl_ns.state.player.block >= blk_before_zero + 3, "零域电机在打出 0 费火种后必须触发 event_cost_eq=0 获得格挡")
 
-	# 5. 模式二 10 件轻量专属初始宝物全覆盖与开局实机校验
+	# 5. 模式二 3 件轻量专属初始宝物全覆盖与开局实机校验
 	var rdb2 := RelicDatabase.new()
 	_assert_true(rdb2.load_from_json(RelicDatabase.MODE2_PATH), "应成功加载 starter_relics_mode2.json")
 	var r2_errs: Array[String] = rdb2.validate_all(role2_ids)
-	_assert_eq(r2_errs.size(), 0, "模式二 10 件专属初始宝物校验应 0 报错: %s" % str(r2_errs))
-	var ctrl_r10 := CombatController.new(card_db, enemy_db)
-	ctrl_r10.start_combat(m2_deck, ["phrog_parasite"], 90914, "曜华", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS, "relics": [rdb2.get_relic_for_role("m2_role_10")]})
-	_assert_eq(ctrl_r10.state.energy, 4, "微光账灯开局第 1 回合必须提供 +1 额外能量（3 -> 4）")
+	_assert_eq(r2_errs.size(), 0, "模式二 3 件专属初始宝物校验应 0 报错: %s" % str(r2_errs))
+	var ctrl_r2 := CombatController.new(card_db, enemy_db)
+	ctrl_r2.start_combat(m2_deck, ["phrog_parasite"], 90914, "溟烟", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS, "relics": [rdb2.get_relic_for_role("m2_role_02")]})
+	_assert_eq(ctrl_r2.state.hand.size(), 6, "轻灵筹码第 1 回合必须额外抽 1 张牌（共 6 张）")
+	_assert_eq(ctrl_r2.state.player.block, 4, "轻灵筹码开局必须提供 4 点格挡")
 
-	# 6. 首页四入口 + 2×5 模式二选角矩阵 + 模式二矢量图腾卡面渲染冒烟
+	# 6. 首页四入口 + 1×3 模式二选角矩阵 + 模式二矢量图腾卡面渲染冒烟
 	var hv := HomeView.new()
 	hv.setup(syn1, syn2)
 	_assert_true(hv._standard_btn != null and hv._standard2_btn != null and hv._deck_btn != null and hv._coop_btn != null, "首页必须完整呈现四大模式入口按钮")
@@ -4244,7 +4245,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 
 	var cs2 := CharacterSelectView.new()
 	cs2.setup(card_db, syn2, rdb2)
-	_assert_eq(cs2._role_card_panels.size(), 10, "模式二选角界面必须渲染全部 10 位涌现英雄")
+	_assert_eq(cs2._role_card_panels.size(), 3, "模式二选角界面必须渲染全部 3 位涌现英雄")
 	_assert_true(cs2._relic_pill != null and cs2._relic_pill.visible, "模式二选角界面必须展示选中角色专属初始宝物")
 	cs2.free()
 

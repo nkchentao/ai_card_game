@@ -201,26 +201,29 @@ func _build_standard_mode2_card() -> PanelContainer:
 	title.add_theme_constant_override("outline_size", 5)
 	vbox.add_child(title)
 
-	# 10 位全新原创涌现英雄缩略矩阵（2 行 × 5 列）
+	var roles2: Array[Dictionary] = []
+	if _synergy_svc_mode2 != null:
+		roles2 = _synergy_svc_mode2.get_roles()
+
+	# 模式二涌现英雄缩略矩阵（3 英雄时 1×3 大立绘一字居中排开，否则自适应最多 5 列）
 	var portrait_grid := GridContainer.new()
-	portrait_grid.columns = 5
-	portrait_grid.add_theme_constant_override("h_separation", 5)
+	var cols2: int = maxi(1, mini(5, roles2.size()))
+	portrait_grid.columns = cols2
+	portrait_grid.add_theme_constant_override("h_separation", 8 if cols2 <= 3 else 5)
 	portrait_grid.add_theme_constant_override("v_separation", 4)
 	portrait_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	portrait_grid.custom_minimum_size = Vector2(0, 128)
 	vbox.add_child(portrait_grid)
 
-	var roles2: Array[Dictionary] = []
-	if _synergy_svc_mode2 != null:
-		roles2 = _synergy_svc_mode2.get_roles()
+	var frame_sz: Vector2 = Vector2(86, 118) if cols2 <= 3 else Vector2(50, 56)
 	for role in roles2:
 		var frame := PanelContainer.new()
-		frame.custom_minimum_size = Vector2(50, 56)
+		frame.custom_minimum_size = frame_sz
 		var fst := StyleBoxFlat.new()
 		fst.bg_color = Color("#1e1033")
 		fst.border_color = Color(str(role.get("theme_color", role.get("accent_color", "#c084fc"))))
 		fst.set_border_width_all(2)
-		fst.set_corner_radius_all(5)
+		fst.set_corner_radius_all(6)
 		frame.add_theme_stylebox_override("panel", fst)
 
 		var tex := TextureRect.new()
@@ -233,7 +236,7 @@ func _build_standard_mode2_card() -> PanelContainer:
 		frame.add_child(tex)
 		portrait_grid.add_child(frame)
 
-	_standard2_btn = _make_styled_button("原创 100 精品 · 10 英雄", Vector2(0, 48), Color("#7e22ce"), Color("#f0abfc"))
+	_standard2_btn = _make_styled_button("原创 100 精品 · %d 英雄" % maxi(1, roles2.size()), Vector2(0, 48), Color("#7e22ce"), Color("#f0abfc"))
 	_standard2_btn.add_theme_font_size_override("font_size", 17)
 	_standard2_btn.pressed.connect(func() -> void: standard_mode2_requested.emit())
 	vbox.add_child(_standard2_btn)
