@@ -22,6 +22,7 @@ def load_card_meta(pool_mode: str):
         if pool_mode == "mode2"
         else [
             os.path.join(base, "cards_starter.json"),
+            os.path.join(base, "cards_ironclad.json"),
             os.path.join(base, "cards_silent.json"),
             os.path.join(base, "cards_defect.json"),
             os.path.join(base, "cards_regent.json"),

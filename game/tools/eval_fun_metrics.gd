@@ -288,8 +288,9 @@ func _build_drafted_deck(rng: SeededRNG, picks: int, ban_top: bool) -> Array[Str
 	var focus_tags: Array[String] = _pick_focus_tags(rng)
 	for step in range(picks):
 		var tier: String = "boss" if (step == 5 or step == 11) else ("elite" if (step == 3 or step == 8) else "normal")
+		var use_syn: CardSynergyService = _synergy_svc if (_synergy_svc != null and _synergy_svc.is_loaded()) else null
 		var offered: Array[Dictionary] = CardRewardService.roll_reward_cards(
-			_card_db, rng, int(step / 4), 3, 5, deck, null, "", false, false, _allowed_pools, tier
+			_card_db, rng, int(step / 4), 3, 5, deck, use_syn, "", false, false, _allowed_pools, tier
 		)
 		var picked: String = _choose_best_draft_card(offered, deck, focus_tags, step, ban_top)
 		if not picked.is_empty():
@@ -412,9 +413,17 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 	var deck: Array[String] = ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend"]
 	var hp: int = PLAYER_START_HP
 	var max_hp: int = PLAYER_START_HP
+	var run_bonuses: Dictionary = {"max_energy": 3, "bonus_draw": 0, "start_strength": 0, "start_dexterity": 0, "relics": []}
 	var relics: Array[Dictionary] = []
 	var owned_rids: Array[String] = []
 	var focus_tags: Array[String] = _pick_focus_tags(rng)
+	# 模拟真实爬塔：开局携带 1 件常规初始宝物（燃烧之血回6血），并按 Act 1 -> Act 2 -> Act 3 推进
+	if _relic_db != null:
+		var init_rel: Dictionary = _relic_db.get_relic("burning_blood")
+		if not init_rel.is_empty():
+			relics.append(init_rel)
+			owned_rids.append("burning_blood")
+			run_bonuses["relics"] = relics.duplicate(true)
 
 	var acts: Array[String] = ["overgrowth", "hive", "glory"]
 	var act_pick_taken: Array[int] = [0, 0, 0]
@@ -430,11 +439,11 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 
 	for act_idx in range(acts.size()):
 		var act_id: String = acts[act_idx]
-		var schedule: Array[String] = ["normal", "normal", "elite", "rest", "normal", "elite", "rest", "boss"]
+		var schedule: Array[String] = ["normal", "normal", "elite", "rest", "normal", "rest", "elite", "rest", "boss"]
 		for node_kind in schedule:
 			if node_kind == "rest":
-				# 血量 < 65% 则休息，否则随机升级 1 张非基础牌
-				if float(hp) < float(max_hp) * 0.65:
+				# 血量 < 72% 则休息，否则随机升级 1 张非基础牌
+				if float(hp) < float(max_hp) * 0.72:
 					hp = mini(max_hp, hp + RunMapService.calc_rest_heal_amount(max_hp))
 				else:
 					for di in range(deck.size()):
@@ -447,7 +456,8 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 
 			var eids: Array[String] = _pick_act_encounter_enemies(act_id, node_kind, rng)
 			var hp_before: int = hp
-			var bres: Dictionary = _fight_battle(ctrl, deck, eids, run_seed + global_step * 313 + 7, "smart", hp, max_hp, relics, node_kind)
+			run_bonuses["relics"] = relics.duplicate(true)
+			var bres: Dictionary = _fight_battle(ctrl, deck, eids, run_seed + global_step * 313 + 7, "smart", hp, max_hp, relics, node_kind, run_bonuses)
 			global_step += 1
 			if not bool(bres["won"]):
 				cleared = false
@@ -471,16 +481,18 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 					var rid: String = str(rel.get("id", ""))
 					owned_rids.append(rid)
 					relics.append(rel)
-					var rstate: Dictionary = {"hp": hp, "max_hp": max_hp, "gold": 100, "deck_ids": deck.duplicate(), "bonuses": {"max_energy": 3, "relics": relics.duplicate(true)}}
+					var rstate: Dictionary = {"hp": hp, "max_hp": max_hp, "gold": 100, "deck_ids": deck.duplicate(), "bonuses": run_bonuses.duplicate(true)}
 					RelicEffectEngine.apply_pickup_effects(rel, rstate, _card_db, _relic_db, rng, _allowed_pools)
 					hp = int(rstate["hp"])
 					max_hp = int(rstate["max_hp"])
+					run_bonuses = (rstate["bonuses"] as Dictionary).duplicate(true)
 
 			# 卡牌奖励（若启用冻结 Act1，则 Act 2/3 全部强制跳过选牌！）
 			if not (freeze_after_act1 and act_idx >= 1):
 				act_pick_offers[act_idx] += 1
+				var use_syn_c: CardSynergyService = _synergy_svc if (_synergy_svc != null and _synergy_svc.is_loaded()) else null
 				var offered: Array[Dictionary] = CardRewardService.roll_reward_cards(
-					_card_db, rng, act_idx * 2 + (1 if node_kind != "normal" else 0), 3, 5, deck, null, "", false, false, _allowed_pools, node_kind
+					_card_db, rng, act_idx * 2 + (1 if node_kind != "normal" else 0), 3, 5, deck, use_syn_c, "", false, false, _allowed_pools, node_kind
 				)
 				var chosen: String = _choose_best_draft_card(offered, deck, focus_tags, global_step, ban_top_picks)
 				if not chosen.is_empty():
@@ -489,9 +501,20 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 
 		if not cleared:
 			break
-		# 过幕休整回血 75% 已损生命
+		# 过幕休整回血 75% 已损生命 + 首领宝箱宝物三选一（取第 1 件先古/稀有宝物！）
 		if act_idx < 2:
 			hp = mini(max_hp, hp + RunMapService.calc_act_transition_heal(hp, max_hp))
+			if _relic_db != null and _relic_db.get_sts2_relic_count() > 0:
+				var boss3: Array[Dictionary] = _relic_db.roll_boss_relic_choices(rng, owned_rids, 3, deck, _card_db)
+				if not boss3.is_empty():
+					var brel: Dictionary = boss3[0]
+					owned_rids.append(str(brel.get("id", "")))
+					relics.append(brel)
+					var rstate_b: Dictionary = {"hp": hp, "max_hp": max_hp, "gold": 100, "deck_ids": deck.duplicate(), "bonuses": run_bonuses.duplicate(true)}
+					RelicEffectEngine.apply_pickup_effects(brel, rstate_b, _card_db, _relic_db, rng, _allowed_pools)
+					hp = int(rstate_b["hp"])
+					max_hp = int(rstate_b["max_hp"])
+					run_bonuses = (rstate_b["bonuses"] as Dictionary).duplicate(true)
 
 	return {
 		"cleared": cleared,
@@ -528,13 +551,13 @@ func _fight_battle(
 		init_hp: int,
 		max_hp: int,
 		relics: Array[Dictionary],
-		enc_tier: String
+		enc_tier: String,
+		extra_bonuses: Dictionary = {}
 	) -> Dictionary:
-	var bonuses: Dictionary = {
-		"allowed_card_pools": _allowed_pools.duplicate(),
-		"encounter_tier": enc_tier,
-		"relics": relics.duplicate(true)
-	}
+	var bonuses: Dictionary = extra_bonuses.duplicate(true)
+	bonuses["allowed_card_pools"] = _allowed_pools.duplicate()
+	bonuses["encounter_tier"] = enc_tier
+	bonuses["relics"] = relics.duplicate(true)
 	ctrl.start_combat(deck, enemy_ids, seed_val, "评测者", 3, init_hp, max_hp, bonuses)
 	var st: CombatState = ctrl.state
 	var init_enemy_hp: int = 0
@@ -707,10 +730,10 @@ func _score_card_greedy(c: CardInstance, st: CombatState, alive_idxs: Array[int]
 		var et: String = str((eff as Dictionary).get("type", ""))
 		if et == "damage":
 			sc += float(int((eff as Dictionary).get("amount", 6))) * float(maxi(1, int((eff as Dictionary).get("hits", 1))))
-		elif et == "gain_block":
-			sc += float(int((eff as Dictionary).get("amount", 5))) * 0.85
+		elif et == "block":
+			sc += float(int((eff as Dictionary).get("amount", 5))) * 0.45
 		elif et == "draw":
-			sc += float(int((eff as Dictionary).get("amount", 1))) * 3.0
+			sc += float(int((eff as Dictionary).get("amount", 1))) * 1.5
 		elif et == "apply_status":
 			sc += 4.0
 		elif et == "register_rule":
@@ -764,11 +787,11 @@ func _score_card_smart(c: CardInstance, hand_idx: int, st: CombatState, alive_id
 					sc += 95.0 + float(est)
 				else:
 					sc += float(est) * (1.55 if needed_blk <= 0 else 1.15)
-			"gain_block":
+			"block":
 				var bamt: int = int(ed.get("amount", 5)) if not (ed.get("amount", 5) is Dictionary) else 8
 				var est_b: int = DamageCalculator.calculate_block_gain(bamt, st.player)
 				var useful_b: int = mini(est_b, needed_blk)
-				sc += float(useful_b) * 2.4 + float(maxi(0, est_b - useful_b)) * 0.35
+				sc += float(useful_b) * 3.2 + float(maxi(0, est_b - useful_b)) * 0.35
 			"apply_status":
 				var sid: String = str(ed.get("status", ""))
 				var sv: int = int(ed.get("amount", 1)) if not (ed.get("amount", 1) is Dictionary) else 2
