@@ -1,0 +1,245 @@
+{
+  "label": "sts2_baseline_v2",
+  "pool": "mode1",
+  "pool_size": 414,
+  "shards": 16,
+  "total_fun_score": 48.8,
+  "dimension_scores": {
+    "M1_相变联动跨度": 37.4,
+    "M2_灰姑娘反转惊喜": 100.0,
+    "M3_战术操作纵深": 10.4,
+    "M4_罗马大道路径数": 100.0,
+    "M5_跨轴意外桥接率": 31.4,
+    "M6_白卡多栖与覆盖": 25.1,
+    "M7_勉强过关心流": 28.2,
+    "M8_反固化持续调牌": 55.0,
+    "M9_考题切换正交度": 100.0,
+    "M10_次优解拼凑韧性": 0.0
+  },
+  "raw_metrics": {
+    "w_rand": 0.2562,
+    "w_draft_smart": 0.3902,
+    "w_draft_greedy": 0.3254,
+    "phase_gain": 0.134,
+    "burst_median": 1.36,
+    "agency_gap": 0.0648,
+    "tested_cards": 398,
+    "cinderella_rate": 0.5704,
+    "auto_pick_rate": 0.0101,
+    "dead_cards_count": 2,
+    "n_eff_paths": 8.83,
+    "cross_bridge_rate": 0.0303,
+    "cross_type_rate": 0.6818,
+    "multi_home_deg": 2.36,
+    "viable_coverage": 0.4976,
+    "campaign_runs": 320,
+    "norm_clear_rate": 0.0,
+    "frozen_clear_rate": 0.0,
+    "subopt_clear_rate": 0.0,
+    "subopt_ratio": 0.0,
+    "act_pick_rates": [
+      0.978,
+      0.028,
+      0.0
+    ],
+    "clutch_rate": 0.8467,
+    "avg_norm_hp_loss": 0.3237,
+    "avg_elite_hp_loss": 0.3551,
+    "avg_boss_win_hp": 0.2966,
+    "mean_ortho_rho": 0.359
+  },
+  "path_clusters": [
+    {
+      "cluster": 6,
+      "count": 15,
+      "pct": 15.463917525773196,
+      "signature": "单段重击 + 产费/0费"
+    },
+    {
+      "cluster": 9,
+      "count": 15,
+      "pct": 15.463917525773196,
+      "signature": "毒/触发伤 + 单段重击"
+    },
+    {
+      "cluster": 8,
+      "count": 14,
+      "pct": 14.43298969072165,
+      "signature": "多段连击 + 单段重击"
+    },
+    {
+      "cluster": 1,
+      "count": 12,
+      "pct": 12.371134020618557,
+      "signature": "超额抽牌 + 单段重击"
+    },
+    {
+      "cluster": 3,
+      "count": 12,
+      "pct": 12.371134020618557,
+      "signature": "常规格挡 + 单段重击"
+    },
+    {
+      "cluster": 7,
+      "count": 10,
+      "pct": 10.309278350515465,
+      "signature": "触发格挡 + 多段连击"
+    },
+    {
+      "cluster": 0,
+      "count": 8,
+      "pct": 8.24742268041237,
+      "signature": "虚弱减伤 + 多段连击"
+    },
+    {
+      "cluster": 2,
+      "count": 5,
+      "pct": 5.154639175257732,
+      "signature": "毒/触发伤 + 虚弱减伤"
+    },
+    {
+      "cluster": 5,
+      "count": 4,
+      "pct": 4.123711340206185,
+      "signature": "产费/0费 + 多段连击"
+    },
+    {
+      "cluster": 4,
+      "count": 2,
+      "pct": 2.0618556701030926,
+      "signature": "虚弱减伤 + 触发格挡"
+    }
+  ],
+  "top_cinderella": [
+    {
+      "id": "demon_form",
+      "name": "恶魔形态",
+      "med": 0.59,
+      "p90": 39.8
+    },
+    {
+      "id": "sleight_of_flesh",
+      "name": "血肉戏法",
+      "med": -2.39,
+      "p90": 29.7
+    },
+    {
+      "id": "oblivion",
+      "name": "湮灭",
+      "med": 0.02,
+      "p90": 25.72
+    },
+    {
+      "id": "vicious",
+      "name": "凶恶",
+      "med": -5.46,
+      "p90": 19.11
+    },
+    {
+      "id": "skim",
+      "name": "快速检索",
+      "med": -0.1,
+      "p90": 23.48
+    },
+    {
+      "id": "twin_strike",
+      "name": "双重打击",
+      "med": 0.37,
+      "p90": 23.56
+    },
+    {
+      "id": "signal_boost",
+      "name": "信号增强",
+      "med": 0.71,
+      "p90": 23.54
+    },
+    {
+      "id": "malaise",
+      "name": "萎靡",
+      "med": 0.89,
+      "p90": 23.45
+    },
+    {
+      "id": "shadowmeld",
+      "name": "融入暗影",
+      "med": -1.03,
+      "p90": 21.06
+    },
+    {
+      "id": "terraforming",
+      "name": "地形改造",
+      "med": -0.93,
+      "p90": 21.04
+    },
+    {
+      "id": "rage",
+      "name": "狂怒",
+      "med": -1.42,
+      "p90": 20.35
+    },
+    {
+      "id": "dying_star",
+      "name": "星灭",
+      "med": -1.11,
+      "p90": 20.66
+    },
+    {
+      "id": "dredge",
+      "name": "清淤",
+      "med": -0.76,
+      "p90": 20.82
+    },
+    {
+      "id": "delay",
+      "name": "拖延",
+      "med": -0.31,
+      "p90": 21.2
+    },
+    {
+      "id": "juggernaut",
+      "name": "势不可当",
+      "med": -0.98,
+      "p90": 20.29
+    }
+  ],
+  "top_auto_pick_suspects": [
+    {
+      "id": "spinner",
+      "name": "旋转工艺",
+      "med": 21.8,
+      "pos_ratio": 0.92
+    },
+    {
+      "id": "hyperbeam",
+      "name": "超能光束",
+      "med": 19.89,
+      "pos_ratio": 0.88
+    },
+    {
+      "id": "pacts_end",
+      "name": "契约终结",
+      "med": 18.4,
+      "pos_ratio": 0.95
+    },
+    {
+      "id": "crash_landing",
+      "name": "迫降",
+      "med": 15.03,
+      "pos_ratio": 0.79
+    }
+  ],
+  "top_dead_suspects": [
+    {
+      "id": "calculated_gamble",
+      "name": "计算下注",
+      "med": -28.06,
+      "p90": -7.24
+    },
+    {
+      "id": "compile_driver",
+      "name": "编译冲击",
+      "med": -13.3,
+      "p90": -2.92
+    }
+  ]
+}
