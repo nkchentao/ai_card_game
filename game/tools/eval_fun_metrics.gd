@@ -72,6 +72,14 @@ func _init() -> void:
 		_synergy_svc.load_from_file()
 
 	_init_pool()
+	# 若协同矩阵未覆盖当前最新卡池（如全新 500 卡首轮 R1 体检尚未生成矩阵），自动置空走纯启发式构筑，避免旧矩阵干扰！
+	if _synergy_svc != null and _synergy_svc.is_loaded() and not _pool_ids.is_empty():
+		var covered: int = 0
+		for pid in _pool_ids:
+			if not _synergy_svc.get_card_info(pid).is_empty():
+				covered += 1
+		if covered < int(float(_pool_ids.size()) * 0.8):
+			_synergy_svc = null
 	var report: Dictionary = _run_all_experiments(num_runs, seed_base)
 	report["elapsed_ms"] = Time.get_ticks_msec() - t0
 	report["pool_mode"] = _pool_mode
@@ -439,11 +447,26 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 
 	for act_idx in range(acts.size()):
 		var act_id: String = acts[act_idx]
-		var schedule: Array[String] = ["normal", "normal", "elite", "rest", "normal", "rest", "elite", "rest", "boss"]
+		var schedule: Array[String] = ["normal", "normal", "rest", "elite", "normal", "spring", "rest", "boss"]
 		for node_kind in schedule:
+			if node_kind == "spring":
+				# 模拟玩家路过泉水/商店补给：最大生命 +6 并回复 20，同时获得 1 次同精英档 5 选 1 选牌！
+				max_hp += 6
+				hp = mini(max_hp, hp + 20)
+				if not (freeze_after_act1 and act_idx >= 1):
+					act_pick_offers[act_idx] += 1
+					var use_syn_sp: CardSynergyService = _synergy_svc if (_synergy_svc != null and _synergy_svc.is_loaded()) else null
+					var offered_sp: Array[Dictionary] = CardRewardService.roll_reward_cards(
+						_card_db, rng, act_idx * 2 + 1, 2, 5, deck, use_syn_sp, "", false, false, _allowed_pools, "treasure"
+					)
+					var chosen_sp: String = _choose_best_draft_card(offered_sp, deck, focus_tags, global_step, ban_top_picks)
+					if not chosen_sp.is_empty():
+						deck.append(chosen_sp)
+						act_pick_taken[act_idx] += 1
+				continue
 			if node_kind == "rest":
-				# 血量 < 72% 则休息，否则随机升级 1 张非基础牌
-				if float(hp) < float(max_hp) * 0.72:
+				# 血量 < 75% 则休息，否则随机升级 1 张非基础牌
+				if float(hp) < float(max_hp) * 0.75:
 					hp = mini(max_hp, hp + RunMapService.calc_rest_heal_amount(max_hp))
 				else:
 					for di in range(deck.size()):
@@ -457,7 +480,7 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 			var eids: Array[String] = _pick_act_encounter_enemies(act_id, node_kind, rng)
 			var hp_before: int = hp
 			run_bonuses["relics"] = relics.duplicate(true)
-			var bres: Dictionary = _fight_battle(ctrl, deck, eids, run_seed + global_step * 313 + 7, "smart", hp, max_hp, relics, node_kind, run_bonuses)
+			var bres: Dictionary = _fight_battle(ctrl, deck, eids, run_seed + global_step * 313 + 7, "smart", hp, max_hp, relics, node_kind, run_bonuses, 2)
 			global_step += 1
 			if not bool(bres["won"]):
 				cleared = false
@@ -552,13 +575,14 @@ func _fight_battle(
 		max_hp: int,
 		relics: Array[Dictionary],
 		enc_tier: String,
-		extra_bonuses: Dictionary = {}
+		extra_bonuses: Dictionary = {},
+		diff_level: int = 3
 	) -> Dictionary:
 	var bonuses: Dictionary = extra_bonuses.duplicate(true)
 	bonuses["allowed_card_pools"] = _allowed_pools.duplicate()
 	bonuses["encounter_tier"] = enc_tier
 	bonuses["relics"] = relics.duplicate(true)
-	ctrl.start_combat(deck, enemy_ids, seed_val, "评测者", 3, init_hp, max_hp, bonuses)
+	ctrl.start_combat(deck, enemy_ids, seed_val, "评测者", diff_level, init_hp, max_hp, bonuses)
 	var st: CombatState = ctrl.state
 	var init_enemy_hp: int = 0
 	for e in st.enemies:
