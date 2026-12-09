@@ -48,6 +48,7 @@ func _init() -> void:
 	_run_test("37_12位涌现英雄专属初始宝物数据驱动机制与三端UI校验", _test_starter_relics_for_all_12_heroes)
 	_run_test("38_标准模式二原创平衡牌10角色聚类物理隔离与全链路校验", _test_standard_mode2_500_cards_and_10_roles)
 	_run_test("39_STS2全量298宝物系统精英Boss宝物奖励与四档蓝金升级概率梯度校验", _test_sts2_full_relics_and_tiered_rewards)
+	_run_test("40_杀戮尖塔风格BGM与全套25种战斗音效合成与静音防崩校验", _test_sts_audio_bgm_and_sfx)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -4413,3 +4414,70 @@ func _test_sts2_full_relics_and_tiered_rewards() -> void:
 	mv_rel.open_treasure_overlay(55, 91933)
 	_assert_true(not mv_rel._treasure_rolled_relic.is_empty(), "泉水/遗迹宝箱界面必须预抽 1 件 STS2 远古宝物供玩家选择")
 	mv_rel.free()
+
+
+func _test_sts_audio_bgm_and_sfx() -> void:
+	## 校验《杀戮尖塔》风格暗黑史诗循环 BGM（3 首）与全套 25 种战斗/防御/受伤/交互 SFX 离线合成、循环属性与无头安全
+	# 1. 空实例静态安全调用（绝不得抛错或空指针）
+	SoundManager.instance = null
+	SoundManager.sfx("slash_light")
+	SoundManager.bgm("combat_normal")
+	SoundManager.stop_bgm()
+	SoundManager.duck_bgm(-10.0)
+	_assert_true(SoundManager.is_music_enabled(), "空实例默认音乐开关应返回 true")
+	_assert_true(SoundManager.is_sfx_enabled(), "空实例默认音效开关应返回 true")
+
+	var sm := SoundManager.new()
+	# 2. 校验 25 种战斗/防御/受伤/交互音效全部完整合成合法 16-bit PCM AudioStreamWAV
+	var sfx_names: PackedStringArray = SoundManager.get_available_sfx_names()
+	_assert_eq(sfx_names.size(), 25, "全套战斗与交互音效数量必须精确为 25 种")
+	for req_sfx in ["slash_light", "hit_heavy", "hit_multi", "hit_aoe", "block_gain", "block_hit", "block_break", "player_hurt", "enemy_hurt", "enemy_die", "poison_tick", "victory", "defeat"]:
+		_assert_true(sfx_names.has(req_sfx), "必须包含核心战斗音效: %s" % req_sfx)
+	for sname in sfx_names:
+		var wav: AudioStreamWAV = sm.synthesize_sfx_for_test(sname)
+		_assert_true(wav != null, "SFX %s 必须成功合成 AudioStreamWAV" % sname)
+		if wav != null:
+			_assert_eq(wav.format, AudioStreamWAV.FORMAT_16_BITS, "SFX %s 必须为 16-bit PCM" % sname)
+			_assert_eq(wav.mix_rate, SoundManager.SAMPLE_RATE, "SFX %s 采样率必须为 %d" % [sname, SoundManager.SAMPLE_RATE])
+			_assert_true(wav.data.size() >= 1000 and (wav.data.size() % 2) == 0, "SFX %s 数据字节长度必须有效且为偶数（实际=%d）" % [sname, wav.data.size()])
+			var max_amp: int = 0
+			var step_b: int = maxi(2, int(wav.data.size() / 400) * 2)
+			var bi: int = 0
+			while bi + 1 < wav.data.size():
+				var sample_v: int = absi(wav.data.decode_s16(bi))
+				if sample_v > max_amp:
+					max_amp = sample_v
+				bi += step_b
+			_assert_true(max_amp > 500, "SFX %s 波形不得为全零静音（峰值=%d）" % [sname, max_amp])
+
+	# 3. 校验 3 首《杀戮尖塔》暗黑史诗循环 BGM（普通战 / 精英Boss战 / 探索氛围）
+	var bgm_names: PackedStringArray = SoundManager.get_available_bgm_names()
+	_assert_eq(bgm_names.size(), 3, "必须完整配备 3 首场景循环 BGM")
+	for bname in bgm_names:
+		var bwav: AudioStreamWAV = sm.synthesize_bgm_for_test(bname)
+		_assert_true(bwav != null, "BGM %s 必须成功合成 AudioStreamWAV" % bname)
+		if bwav != null:
+			_assert_eq(bwav.format, AudioStreamWAV.FORMAT_16_BITS, "BGM %s 必须为 16-bit PCM" % bname)
+			_assert_eq(bwav.loop_mode, AudioStreamWAV.LOOP_FORWARD, "BGM %s 必须开启无缝循环 LOOP_FORWARD" % bname)
+			_assert_true(bwav.loop_end >= 200000, "BGM %s 循环采样点应覆盖完整多小节编曲（实际=%d）" % [bname, bwav.loop_end])
+			_assert_true((bwav.data.size() % 2) == 0 and bwav.data.size() == bwav.loop_end * 2, "BGM %s PCM 字节数必须与 loop_end 严格对齐" % bname)
+			var b_peak: int = 0
+			var b_step: int = maxi(2, int(bwav.data.size() / 600) * 2)
+			var bj: int = 0
+			while bj + 1 < bwav.data.size():
+				var sv: int = absi(bwav.data.decode_s16(bj))
+				if sv > b_peak:
+					b_peak = sv
+				bj += b_step
+			_assert_true(b_peak > 800, "BGM %s 波形不得为静音（峰值=%d）" % [bname, b_peak])
+
+	# 4. 校验音乐/音效独立开关状态切换
+	sm.set_music_on(false)
+	_assert_true(not sm._music_enabled, "关闭音乐开关后 _music_enabled 应为 false")
+	sm.set_music_on(true)
+	_assert_true(sm._music_enabled, "开启音乐开关后 _music_enabled 应为 true")
+	sm.set_sfx_on(false)
+	_assert_true(not sm._sfx_enabled, "关闭音效开关后 _sfx_enabled 应为 false")
+	sm.set_sfx_on(true)
+	_assert_true(sm._sfx_enabled, "开启音效开关后 _sfx_enabled 应为 true")
+	sm.free()

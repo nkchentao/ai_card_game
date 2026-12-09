@@ -328,6 +328,8 @@ func start_encounter(
 	_controller.start_combat(deck_ids, enemy_ids, seed_value, hero_title, _difficulty_level, initial_hp, initial_max_hp, combat_bonuses)
 	_rebuild_enemy_stages()
 	_refresh_all()
+	var bgm_tier: String = _encounter_tier if not _encounter_tier.is_empty() else "normal"
+	SoundManager.bgm("combat_boss" if (bgm_tier == "elite" or bgm_tier == "boss") else "combat_normal", 0.70)
 
 
 func _build_ui() -> void:
@@ -1694,6 +1696,7 @@ func _refresh_target_reticle(can_target: bool, locked_on: bool, locked_idx: int 
 
 
 func _on_end_turn_pressed() -> void:
+	SoundManager.sfx("turn_end")
 	_hand_arc.clear_selection()
 	_pending_card_snaps = _hand_arc.snapshot_hand_transforms()
 	# 精确区分保留牌（retain / well_laid_plans / 幻影之刃小刀）与离手弃牌：
@@ -1775,6 +1778,7 @@ func _on_combat_events(events: Array) -> void:
 	var has_player_attack_dmg: bool = false
 	var has_player_block_gain: bool = false
 	var has_any_vital_event: bool = false
+	var player_direct_hit_total: int = 0
 	var enemy_has_dmg_or_blk: Dictionary = {} # enemy_action_seq_idx -> bool
 	var scan_ea_idx: int = -1
 	for raw_e in events:
@@ -1792,6 +1796,8 @@ func _on_combat_events(events: Array) -> void:
 			has_any_vital_event = true
 			if str(ev_d.get("source_id", "")) == "player":
 				has_player_attack_dmg = true
+				if not bool(ev_d.get("is_aoe", false)) and str(ev_d.get("target_id", "")) != "player":
+					player_direct_hit_total += 1
 			if scan_ea_idx >= 0 and str(ev_d.get("target_id", "")) == "player":
 				enemy_has_dmg_or_blk[scan_ea_idx] = true
 		elif tp == "block_gained":
@@ -1802,6 +1808,8 @@ func _on_combat_events(events: Array) -> void:
 				enemy_has_dmg_or_blk[scan_ea_idx] = true
 		elif tp in ["hp_lost", "hp_healed", "enemy_revived", "status_changed", "osty_damaged", "enemy_turn_started", "unit_block_cleared", "enemy_dormant", "enemies_spawned"]:
 			has_any_vital_event = true
+
+	var draw_sfx_idx: int = 0
 
 	var defer_vitals_now: bool = is_inside_tree() and has_any_vital_event
 	var sof_hit_count_by_target: Dictionary = {}
@@ -1853,11 +1861,23 @@ func _on_combat_events(events: Array) -> void:
 					cnt,
 					func() -> void: _pulse_pile_button(_draw_pile_btn)
 				)
+			"card_drawn":
+				# 抽牌节流翻页音效（避免一回合抽 5 张变成机关枪噪声）
+				if draw_sfx_idx < 5:
+					var d_idx: int = draw_sfx_idx
+					var d_delay: float = _next_draw_delay + float(d_idx) * 0.075
+					_schedule_fx(d_delay, func() -> void:
+						SoundManager.sfx("card_draw", 1.0 + float(d_idx) * 0.03, -2.5)
+					)
+				draw_sfx_idx += 1
 			"card_played":
 				played_uid = int(ev.get("card_uid", -1))
 				var ctype: String = str(ev.get("card_type", ""))
 				var played_cid: String = str(ev.get("card_id", ""))
 				_last_played_card_id = played_cid
+				SoundManager.sfx("card_play")
+				if ctype == "power" or SPECIAL_FORM_CARDS.has(played_cid):
+					SoundManager.sfx("buff_gain", 1.0, -1.0)
 				_push_log("打出【%s】（%d费）" % [str(ev.get("card_name", "")), int(ev.get("cost", 0))])
 				# 特殊卡牌与角色多动作分发：形态觉醒 / 血祭献祭 / 全屏旋风核弹 / 防御举盾 / 奥术施法 / 风格化进攻
 				if SPECIAL_FORM_CARDS.has(played_cid):
@@ -1948,8 +1968,11 @@ func _on_combat_events(events: Array) -> void:
 						max_vital_t = maxf(max_vital_t, w_delay + aoe_imp + 0.16)
 					(aoe_wave_batches[w_key] as Array).append(ev_copy)
 				else:
+					var cur_hit_seq: int = player_hit_idx
 					var p_delay: float = float(player_hit_idx) * 0.30
 					player_hit_idx += 1
+					ev_copy["hit_seq_idx"] = cur_hit_seq
+					ev_copy["is_multi_hit"] = (player_direct_hit_total >= 2)
 					var h_imp: float = _get_hero_attack_impact_delay(_last_played_card_id)
 					last_player_impact_t = maxf(last_player_impact_t, p_delay + h_imp)
 					max_vital_t = maxf(max_vital_t, p_delay + h_imp + 0.16)
@@ -1963,6 +1986,7 @@ func _on_combat_events(events: Array) -> void:
 				max_vital_t = maxf(max_vital_t, hl_delay + 0.18)
 				_push_log("自残失去 %d 点生命（无视护甲）" % amt)
 				_schedule_fx(hl_delay, func() -> void:
+					SoundManager.sfx("player_hurt")
 					_apply_unit_visual_vitals(hl_uid, hl_hp, -1)
 					var hero_center: Vector2 = _hero_stage.get_vfx_center_global()
 					_vfx_layer.play_blood_burst(hero_center)
@@ -1989,6 +2013,7 @@ func _on_combat_events(events: Array) -> void:
 					if heal_uid == "player" or heal_uid.is_empty():
 						_push_log("回复 %d 点生命" % heal)
 						_schedule_fx(h_delay, func() -> void:
+							SoundManager.sfx("buff_gain", 1.06, -1.5)
 							if heal_hp >= 0:
 								_apply_unit_visual_vitals("player", heal_hp, -1)
 							_vfx_layer.play_power_surge(_hero_stage.get_vfx_center_global(), false)
@@ -1997,6 +2022,7 @@ func _on_combat_events(events: Array) -> void:
 					else:
 						_push_log("敌人回复 %d 点生命" % heal)
 						_schedule_fx(h_delay, func() -> void:
+							SoundManager.sfx("buff_gain", 0.94, -2.5)
 							var estg: UnitStageCard = _get_stage_by_unit_id(heal_uid)
 							if estg != null:
 								estg.play_cast_motion(false)
@@ -2019,11 +2045,13 @@ func _on_combat_events(events: Array) -> void:
 			"energy_changed":
 				var gain: int = int(ev.get("delta", 0))
 				if gain > 0:
+					SoundManager.sfx("energy_gain")
 					_pulse_energy_orb()
 					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(-50, -34), "+%d 能量!" % gain, Color("#fde047"), 24)
 			"stars_changed":
 				var s_delta: int = int(ev.get("delta", 0))
 				if s_delta > 0:
+					SoundManager.sfx("energy_gain", 1.12, -1.0)
 					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(-36, -58), "★ +%d 星星" % s_delta, Color("#fef08a"), 24)
 			"blade_forged":
 				var f_amt: int = int(ev.get("amount", 0))
@@ -2058,6 +2086,7 @@ func _on_combat_events(events: Array) -> void:
 				var r_name: String = str(ev.get("relic_name", "宝物"))
 				var r_txt: String = str(ev.get("text", ""))
 				_push_log("【宝物】%s：%s" % [r_name, r_txt])
+				SoundManager.sfx("relic_trigger", 1.0, -1.5)
 				var rw: RelicBadgeWidget = _relic_widgets_by_id.get(r_id, null)
 				if rw != null and is_instance_valid(rw):
 					rw.play_trigger_pulse()
@@ -2076,8 +2105,9 @@ func _on_combat_events(events: Array) -> void:
 					if stage != null:
 						if not is_player or played_card_type != "attack":
 							stage.play_defend_stance()
-						# 等举盾动作沉身到位瞬间（+0.12s）才跳出护盾光效与蓝盾数字
+						# 等举盾动作沉身到位瞬间（+0.12s）才跳出护盾光效、标志性铁盾钟鸣与蓝盾数字
 						_schedule_fx(0.12, func() -> void:
+							SoundManager.sfx("block_gain", 1.0 if is_player else 0.92)
 							_apply_unit_visual_vitals(uid_blk, -1, total_blk)
 							var center: Vector2 = stage.get_vfx_center_global()
 							_vfx_layer.play_shield_gain(center)
@@ -2199,9 +2229,13 @@ func _on_combat_events(events: Array) -> void:
 				_push_log("【%s】已被消耗销毁" % exh_name)
 				if reason == "exhaust_self":
 					played_is_exhaust_self = true
+					SoundManager.sfx("card_exhaust")
 				elif exh_uid != _manual_exhausted_uid:
 					var exh_delay: float = float(exhaust_burst_idx) * 0.06
 					exhaust_burst_idx += 1
+					_schedule_fx(exh_delay, func() -> void:
+						SoundManager.sfx("card_exhaust")
+					)
 					if _pending_card_snaps.has(exh_uid):
 						var esnap: Dictionary = _pending_card_snaps[exh_uid]
 						var epos: Vector2 = esnap["center_global"]
@@ -2558,6 +2592,9 @@ func _handle_aoe_damage_wave(wave_events: Array[Dictionary], aoe_card_id: String
 	_schedule_fx(impact_delay, func() -> void:
 		var any_killed: bool = false
 		var any_heavy: bool = heavy_wave
+		var any_shield_broken: bool = false
+		var any_hp_dmg: bool = false
+		var any_blocked_all: bool = false
 		for ev in captured_events:
 			var tgt_id: String = str(ev.get("target_id", ""))
 			var raw_amt: int = int(ev.get("raw_amount", 0))
@@ -2566,6 +2603,12 @@ func _handle_aoe_damage_wave(wave_events: Array[Dictionary], aoe_card_id: String
 			var rem_block: int = int(ev.get("target_block", 0))
 			var target_hp_after: int = int(ev.get("target_hp", 1))
 			var shield_broken: bool = (blocked > 0 and rem_block == 0)
+			if shield_broken:
+				any_shield_broken = true
+			if hp_dmg > 0:
+				any_hp_dmg = true
+			elif blocked > 0:
+				any_blocked_all = true
 			var defender_stage: UnitStageCard = _get_stage_by_unit_id(tgt_id)
 			var def_center: Vector2 = defender_stage.get_vfx_center_global() if defender_stage != null else Vector2(880.0, 320.0)
 			var jitter := Vector2(randf_range(-18.0, 18.0), randf_range(-8.0, 8.0))
@@ -2605,6 +2648,19 @@ func _handle_aoe_damage_wave(wave_events: Array[Dictionary], aoe_card_id: String
 					defender_stage.play_hit_shake(any_heavy or raw_amt >= 12, flash_col)
 				var dmg_col: Color = Color("#fde047") if style == "thunder" else (Color("#4ade80") if style == "poison_wave" else Color("#fb923c"))
 				_floating_text.spawn_text(def_center + Vector2(jitter.x, -68 + jitter.y), "-%d!" % hp_dmg, dmg_col, 34 if any_heavy else 29)
+
+		# 群攻命中瞬间同步一次完整横扫打击音 + 破盾/击破补充音
+		SoundManager.sfx("hit_aoe", 1.0 + minf(0.24, float(wave_idx) * 0.07))
+		if style == "poison_wave":
+			SoundManager.sfx("poison_apply", 1.0, -2.0)
+		elif style == "thunder" or style == "fire_wave":
+			SoundManager.sfx("magic_cast", 1.0, -2.5)
+		if any_shield_broken:
+			SoundManager.sfx("block_break", 1.0, -0.5)
+		elif not any_hp_dmg and any_blocked_all:
+			SoundManager.sfx("block_hit")
+		if any_killed:
+			SoundManager.sfx("enemy_die", 1.0, 0.5)
 
 		# 整波同步一次强劲震屏（干净有力，绝不因 3 只怪叠 3 次震屏！）
 		_shake_screen(14.5 if (any_heavy or any_killed) else 10.5, 0.24 if (any_heavy or any_killed) else 0.18)
@@ -2677,9 +2733,11 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 			_vfx_layer.play_attack_projectile(cap_p0, cap_p1, proj_style, heavy, proj_dur)
 		)
 
-	# 2. 剑气/弹道与攻击动作精准抵达目标瞬间（impact_delay）同步扣除奥斯提/血量/护甲，并触发命中冲击、震动白闪、飘字与死亡动画
+	# 2. 剑气/弹道与攻击动作精准抵达目标瞬间（impact_delay）同步扣除奥斯提/血量/护甲，并触发命中音效、冲击、震动白闪、飘字与死亡动画
 	var target_hp_after: int = int(ev.get("target_hp", 1))
 	var synced_osty: Dictionary = ev.get("synced_osty_ev", {})
+	var hit_seq_idx: int = int(ev.get("hit_seq_idx", 0))
+	var is_multi_hit: bool = bool(ev.get("is_multi_hit", false))
 	_schedule_fx(impact_delay, func() -> void:
 		if not synced_osty.is_empty():
 			var od_amt: int = int(synced_osty.get("amount", 0))
@@ -2689,6 +2747,7 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 			if od_amt > 0:
 				_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(68, -22), "奥斯提代伤 -%d" % od_amt, Color("#f472b6"), 24)
 		_apply_unit_visual_vitals(tgt_id, target_hp_after, rem_block)
+		var unit_killed_now: bool = false
 		if target_hp_after <= 0 and defender_stage != null:
 			var is_dormant_now: bool = false
 			if not target_is_player and _controller != null and _controller.state != null:
@@ -2697,6 +2756,7 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 						is_dormant_now = true
 						break
 			if not is_dormant_now:
+				unit_killed_now = true
 				defender_stage.play_death_animation()
 				_vfx_layer.play_blood_burst(def_center)
 				_vfx_layer.play_exhaust_burn(def_center)
@@ -2704,16 +2764,23 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 				_floating_text.spawn_text(def_center + Vector2(0, -102), "力竭倒下..." if target_is_player else "击破!", Color("#f87171") if target_is_player else Color("#fde047"), 30)
 
 		if is_poison_dmg:
+			SoundManager.sfx("poison_tick")
 			defender_stage.play_hit_shake(false, Color(0.32, 0.96, 0.45, 1.0))
 			_shake_screen(5.0, 0.12)
 			_floating_text.spawn_text(def_center + Vector2(jitter.x, -70 + jitter.y), "毒 -%d" % hp_dmg, Color("#4ade80"), 28)
 		elif is_thorns_dmg:
+			SoundManager.sfx("block_hit" if (hp_dmg == 0 and blocked > 0) else "slash_light", 1.15)
 			_vfx_layer.play_slash_impact(def_center, false, false)
 			defender_stage.play_hit_shake(false, Color(0.98, 0.62, 0.24, 1.0), hp_dmg == 0 and blocked > 0)
 			_shake_screen(6.0, 0.14)
 			var th_txt: String = "荆棘格挡 %d" % blocked if (hp_dmg == 0 and blocked > 0) else "荆棘反伤 -%d" % hp_dmg
 			_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.4, -76), th_txt, Color("#fb923c"), 26)
 		elif is_steam_boom:
+			SoundManager.sfx("magic_cast", 0.90)
+			if hp_dmg == 0 and blocked > 0:
+				SoundManager.sfx("block_hit")
+			elif target_is_player and hp_dmg > 0:
+				SoundManager.sfx("player_hurt")
 			_vfx_layer.play_blood_burst(def_center)
 			_vfx_layer.play_exhaust_burn(def_center)
 			defender_stage.play_hit_shake(true, Color(0.95, 0.98, 1.0, 1.0), hp_dmg == 0 and blocked > 0)
@@ -2721,20 +2788,34 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 			var st_txt: String = "蒸汽爆破格挡 %d" % blocked if (hp_dmg == 0 and blocked > 0) else "蒸汽自爆 -%d!" % hp_dmg
 			_floating_text.spawn_text(def_center + Vector2(0, -84), st_txt, Color("#7dd3fc"), 30)
 		elif is_sleight_dmg:
+			SoundManager.sfx("magic_cast", 1.12)
 			_vfx_layer.play_power_surge(def_center, true)
 			defender_stage.play_hit_shake(false, Color(0.84, 0.36, 1.0, 1.0), hp_dmg == 0 and blocked > 0)
 			_shake_screen(6.0, 0.14)
 			var sf_txt: String = "血肉戏法格挡 %d" % blocked if (hp_dmg == 0 and blocked > 0) else "血肉戏法 -%d" % hp_dmg
 			_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.6, -78 + jitter.y), sf_txt, Color("#d8b4fe"), 27)
 		elif hp_dmg == 0 and blocked > 0:
+			SoundManager.sfx("block_hit")
 			_vfx_layer.play_block_deflect(def_center + jitter * 0.4)
 			defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0), true)
 			_shake_screen(5.5, 0.14)
 			_floating_text.spawn_text(def_center + Vector2(jitter.x, -72 + jitter.y), "格挡 %d!" % blocked, Color("#38bdf8"), 26)
 		else:
 			if shield_broken:
+				SoundManager.sfx("block_break")
 				_vfx_layer.play_shield_shatter(def_center)
 				_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.5, -104), "破盾!", Color("#7dd3fc"), 25)
+			if target_is_player and hp_dmg > 0:
+				SoundManager.sfx("player_hurt")
+			elif not target_is_player:
+				if is_multi_hit:
+					SoundManager.sfx("hit_multi", 1.0 + minf(0.42, float(hit_seq_idx) * 0.08))
+				elif heavy:
+					SoundManager.sfx("hit_heavy")
+				else:
+					SoundManager.sfx("slash_light")
+					if hp_dmg > 0:
+						SoundManager.sfx("enemy_hurt", 1.0, -3.5)
 			_vfx_layer.play_slash_impact(def_center + jitter * 0.35, heavy, not target_is_player)
 			if target_is_player and hp_dmg > 0:
 				_vfx_layer.play_blood_burst(def_center + jitter * 0.3)
@@ -2744,6 +2825,8 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 			_shake_screen(13.0 if heavy else 8.5, 0.22 if heavy else 0.16)
 			var dmg_col: Color = Color("#f87171") if target_is_player else Color("#fb923c")
 			_floating_text.spawn_text(def_center + Vector2(jitter.x, -68 + jitter.y), "-%d!" % hp_dmg, dmg_col, 34 if heavy else 29)
+		if unit_killed_now:
+			SoundManager.sfx("enemy_die", 0.92 if target_is_player else 1.0, 0.5)
 	)
 
 	if target_is_player:
@@ -2799,23 +2882,28 @@ func _handle_status_vfx(ev: Dictionary) -> void:
 			meta_d = raw_m
 	stage.apply_visual_status_delta(sid, val, meta_d, opp_ref, unit_ref)
 
-	# 2. 针对特殊事件与全库所有正负面状态播放清晰可感知的中文飘字与光效
+	# 2. 针对特殊事件与全库所有正负面状态播放清晰可感知的中文飘字、光效与状态音效
 	if trig == "rupture":
+		SoundManager.sfx("buff_gain")
 		_push_log("【撕裂】触发！你获得 +%d 力量（当前 %d）" % [delta, val])
 		_vfx_layer.play_power_surge(center, false)
 		_floating_text.spawn_text(center + Vector2(0, -96), "撕裂 力量 +%d!" % delta, Color("#facc15"), 26)
 	elif trig == "plow_stun":
+		SoundManager.sfx("block_break")
 		_push_log("猛冲护势被击破！敌人陷入眩晕！")
 		_vfx_layer.play_shield_shatter(center)
 		_shake_screen(10.0, 0.24)
 		_floating_text.spawn_text(center + Vector2(0, -98), "破防眩晕!", Color("#fde047"), 30)
 	elif trig == "awakened":
+		SoundManager.sfx("debuff_apply")
 		_push_log("沉睡的敌人被惊醒了！")
 		stage.play_cast_motion(true)
 		_floating_text.spawn_text(center + Vector2(0, -92), "惊醒!", Color("#f97316"), 28)
 	elif trig == "slippery_mitigate":
+		SoundManager.sfx("block_hit")
 		_floating_text.spawn_text(center + Vector2(0, -92), "滑溜抵消!", Color("#7dd3fc"), 23)
 	elif trig == "buffer_blocked":
+		SoundManager.sfx("block_hit")
 		_vfx_layer.play_block_deflect(center)
 		_floating_text.spawn_text(center + Vector2(0, -92), "缓冲免伤!", Color("#7dd3fc"), 26)
 	elif trig == "boss_phase_reset":
@@ -2835,6 +2923,12 @@ func _handle_status_vfx(ev: Dictionary) -> void:
 			return
 
 		var is_debuff: bool = StatusBadgeBar.is_debuff_status(sid, val) or (delta < 0 and sid in ["strength", "dexterity", "focus"])
+		if sid == "poison" and delta > 0:
+			SoundManager.sfx("poison_apply")
+		elif is_debuff:
+			SoundManager.sfx("debuff_apply", 1.0, -1.0)
+		elif delta > 0:
+			SoundManager.sfx("buff_gain", 1.0, -1.5)
 		var txt_show: String = ("%s +%d" if delta > 0 else "%s %d") % [label_cn, delta]
 		var col_show: Color = Color("#fde047")
 		if sid == "poison":
@@ -3570,6 +3664,12 @@ func _show_result_modal() -> void:
 	var is_win: bool = (st.phase == CombatState.Phase.VICTORY)
 	var is_final_win: bool = (is_win and not _has_next_stage)
 	var show_rewards: bool = (is_win and _has_next_stage)
+	if is_win:
+		SoundManager.duck_bgm(-14.0, 0.35)
+		SoundManager.sfx("victory", 1.0, 1.5)
+	else:
+		SoundManager.duck_bgm(-16.0, 0.35)
+		SoundManager.sfx("defeat", 1.0, 1.0)
 
 	_result_detail_label.text = "[难度%d·%s] %s  |  耗时 %d 回合  |  剩余生命 %d / %d" % [
 		_difficulty_level,

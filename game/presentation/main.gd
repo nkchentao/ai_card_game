@@ -10,6 +10,10 @@ var _synergy_svc_mode2: CardSynergyService = null
 var _relic_db: RelicDatabase = null
 var _relic_db_mode2: RelicDatabase = null
 var _lan_net: LanNetworkService = null
+var _sound_mgr: SoundManager = null
+var _audio_dock: PanelContainer = null
+var _music_toggle_btn: Button = null
+var _sfx_toggle_btn: Button = null
 
 var _home_view: HomeView = null
 var _char_select_view: CharacterSelectView = null
@@ -51,6 +55,11 @@ var _reenterable_kind: String = ""        # "shop" | "rest" | "treasure"
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_apply_global_chinese_theme()
+
+	# 初始化全局音频引擎（支持暗黑史诗管弦 BGM 与 25 种战斗 SFX，Web 端自动监听首次交互解锁）
+	_sound_mgr = SoundManager.new()
+	_sound_mgr.name = "SoundManager"
+	add_child(_sound_mgr)
 
 	# 每次启动游戏使用系统时间戳与微秒熵初始化主种子，彻底告别硬编码 20261203 固定剧本
 	randomize()
@@ -170,6 +179,10 @@ func _ready() -> void:
 	_map_view.z_index = 270
 	add_child(_map_view)
 
+	# 全局精巧悬浮音频开关（置于所有页面顶栏下方右缘，不遮挡任何现有按钮）
+	_build_audio_control_dock()
+	SoundManager.bgm("spire_ambient", 0.9)
+
 
 func _apply_global_chinese_theme() -> void:
 	var app_theme := Theme.new()
@@ -223,45 +236,56 @@ func _hide_all_views() -> void:
 
 
 func _on_open_coop_mode() -> void:
+	SoundManager.sfx("ui_click")
 	_launch_mode = "coop"
 	_hide_all_views()
 	_draft_view.release_pool_cards()
 	_coop_lobby_view.visible = true
+	SoundManager.bgm("spire_ambient", 0.75)
 
 
 func _on_coop_run_started(roster: Array[Dictionary], difficulty_level: int, run_seed: int) -> void:
 	_launch_mode = "coop"
 	_hide_all_views()
 	_coop_combat_view.visible = true
+	SoundManager.bgm("combat_normal", 0.75)
 	_coop_combat_view.start_coop_run(roster, difficulty_level, run_seed)
 
 
 func _on_open_standard_mode() -> void:
+	SoundManager.sfx("ui_click")
 	_launch_mode = "standard"
 	_hide_all_views()
 	_draft_view.release_pool_cards()
 	_char_select_view.visible = true
+	SoundManager.bgm("spire_ambient", 0.75)
 
 
 func _on_open_standard_mode2() -> void:
+	SoundManager.sfx("ui_click")
 	_launch_mode = "standard_mode2"
 	_hide_all_views()
 	_draft_view.release_pool_cards()
 	_char_select_view_mode2.visible = true
+	SoundManager.bgm("spire_ambient", 0.75)
 
 
 func _on_open_deck_mode() -> void:
+	SoundManager.sfx("ui_click")
 	_launch_mode = "deck"
 	_active_role_id = ""
 	_hide_all_views()
 	_draft_view.visible = true
 	_draft_view.ensure_pool_built()
+	SoundManager.bgm("spire_ambient", 0.75)
 
 
 func _on_return_to_home_requested() -> void:
+	SoundManager.sfx("ui_click")
 	_hide_all_views()
 	_draft_view.release_pool_cards()
 	_home_view.visible = true
+	SoundManager.bgm("spire_ambient", 0.75)
 
 
 func _on_character_confirmed(role_id: String, deck_ids: Array, hero_title: String, difficulty_level: int) -> void:
@@ -371,6 +395,7 @@ func _on_switch_act1_variant(target_act_id: String) -> void:
 func _show_run_map(peek_mode: bool) -> void:
 	if not peek_mode:
 		_hide_all_views()
+		SoundManager.bgm("spire_ambient", 0.85)
 	_map_view.visible = true
 	var hp_show: int = _combat_view.get_player_hp() if peek_mode else _run_hp
 	var mhp_show: int = _combat_view.get_player_max_hp() if peek_mode else _run_max_hp
@@ -489,6 +514,7 @@ func _on_enter_graph_node(node_id: int) -> void:
 
 
 func _on_rest_completed(new_hp: int, new_deck_ids: Array[String]) -> void:
+	SoundManager.sfx("buff_gain")
 	_run_hp = clampi(new_hp, 1, _run_max_hp)
 	_last_deck_ids = new_deck_ids.duplicate()
 	# 壶铃：休息处完成行动附赠额外力量（最多 3 次）
@@ -541,12 +567,15 @@ func _on_retry_shop_requested() -> void:
 
 
 func _on_shop_relic_purchased(relic_data: Dictionary, cost: int) -> void:
+	SoundManager.sfx("coin")
+	SoundManager.sfx("relic_trigger", 1.0, -1.5)
 	_run_gold = maxi(0, _run_gold - cost)
 	_grant_relic_to_run(relic_data)
 	_shop_view.sync_after_relic_purchase(_run_gold, _run_hp, _run_max_hp, _last_deck_ids)
 
 
 func _on_treasure_relic_chosen(gold_gain: int, picked_relic: Dictionary) -> void:
+	SoundManager.sfx("relic_trigger")
 	_restore_room_entry_snapshot()
 	_on_gold_reward_claimed(gold_gain)
 	_grant_relic_to_run(picked_relic)
@@ -656,6 +685,7 @@ func _grant_relic_to_run(relic_data: Dictionary) -> Array[String]:
 
 
 func _on_relic_reward_claimed(relic_data: Dictionary) -> void:
+	SoundManager.sfx("relic_trigger")
 	# 先同步战后血量，再应用宝物拾起效果（如草莓 +7 最大生命 / 李家华夫饼回满），并即时刷新顶栏宝物栏
 	_run_max_hp = maxi(1, _combat_view.get_player_max_hp())
 	_run_hp = clampi(_combat_view.get_player_hp(), 1, _run_max_hp)
@@ -667,6 +697,7 @@ func _on_gold_reward_claimed(amount: int) -> void:
 	var gain: int = maxi(0, amount)
 	_run_gold += gain
 	if gain > 0:
+		SoundManager.sfx("coin")
 		var owned_r: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
 		var g_mhp: int = RelicEffectEngine.get_run_relic_int(owned_r, "on_gold_gained_max_hp")
 		if g_mhp > 0:
@@ -676,6 +707,7 @@ func _on_gold_reward_claimed(amount: int) -> void:
 
 func _on_reward_card_chosen(entry_id: String) -> void:
 	if not entry_id.is_empty():
+		SoundManager.sfx("card_draw")
 		var owned_r: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
 		_last_deck_ids.append(entry_id)
 		# 宾邦：每往牌组加牌时额外复制 1 张
@@ -746,6 +778,7 @@ func _on_proceed_to_map_requested() -> void:
 
 
 func _on_growth_option_chosen(option: Dictionary, is_boss_transition: bool) -> void:
+	SoundManager.sfx("relic_trigger")
 	var relic_opt: Variant = option.get("relic", null)
 	if relic_opt is Dictionary and not (relic_opt as Dictionary).is_empty():
 		_grant_relic_to_run(relic_opt as Dictionary)
@@ -778,6 +811,7 @@ func _mark_active_node_cleared() -> void:
 
 
 func _on_return_to_draft_requested() -> void:
+	SoundManager.sfx("ui_click")
 	_hide_all_views()
 	if _launch_mode == "standard":
 		_draft_view.release_pool_cards()
@@ -788,6 +822,7 @@ func _on_return_to_draft_requested() -> void:
 	else:
 		_draft_view.visible = true
 		_draft_view.ensure_pool_built()
+	SoundManager.bgm("spire_ambient", 0.75)
 
 
 func _refresh_hero_title() -> void:
@@ -824,6 +859,7 @@ func _launch_combat_for_node(node: Dictionary, override_seed: int = -1) -> void:
 	var has_next: bool = not is_final_boss
 	# 奖励稀有度阶梯随幕数与精英/Boss 自动成长（Act1→0~1, Act2→2~3, Act3→3~4）
 	var reward_stage_rank: int = (act_num - 1) * 2 + (1 if (tier == "elite" or tier == "boss") else 0)
+	SoundManager.bgm("combat_boss" if (tier == "elite" or tier == "boss") else "combat_normal", 0.75)
 	_combat_view.start_encounter(
 		_last_deck_ids,
 		enemy_ids,
@@ -840,3 +876,96 @@ func _launch_combat_for_node(node: Dictionary, override_seed: int = -1) -> void:
 		tier,
 		_active_role_id
 	)
+
+
+func _build_audio_control_dock() -> void:
+	_audio_dock = PanelContainer.new()
+	_audio_dock.name = "AudioControlDock"
+	_audio_dock.anchor_left = 1.0
+	_audio_dock.anchor_right = 1.0
+	_audio_dock.anchor_top = 0.0
+	_audio_dock.anchor_bottom = 0.0
+	_audio_dock.offset_left = -168.0
+	_audio_dock.offset_right = -12.0
+	_audio_dock.offset_top = 56.0
+	_audio_dock.offset_bottom = 86.0
+	_audio_dock.z_index = 400
+	var dock_st := StyleBoxFlat.new()
+	dock_st.bg_color = Color(0.06, 0.09, 0.14, 0.84)
+	dock_st.border_color = Color(0.71, 0.54, 0.22, 0.82)
+	dock_st.set_border_width_all(1)
+	dock_st.set_corner_radius_all(14)
+	dock_st.content_margin_left = 6
+	dock_st.content_margin_right = 6
+	dock_st.content_margin_top = 2
+	dock_st.content_margin_bottom = 2
+	_audio_dock.add_theme_stylebox_override("panel", dock_st)
+	add_child(_audio_dock)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 6)
+	_audio_dock.add_child(row)
+
+	_music_toggle_btn = _make_audio_pill_btn("● 音乐")
+	_music_toggle_btn.pressed.connect(_on_toggle_music_pressed)
+	row.add_child(_music_toggle_btn)
+
+	_sfx_toggle_btn = _make_audio_pill_btn("● 音效")
+	_sfx_toggle_btn.pressed.connect(_on_toggle_sfx_pressed)
+	row.add_child(_sfx_toggle_btn)
+
+	_refresh_audio_dock_visuals()
+
+
+func _make_audio_pill_btn(label_text: String) -> Button:
+	var btn := Button.new()
+	btn.text = label_text
+	btn.custom_minimum_size = Vector2(66, 24)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_size_override("font_size", 12)
+	return btn
+
+
+func _on_toggle_music_pressed() -> void:
+	var next_state: bool = not SoundManager.is_music_enabled()
+	SoundManager.set_music_enabled(next_state)
+	SoundManager.sfx("ui_click")
+	_refresh_audio_dock_visuals()
+
+
+func _on_toggle_sfx_pressed() -> void:
+	var next_state: bool = not SoundManager.is_sfx_enabled()
+	SoundManager.set_sfx_enabled(next_state)
+	if next_state:
+		SoundManager.sfx("ui_click")
+	_refresh_audio_dock_visuals()
+
+
+func _refresh_audio_dock_visuals() -> void:
+	var m_on: bool = SoundManager.is_music_enabled()
+	var s_on: bool = SoundManager.is_sfx_enabled()
+	if _music_toggle_btn != null:
+		_music_toggle_btn.text = "● 音乐" if m_on else "○ 音乐"
+		_style_audio_pill_btn(_music_toggle_btn, m_on)
+	if _sfx_toggle_btn != null:
+		_sfx_toggle_btn.text = "● 音效" if s_on else "○ 音效"
+		_style_audio_pill_btn(_sfx_toggle_btn, s_on)
+
+
+func _style_audio_pill_btn(btn: Button, active: bool) -> void:
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.16, 0.22, 0.30, 0.92) if active else Color(0.10, 0.12, 0.16, 0.72)
+	st.border_color = Color("#eab308") if active else Color(0.42, 0.46, 0.54, 0.55)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 6
+	st.content_margin_right = 6
+	st.content_margin_top = 1
+	st.content_margin_bottom = 1
+	btn.add_theme_stylebox_override("normal", st)
+	var st_h := st.duplicate() as StyleBoxFlat
+	st_h.bg_color = st.bg_color.lightened(0.14)
+	btn.add_theme_stylebox_override("hover", st_h)
+	btn.add_theme_stylebox_override("pressed", st_h)
+	btn.add_theme_color_override("font_color", Color("#fef08a") if active else Color("#94a3b8"))
