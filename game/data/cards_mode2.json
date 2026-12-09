@@ -40,9 +40,9 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["exhaust", "block"],
       "keywords": ["exhaust"],
-      "description_template": "获得 2 点格挡。消耗。",
-      "effects": [{"type": "block", "amount": 2}],
-      "upgrade": {"cost": 0, "description_template": "获得 3 点格挡。消耗。", "effects": [{"type": "block", "amount": 3}]}
+      "description_template": "获得 3 点格挡，抽 1 张牌。消耗。",
+      "effects": [{"type": "block", "amount": 3}, {"type": "draw", "amount": 1}],
+      "upgrade": {"cost": 0, "description_template": "获得 4 点格挡，抽 1 张牌。消耗。", "effects": [{"type": "block", "amount": 4}, {"type": "draw", "amount": 1}]}
     },
     {
       "id": "m2_tok_omen",
@@ -50,7 +50,7 @@
       "type": "skill",
       "rarity": "token",
       "card_pool": "mode2",
-      "cost": 1,
+      "cost": 0,
       "target": "all_enemies",
       "exhaust_self": true,
       "retain": false,
@@ -63,7 +63,7 @@
       "keywords": ["exhaust", "vulnerable"],
       "description_template": "失去 2 点生命，敌我双方各获得 1 层易伤。消耗。",
       "effects": [{"type": "lose_hp", "amount": 2}, {"type": "both_apply_status", "status": "vulnerable", "player_amount": 1, "enemy_amount": 1}],
-      "upgrade": {"cost": 0, "description_template": "失去 2 点生命，敌我双方各获得 1 层易伤。消耗。", "effects": [{"type": "lose_hp", "amount": 2}, {"type": "both_apply_status", "status": "vulnerable", "player_amount": 1, "enemy_amount": 1}]}
+      "upgrade": {"description_template": "失去 1 点生命，敌我双方各获得 1 层易伤，抽 1 张牌。消耗。", "effects": [{"type": "lose_hp", "amount": 1}, {"type": "both_apply_status", "status": "vulnerable", "player_amount": 1, "enemy_amount": 1}, {"type": "draw", "amount": 1}]}
     }
     ,
     {
@@ -11989,15 +11989,15 @@
       "vfx_preset": "ash_incineration",
       "mechanic_tags": ["edge", "alchemy"],
       "keywords": [],
-      "description_template": "消耗最右牌，回其费用+1费并抽2。",
+      "description_template": "消耗最右牌，回其等量费用并抽 1 牌。",
       "effects": [
-        {"type": "exhaust_and_gain_cost_energy", "side": "right", "bonus_energy": 1, "draw": 2}
+        {"type": "exhaust_and_gain_cost_energy", "side": "right", "bonus_energy": 0, "draw": 1}
       ],
       "upgrade": {
         "cost": 0,
-        "description_template": "消耗最右牌，回其费用+1费并抽2。",
+        "description_template": "消耗最右牌，回其等量费用并抽 1 牌。",
         "effects": [
-          {"type": "exhaust_and_gain_cost_energy", "side": "right", "bonus_energy": 1, "draw": 2}
+          {"type": "exhaust_and_gain_cost_energy", "side": "right", "bonus_energy": 0, "draw": 1}
         ]
       }
     },
@@ -15987,25 +15987,23 @@
       "vfx_preset": "thunder_judgment",
       "mechanic_tags": ["retain", "energy"],
       "keywords": ["保留", "消耗"],
-      "description_template": "保留，消耗。失 3 血，获 1 缓冲并留全手牌；下回合 +3 费 +3 抽 +18 甲。",
+      "description_template": "保留，消耗。失 4 血并保留全手牌；下回合 +2 费 +2 抽 +12 甲。",
       "effects": [
-        {"type": "lose_hp", "amount": 3},
-        {"type": "apply_status", "target": "self", "status": "buffer", "amount": 1},
+        {"type": "lose_hp", "amount": 4},
         {"type": "retain_hand_turn"},
-        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 3},
-        {"type": "apply_status", "target": "self", "status": "next_turn_draw", "amount": 3},
-        {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 18}
+        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "next_turn_draw", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 12}
       ],
       "upgrade": {
         "cost": 2,
-        "description_template": "保留，消耗。失 3 血，获 1 缓冲并留全手牌；下回合 +3 费 +3 抽 +18 甲。",
+        "description_template": "保留，消耗。失 4 血并保留全手牌；下回合 +2 费 +2 抽 +15 甲。",
         "effects": [
-          {"type": "lose_hp", "amount": 3},
-          {"type": "apply_status", "target": "self", "status": "buffer", "amount": 1},
+          {"type": "lose_hp", "amount": 4},
           {"type": "retain_hand_turn"},
-          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 3},
-          {"type": "apply_status", "target": "self", "status": "next_turn_draw", "amount": 3},
-          {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 18}
+          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 2},
+          {"type": "apply_status", "target": "self", "status": "next_turn_draw", "amount": 2},
+          {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 15}
         ]
       }
     },
@@ -17016,7 +17014,7 @@
       "type": "power",
       "rarity": "uncommon",
       "card_pool": "mode2",
-      "cost": 1,
+      "cost": 2,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -17027,32 +17025,33 @@
       "vfx_preset": "corruption_abyss",
       "mechanic_tags": ["edge", "poison"],
       "keywords": ["poison"],
-      "description_template": "每打出最左/最右牌时，获4格挡并给随机敌人上2毒。",
+      "description_template": "每打出最左/最右的技能牌时，获 3 格挡并给随机敌人上 2 毒。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_477_edge_venom_wall",
           "display_name": "边毒壁",
           "trigger": "on_edge_card_played",
-          "conditions": [],
+          "conditions": [{"type": "event_equals", "key": "card_type", "value": "skill"}],
           "actions": [
-            {"type": "block", "amount": 4},
+            {"type": "block", "amount": 3},
             {"type": "apply_status", "target": "random_enemy", "status": "poison", "amount": 2}
           ],
           "duration": "combat"
         }
       ],
       "upgrade": {
-        "description_template": "每打出最左/最右牌时，获6格挡并给随机敌人上3毒。",
+        "cost": 1,
+        "description_template": "每打出最左/最右的技能牌时，获 4 格挡并给随机敌人上 3 毒。",
         "effects": [
           {
             "type": "register_rule",
             "rule_id": "m2_477_edge_venom_wall",
             "display_name": "边毒壁+",
             "trigger": "on_edge_card_played",
-            "conditions": [],
+            "conditions": [{"type": "event_equals", "key": "card_type", "value": "skill"}],
             "actions": [
-              {"type": "block", "amount": 6},
+              {"type": "block", "amount": 4},
               {"type": "apply_status", "target": "random_enemy", "status": "poison", "amount": 3}
             ],
             "duration": "combat"
@@ -17321,18 +17320,16 @@
       "cost_modifiers": [
         {"source": "shuffles_this_combat", "per_unit": -1}
       ],
-      "description_template": "每洗牌1次减1费。全体打8+洗牌×4伤，本牌伤害永久+4并洗牌。",
+      "description_template": "每洗牌1次减1费。全体打4+洗牌×3伤，本牌本场永久+3伤。",
       "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": {"source": "shuffles_this_combat", "mult": 4, "base": 8}},
-        {"type": "modify_self_bonus_damage", "delta": 4},
-        {"type": "force_shuffle"}
+        {"type": "damage", "target": "all_enemies", "amount": {"source": "shuffles_this_combat", "mult": 3, "base": 4}},
+        {"type": "modify_self_bonus_damage", "delta": 3}
       ],
       "upgrade": {
-        "description_template": "每洗牌1次减1费。全体打10+洗牌×5伤，本牌伤害永久+6并洗牌。",
+        "description_template": "每洗牌1次减1费。全体打6+洗牌×4伤，本牌本场永久+4伤。",
         "effects": [
-          {"type": "damage", "target": "all_enemies", "amount": {"source": "shuffles_this_combat", "mult": 5, "base": 10}},
-          {"type": "modify_self_bonus_damage", "delta": 6},
-          {"type": "force_shuffle"}
+          {"type": "damage", "target": "all_enemies", "amount": {"source": "shuffles_this_combat", "mult": 4, "base": 6}},
+          {"type": "modify_self_bonus_damage", "delta": 4}
         ]
       }
     },
@@ -17543,7 +17540,7 @@
       "type": "power",
       "rarity": "rare",
       "card_pool": "mode2",
-      "cost": 2,
+      "cost": 3,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -17554,7 +17551,7 @@
       "vfx_preset": "demon_ascension",
       "mechanic_tags": ["gambit", "strength"],
       "keywords": ["vulnerable"],
-      "description_template": "双方+2力+1易伤。每回合开始失2血借1能透支1；每给敌上状态全体打4伤。",
+      "description_template": "双方+2力+1易伤。回合开始失2血；每给敌上状态随机打4伤。",
       "effects": [
         {"type": "both_apply_status", "status": "strength", "amount": 2, "enemy_target": "all_enemies"},
         {"type": "both_apply_status", "status": "vulnerable", "amount": 1, "enemy_target": "all_enemies"},
@@ -17565,8 +17562,7 @@
           "trigger": "on_turn_start",
           "conditions": [],
           "actions": [
-            {"type": "lose_hp", "amount": 2},
-            {"type": "borrow_energy", "amount": 1, "debt": 1}
+            {"type": "lose_hp", "amount": 2}
           ],
           "duration": "combat"
         },
@@ -17577,17 +17573,17 @@
           "trigger": "on_status_applied",
           "conditions": [{"type": "event_equals", "key": "target_side", "value": "enemy"}],
           "actions": [
-            {"type": "damage", "target": "all_enemies", "amount": 4}
+            {"type": "damage", "target": "random_enemy", "amount": 4}
           ],
           "duration": "combat"
         }
       ],
       "upgrade": {
-        "description_template": "双方+2力+1易伤并抽1牌。回合开始失2血借1能透支1；每给敌上状态全体打6伤。",
+        "cost": 2,
+        "description_template": "双方+2力+1易伤。回合开始失2血；每给敌上状态全体打4伤。",
         "effects": [
           {"type": "both_apply_status", "status": "strength", "amount": 2, "enemy_target": "all_enemies"},
           {"type": "both_apply_status", "status": "vulnerable", "amount": 1, "enemy_target": "all_enemies"},
-          {"type": "draw", "amount": 1},
           {
             "type": "register_rule",
             "rule_id": "m2_491_gamble_upkeep",
@@ -17595,8 +17591,7 @@
             "trigger": "on_turn_start",
             "conditions": [],
             "actions": [
-              {"type": "lose_hp", "amount": 2},
-              {"type": "borrow_energy", "amount": 1, "debt": 1}
+              {"type": "lose_hp", "amount": 2}
             ],
             "duration": "combat"
           },
@@ -17607,7 +17602,7 @@
             "trigger": "on_status_applied",
             "conditions": [{"type": "event_equals", "key": "target_side", "value": "enemy"}],
             "actions": [
-              {"type": "damage", "target": "all_enemies", "amount": 6}
+              {"type": "damage", "target": "all_enemies", "amount": 4}
             ],
             "duration": "combat"
           }
@@ -17693,7 +17688,7 @@
       "type": "power",
       "rarity": "rare",
       "card_pool": "mode2",
-      "cost": 3,
+      "cost": 2,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -17704,7 +17699,7 @@
       "vfx_preset": "corruption_abyss",
       "mechanic_tags": ["alchemy", "exhaust"],
       "keywords": ["exhaust", "poison"],
-      "description_template": "每消耗 1 张牌，获得 3 格挡并对全体敌人施加 2 层中毒。",
+      "description_template": "每消耗 1 张牌，获得 4 格挡并对全体敌人施加 2 层中毒。",
       "effects": [
         {
           "type": "register_rule",
@@ -17713,15 +17708,15 @@
           "trigger": "on_card_exhausted",
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 3},
+            {"type": "block", "amount": 4},
             {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 2}
           ],
           "duration": "combat"
         }
       ],
       "upgrade": {
-        "cost": 2,
-        "description_template": "每消耗 1 张牌，获得 4 格挡并对全体敌人施加 3 层中毒。",
+        "cost": 1,
+        "description_template": "每消耗 1 张牌，获得 5 格挡并对全体敌人施加 3 层中毒。",
         "effects": [
           {
             "type": "register_rule",
@@ -17730,7 +17725,7 @@
             "trigger": "on_card_exhausted",
             "conditions": [],
             "actions": [
-              {"type": "block", "amount": 4},
+              {"type": "block", "amount": 5},
               {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 3}
             ],
             "duration": "combat"
