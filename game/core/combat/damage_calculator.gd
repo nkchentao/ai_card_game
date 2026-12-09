@@ -495,7 +495,7 @@ static func _format_dynamic_runtime_hint(
 			"transform_status_in_hand":
 				var sh_cnt: int = 0
 				for hc in state.hand:
-					if hc != card_inst and hc.definition.type == "status":
+					if hc != card_inst and (hc.definition.type == "status" or hc.definition.id in ["m2_tok_slag", "m2_tok_omen"]):
 						sh_cnt += 1
 				hints.append({"text": "当前转化 %d 张" % sh_cnt, "active": sh_cnt > 0})
 
@@ -552,7 +552,7 @@ static func _count_status_cards_in_active_piles(state: CombatState, exclude_card
 	for pile in [state.hand, state.draw_pile, state.discard_pile]:
 		for item in pile:
 			var ci: CardInstance = item
-			if ci != exclude_card and ci.definition.type == "status":
+			if ci != exclude_card and (ci.definition.type == "status" or ci.definition.id in ["m2_tok_slag", "m2_tok_omen"]):
 				total += 1
 	return total
 

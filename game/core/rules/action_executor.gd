@@ -617,7 +617,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				var pile_ref: Array[CardInstance] = st.hand if pile_idx == 0 else (st.draw_pile if pile_idx == 1 else st.discard_pile)
 				var to_rm: Array[CardInstance] = []
 				for pc in pile_ref:
-					if pc.definition.type == "status":
+					if pc.definition.type == "status" or pc.definition.id in ["m2_tok_slag", "m2_tok_omen"]:
 						to_rm.append(pc)
 				for rc in to_rm:
 					pile_ref.erase(rc)
@@ -637,7 +637,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 			var into_st_upg: bool = bool(eff.get("upgraded", false))
 			if into_st_def != null:
 				for i in range(st.hand.size()):
-					if st.hand[i].definition.type == "status":
+					if st.hand[i].definition.type == "status" or st.hand[i].definition.id in ["m2_tok_slag", "m2_tok_omen"]:
 						var old_uid: int = st.hand[i].uid
 						var old_name: String = st.hand[i].get_display_name()
 						var ni := CardInstance.new(old_uid, into_st_def, into_st_upg)
