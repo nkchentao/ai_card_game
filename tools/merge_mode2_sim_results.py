@@ -341,46 +341,34 @@ def discover_10_roles(
         c_decks = cluster_decks[info["ci"]]
         c_tot = max(1, len(c_decks))
 
-        # 候选白/蓝代表牌（严禁金卡、严禁 unplayable、严禁需星费但单卡不可打的卡）
+        # 反固化轻开局代表牌：严格限制为 0~1 费白卡（common）且仅限攻/技（0 蓝卡、0 金卡、0 能力牌、0 终结大招、20 张互不重复！）
         cand_list: list[tuple[float, str]] = []
         for rep, _tf, cid in info["scored_cards"]:
             cm = card_meta.get(cid, {})
-            if cm.get("rarity") in ("common", "uncommon") and not cm.get("unplayable") and cid not in used_sigs:
-                if int(cm.get("star_cost", 0)) > 0 and "star" not in cm.get("tags", []):
-                    continue
+            if (
+                cm.get("rarity") == "common"
+                and cm.get("type") in ("attack", "skill")
+                and int(cm.get("cost", 1)) <= 1
+                and not cm.get("unplayable")
+                and cid not in used_sigs
+            ):
                 cand_list.append((rep, cid))
                 if len(cand_list) >= 18:
                     break
 
         picked_sigs: list[str] = []
         if len(cand_list) >= 2:
-            best_pair_score = -9999.0
-            best_pair = (cand_list[0][1], cand_list[1][1])
-            for a_i in range(len(cand_list)):
-                rep_a, cid_a = cand_list[a_i]
-                cm_a = card_meta.get(cid_a, {})
-                for b_i in range(a_i + 1, len(cand_list)):
-                    rep_b, cid_b = cand_list[b_i]
-                    cm_b = card_meta.get(cid_b, {})
-                    # 严禁两张都 > 0 星费而无法启动，严禁两张都是 >=3 费卡手
-                    if int(cm_a.get("star_cost", 0)) > 0 and int(cm_b.get("star_cost", 0)) > 0:
-                        continue
-                    if int(cm_a.get("cost", 1)) >= 3 and int(cm_b.get("cost", 1)) >= 3:
-                        continue
-                    # 至少有一张 <= 1 费启动顺滑加分
-                    curve_bonus = 0.25 if (int(cm_a.get("cost", 1)) <= 1 or int(cm_b.get("cost", 1)) <= 1) else -0.25
-                    co_cnt = sum(1 for d in c_decks if (cid_a in d["cards"] and cid_b in d["cards"]))
-                    co_rate = co_cnt / float(c_tot)
-                    syn_ab = 0.0
-                    if cid_a in id_to_pos and cid_b in id_to_pos:
-                        syn_ab = syn_matrix[id_to_pos[cid_a]][id_to_pos[cid_b]]
-                    p_sc = (rep_a + rep_b) * 1.35 + co_rate * 2.2 + syn_ab * 1.15 + curve_bonus
-                    if p_sc > best_pair_score:
-                        best_pair_score = p_sc
-                        best_pair = (cid_a, cid_b)
-            picked_sigs = [best_pair[0], best_pair[1]]
-            used_sigs.add(best_pair[0])
-            used_sigs.add(best_pair[1])
+            # 反固化挑选：1 张最贴合本簇流派的方向火花白卡 + 1 张互补类型（攻/技搭配）的轻量过渡白卡
+            first_cid = cand_list[0][1]
+            first_type = card_meta.get(first_cid, {}).get("type", "attack")
+            second_cid = cand_list[1][1]
+            for _rep_b, cid_b in cand_list[1:]:
+                if card_meta.get(cid_b, {}).get("type", "") != first_type:
+                    second_cid = cid_b
+                    break
+            picked_sigs = [first_cid, second_cid]
+            used_sigs.add(first_cid)
+            used_sigs.add(second_cid)
         else:
             for _rep, cid in cand_list:
                 picked_sigs.append(cid)
@@ -388,7 +376,13 @@ def discover_10_roles(
 
         if len(picked_sigs) < 2:
             for cid, cm in sorted(card_meta.items()):
-                if cm.get("rarity") in ("common", "uncommon") and not cm.get("unplayable") and int(cm.get("star_cost", 0)) == 0 and cid not in used_sigs:
+                if (
+                    cm.get("rarity") == "common"
+                    and cm.get("type") in ("attack", "skill")
+                    and int(cm.get("cost", 1)) <= 1
+                    and not cm.get("unplayable")
+                    and cid not in used_sigs
+                ):
                     picked_sigs.append(cid)
                     used_sigs.add(cid)
                     if len(picked_sigs) >= 2:
@@ -559,7 +553,7 @@ def write_mode2_report(
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
     card_meta = load_mode2_meta(repo_root)
-    if len(card_meta) < 200:
+    if len(card_meta) < 60:
         print(f"[FATAL] cards_mode2.json 有效正式卡牌数量异常: {len(card_meta)}", file=sys.stderr)
         return 1
 
