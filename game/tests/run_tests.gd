@@ -827,6 +827,8 @@ func _test_all_card_upgrades_and_hud() -> void:
 				c2.state.player.block = 30
 			elif pct == "alt_chain_gte":
 				c2.state.alt_chain_this_turn = 4
+			elif pct == "last_played_type":
+				c2.state.last_played_type = str((pc as Dictionary).get("value", "attack"))
 		var u_inst := CardInstance.new(8888, def, true)
 		c2.state.hand.append(u_inst)
 		if c2.can_play_card(u_inst.uid):
@@ -1209,12 +1211,12 @@ func _test_post_battle_five_card_rewards() -> void:
 			if bool(item["upgraded"]):
 				upg_cnt += 1
 				_assert_true(str(item["entry_id"]).ends_with("+"), "升级奖励卡 entry_id 必须带 + 后缀")
-		_assert_true(has_high, "每轮 5 张奖励卡必须至少保底 1 张蓝卡或金卡")
 
-	# 200 张样本中蓝卡与金卡占比应明显高于传统低掉率，且升级版出现率已大幅压低（3%~12% 稀缺体验）
-	_assert_true(rare_cnt >= 35, "200 张奖励样本中金卡数量应可观（实际=%d）" % rare_cnt)
-	_assert_true(uncommon_cnt >= 55, "200 张奖励样本中蓝卡数量应可观（实际=%d）" % uncommon_cnt)
-	_assert_true(upg_cnt >= 1 and upg_cnt <= 32, "200 张奖励样本中升级版出现率应大幅降低（约 3%%~12%%，实际升级数=%d）" % upg_cnt)
+	# 普通战 200 张样本以白卡为主（与精英/泉水/Boss 拉开清晰区分度），同时保持非零蓝/金与低升级率
+	_assert_true(common_cnt > uncommon_cnt + rare_cnt, "普通战斗奖励应以白卡为主以拉开与精英/Boss 区分度（白=%d, 蓝=%d, 金=%d）" % [common_cnt, uncommon_cnt, rare_cnt])
+	_assert_true(rare_cnt >= 10, "200 张普通奖励样本仍应有稀缺金卡惊喜（实际=%d）" % rare_cnt)
+	_assert_true(uncommon_cnt >= 35, "200 张普通奖励样本应有稳定蓝卡产出（实际=%d）" % uncommon_cnt)
+	_assert_true(upg_cnt >= 1 and upg_cnt <= 24, "200 张普通奖励样本中升级版出现率应保持克制（约 2%%~7.5%%，实际升级数=%d）" % upg_cnt)
 
 
 func _test_bonus_highlight_and_dynamic_colored_preview() -> void:
@@ -4238,7 +4240,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	cs2.free()
 
 	var cv_card := CardView.new()
-	cv_card.set_card_definition(card_db.get_card("m2_001_borrow_life"), false)
+	cv_card.setup_static(card_db.get_card("m2_001_borrow_life"), false)
 	cv_card.free()
 
 
@@ -4384,7 +4386,7 @@ func _test_sts2_full_relics_and_tiered_rewards() -> void:
 	cv_elite.set_relic_database(rdb)
 	cv_elite.start_encounter(std_deck, ["phrog_parasite"], 91911, "烬铁破阵者", "精英测试", true, "下一关", 3, 1, 80, 80, {"relics": []}, "elite", "cinder_breaker")
 	cv_elite._controller.state.phase = CombatState.Phase.VICTORY
-	cv_elite._show_result_overlay()
+	cv_elite._show_result_modal()
 	_assert_true(not cv_elite._relic_reward_item.is_empty(), "精英战胜利战利品必须包含 1 件 STS2 宝物奖励")
 	cv_elite.free()
 

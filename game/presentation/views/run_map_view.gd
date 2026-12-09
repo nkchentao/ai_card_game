@@ -333,8 +333,14 @@ func open_treasure_overlay(gold_bonus: int, seed_value: int) -> void:
 func _select_treasure_choice(idx: int) -> void:
 	_treasure_selected_choice = idx
 	# 面板顺序：[0]=秘匣, [1]=宝物(若有), [最后]=泉水
-	var panel_choice_ids: Array[int] = [0, 2, 1] if not _treasure_rolled_relic.is_empty() else [0, 1]
-	var panel_accents: Array[Color] = [Color("#38bdf8"), RelicDatabase.get_rarity_color(str(_treasure_rolled_relic.get("rarity", "common"))), Color("#4ade80")] if not _treasure_rolled_relic.is_empty() else [Color("#38bdf8"), Color("#4ade80")]
+	var panel_choice_ids: Array[int] = []
+	var panel_accents: Array[Color] = []
+	if not _treasure_rolled_relic.is_empty():
+		panel_choice_ids = [0, 2, 1]
+		panel_accents = [Color("#38bdf8"), RelicDatabase.get_rarity_color(str(_treasure_rolled_relic.get("rarity", "common"))), Color("#4ade80")]
+	else:
+		panel_choice_ids = [0, 1]
+		panel_accents = [Color("#38bdf8"), Color("#4ade80")]
 	for i in range(_treasure_choice_panels.size()):
 		var p: PanelContainer = _treasure_choice_panels[i]
 		var cid: int = panel_choice_ids[i] if i < panel_choice_ids.size() else i
