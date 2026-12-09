@@ -934,7 +934,7 @@ func _fight_battle(
 			turn_enemy_hp_before += e.hp
 			if e.is_targetable():
 				turn_incoming_start += _enemy_incoming(e, st)
-		var is_lethal_threat: bool = (turn_incoming_start >= st.player.hp and turn_incoming_start >= 10)
+		var is_lethal_threat: bool = (turn_incoming_start >= maxi(18, int(float(st.player.hp) * 0.42)))
 		if is_lethal_threat:
 			lethal_turns += 1
 		var turn_blk_before: int = st.player.block
@@ -960,11 +960,12 @@ func _fight_battle(
 				if not (base_pid in ["strike", "defend", "strike_ironclad", "defend_ironclad", "strike_silent", "defend_silent", "strike_defect", "defend_defect", "strike_regent", "defend_regent", "strike_necrobinder", "defend_necrobinder"]):
 					turn_played_ids.append(base_pid)
 			var evs: Array[Dictionary] = ctrl.play_card(cid_uid, tgt_idx)
-			# 自动处理手牌选择交互
+			# 自动处理手牌选择交互（smart AI 懂得优先弃奇巧牌白嫖、优先把高费牌赋奇巧/复制！）
 			var hguard: int = 0
 			while st.phase == CombatState.Phase.PENDING_HAND_CHOICE and not st.is_combat_over() and hguard < 6:
 				hguard += 1
 				var csrc: String = str(st.pending_hand_choice.get("choice_source", "hand"))
+				var ckind: String = str(st.pending_hand_choice.get("kind", ""))
 				var cpile: Array[CardInstance] = st.hand
 				if csrc == "discard":
 					cpile = st.discard_pile
@@ -972,7 +973,10 @@ func _fight_battle(
 					cpile = st.draw_pile
 				if cpile.is_empty():
 					break
-				evs.append_array(ctrl.submit_hand_selection(cpile[0].uid))
+				var pick_uid: int = cpile[0].uid
+				if ai_mode == "smart":
+					pick_uid = _choose_smart_hand_selection(cpile, ckind, st)
+				evs.append_array(ctrl.submit_hand_selection(pick_uid))
 
 			# 解析本张牌的物理破局特征
 			var hit_cnt: int = 0
@@ -1039,7 +1043,9 @@ func _fight_battle(
 				lethal_survived += 1
 				lethal_kills += 1
 			elif st.player.hp > 0:
-				lethal_survived += 1
+				var actual_loss: int = maxi(0, turn_player_hp_before - st.player.hp)
+				if actual_loss <= int(float(turn_incoming_start) * 0.35):
+					lethal_survived += 1
 
 	var won: bool = (st.phase == CombatState.Phase.VICTORY)
 	var hp_pct: float = float(st.player.hp) / float(maxi(1, st.player.max_hp))
@@ -1292,6 +1298,40 @@ func _score_card_smart(c: CardInstance, hand_idx: int, st: CombatState, alive_id
 	if sc == 0.0:
 		sc = 3.0
 	return {"score": sc, "target": best_tgt}
+
+
+func _choose_smart_hand_selection(cpile: Array[CardInstance], ckind: String, st: CombatState) -> int:
+	var best_uid: int = cpile[0].uid
+	var best_sc: float = -9999.0
+	for ci in cpile:
+		var sc: float = 0.0
+		var ccost: int = ci.get_effective_cost(st)
+		var is_sly: bool = ci.is_sly(st)
+		var is_basic: bool = (ci.definition.id in ["strike", "defend"])
+		if ckind == "discard":
+			if is_sly:
+				sc += 120.0 + float(ccost) * 20.0
+			elif ci.definition.type == "status":
+				sc += 40.0
+			elif is_basic:
+				sc += 25.0
+			else:
+				sc += 5.0 - float(ccost) * 2.0
+		elif ckind in ["grant_sly", "copy_to_hand", "nightmare", "upgrade", "play_skill_times"]:
+			sc += float(ccost) * 25.0 + (0.0 if is_basic else 30.0)
+		elif ckind == "exhaust":
+			if ci.definition.type == "status" or ci.definition.id == "m2_tok_slag":
+				sc += 80.0
+			elif is_basic:
+				sc += 40.0
+			else:
+				sc += 10.0 - float(ccost) * 5.0
+		else:
+			sc += float(ccost) * 10.0 + (0.0 if is_basic else 20.0)
+		if sc > best_sc:
+			best_sc = sc
+			best_uid = ci.uid
+	return best_uid
 
 
 func _enemy_incoming(enemy: UnitState, st: CombatState) -> int:
