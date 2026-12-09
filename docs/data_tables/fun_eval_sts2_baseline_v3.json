@@ -1,0 +1,263 @@
+{
+  "label": "sts2_baseline_v3",
+  "pool": "mode1",
+  "pool_size": 414,
+  "shards": 16,
+  "total_fun_score": 54.7,
+  "dimension_scores": {
+    "M1_相变联动跨度": 39.1,
+    "M2_灰姑娘反转惊喜": 100.0,
+    "M3_战术操作纵深": 12.6,
+    "M4_罗马大道路径数": 100.0,
+    "M5_跨轴意外桥接率": 35.0,
+    "M6_白卡多栖与覆盖": 28.0,
+    "M7_勉强过关心流": 62.1,
+    "M8_反固化持续调牌": 69.8,
+    "M9_考题切换正交度": 100.0,
+    "M10_次优解拼凑韧性": 0.0
+  },
+  "raw_metrics": {
+    "w_rand": 0.2543,
+    "w_draft_smart": 0.3926,
+    "w_draft_greedy": 0.3223,
+    "phase_gain": 0.1383,
+    "burst_median": 1.382,
+    "agency_gap": 0.0703,
+    "tested_cards": 399,
+    "cinderella_rate": 0.5865,
+    "auto_pick_rate": 0.015,
+    "dead_cards_count": 3,
+    "n_eff_paths": 9.54,
+    "cross_bridge_rate": 0.025,
+    "cross_type_rate": 0.75,
+    "multi_home_deg": 2.43,
+    "viable_coverage": 0.5193,
+    "campaign_runs": 320,
+    "norm_clear_rate": 0.0219,
+    "frozen_clear_rate": 0.0063,
+    "subopt_clear_rate": 0.0031,
+    "subopt_ratio": 0.0,
+    "act_pick_rates": [
+      0.993,
+      0.46,
+      0.102
+    ],
+    "clutch_rate": 0.6633,
+    "avg_norm_hp_loss": 0.159,
+    "avg_elite_hp_loss": 0.3025,
+    "avg_boss_win_hp": 0.4206,
+    "mean_ortho_rho": 0.381
+  },
+  "path_clusters": [
+    {
+      "cluster": 1,
+      "count": 15,
+      "pct": 14.285714285714286,
+      "signature": "单段重击 + 产费/0费"
+    },
+    {
+      "cluster": 8,
+      "count": 14,
+      "pct": 13.333333333333334,
+      "signature": "产费/0费 + 多段连击"
+    },
+    {
+      "cluster": 3,
+      "count": 12,
+      "pct": 11.428571428571429,
+      "signature": "触发格挡 + 常规格挡"
+    },
+    {
+      "cluster": 5,
+      "count": 12,
+      "pct": 11.428571428571429,
+      "signature": "超额抽牌 + 单段重击"
+    },
+    {
+      "cluster": 9,
+      "count": 12,
+      "pct": 11.428571428571429,
+      "signature": "毒/触发伤 + 多段连击"
+    },
+    {
+      "cluster": 4,
+      "count": 11,
+      "pct": 10.476190476190476,
+      "signature": "多段连击 + 常规格挡"
+    },
+    {
+      "cluster": 7,
+      "count": 10,
+      "pct": 9.523809523809524,
+      "signature": "虚弱减伤 + 多段连击"
+    },
+    {
+      "cluster": 6,
+      "count": 8,
+      "pct": 7.619047619047619,
+      "signature": "毒/触发伤 + 单段重击"
+    },
+    {
+      "cluster": 0,
+      "count": 6,
+      "pct": 5.714285714285714,
+      "signature": "毒/触发伤 + 超额抽牌"
+    },
+    {
+      "cluster": 2,
+      "count": 5,
+      "pct": 4.761904761904762,
+      "signature": "常规格挡 + 多段连击"
+    }
+  ],
+  "top_cinderella": [
+    {
+      "id": "scourge",
+      "name": "鞭打",
+      "med": -1.08,
+      "p90": 26.36
+    },
+    {
+      "id": "countdown",
+      "name": "倒数计时",
+      "med": -0.44,
+      "p90": 25.24
+    },
+    {
+      "id": "beat_into_shape",
+      "name": "锻打成型",
+      "med": -2.71,
+      "p90": 22.65
+    },
+    {
+      "id": "accuracy",
+      "name": "精准",
+      "med": -0.81,
+      "p90": 24.53
+    },
+    {
+      "id": "severance",
+      "name": "切断",
+      "med": 0.21,
+      "p90": 25.03
+    },
+    {
+      "id": "bundle_of_joy",
+      "name": "新生之喜",
+      "med": -0.82,
+      "p90": 23.83
+    },
+    {
+      "id": "conflagration",
+      "name": "焚烧",
+      "med": 0.69,
+      "p90": 23.72
+    },
+    {
+      "id": "signal_boost",
+      "name": "信号增强",
+      "med": -0.1,
+      "p90": 22.7
+    },
+    {
+      "id": "ice_lance",
+      "name": "冰之长枪",
+      "med": 0.95,
+      "p90": 23.66
+    },
+    {
+      "id": "friendship",
+      "name": "友谊",
+      "med": -0.32,
+      "p90": 22.38
+    },
+    {
+      "id": "acrobatics",
+      "name": "杂技",
+      "med": -4.73,
+      "p90": 17.92
+    },
+    {
+      "id": "banshees_cry",
+      "name": "女妖之嚎",
+      "med": -1.73,
+      "p90": 20.64
+    },
+    {
+      "id": "decisions_decisions",
+      "name": "抉择，抉择",
+      "med": -3.74,
+      "p90": 18.62
+    },
+    {
+      "id": "refine_blade",
+      "name": "淬炼刀刃",
+      "med": -1.58,
+      "p90": 20.32
+    },
+    {
+      "id": "times_up",
+      "name": "大限已至",
+      "med": -5.43,
+      "p90": 16.3
+    }
+  ],
+  "top_auto_pick_suspects": [
+    {
+      "id": "hyperbeam",
+      "name": "超能光束",
+      "med": 24.38,
+      "pos_ratio": 0.93
+    },
+    {
+      "id": "pacts_end",
+      "name": "契约终结",
+      "med": 24.11,
+      "pos_ratio": 0.91
+    },
+    {
+      "id": "outbreak",
+      "name": "毒性爆发",
+      "med": 14.41,
+      "pos_ratio": 0.73
+    },
+    {
+      "id": "envenom",
+      "name": "涂毒",
+      "med": 11.47,
+      "pos_ratio": 0.75
+    },
+    {
+      "id": "inferno",
+      "name": "狱火",
+      "med": 10.2,
+      "pos_ratio": 0.75
+    },
+    {
+      "id": "adrenaline",
+      "name": "肾上腺素",
+      "med": 9.12,
+      "pos_ratio": 0.74
+    }
+  ],
+  "top_dead_suspects": [
+    {
+      "id": "calculated_gamble",
+      "name": "计算下注",
+      "med": -27.36,
+      "p90": -11.5
+    },
+    {
+      "id": "compile_driver",
+      "name": "编译冲击",
+      "med": -15.85,
+      "p90": -4.33
+    },
+    {
+      "id": "neutron_aegis",
+      "name": "中子护盾",
+      "med": -4.89,
+      "p90": -1.88
+    }
+  ]
+}
