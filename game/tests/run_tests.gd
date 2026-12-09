@@ -709,11 +709,11 @@ func _test_configurable_vfx_presets() -> void:
 
 func _test_all_card_art_loaded() -> void:
 	## 校验标准模式一全部 467 张卡牌（五职业 86×5=430 + 17 衍生/状态牌 + 20 联机专属协作牌）配置独立插画并加载为合法 Texture2D，
-	## 同时校验标准模式二 v3 500 张原创平衡卡牌（225 白 + 175 蓝 + 100 金）+ 3 张专属衍生牌完整载入且支持程序化高饱和矢量图腾渲染
+	## 同时校验标准模式二 v4 100 张精品原创卡牌（45 白 + 35 蓝 + 20 金）+ 2 张专属衍生牌完整载入且支持程序化高饱和矢量图腾渲染
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
-	_assert_eq(all_with_tokens.size(), 970, "含模式一467+模式二v3原创500正式牌与3专属衍生牌在内的全部卡牌总数应为 970 张（实际=%d）" % all_with_tokens.size())
+	_assert_eq(all_with_tokens.size(), 569, "含模式一467+模式二v4原创100正式牌与2专属衍生牌在内的全部卡牌总数应为 569 张（实际=%d）" % all_with_tokens.size())
 
 	var loaded_ok: int = 0
 	var std_total: int = 0
@@ -739,8 +739,8 @@ func _test_all_card_art_loaded() -> void:
 		else:
 			_assert_true(false, "卡牌 %s 插画无法加载为 Texture2D: %s" % [def.id, def.art_path])
 	_assert_eq(std_total, 467, "标准模式一含五职业/衍生/联机卡牌总数应保持 467 张不动")
-	_assert_eq(mode2_total, 500, "标准模式二 v3 正式原创卡牌总数应精确为 500 张")
-	_assert_eq(mode2_tokens, 3, "标准模式二 v3 专属可交互衍生牌应精确为 3 张")
+	_assert_eq(mode2_total, 100, "标准模式二 v4 正式原创卡牌总数应精确为 100 张")
+	_assert_eq(mode2_tokens, 2, "标准模式二 v4 专属可交互衍生牌应精确为 2 张")
 	_assert_eq(loaded_ok, std_total, "标准模式一全部 %d 张卡牌的独立插画必须 100%% 加载成功" % std_total)
 
 
@@ -4115,7 +4115,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	var card_db: CardDatabase = dbs["card_db"]
 	var enemy_db: EnemyDatabase = dbs["enemy_db"]
 
-	# 1. 精确 500 张正式原创牌（225 白 + 175 蓝 + 100 金）+ 3 张专属衍生牌与稀有度/重名硬校验
+	# 1. 精确 100 张正式原创精品牌（45 白 + 35 蓝 + 20 金）+ 2 张专属衍生牌与稀有度/重名硬校验
 	var mode2_cards: Array[CardDefinition] = []
 	var mode2_tokens: int = 0
 	var std_names: Dictionary = {}
@@ -4132,11 +4132,11 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 				rar_cnt[def.rarity] = int(rar_cnt.get(def.rarity, 0)) + 1
 		else:
 			std_names[def.name] = def.id
-	_assert_eq(mode2_cards.size(), 500, "标准模式二 v3 正式原创卡牌总数必须精确为 500 张")
-	_assert_eq(mode2_tokens, 3, "标准模式二 v3 专属可交互衍生牌应精确为 3 张")
-	_assert_eq(int(rar_cnt["common"]), 225, "标准模式二 v3 白卡必须精确为 225 张")
-	_assert_eq(int(rar_cnt["uncommon"]), 175, "标准模式二 v3 蓝卡必须精确为 175 张")
-	_assert_eq(int(rar_cnt["rare"]), 100, "标准模式二 v3 金卡必须精确为 100 张")
+	_assert_eq(mode2_cards.size(), 100, "标准模式二 v4 正式原创精品卡牌总数必须精确为 100 张")
+	_assert_eq(mode2_tokens, 2, "标准模式二 v4 专属可交互衍生牌应精确为 2 张")
+	_assert_eq(int(rar_cnt["common"]), 45, "标准模式二 v4 白卡必须精确为 45 张")
+	_assert_eq(int(rar_cnt["uncommon"]), 35, "标准模式二 v4 蓝卡必须精确为 35 张")
+	_assert_eq(int(rar_cnt["rare"]), 20, "标准模式二 v4 金卡必须精确为 20 张")
 	for mn in m2_names.keys():
 		_assert_true(not std_names.has(mn), "标准模式二牌名不得与模式一冲突: %s" % str(mn))
 
@@ -4159,7 +4159,8 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 			var sid: String = str(sc)
 			var sdef: CardDefinition = card_db.get_card(sid)
 			_assert_true(sdef != null and sdef.get_card_pool() == "mode2", "模式二角色代表牌必须来自 mode2 卡池: %s" % sid)
-			_assert_true(sdef.rarity in ["common", "uncommon"], "模式二角色代表牌必须为白/蓝卡（严禁金卡）: %s (%s)" % [sid, sdef.rarity])
+			_assert_eq(sdef.rarity, "common", "反固化开局铁律：模式二角色代表牌必须为 0~1 费白卡(common): %s (%s)" % [sid, sdef.rarity])
+			_assert_true(sdef.type in ["attack", "skill"] and sdef.cost <= 1, "反固化开局铁律：模式二角色代表牌不得为能力牌或高费卡: %s" % sid)
 			_assert_true(not seen_sigs.has(sid), "10 位模式二角色代表牌必须互不重复: %s" % sid)
 			seen_sigs[sid] = rid
 		var p_path: String = str(r.get("portrait_path", ""))
@@ -4206,36 +4207,34 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 		var g2: CardDefinition = ctrl_m2.pick_random_card_def("any")
 		_assert_true(g2 != null and g2.get_card_pool() == "mode2", "模式二战中随机生牌必须 100%% 产出 mode2 牌")
 
-	# 4. m2_rule 状态命名空间隔离 + 新增跨轴一等公民触发事件实机校验
+	# 4. m2_rule 状态命名空间隔离 + 跨轴一等公民触发事件(on_debt_gained + event_cost_eq=0)实机校验
 	var ctrl_ns := CombatController.new(card_db, enemy_db)
-	ctrl_ns.start_combat(["m2_026_black_ledger", "m2_001_credit_line", "strike", "defend", "strike"], ["phrog_parasite"], 90913, "隔离测试", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS})
+	ctrl_ns.start_combat(["m2_049_debt_reactor", "m2_038_overdraft_spark", "m2_046_spark_dynamo", "strike", "defend"], ["phrog_parasite"], 90913, "隔离测试", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS})
 	ctrl_ns.state.hand.clear()
 	ctrl_ns.state.energy = 10
-	ctrl_ns.state.hand.append(CardInstance.new(99101, card_db.get_card("m2_026_black_ledger"), false))
+	ctrl_ns.state.hand.append(CardInstance.new(99101, card_db.get_card("m2_049_debt_reactor"), false))
 	ctrl_ns.play_card(99101, 0)
-	_assert_eq(ctrl_ns.state.player.get_status("rage"), 0, "模式二能力『黑账』绝不得污染原生 rage 状态")
-	_assert_true(ctrl_ns.state.player.get_status("m2_rule:m2_026_black_ledger") > 0, "模式二能力必须以独立 m2_rule: 命名空间同步到血条状态栏")
+	_assert_eq(ctrl_ns.state.player.get_status("rage"), 0, "模式二能力『赤字电弧』绝不得污染原生 rage 状态")
+	_assert_true(ctrl_ns.state.player.get_status("m2_rule:m2_049_debt_reactor") > 0, "模式二能力必须以独立 m2_rule: 命名空间同步到血条状态栏")
 	var foe_hp_before_debt: int = ctrl_ns.state.enemies[0].hp
-	ctrl_ns.state.hand.append(CardInstance.new(99102, card_db.get_card("m2_001_credit_line"), false))
+	ctrl_ns.state.hand.append(CardInstance.new(99102, card_db.get_card("m2_038_overdraft_spark"), false))
 	ctrl_ns.play_card(99102, 0)
-	_assert_true(ctrl_ns.state.enemies[0].hp < foe_hp_before_debt, "透支借能应实时触发 on_debt_gained 一等公民事件并结算黑账群伤")
+	_assert_true(ctrl_ns.state.enemies[0].hp < foe_hp_before_debt, "透支借能应实时触发 on_debt_gained 一等公民事件并结算赤字电弧群伤")
+	ctrl_ns.state.hand.append(CardInstance.new(99103, card_db.get_card("m2_046_spark_dynamo"), false))
+	ctrl_ns.play_card(99103, 0)
+	var blk_before_zero: int = ctrl_ns.state.player.block
+	ctrl_ns.state.hand.append(CardInstance.new(99104, card_db.get_card("m2_tok_spark"), false))
+	ctrl_ns.play_card(99104, 0)
+	_assert_true(ctrl_ns.state.player.block >= blk_before_zero + 3, "零域电机在打出 0 费火种后必须触发 event_cost_eq=0 获得格挡")
 
-	# 5. 模式二 10 件专属初始宝物全覆盖与开局实机校验
+	# 5. 模式二 10 件轻量专属初始宝物全覆盖与开局实机校验
 	var rdb2 := RelicDatabase.new()
 	_assert_true(rdb2.load_from_json(RelicDatabase.MODE2_PATH), "应成功加载 starter_relics_mode2.json")
 	var r2_errs: Array[String] = rdb2.validate_all(role2_ids)
 	_assert_eq(r2_errs.size(), 0, "模式二 10 件专属初始宝物校验应 0 报错: %s" % str(r2_errs))
 	var ctrl_r10 := CombatController.new(card_db, enemy_db)
 	ctrl_r10.start_combat(m2_deck, ["phrog_parasite"], 90914, "曜华", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS, "relics": [rdb2.get_relic_for_role("m2_role_10")]})
-	_assert_eq(ctrl_r10.state.player.block, 6, "炼金风箱开局必须提供 6 点格挡")
-	var has_slag_r10: bool = false
-	var has_spark_r10: bool = false
-	for hc_r10 in ctrl_r10.state.hand:
-		if hc_r10.definition.id == "m2_tok_slag":
-			has_slag_r10 = true
-		elif hc_r10.definition.id == "m2_tok_spark":
-			has_spark_r10 = true
-	_assert_true(has_slag_r10 and has_spark_r10, "炼金风箱开局必须将 1 张矿渣与 1 张火种加入手牌")
+	_assert_eq(ctrl_r10.state.energy, 4, "微光账灯开局第 1 回合必须提供 +1 额外能量（3 -> 4）")
 
 	# 6. 首页四入口 + 2×5 模式二选角矩阵 + 模式二矢量图腾卡面渲染冒烟
 	var hv := HomeView.new()
@@ -4250,7 +4249,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	cs2.free()
 
 	var cv_card := CardView.new()
-	cv_card.setup_static(card_db.get_card("m2_001_credit_line"), false)
+	cv_card.setup_static(card_db.get_card("m2_001_sunder_cleave"), false)
 	cv_card.free()
 
 

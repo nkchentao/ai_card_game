@@ -233,7 +233,7 @@ func _build_standard_mode2_card() -> PanelContainer:
 		frame.add_child(tex)
 		portrait_grid.add_child(frame)
 
-	_standard2_btn = _make_styled_button("原创 500 精品 · 10 英雄", Vector2(0, 48), Color("#7e22ce"), Color("#f0abfc"))
+	_standard2_btn = _make_styled_button("原创 100 精品 · 10 英雄", Vector2(0, 48), Color("#7e22ce"), Color("#f0abfc"))
 	_standard2_btn.add_theme_font_size_override("font_size", 17)
 	_standard2_btn.pressed.connect(func() -> void: standard_mode2_requested.emit())
 	vbox.add_child(_standard2_btn)

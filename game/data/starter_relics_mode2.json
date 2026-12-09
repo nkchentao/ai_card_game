@@ -1,129 +1,122 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "pool": "mode2",
   "relics": [
     {
       "id": "m2_shatter_core",
       "role_id": "m2_role_01",
-      "name": "震壳核心",
+      "name": "微毒火石",
       "icon_kind": "prism",
       "color": "#f97316",
-      "description": "每场战斗开始时，获得 8 点格挡与 2 点活力。",
+      "description": "每场战斗开始时，获得 3 点活力与 4 点格挡。",
       "effects": {
-        "start_block": 8,
-        "start_player_status": {"vigor": 2}
+        "start_player_status": {"vigor": 3},
+        "start_block": 4
       }
     },
     {
       "id": "m2_blood_chip",
       "role_id": "m2_role_02",
-      "name": "染血筹码",
+      "name": "轻灵筹码",
       "icon_kind": "blood",
       "color": "#22c55e",
-      "description": "每场战斗胜利后回复 6 点生命；战斗开始时，给予所有敌人 1 层易伤，自身获得 2 点活力。",
+      "description": "每场战斗第 1 回合开始时，额外抽 1 张牌，并获得 4 点格挡。",
       "effects": {
-        "post_combat_heal": 6,
-        "start_all_enemies_status": {"vulnerable": 1},
-        "start_player_status": {"vigor": 2}
+        "first_turn_extra_draw": 1,
+        "start_block": 4
       }
     },
     {
       "id": "m2_crimson_crucible",
       "role_id": "m2_role_03",
-      "name": "猩红坩埚",
+      "name": "草药药囊",
       "icon_kind": "phylactery",
       "color": "#c084fc",
-      "description": "每场战斗胜利后回复 6 点生命；第 1 回合额外抽 1 张牌，并将 1 张火种加入手牌。",
+      "description": "每场战斗胜利后回复 4 点生命；战斗开始时，获得 4 点格挡。",
       "effects": {
-        "post_combat_heal": 6,
-        "first_turn_extra_draw": 1,
-        "start_hand_cards": ["m2_tok_spark"]
+        "post_combat_heal": 4,
+        "start_block": 4
       }
     },
     {
       "id": "m2_gear_millstone",
       "role_id": "m2_role_04",
-      "name": "齿轮碾盘",
+      "name": "轻质转盘",
       "icon_kind": "anvil",
       "color": "#38bdf8",
-      "description": "每场战斗开始时，获得 4 点格挡，第 1 回合额外抽 2 张牌。",
+      "description": "每场战斗第 1 回合开始时，额外抽 1 张牌，战斗胜利后回复 4 点生命。",
       "effects": {
-        "start_block": 4,
-        "first_turn_extra_draw": 2
+        "first_turn_extra_draw": 1,
+        "post_combat_heal": 4
       }
     },
     {
       "id": "m2_edge_compass",
       "role_id": "m2_role_05",
-      "name": "悬刃罗盘",
+      "name": "余烬小匣",
       "icon_kind": "dagger",
       "color": "#60a5fa",
-      "description": "每场战斗开始时，给予所有敌人 1 层虚弱与 1 层易伤，自身获得 5 点格挡。",
+      "description": "每场战斗开始时，将 1 张火种加入手牌，并获得 4 点格挡。",
       "effects": {
-        "start_all_enemies_status": {"weak": 1, "vulnerable": 1},
-        "start_block": 5
+        "start_hand_cards": ["m2_tok_spark"],
+        "start_block": 4
       }
     },
     {
       "id": "m2_ember_tinderbox",
       "role_id": "m2_role_06",
-      "name": "余烬火匣",
+      "name": "燃血护符",
       "icon_kind": "claw",
       "color": "#f43f5e",
-      "description": "每场战斗开始时，将 2 张火种加入手牌，并获得 4 点格挡。",
+      "description": "每场战斗胜利后，回复 6 点生命。",
       "effects": {
-        "start_hand_cards": ["m2_tok_spark", "m2_tok_spark"],
-        "start_block": 4
+        "post_combat_heal": 6
       }
     },
     {
       "id": "m2_corrosive_bulwark",
       "role_id": "m2_role_07",
-      "name": "蚀边重盾",
+      "name": "磨锋徽章",
       "icon_kind": "bell",
       "color": "#fb923c",
-      "description": "每场战斗开始时，获得 7 点格挡与 2 层荆棘，给予所有敌人 2 层中毒。",
+      "description": "每场战斗开始时，获得 2 点活力与 5 点格挡。",
       "effects": {
-        "start_block": 7,
-        "start_player_status": {"thorns": 2},
-        "start_all_enemies_status": {"poison": 2}
+        "start_player_status": {"vigor": 2},
+        "start_block": 5
       }
     },
     {
       "id": "m2_cinder_venom_flask",
       "role_id": "m2_role_08",
-      "name": "淬瘴毒囊",
+      "name": "薄雾轻盾",
       "icon_kind": "skull",
       "color": "#10b981",
-      "description": "每场战斗开始时，给予所有敌人 3 层中毒，且第 1 回合额外抽 1 张牌。",
+      "description": "每场战斗开始时，给予所有敌人 1 层虚弱。",
       "effects": {
-        "start_all_enemies_status": {"poison": 3},
-        "first_turn_extra_draw": 1
+        "start_all_enemies_status": {"weak": 1}
       }
     },
     {
       "id": "m2_deficit_ledger",
       "role_id": "m2_role_09",
-      "name": "赤金账契",
+      "name": "铁纹圆扣",
       "icon_kind": "star_crown",
       "color": "#14b8a6",
-      "description": "每场战斗第 1 回合额外获得 1 点能量并多抽 1 张牌，自身获得 5 点格挡。",
+      "description": "每场战斗开始时，获得 6 点格挡，第 1 回合额外抽 1 张牌。",
       "effects": {
-        "first_turn_energy": 1,
-        "first_turn_extra_draw": 1,
-        "start_block": 5
+        "start_block": 6,
+        "first_turn_extra_draw": 1
       }
     },
     {
       "id": "m2_alchemical_bellows",
       "role_id": "m2_role_10",
-      "name": "炼金风箱",
+      "name": "微光账灯",
       "icon_kind": "frost_core",
       "color": "#eab308",
-      "description": "每场战斗开始时，将 1 张矿渣与 1 张火种加入手牌，并获得 6 点格挡。",
+      "description": "每场战斗第 1 回合开始时，获得 1 点额外能量。",
       "effects": {
-        "start_hand_cards": ["m2_tok_slag", "m2_tok_spark"],
-        "start_block": 6
+        "first_turn_energy": 1
       }
     }
   ]
