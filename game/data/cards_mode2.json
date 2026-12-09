@@ -61,8 +61,8 @@
       "vfx_preset": "thunder_judgment",
       "mechanic_tags": ["gambit", "vulnerable", "exhaust"],
       "keywords": ["exhaust", "vulnerable"],
-      "description_template": "失去 2 点生命，敌我双方各获得 1 层易伤。消耗。",
-      "effects": [{"type": "lose_hp", "amount": 2}, {"type": "both_apply_status", "status": "vulnerable", "player_amount": 1, "enemy_amount": 1}],
+      "description_template": "失去 2 点生命，敌我双方各获得 1 层易伤，抽 1 张牌。消耗。",
+      "effects": [{"type": "lose_hp", "amount": 2}, {"type": "both_apply_status", "status": "vulnerable", "player_amount": 1, "enemy_amount": 1}, {"type": "draw", "amount": 1}],
       "upgrade": {"description_template": "失去 1 点生命，敌我双方各获得 1 层易伤，抽 1 张牌。消耗。", "effects": [{"type": "lose_hp", "amount": 1}, {"type": "both_apply_status", "status": "vulnerable", "player_amount": 1, "enemy_amount": 1}, {"type": "draw", "amount": 1}]}
     }
     ,
@@ -937,7 +937,7 @@
       "type": "power",
       "rarity": "uncommon",
       "card_pool": "mode2",
-      "cost": 1,
+      "cost": 2,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -948,7 +948,7 @@
       "vfx_preset": "thunder_judgment",
       "mechanic_tags": ["self_damage", "alchemy"],
       "keywords": [],
-      "description_template": "每当你失去生命时，获 1 张火种与 3 点格挡。",
+      "description_template": "每当你失去生命时，获得 1 张火种。",
       "effects": [
         {
           "type": "register_rule",
@@ -957,8 +957,7 @@
           "trigger": "on_hp_lost",
           "conditions": [],
           "actions": [
-            {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 1, "upgraded": false},
-            {"type": "block", "amount": 3}
+            {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 1, "upgraded": false}
           ],
           "duration": "combat",
           "stackable": true,
@@ -966,7 +965,8 @@
         }
       ],
       "upgrade": {
-        "description_template": "每当你失去生命时，获 1 张火种+ 与 5 点格挡。",
+        "cost": 1,
+        "description_template": "每当你失去生命时，获得 1 张火种+。",
         "effects": [
           {
             "type": "register_rule",
@@ -975,8 +975,7 @@
             "trigger": "on_hp_lost",
             "conditions": [],
             "actions": [
-              {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 1, "upgraded": true},
-              {"type": "block", "amount": 5}
+              {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 1, "upgraded": true}
             ],
             "duration": "combat",
             "stackable": true,
@@ -3305,7 +3304,7 @@
       "vfx_preset": "thunder_judgment",
       "mechanic_tags": ["edge", "energy"],
       "keywords": [],
-      "description_template": "每回合前 2 次打出边位手牌时，得 1 点能量并抽 1 张。",
+      "description_template": "每回合第 1 次打出边位手牌时，得 1 点能量并抽 1 张。",
       "effects": [
         {
           "type": "register_rule",
@@ -3317,12 +3316,12 @@
             {"type": "gain_energy", "amount": 1},
             {"type": "draw", "amount": 1}
           ],
-          "max_triggers_per_turn": 2,
+          "max_triggers_per_turn": 1,
           "duration": "combat"
         }
       ],
       "upgrade": {
-        "description_template": "每回合前 3 次打出边位手牌时，得 1 点能量并抽 1 张。",
+        "description_template": "每回合前 2 次打出边位手牌时，得 1 点能量并抽 1 张。",
         "effects": [
           {
             "type": "register_rule",
@@ -3334,7 +3333,7 @@
               {"type": "gain_energy", "amount": 1},
               {"type": "draw", "amount": 1}
             ],
-            "max_triggers_per_turn": 3,
+            "max_triggers_per_turn": 2,
             "duration": "combat"
           }
         ]
@@ -5166,7 +5165,7 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["edge", "zero_cost"],
       "keywords": [],
-      "description_template": "每当你打出边缘手牌，最高费手牌减 1 费并获 3 格挡。",
+      "description_template": "每回合前 2 次打出边缘手牌，最高费手牌减 1 费并获 3 格挡。",
       "effects": [
         {
           "type": "register_rule",
@@ -5178,12 +5177,13 @@
             {"type": "discount_highest_cost_in_hand", "amount": 1},
             {"type": "block", "amount": 3}
           ],
+          "max_triggers_per_turn": 2,
           "duration": "combat"
         }
       ],
       "upgrade": {
         "cost": 1,
-        "description_template": "每当你打出边缘手牌，最高费手牌减 1 费并获 3 格挡。"
+        "description_template": "每回合前 2 次打出边缘手牌，最高费手牌减 1 费并获 3 格挡。"
       }
     },
     {
@@ -11943,7 +11943,7 @@
       "type": "skill",
       "rarity": "uncommon",
       "card_pool": "mode2",
-      "cost": 1,
+      "cost": 2,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -11954,7 +11954,7 @@
       "vfx_preset": "thunder_judgment",
       "mechanic_tags": ["shuffle", "alchemy"],
       "keywords": [],
-      "description_template": "碾3牌，强制洗牌，抽2，最高费变0费。",
+      "description_template": "碾 3 牌，强制洗牌，抽 2 牌，最高费手牌本回合变 0 费。",
       "effects": [
         {"type": "mill_draw_pile", "count": 3},
         {"type": "force_shuffle"},
@@ -11962,8 +11962,8 @@
         {"type": "discount_highest_cost_in_hand", "amount": 1, "set_zero": true}
       ],
       "upgrade": {
-        "cost": 0,
-        "description_template": "碾3牌，强制洗牌，抽2，最高费变0费。",
+        "cost": 1,
+        "description_template": "碾 3 牌，强制洗牌，抽 2 牌，最高费手牌本回合变 0 费。",
         "effects": [
           {"type": "mill_draw_pile", "count": 3},
           {"type": "force_shuffle"},
@@ -12310,8 +12310,7 @@
       "type": "skill",
       "rarity": "rare",
       "card_pool": "mode2",
-      "cost": 0,
-      "is_x_cost": true,
+      "cost": 2,
       "target": "self",
       "exhaust_self": true,
       "retain": false,
@@ -12322,20 +12321,21 @@
       "vfx_preset": "demon_ascension",
       "mechanic_tags": ["alchemy", "zero_cost"],
       "keywords": ["exhaust"],
-      "description_template": "获得 6X 格挡，抽 X+1 张牌并将全手牌本回合变为 0 费，下回合 +X 能量。消耗。",
+      "description_template": "获得 12 格挡，抽 3 张牌并将全手牌本回合变为 0 费，下回合 +1 能量。消耗。",
       "effects": [
-        {"type": "block", "amount": {"source": "x_cost", "mult": 6, "base": 0}},
-        {"type": "draw", "amount": {"source": "x_cost", "mult": 1, "base": 1}},
+        {"type": "block", "amount": 12},
+        {"type": "draw", "amount": 3},
         {"type": "randomize_hand_costs", "min_cost": 0, "max_cost": 0},
-        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": {"source": "x_cost", "mult": 1, "base": 0}}
+        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "获得 8X 格挡，抽 X+1 张牌并将全手牌本回合变为 0 费，下回合 +X+1 能量。消耗。",
+        "cost": 1,
+        "description_template": "获得 14 格挡，抽 3 张牌并将全手牌本回合变为 0 费，下回合 +1 能量。消耗。",
         "effects": [
-          {"type": "block", "amount": {"source": "x_cost", "mult": 8, "base": 0}},
-          {"type": "draw", "amount": {"source": "x_cost", "mult": 1, "base": 1}},
+          {"type": "block", "amount": 14},
+          {"type": "draw", "amount": 3},
           {"type": "randomize_hand_costs", "min_cost": 0, "max_cost": 0},
-          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": {"source": "x_cost", "mult": 1, "base": 1}}
+          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1}
         ]
       }
     },
@@ -13645,17 +13645,17 @@
       "cost_modifiers": [
         {"source": "hp_loss_count_combat", "per_unit": -1}
       ],
-      "description_template": "本场每失血 1 次减 1 费。打 12 伤、5 毒并爆毒 1 次。",
+      "description_template": "本场每失血 1 次减 1 费。打 8 伤并触发目标中毒 2 次（不减层）。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 12},
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 5},
+        {"type": "damage", "target": "enemy", "amount": 8},
+        {"type": "trigger_poison", "target": "enemy", "decay": false},
         {"type": "trigger_poison", "target": "enemy", "decay": false}
       ],
       "upgrade": {
-        "description_template": "本场每失血 1 次减 1 费。打 15 伤、7 毒并爆毒 1 次。",
+        "description_template": "本场每失血 1 次减 1 费。打 11 伤并触发目标中毒 2 次（不减层）。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 15},
-          {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 7},
+          {"type": "damage", "target": "enemy", "amount": 11},
+          {"type": "trigger_poison", "target": "enemy", "decay": false},
           {"type": "trigger_poison", "target": "enemy", "decay": false}
         ]
       }
