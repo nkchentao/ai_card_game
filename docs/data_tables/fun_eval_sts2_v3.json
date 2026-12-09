@@ -1,0 +1,628 @@
+{
+  "label": "sts2_v3",
+  "pool": "mode1",
+  "pool_size": 414,
+  "shards": 16,
+  "total_fun_score": 54.3,
+  "v3_fun_score": 66.6,
+  "v3_dimension_scores": {
+    "S1_操作顺序敏感与思考溢价": 16.5,
+    "S2_超线性化学反应": 100.0,
+    "S3_反超模裸抓纪律": 100.0,
+    "S4_高光引擎多样性": 100.0,
+    "S5_构筑拐点与演化": 50.0,
+    "S6_生死临界逆转爽感": 33.3
+  },
+  "pool_dna": {
+    "attack_pct": 37.0,
+    "skill_pct": 40.8,
+    "power_pct": 22.2,
+    "cost0_pct": 16.2,
+    "cost1_pct": 54.1,
+    "cost2p_pct": 29.7,
+    "rule_engine_pct": 6.5,
+    "conditional_pct": 14.7,
+    "self_cost_pct": 20.8,
+    "exhaust_pct": 13.0
+  },
+  "dimension_scores": {
+    "M1_相变联动跨度": 36.1,
+    "M2_灰姑娘反转惊喜": 100.0,
+    "M3_战术操作纵深": 5.5,
+    "M4_罗马大道路径数": 100.0,
+    "M5_跨轴意外桥接率": 33.9,
+    "M6_白卡多栖与覆盖": 33.3,
+    "M7_勉强过关心流": 64.5,
+    "M8_反固化持续调牌": 69.9,
+    "M9_考题切换正交度": 100.0,
+    "M10_次优解拼凑韧性": 0.0
+  },
+  "raw_metrics": {
+    "w_rand": 0.251,
+    "w_draft_smart": 0.3806,
+    "w_draft_greedy": 0.3274,
+    "w_draft_rand_order": 0.299,
+    "order_win_gap": 0.0816,
+    "order_score_drop": 0.1589,
+    "super_add_rate": 0.8535,
+    "top20_super_avg": 14.63,
+    "rarity_med_deltas": {
+      "uncommon": -0.08,
+      "rare": 1.15,
+      "common": 0.42
+    },
+    "top1_hl_id": "sovereign_blade",
+    "top1_hl_name": "sovereign_blade",
+    "top1_hl_share": 0.0854,
+    "hl_n_eff": 151.28,
+    "avg_pivots": 2.43,
+    "avg_deck_shift": 0.03,
+    "lethal_turns": 0,
+    "lethal_turn_rate": 0.0,
+    "lethal_survive_rate": 0.0,
+    "lethal_kill_rate": 0.0,
+    "phase_gain": 0.1295,
+    "burst_median": 1.353,
+    "agency_gap": 0.0531,
+    "tested_cards": 400,
+    "cinderella_rate": 0.5875,
+    "auto_pick_rate": 0.0125,
+    "dead_cards_count": 2,
+    "n_eff_paths": 9.65,
+    "cross_bridge_rate": 0.05,
+    "cross_type_rate": 0.7083,
+    "multi_home_deg": 2.72,
+    "viable_coverage": 0.5338,
+    "campaign_runs": 352,
+    "norm_clear_rate": 0.0227,
+    "frozen_clear_rate": 0.0085,
+    "subopt_clear_rate": 0.0085,
+    "subopt_ratio": 0.0,
+    "act_pick_rates": [
+      0.991,
+      0.471,
+      0.094
+    ],
+    "clutch_rate": 0.6264,
+    "avg_norm_hp_loss": 0.1531,
+    "avg_elite_hp_loss": 0.2994,
+    "avg_boss_win_hp": 0.445,
+    "mean_ortho_rho": 0.388,
+    "avg_turns_normal": 4.74,
+    "avg_turns_elite": 6.07,
+    "avg_turns_boss": 9.21,
+    "clunk_rate": 0.0205,
+    "self_hp_ratio": 0.0255,
+    "act_peak_outputs": [
+      40.1,
+      63.6,
+      95.8
+    ],
+    "act_peak_plays": [
+      4.39,
+      5.41,
+      7.31
+    ]
+  },
+  "sample_diaries": [
+    {
+      "battles": "A1-normal 胜(4回合,血71/80,峰17) -> A1-normal 胜(6回合,血56/80,峰22) -> A1-elite 胜(10回合,血56/80,峰22) -> A1-normal 胜(5回合,血62/80,峰22) -> A1-boss 胜(19回合,血80/86,峰37) -> A2-normal 胜(4回合,血86/86,峰39) -> A2-normal 胜(17回合,血86/86,峰34) -> A2-elite 胜(4回合,血86/86,峰66) -> A2-normal 胜(2回合,血86/86,峰52) -> A2-boss 胜(8回合,血89/92,峰133) -> A3-normal 胜(9回合,血83/92,峰41) -> A3-normal 胜(6回合,血83/92,峰29) -> A3-elite 胜(9回合,血65/92,峰48) -> A3-normal 胜(7回合,血63/92,峰58) -> A3-boss 胜(21回合,血60/98,峰70)",
+      "cleared": true,
+      "final_hp": "60/98",
+      "highlight": "Act2(boss) 单回合爆发 133（连打8张: 适应打击++适应打击++寒流++万物一心++适应打击++适应打击++适应打击++适应打击+）",
+      "picks": "A1:冰寒, A1:寒流, A1:冰川, A1:眼部攻击, A1:好勇斗狠, A1:万物一心, A2:超越光速, A2:适应打击, A2:壁垒, A2:巨像, A2:冰川, A2:牺牲, A3:暗影之盾, A3:宇宙冷漠, A3:冰之长枪, A3:流光溢彩, A3:模组改造, A3:旋转工艺",
+      "seed": 20505428,
+      "wins": 15
+    },
+    {
+      "battles": "A1-normal 胜(4回合,血69/80,峰17) -> A1-normal 胜(2回合,血65/80,峰18) -> A1-elite 胜(6回合,血24/80,峰28) -> A1-normal 胜(3回合,血26/80,峰40) -> A1-boss 胜(9回合,血28/86,峰40) -> A2-normal 胜(5回合,血68/86,峰47) -> A2-normal 胜(4回合,血36/86,峰96) -> A2-elite 胜(4回合,血21/86,峰64) -> A2-normal 胜(4回合,血15/86,峰21) -> A2-boss 胜(7回合,血34/92,峰99) -> A3-normal 胜(7回合,血62/92,峰98) -> A3-normal 胜(4回合,血57/92,峰69) -> A3-elite 阵亡(第8回合,卡手0)",
+      "cleared": false,
+      "final_hp": "84/92",
+      "highlight": "Act2(boss) 单回合爆发 99（连打2张: 君王之剑+打击）",
+      "picks": "A1:何人僭越, A1:战栗, A1:追踪之刃, A1:何人僭越, A1:武器库, A1:追踪之刃, A2:挑衅, A2:征召上前, A2:伽马爆破, A2:凶恶, A2:招架, A2:锻打成型, A3:铸墙, A3:岿然不动",
+      "seed": 20605498,
+      "wins": 12
+    },
+    {
+      "battles": "A1-normal 胜(8回合,血61/80,峰18) -> A1-normal 胜(4回合,血47/80,峰18) -> A1-elite 胜(6回合,血24/80,峰29) -> A1-normal 胜(3回合,血23/80,峰28) -> A1-boss 胜(10回合,血20/86,峰52) -> A2-normal 胜(5回合,血57/86,峰41) -> A2-normal 胜(6回合,血42/86,峰49) -> A2-elite 胜(6回合,血53/86,峰41) -> A2-normal 胜(3回合,血43/86,峰39) -> A2-boss 阵亡(第5回合,卡手0)",
+      "cleared": false,
+      "final_hp": "90/92",
+      "highlight": "Act1(boss) 单回合爆发 52（连打6张: 霸权++战鼓+打击+打击+王者之拳+防御）",
+      "picks": "A1:爪击, A1:王者之拳, A1:霸权, A1:友谊, A1:战鼓, A1:暴政, A2:鬼火, A2:残影, A2:快速检索, A2:鬼火, A2:暗淡蓝点",
+      "seed": 20465400,
+      "wins": 9
+    },
+    {
+      "battles": "A1-normal 胜(5回合,血66/80,峰18) -> A1-normal 胜(3回合,血64/80,峰40) -> A1-elite 胜(5回合,血60/80,峰32) -> A1-normal 胜(4回合,血49/90,峰32) -> A1-boss 胜(6回合,血57/96,峰59) -> A2-normal 胜(4回合,血61/96,峰45) -> A2-normal 胜(4回合,血44/96,峰57) -> A2-elite 胜(5回合,血31/96,峰41) -> A2-normal 胜(3回合,血37/96,峰34) -> A2-boss 阵亡(第7回合,卡手0)",
+      "cleared": false,
+      "final_hp": "87/102",
+      "highlight": "Act1(boss) 单回合爆发 59（连打4张: 巨石++巨石++原始力量++巨石+）",
+      "picks": "A1:原始力量, A1:预备打击, A1:好勇斗狠, A1:征服者, A1:独白, A1:大爆炸, A2:巨像, A2:后空翻, A2:王之凝视, A2:扫腿, A2:壁垒",
+      "seed": 20585484,
+      "wins": 9
+    },
+    {
+      "battles": "A1-normal 胜(3回合,血80/80,峰16) -> A1-normal 胜(4回合,血68/80,峰19) -> A1-elite 胜(8回合,血43/80,峰24) -> A1-normal 胜(4回合,血43/80,峰22) -> A1-boss 胜(15回合,血31/86,峰34) -> A2-normal 胜(4回合,血78/86,峰49) -> A2-normal 胜(3回合,血84/86,峰35) -> A2-elite 胜(14回合,血73/86,峰33) -> A2-normal 胜(5回合,血79/86,峰50) -> A2-boss 阵亡(第4回合,卡手0)",
+      "cleared": false,
+      "final_hp": "92/92",
+      "highlight": "Act2(boss) 单回合爆发 55（连打12张: 灵魂+切断++灵魂+灵魂+内核加速+高速脱离++打击+打击+打击+打击+防御+防御）",
+      "picks": "A1:切断, A1:野性, A1:迭代, A1:热修复, A1:高速脱离, A1:领域, A2:迭代, A2:双倍能量, A2:超临界态, A2:内核加速, A2:内核加速",
+      "seed": 20501329,
+      "wins": 9
+    }
+  ],
+  "path_clusters": [
+    {
+      "cluster": 2,
+      "count": 18,
+      "pct": 15.789473684210526,
+      "signature": "毒/触发伤 + 多段连击"
+    },
+    {
+      "cluster": 1,
+      "count": 13,
+      "pct": 11.403508771929825,
+      "signature": "常规格挡 + 单段重击"
+    },
+    {
+      "cluster": 4,
+      "count": 13,
+      "pct": 11.403508771929825,
+      "signature": "触发格挡 + 毒/触发伤"
+    },
+    {
+      "cluster": 6,
+      "count": 13,
+      "pct": 11.403508771929825,
+      "signature": "单段重击 + 多段连击"
+    },
+    {
+      "cluster": 8,
+      "count": 13,
+      "pct": 11.403508771929825,
+      "signature": "虚弱减伤 + 毒/触发伤"
+    },
+    {
+      "cluster": 3,
+      "count": 10,
+      "pct": 8.771929824561404,
+      "signature": "产费/0费 + 多段连击"
+    },
+    {
+      "cluster": 9,
+      "count": 10,
+      "pct": 8.771929824561404,
+      "signature": "单段重击 + 超额抽牌"
+    },
+    {
+      "cluster": 5,
+      "count": 9,
+      "pct": 7.894736842105263,
+      "signature": "多段连击 + 常规格挡"
+    },
+    {
+      "cluster": 0,
+      "count": 8,
+      "pct": 7.017543859649122,
+      "signature": "超额抽牌 + 产费/0费"
+    },
+    {
+      "cluster": 7,
+      "count": 7,
+      "pct": 6.140350877192983,
+      "signature": "多段连击 + 超额抽牌"
+    }
+  ],
+  "top_cinderella": [
+    {
+      "id": "bulwark",
+      "name": "铸墙",
+      "med": 0.48,
+      "p90": 34.32
+    },
+    {
+      "id": "pillage",
+      "name": "劫掠",
+      "med": -2.67,
+      "p90": 29.68
+    },
+    {
+      "id": "pull_aggro",
+      "name": "吸引仇恨",
+      "med": -1.24,
+      "p90": 28.93
+    },
+    {
+      "id": "expose",
+      "name": "暴露",
+      "med": -1.08,
+      "p90": 27.76
+    },
+    {
+      "id": "shadow_step",
+      "name": "暗影步",
+      "med": -5.23,
+      "p90": 22.41
+    },
+    {
+      "id": "invoke",
+      "name": "唤起",
+      "med": -1.77,
+      "p90": 25.72
+    },
+    {
+      "id": "brand",
+      "name": "烙印",
+      "med": -0.3,
+      "p90": 27.12
+    },
+    {
+      "id": "fusion",
+      "name": "聚变",
+      "med": -0.52,
+      "p90": 26.54
+    },
+    {
+      "id": "hellraiser",
+      "name": "地狱狂徒",
+      "med": -0.47,
+      "p90": 26.12
+    },
+    {
+      "id": "genesis",
+      "name": "创世纪",
+      "med": -5.05,
+      "p90": 20.44
+    },
+    {
+      "id": "fear",
+      "name": "恐惧",
+      "med": 0.75,
+      "p90": 25.93
+    },
+    {
+      "id": "scavenge",
+      "name": "内存清理",
+      "med": 0.37,
+      "p90": 25.25
+    },
+    {
+      "id": "skim",
+      "name": "快速检索",
+      "med": -3.64,
+      "p90": 21.15
+    },
+    {
+      "id": "blight_strike",
+      "name": "荒疫打击",
+      "med": -1.83,
+      "p90": 22.95
+    },
+    {
+      "id": "orbit",
+      "name": "环绕轨道",
+      "med": -0.3,
+      "p90": 24.3
+    }
+  ],
+  "top_auto_pick_suspects": [
+    {
+      "id": "pacts_end",
+      "name": "契约终结",
+      "med": 19.02,
+      "pos_ratio": 0.86
+    },
+    {
+      "id": "hyperbeam",
+      "name": "超能光束",
+      "med": 16.49,
+      "pos_ratio": 0.73
+    },
+    {
+      "id": "outbreak",
+      "name": "毒性爆发",
+      "med": 15.29,
+      "pos_ratio": 0.82
+    },
+    {
+      "id": "bombardment",
+      "name": "轰击",
+      "med": 13.18,
+      "pos_ratio": 0.75
+    },
+    {
+      "id": "backstab",
+      "name": "背刺",
+      "med": 6.54,
+      "pos_ratio": 0.79
+    }
+  ],
+  "top_dead_suspects": [
+    {
+      "id": "calculated_gamble",
+      "name": "计算下注",
+      "med": -29.69,
+      "p90": -11.54
+    },
+    {
+      "id": "compile_driver",
+      "name": "编译冲击",
+      "med": -18.09,
+      "p90": -3.53
+    }
+  ],
+  "top_super_add_pairs": [
+    {
+      "a": "pyre",
+      "a_name": "薪火之源",
+      "b": "stomp",
+      "b_name": "踩踏",
+      "da": -1.4,
+      "db": -3.2,
+      "dab": 12.5,
+      "super_add": 17.1,
+      "max_super": 43.2
+    },
+    {
+      "a": "brand",
+      "a_name": "烙印",
+      "b": "dirge",
+      "b_name": "挽歌",
+      "da": -9.6,
+      "db": -3.4,
+      "dab": 3.7,
+      "super_add": 16.7,
+      "max_super": 44.9
+    },
+    {
+      "a": "child_of_the_stars",
+      "a_name": "群星之子",
+      "b": "taunt",
+      "b_name": "挑衅",
+      "da": -5.6,
+      "db": -10.4,
+      "dab": -0.6,
+      "super_add": 15.4,
+      "max_super": 40.7
+    },
+    {
+      "a": "iron_wave",
+      "a_name": "铁斩波",
+      "b": "reflex",
+      "b_name": "本能反应",
+      "da": -6.4,
+      "db": -2.5,
+      "dab": 6.5,
+      "super_add": 15.4,
+      "max_super": 45.6
+    },
+    {
+      "a": "reflex",
+      "a_name": "本能反应",
+      "b": "sweeping_beam",
+      "b_name": "扫荡射线",
+      "da": -1.1,
+      "db": -6.4,
+      "dab": 7.8,
+      "super_add": 15.3,
+      "max_super": 66.3
+    },
+    {
+      "a": "dash",
+      "a_name": "冲刺",
+      "b": "tools_of_the_trade",
+      "b_name": "必备工具",
+      "da": -13.2,
+      "db": -5.0,
+      "dab": -3.0,
+      "super_add": 15.2,
+      "max_super": 57.3
+    },
+    {
+      "a": "necro_mastery",
+      "a_name": "亡灵精通",
+      "b": "setup_strike",
+      "b_name": "预备打击",
+      "da": -4.1,
+      "db": -6.2,
+      "dab": 4.6,
+      "super_add": 15.0,
+      "max_super": 49.0
+    },
+    {
+      "a": "boost_away",
+      "a_name": "高速脱离",
+      "b": "parry",
+      "b_name": "招架",
+      "da": -10.4,
+      "db": -3.2,
+      "dab": 1.3,
+      "super_add": 14.9,
+      "max_super": 38.5
+    },
+    {
+      "a": "hologram",
+      "a_name": "全息影像",
+      "b": "white_noise",
+      "b_name": "白噪声",
+      "da": -7.1,
+      "db": -7.0,
+      "dab": 0.8,
+      "super_add": 14.9,
+      "max_super": 59.3
+    },
+    {
+      "a": "offering",
+      "a_name": "祭品",
+      "b": "synthesis",
+      "b_name": "人工合成",
+      "da": 1.4,
+      "db": -4.9,
+      "dab": 11.3,
+      "super_add": 14.8,
+      "max_super": 55.1
+    },
+    {
+      "a": "crash_landing",
+      "a_name": "迫降",
+      "b": "storm",
+      "b_name": "雷暴",
+      "da": 5.4,
+      "db": 7.2,
+      "dab": 27.2,
+      "super_add": 14.6,
+      "max_super": 63.1
+    },
+    {
+      "a": "deflect",
+      "a_name": "偏折",
+      "b": "pull_aggro",
+      "b_name": "吸引仇恨",
+      "da": -1.3,
+      "db": -1.6,
+      "dab": 11.6,
+      "super_add": 14.5,
+      "max_super": 49.9
+    },
+    {
+      "a": "aggression",
+      "a_name": "好勇斗狠",
+      "b": "calculated_gamble",
+      "b_name": "计算下注",
+      "da": -39.9,
+      "db": -13.8,
+      "dab": -39.4,
+      "super_add": 14.3,
+      "max_super": 38.9
+    },
+    {
+      "a": "foregone_conclusion",
+      "a_name": "既定事项",
+      "b": "hegemony",
+      "b_name": "霸权",
+      "da": -22.9,
+      "db": 2.7,
+      "dab": -5.9,
+      "super_add": 14.3,
+      "max_super": 55.2
+    },
+    {
+      "a": "cloak_and_dagger",
+      "a_name": "斗篷与匕首",
+      "b": "meteor_strike",
+      "b_name": "陨石打击",
+      "da": -6.0,
+      "db": -8.9,
+      "dab": -0.8,
+      "super_add": 14.2,
+      "max_super": 56.8
+    }
+  ],
+  "top_highlight_engines": [
+    {
+      "id": "sovereign_blade",
+      "name": "sovereign_blade",
+      "runs": 28,
+      "share": 0.0854,
+      "plays": 28
+    },
+    {
+      "id": "ftl",
+      "name": "超越光速",
+      "runs": 18,
+      "share": 0.0549,
+      "plays": 19
+    },
+    {
+      "id": "collision_course",
+      "name": "碰撞轨迹",
+      "runs": 17,
+      "share": 0.0518,
+      "plays": 19
+    },
+    {
+      "id": "kingly_kick",
+      "name": "王者之踢",
+      "runs": 17,
+      "share": 0.0518,
+      "plays": 17
+    },
+    {
+      "id": "shiv",
+      "name": "shiv",
+      "runs": 16,
+      "share": 0.0488,
+      "plays": 48
+    },
+    {
+      "id": "beam_cell",
+      "name": "光束射线",
+      "runs": 15,
+      "share": 0.0457,
+      "plays": 20
+    },
+    {
+      "id": "go_for_the_eyes",
+      "name": "眼部攻击",
+      "runs": 14,
+      "share": 0.0427,
+      "plays": 14
+    },
+    {
+      "id": "cold_snap",
+      "name": "寒流",
+      "runs": 13,
+      "share": 0.0396,
+      "plays": 13
+    },
+    {
+      "id": "boost_away",
+      "name": "高速脱离",
+      "runs": 12,
+      "share": 0.0366,
+      "plays": 13
+    },
+    {
+      "id": "neurosurge",
+      "name": "精神过载",
+      "runs": 12,
+      "share": 0.0366,
+      "plays": 12
+    },
+    {
+      "id": "kingly_punch",
+      "name": "王者之拳",
+      "runs": 11,
+      "share": 0.0335,
+      "plays": 12
+    },
+    {
+      "id": "chill",
+      "name": "冰寒",
+      "runs": 11,
+      "share": 0.0335,
+      "plays": 11
+    },
+    {
+      "id": "know_thy_place",
+      "name": "何人僭越",
+      "runs": 10,
+      "share": 0.0305,
+      "plays": 12
+    },
+    {
+      "id": "crash_landing",
+      "name": "迫降",
+      "runs": 9,
+      "share": 0.0274,
+      "plays": 9
+    },
+    {
+      "id": "ice_lance",
+      "name": "冰之长枪",
+      "runs": 9,
+      "share": 0.0274,
+      "plays": 9
+    }
+  ]
+}
