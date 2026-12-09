@@ -1339,7 +1339,7 @@ func _enemy_incoming(enemy: UnitState, st: CombatState) -> int:
 	var actions: Variant = enemy.current_intent.get("actions", [])
 	if actions is Array:
 		for act in (actions as Array):
-			if act is Dictionary and str((act as Dictionary).get("type", "")) == "attack":
+			if act is Dictionary and str((act as Dictionary).get("type", "")) in ["damage", "attack"]:
 				var dmg: int = int((act as Dictionary).get("amount", 0))
 				var hits: int = maxi(1, int((act as Dictionary).get("hits", 1)))
 				sum += DamageCalculator.calculate_attack_damage(dmg, enemy, st.player, null, st) * hits

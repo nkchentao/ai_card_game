@@ -647,7 +647,7 @@
     "type": "attack",
     "rarity": "rare",
     "card_pool": "mode2",
-    "cost": 3,
+    "cost": 4,
     "target": "all_enemies",
     "exhaust_self": false,
     "retain": false,
@@ -660,14 +660,15 @@
     "keywords": ["sly", "vulnerable"],
     "description_template": "奇巧。对全体敌人造成 {damage} 点伤害并施加 2 层易伤。",
     "effects": [
-      {"type": "damage", "target": "all_enemies", "amount": 22, "hits": 1},
+      {"type": "damage", "target": "all_enemies", "amount": 18, "hits": 1},
       {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2}
     ],
     "upgrade": {
-      "description_template": "奇巧。对全体敌人造成 {damage} 点伤害并施加 3 层易伤。",
+      "cost": 3,
+      "description_template": "奇巧。对全体敌人造成 {damage} 点伤害并施加 2 层易伤。",
       "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": 30, "hits": 1},
-        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 3}
+        {"type": "damage", "target": "all_enemies", "amount": 24, "hits": 1},
+        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2}
       ]
     }
   },
@@ -1687,7 +1688,7 @@
     "type": "skill",
     "rarity": "uncommon",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "enemy",
     "exhaust_self": true,
     "retain": false,
@@ -1698,16 +1699,25 @@
     "vfx_preset": "crimson_sacrifice",
     "mechanic_tags": ["strength", "weak", "exhaust"],
     "keywords": ["strength", "weak", "exhaust"],
-    "description_template": "窃取目标 2 点力量并施加 1 层虚弱。消耗。",
+    "description_template": "施加 1 层虚弱；若目标已带有至少 2 种负面状态，窃取其 2 点力量。消耗。",
     "effects": [
-      {"type": "steal_enemy_strength", "amount": 2},
-      {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
+      {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
+      {
+        "type": "conditional",
+        "conditions": [{"type": "target_debuff_types_gte", "value": 2}],
+        "then_actions": [{"type": "steal_enemy_strength", "amount": 2}]
+      }
     ],
     "upgrade": {
-      "description_template": "窃取目标 3 点力量并施加 2 层虚弱。消耗。",
+      "cost": 1,
+      "description_template": "施加 2 层虚弱；若目标已带有至少 2 种负面状态，窃取其 3 点力量。消耗。",
       "effects": [
-        {"type": "steal_enemy_strength", "amount": 3},
-        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2}
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2},
+        {
+          "type": "conditional",
+          "conditions": [{"type": "target_debuff_types_gte", "value": 2}],
+          "then_actions": [{"type": "steal_enemy_strength", "amount": 3}]
+        }
       ]
     }
   },
@@ -2223,7 +2233,7 @@
     "type": "power",
     "rarity": "uncommon",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -2234,7 +2244,7 @@
     "vfx_preset": "thunder_judgment",
     "mechanic_tags": ["edge", "block"],
     "keywords": [],
-    "description_template": "每当你打出最左或最右手牌时，获得 3 点格挡并对随机敌人造成 3 点伤害。",
+    "description_template": "每当你打出最左或最右手牌时，获得 2 点格挡并对随机敌人造成 2 点伤害。",
     "effects": [
       {
         "type": "register_rule",
@@ -2242,15 +2252,15 @@
         "display_name": "边位节拍器",
         "trigger": "on_edge_card_played",
         "duration": "combat",
-        "status_value": 3,
+        "status_value": 2,
         "actions": [
-          {"type": "block", "amount": 3},
-          {"type": "damage", "target": "random_enemy", "amount": 3, "hits": 1}
+          {"type": "block", "amount": 2},
+          {"type": "damage", "target": "random_enemy", "amount": 2, "hits": 1}
         ]
       }
     ],
     "upgrade": {
-      "description_template": "每当你打出最左或最右手牌时，获得 5 点格挡并对随机敌人造成 5 点伤害。",
+      "description_template": "每当你打出最左或最右手牌时，获得 3 点格挡并对随机敌人造成 3 点伤害。",
       "effects": [
         {
           "type": "register_rule",
@@ -2258,10 +2268,10 @@
           "display_name": "边位节拍器+",
           "trigger": "on_edge_card_played",
           "duration": "combat",
-          "status_value": 5,
+          "status_value": 3,
           "actions": [
-            {"type": "block", "amount": 5},
-            {"type": "damage", "target": "random_enemy", "amount": 5, "hits": 1}
+            {"type": "block", "amount": 3},
+            {"type": "damage", "target": "random_enemy", "amount": 3, "hits": 1}
           ]
         }
       ]
@@ -2468,7 +2478,7 @@
     "type": "power",
     "rarity": "rare",
     "card_pool": "mode2",
-    "cost": 2,
+    "cost": 3,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -2479,7 +2489,7 @@
     "vfx_preset": "demon_ascension",
     "mechanic_tags": ["edge", "draw"],
     "keywords": [],
-    "description_template": "每回合首次打出最左或最右手牌时，抽 1 张牌并令你打出的下 1 张牌额外触发 1 次。",
+    "description_template": "每回合本回合已打出至少 2 张牌后，首次打出最左或最右手牌时，抽 1 张牌并令你打出的下 1 张牌额外触发 1 次。",
     "effects": [
       {
         "type": "register_rule",
@@ -2489,6 +2499,7 @@
         "duration": "combat",
         "status_value": 1,
         "max_triggers_per_turn": 1,
+        "conditions": [{"type": "cards_played_gte", "value": 2}],
         "actions": [
           {"type": "draw", "amount": 1},
           {"type": "apply_status", "target": "self", "status": "next_card_double", "amount": 1}
@@ -2496,8 +2507,8 @@
       }
     ],
     "upgrade": {
-      "cost": 1,
-      "description_template": "每回合前 2 次打出最左或最右手牌时，抽 1 张牌并令你打出的下 1 张牌额外触发 1 次。",
+      "cost": 2,
+      "description_template": "每回合本回合已打出至少 2 张牌后，首次打出最左或最右手牌时，抽 1 张牌并令你打出的下 1 张牌额外触发 1 次。",
       "effects": [
         {
           "type": "register_rule",
@@ -2505,8 +2516,9 @@
           "display_name": "边疆主宰+",
           "trigger": "on_edge_card_played",
           "duration": "combat",
-          "status_value": 2,
-          "max_triggers_per_turn": 2,
+          "status_value": 1,
+          "max_triggers_per_turn": 1,
+          "conditions": [{"type": "cards_played_gte", "value": 2}],
           "actions": [
             {"type": "draw", "amount": 1},
             {"type": "apply_status", "target": "self", "status": "next_card_double", "amount": 1}
