@@ -218,10 +218,25 @@ func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
 	var hp_loss_pct_normal: Array[float] = []
 	var hp_loss_pct_elite: Array[float] = []
 	var boss_win_hp_pcts: Array[float] = []
+	var turns_normal: Array[int] = []
+	var turns_elite: Array[int] = []
+	var turns_boss: Array[int] = []
+	var clunky_turns_total: int = 0
+	var turns_total: int = 0
+	var self_hp_loss_total: int = 0
+	var gross_hp_loss_total: int = 0
+	var act1_peaks: Array[float] = []
+	var act2_peaks: Array[float] = []
+	var act3_peaks: Array[float] = []
+	var act1_play_peaks: Array[int] = []
+	var act2_play_peaks: Array[int] = []
+	var act3_play_peaks: Array[int] = []
+	var diaries: Array[Dictionary] = []
 
 	for ri in range(campaign_runs):
 		var rseed: int = seed_base + 200000 + ri * 4099
-		var norm_r: Dictionary = _simulate_three_act_run(ctrl, rseed, false, false)
+		var record_diary: bool = (ri < 2)
+		var norm_r: Dictionary = _simulate_three_act_run(ctrl, rseed, false, false, record_diary)
 		if bool(norm_r["cleared"]):
 			normal_clears += 1
 		act1_pick_rates.append(float(norm_r["act1_pick_rate"]))
@@ -235,12 +250,38 @@ func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
 			hp_loss_pct_elite.append(float(v))
 		for v in norm_r["boss_win_hp_pcts"]:
 			boss_win_hp_pcts.append(float(v))
+		for v in norm_r["turns_normal"]:
+			turns_normal.append(int(v))
+		for v in norm_r["turns_elite"]:
+			turns_elite.append(int(v))
+		for v in norm_r["turns_boss"]:
+			turns_boss.append(int(v))
+		clunky_turns_total += int(norm_r["clunky_turns"])
+		turns_total += int(norm_r["total_turns"])
+		self_hp_loss_total += int(norm_r["self_hp_loss"])
+		gross_hp_loss_total += int(norm_r["gross_hp_loss"])
+		var p_arr: Array = norm_r.get("act_peaks", [0.0, 0.0, 0.0])
+		if float(p_arr[0]) > 0.0:
+			act1_peaks.append(float(p_arr[0]))
+		if float(p_arr[1]) > 0.0:
+			act2_peaks.append(float(p_arr[1]))
+		if float(p_arr[2]) > 0.0:
+			act3_peaks.append(float(p_arr[2]))
+		var pp_arr: Array = norm_r.get("act_play_peaks", [0, 0, 0])
+		if int(pp_arr[0]) > 0:
+			act1_play_peaks.append(int(pp_arr[0]))
+		if int(pp_arr[1]) > 0:
+			act2_play_peaks.append(int(pp_arr[1]))
+		if int(pp_arr[2]) > 0:
+			act3_play_peaks.append(int(pp_arr[2]))
+		if record_diary and norm_r.has("diary"):
+			diaries.append(norm_r["diary"])
 
-		var frz_r: Dictionary = _simulate_three_act_run(ctrl, rseed, true, false)
+		var frz_r: Dictionary = _simulate_three_act_run(ctrl, rseed, true, false, false)
 		if bool(frz_r["cleared"]):
 			frozen_clears += 1
 
-		var sub_r: Dictionary = _simulate_three_act_run(ctrl, rseed, false, true)
+		var sub_r: Dictionary = _simulate_three_act_run(ctrl, rseed, false, true, false)
 		if bool(sub_r["cleared"]):
 			subopt_clears += 1
 
@@ -273,7 +314,21 @@ func _run_all_experiments(num_runs: int, seed_base: int) -> Dictionary:
 			"total_win_battles": total_win_battles,
 			"hp_loss_pct_normal": hp_loss_pct_normal,
 			"hp_loss_pct_elite": hp_loss_pct_elite,
-			"boss_win_hp_pcts": boss_win_hp_pcts
+			"boss_win_hp_pcts": boss_win_hp_pcts,
+			"turns_normal": turns_normal,
+			"turns_elite": turns_elite,
+			"turns_boss": turns_boss,
+			"clunky_turns": clunky_turns_total,
+			"total_turns": turns_total,
+			"self_hp_loss": self_hp_loss_total,
+			"gross_hp_loss": gross_hp_loss_total,
+			"act1_peaks": act1_peaks,
+			"act2_peaks": act2_peaks,
+			"act3_peaks": act3_peaks,
+			"act1_play_peaks": act1_play_peaks,
+			"act2_play_peaks": act2_play_peaks,
+			"act3_play_peaks": act3_play_peaks,
+			"diaries": diaries
 		}
 	}
 
@@ -416,7 +471,7 @@ func _extract_non_basic_unique(deck: Array[String]) -> Array[String]:
 
 ## ==================== 全三幕爬塔模拟（实验 D） ====================
 
-func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after_act1: bool, ban_top_picks: bool) -> Dictionary:
+func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after_act1: bool, ban_top_picks: bool, record_diary: bool = false) -> Dictionary:
 	var rng := SeededRNG.new(run_seed)
 	var deck: Array[String] = ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend"]
 	var hp: int = PLAYER_START_HP
@@ -441,6 +496,19 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 	var normal_losses: Array[float] = []
 	var elite_losses: Array[float] = []
 	var boss_win_hps: Array[float] = []
+	var turns_normal: Array[int] = []
+	var turns_elite: Array[int] = []
+	var turns_boss: Array[int] = []
+	var clunky_turns: int = 0
+	var total_turns: int = 0
+	var self_hp_loss: int = 0
+	var gross_hp_loss: int = 0
+	var act_peaks: Array[float] = [0.0, 0.0, 0.0]
+	var act_play_peaks: Array[int] = [0, 0, 0]
+	var diary_picks: Array[String] = []
+	var diary_battles: Array[String] = []
+	var best_highlight: String = ""
+	var best_highlight_val: float = 0.0
 
 	var global_step: int = 0
 	var cleared: bool = true
@@ -463,6 +531,9 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 					if not chosen_sp.is_empty():
 						deck.append(chosen_sp)
 						act_pick_taken[act_idx] += 1
+						if record_diary:
+							var cdef_sp: CardDefinition = _card_db.get_card(chosen_sp.trim_suffix("+"))
+							diary_picks.append("A%d:%s" % [act_idx + 1, (cdef_sp.name if cdef_sp != null else chosen_sp)])
 				continue
 			if node_kind == "rest":
 				# 血量 < 75% 则休息，否则随机升级 1 张非基础牌
@@ -482,7 +553,25 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 			run_bonuses["relics"] = relics.duplicate(true)
 			var bres: Dictionary = _fight_battle(ctrl, deck, eids, run_seed + global_step * 313 + 7, "smart", hp, max_hp, relics, node_kind, run_bonuses, 2)
 			global_step += 1
+			var b_turns: int = int(bres.get("turns", 1))
+			var b_clunk: int = int(bres.get("clunky_turns", 0))
+			var b_self_hp: int = int(bres.get("self_hp_loss", 0))
+			var b_peak: float = float(bres.get("peak_turn_out", 0.0))
+			var b_play_peak: int = int(bres.get("peak_turn_plays", 0))
+			clunky_turns += b_clunk
+			total_turns += b_turns
+			self_hp_loss += b_self_hp
+			gross_hp_loss += maxi(0, hp_before - int(bres.get("end_hp", 0))) + b_self_hp
+			if b_peak > act_peaks[act_idx]:
+				act_peaks[act_idx] = b_peak
+			if b_play_peak > act_play_peaks[act_idx]:
+				act_play_peaks[act_idx] = b_play_peak
+			if record_diary and b_peak > best_highlight_val:
+				best_highlight_val = b_peak
+				best_highlight = "Act%d(%s) 单回合爆发 %.0f（连打%d张: %s）" % [act_idx + 1, node_kind, b_peak, b_play_peak, str(bres.get("peak_turn_cards", ""))]
 			if not bool(bres["won"]):
+				if record_diary:
+					diary_battles.append("A%d-%s 阵亡(第%d回合,卡手%d)" % [act_idx + 1, node_kind, b_turns, b_clunk])
 				cleared = false
 				break
 			win_cnt += 1
@@ -490,10 +579,15 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 			var loss_pct: float = float(maxi(0, hp_before - hp)) / float(maxi(1, max_hp))
 			if node_kind == "normal":
 				normal_losses.append(loss_pct)
+				turns_normal.append(b_turns)
 			elif node_kind == "elite":
 				elite_losses.append(loss_pct)
+				turns_elite.append(b_turns)
 			elif node_kind == "boss":
 				boss_win_hps.append(float(hp) / float(maxi(1, max_hp)))
+				turns_boss.append(b_turns)
+			if record_diary:
+				diary_battles.append("A%d-%s 胜(%d回合,血%d/%d,峰%.0f)" % [act_idx + 1, node_kind, b_turns, hp, max_hp, b_peak])
 			if loss_pct >= 0.15 or float(hp) / float(maxi(1, max_hp)) <= 0.48:
 				clutch_cnt += 1
 
@@ -521,6 +615,9 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 				if not chosen.is_empty():
 					deck.append(chosen)
 					act_pick_taken[act_idx] += 1
+					if record_diary:
+						var cdef_p: CardDefinition = _card_db.get_card(chosen.trim_suffix("+"))
+						diary_picks.append("A%d:%s" % [act_idx + 1, (cdef_p.name if cdef_p != null else chosen)])
 
 		if not cleared:
 			break
@@ -539,7 +636,7 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 					max_hp = int(rstate_b["max_hp"])
 					run_bonuses = (rstate_b["bonuses"] as Dictionary).duplicate(true)
 
-	return {
+	var res_out: Dictionary = {
 		"cleared": cleared,
 		"act1_pick_rate": float(act_pick_taken[0]) / float(maxi(1, act_pick_offers[0])),
 		"act2_pick_rate": float(act_pick_taken[1]) / float(maxi(1, act_pick_offers[1])),
@@ -548,8 +645,28 @@ func _simulate_three_act_run(ctrl: CombatController, run_seed: int, freeze_after
 		"win_battles": win_cnt,
 		"normal_hp_losses": normal_losses,
 		"elite_hp_losses": elite_losses,
-		"boss_win_hp_pcts": boss_win_hps
+		"boss_win_hp_pcts": boss_win_hps,
+		"turns_normal": turns_normal,
+		"turns_elite": turns_elite,
+		"turns_boss": turns_boss,
+		"clunky_turns": clunky_turns,
+		"total_turns": total_turns,
+		"self_hp_loss": self_hp_loss,
+		"gross_hp_loss": gross_hp_loss,
+		"act_peaks": act_peaks,
+		"act_play_peaks": act_play_peaks
 	}
+	if record_diary:
+		res_out["diary"] = {
+			"seed": run_seed,
+			"cleared": cleared,
+			"wins": win_cnt,
+			"final_hp": "%d/%d" % [hp, max_hp],
+			"picks": ", ".join(diary_picks),
+			"battles": " -> ".join(diary_battles),
+			"highlight": best_highlight
+		}
+	return res_out
 
 
 func _pick_act_encounter_enemies(act_id: String, tier: String, rng: SeededRNG) -> Array[String]:
@@ -600,6 +717,11 @@ func _fight_battle(
 	var t1_output: float = 0.0
 	var late_output: float = 0.0
 	var late_turns: int = 0
+	var clunky_turns: int = 0
+	var self_hp_loss: int = 0
+	var peak_turn_out: float = 0.0
+	var peak_turn_plays: int = 0
+	var peak_turn_cards: String = ""
 
 	var turn_guard: int = 0
 	while not st.is_combat_over() and turn_guard < MAX_TURNS:
@@ -609,6 +731,8 @@ func _fight_battle(
 		for e in st.enemies:
 			turn_enemy_hp_before += e.hp
 		var turn_blk_before: int = st.player.block
+		var turn_player_hp_before: int = st.player.hp
+		var turn_played_names: Array[String] = []
 
 		var plays: int = 0
 		while st.phase == CombatState.Phase.PLAYER_TURN and not st.is_combat_over() and plays < MAX_PLAYS_PER_TURN:
@@ -622,6 +746,8 @@ func _fight_battle(
 				if hc.uid == cid_uid:
 					played_card = hc
 					break
+			if played_card != null:
+				turn_played_names.append(played_card.get_display_name())
 			var evs: Array[Dictionary] = ctrl.play_card(cid_uid, tgt_idx)
 			# 自动处理手牌选择交互
 			var hguard: int = 0
@@ -676,6 +802,15 @@ func _fight_battle(
 		for e in st.enemies:
 			turn_enemy_hp_after += e.hp
 		var turn_out: float = float(maxi(0, turn_enemy_hp_before - turn_enemy_hp_after)) + float(maxi(0, st.player.block - turn_blk_before)) * 0.7
+		# 统计本回合玩家自伤扣血、卡手状态（剩能>=1且只打<=1张，或整回合0出牌）与单回合最高爆发波峰
+		if st.player.hp < turn_player_hp_before:
+			self_hp_loss += (turn_player_hp_before - st.player.hp)
+		if not st.is_combat_over() and (plays == 0 or (st.energy >= 1 and plays <= 1 and st.hand.size() >= 2)):
+			clunky_turns += 1
+		if turn_out > peak_turn_out:
+			peak_turn_out = turn_out
+			peak_turn_plays = plays
+			peak_turn_cards = "+".join(turn_played_names)
 		if cur_turn == 1:
 			t1_output = maxf(6.0, turn_out)
 		elif cur_turn >= 4 and cur_turn <= 7:
@@ -703,6 +838,11 @@ func _fight_battle(
 		"end_hp": st.player.hp,
 		"turns": st.turn_number,
 		"burst_ratio": burst_ratio,
+		"clunky_turns": clunky_turns,
+		"self_hp_loss": self_hp_loss,
+		"peak_turn_out": peak_turn_out,
+		"peak_turn_plays": peak_turn_plays,
+		"peak_turn_cards": peak_turn_cards,
 		"sig": [sig_single_hit, sig_multi_hit, sig_dot_trig, sig_card_blk, sig_trig_blk, sig_debuff_mit, sig_extra_draw, sig_extra_eng]
 	}
 

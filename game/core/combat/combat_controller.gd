@@ -1534,6 +1534,7 @@ func _execute_card_play_pipeline(
 			"card_uid": card.uid,
 			"card_type": card.definition.type,
 			"card_name": card.definition.name,
+			"cost": cost,
 			"turn_type_count": type_cnt,
 			"card_instance": card,
 			"x_paid": x_paid,

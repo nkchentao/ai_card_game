@@ -147,6 +147,12 @@ def main():
     a1_picks, a2_picks, a3_picks = [], [], []
     clutch_b = total_win_b = 0
     norm_hp_losses, elite_hp_losses, boss_win_hps = [], [], []
+    turns_norm, turns_elite, turns_boss = [], [], []
+    clunky_turns_tot, total_turns_tot = 0, 0
+    self_hp_tot, gross_hp_tot = 0, 0
+    a1_peaks, a2_peaks, a3_peaks = [], [], []
+    a1_ppeaks, a2_ppeaks, a3_ppeaks = [], [], []
+    all_diaries = []
 
     for p in paths:
         with open(p, "r", encoding="utf-8") as f:
@@ -181,6 +187,20 @@ def main():
         norm_hp_losses.extend(ed["hp_loss_pct_normal"])
         elite_hp_losses.extend(ed["hp_loss_pct_elite"])
         boss_win_hps.extend(ed["boss_win_hp_pcts"])
+        turns_norm.extend(ed.get("turns_normal", []))
+        turns_elite.extend(ed.get("turns_elite", []))
+        turns_boss.extend(ed.get("turns_boss", []))
+        clunky_turns_tot += int(ed.get("clunky_turns", 0))
+        total_turns_tot += int(ed.get("total_turns", 0))
+        self_hp_tot += int(ed.get("self_hp_loss", 0))
+        gross_hp_tot += int(ed.get("gross_hp_loss", 0))
+        a1_peaks.extend(ed.get("act1_peaks", []))
+        a2_peaks.extend(ed.get("act2_peaks", []))
+        a3_peaks.extend(ed.get("act3_peaks", []))
+        a1_ppeaks.extend(ed.get("act1_play_peaks", []))
+        a2_ppeaks.extend(ed.get("act2_play_peaks", []))
+        a3_ppeaks.extend(ed.get("act3_play_peaks", []))
+        all_diaries.extend(ed.get("diaries", []))
 
     # ========== 指标计算 ==========
     # 1. 联动相变跨度 + 爆发成长倍率
@@ -291,6 +311,25 @@ def main():
     # 10. 次优解相对保留率（subopt_clear / norm_clear）
     subopt_ratio = (subopt_clear_rate / max(0.05, norm_clear_rate)) if norm_clear_rate > 0.05 else 0.0
 
+    # 11. 真人体感 6 大核心体验指标（节奏、卡手、自伤、高光波峰成长曲线）
+    avg_t_norm = float(np.mean(turns_norm)) if turns_norm else 0.0
+    avg_t_elite = float(np.mean(turns_elite)) if turns_elite else 0.0
+    avg_t_boss = float(np.mean(turns_boss)) if turns_boss else 0.0
+    clunk_rate = clunky_turns_tot / max(1, total_turns_tot)
+    self_hp_ratio = self_hp_tot / max(1, gross_hp_tot)
+    p_a1 = float(np.mean(a1_peaks)) if a1_peaks else 0.0
+    p_a2 = float(np.mean(a2_peaks)) if a2_peaks else 0.0
+    p_a3 = float(np.mean(a3_peaks)) if a3_peaks else 0.0
+    pp_a1 = float(np.mean(a1_ppeaks)) if a1_ppeaks else 0.0
+    pp_a2 = float(np.mean(a2_ppeaks)) if a2_ppeaks else 0.0
+    pp_a3 = float(np.mean(a3_ppeaks)) if a3_ppeaks else 0.0
+    # 挑出最具代表性的 5 局试玩日记（优先含通关局与险胜/翻车局）
+    win_diaries = [x for x in all_diaries if x.get("cleared")]
+    lose_diaries = sorted([x for x in all_diaries if not x.get("cleared")], key=lambda x: x.get("wins", 0), reverse=True)
+    sample_diaries = (win_diaries[:3] + lose_diaries[:2])[:5]
+    if len(sample_diaries) < 5:
+        sample_diaries = (sample_diaries + lose_diaries[2:])[:5]
+
     # ========== 10 维标准化评分（0~100） ==========
     scores = {
         "M1_相变联动跨度": round(0.65 * score_up(phase_gain, 0.03, 0.30) + 0.35 * score_up(burst_med, 0.9, 2.2), 1),
@@ -341,7 +380,15 @@ def main():
             "avg_elite_hp_loss": round(avg_elite_loss, 4),
             "avg_boss_win_hp": round(avg_boss_hp, 4),
             "mean_ortho_rho": round(mean_rho, 3),
+            "avg_turns_normal": round(avg_t_norm, 2),
+            "avg_turns_elite": round(avg_t_elite, 2),
+            "avg_turns_boss": round(avg_t_boss, 2),
+            "clunk_rate": round(clunk_rate, 4),
+            "self_hp_ratio": round(self_hp_ratio, 4),
+            "act_peak_outputs": [round(p_a1, 1), round(p_a2, 1), round(p_a3, 1)],
+            "act_peak_plays": [round(pp_a1, 2), round(pp_a2, 2), round(pp_a3, 2)],
         },
+        "sample_diaries": sample_diaries,
         "path_clusters": path_clusters,
         "top_cinderella": [
             {"id": c, "name": meta.get(c, {}).get("name", c), "med": round(m, 2), "p90": round(p9, 2)}
@@ -367,6 +414,16 @@ def main():
         "",
         f"- **评测卡池**：`{args.pool}`（有效候选卡 `{len(meta)}` 张，16 核汇总 `{len(paths)}` 分片）",
         f"- **综合好玩度总分**：**`{total_fun_score} / 100`**",
+        "",
+        "## 零、真人体感 6 项核心体检（对标《杀戮尖塔 2》黄金基准）",
+        "| 体验维度 | 实测数据 | 体检判读 |",
+        "| :--- | :--- | :--- |",
+        f"| **战斗节奏（平均回合数）** | 普通 **{avg_t_norm:.1f}** 回合 / 精英 **{avg_t_elite:.1f}** 回合 / Boss **{avg_t_boss:.1f}** 回合 | 目标普通 3.5~5.5 回合，越拖越累 |",
+        f"| **卡手受虐率（Clunk）** | 卡手回合占比 **{clunk_rate*100:.1f}%**（剩余能量≥1却打不出牌） | 目标 ≤ STS2，越低越顺手 |",
+        f"| **自伤割肉占比** | 自伤占总扣血 **{self_hp_ratio*100:.1f}%** | 过高则打起来像纯受虐 |",
+        f"| **爽点波峰成长曲线** | 单回合爆发：Act1 **{p_a1:.1f}** → Act2 **{p_a2:.1f}** → Act3 **{p_a3:.1f}**（连打张数 {pp_a1:.1f}→{pp_a2:.1f}→{pp_a3:.1f}） | 必须有明显成长跃迁高光 |",
+        f"| **爬塔健康胜率与险胜感** | 三幕通关 **{norm_clear_rate*100:.1f}%**（普通掉血 {avg_norm_loss*100:.1f}% / 精英 {avg_elite_loss*100:.1f}% / Boss余血 {avg_boss_hp*100:.1f}%） | 不折磨且保持勉强过关紧张感 |",
+        f"| **反固化与零废卡** | 冻结 Act1 通关 **{frozen_clear_rate*100:.1f}%**，坏死卡 **{len(dead_cards)}** 张，万金油 **{len(auto_pick_cards)}** 张 | 必须一路持续调牌、无垃圾无超模 |",
         "",
         "## 一、10 维数值雷达成绩单",
         "| 维度 | 得分 (0~100) | 原始模拟实测数值 |",
@@ -404,6 +461,14 @@ def main():
     else:
         for it in summary["top_dead_suspects"][:10]:
             md_lines.append(f"- `{it['id']}` **{it['name']}**：中位增益 `{it['med']:+.1f}`，P90 仅 `{it['p90']:+.1f}`")
+
+    md_lines.append("\n## 六、AI 完整三幕试玩日记抽样（逐局真人感复盘）")
+    for idx_d, dr in enumerate(sample_diaries, 1):
+        status_txt = "通关" if dr.get("cleared") else f"止步(胜{dr.get('wins',0)}场)"
+        md_lines.append(f"### 试玩局 #{idx_d}（{status_txt} · 终局血量 `{dr.get('final_hp','')}` · 种子 `{dr.get('seed',0)}`）")
+        md_lines.append(f"- **最高光回合**：{dr.get('highlight', '无')}")
+        md_lines.append(f"- **一路拼凑抓牌**：{dr.get('picks', '无')}")
+        md_lines.append(f"- **三幕战况脉络**：{dr.get('battles', '无')}")
 
     md_path = os.path.join(args.out_dir, f"fun_eval_{args.label}.md")
     with open(md_path, "w", encoding="utf-8") as f:
