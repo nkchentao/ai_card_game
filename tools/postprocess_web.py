@@ -106,6 +106,32 @@ def patch_index_html(web_dir: Path, wasm_size: int, pck_size: int, pck_hash: str
       return origGetContext.call(this, type, attrs);
     };
   }
+  // Web AudioContext 全局保底解锁器（根治 iOS Safari / Android Chrome / 微信内置浏览器挂起静音）
+  var trackedAudioCtxs = [];
+  function wrapAudioCtx(OrigCtor) {
+    if (!OrigCtor || OrigCtor.__aiCardWrapped) return OrigCtor;
+    var Wrapped = function () {
+      var ctx = arguments.length ? new OrigCtor(arguments[0]) : new OrigCtor();
+      trackedAudioCtxs.push(ctx);
+      return ctx;
+    };
+    Wrapped.prototype = OrigCtor.prototype;
+    Wrapped.__aiCardWrapped = true;
+    return Wrapped;
+  }
+  if (window.AudioContext) window.AudioContext = wrapAudioCtx(window.AudioContext);
+  if (window.webkitAudioContext) window.webkitAudioContext = wrapAudioCtx(window.webkitAudioContext);
+  window.__aiCardResumeAudio = function () {
+    for (var i = 0; i < trackedAudioCtxs.length; i++) {
+      var c = trackedAudioCtxs[i];
+      if (c && c.state !== 'running' && typeof c.resume === 'function') {
+        try { c.resume().catch(function () {}); } catch (e) {}
+      }
+    }
+  };
+  ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (evt) {
+    window.addEventListener(evt, window.__aiCardResumeAudio, { passive: true, capture: true });
+  });
 })();
 </script>"""
             html = html.replace("<head>", "<head>\n" + gl_guard, 1)

@@ -13,9 +13,9 @@ const TABLE_SIZE: int = 4096
 const TABLE_MASK: int = 4095
 const SFX_POOL_SIZE: int = 8
 
-const BGM_BASE_DB: float = -7.5
-const BGM_AMBIENT_DB: float = -10.5
-const SFX_BASE_DB: float = -3.5
+const BGM_BASE_DB: float = -2.5
+const BGM_AMBIENT_DB: float = -5.5
+const SFX_BASE_DB: float = 1.5
 
 static var instance: SoundManager = null
 
@@ -161,35 +161,52 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _user_gesture_unlocked:
+	if _is_headless:
 		return
 	var is_gesture: bool = false
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+	if event is InputEventMouseButton:
 		is_gesture = true
-	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+	elif event is InputEventScreenTouch:
 		is_gesture = true
 	elif event is InputEventKey and (event as InputEventKey).pressed:
 		is_gesture = true
-	if is_gesture:
+	if not is_gesture:
+		return
+	_resume_web_audio_context()
+	if not _user_gesture_unlocked:
 		_user_gesture_unlocked = true
 		if _music_enabled and not _pending_bgm_track.is_empty():
 			var to_play: String = _pending_bgm_track
-			_pending_bgm_track = ""
 			_current_bgm_track = ""
-			play_bgm(to_play, 0.65)
+			call_deferred("play_bgm", to_play, 0.35)
+	elif _is_web and _music_enabled and not _pending_bgm_track.is_empty():
+		var active_p: AudioStreamPlayer = _get_active_bgm_player()
+		if active_p == null or not active_p.playing:
+			var retry_track: String = _pending_bgm_track
+			_current_bgm_track = ""
+			call_deferred("play_bgm", retry_track, 0.25)
+
+
+func _resume_web_audio_context() -> void:
+	if _is_web and Engine.has_singleton("JavaScriptBridge"):
+		var jsb: Object = Engine.get_singleton("JavaScriptBridge")
+		if jsb != null:
+			jsb.call("eval", "window.__aiCardResumeAudio && window.__aiCardResumeAudio();", true)
 
 
 func _setup_audio_players() -> void:
 	_bgm_a = AudioStreamPlayer.new()
 	_bgm_a.name = "BgmPlayerA"
 	_bgm_a.bus = &"Master"
-	_bgm_a.volume_db = -80.0
+	_bgm_a.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	_bgm_a.volume_db = -30.0
 	add_child(_bgm_a)
 
 	_bgm_b = AudioStreamPlayer.new()
 	_bgm_b.name = "BgmPlayerB"
 	_bgm_b.bus = &"Master"
-	_bgm_b.volume_db = -80.0
+	_bgm_b.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	_bgm_b.volume_db = -30.0
 	add_child(_bgm_b)
 
 	_sfx_players.clear()
@@ -197,6 +214,7 @@ func _setup_audio_players() -> void:
 		var sp := AudioStreamPlayer.new()
 		sp.name = "SfxPlayer_%d" % i
 		sp.bus = &"Master"
+		sp.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		add_child(sp)
 		_sfx_players.append(sp)
 
@@ -228,8 +246,10 @@ func set_sfx_on(enabled: bool) -> void:
 func play_sfx(sfx_name: String, pitch_scale: float = 1.0, volume_db: float = 0.0) -> void:
 	if not _sfx_enabled or _is_headless:
 		return
-	if _is_web and not _user_gesture_unlocked:
-		_user_gesture_unlocked = true
+	if _is_web:
+		_resume_web_audio_context()
+		if not _user_gesture_unlocked:
+			_user_gesture_unlocked = true
 	if _sfx_players.is_empty():
 		return
 
@@ -280,9 +300,11 @@ func play_bgm(track_name: String, fade_sec: float = 0.75) -> void:
 	if not _music_enabled:
 		_current_bgm_track = track_name
 		return
-	if _is_web and not _user_gesture_unlocked:
-		# 等待浏览器首次点击/触摸唤醒，避免被策略静默丢弃
-		return
+	if _is_web:
+		_resume_web_audio_context()
+		if not _user_gesture_unlocked:
+			# 等待浏览器首次点击/触摸唤醒，避免被策略静默丢弃
+			return
 	if _current_bgm_track == track_name and _get_active_bgm_player().playing:
 		# 同曲目若之前被压低音量，则平滑恢复正常音量
 		_tween_active_bgm_volume(_get_track_target_db(track_name), maxf(0.2, fade_sec * 0.6))
@@ -489,6 +511,8 @@ func _finalize_wav(buf: PackedFloat32Array, loop: bool, peak_limit: float = 0.88
 	var gain: float = 1.0
 	if max_abs > peak_limit:
 		gain = peak_limit / max_abs
+	elif max_abs > 0.01 and max_abs < peak_limit * 0.78:
+		gain = minf(peak_limit / max_abs, 2.8)
 
 	# 非循环 SFX 做极短起止防咔哒包络（1.5ms）
 	var edge_samples: int = mini(36, n >> 2)
