@@ -1443,7 +1443,6 @@
       {
         "type": "register_rule",
         "rule_id": "m2_046_spark_dynamo",
-        "status_icon": "afterimage",
         "display_name": "零域电机",
         "trigger": "on_card_played",
         "conditions": [
@@ -1462,7 +1461,6 @@
         {
           "type": "register_rule",
           "rule_id": "m2_046_spark_dynamo",
-          "status_icon": "afterimage",
           "display_name": "零域电机+",
           "trigger": "on_card_played",
           "conditions": [
@@ -1483,7 +1481,7 @@
     "type": "power",
     "rarity": "uncommon",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -1492,37 +1490,34 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "ash_incineration",
-    "mechanic_tags": ["exhaust", "block", "draw"],
+    "mechanic_tags": ["exhaust", "block"],
     "keywords": ["exhaust"],
-    "description_template": "每当你消耗 1 张牌，获得 4 点格挡并抽 1 张牌。",
+    "description_template": "每当你消耗 1 张牌，获得 5 点格挡。",
     "effects": [
       {
         "type": "register_rule",
         "rule_id": "m2_047_ash_furnace",
-        "status_icon": "feel_no_pain",
         "display_name": "余烬熔炉",
         "trigger": "on_card_exhausted",
         "conditions": [],
         "actions": [
-          {"type": "block", "amount": 4},
-          {"type": "draw", "amount": 1}
+          {"type": "block", "amount": 5}
         ],
         "duration": "combat"
       }
     ],
     "upgrade": {
-      "description_template": "每当你消耗 1 张牌，获得 6 点格挡并抽 1 张牌。",
+      "cost": 1,
+      "description_template": "每当你消耗 1 张牌，获得 7 点格挡。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_047_ash_furnace",
-          "status_icon": "feel_no_pain",
           "display_name": "余烬熔炉+",
           "trigger": "on_card_exhausted",
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 6},
-            {"type": "draw", "amount": 1}
+            {"type": "block", "amount": 7}
           ],
           "duration": "combat"
         }
@@ -1551,7 +1546,6 @@
       {
         "type": "register_rule",
         "rule_id": "m2_048_toxic_sift",
-        "status_icon": "noxious_fumes",
         "display_name": "毒尘扬散",
         "trigger": "on_card_discarded",
         "conditions": [],
@@ -1568,7 +1562,6 @@
         {
           "type": "register_rule",
           "rule_id": "m2_048_toxic_sift",
-          "status_icon": "noxious_fumes",
           "display_name": "毒尘扬散+",
           "trigger": "on_card_discarded",
           "conditions": [],
@@ -1603,7 +1596,6 @@
       {
         "type": "register_rule",
         "rule_id": "m2_049_debt_reactor",
-        "status_icon": "juggernaut",
         "display_name": "赤字电弧",
         "trigger": "on_debt_gained",
         "conditions": [],
@@ -1620,7 +1612,6 @@
         {
           "type": "register_rule",
           "rule_id": "m2_049_debt_reactor",
-          "status_icon": "juggernaut",
           "display_name": "赤字电弧+",
           "trigger": "on_debt_gained",
           "conditions": [],
@@ -1655,7 +1646,6 @@
       {
         "type": "register_rule",
         "rule_id": "m2_050_blood_forge",
-        "status_icon": "rupture",
         "display_name": "血火熔铸",
         "trigger": "on_hp_lost",
         "conditions": [],
@@ -1672,7 +1662,6 @@
         {
           "type": "register_rule",
           "rule_id": "m2_050_blood_forge",
-          "status_icon": "rupture",
           "display_name": "血火熔铸+",
           "trigger": "on_hp_lost",
           "conditions": [],
@@ -3286,23 +3275,20 @@
     "sly": false,
     "art_path": "",
     "vfx_preset": "titan_surge",
-    "mechanic_tags": ["alchemy", "energy", "draw", "block", "exhaust"],
+    "mechanic_tags": ["alchemy", "draw", "block", "exhaust"],
     "keywords": ["exhaust"],
-    "description_template": "获得 {block} 点格挡，抽 3 张牌，所有手牌本回合 0 费，下回合 +1 能量。消耗。",
+    "description_template": "获得 {block} 点格挡，抽 2 张牌，所有手牌本回合 0 费。消耗。",
     "effects": [
-      {"type": "block", "amount": 12},
-      {"type": "draw", "amount": 3},
-      {"type": "make_hand_free_turn"},
-      {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1}
+      {"type": "block", "amount": 8},
+      {"type": "draw", "amount": 2},
+      {"type": "make_hand_free_turn"}
     ],
     "upgrade": {
-      "cost": 1,
-      "description_template": "获得 {block} 点格挡，抽 3 张牌，所有手牌本回合 0 费，下回合 +1 能量。消耗。",
+      "description_template": "获得 {block} 点格挡，抽 3 张牌，所有手牌本回合 0 费。消耗。",
       "effects": [
-        {"type": "block", "amount": 15},
+        {"type": "block", "amount": 10},
         {"type": "draw", "amount": 3},
-        {"type": "make_hand_free_turn"},
-        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1}
+        {"type": "make_hand_free_turn"}
       ]
     }
   },
@@ -3446,17 +3432,17 @@
     "vfx_preset": "crimson_sacrifice",
     "mechanic_tags": ["self_damage", "energy", "draw", "exhaust"],
     "keywords": ["exhaust"],
-    "description_template": "失去 5 点生命，获得 3 点能量并抽 3 张牌。消耗。",
+    "description_template": "失去 5 点生命，获得 2 点能量并抽 3 张牌。消耗。",
     "effects": [
       {"type": "lose_hp", "amount": 5},
-      {"type": "gain_energy", "amount": 3},
+      {"type": "gain_energy", "amount": 2},
       {"type": "draw", "amount": 3}
     ],
     "upgrade": {
-      "description_template": "失去 4 点生命，获得 3 点能量并抽 4 张牌。消耗。",
+      "description_template": "失去 4 点生命，获得 2 点能量并抽 4 张牌。消耗。",
       "effects": [
         {"type": "lose_hp", "amount": 4},
-        {"type": "gain_energy", "amount": 3},
+        {"type": "gain_energy", "amount": 2},
         {"type": "draw", "amount": 4}
       ]
     }
@@ -3467,7 +3453,7 @@
     "type": "attack",
     "rarity": "rare",
     "card_pool": "mode2",
-    "cost": 0,
+    "cost": 1,
     "target": "all_enemies",
     "exhaust_self": true,
     "retain": false,
@@ -3478,16 +3464,16 @@
     "vfx_preset": "thunder_judgment",
     "mechanic_tags": ["debt", "aoe", "energy", "exhaust"],
     "keywords": ["exhaust"],
-    "description_template": "清偿全部透支，每点对全体敌人造成 12 点伤害并获得 1 点能量。消耗。",
+    "description_template": "对全体造成 12 伤；清偿全部透支，每点额外造成 14 群伤并获得 1 能量。消耗。",
     "effects": [
-      {"type": "damage", "target": "all_enemies", "amount": {"source": "self_debt", "base": 0, "mult": 12}, "hits": 1},
+      {"type": "damage", "target": "all_enemies", "amount": {"source": "self_debt", "base": 12, "mult": 14}, "hits": 1},
       {"type": "gain_energy", "amount": {"source": "self_debt", "base": 0, "mult": 1}},
       {"type": "clear_debt"}
     ],
     "upgrade": {
-      "description_template": "清偿全部透支，每点对全体敌人造成 16 点伤害、获得 1 点能量并抽 1 张牌。消耗。",
+      "description_template": "对全体造成 16 伤；清偿全部透支，每点额外造成 18 群伤、获得 1 能量并抽 1 牌。消耗。",
       "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": {"source": "self_debt", "base": 0, "mult": 16}, "hits": 1},
+        {"type": "damage", "target": "all_enemies", "amount": {"source": "self_debt", "base": 16, "mult": 18}, "hits": 1},
         {"type": "gain_energy", "amount": {"source": "self_debt", "base": 0, "mult": 1}},
         {"type": "draw", "amount": {"source": "self_debt", "base": 0, "mult": 1}},
         {"type": "clear_debt"}
