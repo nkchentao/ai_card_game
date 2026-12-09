@@ -828,7 +828,7 @@ func _test_all_card_upgrades_and_hud() -> void:
 			elif pct == "alt_chain_gte":
 				c2.state.alt_chain_this_turn = 4
 			elif pct == "last_played_type":
-				c2.state.last_played_type = str((pc as Dictionary).get("value", "attack"))
+				c2.state.last_played_type = str((pc as Dictionary).get("card_type", (pc as Dictionary).get("value", "attack")))
 		var u_inst := CardInstance.new(8888, def, true)
 		c2.state.hand.append(u_inst)
 		if c2.can_play_card(u_inst.uid):
