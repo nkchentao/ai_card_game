@@ -1,0 +1,220 @@
+{
+  "label": "sts2_baseline",
+  "pool": "mode1",
+  "pool_size": 336,
+  "shards": 16,
+  "total_fun_score": 28.3,
+  "dimension_scores": {
+    "M1_相变联动跨度": 10.9,
+    "M2_灰姑娘反转惊喜": 100.0,
+    "M3_战术操作纵深": 0.0,
+    "M4_罗马大道路径数": 0.0,
+    "M5_跨轴意外桥接率": 0.0,
+    "M6_白卡多栖与覆盖": 0.0,
+    "M7_勉强过关心流": 17.3,
+    "M8_反固化持续调牌": 55.0,
+    "M9_考题切换正交度": 100.0,
+    "M10_次优解拼凑韧性": 0.0
+  },
+  "raw_metrics": {
+    "w_rand": 0.2559,
+    "w_draft_smart": 0.2746,
+    "w_draft_greedy": 0.2617,
+    "phase_gain": 0.0187,
+    "burst_median": 1.305,
+    "agency_gap": 0.0129,
+    "tested_cards": 399,
+    "cinderella_rate": 0.4261,
+    "auto_pick_rate": 0.0251,
+    "dead_cards_count": 2,
+    "n_eff_paths": 1.0,
+    "cross_bridge_rate": 0.0,
+    "cross_type_rate": 0.0,
+    "multi_home_deg": 1.0,
+    "viable_coverage": 0.0655,
+    "campaign_runs": 320,
+    "norm_clear_rate": 0.0,
+    "frozen_clear_rate": 0.0,
+    "subopt_clear_rate": 0.0,
+    "subopt_ratio": 0.0,
+    "act_pick_rates": [
+      0.944,
+      0.0,
+      0.0
+    ],
+    "clutch_rate": 0.912,
+    "avg_norm_hp_loss": 0.4219,
+    "avg_elite_hp_loss": 0.4554,
+    "avg_boss_win_hp": 0.0,
+    "mean_ortho_rho": 0.314
+  },
+  "path_clusters": [],
+  "top_cinderella": [
+    {
+      "id": "borrowed_time",
+      "name": "预借时间",
+      "med": 0.4,
+      "p90": 22.64
+    },
+    {
+      "id": "reaper_form",
+      "name": "死神形态",
+      "med": -2.34,
+      "p90": 17.81
+    },
+    {
+      "id": "sleight_of_flesh",
+      "name": "血肉戏法",
+      "med": -0.5,
+      "p90": 18.31
+    },
+    {
+      "id": "meteor_strike",
+      "name": "陨石打击",
+      "med": -0.86,
+      "p90": 17.06
+    },
+    {
+      "id": "echo_form",
+      "name": "回响形态",
+      "med": 0.97,
+      "p90": 18.48
+    },
+    {
+      "id": "glacier",
+      "name": "冰川",
+      "med": -0.5,
+      "p90": 16.56
+    },
+    {
+      "id": "invoke",
+      "name": "唤起",
+      "med": 0.9,
+      "p90": 17.67
+    },
+    {
+      "id": "scourge",
+      "name": "鞭打",
+      "med": -2.65,
+      "p90": 14.07
+    },
+    {
+      "id": "lunar_blast",
+      "name": "月面射击",
+      "med": -1.98,
+      "p90": 14.74
+    },
+    {
+      "id": "negative_pulse",
+      "name": "负能量脉冲",
+      "med": -1.18,
+      "p90": 15.39
+    },
+    {
+      "id": "demesne",
+      "name": "领域",
+      "med": 0.2,
+      "p90": 16.7
+    },
+    {
+      "id": "hailstorm",
+      "name": "冰雹风暴",
+      "med": -1.92,
+      "p90": 14.13
+    },
+    {
+      "id": "drain_power",
+      "name": "能量汲取",
+      "med": 0.91,
+      "p90": 16.72
+    },
+    {
+      "id": "signal_boost",
+      "name": "信号增强",
+      "med": -0.86,
+      "p90": 14.62
+    },
+    {
+      "id": "bury",
+      "name": "埋葬",
+      "med": -1.46,
+      "p90": 13.91
+    }
+  ],
+  "top_auto_pick_suspects": [
+    {
+      "id": "pacts_end",
+      "name": "pacts_end",
+      "med": 22.28,
+      "pos_ratio": 0.89
+    },
+    {
+      "id": "spinner",
+      "name": "旋转工艺",
+      "med": 19.76,
+      "pos_ratio": 0.82
+    },
+    {
+      "id": "hyperbeam",
+      "name": "超能光束",
+      "med": 17.95,
+      "pos_ratio": 0.87
+    },
+    {
+      "id": "outbreak",
+      "name": "毒性爆发",
+      "med": 13.84,
+      "pos_ratio": 0.76
+    },
+    {
+      "id": "storm",
+      "name": "雷暴",
+      "med": 12.68,
+      "pos_ratio": 0.79
+    },
+    {
+      "id": "crash_landing",
+      "name": "迫降",
+      "med": 12.43,
+      "pos_ratio": 0.8
+    },
+    {
+      "id": "whirlwind",
+      "name": "whirlwind",
+      "med": 10.46,
+      "pos_ratio": 0.86
+    },
+    {
+      "id": "refract",
+      "name": "折射",
+      "med": 8.76,
+      "pos_ratio": 0.73
+    },
+    {
+      "id": "howl_from_beyond",
+      "name": "howl_from_beyond",
+      "med": 7.8,
+      "pos_ratio": 0.8
+    },
+    {
+      "id": "eradicate",
+      "name": "根除",
+      "med": 6.9,
+      "pos_ratio": 0.79
+    }
+  ],
+  "top_dead_suspects": [
+    {
+      "id": "calculated_gamble",
+      "name": "计算下注",
+      "med": -18.99,
+      "p90": -7.95
+    },
+    {
+      "id": "compile_driver",
+      "name": "编译冲击",
+      "med": -6.53,
+      "p90": -0.22
+    }
+  ]
+}
