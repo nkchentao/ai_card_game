@@ -6174,7 +6174,7 @@
         {
           "type": "register_rule",
           "rule_id": "m2_174",
-          "status_icon": "after_image",
+          "status_icon": "afterimage",
           "display_name": "回旋盾",
           "trigger": "on_deck_shuffled",
           "actions": [
@@ -6189,7 +6189,7 @@
           {
             "type": "register_rule",
             "rule_id": "m2_174",
-            "status_icon": "after_image",
+            "status_icon": "afterimage",
             "display_name": "回旋盾",
             "trigger": "on_deck_shuffled",
             "actions": [
@@ -6222,7 +6222,7 @@
         {
           "type": "register_rule",
           "rule_id": "m2_175",
-          "status_icon": "evolve",
+          "status_icon": "iteration",
           "display_name": "滚雷灶",
           "trigger": "on_deck_shuffled",
           "actions": [
@@ -6237,7 +6237,7 @@
           {
             "type": "register_rule",
             "rule_id": "m2_175",
-            "status_icon": "evolve",
+            "status_icon": "iteration",
             "display_name": "滚雷灶",
             "trigger": "on_deck_shuffled",
             "actions": [
@@ -6822,7 +6822,7 @@
         {
           "type": "register_rule",
           "rule_id": "m2_191",
-          "status_icon": "brutality",
+          "status_icon": "rupture",
           "display_name": "永动轴",
           "trigger": "on_deck_shuffled",
           "actions": [
@@ -6838,7 +6838,7 @@
           {
             "type": "register_rule",
             "rule_id": "m2_191",
-            "status_icon": "brutality",
+            "status_icon": "rupture",
             "display_name": "永动轴",
             "trigger": "on_deck_shuffled",
             "actions": [
@@ -6919,7 +6919,7 @@
         {
           "type": "register_rule",
           "rule_id": "m2_193",
-          "status_icon": "mayhem",
+          "status_icon": "hellraiser",
           "display_name": "乱序仪",
           "trigger": "on_deck_shuffled",
           "actions": [
@@ -6935,7 +6935,7 @@
           {
             "type": "register_rule",
             "rule_id": "m2_193",
-            "status_icon": "mayhem",
+            "status_icon": "hellraiser",
             "display_name": "乱序仪",
             "trigger": "on_deck_shuffled",
             "actions": [
@@ -8354,13 +8354,13 @@
       "description_template": "消耗。本场每失血 1 次减 1 费。得 11 格挡与 2 多层护甲。",
       "effects": [
         {"type": "block", "amount": 11},
-        {"type": "apply_status", "target": "self", "status": "plated_armor", "amount": 2}
+        {"type": "apply_status", "target": "self", "status": "plating", "amount": 2}
       ],
       "upgrade": {
         "description_template": "消耗。本场每失血 1 次减 1 费。得 14 格挡与 3 多层护甲。",
         "effects": [
           {"type": "block", "amount": 14},
-          {"type": "apply_status", "target": "self", "status": "plated_armor", "amount": 3}
+          {"type": "apply_status", "target": "self", "status": "plating", "amount": 3}
         ]
       }
     },

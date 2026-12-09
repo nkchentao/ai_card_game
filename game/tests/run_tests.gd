@@ -1650,7 +1650,7 @@ func _test_power_status_icons_and_stacking() -> void:
 			continue
 		if not StatusBadgeBar.has_registered_meta(sid):
 			missing_meta_statuses.append(sid)
-	_assert_eq(missing_meta_statuses.size(), 0, "全库所有状态必须 100% 具备专属矢量图标、中文名称与清晰描述（缺失=%s）" % str(missing_meta_statuses))
+	_assert_eq(missing_meta_statuses.size(), 0, "全库所有状态必须 100%% 具备专属矢量图标、中文名称与清晰描述（缺失=%s）" % str(missing_meta_statuses))
 
 	# 抽样校验五职业典型能力状态的中文名与描述精准匹配（如黑洞/循环/招架/钙化/光谱偏移/集中/灾厄）
 	var sample_entries: Dictionary = StatusBadgeBar.collect_unit_status_entries({
