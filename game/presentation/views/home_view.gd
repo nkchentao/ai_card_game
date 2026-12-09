@@ -210,7 +210,9 @@ func _build_standard_mode2_card() -> PanelContainer:
 	portrait_grid.custom_minimum_size = Vector2(0, 128)
 	vbox.add_child(portrait_grid)
 
-	var roles2: Array[Dictionary] = _synergy_svc_mode2.get_roles() if _synergy_svc_mode2 != null else []
+	var roles2: Array[Dictionary] = []
+	if _synergy_svc_mode2 != null:
+		roles2 = _synergy_svc_mode2.get_roles()
 	for role in roles2:
 		var frame := PanelContainer.new()
 		frame.custom_minimum_size = Vector2(50, 56)

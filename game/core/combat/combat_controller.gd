@@ -45,8 +45,13 @@ func start_combat(
 
 	state = CombatState.new()
 	state.turn_number = 0
+	state.encounter_tier = str(run_bonuses.get("encounter_tier", "normal"))
 	state.max_energy = maxi(3, int(run_bonuses.get("max_energy", 3)))
-	state.energy = state.max_energy
+	# 冰淇淋（conserve_energy）：多余能量跨回合保留！
+	if state.turn_number > 1 and state.has_relic_effect_flag("conserve_energy"):
+		state.energy += state.max_energy
+	else:
+		state.energy = state.max_energy
 	var raw_relics: Variant = run_bonuses.get("relics", [])
 	if raw_relics is Array:
 		for r_item in raw_relics:
@@ -521,8 +526,9 @@ func end_player_turn() -> Array[Dictionary]:
 		if next_sp <= 0:
 			apply_direct_hp_loss(state.player, 999, false, events)
 
-	# 3. 消耗堆中携带回合末被动规则的卡牌（如彼岸咆哮）
+	# 3. 消耗堆中携带回合末被动规则的卡牌（如彼岸咆哮）+ 全量宝物回合结束钩子
 	_trigger_exhaust_pile_end_turn_passives(events)
+	RelicEffectEngine.on_turn_end(self, events)
 
 	if _check_combat_end(events):
 		events_emitted.emit(events)
@@ -535,6 +541,9 @@ func end_player_turn() -> Array[Dictionary]:
 		var c: CardInstance = state.hand.pop_back()
 		c.free_this_turn = false
 		c.sly_this_turn = false
+		if state.extra_turn_queued:
+			_move_card_to_exhaust(c, "extra_turn", events)
+			continue
 		if c.definition.end_turn_damage > 0 and state.player.is_alive():
 			var burn_dmg: int = c.definition.end_turn_damage
 			apply_attack_damage(state.player, state.player, burn_dmg, events)
@@ -560,9 +569,12 @@ func end_player_turn() -> Array[Dictionary]:
 	rule_engine.on_turn_ended()
 	sync_rule_status_icons(events)
 
-	# 6. 敌人回合
-	state.phase = CombatState.Phase.ENEMY_TURN
-	_run_enemy_turn(events)
+	# 6. 敌人回合（若触发佩尔之眼额外回合则跳过敌人回合直接开启新玩家回合！）
+	if state.extra_turn_queued:
+		state.extra_turn_queued = false
+	else:
+		state.phase = CombatState.Phase.ENEMY_TURN
+		_run_enemy_turn(events)
 
 	if not _check_combat_end(events):
 		_begin_player_turn(events)
@@ -700,9 +712,12 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 			"value": next_slip,
 			"trigger": "slippery_mitigate"
 		})
+	var prev_def_block: int = defender.block
 	var blocked: int = mini(defender.block, eff_amount)
 	defender.block -= blocked
 	var hp_damage: int = eff_amount - blocked
+	if not defender.is_player and prev_def_block > 0 and defender.block == 0 and attacker != null and attacker.is_player:
+		RelicEffectEngine.on_enemy_block_broken(self, defender, events)
 
 	# 倒映（Reflect）：玩家格挡掉的攻击伤害反弹给攻击者
 	if defender.is_player and blocked > 0 and defender.get_status("reflect") > 0 and attacker != null and not attacker.is_player and attacker.is_alive():
@@ -749,6 +764,10 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 		hp_damage = 0
 		events.append({"type": "status_changed", "unit_id": defender.id, "status": "buffer", "delta": -1, "value": next_buf, "trigger": "buffer_blocked"})
 
+	# 律动残余：单回合最大失血上限保护
+	if defender.is_player and hp_damage > 0:
+		hp_damage = RelicEffectEngine.clamp_player_hp_loss(state, hp_damage)
+
 	defender.hp = maxi(0, defender.hp - hp_damage)
 	var dmg_ev: Dictionary = {
 		"type": "damage_dealt",
@@ -779,6 +798,7 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 				"from_card": false,
 				"is_player_turn": state.phase == CombatState.Phase.PLAYER_TURN
 			}, events)
+			RelicEffectEngine.on_player_hp_lost(self, hp_damage, events)
 		# 触发玩家受击规则（如火焰屏障反伤）与荆棘反伤
 		if attacker != null and not attacker.is_player:
 			var thorns: int = defender.get_status("thorns")
@@ -850,6 +870,8 @@ func discard_card_from_hand(card: CardInstance, events: Array[Dictionary]) -> vo
 		"card_uid": card.uid,
 		"card_type": card.definition.type
 	}, events)
+	if state.phase == CombatState.Phase.PLAYER_TURN:
+		RelicEffectEngine.on_card_discarded(self, events)
 	if trigger_sly and not state.is_combat_over():
 		var tgt: UnitState = _pick_random_alive_enemy()
 		_execute_card_play_pipeline(card, tgt, 0, state.energy if card.definition.is_x_cost else 0, false, events)
@@ -896,11 +918,14 @@ func trigger_enemy_poison_once(enemy: UnitState, decay: bool, events: Array[Dict
 func apply_direct_hp_loss(unit: UnitState, amount: int, from_card: bool, events: Array[Dictionary]) -> void:
 	if amount <= 0 or not unit.is_alive():
 		return
-	unit.hp = maxi(0, unit.hp - amount)
+	var eff_loss: int = RelicEffectEngine.clamp_player_hp_loss(state, amount) if unit.is_player else amount
+	if eff_loss <= 0:
+		return
+	unit.hp = maxi(0, unit.hp - eff_loss)
 	events.append({
 		"type": "hp_lost",
 		"unit_id": unit.id,
-		"amount": amount,
+		"amount": eff_loss,
 		"from_card": from_card,
 		"unit_hp": unit.hp
 	})
@@ -910,10 +935,11 @@ func apply_direct_hp_loss(unit: UnitState, amount: int, from_card: bool, events:
 		state.hp_loss_count_combat += 1
 		# 通过通用 ECA 规则总线派发失血事件（撕裂/狱火等全由配置驱动，零硬编码！）
 		dispatch_trigger("on_hp_lost", {
-			"amount": amount,
+			"amount": eff_loss,
 			"from_card": from_card,
 			"is_player_turn": state.phase == CombatState.Phase.PLAYER_TURN or state.phase == CombatState.Phase.PENDING_HAND_CHOICE
 		}, events)
+		RelicEffectEngine.on_player_hp_lost(self, eff_loss, events)
 
 
 static func _is_negative_status(status_id: String, delta: int) -> bool:
@@ -1042,6 +1068,17 @@ func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigge
 			"trigger": trigger_tag
 		})
 		return
+
+	# 异蛇头骨（中毒 +1）/ 损毁头盔（首次力量翻倍）/ 不安油灯（首次敌方负面翻倍）
+	if trigger_tag != "relic":
+		if status_id == "poison" and delta > 0 and not unit.is_player:
+			delta += state.get_relic_effect_int("bonus_poison_applied")
+		if status_id == "strength" and delta > 0 and unit.is_player:
+			if RelicEffectEngine.consume_first_strength_double(state, events):
+				delta *= 2
+		if _is_negative_status(status_id, delta) and not unit.is_player and delta > 0:
+			if RelicEffectEngine.consume_first_debuff_double(state, events):
+				delta *= 2
 
 	var new_val: int = unit.add_status(status_id, delta)
 	events.append({
@@ -1444,6 +1481,8 @@ func _execute_card_play_pipeline(
 							"relic_name": str(relic.get("name", "")),
 							"text": "+%d 抽牌" % z_draw
 						})
+		# 全量《杀戮尖塔 2》宝物出牌反应钩子（手里剑/苦无/折扇/开信刀/钢笔尖/音叉/干瘪之手/彩虹戒指/不休陀螺等）
+		RelicEffectEngine.on_card_played(self, card, cost, events)
 
 	# 通用敌人被动响应：旧日雕像「缓慢」(Slow)、三头蜥蜴「激怒」(Enrage)、紧勒「strangle」出牌失血
 	for e in state.enemies:
@@ -1518,12 +1557,13 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 	rule_engine.on_turn_started()
 	sync_rule_status_icons(events)
 
-	# 壁垒（Barricade）或残影（Blur）生效时护甲不消失；覆盖敌人回合的巨像状态在下回合开始清理
+	# 壁垒（Barricade）或残影（Blur）生效时护甲不消失；坚固钳子跨回合保留最多 N 点格挡
 	var keep_block: bool = (state.player.get_status("barricade") > 0 or state.player.get_status("blur") > 0)
 	if state.player.get_status("blur") > 0:
 		state.player.add_status("blur", -1)
 	if not keep_block:
-		state.player.block = 0
+		var retain_cap: int = state.get_relic_effect_int("retain_block_cap")
+		state.player.block = mini(state.player.block, retain_cap) if retain_cap > 0 else 0
 	if state.player.get_status("colossus") > 0:
 		state.player.set_status("colossus", 0)
 	if state.player.get_status("reflect") > 0:
@@ -1554,7 +1594,11 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 			"value": next_p
 		})
 
-	state.energy = state.max_energy
+	# 冰淇淋（conserve_energy）：多余能量跨回合保留！
+	if state.turn_number > 1 and state.has_relic_effect_flag("conserve_energy"):
+		state.energy += state.max_energy
+	else:
+		state.energy = state.max_energy
 	# 透支债务（debt）：偿还上回合借贷的能源，每 1 层少获 1 点本回合能量
 	var debt_v: int = state.player.get_status("debt")
 	if debt_v > 0:
@@ -1636,24 +1680,18 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 			return
 	# 三大新职业回合开始能力与预约结算（含维克托初始宝物「缚魂匣」每回合自动召唤 1）
 	_run_start_of_turn_class_passives(events)
+	# 全量 STS2 宝物回合开始钩子（开心小花/灯笼/烛台/吊灯/船夹板/水银沙漏/抱抱先生/准备背包/怀表/孙子兵法等）
+	var turn_relic_bonus: Dictionary = RelicEffectEngine.on_turn_start_energy_and_draw_bonus(self, events)
+	var tr_eng: int = int(turn_relic_bonus.get("energy", 0))
+	if tr_eng != 0:
+		state.energy = maxi(0, state.energy + tr_eng)
+		events.append({"type": "energy_changed", "delta": tr_eng, "energy": state.energy})
 	if _check_combat_end(events):
 		return
 	if not state.is_combat_over():
 		var choose_draw_cnt: int = state.next_turn_choose_draw
 		state.next_turn_choose_draw = 0
-		var extra_draw: int = state.player.get_status("next_turn_draw") + state.player.get_status("machine_learning") + state.player.get_status("demesne")
-		if state.turn_number == 1:
-			for relic in state.active_relics:
-				var effs: Dictionary = relic.get("effects", {})
-				var t1_draw: int = int(effs.get("first_turn_extra_draw", 0))
-				if t1_draw > 0:
-					extra_draw += t1_draw
-					events.append({
-						"type": "relic_triggered",
-						"relic_id": str(relic.get("id", "")),
-						"relic_name": str(relic.get("name", "")),
-						"text": "+%d 抽牌" % t1_draw
-					})
+		var extra_draw: int = state.player.get_status("next_turn_draw") + state.player.get_status("machine_learning") + state.player.get_status("demesne") + int(turn_relic_bonus.get("draw", 0))
 		if state.player.get_status("next_turn_draw") > 0:
 			state.player.set_status("next_turn_draw", 0)
 		var mind_rot: int = state.player.get_status("mind_rot")
@@ -1728,13 +1766,14 @@ func _move_card_to_exhaust(card: CardInstance, reason: String, events: Array[Dic
 			if ConditionEvaluator.evaluate_all(pr.get("conditions", []), state, pctx):
 				ActionExecutor.execute_actions(pr.get("actions", []), self, pctx, events)
 
-	# 派发全局消耗触发（黑暗之拥、无惧疼痛等）
+	# 派发全局消耗触发（黑暗之拥、无惧疼痛等）+ 全量宝物消耗钩子（卡戎之灰/遗忘之魂/金纸/燃烧木棍）
 	dispatch_trigger("on_card_exhausted", {
 		"card_id": card.definition.id,
 		"card_uid": card.uid,
 		"card_type": card.definition.type,
 		"reason": reason
 	}, events)
+	RelicEffectEngine.on_card_exhausted(self, card, events)
 
 
 func _trigger_exhaust_pile_end_turn_passives(events: Array[Dictionary]) -> void:
@@ -1761,6 +1800,7 @@ func force_shuffle_discard_into_draw(events: Array[Dictionary]) -> int:
 	events.append({"type": "deck_reshuffled", "draw_pile_size": state.draw_pile.size(), "shuffles": state.shuffles_this_combat})
 	if not state.is_combat_over():
 		dispatch_trigger("on_deck_shuffled", {"shuffles": state.shuffles_this_combat, "moved": moved}, events)
+		RelicEffectEngine.on_deck_shuffled(self, events)
 	return moved
 
 
@@ -1776,6 +1816,7 @@ func _pop_top_draw_card(events: Array[Dictionary]) -> CardInstance:
 
 func _handle_enemy_zero_hp(enemy: UnitState, events: Array[Dictionary]) -> void:
 	state.any_death_combat += 1
+	RelicEffectEngine.on_enemy_killed(self, events)
 	# 1. 魔法骑士 / 幽灵骑士阵亡时，立即解除其施加给玩家的「抑制」或「恶咒」光环
 	if enemy.get_status("dampen_aura") > 0:
 		enemy.set_status("dampen_aura", 0)
@@ -2139,6 +2180,16 @@ func _pick_random_alive_enemy() -> UnitState:
 	return alive[rng.randi_range(0, alive.size() - 1)]
 
 
+func pick_random_alive_enemy_public() -> UnitState:
+	return _pick_random_alive_enemy()
+
+
+func deal_direct_damage(target: UnitState, amount: int, events: Array[Dictionary], _source_tag: String = "relic") -> void:
+	if target == null or not target.is_alive() or amount <= 0:
+		return
+	apply_attack_damage(state.player, target, amount, events)
+
+
 func check_combat_end(events: Array[Dictionary]) -> bool:
 	return _check_combat_end(events)
 
@@ -2161,29 +2212,10 @@ func _check_combat_end(events: Array[Dictionary]) -> bool:
 		state.pending_hand_choice.clear()
 		if state.player != null and state.player.get_status("royalties") > 0:
 			state.bonus_gold_at_end += state.player.get_status("royalties")
-		# 战后胜利初始宝物结算（如阿修罗「燃烧之血」每场战斗胜利后回复 6 生命，幂等仅结算一次）
+		# 战后胜利宝物统一结算（燃烧之血/黑暗之血/带骨肉/天选芝士等，幂等仅结算一次）
 		if not state.post_combat_relics_applied and state.player != null and state.player.is_alive():
 			state.post_combat_relics_applied = true
-			for relic in state.active_relics:
-				var effs: Dictionary = relic.get("effects", {})
-				var heal_amt: int = int(effs.get("post_combat_heal", 0))
-				if heal_amt > 0:
-					var before_hp: int = state.player.hp
-					state.player.hp = mini(state.player.max_hp, state.player.hp + heal_amt)
-					var actual_heal: int = state.player.hp - before_hp
-					events.append({
-						"type": "relic_triggered",
-						"relic_id": str(relic.get("id", "")),
-						"relic_name": str(relic.get("name", "")),
-						"text": "回复 %d 生命" % (actual_heal if actual_heal > 0 else heal_amt)
-					})
-					if actual_heal > 0:
-						events.append({
-							"type": "hp_healed",
-							"unit_id": state.player.id,
-							"amount": actual_heal,
-							"unit_hp": state.player.hp
-						})
+			RelicEffectEngine.on_post_combat_victory(self, events)
 		events.append({"type": "combat_ended", "result": "victory", "bonus_gold": state.bonus_gold_at_end})
 		return true
 	return false
@@ -2222,6 +2254,7 @@ func channel_orb(orb_type: String, events: Array[Dictionary]) -> void:
 	if orb_type == "lightning":
 		state.lightning_channeled_combat += 1
 	events.append({"type": "orb_channeled", "orb_type": orb_type, "orb_slots": state.orb_slots, "orbs": state.orbs.duplicate(true)})
+	RelicEffectEngine.on_orb_channeled(self, events)
 
 
 func evoke_front_orb(times: int, events: Array[Dictionary], from_left: bool = false) -> void:
@@ -2247,7 +2280,7 @@ func _execute_orb_evoke_effect(orb: Dictionary, events: Array[Dictionary]) -> vo
 	var focus: int = state.player.get_status("focus") if state.player != null else 0
 	match ot:
 		"lightning":
-			var dmg: int = maxi(0, 8 + focus)
+			var dmg: int = maxi(0, 8 + focus + state.get_relic_effect_int("lightning_bonus_damage"))
 			var tgt: UnitState = _pick_random_alive_enemy()
 			if tgt != null and dmg > 0:
 				apply_attack_damage(state.player, tgt, dmg, events)
@@ -2304,7 +2337,7 @@ func _execute_orb_passive_effect(orb: Dictionary, preferred_enemy: UnitState, ev
 	var focus: int = state.player.get_status("focus") if state.player != null else 0
 	match ot:
 		"lightning":
-			var dmg: int = maxi(0, 3 + focus)
+			var dmg: int = maxi(0, 3 + focus + state.get_relic_effect_int("lightning_bonus_damage"))
 			var tgt: UnitState = preferred_enemy if (preferred_enemy != null and preferred_enemy.is_alive()) else _pick_random_alive_enemy()
 			if tgt != null and dmg > 0:
 				apply_attack_damage(state.player, tgt, dmg, events)
@@ -2383,6 +2416,7 @@ func spend_stars(amount: int, events: Array[Dictionary]) -> void:
 	state.stars_spent_this_combat += actual
 	events.append({"type": "stars_changed", "delta": -actual, "stars": state.stars})
 	if actual > 0 and state.player != null and state.player.is_alive():
+		RelicEffectEngine.on_star_spent(self, events)
 		var cos_v: int = state.player.get_status("child_of_stars")
 		if cos_v > 0:
 			var blk_s: int = cos_v * actual
@@ -2624,110 +2658,8 @@ func _run_start_of_turn_class_passives(events: Array[Dictionary]) -> void:
 
 
 func _apply_combat_start_relics_pre_draw(events: Array[Dictionary]) -> void:
-	for relic in state.active_relics:
-		var rid: String = str(relic.get("id", ""))
-		var rname: String = str(relic.get("name", ""))
-		var effs: Dictionary = relic.get("effects", {})
-		var triggered: bool = false
-		var tag_parts: Array[String] = []
-
-		var min_slots: int = int(effs.get("orb_slots_min", 0))
-		if min_slots > 0:
-			state.orb_ui_unlocked = true
-			state.orb_slots = maxi(state.orb_slots, min_slots)
-			events.append({"type": "orbs_changed", "orb_slots": state.orb_slots, "orbs": state.orbs.duplicate(true)})
-			triggered = true
-			tag_parts.append("%d 球槽" % state.orb_slots)
-
-		var start_orb: String = str(effs.get("start_orb", ""))
-		if not start_orb.is_empty():
-			channel_orb(start_orb, events)
-			triggered = true
-			tag_parts.append("生成充能球")
-
-		var start_stars: int = int(effs.get("start_stars", 0))
-		if start_stars > 0:
-			gain_stars(start_stars, events)
-			triggered = true
-			tag_parts.append("+%d 星星" % start_stars)
-
-		var start_blk: int = int(effs.get("start_block", 0))
-		if start_blk > 0 and state.player != null:
-			state.player.block += start_blk
-			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": start_blk, "block": state.player.block})
-			triggered = true
-			tag_parts.append("+%d 格挡" % start_blk)
-
-		var self_statuses: Variant = effs.get("start_player_status", {})
-		if self_statuses is Dictionary and not (self_statuses as Dictionary).is_empty() and state.player != null:
-			for psid_k in (self_statuses as Dictionary).keys():
-				var psid: String = str(psid_k)
-				var psval: int = int((self_statuses as Dictionary)[psid_k])
-				if psval != 0:
-					apply_status_to_unit(state.player, psid, psval, "relic_" + rid, events)
-					triggered = true
-			tag_parts.append("开局增益")
-
-		var enemy_statuses: Variant = effs.get("start_all_enemies_status", {})
-		if enemy_statuses is Dictionary and not (enemy_statuses as Dictionary).is_empty():
-			for sid_k in (enemy_statuses as Dictionary).keys():
-				var sid: String = str(sid_k)
-				var sval: int = int((enemy_statuses as Dictionary)[sid_k])
-				if sval == 0:
-					continue
-				for e in state.enemies:
-					if e.is_alive():
-						apply_status_to_unit(e, sid, sval, "relic_" + rid, events)
-				triggered = true
-			tag_parts.append("开局施压")
-
-		if triggered:
-			events.append({
-				"type": "relic_triggered",
-				"relic_id": rid,
-				"relic_name": rname,
-				"text": " · ".join(tag_parts)
-			})
+	RelicEffectEngine.on_combat_start_pre_draw(self, events)
 
 
 func _apply_combat_start_relics_post_draw(events: Array[Dictionary]) -> void:
-	for relic in state.active_relics:
-		var rid: String = str(relic.get("id", ""))
-		var rname: String = str(relic.get("name", ""))
-		var effs: Dictionary = relic.get("effects", {})
-		var triggered: bool = false
-		var tag_parts: Array[String] = []
-
-		var start_forge: int = int(effs.get("start_forge", 0))
-		if start_forge > 0:
-			forge_sovereign_blade(start_forge, events)
-			triggered = true
-			tag_parts.append("铸造 %d" % start_forge)
-
-		var hand_cards: Variant = effs.get("start_hand_cards", [])
-		if hand_cards is Array and not (hand_cards as Array).is_empty():
-			for cid_v in (hand_cards as Array):
-				var cdef: CardDefinition = card_db.get_card(str(cid_v))
-				if cdef != null:
-					create_card_into_pile(cdef, "hand", false, events)
-					triggered = true
-			if triggered:
-				tag_parts.append("+%d 衍生牌" % (hand_cards as Array).size())
-
-		var rnd_free: int = int(effs.get("start_hand_random_free", 0))
-		if rnd_free > 0:
-			for _rfi in range(rnd_free):
-				var rdef: CardDefinition = pick_random_card_def("any")
-				if rdef != null:
-					create_card_into_pile(rdef, "hand", true, events)
-					triggered = true
-			if triggered:
-				tag_parts.append("+%d 张0费牌" % rnd_free)
-
-		if triggered:
-			events.append({
-				"type": "relic_triggered",
-				"relic_id": rid,
-				"relic_name": rname,
-				"text": " · ".join(tag_parts)
-			})
+	RelicEffectEngine.on_combat_start_post_draw(self, events)

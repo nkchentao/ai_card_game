@@ -13,6 +13,7 @@ var _deck_ids: Array[String] = []
 var _hp: int = 80
 var _max_hp: int = 80
 var _gold: int = 99
+var _extra_heal_bonus: int = 0
 var _action_done: bool = false
 var _selected_upgrade_deck_idx: int = -1
 
@@ -57,11 +58,12 @@ func setup(card_db: CardDatabase) -> void:
 	_build_ui()
 
 
-func open_rest_site(_site_title: String, deck_ids: Array[String], hp: int, max_hp: int, gold: int) -> void:
+func open_rest_site(_site_title: String, deck_ids: Array[String], hp: int, max_hp: int, gold: int, extra_heal_bonus: int = 0) -> void:
 	_deck_ids = deck_ids.duplicate()
 	_max_hp = maxi(1, max_hp)
 	_hp = clampi(hp, 1, _max_hp)
 	_gold = maxi(0, gold)
+	_extra_heal_bonus = maxi(0, extra_heal_bonus)
 	_action_done = false
 	_selected_upgrade_deck_idx = -1
 	_rest_confirm_overlay.visible = false
@@ -547,8 +549,8 @@ func _refresh_ui() -> void:
 	_gold_label.text = "金币 %d G" % _gold
 	_deck_btn.text = "卡组 (%d)" % _deck_ids.size()
 
-	var heal_amt: int = RunMapService.calc_rest_heal_amount(_max_hp)
-	_rest_sub_label.text = "回复 30%% 最大生命 (+%d)" % heal_amt
+	var heal_amt: int = RunMapService.calc_rest_heal_amount(_max_hp) + _extra_heal_bonus
+	_rest_sub_label.text = ("回复 30%% 最大生命 + 宝物加成 (+%d)" % heal_amt) if _extra_heal_bonus > 0 else ("回复 30%% 最大生命 (+%d)" % heal_amt)
 
 	var upg_cnt: int = _get_upgradeable_indices().size()
 	_smith_btn.disabled = (upg_cnt == 0)
@@ -575,7 +577,7 @@ func _get_upgradeable_indices() -> Array[int]:
 func _open_rest_confirm() -> void:
 	if _action_done:
 		return
-	var heal_amt: int = RunMapService.calc_rest_heal_amount(_max_hp)
+	var heal_amt: int = RunMapService.calc_rest_heal_amount(_max_hp) + _extra_heal_bonus
 	var after_hp: int = mini(_max_hp, _hp + heal_amt)
 	_rest_confirm_detail.text = "回复 +%d 生命（%d → %d / %d）" % [after_hp - _hp, _hp, after_hp, _max_hp]
 	move_child(_rest_confirm_overlay, get_child_count() - 1)
@@ -585,7 +587,7 @@ func _open_rest_confirm() -> void:
 func _do_rest_heal() -> void:
 	if _action_done:
 		return
-	var heal_amt: int = RunMapService.calc_rest_heal_amount(_max_hp)
+	var heal_amt: int = RunMapService.calc_rest_heal_amount(_max_hp) + _extra_heal_bonus
 	var before: int = _hp
 	_hp = mini(_max_hp, _hp + heal_amt)
 	var gained: int = _hp - before

@@ -8,6 +8,7 @@ signal retry_battle_requested()
 signal next_stage_requested()
 signal reward_card_chosen(entry_id: String)
 signal gold_reward_claimed(amount: int)
+signal relic_reward_claimed(relic_data: Dictionary)
 signal proceed_to_map_requested()
 signal open_map_requested()
 
@@ -15,6 +16,7 @@ var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _vfx_db: VfxDatabase = null
 var _synergy_svc: CardSynergyService = null
+var _relic_db: RelicDatabase = null
 var _controller: CombatController = null
 var _deck_ids_snapshot: Array[String] = []
 var _active_role_id: String = ""
@@ -210,9 +212,26 @@ var _pending_showcase_hand_delays: Dictionary = {} # card_uid -> delay_sec（状
 var _reward_packs: Array[Dictionary] = [] # [{id, label, cards, claimed, claimed_name}]
 var _gold_reward_amount: int = 0
 var _gold_reward_claimed: bool = false
+var _relic_reward_item: Dictionary = {}
+var _relic_reward_claimed: bool = false
+var _run_bonuses_snapshot: Dictionary = {}
 var _active_reward_pack_idx: int = -1
 var _selected_reward_idx: int = -1
 var _reward_card_views: Array[CardView] = []
+
+
+func set_relic_database(relic_db: RelicDatabase) -> void:
+	_relic_db = relic_db
+
+
+func sync_relics_bar(run_bonuses: Dictionary, hp: int = -1, max_hp: int = -1) -> void:
+	_run_bonuses_snapshot = run_bonuses.duplicate(true)
+	_rebuild_relics_bar(_run_bonuses_snapshot)
+	if hp > 0 and max_hp > 0 and _controller != null and _controller.state != null and _controller.state.player != null:
+		_controller.state.player.max_hp = max_hp
+		_controller.state.player.hp = clampi(hp, 1, max_hp)
+		if _hp_badge_label != null:
+			_hp_badge_label.text = "%d/%d" % [_controller.state.player.hp, _controller.state.player.max_hp]
 
 
 func setup(card_db: CardDatabase, enemy_db: EnemyDatabase, vfx_db: VfxDatabase = null, synergy_svc: CardSynergyService = null) -> void:
@@ -300,8 +319,10 @@ func start_encounter(
 	_status_toast_panel.visible = false
 	_hide_unit_inspect()
 	_refresh_fullscreen_btn_text()
+	_run_bonuses_snapshot = run_bonuses.duplicate(true)
 	_rebuild_relics_bar(run_bonuses)
 	var combat_bonuses: Dictionary = run_bonuses.duplicate(true)
+	combat_bonuses["encounter_tier"] = encounter_tier if not encounter_tier.is_empty() else "normal"
 	if not _allowed_card_pools.is_empty():
 		combat_bonuses["allowed_card_pools"] = _allowed_card_pools.duplicate()
 	_controller.start_combat(deck_ids, enemy_ids, seed_value, hero_title, _difficulty_level, initial_hp, initial_max_hp, combat_bonuses)
@@ -392,14 +413,17 @@ func _build_ui() -> void:
 	_turn_badge_label.add_theme_color_override("font_color", Color("#fde68a"))
 	turn_pill.add_child(_turn_badge_label)
 
-	_relics_bar = HBoxContainer.new()
-	_relics_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	_relics_bar.add_theme_constant_override("separation", 6)
-	top_hbox.add_child(_relics_bar)
+	var relics_scroll := ScrollContainer.new()
+	relics_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	relics_scroll.custom_minimum_size = Vector2(120, 36)
+	relics_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	relics_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	top_hbox.add_child(relics_scroll)
 
-	var top_spacer := Control.new()
-	top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_hbox.add_child(top_spacer)
+	_relics_bar = HBoxContainer.new()
+	_relics_bar.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_relics_bar.add_theme_constant_override("separation", 5)
+	relics_scroll.add_child(_relics_bar)
 
 	# 右上角成熟叠卡牌组列表入口（点击展开完整卡组实体卡墙！）
 	_deck_pile_btn = CombatHudWidgets.PileBadgeWidget.new("deck")
@@ -2904,7 +2928,8 @@ func _rebuild_relics_bar(run_bonuses: Dictionary) -> void:
 
 
 func _on_relic_badge_clicked(relic_data: Dictionary) -> void:
-	var rname: String = "【初始宝物 · %s】" % str(relic_data.get("name", "宝物"))
+	var rar_lbl: String = RelicDatabase.get_rarity_label(str(relic_data.get("rarity", "starter")))
+	var rname: String = "【%s · %s】" % [rar_lbl, str(relic_data.get("name", "宝物"))]
 	var rdesc: String = str(relic_data.get("description", ""))
 	_show_status_toast(rname, rdesc)
 
@@ -3556,16 +3581,38 @@ func _show_result_modal() -> void:
 	]
 
 	if show_rewards:
-		# 生成本场战利品包：金币奖励 + 1 份 5 选 1 卡牌奖励（若触发「狩猎」斩杀则额外生成独立卡牌奖励包）
+		# 生成本场战利品包：金币奖励 + 精英/Boss 必掉《杀戮尖塔 2》宝物 + 卡牌奖励
 		_reward_packs.clear()
 		_active_reward_pack_idx = -1
 		_selected_reward_idx = -1
 		var gold_rng := SeededRNG.new(_battle_seed * 29 + _stage_index * 61 + 3)
 		var enc_tier: String = _encounter_tier if not _encounter_tier.is_empty() else ("elite" if _stage_index >= 1 else "normal")
-		_gold_reward_amount = RunMapService.roll_combat_gold_reward(enc_tier, _difficulty_level, gold_rng)
+		var active_relics_list: Array = _run_bonuses_snapshot.get("relics", []) if (_run_bonuses_snapshot.get("relics", []) is Array) else []
+		var raw_gold: int = RunMapService.roll_combat_gold_reward(enc_tier, _difficulty_level, gold_rng)
+		var gold_bonus: int = RelicEffectEngine.get_run_relic_int(active_relics_list, "combat_gold_bonus")
+		var gold_pct: int = RelicEffectEngine.get_run_relic_int(active_relics_list, "combat_gold_pct")
+		_gold_reward_amount = maxi(1, int(round(float(raw_gold + gold_bonus) * (1.0 + float(gold_pct) / 100.0))))
 		_gold_reward_claimed = false
+
+		# 精英与 Boss 战必掉《杀戮尖塔 2》宝物（自动避开已拥有宝物与无关专属职业遗物）
+		_relic_reward_item = {}
+		_relic_reward_claimed = true
+		if (enc_tier == "elite" or enc_tier == "boss") and _relic_db != null and _relic_db.get_sts2_relic_count() > 0:
+			var owned_rids: Array[String] = []
+			for rr in active_relics_list:
+				if rr is Dictionary:
+					owned_rids.append(str((rr as Dictionary).get("id", "")))
+			var rel_rng := SeededRNG.new(_battle_seed * 43 + _stage_index * 71 + 19)
+			var rolled_rel: Dictionary = _relic_db.roll_boss_combat_relic(rel_rng, owned_rids, _deck_ids_snapshot, _card_db) if enc_tier == "boss" else _relic_db.roll_elite_relic(rel_rng, owned_rids, _deck_ids_snapshot, _card_db)
+			if not rolled_rel.is_empty():
+				_relic_reward_item = rolled_rel
+				_relic_reward_claimed = false
+
 		var hunt_bonus: int = st.player.get_status("bonus_card_reward") if st.player != null else 0
 		var pack_total: int = 1 + mini(2, hunt_bonus)
+		var extra_choices: int = clampi(RelicEffectEngine.get_run_relic_int(active_relics_list, "extra_reward_card_choice"), 0, 1)
+		var card_choice_cnt: int = 5 + extra_choices
+		var no_dmg_upg: bool = RelicEffectEngine.has_run_relic_flag(active_relics_list, "no_damage_upgrade_rewards") and st.hp_loss_count_combat == 0
 		for pi in range(pack_total):
 			var reward_rng := SeededRNG.new(_battle_seed * 13 + _stage_index * 97 + pi * 31 + 7)
 			var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(
@@ -3573,7 +3620,7 @@ func _show_result_modal() -> void:
 				reward_rng,
 				_stage_index,
 				_difficulty_level,
-				5,
+				card_choice_cnt,
 				_deck_ids_snapshot,
 				_synergy_svc,
 				_active_role_id,
@@ -3582,8 +3629,14 @@ func _show_result_modal() -> void:
 				_allowed_card_pools,
 				enc_tier
 			)
-			var base_pack_lbl: String = "首领全金奖励（5 选 1）" if enc_tier == "boss" else ("精英高稀缺奖励（5 选 1）" if enc_tier == "elite" else "卡牌奖励（5 选 1）")
-			var label_str: String = base_pack_lbl if pi == 0 else "狩猎额外卡牌奖励（5 选 1）"
+			# 熔岩/毒/冻结之蛋 & 熔岩灯无伤自动升级奖励牌
+			for ritem in rolled:
+				var rdef: CardDefinition = ritem.get("def", null)
+				if rdef != null and rdef.has_upgrade() and (no_dmg_upg or RelicEffectEngine.should_auto_upgrade_card(active_relics_list, rdef)):
+					ritem["upgraded"] = true
+					ritem["entry_id"] = CardSynergyService.strip_upgrade_suffix(rdef.id) + "+"
+			var base_pack_lbl: String = "首领全金卡牌奖励（%d 选 1）" % card_choice_cnt if enc_tier == "boss" else ("精英蓝金卡牌奖励（%d 选 1）" % card_choice_cnt if enc_tier == "elite" else "向卡组添加一张牌（%d 选 1）" % card_choice_cnt)
+			var label_str: String = base_pack_lbl if pi == 0 else "狩猎额外卡牌奖励（%d 选 1）" % card_choice_cnt
 			_reward_packs.append({
 				"label": label_str,
 				"cards": rolled,
@@ -3665,14 +3718,89 @@ func _show_loot_screen() -> void:
 		)
 		_loot_list_box.add_child(gold_btn)
 
+	# 第二条战利品：精英 / Boss 必掉《杀戮尖塔 2》宝物（内嵌矢量徽章与效果摘要，点击即收入囊中！）
+	if not _relic_reward_item.is_empty() and not _relic_reward_claimed:
+		unclaimed_count += 1
+		var rel_rar: String = str(_relic_reward_item.get("rarity", "common"))
+		var rel_col: Color = RelicDatabase.get_rarity_color(rel_rar)
+		var rel_card := PanelContainer.new()
+		rel_card.custom_minimum_size = Vector2(400, 68)
+		var rst := StyleBoxFlat.new()
+		rst.bg_color = Color(0.16, 0.11, 0.24, 0.96)
+		rst.border_color = rel_col
+		rst.set_border_width_all(2)
+		rst.set_corner_radius_all(9)
+		rst.content_margin_left = 10
+		rst.content_margin_right = 10
+		rst.content_margin_top = 6
+		rst.content_margin_bottom = 6
+		rel_card.add_theme_stylebox_override("panel", rst)
+
+		var rel_wrap := Control.new()
+		rel_wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		rel_card.add_child(rel_wrap)
+
+		var rel_hbox := HBoxContainer.new()
+		rel_hbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		rel_hbox.add_theme_constant_override("separation", 10)
+		rel_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		rel_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rel_wrap.add_child(rel_hbox)
+
+		var r_badge := RelicBadgeWidget.new(_relic_reward_item)
+		r_badge.custom_minimum_size = Vector2(42, 42)
+		r_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rel_hbox.add_child(r_badge)
+
+		var r_txt_vb := VBoxContainer.new()
+		r_txt_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r_txt_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		r_txt_vb.add_theme_constant_override("separation", 2)
+		r_txt_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rel_hbox.add_child(r_txt_vb)
+
+		var r_title := Label.new()
+		r_title.text = "【%s】%s" % [RelicDatabase.get_rarity_label(rel_rar), str(_relic_reward_item.get("name", "宝物"))]
+		r_title.add_theme_font_size_override("font_size", 16)
+		r_title.add_theme_color_override("font_color", rel_col.lightened(0.22))
+		r_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r_txt_vb.add_child(r_title)
+
+		var r_desc := Label.new()
+		r_desc.text = str(_relic_reward_item.get("description", ""))
+		r_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		r_desc.add_theme_font_size_override("font_size", 12)
+		r_desc.add_theme_color_override("font_color", Color("#e2e8f0"))
+		r_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r_txt_vb.add_child(r_desc)
+
+		var r_hit := Button.new()
+		r_hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		r_hit.flat = true
+		r_hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var r_emp := StyleBoxEmpty.new()
+		r_hit.add_theme_stylebox_override("normal", r_emp)
+		r_hit.add_theme_stylebox_override("hover", r_emp)
+		r_hit.add_theme_stylebox_override("pressed", r_emp)
+		r_hit.add_theme_stylebox_override("focus", r_emp)
+		var cap_relic: Dictionary = _relic_reward_item.duplicate(true)
+		r_hit.pressed.connect(func() -> void:
+			_relic_reward_claimed = true
+			relic_reward_claimed.emit(cap_relic)
+			_show_status_toast("获得宝物 · %s" % str(cap_relic.get("name", "")), str(cap_relic.get("description", "")))
+			_show_loot_screen()
+		)
+		rel_wrap.add_child(r_hit)
+		_loot_list_box.add_child(rel_card)
+
 	for i in range(_reward_packs.size()):
 		var pk: Dictionary = _reward_packs[i]
 		if bool(pk.get("claimed", false)):
 			continue
 		unclaimed_count += 1
 		var loot_btn := Button.new()
-		loot_btn.text = "向卡组添加一张牌" if i == 0 else "向卡组添加一张牌（额外）"
-		loot_btn.custom_minimum_size = Vector2(360, 52)
+		loot_btn.text = str(pk.get("label", "向卡组添加一张牌"))
+		loot_btn.custom_minimum_size = Vector2(400, 52)
 		loot_btn.add_theme_font_size_override("font_size", 18)
 		loot_btn.add_theme_color_override("font_color", Color("#f8fafc"))
 		var lst := StyleBoxFlat.new()

@@ -13,30 +13,32 @@ const DEFAULT_REWARD_COUNT: int = 5
 
 
 static func calc_upgrade_probability(stage_index: int = 0, difficulty_level: int = 3, is_shop: bool = false, rarity: String = "common", encounter_tier: String = "normal") -> float:
-	## 已升级卡牌(+)稀缺概率：
-	## - 商店：基础 4%，高难度微升封顶 6%；
-	## - 普通战后奖励：首幕 3.5%，随幕数温和爬升，封顶 10%；
-	## - 精英战奖励：额外 +6%（封顶 16%）；
-	## - Boss 战奖励：额外 +14%（封顶 26%），让击败首领有更丰厚的精锐回报！
-	var base_p: float = 0.04
-	var cap_p: float = 0.10
+	## 已升级卡牌(+)区分度梯度：
+	## - 商店：保持 4%~6% 稀缺度；
+	## - 普通战后奖励：克制在 2.0%~7.5%，与精英/泉水/Boss 明显拉开区分度；
+	## - 精英战 & 泉水宝箱奖励：大幅提升至 18%~36%（高频出现亮眼蓝+/金+！）；
+	## - Boss 战奖励：飙升至 32%~55%，给予击败首领极致的强力回报！
+	var base_p: float = 0.03
+	var cap_p: float = 0.08
 	if is_shop:
 		base_p = clampf(0.04 + float(maxi(0, difficulty_level - 3)) * 0.005, 0.03, 0.06)
+		cap_p = 0.06
+	elif encounter_tier == "boss":
+		base_p = clampf(0.32 + float(maxi(0, stage_index)) * 0.06 + float(maxi(0, difficulty_level - 3)) * 0.015, 0.30, 0.55)
+		cap_p = 0.55
+	elif encounter_tier == "elite" or encounter_tier == "treasure":
+		base_p = clampf(0.18 + float(maxi(0, stage_index)) * 0.045 + float(maxi(0, difficulty_level - 3)) * 0.012, 0.16, 0.36)
+		cap_p = 0.36
 	else:
-		base_p = clampf(0.035 + float(maxi(0, stage_index)) * 0.022 + float(maxi(0, difficulty_level - 3)) * 0.005, 0.03, 0.10)
-		if encounter_tier == "elite":
-			base_p += 0.06
-			cap_p = 0.16
-		elif encounter_tier == "boss":
-			base_p += 0.14
-			cap_p = 0.26
+		base_p = clampf(0.020 + float(maxi(0, stage_index)) * 0.014 + float(maxi(0, difficulty_level - 3)) * 0.004, 0.018, 0.075)
+		cap_p = 0.075
 	var rar_mult: float = 1.0
 	match rarity:
 		"uncommon":
-			rar_mult = 0.85
+			rar_mult = 0.95 if encounter_tier in ["elite", "treasure", "boss"] else 0.80
 		"rare", "ancient":
-			rar_mult = 0.80 if encounter_tier in ["elite", "boss"] else 0.65
-	return clampf(base_p * rar_mult, 0.015, cap_p)
+			rar_mult = 0.92 if encounter_tier in ["elite", "treasure", "boss"] else 0.60
+	return clampf(base_p * rar_mult, 0.012, cap_p)
 
 
 static func roll_reward_cards(
@@ -120,12 +122,13 @@ static func _roll_tiered_synergy_cards(
 				target_pool = global_pool
 
 		var rem_slots: int = slot_plan.size() - i
-		# 奖励保底机制：
+		# 奖励保底机制（严格拉开三档区分度）：
 		# - Boss 战：全部 5 张强制稀缺金卡（全金卡盛宴！若聚类池金卡不足则回退全局金卡）；
-		# - 精英战：至少保底 1 张稀缺金卡 + 至少 2 张蓝/金高稀有度牌；
-		# - 普通战：保底至少 1 张蓝/金高稀有度牌。
-		var force_rare: bool = (eff_tier == "boss") or (eff_tier == "elite" and rare_count == 0 and rem_slots <= 1)
-		var force_high: bool = force_rare or (eff_tier == "elite" and high_rarity_count < 2 and rem_slots <= (2 - high_rarity_count)) or (i == slot_plan.size() - 1 and high_rarity_count == 0)
+		# - 精英战 & 泉水宝箱：至少保底 1 张稀缺金卡 + 至少 3 张蓝/金高稀有度牌；
+		# - 普通战：不再强保底蓝金，以自然低权重呈现白卡为主、蓝金稀缺的真实尖塔体验！
+		var is_elite_tier: bool = (eff_tier == "elite" or eff_tier == "treasure")
+		var force_rare: bool = (eff_tier == "boss") or (is_elite_tier and rare_count == 0 and rem_slots <= 1)
+		var force_high: bool = force_rare or (is_elite_tier and high_rarity_count < 3 and rem_slots <= (3 - high_rarity_count))
 
 		var chosen_def: CardDefinition = CardSynergyService.pick_weighted_card_from_pool(
 			target_pool,
@@ -233,18 +236,18 @@ static func _roll_legacy_global_cards(
 				commons.append(def)
 
 	var eff_tier_l: String = "normal" if is_shop else encounter_tier
-	var is_elite_or_higher: bool = (eff_tier_l in ["elite", "boss"] or stage_index >= 1)
-	var rare_prob: float = 1.0 if eff_tier_l == "boss" else (0.42 if eff_tier_l == "elite" else (0.35 if is_elite_or_higher else 0.23))
-	var uncommon_prob: float = 0.0 if eff_tier_l == "boss" else (0.44 if eff_tier_l == "elite" else (0.43 if is_elite_or_higher else 0.42))
+	var is_elite_tier_l: bool = (eff_tier_l == "elite" or eff_tier_l == "treasure")
+	var rare_prob: float = 1.0 if eff_tier_l == "boss" else (0.44 if is_elite_tier_l else (0.14 if stage_index >= 1 else 0.08))
+	var uncommon_prob: float = 0.0 if eff_tier_l == "boss" else (0.44 if is_elite_tier_l else (0.30 if stage_index >= 1 else 0.24))
 	if eff_tier_l != "boss":
-		rare_prob = clampf(rare_prob + float(maxi(0, difficulty_level - 3)) * 0.03, 0.20, 0.55)
+		rare_prob = clampf(rare_prob + float(maxi(0, difficulty_level - 3)) * 0.02, 0.06, 0.56)
 
 	var picked_ids: Dictionary = {}
 	var has_high_rarity: bool = false
 
 	for i in range(count):
 		var chosen_def: CardDefinition = null
-		var force_high: bool = (i == count - 1 and not has_high_rarity)
+		var force_high: bool = (is_elite_tier_l and i == count - 1 and not has_high_rarity)
 		var roll: float = rng.randf() if rng != null else randf()
 
 		var bucket_order: Array = []

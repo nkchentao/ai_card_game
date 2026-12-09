@@ -92,9 +92,11 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 			# 《杀戮尖塔》核心规则：只有从打出的卡牌自身获得的格挡才受敏捷(Dexterity)/脆弱(Frail)/双倍格挡加成；
 			# 能力与被动规则触发的格挡（如余像、无惧疼痛、狂怒、绯红披风等，from_card == false）不受敏捷与脆弱影响，精确获得原始数值！
 			var final_blk: int = DamageCalculator.calculate_block_gain(base_blk, st.player) if from_card else maxi(0, base_blk)
-			# 坚定不移（unmovable）：每回合第一次从卡牌获得护甲翻倍
+			# 坚定不移（unmovable）：每回合第一次从卡牌获得护甲翻倍；臂甲/佩尔的士兵翻倍
 			if from_card and st.player.get_status("unmovable") > 0 and not st.first_card_block_used_this_turn and final_blk > 0:
 				st.first_card_block_used_this_turn = true
+				final_blk *= 2
+			if from_card and final_blk > 0 and RelicEffectEngine.consume_card_block_double(st, events):
 				final_blk *= 2
 			if final_blk > 0:
 				st.player.block += final_blk
@@ -888,6 +890,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 			# 若奥斯提尚未召唤或已死但非强制存活（如直接抽到戳击/出击），奥斯提以基础攻击结算（若存活则标记本回合奥斯提已攻击）
 			st.osty_attacked_this_turn = true
 			st.osty_attacks_this_turn += 1
+			RelicEffectEngine.on_osty_attack(controller, events)
 			for _oh in range(o_hits):
 				if st.is_combat_over():
 					break

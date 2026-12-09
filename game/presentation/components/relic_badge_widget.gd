@@ -226,5 +226,80 @@ func _draw_relic_emblem(kind: String, c: Vector2, s: float, hi: Color, mid: Colo
 			draw_polyline(b_line, hi, 2.0, false)
 			draw_circle(c + Vector2(0, s * 0.04), s * 0.32, mid)
 			draw_circle(c + Vector2(0, -s * 0.06), s * 0.15, white_hi)
+		"shield":
+			var sh := PackedVector2Array([c + Vector2(0, -s * 0.88), c + Vector2(s * 0.72, -s * 0.48), c + Vector2(s * 0.56, s * 0.38), c + Vector2(0, s * 0.90), c + Vector2(-s * 0.56, s * 0.38), c + Vector2(-s * 0.72, -s * 0.48)])
+			draw_colored_polygon(sh, mid)
+			draw_polyline(PackedVector2Array([sh[0], sh[1], sh[2], sh[3], sh[4], sh[5], sh[0]]), hi, 2.0, false)
+			draw_line(c + Vector2(0, -s * 0.56), c + Vector2(0, s * 0.56), white_hi, 1.8, false)
+		"sword":
+			draw_line(c + Vector2(-s * 0.68, s * 0.68), c + Vector2(s * 0.76, -s * 0.76), white_hi, 2.8, false)
+			draw_line(c + Vector2(-s * 0.48, s * 0.12), c + Vector2(s * 0.12, s * 0.68), hi, 2.6, false)
+			draw_circle(c + Vector2(-s * 0.66, s * 0.66), s * 0.16, mid)
+		"coin":
+			draw_circle(c, s * 0.82, mid)
+			draw_arc(c, s * 0.82, 0.0, TAU, 20, hi, 2.0, false)
+			draw_rect(Rect2(c + Vector2(-s * 0.24, -s * 0.24), Vector2(s * 0.48, s * 0.48)), Color(0.10, 0.08, 0.05, 0.90))
+		"potion":
+			draw_circle(c + Vector2(0, s * 0.24), s * 0.58, mid)
+			draw_rect(Rect2(c + Vector2(-s * 0.20, -s * 0.72), Vector2(s * 0.40, s * 0.44)), hi)
+			draw_line(c + Vector2(-s * 0.32, -s * 0.72), c + Vector2(s * 0.32, -s * 0.72), white_hi, 2.2, false)
+		"scroll":
+			draw_rect(Rect2(c + Vector2(-s * 0.62, -s * 0.56), Vector2(s * 1.24, s * 1.12)), Color("#fef3c7"))
+			draw_rect(Rect2(c + Vector2(-s * 0.78, -s * 0.72), Vector2(s * 1.56, s * 0.22)), mid)
+			draw_rect(Rect2(c + Vector2(-s * 0.78, s * 0.50), Vector2(s * 1.56, s * 0.22)), mid)
+			draw_line(c + Vector2(-s * 0.38, -s * 0.16), c + Vector2(s * 0.38, -s * 0.16), Color("#78350f"), 1.6, false)
+			draw_line(c + Vector2(-s * 0.38, s * 0.16), c + Vector2(s * 0.26, s * 0.16), Color("#78350f"), 1.6, false)
+		"book":
+			draw_rect(Rect2(c + Vector2(-s * 0.66, -s * 0.74), Vector2(s * 1.32, s * 1.48)), mid)
+			draw_line(c + Vector2(-s * 0.38, -s * 0.74), c + Vector2(-s * 0.38, s * 0.74), hi, 2.0, false)
+			draw_rect(Rect2(c + Vector2(-s * 0.12, -s * 0.32), Vector2(s * 0.54, s * 0.32)), white_hi)
+		"orb":
+			draw_circle(c, s * 0.78, Color(mid.r, mid.g, mid.b, 0.78))
+			draw_arc(c, s * 0.80, 0.0, TAU, 20, hi, 2.0, false)
+			draw_circle(c + Vector2(-s * 0.22, -s * 0.24), s * 0.26, white_hi)
+		"feather":
+			var f_poly := PackedVector2Array([c + Vector2(s * 0.68, -s * 0.84), c + Vector2(s * 0.22, s * 0.22), c + Vector2(-s * 0.66, s * 0.76), c + Vector2(-s * 0.24, -s * 0.26)])
+			draw_colored_polygon(f_poly, hi)
+			draw_line(c + Vector2(-s * 0.74, s * 0.84), c + Vector2(s * 0.68, -s * 0.84), white_hi, 1.8, false)
+		"mask":
+			var mk := PackedVector2Array([c + Vector2(-s * 0.66, -s * 0.64), c + Vector2(s * 0.66, -s * 0.64), c + Vector2(s * 0.54, s * 0.52), c + Vector2(0, s * 0.86), c + Vector2(-s * 0.54, s * 0.52)])
+			draw_colored_polygon(mk, mid)
+			draw_circle(c + Vector2(-s * 0.26, -s * 0.14), s * 0.16, Color("#0f172a"))
+			draw_circle(c + Vector2(s * 0.26, -s * 0.14), s * 0.16, Color("#0f172a"))
+			draw_line(c + Vector2(-s * 0.24, s * 0.36), c + Vector2(s * 0.24, s * 0.36), white_hi, 1.8, false)
+		"candle":
+			draw_rect(Rect2(c + Vector2(-s * 0.30, -s * 0.10), Vector2(s * 0.60, s * 0.92)), Color("#fef3c7"))
+			var fl := PackedVector2Array([c + Vector2(0, -s * 0.92), c + Vector2(s * 0.32, -s * 0.34), c + Vector2(0, -s * 0.10), c + Vector2(-s * 0.32, -s * 0.34)])
+			draw_colored_polygon(fl, mid)
+			draw_circle(c + Vector2(0, -s * 0.34), s * 0.12, Color("#fef08a"))
+		"gem":
+			var gm := PackedVector2Array([c + Vector2(0, -s * 0.90), c + Vector2(s * 0.72, -s * 0.16), c + Vector2(0, s * 0.90), c + Vector2(-s * 0.72, -s * 0.16)])
+			draw_colored_polygon(gm, mid)
+			draw_polyline(PackedVector2Array([gm[0], gm[1], gm[2], gm[3], gm[0]]), white_hi, 1.8, false)
+			draw_line(c + Vector2(-s * 0.70, -s * 0.16), c + Vector2(s * 0.70, -s * 0.16), hi, 1.4, false)
+		"egg":
+			draw_circle(c + Vector2(0, s * 0.16), s * 0.60, mid)
+			draw_circle(c + Vector2(0, -s * 0.26), s * 0.44, mid)
+			draw_circle(c + Vector2(-s * 0.18, -s * 0.30), s * 0.14, white_hi)
+		"gear":
+			draw_arc(c, s * 0.56, 0.0, TAU, 16, hi, 3.2, false)
+			for gk in range(6):
+				var ga: float = float(gk) * PI / 3.0
+				draw_line(c + Vector2(cos(ga), sin(ga)) * (s * 0.52), c + Vector2(cos(ga), sin(ga)) * (s * 0.90), mid, 2.4, false)
+			draw_circle(c, s * 0.22, Color("#0f172a"))
+		"horn":
+			var hn := PackedVector2Array([c + Vector2(-s * 0.74, s * 0.52), c + Vector2(-s * 0.12, -s * 0.16), c + Vector2(s * 0.76, -s * 0.72), c + Vector2(s * 0.42, s * 0.28), c + Vector2(-s * 0.34, s * 0.74)])
+			draw_colored_polygon(hn, mid)
+			draw_polyline(PackedVector2Array([hn[0], hn[1], hn[2]]), hi, 2.0, false)
+		"bag":
+			draw_circle(c + Vector2(0, s * 0.22), s * 0.64, mid)
+			draw_rect(Rect2(c + Vector2(-s * 0.32, -s * 0.68), Vector2(s * 0.64, s * 0.34)), hi)
+			draw_line(c + Vector2(-s * 0.38, -s * 0.32), c + Vector2(s * 0.38, -s * 0.32), Color("#fef08a"), 2.0, false)
+		"heart":
+			draw_circle(c + Vector2(-s * 0.32, -s * 0.22), s * 0.40, mid)
+			draw_circle(c + Vector2(s * 0.32, -s * 0.22), s * 0.40, mid)
+			var hb := PackedVector2Array([c + Vector2(-s * 0.68, -s * 0.08), c + Vector2(s * 0.68, -s * 0.08), c + Vector2(0, s * 0.86)])
+			draw_colored_polygon(hb, mid)
+			draw_circle(c + Vector2(-s * 0.30, -s * 0.28), s * 0.12, white_hi)
 		_:
 			draw_circle(c, s * 0.55, hi)

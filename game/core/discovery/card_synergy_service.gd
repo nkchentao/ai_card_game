@@ -937,39 +937,39 @@ func _extract_deck_prototypes(deck_items: Array[Dictionary]) -> Array[PackedFloa
 
 
 static func calc_rarity_card_weight(rarity: String, stage_index: int = 0, difficulty_level: int = 3, encounter_tier: String = "normal") -> float:
-	## 五档抽卡稀缺性权重（严格区分普通战 / 精英战 / Boss 战三档奖励阶梯）：
-	## - 普通战（normal）：白 > 蓝 > 金健康稀缺梯度；
-	## - 精英战（elite）：大幅提高罕见蓝卡与稀缺金卡权重（蓝/金占比跃升至 ~72%+，金卡概率提升约 3 倍！）；
-	## - Boss 战（boss）：极致稀缺金卡主导（配合强制全金保底，呈现《杀戮尖塔》级首领豪华奖励！）。
+	## 五档抽卡稀缺性权重（显著拉开 普通战 / 精英与泉水 / Boss 战三档区分度）：
+	## - 普通战（normal）：以白卡为主，压低蓝/金卡权重，让精英与泉水更具诱惑力；
+	## - 精英战（elite）与泉水宝箱（treasure）：大幅抬升蓝/金权重（蓝+金占比跃升至 ~82%+，金卡概率较普通战提升 ~6 倍！）；
+	## - Boss 战（boss）：全 5 张强制稀缺金卡盛宴。
 	var is_high_stage: bool = (stage_index >= 1)
-	var diff_boost: float = float(maxi(0, difficulty_level - 3)) * 0.035
+	var diff_boost: float = float(maxi(0, difficulty_level - 3)) * 0.03
 	if encounter_tier == "boss":
 		match rarity:
 			"rare", "ancient":
-				return 3.20 + diff_boost
+				return 3.60 + diff_boost
 			"uncommon":
-				return 0.65
+				return 0.55
 			_:
-				return 0.08
-	if encounter_tier == "elite":
+				return 0.05
+	if encounter_tier == "elite" or encounter_tier == "treasure":
 		match rarity:
 			"common":
-				return 0.58 if is_high_stage else 0.66
+				return 0.36 if is_high_stage else 0.42
 			"uncommon":
-				return (1.22 if is_high_stage else 1.14) + diff_boost * 0.8
+				return (1.55 if is_high_stage else 1.42) + diff_boost * 0.8
 			"rare", "ancient":
-				return (0.86 if is_high_stage else 0.72) + diff_boost * 1.5
+				return (1.20 if is_high_stage else 1.02) + diff_boost * 1.6
 			_:
-				return 0.60
+				return 0.40
 	match rarity:
 		"common":
-			return 1.15 if is_high_stage else 1.35
+			return 1.38 if is_high_stage else 1.55
 		"uncommon":
-			return (0.62 if is_high_stage else 0.52) + diff_boost * 0.6
+			return (0.46 if is_high_stage else 0.36) + diff_boost * 0.5
 		"rare", "ancient":
-			return (0.26 if is_high_stage else 0.16) + diff_boost
+			return (0.14 if is_high_stage else 0.08) + diff_boost * 0.6
 		_:
-			return 0.80
+			return 0.75
 
 
 static func pick_weighted_card_from_pool(

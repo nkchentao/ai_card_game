@@ -46,7 +46,8 @@ func _init() -> void:
 	_run_test("35_STS2故障机器人储君亡灵契约师258卡机制与模式隔离动态UI校验", _test_sts2_three_new_classes_and_mode_isolation)
 	_run_test("36_STS2局域网联机合作全规则20联机卡IP端口直连与石头剪刀布校验", _test_sts2_lan_coop_multiplayer)
 	_run_test("37_12位涌现英雄专属初始宝物数据驱动机制与三端UI校验", _test_starter_relics_for_all_12_heroes)
-	_run_test("38_标准模式二500张原创平衡牌10角色聚类物理隔离与全链路校验", _test_standard_mode2_500_cards_and_10_roles)
+	_run_test("38_标准模式二原创平衡牌10角色聚类物理隔离与全链路校验", _test_standard_mode2_500_cards_and_10_roles)
+	_run_test("39_STS2全量298宝物系统精英Boss宝物奖励与四档蓝金升级概率梯度校验", _test_sts2_full_relics_and_tiered_rewards)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -4113,23 +4114,28 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	var card_db: CardDatabase = dbs["card_db"]
 	var enemy_db: EnemyDatabase = dbs["enemy_db"]
 
-	# 1. 精确 500 张原创牌与稀有度/重名硬校验
+	# 1. 精确 250 张正式原创牌 + 3 张专属衍生牌与稀有度/重名硬校验
 	var mode2_cards: Array[CardDefinition] = []
+	var mode2_tokens: int = 0
 	var std_names: Dictionary = {}
 	var m2_names: Dictionary = {}
 	var rar_cnt: Dictionary = {"common": 0, "uncommon": 0, "rare": 0}
 	for def in card_db.get_all_cards(true):
 		if def.get_card_pool() == "mode2":
-			mode2_cards.append(def)
 			_assert_true(not m2_names.has(def.name), "标准模式二牌名不得重复: %s" % def.name)
 			m2_names[def.name] = def.id
-			rar_cnt[def.rarity] = int(rar_cnt.get(def.rarity, 0)) + 1
+			if def.rarity == "token":
+				mode2_tokens += 1
+			else:
+				mode2_cards.append(def)
+				rar_cnt[def.rarity] = int(rar_cnt.get(def.rarity, 0)) + 1
 		else:
 			std_names[def.name] = def.id
-	_assert_eq(mode2_cards.size(), 500, "标准模式二原创卡牌总数必须精确为 500 张")
-	_assert_eq(int(rar_cnt["common"]), 275, "标准模式二白卡必须精确为 275 张 (55%)")
-	_assert_eq(int(rar_cnt["uncommon"]), 150, "标准模式二蓝卡必须精确为 150 张 (30%)")
-	_assert_eq(int(rar_cnt["rare"]), 75, "标准模式二金卡必须精确为 75 张 (15%)")
+	_assert_eq(mode2_cards.size(), 250, "标准模式二正式原创卡牌总数必须精确为 250 张")
+	_assert_eq(mode2_tokens, 3, "标准模式二专属可交互衍生牌应精确为 3 张")
+	_assert_eq(int(rar_cnt["common"]), 135, "标准模式二白卡必须精确为 135 张")
+	_assert_eq(int(rar_cnt["uncommon"]), 75, "标准模式二蓝卡必须精确为 75 张")
+	_assert_eq(int(rar_cnt["rare"]), 40, "标准模式二金卡必须精确为 40 张")
 	for mn in m2_names.keys():
 		_assert_true(not std_names.has(mn), "标准模式二牌名不得与模式一冲突: %s" % str(mn))
 
@@ -4201,16 +4207,13 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 
 	# 4. m2_rule 状态命名空间隔离验证（杜绝能力牌串味触发模式一硬编码状态！）
 	var ctrl_ns := CombatController.new(card_db, enemy_db)
-	ctrl_ns.start_combat(["m2_h41_discard_dynamo", "m2_j48_spectral_dominion", "strike", "defend", "strike"], ["phrog_parasite"], 90913, "隔离测试", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS})
+	ctrl_ns.start_combat(["m2_028_mad_dog", "strike", "defend", "strike", "defend"], ["phrog_parasite"], 90913, "隔离测试", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS})
 	ctrl_ns.state.hand.clear()
 	ctrl_ns.state.energy = 10
-	ctrl_ns.state.hand.append(CardInstance.new(99101, card_db.get_card("m2_h41_discard_dynamo"), true))
-	ctrl_ns.state.hand.append(CardInstance.new(99102, card_db.get_card("m2_j48_spectral_dominion"), true))
+	ctrl_ns.state.hand.append(CardInstance.new(99101, card_db.get_card("m2_028_mad_dog"), true))
 	ctrl_ns.play_card(99101, 0)
-	ctrl_ns.play_card(99102, 0)
-	_assert_eq(ctrl_ns.state.player.get_status("spinner"), 0, "模式二能力『弃流发电机』绝不得污染原生 spinner 状态")
-	_assert_eq(ctrl_ns.state.player.get_status("demesne"), 0, "模式二能力『冥域支配』绝不得污染原生 demesne 状态")
-	_assert_true(ctrl_ns.state.player.get_status("m2_rule:m2_h41_discard_dynamo_rule") > 0, "模式二能力必须以独立 m2_rule: 命名空间同步到血条状态栏")
+	_assert_eq(ctrl_ns.state.player.get_status("rage"), 0, "模式二能力『疯狗』绝不得污染原生 rage 状态")
+	_assert_true(ctrl_ns.state.player.get_status("m2_rule:m2_mad_dog") > 0, "模式二能力必须以独立 m2_rule: 命名空间同步到血条状态栏")
 
 	# 5. 模式二 10 件专属初始宝物全覆盖与开局实机校验
 	var rdb2 := RelicDatabase.new()
@@ -4235,5 +4238,166 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	cs2.free()
 
 	var cv_card := CardView.new()
-	cv_card.set_card_definition(card_db.get_card("m2_a01_shatter_blow"), false)
+	cv_card.set_card_definition(card_db.get_card("m2_001_borrow_life"), false)
 	cv_card.free()
+
+
+func _test_sts2_full_relics_and_tiered_rewards() -> void:
+	## 校验《杀戮尖塔 2》全量 298 件官方宝物系统 + 精英/Boss/宝箱/商店宝物奖励 + 四档蓝金与升级+概率区分度！
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+	var syn_svc := CardSynergyService.new()
+	_assert_true(syn_svc.load_from_file(), "标准模式一矩阵应成功加载")
+
+	# 1. 全量 298 件 STS2 官方宝物库合法性与分类完整性校验
+	var rdb := RelicDatabase.new()
+	_assert_true(rdb.load_default_data(), "RelicDatabase 应同时加载初始宝物与全量 STS2 宝物库")
+	_assert_eq(rdb.get_sts2_relic_count(), 298, "《杀戮尖塔 2》全量官方宝物库必须精确包含 298 件宝物")
+	var pool_errs: Array[String] = rdb.validate_sts2_pool()
+	_assert_eq(pool_errs.size(), 0, "298 件 STS2 宝物全量校验应 0 报错: %s" % str(pool_errs))
+	var rc: Dictionary = rdb.get_sts2_rarity_counts()
+	_assert_eq(int(rc.get("common", 0)), 30, "STS2 普通宝物应为 30 件")
+	_assert_eq(int(rc.get("uncommon", 0)), 40, "STS2 罕见宝物应为 40 件")
+	_assert_eq(int(rc.get("rare", 0)), 50, "STS2 稀有宝物应为 50 件")
+	_assert_eq(int(rc.get("shop", 0)), 30, "STS2 商店宝物应为 30 件")
+	_assert_eq(int(rc.get("ancient", 0)), 102, "STS2 先古首领宝物应为 102 件")
+	_assert_eq(int(rc.get("event", 0)), 35, "STS2 奇遇事件宝物应为 35 件")
+	_assert_eq(int(rc.get("starter", 0)), 10, "STS2 初始宝物应为 10 件")
+
+	# 2. 精英掉落 / Boss 战掉落 / Boss 三选一宝箱 / 泉水宝箱 / 商店 3 件宝物抽取校验
+	var rng := SeededRNG.new(20261209)
+	var std_deck: Array[String] = syn_svc.get_role_starter_deck("cinder_breaker")
+	var elite_rel: Dictionary = rdb.roll_elite_relic(rng, [], std_deck, card_db)
+	_assert_true(not elite_rel.is_empty(), "精英战必须掉落 1 件 STS2 宝物")
+	_assert_true(str(elite_rel.get("rarity", "")) in ["common", "uncommon", "rare"], "精英掉落宝物稀有度应属 common/uncommon/rare")
+
+	var boss_drop: Dictionary = rdb.roll_boss_combat_relic(rng, [str(elite_rel.get("id", ""))], std_deck, card_db)
+	_assert_true(not boss_drop.is_empty(), "Boss 战战利品必须额外掉落 1 件高稀有度 STS2 宝物")
+	_assert_true(str(boss_drop.get("rarity", "")) in ["rare", "uncommon"], "Boss 战利品宝物应为稀有或罕见级")
+
+	var boss_3: Array[Dictionary] = rdb.roll_boss_relic_choices(rng, [], 3, std_deck, card_db)
+	_assert_eq(boss_3.size(), 3, "Boss 过幕宝箱必须提供 3 件互不重复的 STS2 先古/稀有宝物三选一")
+	var b3_ids: Dictionary = {}
+	for b3 in boss_3:
+		var bid: String = str(b3.get("id", ""))
+		_assert_true(not b3_ids.has(bid), "Boss 宝箱三选一宝物不得重复: %s" % bid)
+		b3_ids[bid] = true
+
+	var shop_rels: Array[Dictionary] = rdb.roll_shop_relics(rng, [], 3, std_deck, card_db)
+	_assert_eq(shop_rels.size(), 3, "商店必须上架 3 件在售 STS2 宝物")
+	_assert_eq(str(shop_rels[2].get("rarity", "")), "shop", "商店第 3 件在售宝物应来自商店专属池")
+
+	# 3. 经典 STS2 宝物实机引擎钩子校验（拾起 + 开局 + 回合初/末 + 伤害修正 + 失血上限 + 战后）
+	var run_st: Dictionary = {"hp": 60, "max_hp": 80, "gold": 100, "deck_ids": std_deck.duplicate(), "bonuses": {"max_energy": 3, "relics": []}}
+	RelicEffectEngine.apply_pickup_effects(rdb.get_sts2_relic("strawberry"), run_st, card_db, rdb, rng, CardSynergyService.STANDARD_ALLOWED_POOLS)
+	_assert_eq(int(run_st["max_hp"]), 87, "草莓拾起必须使最大生命 +7")
+	RelicEffectEngine.apply_pickup_effects(rdb.get_sts2_relic("old_coin"), run_st, card_db, rdb, rng, CardSynergyService.STANDARD_ALLOWED_POOLS)
+	_assert_eq(int(run_st["gold"]), 400, "古钱币拾起必须立即获得 +300 金币")
+
+	var test_relics: Array[Dictionary] = [
+		rdb.get_sts2_relic("anchor"),
+		rdb.get_sts2_relic("akabeko"),
+		rdb.get_sts2_relic("vajra"),
+		rdb.get_sts2_relic("oddly_smooth_stone"),
+		rdb.get_sts2_relic("bag_of_marbles"),
+		rdb.get_sts2_relic("lantern"),
+		rdb.get_sts2_relic("bag_of_preparation"),
+		rdb.get_sts2_relic("strike_dummy"),
+		rdb.get_sts2_relic("beating_remnant"),
+		rdb.get_sts2_relic("ice_cream"),
+		rdb.get_sts2_relic("sturdy_clamp"),
+		rdb.get_sts2_relic("orichalcum")
+	]
+	var ctrl_r := CombatController.new(card_db, enemy_db)
+	ctrl_r.start_combat(["strike", "strike", "defend", "defend", "strike", "defend", "strike", "defend"], ["phrog_parasite"], 91901, "遗物测试", 3, 80, 80, {"relics": test_relics})
+	_assert_eq(ctrl_r.state.player.block, 10, "锚开局必须获得 10 点格挡")
+	_assert_eq(ctrl_r.state.player.get_status("vigor"), 8, "赤牛开局必须获得 8 层活力")
+	_assert_eq(ctrl_r.state.player.get_status("strength"), 1, "金刚杵开局必须获得 1 点力量")
+	_assert_eq(ctrl_r.state.player.get_status("dexterity"), 1, "意外光滑的石头开局必须获得 1 点敏捷")
+	_assert_eq(ctrl_r.state.enemies[0].get_status("vulnerable"), 1, "弹珠袋开局必须给予全体敌人 1 层易伤")
+	_assert_eq(ctrl_r.state.energy, 4, "灯笼第 1 回合必须额外提供 +1 能量")
+	_assert_eq(ctrl_r.state.hand.size(), 7, "准备背包第 1 回合必须额外抽 2 张（5+2=7）")
+
+	# 律动残余：单回合最多失血 20 点
+	var before_hp_br: int = ctrl_r.state.player.hp
+	ctrl_r.apply_direct_hp_loss(ctrl_r.state.player, 45, false, [])
+	_assert_eq(before_hp_br - ctrl_r.state.player.hp, 20, "律动残余必须将单回合最大失血限制在 20 点以内")
+
+	# 打击木偶：名称含打击的卡牌额外造成 +3 伤害（基础6 + 力量1 + 活力8 + 木偶3 = 18，易伤×1.5 = 27）
+	var strike_inst: CardInstance = _find_card_in_hand(ctrl_r, "strike")
+	if strike_inst != null:
+		var est_dmg: int = DamageCalculator.calculate_attack_damage(6, ctrl_r.state.player, ctrl_r.state.enemies[0], strike_inst, ctrl_r.state)
+		_assert_eq(est_dmg, 27, "打击木偶+赤牛+金刚杵+易伤应精确打出 27 点伤害")
+
+	# 冰淇淋跨回合保留能量 + 坚固钳子跨回合保留最多 10 点格挡
+	ctrl_r.state.player.block = 25
+	ctrl_r.state.energy = 2
+	ctrl_r.end_player_turn()
+	_assert_eq(ctrl_r.state.energy, 5, "冰淇淋必须将剩余 2 点能量保留到下回合（2+3=5）")
+	_assert_true(ctrl_r.state.player.block <= 10, "坚固钳子跨回合保留格挡不得超过上限 10")
+
+	# 4. 普通战 vs 精英战 vs 泉水宝箱 vs Boss 战四档蓝金卡与升级+概率区分度统计学硬断言！
+	var stat_rng := SeededRNG.new(777888)
+	var tiers: Array[String] = ["normal", "elite", "treasure", "boss"]
+	var stats: Dictionary = {}
+	for t_name in tiers:
+		var tot_c: int = 0
+		var blue_c: int = 0
+		var gold_c: int = 0
+		var upg_c: int = 0
+		for _trial in range(80):
+			var pack: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, stat_rng, 1, 3, 5, std_deck, syn_svc, "cinder_breaker", false, false, CardSynergyService.STANDARD_ALLOWED_POOLS, t_name)
+			_assert_eq(pack.size(), 5, "%s 奖励每轮应精确生成 5 张牌" % t_name)
+			var p_high: int = 0
+			var p_rare: int = 0
+			for item in pack:
+				tot_c += 1
+				var rar: String = str(item.get("rarity", "common"))
+				if rar == "uncommon":
+					blue_c += 1
+					p_high += 1
+				elif rar in ["rare", "ancient"]:
+					gold_c += 1
+					p_high += 1
+					p_rare += 1
+				if bool(item.get("upgraded", false)):
+					upg_c += 1
+			if t_name == "boss":
+				_assert_eq(p_rare, 5, "Boss 战卡牌奖励必须 5 张全部为稀缺金卡！")
+			elif t_name in ["elite", "treasure"]:
+				_assert_true(p_rare >= 1 and p_high >= 3, "%s 卡牌奖励必须保底 >=1 金卡且 >=3 蓝/金卡" % t_name)
+		stats[t_name] = {
+			"high_rate": float(blue_c + gold_c) / float(maxi(1, tot_c)),
+			"gold_rate": float(gold_c) / float(maxi(1, tot_c)),
+			"upg_rate": float(upg_c) / float(maxi(1, tot_c))
+		}
+	_assert_true(stats["elite"]["high_rate"] > stats["normal"]["high_rate"] + 0.25, "精英蓝金率(%.2f)必须显著高于普通战(%.2f)" % [stats["elite"]["high_rate"], stats["normal"]["high_rate"]])
+	_assert_true(stats["treasure"]["high_rate"] > stats["normal"]["high_rate"] + 0.25, "泉水蓝金率(%.2f)必须同精英显著高于普通战(%.2f)" % [stats["treasure"]["high_rate"], stats["normal"]["high_rate"]])
+	_assert_true(stats["elite"]["upg_rate"] > stats["normal"]["upg_rate"] * 2.0, "精英升级+概率(%.2f)必须显著高于普通战(%.2f)" % [stats["elite"]["upg_rate"], stats["normal"]["upg_rate"]])
+	_assert_true(stats["treasure"]["upg_rate"] > stats["normal"]["upg_rate"] * 2.0, "泉水升级+概率(%.2f)必须同精英显著高于普通战(%.2f)" % [stats["treasure"]["upg_rate"], stats["normal"]["upg_rate"]])
+	_assert_true(stats["boss"]["upg_rate"] > stats["elite"]["upg_rate"], "Boss 升级+概率(%.2f)必须高于精英战(%.2f)" % [stats["boss"]["upg_rate"], stats["elite"]["upg_rate"]])
+
+	# 5. 战斗精英/Boss 宝物战利品 + 地图泉水/Boss 宝物弹窗 + 商店 3 件宝物 UI 冒烟校验
+	var cv_elite := CombatView.new()
+	cv_elite.setup(card_db, enemy_db, null, syn_svc)
+	cv_elite.set_relic_database(rdb)
+	cv_elite.start_encounter(std_deck, ["phrog_parasite"], 91911, "烬铁破阵者", "精英测试", true, "下一关", 3, 1, 80, 80, {"relics": []}, "elite", "cinder_breaker")
+	cv_elite._controller.state.phase = CombatState.Phase.VICTORY
+	cv_elite._show_result_overlay()
+	_assert_true(not cv_elite._relic_reward_item.is_empty(), "精英战胜利战利品必须包含 1 件 STS2 宝物奖励")
+	cv_elite.free()
+
+	var sv_rel := ShopView.new()
+	sv_rel.setup(card_db, syn_svc)
+	sv_rel.set_relic_database(rdb)
+	sv_rel.open_shop(std_deck, 500, 80, 80, 75, 91922, 3, "cinder_breaker", [])
+	_assert_eq(sv_rel._relic_stock.size(), 3, "商店货架必须上架 3 件在售 STS2 宝物")
+	sv_rel.free()
+
+	var mv_rel := RunMapView.new()
+	mv_rel.setup(card_db, enemy_db, syn_svc)
+	mv_rel.set_relic_database(rdb)
+	mv_rel.open_treasure_overlay(55, 91933)
+	_assert_true(not mv_rel._treasure_rolled_relic.is_empty(), "泉水/遗迹宝箱界面必须预抽 1 件 STS2 远古宝物供玩家选择")
+	mv_rel.free()

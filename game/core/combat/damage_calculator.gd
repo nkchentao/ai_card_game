@@ -27,14 +27,24 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 	var blade_bonus: int = 0
 	if attacker != null and attacker.is_player and card_inst != null and card_inst.definition.id == "sovereign_blade" and state != null:
 		blade_bonus = state.sovereign_blade_bonus
+	var relic_flat_bonus: int = 0
+	if attacker != null and attacker.is_player and card_inst != null and state != null:
+		if card_inst.definition.name.contains("打击"):
+			relic_flat_bonus += state.get_relic_effect_int("strike_bonus_damage")
+		if card_inst.is_effectively_upgraded(state) and card_inst.definition.type == "attack":
+			relic_flat_bonus += state.get_relic_effect_int("upgraded_attack_bonus_damage")
+		if card_inst.get_effective_cost(state) == 0 and not card_inst.definition.is_x_cost and card_inst.definition.type == "attack":
+			relic_flat_bonus += state.get_relic_effect_int("zero_cost_bonus_damage")
 
-	var raw_damage: float = float(eff_base + strength + osty_bonus + vigor_bonus + shiv_bonus + claw_bonus + blade_bonus)
+	var raw_damage: float = float(eff_base + strength + osty_bonus + vigor_bonus + shiv_bonus + claw_bonus + blade_bonus + relic_flat_bonus)
 	if raw_damage < 0.0:
 		raw_damage = 0.0
 
-	# 攻击者虚弱：造成伤害降低 25%（若敌人处于摧残状态则降低 50%）
+	# 攻击者虚弱：造成伤害降低 25%（若敌人处于摧残状态则降低 50%；玩家持有纸鹤再额外降低敌伤）
 	if attacker != null and attacker.get_status("weak") > 0:
 		var weak_mult: float = 0.50 if (not attacker.is_player and attacker.get_status("debilitate") > 0) else 0.75
+		if not attacker.is_player and state != null:
+			weak_mult = maxf(0.25, weak_mult - state.get_relic_effect_float("weak_extra_pct"))
 		raw_damage *= weak_mult
 
 	# 致死性（lethality）：每回合第一张攻击牌造成 +50%/+75% 额外伤害
@@ -53,8 +63,10 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 		if h_cnt > 0:
 			raw_damage *= pow(2.0, float(mini(h_cnt, 8)))
 
-	# 攻击者暗影步（double_damage）：本回合所有攻击伤害翻倍
+	# 攻击者暗影步（double_damage）或钢笔尖第 10 张攻击双倍
 	if attacker != null and attacker.get_status("double_damage") > 0:
+		raw_damage *= 2.0
+	if attacker != null and attacker.is_player and card_inst != null and card_inst.definition.type == "attack" and state != null and state.pen_nib_double_ready:
 		raw_damage *= 2.0
 
 	# 防御者巨像：易伤状态的敌人对玩家造成的伤害降低 50%
@@ -66,11 +78,13 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 	if defender != null and defender.get_status("slow") > 0 and defender.slow_plays_this_turn > 0:
 		raw_damage *= (1.0 + 0.10 * float(defender.slow_plays_this_turn))
 
-	# 防御者易伤：受到攻击伤害提高 50%（摧残翻倍为 +100%；玩家持有残酷时每层额外 +25%）
+	# 防御者易伤：受到攻击伤害提高 50%（摧残翻倍为 +100%；玩家持有残酷/纸蛙额外增伤）
 	if defender != null and defender.get_status("vulnerable") > 0:
 		var vuln_bonus: float = 1.0 if (not defender.is_player and defender.get_status("debilitate") > 0) else 0.5
 		if attacker != null and attacker.is_player:
 			vuln_bonus += 0.25 * float(attacker.get_status("cruelty"))
+			if state != null:
+				vuln_bonus += state.get_relic_effect_float("vulnerable_extra_pct")
 		raw_damage *= (1.0 + vuln_bonus)
 
 	# 跟踪（tracking）：处于虚弱状态的敌人受到的攻击伤害 +50%

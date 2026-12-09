@@ -14,7 +14,7 @@
 | 03 | 卡牌探索与牌池收敛 | [03_card_discovery.md](./design/03_card_discovery.md) | Phase 1 定稿（远期待深化） | [03_card_discovery_impl.md](./implementation/03_card_discovery_impl.md) | Phase 9.0 定稿 | Phase 9.0 已同步（模式一 411 卡矩阵与 K=12 角色原封不动 + 模式二 500 卡 51.2 万场真战矩阵与 K=10 涌现角色物理隔离） |
 | 04 | 关卡与地图节点 | [04_level_and_map.md](./design/04_level_and_map.md) | Phase 1 定稿（远期待深化） | [04_level_and_map_impl.md](./implementation/04_level_and_map_impl.md) | Phase 5.6 定稿 | Phase 5.6 已同步（STS1:1纵向15层+Boss×7轨无交叉广域纯图标地图） |
 | 05 | 难度曲线与敌人 AI | [05_difficulty_scaling.md](./design/05_difficulty_scaling.md) | Phase 1 定稿（远期待深化） | [05_difficulty_scaling_impl.md](./implementation/05_difficulty_scaling_impl.md) | Phase 5.4 定稿 | Phase 5.4 已同步（三幕四版81场遭遇+全精英/Boss官方特性1:1精准对齐） |
-| 06 | 遗物、成长与存档 | [06_relics_and_progression.md](./design/06_relics_and_progression.md) | 草稿 | [06_progression_and_save_impl.md](./implementation/06_progression_and_save_impl.md) | 草稿 | 未开工 |
+| 06 | 遗物、成长与存档 | [06_relics_and_progression.md](./design/06_relics_and_progression.md) | Phase 10.0 定稿 | [06_progression_and_save_impl.md](./implementation/06_progression_and_save_impl.md) | Phase 10.0 定稿 | Phase 10.0 已同步（全量复刻STS2 298件官方宝物+统一RelicEffectEngine+精英/Boss/泉水/商店全渠道宝物奖励+四档蓝金升级概率梯度） |
 | 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | Phase 1.5 定稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | Phase 9.0 定稿 | Phase 9.0 已同步（首页四入口+模式二10英雄2×5选角矩阵与20张SVG立绘+500张原创牌程序化高饱和图腾+高清晰粗体UI） |
 | 08 | 局域网联机合作模式 | [08_lan_coop_multiplayer.md](./design/08_lan_coop_multiplayer.md) | Phase 8.0 定稿 | [08_lan_coop_multiplayer_impl.md](./implementation/08_lan_coop_multiplayer_impl.md) | Phase 8.1 定稿 | Phase 8.1 已同步（首页三模式+IP:Port局域网直连+2~4人STS2全规则+20联机专属卡+36项全绿验收） |
 

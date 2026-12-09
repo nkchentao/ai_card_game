@@ -127,12 +127,14 @@ func _ready() -> void:
 
 	_combat_view = CombatView.new()
 	_combat_view.setup(_card_db, _enemy_db, null, _synergy_svc)
+	_combat_view.set_relic_database(_relic_db)
 	_combat_view.return_to_draft_requested.connect(_on_return_to_draft_requested)
 	_combat_view.retry_battle_requested.connect(_on_retry_battle_requested)
 	_combat_view.next_stage_requested.connect(_on_proceed_to_map_requested)
 	_combat_view.proceed_to_map_requested.connect(_on_proceed_to_map_requested)
 	_combat_view.reward_card_chosen.connect(_on_reward_card_chosen)
 	_combat_view.gold_reward_claimed.connect(_on_gold_reward_claimed)
+	_combat_view.relic_reward_claimed.connect(_on_relic_reward_claimed)
 	_combat_view.open_map_requested.connect(_on_open_combat_peek_map)
 	_combat_view.visible = false
 	add_child(_combat_view)
@@ -146,17 +148,21 @@ func _ready() -> void:
 
 	_shop_view = ShopView.new()
 	_shop_view.setup(_card_db, _synergy_svc)
+	_shop_view.set_relic_database(_relic_db)
 	_shop_view.shop_closed.connect(_on_shop_closed)
+	_shop_view.relic_purchased.connect(_on_shop_relic_purchased)
 	_shop_view.retry_shop_requested.connect(_on_retry_shop_requested)
 	_shop_view.visible = false
 	add_child(_shop_view)
 
 	_map_view = RunMapView.new()
 	_map_view.setup(_card_db, _enemy_db, _synergy_svc)
+	_map_view.set_relic_database(_relic_db)
 	_map_view.enter_graph_node_requested.connect(_on_enter_graph_node)
 	_map_view.switch_act1_variant_requested.connect(_on_switch_act1_variant)
 	_map_view.growth_option_chosen.connect(_on_growth_option_chosen)
 	_map_view.treasure_resolved.connect(_on_treasure_resolved)
+	_map_view.treasure_relic_chosen.connect(_on_treasure_relic_chosen)
 	_map_view.reenter_last_room_requested.connect(_on_reenter_last_room_requested)
 	_map_view.return_to_draft_requested.connect(_on_return_to_draft_requested)
 	_map_view.close_peek_requested.connect(_on_close_combat_peek_map)
@@ -452,14 +458,27 @@ func _on_enter_graph_node(node_id: int) -> void:
 	_hide_all_views()
 	if kind == "rest":
 		_capture_room_entry_snapshot(node_id, "rest", _battle_seed_counter, title)
+		# 永恒羽毛：进入休息处每 5 张牌回血 + 壶铃：休息处额外力量
+		var owned_rel_r: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+		var feather_per5: int = RelicEffectEngine.get_run_relic_int(owned_rel_r, "rest_enter_heal_per_5_cards")
+		if feather_per5 > 0:
+			var f_heal: int = int(_last_deck_ids.size() / 5) * feather_per5
+			if f_heal > 0:
+				_run_hp = mini(_run_max_hp, _run_hp + f_heal)
+		var extra_rest_h: int = RelicEffectEngine.get_run_relic_int(owned_rel_r, "rest_extra_heal")
 		_rest_view.visible = true
-		_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold)
+		_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold, extra_rest_h)
 	elif kind == "shop":
 		_battle_seed_counter += 3571
 		var s_seed: int = _battle_seed_counter * 17 + node_id * 53
 		_capture_room_entry_snapshot(node_id, "shop", s_seed, title)
+		# 餐券：进入商店回复生命
+		var owned_rel_s: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+		var meal_heal: int = RelicEffectEngine.get_run_relic_int(owned_rel_s, "shop_enter_heal")
+		if meal_heal > 0:
+			_run_hp = mini(_run_max_hp, _run_hp + meal_heal)
 		_shop_view.visible = true
-		_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, s_seed, _difficulty_level, _active_role_id)
+		_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, s_seed, _difficulty_level, _active_role_id, owned_rel_s)
 	else:
 		_battle_seed_counter += 7919
 		_stage_start_hp = _run_hp
@@ -472,6 +491,14 @@ func _on_enter_graph_node(node_id: int) -> void:
 func _on_rest_completed(new_hp: int, new_deck_ids: Array[String]) -> void:
 	_run_hp = clampi(new_hp, 1, _run_max_hp)
 	_last_deck_ids = new_deck_ids.duplicate()
+	# 壶铃：休息处完成行动附赠额外力量（最多 3 次）
+	var owned_r: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+	var lift_s: int = RelicEffectEngine.get_run_relic_int(owned_r, "rest_allow_strength")
+	if lift_s > 0:
+		var lift_used: int = int(_run_bonuses.get("_girya_lifts", 0))
+		if lift_used < 3:
+			_run_bonuses["_girya_lifts"] = lift_used + 1
+			_run_bonuses["start_strength"] = int(_run_bonuses.get("start_strength", 0)) + lift_s
 	_refresh_hero_title()
 	_mark_active_node_cleared()
 	_reenterable_node_id = _active_node_id
@@ -485,7 +512,9 @@ func _on_retry_rest_requested() -> void:
 	_hide_all_views()
 	_rest_view.visible = true
 	var title: String = str(_room_entry_snapshot.get("title", "营火休息处"))
-	_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold)
+	var owned_rel_r: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+	var extra_rest_h: int = RelicEffectEngine.get_run_relic_int(owned_rel_r, "rest_extra_heal")
+	_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold, extra_rest_h)
 
 
 func _on_shop_closed(new_gold: int, new_hp: int, new_deck_ids: Array[String], remove_used: bool) -> void:
@@ -507,19 +536,35 @@ func _on_retry_shop_requested() -> void:
 	_hide_all_views()
 	_shop_view.visible = true
 	var s_seed: int = int(_room_entry_snapshot.get("room_seed", _battle_seed_counter * 17))
-	_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, s_seed, _difficulty_level, _active_role_id)
+	var owned_rel_s: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+	_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, s_seed, _difficulty_level, _active_role_id, owned_rel_s)
+
+
+func _on_shop_relic_purchased(relic_data: Dictionary, cost: int) -> void:
+	_run_gold = maxi(0, _run_gold - cost)
+	_grant_relic_to_run(relic_data)
+	_shop_view.sync_after_relic_purchase(_run_gold, _run_hp, _run_max_hp, _last_deck_ids)
+
+
+func _on_treasure_relic_chosen(gold_gain: int, picked_relic: Dictionary) -> void:
+	_restore_room_entry_snapshot()
+	_on_gold_reward_claimed(gold_gain)
+	_grant_relic_to_run(picked_relic)
+	_mark_active_node_cleared()
+	_reenterable_node_id = _active_node_id
+	_reenterable_kind = "treasure"
+	_show_run_map(false)
 
 
 func _on_treasure_resolved(gold_gain: int, heal_amount: int, max_hp_bonus: int, picked_card_id: String) -> void:
 	_restore_room_entry_snapshot()
-	_run_gold += maxi(0, gold_gain)
+	_on_gold_reward_claimed(gold_gain)
 	if max_hp_bonus > 0:
 		_run_max_hp += max_hp_bonus
 	if heal_amount > 0:
 		_run_hp = mini(_run_max_hp, _run_hp + heal_amount)
 	if not picked_card_id.is_empty():
-		_last_deck_ids.append(picked_card_id)
-		_refresh_hero_title()
+		_on_reward_card_chosen(picked_card_id)
 	_mark_active_node_cleared()
 	_reenterable_node_id = _active_node_id
 	_reenterable_kind = "treasure"
@@ -568,13 +613,85 @@ func _on_retry_battle_requested() -> void:
 		_launch_combat_for_node(node, fixed_seed)
 
 
+func _grant_relic_to_run(relic_data: Dictionary) -> Array[String]:
+	if relic_data.is_empty():
+		return []
+	var relics_arr: Array = []
+	if _run_bonuses.get("relics", []) is Array:
+		relics_arr = (_run_bonuses.get("relics", []) as Array).duplicate(true)
+	var new_id: String = str(relic_data.get("id", ""))
+	if new_id != "circlet":
+		for r in relics_arr:
+			if r is Dictionary and str((r as Dictionary).get("id", "")) == new_id:
+				return []
+	relics_arr.append(relic_data.duplicate(true))
+	_run_bonuses["relics"] = relics_arr
+
+	_battle_seed_counter += 17
+	var run_state: Dictionary = {
+		"hp": _run_hp,
+		"max_hp": _run_max_hp,
+		"gold": _run_gold,
+		"deck_ids": _last_deck_ids.duplicate(),
+		"bonuses": _run_bonuses.duplicate(true)
+	}
+	var allowed_p: Array[String] = CardSynergyService.MODE2_ALLOWED_POOLS.duplicate() if _launch_mode == "standard_mode2" else CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
+	var notes: Array[String] = RelicEffectEngine.apply_pickup_effects(
+		relic_data,
+		run_state,
+		_card_db,
+		_relic_db,
+		SeededRNG.new(_battle_seed_counter),
+		allowed_p
+	)
+	_run_hp = int(run_state.get("hp", _run_hp))
+	_run_max_hp = int(run_state.get("max_hp", _run_max_hp))
+	_run_gold = int(run_state.get("gold", _run_gold))
+	_last_deck_ids.clear()
+	for cid in run_state.get("deck_ids", []):
+		_last_deck_ids.append(str(cid))
+	_run_bonuses = (run_state.get("bonuses", _run_bonuses) as Dictionary).duplicate(true)
+	_refresh_hero_title()
+	return notes
+
+
+func _on_relic_reward_claimed(relic_data: Dictionary) -> void:
+	# 先同步战后血量，再应用宝物拾起效果（如草莓 +7 最大生命 / 李家华夫饼回满），并即时刷新顶栏宝物栏
+	_run_max_hp = maxi(1, _combat_view.get_player_max_hp())
+	_run_hp = clampi(_combat_view.get_player_hp(), 1, _run_max_hp)
+	_grant_relic_to_run(relic_data)
+	_combat_view.sync_relics_bar(_run_bonuses, _run_hp, _run_max_hp)
+
+
 func _on_gold_reward_claimed(amount: int) -> void:
-	_run_gold += maxi(0, amount)
+	var gain: int = maxi(0, amount)
+	_run_gold += gain
+	if gain > 0:
+		var owned_r: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+		var g_mhp: int = RelicEffectEngine.get_run_relic_int(owned_r, "on_gold_gained_max_hp")
+		if g_mhp > 0:
+			_run_max_hp += g_mhp
+			_run_hp = mini(_run_max_hp, _run_hp + g_mhp)
 
 
 func _on_reward_card_chosen(entry_id: String) -> void:
 	if not entry_id.is_empty():
+		var owned_r: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
 		_last_deck_ids.append(entry_id)
+		# 宾邦：每往牌组加牌时额外复制 1 张
+		if RelicEffectEngine.has_run_relic_flag(owned_r, "on_card_added_duplicate"):
+			_last_deck_ids.append(entry_id)
+		# 招财异鱼：每向牌组加牌获得金币
+		var add_gold: int = RelicEffectEngine.get_run_relic_int(owned_r, "on_card_added_gold")
+		if add_gold > 0:
+			_on_gold_reward_claimed(add_gold)
+		# 五轮书：每向牌组加入 5 张牌回复生命
+		var h5: int = RelicEffectEngine.get_run_relic_int(owned_r, "on_card_added_heal_every_5")
+		if h5 > 0:
+			var added_cnt: int = int(_run_bonuses.get("_cards_added_cnt", 0)) + 1
+			_run_bonuses["_cards_added_cnt"] = added_cnt
+			if added_cnt % 5 == 0:
+				_run_hp = mini(_run_max_hp, _run_hp + h5)
 		_refresh_hero_title()
 
 
@@ -593,21 +710,45 @@ func _on_proceed_to_map_requested() -> void:
 			_is_run_victory = true
 			_show_run_map(false)
 			return
-		# 第 1 / 2 幕过幕：自动恢复 75% 已损生命 + 弹出 Boss 成长祝福三选一！
+		# 第 1 / 2 幕过幕：自动恢复 75% 已损生命 + 弹出《杀戮尖塔 2》首领/先古宝物三选一宝箱！
 		var heal_amt: int = RunMapService.calc_act_transition_heal(_run_hp, _run_max_hp)
 		_run_hp = mini(_run_max_hp, _run_hp + heal_amt)
 		_show_run_map(false)
 		var next_info: Dictionary = _enemy_db.get_act_info(next_act)
-		var sub: String = "幕间休整已恢复 +%d 生命（当前 %d/%d）！挑选 1 项永久核心成长，踏入【%s】：" % [
+		var sub: String = "幕间休整已恢复 +%d 生命（当前 %d/%d）！从首领宝箱挑选 1 件《杀戮尖塔 2》珍稀宝物，踏入【%s】：" % [
 			heal_amt, _run_hp, _run_max_hp, str(next_info.get("name", next_act))
 		]
-		_map_view.open_growth_choice_overlay("【守关 BOSS 凯旋 · 跨幕成长祝福】", sub, RunMapService.get_boss_blessings(), true)
+		var boss_options: Array[Dictionary] = []
+		if _relic_db != null and _relic_db.get_sts2_relic_count() > 0:
+			var owned_ids: Array[String] = []
+			var raw_r: Variant = _run_bonuses.get("relics", [])
+			if raw_r is Array:
+				for rr in (raw_r as Array):
+					if rr is Dictionary:
+						owned_ids.append(str((rr as Dictionary).get("id", "")))
+			_battle_seed_counter += 41
+			var boss_relics: Array[Dictionary] = _relic_db.roll_boss_relic_choices(SeededRNG.new(_battle_seed_counter), owned_ids, 3, _last_deck_ids, _card_db)
+			for brel in boss_relics:
+				var rar_s: String = str(brel.get("rarity", "ancient"))
+				boss_options.append({
+					"id": str(brel.get("id", "")),
+					"title": str(brel.get("name", "首领宝物")),
+					"desc": "[%s]\n%s" % [RelicDatabase.get_rarity_label(rar_s), str(brel.get("description", ""))],
+					"color": str(brel.get("color", "#e879f9")),
+					"relic": brel
+				})
+		if boss_options.is_empty():
+			boss_options = RunMapService.get_boss_blessings()
+		_map_view.open_growth_choice_overlay("【守关 BOSS 宝箱 · 杀戮尖塔 2 宝物三选一】", sub, boss_options, true)
 	else:
 		# 与《杀戮尖塔》一致：打败普通怪或精英怪直接返回地图选下一关（不弹额外精英成长弹窗）
 		_show_run_map(false)
 
 
 func _on_growth_option_chosen(option: Dictionary, is_boss_transition: bool) -> void:
+	var relic_opt: Variant = option.get("relic", null)
+	if relic_opt is Dictionary and not (relic_opt as Dictionary).is_empty():
+		_grant_relic_to_run(relic_opt as Dictionary)
 	var delta: Variant = option.get("delta", {})
 	if delta is Dictionary:
 		var d: Dictionary = delta

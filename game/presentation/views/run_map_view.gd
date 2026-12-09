@@ -10,6 +10,7 @@ signal enter_graph_node_requested(node_id: int)
 signal switch_act1_variant_requested(act_id: String)
 signal growth_option_chosen(option: Dictionary, is_boss_transition: bool)
 signal treasure_resolved(gold_gain: int, heal_amount: int, max_hp_bonus: int, picked_card_id: String)
+signal treasure_relic_chosen(gold_gain: int, picked_relic: Dictionary)
 signal reenter_last_room_requested()
 signal return_to_draft_requested()
 signal close_peek_requested()
@@ -32,6 +33,8 @@ const PEN_COLOR_NAMES: Array[String] = ["朱砂红", "鎏金黄", "天青蓝"]
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _synergy_svc: CardSynergyService = null
+var _relic_db: RelicDatabase = null
+var _treasure_rolled_relic: Dictionary = {}
 var _active_role_id: String = ""
 var _allowed_card_pools: Array[String] = CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
 
@@ -224,12 +227,14 @@ func open_growth_choice_overlay(title: String, subtitle: String, options: Array[
 		var opt_copy: Dictionary = options[i].duplicate(true)
 		_growth_options_cache.append(opt_copy)
 		var accent: Color = Color(str(opt_copy.get("color", "#facc15")))
+		var relic_opt: Variant = opt_copy.get("relic", null)
 		var card := _make_selectable_choice_tile(
 			str(opt_copy.get("title", "祝福")),
 			str(opt_copy.get("desc", "")),
 			accent,
-			Vector2(276, 196),
-			func() -> void: _select_growth_option(i)
+			Vector2(296, 224) if (relic_opt is Dictionary) else Vector2(276, 196),
+			func() -> void: _select_growth_option(i),
+			relic_opt as Dictionary if (relic_opt is Dictionary) else {}
 		)
 		_growth_cards_box.add_child(card)
 		_growth_option_panels.append(card)
@@ -264,30 +269,54 @@ func open_treasure_overlay(gold_bonus: int, seed_value: int) -> void:
 	_treasure_in_picker = false
 	_treasure_selected_choice = -1
 	_treasure_choice_panels.clear()
-	_treasure_subtitle.text = "+%dG" % gold_bonus
+	_treasure_rolled_relic = {}
+	if _relic_db != null and _relic_db.get_sts2_relic_count() > 0:
+		var owned_ids: Array[String] = []
+		var raw_r: Variant = _run_bonuses.get("relics", [])
+		if raw_r is Array:
+			for rr in (raw_r as Array):
+				if rr is Dictionary:
+					owned_ids.append(str((rr as Dictionary).get("id", "")))
+		var tr_rng := SeededRNG.new(seed_value * 17 + 13)
+		_treasure_rolled_relic = _relic_db.roll_treasure_relic(tr_rng, owned_ids, _deck_ids, _card_db)
+	_treasure_subtitle.text = "+%dG · 泉水奇遇（选牌同精英蓝金与升级概率）" % gold_bonus
 	for c in _treasure_body.get_children():
 		c.queue_free()
 
 	var choices_row := HBoxContainer.new()
 	choices_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	choices_row.add_theme_constant_override("separation", 28)
+	choices_row.add_theme_constant_override("separation", 20)
 	_treasure_body.add_child(choices_row)
 
 	var opt1 := _make_selectable_choice_tile(
 		"遗迹秘匣",
-		"5 选 1 蓝/金卡",
+		"精英级 5 选 1\n高概率蓝/金卡与升级+",
 		Color("#38bdf8"),
-		Vector2(276, 174),
+		Vector2(262, 200),
 		func() -> void: _select_treasure_choice(0)
 	)
 	choices_row.add_child(opt1)
 	_treasure_choice_panels.append(opt1)
 
+	if not _treasure_rolled_relic.is_empty():
+		var r_rar: String = str(_treasure_rolled_relic.get("rarity", "common"))
+		var r_col: Color = RelicDatabase.get_rarity_color(r_rar)
+		var opt_rel := _make_selectable_choice_tile(
+			str(_treasure_rolled_relic.get("name", "远古宝物")),
+			"[%s]\n%s" % [RelicDatabase.get_rarity_label(r_rar), str(_treasure_rolled_relic.get("description", ""))],
+			r_col,
+			Vector2(278, 200),
+			func() -> void: _select_treasure_choice(2),
+			_treasure_rolled_relic
+		)
+		choices_row.add_child(opt_rel)
+		_treasure_choice_panels.append(opt_rel)
+
 	var opt2 := _make_selectable_choice_tile(
 		"生命泉水",
 		"最大生命 +6 · 回复 22",
 		Color("#4ade80"),
-		Vector2(276, 174),
+		Vector2(252, 200),
 		func() -> void: _select_treasure_choice(1)
 	)
 	choices_row.add_child(opt2)
@@ -303,13 +332,17 @@ func open_treasure_overlay(gold_bonus: int, seed_value: int) -> void:
 
 func _select_treasure_choice(idx: int) -> void:
 	_treasure_selected_choice = idx
-	var accents: Array[Color] = [Color("#38bdf8"), Color("#4ade80")]
+	# 面板顺序：[0]=秘匣, [1]=宝物(若有), [最后]=泉水
+	var panel_choice_ids: Array[int] = [0, 2, 1] if not _treasure_rolled_relic.is_empty() else [0, 1]
+	var panel_accents: Array[Color] = [Color("#38bdf8"), RelicDatabase.get_rarity_color(str(_treasure_rolled_relic.get("rarity", "common"))), Color("#4ade80")] if not _treasure_rolled_relic.is_empty() else [Color("#38bdf8"), Color("#4ade80")]
 	for i in range(_treasure_choice_panels.size()):
 		var p: PanelContainer = _treasure_choice_panels[i]
-		var is_sel: bool = (i == idx)
+		var cid: int = panel_choice_ids[i] if i < panel_choice_ids.size() else i
+		var is_sel: bool = (cid == idx)
+		var acc: Color = panel_accents[i] if i < panel_accents.size() else Color("#38bdf8")
 		var st := StyleBoxFlat.new()
 		st.bg_color = Color(0.11, 0.16, 0.24, 0.96) if is_sel else Color(0.06, 0.08, 0.13, 0.84)
-		st.border_color = Color("#fde047") if is_sel else accents[i].darkened(0.25)
+		st.border_color = Color("#fde047") if is_sel else acc.darkened(0.25)
 		st.set_border_width_all(3 if is_sel else 2)
 		st.set_corner_radius_all(12)
 		p.add_theme_stylebox_override("panel", st)
@@ -322,12 +355,18 @@ func _show_treasure_card_picker(seed_value: int) -> void:
 	for c in _treasure_body.get_children():
 		c.queue_free()
 	_treasure_in_picker = true
-	_treasure_subtitle.text = ""
+	_treasure_subtitle.text = "泉水秘匣（同精英高蓝/金与升级+概率 · 5 选 1）"
 	_treasure_picked_entry = ""
 	_treasure_card_views.clear()
 
 	var rng := SeededRNG.new(seed_value)
-	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, rng, 3, _difficulty_level, 5, _deck_ids, _synergy_svc, _active_role_id, true, false, _allowed_card_pools)
+	var rolled: Array[Dictionary] = CardRewardService.roll_reward_cards(_card_db, rng, 2, _difficulty_level, 5, _deck_ids, _synergy_svc, _active_role_id, true, false, _allowed_card_pools, "treasure")
+	var owned_relics: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+	for ritem in rolled:
+		var rdef: CardDefinition = ritem.get("def", null)
+		if rdef != null and rdef.has_upgrade() and RelicEffectEngine.should_auto_upgrade_card(owned_relics, rdef):
+			ritem["upgraded"] = true
+			ritem["entry_id"] = CardSynergyService.strip_upgrade_suffix(rdef.id) + "+"
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
@@ -396,9 +435,12 @@ func _on_treasure_confirm_pressed() -> void:
 		elif _treasure_selected_choice == 1:
 			_treasure_overlay.visible = false
 			treasure_resolved.emit(_treasure_gold_bonus, 22, 6, "")
+		elif _treasure_selected_choice == 2 and not _treasure_rolled_relic.is_empty():
+			_treasure_overlay.visible = false
+			treasure_relic_chosen.emit(_treasure_gold_bonus, _treasure_rolled_relic.duplicate(true))
 
 
-func _make_selectable_choice_tile(title: String, desc: String, accent: Color, min_sz: Vector2, on_select: Callable) -> PanelContainer:
+func _make_selectable_choice_tile(title: String, desc: String, accent: Color, min_sz: Vector2, on_select: Callable, relic_data: Dictionary = {}) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = min_sz
 	var st := StyleBoxFlat.new()
@@ -414,23 +456,33 @@ func _make_selectable_choice_tile(title: String, desc: String, accent: Color, mi
 
 	var m := MarginContainer.new()
 	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	m.add_theme_constant_override("margin_left", 18)
-	m.add_theme_constant_override("margin_right", 18)
-	m.add_theme_constant_override("margin_top", 18)
-	m.add_theme_constant_override("margin_bottom", 18)
+	m.add_theme_constant_override("margin_left", 16)
+	m.add_theme_constant_override("margin_right", 16)
+	m.add_theme_constant_override("margin_top", 14)
+	m.add_theme_constant_override("margin_bottom", 14)
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.add_child(m)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 12)
+	vb.add_theme_constant_override("separation", 8)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(vb)
+
+	if not relic_data.is_empty():
+		var badge_center := CenterContainer.new()
+		badge_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var rw := RelicBadgeWidget.new(relic_data)
+		rw.custom_minimum_size = Vector2(46, 46)
+		rw.size = Vector2(46, 46)
+		rw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge_center.add_child(rw)
+		vb.add_child(badge_center)
 
 	var tl := Label.new()
 	tl.text = title
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tl.add_theme_font_size_override("font_size", 22)
+	tl.add_theme_font_size_override("font_size", 20 if not relic_data.is_empty() else 22)
 	tl.add_theme_color_override("font_color", accent.lightened(0.20))
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(tl)
@@ -439,7 +491,7 @@ func _make_selectable_choice_tile(title: String, desc: String, accent: Color, mi
 	dl.text = desc
 	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dl.add_theme_font_size_override("font_size", 15)
+	dl.add_theme_font_size_override("font_size", 13 if not relic_data.is_empty() else 15)
 	dl.add_theme_color_override("font_color", Color("#e2e8f0"))
 	dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(dl)
@@ -464,6 +516,10 @@ func set_allowed_card_pools(pools: Array[String]) -> void:
 
 func set_synergy_service(synergy_svc: CardSynergyService) -> void:
 	_synergy_svc = synergy_svc
+
+
+func set_relic_database(relic_db: RelicDatabase) -> void:
+	_relic_db = relic_db
 
 
 func should_enable_fullscreen_hotspot() -> bool:
@@ -558,14 +614,17 @@ func _build_ui() -> void:
 	_gold_label.add_theme_color_override("font_color", Color("#fde047"))
 	top_bar.add_child(_gold_label)
 
-	_relics_bar = HBoxContainer.new()
-	_relics_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	_relics_bar.add_theme_constant_override("separation", 6)
-	top_bar.add_child(_relics_bar)
+	var map_rel_scroll := ScrollContainer.new()
+	map_rel_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_rel_scroll.custom_minimum_size = Vector2(120, 32)
+	map_rel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	map_rel_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	top_bar.add_child(map_rel_scroll)
 
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_bar.add_child(spacer)
+	_relics_bar = HBoxContainer.new()
+	_relics_bar.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_relics_bar.add_theme_constant_override("separation", 5)
+	map_rel_scroll.add_child(_relics_bar)
 
 	_reenter_room_btn = _make_btn("返回商店", Vector2(106, 30), Color("#78350f"), Color("#fde047"))
 	_reenter_room_btn.add_theme_font_size_override("font_size", 13)
@@ -707,7 +766,8 @@ func _rebuild_map_relics_bar() -> void:
 func _on_map_relic_clicked(relic_data: Dictionary) -> void:
 	if _relic_toast_panel == null or _relic_toast_label == null or not is_inside_tree():
 		return
-	_relic_toast_label.text = "【初始宝物 · %s】\n%s" % [str(relic_data.get("name", "宝物")), str(relic_data.get("description", ""))]
+	var rar_lbl: String = RelicDatabase.get_rarity_label(str(relic_data.get("rarity", "starter")))
+	_relic_toast_label.text = "【%s · %s】\n%s" % [rar_lbl, str(relic_data.get("name", "宝物")), str(relic_data.get("description", ""))]
 	_relic_toast_panel.visible = true
 	_relic_toast_panel.modulate.a = 1.0
 	if _relic_toast_tween != null and _relic_toast_tween.is_valid():

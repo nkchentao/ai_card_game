@@ -33,6 +33,19 @@ var active_powers: Array[CardDefinition] = []
 var active_relics: Array[Dictionary] = []
 var allowed_card_pools: Array[String] = []
 var post_combat_relics_applied: bool = false
+var encounter_tier: String = "normal" # "normal" | "elite" | "boss"
+var relic_counters: Dictionary = {}
+var hp_lost_this_turn_amount: int = 0
+var took_damage_this_turn: bool = false
+var took_damage_last_turn: bool = false
+var extra_turn_queued: bool = false
+var next_turn_relic_energy: int = 0
+var next_turn_relic_draw: int = 0
+var attacks_played_combat: int = 0
+var skills_played_combat: int = 0
+var exhaust_count_combat: int = 0
+var pen_nib_double_ready: bool = false
+var low_hp_relic_str_applied: int = 0
 
 ## === 故障机器人（Defect）：充能球系统 ===
 var orb_ui_unlocked: bool = false
@@ -102,6 +115,9 @@ var pending_hand_choice: Dictionary = {}
 
 
 func reset_turn_counters() -> void:
+	took_damage_last_turn = took_damage_this_turn
+	took_damage_this_turn = false
+	hp_lost_this_turn_amount = 0
 	hp_loss_count_turn = 0
 	exhaust_count_turn = 0
 	cards_played_this_turn = 0
@@ -147,6 +163,27 @@ func get_relic_effect_int(effect_key: String) -> int:
 		if effs is Dictionary:
 			total += int((effs as Dictionary).get(effect_key, 0))
 	return total
+
+
+func get_relic_effect_float(effect_key: String) -> float:
+	var total: float = 0.0
+	for relic in active_relics:
+		if not (relic is Dictionary):
+			continue
+		var effs: Variant = (relic as Dictionary).get("effects", {})
+		if effs is Dictionary:
+			total += float((effs as Dictionary).get(effect_key, 0.0))
+	return total
+
+
+func has_relic_effect_flag(effect_key: String) -> bool:
+	for relic in active_relics:
+		if not (relic is Dictionary):
+			continue
+		var effs: Variant = (relic as Dictionary).get("effects", {})
+		if effs is Dictionary and bool((effs as Dictionary).get(effect_key, false)):
+			return true
+	return false
 
 
 func get_unique_orb_types_count() -> int:

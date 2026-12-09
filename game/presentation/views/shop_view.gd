@@ -7,10 +7,12 @@ extends Control
 ## - 卡牌移除服务严格遵循两步确认：全屏牌组选牌网格（左下【取消】）→ 中央放大确认屏（左下【取消】/ 右下【确认】）；
 ## - 右下角固定全站统一的【离开 →】大按钮返回地图。
 signal shop_closed(new_gold: int, new_hp: int, new_deck_ids: Array[String], remove_used: bool)
+signal relic_purchased(relic_data: Dictionary, cost: int)
 signal retry_shop_requested()
 
 var _card_db: CardDatabase = null
 var _synergy_svc: CardSynergyService = null
+var _relic_db: RelicDatabase = null
 var _active_role_id: String = ""
 var _deck_ids: Array[String] = []
 var _allowed_card_pools: Array[String] = CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
@@ -20,7 +22,10 @@ var _max_hp: int = 80
 var _remove_cost: int = RunMapService.BASE_CARD_REMOVE_COST
 var _remove_used: bool = false
 var _stock: Array[Dictionary] = []
+var _relic_stock: Array[Dictionary] = []
+var _owned_relics: Array = []
 var _pending_remove_deck_idx: int = -1
+var _relic_shelf_row: HBoxContainer = null
 
 var _hp_label: Label = null
 var _gold_label: Label = null
@@ -65,6 +70,10 @@ func set_synergy_service(synergy_svc: CardSynergyService) -> void:
 	_synergy_svc = synergy_svc
 
 
+func set_relic_database(relic_db: RelicDatabase) -> void:
+	_relic_db = relic_db
+
+
 func open_shop(
 		deck_ids: Array[String],
 		gold: int,
@@ -73,25 +82,56 @@ func open_shop(
 		remove_cost: int,
 		seed_value: int,
 		difficulty_level: int = 3,
-		role_id: String = ""
+		role_id: String = "",
+		owned_relics: Array = []
 	) -> void:
 	_deck_ids = deck_ids.duplicate()
 	_active_role_id = role_id
+	_owned_relics = owned_relics.duplicate(true)
 	_gold = maxi(0, gold)
 	_max_hp = maxi(1, max_hp)
 	_hp = clampi(hp, 1, _max_hp)
-	_remove_cost = maxi(25, remove_cost)
+	var disc_mult: float = RelicEffectEngine.get_shop_discount_mult(_owned_relics)
+	var rm_disc: int = RelicEffectEngine.get_card_remove_discount(_owned_relics)
+	_remove_cost = maxi(25, int(round(float(maxi(25, remove_cost - rm_disc)) * disc_mult)))
 	_remove_used = false
 	_pending_remove_deck_idx = -1
 	_pending_buy_idx = -1
 	var rng := SeededRNG.new(seed_value)
 	_stock = RunMapService.roll_shop_cards(_card_db, rng, difficulty_level, RunMapService.DEFAULT_SHOP_CARD_COUNT, _deck_ids, _synergy_svc, _active_role_id, _allowed_card_pools)
+	for si in range(_stock.size()):
+		var it: Dictionary = _stock[si]
+		it["price"] = maxi(10, int(round(float(int(it.get("price", 50))) * disc_mult)))
+		var cdef: CardDefinition = it.get("def", null)
+		if cdef != null and cdef.has_upgrade() and RelicEffectEngine.should_auto_upgrade_card(_owned_relics, cdef):
+			it["upgraded"] = true
+			it["entry_id"] = CardSynergyService.strip_upgrade_suffix(cdef.id) + "+"
+		_stock[si] = it
+	_relic_stock.clear()
+	if _relic_db != null and _relic_db.get_sts2_relic_count() > 0:
+		var owned_ids: Array[String] = []
+		for rr in _owned_relics:
+			if rr is Dictionary:
+				owned_ids.append(str((rr as Dictionary).get("id", "")))
+		var r_rng := SeededRNG.new(seed_value * 19 + 7)
+		var rolled_r: Array[Dictionary] = _relic_db.roll_shop_relics(r_rng, owned_ids, 3, _deck_ids, _card_db)
+		for rel in rolled_r:
+			var r_price: int = maxi(50, int(round(float(int(rel.get("price", 180))) * disc_mult)))
+			_relic_stock.append({"relic": rel, "price": r_price, "sold": false})
 	_buy_confirm_overlay.visible = false
 	_remove_overlay.visible = false
 	_remove_confirm_overlay.visible = false
 	_deck_overlay.visible = false
 	_refresh_ui()
 	_refresh_fullscreen_btn_text()
+
+
+func sync_after_relic_purchase(new_gold: int, new_hp: int, new_max_hp: int, new_deck_ids: Array[String]) -> void:
+	_gold = maxi(0, new_gold)
+	_max_hp = maxi(1, new_max_hp)
+	_hp = clampi(new_hp, 1, _max_hp)
+	_deck_ids = new_deck_ids.duplicate()
+	_refresh_ui()
 
 
 func reopen_existing_state() -> void:
@@ -217,6 +257,12 @@ func _build_ui() -> void:
 	_bottom_shelf_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bottom_shelf_row.add_theme_constant_override("separation", 14)
 	rug_vb.add_child(_bottom_shelf_row)
+
+	# 商店宝物货架（3 件在售《杀戮尖塔 2》官方宝物，含 1 件商店专属宝物）
+	_relic_shelf_row = HBoxContainer.new()
+	_relic_shelf_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_relic_shelf_row.add_theme_constant_override("separation", 14)
+	rug_vb.add_child(_relic_shelf_row)
 
 	# 严格对齐《杀戮尖塔 2》全站统一：右下角悬浮【离开 →】大按钮（与营火/战利品【前进 →】完全同位）
 	_leave_btn = _make_btn("离开 →", Vector2(180, 52), Color("#166534"), Color("#fde047"))
@@ -485,6 +531,9 @@ func _refresh_ui() -> void:
 		c.queue_free()
 	for c in _bottom_shelf_row.get_children():
 		c.queue_free()
+	if _relic_shelf_row != null:
+		for c in _relic_shelf_row.get_children():
+			c.queue_free()
 
 	# 上排：5 张商品大卡
 	for i in range(mini(5, _stock.size())):
@@ -494,6 +543,109 @@ func _refresh_ui() -> void:
 	for i in range(5, _stock.size()):
 		_bottom_shelf_row.add_child(_build_shop_card_slot(i))
 	_bottom_shelf_row.add_child(_build_purge_service_slot())
+
+	# 底部宝物货架：3 件在售 STS2 宝物（点击直接购入并立即生效！）
+	if _relic_shelf_row != null:
+		for ri in range(_relic_stock.size()):
+			_relic_shelf_row.add_child(_build_shop_relic_slot(ri))
+
+
+func _build_shop_relic_slot(idx: int) -> PanelContainer:
+	var item: Dictionary = _relic_stock[idx]
+	var rel: Dictionary = item.get("relic", {})
+	var price: int = int(item.get("price", 180))
+	var sold: bool = bool(item.get("sold", false))
+	var can_afford: bool = (not sold and _gold >= price)
+	var rar: String = str(rel.get("rarity", "common"))
+	var rcol: Color = RelicDatabase.get_rarity_color(rar)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(280, 82)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.11, 0.09, 0.17, 0.94) if not sold else Color(0.08, 0.08, 0.11, 0.55)
+	st.border_color = rcol if can_afford else Color("#475569")
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 10
+	st.content_margin_right = 10
+	st.content_margin_top = 6
+	st.content_margin_bottom = 6
+	card.add_theme_stylebox_override("panel", st)
+
+	var wrap := Control.new()
+	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card.add_child(wrap)
+
+	var hb := HBoxContainer.new()
+	hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hb.add_theme_constant_override("separation", 10)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(hb)
+
+	var badge := RelicBadgeWidget.new(rel)
+	badge.custom_minimum_size = Vector2(40, 40)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if sold:
+		badge.modulate = Color(0.45, 0.45, 0.50, 0.7)
+	hb.add_child(badge)
+
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 2)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(vb)
+
+	var tl := Label.new()
+	tl.text = ("%s · %dG" % [str(rel.get("name", "宝物")), price]) if not sold else ("%s（已售出）" % str(rel.get("name", "宝物")))
+	tl.add_theme_font_size_override("font_size", 14)
+	tl.add_theme_color_override("font_color", Color("#fef08a") if can_afford else (Color("#64748b") if sold else Color("#f87171")))
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(tl)
+
+	var dl := Label.new()
+	dl.text = str(rel.get("description", ""))
+	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dl.add_theme_font_size_override("font_size", 11)
+	dl.add_theme_color_override("font_color", Color("#cbd5e1") if not sold else Color("#475569"))
+	dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(dl)
+
+	if not sold:
+		var hit := Button.new()
+		hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		hit.flat = true
+		hit.disabled = not can_afford
+		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if can_afford else Control.CURSOR_ARROW
+		var emp := StyleBoxEmpty.new()
+		hit.add_theme_stylebox_override("normal", emp)
+		hit.add_theme_stylebox_override("hover", emp)
+		hit.add_theme_stylebox_override("pressed", emp)
+		hit.add_theme_stylebox_override("disabled", emp)
+		hit.add_theme_stylebox_override("focus", emp)
+		var cap_ri: int = idx
+		hit.pressed.connect(func() -> void: _buy_relic(cap_ri))
+		wrap.add_child(hit)
+	return card
+
+
+func _buy_relic(idx: int) -> void:
+	if idx < 0 or idx >= _relic_stock.size():
+		return
+	var item: Dictionary = _relic_stock[idx]
+	if bool(item.get("sold", false)):
+		return
+	var price: int = int(item.get("price", 180))
+	if _gold < price:
+		return
+	_gold -= price
+	item["sold"] = true
+	_relic_stock[idx] = item
+	var rel: Dictionary = (item.get("relic", {}) as Dictionary).duplicate(true)
+	_owned_relics.append(rel)
+	relic_purchased.emit(rel, price)
+	_refresh_ui()
 
 
 func _build_shop_card_slot(idx: int) -> VBoxContainer:

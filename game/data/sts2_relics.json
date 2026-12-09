@@ -1,0 +1,4689 @@
+{
+  "schema_version": "1.0",
+  "source": "Slay the Spire 2 Official Relics Full Catalog (298)",
+  "relics": [
+    {
+      "id": "kaleidoscope",
+      "sts2_id": "KALEIDOSCOPE",
+      "name": "万花筒",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "prism",
+      "color": "#ec4899",
+      "description": "拾起时，将 2 张已升级的随机罕见牌加入你的牌组。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "uncommon",
+          "count": 2,
+          "upgraded": true
+        }
+      }
+    },
+    {
+      "id": "tri_boomerang",
+      "sts2_id": "TRI_BOOMERANG",
+      "name": "三刃回旋镖",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "dagger",
+      "color": "#f59e0b",
+      "description": "拾起时，随机升级你牌组中的 3 张攻击牌；每场战斗开始时，手牌中随机 1 张牌在本回合可以免费打出。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "attack",
+          "count": 3
+        },
+        "start_hand_random_free": 1
+      }
+    },
+    {
+      "id": "ringing_triangle",
+      "sts2_id": "RINGING_TRIANGLE",
+      "name": "三角铃鼓",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "bell",
+      "color": "#eab308",
+      "description": "每场战斗前 2 个回合各额外抽 1 张牌；每回合结束时，随机 1 张被保留的牌费用减少 1。",
+      "effects": {
+        "first_n_turns_extra_draw": {
+          "turns": 2,
+          "draw": 1
+        },
+        "turn_end_discount_retained": 1
+      }
+    },
+    {
+      "id": "unceasing_top",
+      "sts2_id": "UNCEASING_TOP",
+      "name": "不休陀螺",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "gear",
+      "color": "#38bdf8",
+      "description": "在你的回合，当你没有手牌时，抽 1 张牌。",
+      "effects": {
+        "empty_hand_draw": 1
+      }
+    },
+    {
+      "id": "unsettling_lamp",
+      "sts2_id": "UNSETTLING_LAMP",
+      "name": "不安油灯",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "candle",
+      "color": "#a855f7",
+      "description": "你在每场战斗中第一次打出能给予敌人负面状态的牌时，将其效果翻倍。",
+      "effects": {
+        "first_debuff_card_double": true
+      }
+    },
+    {
+      "id": "undying_sigil",
+      "sts2_id": "UNDYING_SIGIL",
+      "name": "不死符文",
+      "rarity": "shop",
+      "pool": "necrobinder",
+      "merchant_price": 200,
+      "icon_kind": "skull",
+      "color": "#a855f7",
+      "description": "在每场战斗开始时，给予所有敌人 6 层灾厄与 2 层虚弱，且虚弱额外降低敌人 15% 的攻击伤害。",
+      "effects": {
+        "start_all_enemies_status": {
+          "doom": 6,
+          "weak": 2
+        },
+        "weak_extra_pct": 0.15
+      }
+    },
+    {
+      "id": "bookmark",
+      "sts2_id": "BOOKMARK",
+      "name": "书签",
+      "rarity": "rare",
+      "pool": "necrobinder",
+      "merchant_price": 300,
+      "icon_kind": "book",
+      "color": "#c084fc",
+      "description": "每回合结束时，随机 1 张被保留的牌在被打出前的耗能减少 1。",
+      "effects": {
+        "turn_end_discount_retained": 1
+      }
+    },
+    {
+      "id": "book_of_five_rings",
+      "sts2_id": "BOOK_OF_FIVE_RINGS",
+      "name": "五轮书",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "book",
+      "color": "#ef4444",
+      "description": "你每将 5 张牌加入你的牌组时，回复 20 点生命。",
+      "effects": {
+        "on_card_added_heal_every_5": 20
+      }
+    },
+    {
+      "id": "glitter",
+      "sts2_id": "GLITTER",
+      "name": "亮片",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "gem",
+      "color": "#ec4899",
+      "description": "之后获得的所有奖励卡牌都会自动升级。",
+      "effects": {
+        "auto_upgrade_reward_type": "all"
+      }
+    },
+    {
+      "id": "membership_card",
+      "sts2_id": "MEMBERSHIP_CARD",
+      "name": "会员卡",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 250,
+      "icon_kind": "coin",
+      "color": "#eab308",
+      "description": "商店中所有商品打折 50%。",
+      "effects": {
+        "shop_discount_pct": 50
+      }
+    },
+    {
+      "id": "whispering_earring",
+      "sts2_id": "WHISPERING_EARRING",
+      "name": "低语耳环",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "ring",
+      "color": "#a855f7",
+      "description": "在每个回合开始时额外获得 1 点能量，但每场战斗第一回合少抽 1 张牌。",
+      "effects": {
+        "turn_start_energy": 1,
+        "first_turn_extra_draw": -1
+      }
+    },
+    {
+      "id": "ember_tea",
+      "sts2_id": "EMBER_TEA",
+      "name": "余烬茶",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#f97316",
+      "description": "在每场战斗开始时，获得 2 点力量。",
+      "effects": {
+        "start_player_status": {
+          "strength": 2
+        }
+      }
+    },
+    {
+      "id": "juzu_bracelet",
+      "sts2_id": "JUZU_BRACELET",
+      "name": "佛珠手链",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "marble",
+      "color": "#d97706",
+      "description": "在每场战斗开始时获得 6 点格挡，并在每场战斗结束时回复 3 点生命。",
+      "effects": {
+        "start_block": 6,
+        "post_combat_heal": 3
+      }
+    },
+    {
+      "id": "paels_tears",
+      "sts2_id": "PAELS_TEARS",
+      "name": "佩尔之泪",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "gem",
+      "color": "#38bdf8",
+      "description": "如果你在拥有未花费能量的情况下结束回合，则下个回合额外获得 2 点能量。",
+      "effects": {
+        "turn_end_next_energy_if_unspent": 2
+      }
+    },
+    {
+      "id": "paels_claw",
+      "sts2_id": "PAELS_CLAW",
+      "name": "佩尔之爪",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "claw",
+      "color": "#ef4444",
+      "description": "拾起时，随机升级你牌组中的 4 张技能牌，并永久在每场战斗开始时获得 1 点敏捷。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "skill",
+          "count": 4
+        },
+        "pickup_start_dexterity": 1
+      }
+    },
+    {
+      "id": "paels_tooth",
+      "sts2_id": "PAELS_TOOTH",
+      "name": "佩尔之牙",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "claw",
+      "color": "#f59e0b",
+      "description": "拾起时，从牌组中随机移除 2 张初始打击或防御牌，并随机升级牌组中的 3 张牌。",
+      "effects": {
+        "pickup_remove_random_starter": 2,
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "paels_eye",
+      "sts2_id": "PAELS_EYE",
+      "name": "佩尔之眼",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "orb",
+      "color": "#a855f7",
+      "description": "你在每场战斗中第一次没有打出任何牌就结束回合时，消耗所有手牌并进行一个额外回合。",
+      "effects": {
+        "extra_turn_if_zero_cards_once": true
+      }
+    },
+    {
+      "id": "paels_wing",
+      "sts2_id": "PAELS_WING",
+      "name": "佩尔之翼",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#f43f5e",
+      "description": "拾起时额外获得 1 件随机遗物，且之后每次卡牌奖励额外提供 1 张候选卡牌。",
+      "effects": {
+        "pickup_bonus_relics": 1,
+        "extra_reward_card_choice": 1
+      }
+    },
+    {
+      "id": "paels_flesh",
+      "sts2_id": "PAELS_FLESH",
+      "name": "佩尔之肉",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "heart",
+      "color": "#dc2626",
+      "description": "从你的第 3 回合开始，在每个回合开始时额外获得 1 点能量。",
+      "effects": {
+        "turn_start_energy_from_turn": {
+          "from_turn": 3,
+          "energy": 1
+        }
+      }
+    },
+    {
+      "id": "paels_blood",
+      "sts2_id": "PAELS_BLOOD",
+      "name": "佩尔之血",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "blood",
+      "color": "#dc2626",
+      "description": "在你的每个回合开始时，额外抽 1 张牌。",
+      "effects": {
+        "turn_start_draw": 1
+      }
+    },
+    {
+      "id": "paels_horn",
+      "sts2_id": "PAELS_HORN",
+      "name": "佩尔之角",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "horn",
+      "color": "#b91c1c",
+      "description": "拾起时，将 2 张已升级的随机罕见牌加入你的牌组，且在休息处休息时额外回复 10 点生命。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "uncommon",
+          "count": 2,
+          "upgraded": true
+        },
+        "rest_extra_heal": 10
+      }
+    },
+    {
+      "id": "paels_growth",
+      "sts2_id": "PAELS_GROWTH",
+      "name": "佩尔的增生组织",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "heart",
+      "color": "#e11d48",
+      "description": "拾起时随机升级牌组中的 2 张牌；每场战斗开始时，你打出的第一张牌效果触发两次。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 2
+        },
+        "start_player_status": {
+          "next_card_double": 1
+        }
+      }
+    },
+    {
+      "id": "paels_legion",
+      "sts2_id": "PAELS_LEGION",
+      "name": "佩尔的士兵",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "shield",
+      "color": "#ef4444",
+      "description": "每间隔 2 回合，将你从下一张卡牌中获得的格挡翻倍。",
+      "effects": {
+        "periodic_block_double_cd": 2
+      }
+    },
+    {
+      "id": "book_repair_knife",
+      "sts2_id": "BOOK_REPAIR_KNIFE",
+      "name": "修书小刀",
+      "rarity": "uncommon",
+      "pool": "necrobinder",
+      "merchant_price": 225,
+      "icon_kind": "dagger",
+      "color": "#a855f7",
+      "description": "在每场战斗开始时给予所有敌人 5 层灾厄，并在战斗结束时回复 4 点生命。",
+      "effects": {
+        "start_all_enemies_status": {
+          "doom": 5
+        },
+        "post_combat_heal": 4
+      }
+    },
+    {
+      "id": "symbiotic_virus",
+      "sts2_id": "SYMBIOTIC_VIRUS",
+      "name": "共生病毒",
+      "rarity": "uncommon",
+      "pool": "defect",
+      "merchant_price": 225,
+      "icon_kind": "orb",
+      "color": "#7c3aed",
+      "description": "在每场战斗开始时，生成 1 个黑暗充能球。",
+      "effects": {
+        "start_orb": "dark",
+        "start_orb_count": 1
+      }
+    },
+    {
+      "id": "ice_cream",
+      "sts2_id": "ICE_CREAM",
+      "name": "冰淇淋",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "frost_core",
+      "color": "#38bdf8",
+      "description": "回合结束时多余的能量可以保留到下一回合。",
+      "effects": {
+        "conserve_energy": true
+      }
+    },
+    {
+      "id": "frozen_egg",
+      "sts2_id": "FROZEN_EGG",
+      "name": "冻结之蛋",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "egg",
+      "color": "#38bdf8",
+      "description": "每当你获得能力牌时，将其自动升级。",
+      "effects": {
+        "auto_upgrade_reward_type": "power"
+      }
+    },
+    {
+      "id": "bag_of_preparation",
+      "sts2_id": "BAG_OF_PREPARATION",
+      "name": "准备背包",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "bag",
+      "color": "#a16207",
+      "description": "在每场战斗开始时，额外抽 2 张牌。",
+      "effects": {
+        "first_turn_extra_draw": 2
+      }
+    },
+    {
+      "id": "fencing_manual",
+      "sts2_id": "FENCING_MANUAL",
+      "name": "击剑指南",
+      "rarity": "common",
+      "pool": "regent",
+      "merchant_price": 150,
+      "icon_kind": "book",
+      "color": "#eab308",
+      "description": "在每场战斗开始时，铸造 10。",
+      "effects": {
+        "start_forge": 10
+      }
+    },
+    {
+      "id": "meat_cleaver",
+      "sts2_id": "MEAT_CLEAVER",
+      "name": "切肉刀",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "dagger",
+      "color": "#dc2626",
+      "description": "拾起时最大生命值提升 12 点，且在休息处休息时额外回复 15 点生命。",
+      "effects": {
+        "pickup_max_hp": 12,
+        "rest_extra_heal": 15
+      }
+    },
+    {
+      "id": "claws",
+      "sts2_id": "CLAWS",
+      "name": "利爪",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "claw",
+      "color": "#ef4444",
+      "description": "拾起时随机将 4 张牌变化为已升级的新卡牌，且每场战斗结束时回复 6 点生命。",
+      "effects": {
+        "pickup_transform_random": {
+          "count": 4,
+          "upgraded": true
+        },
+        "post_combat_heal": 6
+      }
+    },
+    {
+      "id": "razor_tooth",
+      "sts2_id": "RAZOR_TOOTH",
+      "name": "剃刀牙",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "claw",
+      "color": "#f97316",
+      "description": "你打出攻击牌和技能牌时，将其在本场战斗内升级。",
+      "effects": {
+        "on_play_upgrade_card": true
+      }
+    },
+    {
+      "id": "sling_of_courage",
+      "sts2_id": "SLING_OF_COURAGE",
+      "name": "勇气投石索",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "sword",
+      "color": "#ef4444",
+      "description": "在与精英敌人战斗开始时，获得 2 点力量。",
+      "effects": {
+        "elite_start_strength": 2
+      }
+    },
+    {
+      "id": "chemical_x",
+      "sts2_id": "CHEMICAL_X",
+      "name": "化学物X",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 250,
+      "icon_kind": "potion",
+      "color": "#22c55e",
+      "description": "在每场战斗开始时获得 1 点力量和 1 点敏捷；每当你打出耗能大于等于 2 的牌时，额外获得 1 点能量。",
+      "effects": {
+        "start_player_status": {
+          "strength": 1,
+          "dexterity": 1
+        },
+        "on_play_high_cost_energy": {
+          "min_cost": 2,
+          "energy": 1
+        }
+      }
+    },
+    {
+      "id": "crossbow",
+      "sts2_id": "CROSSBOW",
+      "name": "十字弓",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "sword",
+      "color": "#b45309",
+      "description": "在你的每个回合开始时，将 1 张随机攻击牌加入你的手牌，这张牌在本回合可以免费打出。",
+      "effects": {
+        "turn_start_add_free_attack": 1
+      }
+    },
+    {
+      "id": "silken_tress",
+      "sts2_id": "SILKEN_TRESS",
+      "name": "华美发束",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#f472b6",
+      "description": "拾起时失去所有金币，立即将 2 张已升级的随机稀有牌加入牌组，且之后所有卡牌奖励都会自动升级。",
+      "effects": {
+        "pickup_gold": -9999,
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 2,
+          "upgraded": true
+        },
+        "auto_upgrade_reward_type": "all"
+      }
+    },
+    {
+      "id": "beautiful_bracelet",
+      "sts2_id": "BEAUTIFUL_BRACELET",
+      "name": "华美手镯",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "ring",
+      "color": "#38bdf8",
+      "description": "拾起时随机升级牌组中的 4 张牌，且在每场战斗的前 3 个回合各额外抽 1 张牌。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 4
+        },
+        "first_n_turns_extra_draw": {
+          "turns": 3,
+          "draw": 1
+        }
+      }
+    },
+    {
+      "id": "distinguished_cape",
+      "sts2_id": "DISTINGUISHED_CAPE",
+      "name": "卓越斗篷",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#a855f7",
+      "description": "拾起时将 2 张诅咒牌加入你的牌组，但在每场战斗开始时获得 2 层无实体。",
+      "effects": {
+        "pickup_curse_count": 2,
+        "start_player_status": {
+          "intangible": 2
+        }
+      }
+    },
+    {
+      "id": "pumpkin_candle",
+      "sts2_id": "PUMPKIN_CANDLE",
+      "name": "南瓜蜡烛",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "candle",
+      "color": "#f97316",
+      "description": "在每个回合开始时额外获得 1 点能量，且在休息处休息时额外回复 5 点生命。",
+      "effects": {
+        "turn_start_energy": 1,
+        "rest_extra_heal": 5
+      }
+    },
+    {
+      "id": "charons_ashes",
+      "sts2_id": "CHARONS_ASHES",
+      "name": "卡戎之灰",
+      "rarity": "rare",
+      "pool": "ironclad",
+      "merchant_price": 300,
+      "icon_kind": "phylactery",
+      "color": "#ef4444",
+      "description": "每当你消耗一张牌，对所有敌人造成 3 点伤害。",
+      "effects": {
+        "on_exhaust_aoe_damage": 3
+      }
+    },
+    {
+      "id": "scroll_boxes",
+      "sts2_id": "SCROLL_BOXES",
+      "name": "卷轴箱",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "scroll",
+      "color": "#eab308",
+      "description": "拾起时，将 3 张随机罕见牌加入你的牌组。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "uncommon",
+          "count": 3,
+          "upgraded": false
+        }
+      }
+    },
+    {
+      "id": "history_course",
+      "sts2_id": "HISTORY_COURSE",
+      "name": "历史课",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "book",
+      "color": "#06b6d4",
+      "description": "在你的每个回合开始时，将 1 张随机攻击牌加入手牌，且本回合可免费打出。",
+      "effects": {
+        "turn_start_add_free_attack": 1
+      }
+    },
+    {
+      "id": "stone_calendar",
+      "sts2_id": "STONE_CALENDAR",
+      "name": "历石",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "marble",
+      "color": "#94a3b8",
+      "description": "在第 7 回合结束时，对所有敌人造成 52 点伤害。",
+      "effects": {
+        "turn_end_aoe_damage_on_turn": {
+          "turn": 7,
+          "damage": 52
+        }
+      }
+    },
+    {
+      "id": "sere_talon",
+      "sts2_id": "SERE_TALON",
+      "name": "原初之爪",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "claw",
+      "color": "#a855f7",
+      "description": "拾起时失去 9 点最大生命值，并将 3 张随机稀有牌加入你的牌组。",
+      "effects": {
+        "pickup_max_hp": -9,
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 3,
+          "upgraded": false
+        }
+      }
+    },
+    {
+      "id": "nunchaku",
+      "sts2_id": "NUNCHAKU",
+      "name": "双截棍",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "sword",
+      "color": "#f59e0b",
+      "description": "每 3 个回合开始时额外获得 1 点能量，且名称含“打击”的牌额外造成 2 点伤害。",
+      "effects": {
+        "turn_start_energy_every_n": {
+          "n": 3,
+          "energy": 1
+        },
+        "strike_bonus_damage": 2
+      }
+    },
+    {
+      "id": "radiant_pearl",
+      "sts2_id": "RADIANT_PEARL",
+      "name": "发光珍珠",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "marble",
+      "color": "#fde047",
+      "description": "在每场战斗开始时，将 1 张奇迹加入你的手牌，并额外抽 1 张牌。",
+      "effects": {
+        "start_hand_cards": [
+          "miracle"
+        ],
+        "first_turn_extra_draw": 1
+      }
+    },
+    {
+      "id": "the_boot",
+      "sts2_id": "THE_BOOT",
+      "name": "发条靴",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "gear",
+      "color": "#b45309",
+      "description": "0 费攻击牌额外造成 3 点伤害，且名称含“打击”的牌额外造成 2 点伤害。",
+      "effects": {
+        "zero_cost_bonus_damage": 3,
+        "strike_bonus_damage": 2
+      }
+    },
+    {
+      "id": "archaic_tooth",
+      "sts2_id": "ARCHAIC_TOOTH",
+      "name": "古老牙齿",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "claw",
+      "color": "#d97706",
+      "description": "拾起时随机移除 1 张初始打击或防御牌，并将 1 张已升级的随机稀有牌加入你的牌组。",
+      "effects": {
+        "pickup_remove_random_starter": 1,
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 1,
+          "upgraded": true
+        }
+      }
+    },
+    {
+      "id": "venerable_tea_set",
+      "sts2_id": "VENERABLE_TEA_SET",
+      "name": "古茶具套装",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "potion",
+      "color": "#22c55e",
+      "description": "在每场战斗的第一回合额外获得 1 点能量，且在休息处休息时额外回复 5 点生命。",
+      "effects": {
+        "first_turn_energy": 1,
+        "rest_extra_heal": 5
+      }
+    },
+    {
+      "id": "fake_venerable_tea_set",
+      "sts2_id": "FAKE_VENERABLE_TEA_SET",
+      "name": "古茶具套装？？？",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#84cc16",
+      "description": "在每场战斗的第一回合额外获得 1 点能量。",
+      "effects": {
+        "first_turn_energy": 1
+      }
+    },
+    {
+      "id": "old_coin",
+      "sts2_id": "OLD_COIN",
+      "name": "古钱币",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "coin",
+      "color": "#eab308",
+      "description": "拾起时，获得 300 金币。",
+      "effects": {
+        "pickup_gold": 300
+      }
+    },
+    {
+      "id": "calling_bell",
+      "sts2_id": "CALLING_BELL",
+      "name": "召唤铃铛",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "bell",
+      "color": "#a855f7",
+      "description": "拾起时，将 1 张诅咒牌加入你的牌组，并额外获得 3 件随机遗物。",
+      "effects": {
+        "pickup_curse_count": 1,
+        "pickup_bonus_relics": 3
+      }
+    },
+    {
+      "id": "lasting_candy",
+      "sts2_id": "LASTING_CANDY",
+      "name": "吃不完的糖",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "gem",
+      "color": "#ec4899",
+      "description": "每次战斗后的卡牌奖励额外提供 1 张候选卡牌。",
+      "effects": {
+        "extra_reward_card_choice": 1
+      }
+    },
+    {
+      "id": "chandelier",
+      "sts2_id": "CHANDELIER",
+      "name": "吊灯",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "candle",
+      "color": "#fde047",
+      "description": "在你的第 3 回合开始时，额外获得 3 点能量。",
+      "effects": {
+        "turn_start_energy_on_turn": {
+          "turn": 3,
+          "energy": 3
+        }
+      }
+    },
+    {
+      "id": "regalite",
+      "sts2_id": "REGALITE",
+      "name": "君王矿石",
+      "rarity": "uncommon",
+      "pool": "regent",
+      "merchant_price": 225,
+      "icon_kind": "gem",
+      "color": "#eab308",
+      "description": "在每场战斗开始时，铸造 6 并获得 6 点格挡。",
+      "effects": {
+        "start_forge": 6,
+        "start_block": 6
+      }
+    },
+    {
+      "id": "fake_merchants_rug",
+      "sts2_id": "FAKE_MERCHANTS_RUG",
+      "name": "商人的地毯？？？",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "scroll",
+      "color": "#94a3b8",
+      "description": "低劣的仿制品，没有任何作用。",
+      "effects": {
+        "flavor_only": true
+      }
+    },
+    {
+      "id": "signet_ring",
+      "sts2_id": "SIGNET_RING",
+      "name": "图章戒指",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "ring",
+      "color": "#eab308",
+      "description": "拾起时，获得 888 金币。",
+      "effects": {
+        "pickup_gold": 888
+      }
+    },
+    {
+      "id": "bowler_hat",
+      "sts2_id": "BOWLER_HAT",
+      "name": "圆顶礼帽",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "mask",
+      "color": "#64748b",
+      "description": "战斗结束后额外获得 25% 的金币。",
+      "effects": {
+        "combat_gold_pct": 25
+      }
+    },
+    {
+      "id": "gremlin_horn",
+      "sts2_id": "GREMLIN_HORN",
+      "name": "地精之角",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "horn",
+      "color": "#ef4444",
+      "description": "每当有一名敌人死亡时，获得 1 点能量并抽 1 张牌。",
+      "effects": {
+        "on_enemy_death_energy_draw": {
+          "energy": 1,
+          "draw": 1
+        }
+      }
+    },
+    {
+      "id": "sturdy_clamp",
+      "sts2_id": "STURDY_CLAMP",
+      "name": "坚固钳子",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "anvil",
+      "color": "#94a3b8",
+      "description": "回合结束时，可以跨回合保留最多 10 点格挡。",
+      "effects": {
+        "retain_block_cap": 10
+      }
+    },
+    {
+      "id": "tanxs_whistle",
+      "sts2_id": "TANXS_WHISTLE",
+      "name": "坦克斯的哨子",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "horn",
+      "color": "#06b6d4",
+      "description": "拾起时将 1 张已升级的随机稀有牌加入牌组；在每场战斗开始时给予所有敌人 2 层虚弱与 2 层易伤。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 1,
+          "upgraded": true
+        },
+        "start_all_enemies_status": {
+          "weak": 2,
+          "vulnerable": 2
+        }
+      }
+    },
+    {
+      "id": "girya",
+      "sts2_id": "GIRYA",
+      "name": "壶铃",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "anvil",
+      "color": "#ef4444",
+      "description": "你现在可以在休息处额外获得 1 点永久力量。",
+      "effects": {
+        "rest_allow_strength": 1
+      }
+    },
+    {
+      "id": "dollys_mirror",
+      "sts2_id": "DOLLYS_MIRROR",
+      "name": "多利之镜",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "prism",
+      "color": "#38bdf8",
+      "description": "拾起时，将 1 张已升级的随机稀有牌加入你的牌组。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 1,
+          "upgraded": true
+        }
+      }
+    },
+    {
+      "id": "big_hat",
+      "sts2_id": "BIG_HAT",
+      "name": "大帽子",
+      "rarity": "rare",
+      "pool": "necrobinder",
+      "merchant_price": 300,
+      "icon_kind": "mask",
+      "color": "#a855f7",
+      "description": "在每场战斗开始时，将 2 张随机虚无牌加入你的手牌。",
+      "effects": {
+        "start_hand_random_ethereal": 2
+      }
+    },
+    {
+      "id": "big_mushroom",
+      "sts2_id": "BIG_MUSHROOM",
+      "name": "大蘑菇",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "heart",
+      "color": "#ef4444",
+      "description": "拾起时将你的最大生命值提升 20 点，但在每场战斗开始时少抽 2 张牌。",
+      "effects": {
+        "pickup_max_hp": 20,
+        "first_turn_extra_draw": -2
+      }
+    },
+    {
+      "id": "cauldron",
+      "sts2_id": "CAULDRON",
+      "name": "大锅",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "potion",
+      "color": "#22c55e",
+      "description": "拾起时回复 25 点生命，并永久在每场战斗开始时获得 1 点力量与 1 点敏捷。",
+      "effects": {
+        "pickup_heal": 25,
+        "pickup_start_strength": 1,
+        "pickup_start_dexterity": 1
+      }
+    },
+    {
+      "id": "biiig_hug",
+      "sts2_id": "BIIIG_HUG",
+      "name": "大～抱抱",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "heart",
+      "color": "#f472b6",
+      "description": "拾起时从你的牌组中随机移除 4 张初始打击或防御牌，但每场战斗开始时在抽牌堆中洗入 2 张晕眩。",
+      "effects": {
+        "pickup_remove_random_starter": 4,
+        "start_dazed_in_draw": 2
+      }
+    },
+    {
+      "id": "divine_destiny",
+      "sts2_id": "DIVINE_DESTINY",
+      "name": "天命所归",
+      "rarity": "starter",
+      "pool": "regent",
+      "merchant_price": 0,
+      "icon_kind": "star_crown",
+      "color": "#fde047",
+      "description": "在每场战斗开始时，获得 7 颗星星。",
+      "effects": {
+        "start_stars": 7
+      }
+    },
+    {
+      "id": "divine_right",
+      "sts2_id": "DIVINE_RIGHT",
+      "name": "天赋君权",
+      "rarity": "starter",
+      "pool": "regent",
+      "merchant_price": 0,
+      "icon_kind": "star_crown",
+      "color": "#eab308",
+      "description": "在每场战斗开始时，获得 3 颗星星。",
+      "effects": {
+        "start_stars": 3
+      }
+    },
+    {
+      "id": "chosen_cheese",
+      "sts2_id": "CHOSEN_CHEESE",
+      "name": "天选芝士",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "heart",
+      "color": "#facc15",
+      "description": "在每场战斗结束时，获得 1 点最大生命值。",
+      "effects": {
+        "post_combat_max_hp": 1
+      }
+    },
+    {
+      "id": "velvet_choker",
+      "sts2_id": "VELVET_CHOKER",
+      "name": "天鹅绒颈圈",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "ring",
+      "color": "#9333ea",
+      "description": "永久每回合最大能量 +1，但每场战斗开始时在抽牌堆中洗入 1 张晕眩。",
+      "effects": {
+        "pickup_max_energy": 1,
+        "start_dazed_in_draw": 1
+      }
+    },
+    {
+      "id": "lost_coffer",
+      "sts2_id": "LOST_COFFER",
+      "name": "失物盒",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "bag",
+      "color": "#d97706",
+      "description": "拾起时将 1 张已升级的随机罕见牌加入牌组，并回复 15 点生命、获得 100 金币。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "uncommon",
+          "count": 1,
+          "upgraded": true
+        },
+        "pickup_heal": 15,
+        "pickup_gold": 100
+      }
+    },
+    {
+      "id": "circlet",
+      "sts2_id": "CIRCLET",
+      "name": "头环",
+      "rarity": "special",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "star_crown",
+      "color": "#94a3b8",
+      "description": "这是一个头环，没有任何特殊效果。",
+      "effects": {
+        "flavor_only": true
+      }
+    },
+    {
+      "id": "orichalcum",
+      "sts2_id": "ORICHALCUM",
+      "name": "奥利哈钢",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "shield",
+      "color": "#06b6d4",
+      "description": "如果你在回合结束时没有任何格挡，获得 6 点格挡。",
+      "effects": {
+        "turn_end_block_if_zero": 6
+      }
+    },
+    {
+      "id": "fake_orichalcum",
+      "sts2_id": "FAKE_ORICHALCUM",
+      "name": "奥利哈钢？？？",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "shield",
+      "color": "#67e8f9",
+      "description": "如果你在回合结束时没有任何格挡，获得 3 点格挡。",
+      "effects": {
+        "turn_end_block_if_zero": 3
+      }
+    },
+    {
+      "id": "arcane_scroll",
+      "sts2_id": "ARCANE_SCROLL",
+      "name": "奥术卷轴",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "scroll",
+      "color": "#a855f7",
+      "description": "拾起时，将 1 张随机稀有牌加入你的牌组。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 1,
+          "upgraded": false
+        }
+      }
+    },
+    {
+      "id": "delicate_frond",
+      "sts2_id": "DELICATE_FROND",
+      "name": "娇嫩蕨草",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#22c55e",
+      "description": "在每场战斗开始时，获得 6 点活力与 4 层多层护甲，并回复 3 点生命。",
+      "effects": {
+        "start_player_status": {
+          "vigor": 6,
+          "plated_armor": 4
+        },
+        "start_heal": 3
+      }
+    },
+    {
+      "id": "art_of_war",
+      "sts2_id": "ART_OF_WAR",
+      "name": "孙子兵法",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "book",
+      "color": "#ef4444",
+      "description": "如果你在本回合中没有打出过攻击牌，则在下一回合额外获得 1 点能量。",
+      "effects": {
+        "turn_end_next_energy_if_no_attack": 1
+      }
+    },
+    {
+      "id": "jeweled_mask",
+      "sts2_id": "JEWELED_MASK",
+      "name": "宝石面具",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "mask",
+      "color": "#06b6d4",
+      "description": "在每场战斗开始时额外抽 1 张牌，且手牌中随机 1 张牌在本回合可以免费打出。",
+      "effects": {
+        "first_turn_extra_draw": 1,
+        "start_hand_random_free": 1
+      }
+    },
+    {
+      "id": "bing_bong",
+      "sts2_id": "BING_BONG",
+      "name": "宾邦",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "bell",
+      "color": "#f472b6",
+      "description": "每当你往牌组中增添卡牌时，都将额外添加 1 张相同的牌。",
+      "effects": {
+        "on_card_added_duplicate": true
+      }
+    },
+    {
+      "id": "dowsing_rod",
+      "sts2_id": "DOWSING_ROD",
+      "name": "寻龙尺",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "dagger",
+      "color": "#eab308",
+      "description": "拾起时将 1 张已升级的随机稀有牌加入你的牌组，且每场战斗结束时额外获得 20 金币。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 1,
+          "upgraded": true
+        },
+        "combat_gold_bonus": 20
+      }
+    },
+    {
+      "id": "small_capsule",
+      "sts2_id": "SMALL_CAPSULE",
+      "name": "小型扭蛋",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "egg",
+      "color": "#38bdf8",
+      "description": "拾起时，额外获得 1 件随机遗物。",
+      "effects": {
+        "pickup_bonus_relics": 1
+      }
+    },
+    {
+      "id": "fiddle",
+      "sts2_id": "FIDDLE",
+      "name": "小提琴",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#f59e0b",
+      "description": "永久每回合基础抽牌 +2，但每场战斗开始时在抽牌堆中洗入 2 张晕眩。",
+      "effects": {
+        "pickup_bonus_draw": 2,
+        "start_dazed_in_draw": 2
+      }
+    },
+    {
+      "id": "blood_vial",
+      "sts2_id": "BLOOD_VIAL",
+      "name": "小血瓶",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "blood",
+      "color": "#dc2626",
+      "description": "在每场战斗开始时，回复 2 点生命。",
+      "effects": {
+        "start_heal": 2
+      }
+    },
+    {
+      "id": "fake_blood_vial",
+      "sts2_id": "FAKE_BLOOD_VIAL",
+      "name": "小血瓶？？？",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "blood",
+      "color": "#f87171",
+      "description": "在每场战斗开始时，回复 1 点生命。",
+      "effects": {
+        "start_heal": 1
+      }
+    },
+    {
+      "id": "tiny_mailbox",
+      "sts2_id": "TINY_MAILBOX",
+      "name": "小邮箱",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "bag",
+      "color": "#38bdf8",
+      "description": "在休息处休息时额外回复 12 点生命，且每场战斗结束时额外获得 10 金币。",
+      "effects": {
+        "rest_extra_heal": 12,
+        "combat_gold_bonus": 10
+      }
+    },
+    {
+      "id": "screaming_flagon",
+      "sts2_id": "SCREAMING_FLAGON",
+      "name": "尖叫酒壶",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "potion",
+      "color": "#ef4444",
+      "description": "在第 3 回合结束时，对所有敌人造成 20 点伤害。",
+      "effects": {
+        "turn_end_aoe_damage_on_turn": {
+          "turn": 3,
+          "damage": 20
+        }
+      }
+    },
+    {
+      "id": "dusty_tome",
+      "sts2_id": "DUSTY_TOME",
+      "name": "尘封魔典",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "book",
+      "color": "#a855f7",
+      "description": "拾起时，将 1 张已升级的随机稀有牌加入你的牌组。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 1,
+          "upgraded": true
+        }
+      }
+    },
+    {
+      "id": "toolbox",
+      "sts2_id": "TOOLBOX",
+      "name": "工具箱",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "bag",
+      "color": "#94a3b8",
+      "description": "在每场战斗开始时，将 1 张洞见加入你的手牌。",
+      "effects": {
+        "start_hand_cards": [
+          "insight"
+        ]
+      }
+    },
+    {
+      "id": "maw_bank",
+      "sts2_id": "MAW_BANK",
+      "name": "巨口储蓄罐",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "coin",
+      "color": "#eab308",
+      "description": "在每场战斗结束时，额外获得 15 金币。",
+      "effects": {
+        "combat_gold_bonus": 15
+      }
+    },
+    {
+      "id": "massive_scroll",
+      "sts2_id": "MASSIVE_SCROLL",
+      "name": "巨大卷轴",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "scroll",
+      "color": "#38bdf8",
+      "description": "拾起时，将 2 张已升级的随机稀有牌加入你的牌组。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 2,
+          "upgraded": true
+        }
+      }
+    },
+    {
+      "id": "large_capsule",
+      "sts2_id": "LARGE_CAPSULE",
+      "name": "巨大扭蛋",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "egg",
+      "color": "#a855f7",
+      "description": "拾起时额外获得 2 件随机遗物，并将 2 张随机普通牌加入你的牌组。",
+      "effects": {
+        "pickup_bonus_relics": 2,
+        "pickup_add_random_cards": {
+          "rarity": "common",
+          "count": 2,
+          "upgraded": false
+        }
+      }
+    },
+    {
+      "id": "looming_fruit",
+      "sts2_id": "LOOMING_FRUIT",
+      "name": "布质果实",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "heart",
+      "color": "#22c55e",
+      "description": "拾起时，将你的最大生命值提升 31 点。",
+      "effects": {
+        "pickup_max_hp": 31
+      }
+    },
+    {
+      "id": "spiked_gauntlets",
+      "sts2_id": "SPIKED_GAUNTLETS",
+      "name": "带刺手甲",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "claw",
+      "color": "#ef4444",
+      "description": "在每个回合开始时额外获得 1 点能量，但每场战斗开始时失去 3 点生命。",
+      "effects": {
+        "turn_start_energy": 1,
+        "start_hp_loss": 3
+      }
+    },
+    {
+      "id": "meat_on_the_bone",
+      "sts2_id": "MEAT_ON_THE_BONE",
+      "name": "带骨肉",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "heart",
+      "color": "#dc2626",
+      "description": "如果你在战斗结束时生命值等于或低于 50%，回复 12 点生命。",
+      "effects": {
+        "post_combat_low_hp_heal": {
+          "pct": 50,
+          "heal": 12
+        }
+      }
+    },
+    {
+      "id": "mummified_hand",
+      "sts2_id": "MUMMIFIED_HAND",
+      "name": "干瘪之手",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "claw",
+      "color": "#d97706",
+      "description": "你每打出一张能力牌，手牌中就有一张随机牌在这个回合可以免费打出。",
+      "effects": {
+        "on_play_power_random_free": true
+      }
+    },
+    {
+      "id": "ghost_seed",
+      "sts2_id": "GHOST_SEED",
+      "name": "幽灵种子",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "phylactery",
+      "color": "#94a3b8",
+      "description": "拾起时随机移除 2 张初始打击或防御牌，且每场战斗开始时将 1 张随机虚无牌加入手牌。",
+      "effects": {
+        "pickup_remove_random_starter": 2,
+        "start_hand_random_ethereal": 1
+      }
+    },
+    {
+      "id": "letter_opener",
+      "sts2_id": "LETTER_OPENER",
+      "name": "开信刀",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "dagger",
+      "color": "#94a3b8",
+      "description": "你每在同一回合内打出 3 张技能牌，就对所有敌人造成 5 点伤害。",
+      "effects": {
+        "every_n_skills_same_turn": {
+          "n": 3,
+          "aoe_damage": 5
+        }
+      }
+    },
+    {
+      "id": "happy_flower",
+      "sts2_id": "HAPPY_FLOWER",
+      "name": "开心小花",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "feather",
+      "color": "#facc15",
+      "description": "每 3 个回合开始时，额外获得 1 点能量。",
+      "effects": {
+        "turn_start_energy_every_n": {
+          "n": 3,
+          "energy": 1
+        }
+      }
+    },
+    {
+      "id": "fake_happy_flower",
+      "sts2_id": "FAKE_HAPPY_FLOWER",
+      "name": "开心小花？？？",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#fde047",
+      "description": "每 5 个回合开始时，额外获得 1 点能量。",
+      "effects": {
+        "turn_start_energy_every_n": {
+          "n": 5,
+          "energy": 1
+        }
+      }
+    },
+    {
+      "id": "snecko_eye",
+      "sts2_id": "SNECKO_EYE",
+      "name": "异蛇之眼",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "orb",
+      "color": "#22c55e",
+      "description": "每回合多抽 2 张牌。每场战斗开始时获得 1 层混乱效果。",
+      "effects": {
+        "turn_start_draw": 2,
+        "start_player_status": {
+          "confused": 1
+        }
+      }
+    },
+    {
+      "id": "fake_snecko_eye",
+      "sts2_id": "FAKE_SNECKO_EYE",
+      "name": "异蛇之眼？？？",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "orb",
+      "color": "#84cc16",
+      "description": "每场战斗开始时获得 1 层混乱效果。",
+      "effects": {
+        "start_player_status": {
+          "confused": 1
+        }
+      }
+    },
+    {
+      "id": "snecko_skull",
+      "sts2_id": "SNECKO_SKULL",
+      "name": "异蛇头骨",
+      "rarity": "common",
+      "pool": "silent",
+      "merchant_price": 150,
+      "icon_kind": "skull",
+      "color": "#22c55e",
+      "description": "每当你给予敌人中毒时，所给予的中毒层数增加 1 层。",
+      "effects": {
+        "bonus_poison_applied": 1
+      }
+    },
+    {
+      "id": "byrdpip",
+      "sts2_id": "BYRDPIP",
+      "name": "异鸟宝宝",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#38bdf8",
+      "description": "拾起时，获得 1 张随机已升级的罕见牌。幼年异鸟会在战斗中陪伴你，每回合开始时对所有敌人造成 2 点伤害。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "uncommon",
+          "count": 1,
+          "upgraded": true
+        },
+        "turn_start_aoe_damage": 2
+      }
+    },
+    {
+      "id": "bag_of_marbles",
+      "sts2_id": "BAG_OF_MARBLES",
+      "name": "弹珠袋",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "marble",
+      "color": "#38bdf8",
+      "description": "在每场战斗开始时，给予所有敌人 1 层易伤。",
+      "effects": {
+        "start_all_enemies_status": {
+          "vulnerable": 1
+        }
+      }
+    },
+    {
+      "id": "rainbow_ring",
+      "sts2_id": "RAINBOW_RING",
+      "name": "彩虹戒指",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "ring",
+      "color": "#ec4899",
+      "description": "每回合，你第一次打出攻击牌、技能牌和能力牌各一张时，获得 1 点力量和 1 点敏捷。",
+      "effects": {
+        "rainbow_ring_bonus": 1
+      }
+    },
+    {
+      "id": "beating_remnant",
+      "sts2_id": "BEATING_REMNANT",
+      "name": "律动残余",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "heart",
+      "color": "#ef4444",
+      "description": "你在一回合内失去的生命值不会超过 20 点。",
+      "effects": {
+        "max_hp_loss_per_turn": 20
+      }
+    },
+    {
+      "id": "miniature_cannon",
+      "sts2_id": "MINIATURE_CANNON",
+      "name": "微型大炮",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "gear",
+      "color": "#f59e0b",
+      "description": "升级的攻击牌额外造成 3 点伤害。",
+      "effects": {
+        "upgraded_attack_bonus_damage": 3
+      }
+    },
+    {
+      "id": "miniature_tent",
+      "sts2_id": "MINIATURE_TENT",
+      "name": "微型帐篷",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "bag",
+      "color": "#f59e0b",
+      "description": "在休息处获得多重收益：休息时额外回复 12 点生命，且在休息处可额外获得 1 点力量。",
+      "effects": {
+        "rest_extra_heal": 12,
+        "rest_allow_strength": 1
+      }
+    },
+    {
+      "id": "ninja_scroll",
+      "sts2_id": "NINJA_SCROLL",
+      "name": "忍术卷轴",
+      "rarity": "shop",
+      "pool": "silent",
+      "merchant_price": 200,
+      "icon_kind": "scroll",
+      "color": "#22c55e",
+      "description": "每场战斗开始时，将 3 张小刀加入你的手牌。",
+      "effects": {
+        "start_hand_cards": [
+          "shiv",
+          "shiv",
+          "shiv"
+        ]
+      }
+    },
+    {
+      "id": "pocketwatch",
+      "sts2_id": "POCKETWATCH",
+      "name": "怀表",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "gear",
+      "color": "#eab308",
+      "description": "当你在本回合打出的牌少于等于 3 张时，则在你的下个回合开始时额外抽 3 张牌。",
+      "effects": {
+        "turn_end_next_draw_if_cards_lte": {
+          "max_cards": 3,
+          "draw": 3
+        }
+      }
+    },
+    {
+      "id": "demon_tongue",
+      "sts2_id": "DEMON_TONGUE",
+      "name": "恶魔之舌",
+      "rarity": "rare",
+      "pool": "ironclad",
+      "merchant_price": 300,
+      "icon_kind": "blood",
+      "color": "#ef4444",
+      "description": "每回合第一次在回合内失去生命值时，回复等量的生命值。",
+      "effects": {
+        "first_turn_hp_loss_heal": true
+      }
+    },
+    {
+      "id": "emotion_chip",
+      "sts2_id": "EMOTION_CHIP",
+      "name": "情感芯片",
+      "rarity": "rare",
+      "pool": "defect",
+      "merchant_price": 300,
+      "icon_kind": "frost_core",
+      "color": "#06b6d4",
+      "description": "在每回合开始时，如果你在之前回合受到过伤害，则触发所有充能球效果。",
+      "effects": {
+        "turn_start_evoke_if_damaged_last_turn": true
+      }
+    },
+    {
+      "id": "oddly_smooth_stone",
+      "sts2_id": "ODDLY_SMOOTH_STONE",
+      "name": "意外光滑的石头",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "marble",
+      "color": "#94a3b8",
+      "description": "在每场战斗开始时，获得 1 点敏捷。",
+      "effects": {
+        "start_player_status": {
+          "dexterity": 1
+        }
+      }
+    },
+    {
+      "id": "war_paint",
+      "sts2_id": "WAR_PAINT",
+      "name": "战纹涂料",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "mask",
+      "color": "#ef4444",
+      "description": "拾起时，随机升级 2 张技能牌。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "skill",
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": "war_hammer",
+      "sts2_id": "WAR_HAMMER",
+      "name": "战锤",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "anvil",
+      "color": "#f59e0b",
+      "description": "拾起时随机升级 4 张牌；面对精英敌人战斗开始时，获得 2 点力量。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 4
+        },
+        "elite_start_strength": 2
+      }
+    },
+    {
+      "id": "shuriken",
+      "sts2_id": "SHURIKEN",
+      "name": "手里剑",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "dagger",
+      "color": "#94a3b8",
+      "description": "你每在同一回合内打出 3 张攻击牌，获得 1 点力量。",
+      "effects": {
+        "every_n_attacks_same_turn": {
+          "n": 3,
+          "strength": 1
+        }
+      }
+    },
+    {
+      "id": "hand_drill",
+      "sts2_id": "HAND_DRILL",
+      "name": "手钻",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "gear",
+      "color": "#f59e0b",
+      "description": "每当你突破敌人的格挡时，给予其 2 层易伤。",
+      "effects": {
+        "on_break_enemy_block_vulnerable": 2
+      }
+    },
+    {
+      "id": "strike_dummy",
+      "sts2_id": "STRIKE_DUMMY",
+      "name": "打击木偶",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "sword",
+      "color": "#f59e0b",
+      "description": "名字中有“打击”的卡牌造成 3 点额外伤害。",
+      "effects": {
+        "strike_bonus_damage": 3
+      }
+    },
+    {
+      "id": "fake_strike_dummy",
+      "sts2_id": "FAKE_STRIKE_DUMMY",
+      "name": "打击木偶？？？",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "sword",
+      "color": "#94a3b8",
+      "description": "名字中有“打击”的卡牌造成 1 点额外伤害。",
+      "effects": {
+        "strike_bonus_damage": 1
+      }
+    },
+    {
+      "id": "twisted_funnel",
+      "sts2_id": "TWISTED_FUNNEL",
+      "name": "扭曲漏斗",
+      "rarity": "uncommon",
+      "pool": "silent",
+      "merchant_price": 225,
+      "icon_kind": "potion",
+      "color": "#22c55e",
+      "description": "在每场战斗开始时，给予所有敌人 4 层中毒。",
+      "effects": {
+        "start_all_enemies_status": {
+          "poison": 4
+        }
+      }
+    },
+    {
+      "id": "gnarled_hammer",
+      "sts2_id": "GNARLED_HAMMER",
+      "name": "扭曲锤子",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "anvil",
+      "color": "#f59e0b",
+      "description": "拾起时随机升级 3 张攻击牌，并在每场战斗开始时获得 1 点力量。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "attack",
+          "count": 3
+        },
+        "start_player_status": {
+          "strength": 1
+        }
+      }
+    },
+    {
+      "id": "throwing_axe",
+      "sts2_id": "THROWING_AXE",
+      "name": "投斧",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "sword",
+      "color": "#ef4444",
+      "description": "你在每场战斗中打出的第一张牌会额外打出一次。",
+      "effects": {
+        "start_player_status": {
+          "next_card_double": 1
+        }
+      }
+    },
+    {
+      "id": "gorget",
+      "sts2_id": "GORGET",
+      "name": "护喉甲",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "shield",
+      "color": "#94a3b8",
+      "description": "在每场战斗开始时，获得 4 层覆甲。",
+      "effects": {
+        "start_player_status": {
+          "plated_armor": 4
+        }
+      }
+    },
+    {
+      "id": "mr_struggles",
+      "sts2_id": "MR_STRUGGLES",
+      "name": "抱抱先生",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "claw",
+      "color": "#ec4899",
+      "description": "在你的回合开始时，对所有敌人造成等量于当前回合数的伤害。",
+      "effects": {
+        "turn_start_aoe_damage_turn_scaled": 1
+      }
+    },
+    {
+      "id": "parrying_shield",
+      "sts2_id": "PARRYING_SHIELD",
+      "name": "招架盾",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "shield",
+      "color": "#38bdf8",
+      "description": "如果你在回合结束时拥有至少 10 点格挡，则对随机敌人造成 6 点伤害。",
+      "effects": {
+        "turn_end_random_dmg_if_block_gte": {
+          "min_block": 10,
+          "damage": 6
+        }
+      }
+    },
+    {
+      "id": "lucky_fysh",
+      "sts2_id": "LUCKY_FYSH",
+      "name": "招财异鱼",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "coin",
+      "color": "#eab308",
+      "description": "每当你将一张卡牌加入你的牌组时，获得 15 金币。",
+      "effects": {
+        "on_card_added_gold": 15
+      }
+    },
+    {
+      "id": "punch_dagger",
+      "sts2_id": "PUNCH_DAGGER",
+      "name": "拳刃",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "dagger",
+      "color": "#ef4444",
+      "description": "拾起时随机升级 1 张攻击牌，并在每场战斗开始时获得 5 点活力。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "attack",
+          "count": 1
+        },
+        "start_player_status": {
+          "vigor": 5
+        }
+      }
+    },
+    {
+      "id": "dream_catcher",
+      "sts2_id": "DREAM_CATCHER",
+      "name": "捕梦网",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#a855f7",
+      "description": "战斗后的卡牌奖励多提供 1 个候选选项，且在休息处休息时额外回复 5 点生命。",
+      "effects": {
+        "extra_reward_card_choice": 1,
+        "rest_extra_heal": 5
+      }
+    },
+    {
+      "id": "ruined_helmet",
+      "sts2_id": "RUINED_HELMET",
+      "name": "损毁头盔",
+      "rarity": "rare",
+      "pool": "ironclad",
+      "merchant_price": 300,
+      "icon_kind": "horn",
+      "color": "#ef4444",
+      "description": "你在每场战斗中第一次获得的力量值翻倍。",
+      "effects": {
+        "first_strength_double": true
+      }
+    },
+    {
+      "id": "pendulum",
+      "sts2_id": "PENDULUM",
+      "name": "摆动球",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "orb",
+      "color": "#eab308",
+      "description": "每 3 个回合开始时，额外抽 1 张牌。",
+      "effects": {
+        "turn_start_draw_every_n": {
+          "n": 3,
+          "draw": 1
+        }
+      }
+    },
+    {
+      "id": "electric_shrymp",
+      "sts2_id": "ELECTRIC_SHRYMP",
+      "name": "放电异虾",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "frost_core",
+      "color": "#06b6d4",
+      "description": "拾起时随机升级 2 张技能牌；每场战斗第一回合获得 1 点能量，并使手牌中 1 张随机牌在本回合免费。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "skill",
+          "count": 2
+        },
+        "first_turn_energy": 1,
+        "start_hand_random_free": 1
+      }
+    },
+    {
+      "id": "storybook",
+      "sts2_id": "STORYBOOK",
+      "name": "故事书",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "book",
+      "color": "#f59e0b",
+      "description": "拾起时将 1 张随机已升级的稀有牌加入你的牌组；每场战斗开始时将 1 张神迹加入手牌。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 1,
+          "upgraded": true
+        },
+        "start_hand_cards": [
+          "miracle"
+        ]
+      }
+    },
+    {
+      "id": "data_disk",
+      "sts2_id": "DATA_DISK",
+      "name": "数据磁盘",
+      "rarity": "common",
+      "pool": "defect",
+      "merchant_price": 150,
+      "icon_kind": "gear",
+      "color": "#38bdf8",
+      "description": "在每场战斗开始时，获得 1 点集中。",
+      "effects": {
+        "start_player_status": {
+          "focus": 1
+        }
+      }
+    },
+    {
+      "id": "cloak_clasp",
+      "sts2_id": "CLOAK_CLASP",
+      "name": "斗篷扣",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "gem",
+      "color": "#a855f7",
+      "description": "在每场战斗开始时获得 4 层金属化（每回合结束时获得 4 点格挡）。",
+      "effects": {
+        "start_player_status": {
+          "metallicize": 4
+        }
+      }
+    },
+    {
+      "id": "new_leaf",
+      "sts2_id": "NEW_LEAF",
+      "name": "新叶",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#22c55e",
+      "description": "拾起时，随机变化 1 张牌。",
+      "effects": {
+        "pickup_transform_random": {
+          "count": 1,
+          "upgraded": false
+        }
+      }
+    },
+    {
+      "id": "phylactery_unbound",
+      "sts2_id": "PHYLACTERY_UNBOUND",
+      "name": "无界命匣",
+      "rarity": "starter",
+      "pool": "necrobinder",
+      "merchant_price": 0,
+      "icon_kind": "phylactery",
+      "color": "#a855f7",
+      "description": "在每场战斗开始时，召唤 5 点奥斯提。在你的回合开始时，召唤 2 点奥斯提。",
+      "effects": {
+        "start_summon_osty": 5,
+        "turn_start_summon_osty": 2
+      }
+    },
+    {
+      "id": "tea_of_discourtesy",
+      "sts2_id": "TEA_OF_DISCOURTESY",
+      "name": "无礼之茶",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#94a3b8",
+      "description": "在每场战斗开始时，将 2 张晕眩放入你的抽牌堆。",
+      "effects": {
+        "start_dazed_in_draw": 2
+      }
+    },
+    {
+      "id": "wongo_customer_appreciation_badge",
+      "sts2_id": "WONGO_CUSTOMER_APPRECIATION_BADGE",
+      "name": "旺购客户感恩徽章",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "coin",
+      "color": "#eab308",
+      "description": "没有任何作用。",
+      "effects": {
+        "flavor_only": true
+      }
+    },
+    {
+      "id": "wongos_mystery_ticket",
+      "sts2_id": "WONGOS_MYSTERY_TICKET",
+      "name": "旺购神秘券",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "scroll",
+      "color": "#ec4899",
+      "description": "拾起时，立即额外获得 3 件随机遗物。",
+      "effects": {
+        "pickup_bonus_relics": 3
+      }
+    },
+    {
+      "id": "astrolabe",
+      "sts2_id": "ASTROLABE",
+      "name": "星盘",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "star_crown",
+      "color": "#38bdf8",
+      "description": "拾起时，随机变化 3 张牌，并将这些牌升级。",
+      "effects": {
+        "pickup_transform_random": {
+          "count": 3,
+          "upgraded": true
+        }
+      }
+    },
+    {
+      "id": "orrery",
+      "sts2_id": "ORRERY",
+      "name": "星系仪",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 250,
+      "icon_kind": "orb",
+      "color": "#eab308",
+      "description": "拾起时，随机将 5 张卡牌加入你的牌组。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "any",
+          "count": 5,
+          "upgraded": false
+        }
+      }
+    },
+    {
+      "id": "galactic_dust",
+      "sts2_id": "GALACTIC_DUST",
+      "name": "星系尘埃",
+      "rarity": "uncommon",
+      "pool": "regent",
+      "merchant_price": 225,
+      "icon_kind": "star_crown",
+      "color": "#a855f7",
+      "description": "每场战斗开始时获得 2 颗星星；每场战斗中每累计打出 3 张技能牌，获得 10 点格挡。",
+      "effects": {
+        "start_stars": 2,
+        "every_n_skills_combat_block": {
+          "n": 3,
+          "block": 10
+        }
+      }
+    },
+    {
+      "id": "lunar_pastry",
+      "sts2_id": "LUNAR_PASTRY",
+      "name": "月亮糕点",
+      "rarity": "rare",
+      "pool": "regent",
+      "merchant_price": 300,
+      "icon_kind": "star_crown",
+      "color": "#38bdf8",
+      "description": "在你的回合结束时，获得 1 颗星星。",
+      "effects": {
+        "turn_end_gain_stars": 1
+      }
+    },
+    {
+      "id": "kifuda",
+      "sts2_id": "KIFUDA",
+      "name": "木札",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "scroll",
+      "color": "#f59e0b",
+      "description": "拾起时随机升级 3 张牌，并在每场战斗第一回合额外抽 1 张牌。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 3
+        },
+        "first_turn_extra_draw": 1
+      }
+    },
+    {
+      "id": "lees_waffle",
+      "sts2_id": "LEES_WAFFLE",
+      "name": "李家华夫饼",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 250,
+      "icon_kind": "heart",
+      "color": "#f59e0b",
+      "description": "拾起时，将你的最大生命值提升 7 点，并回复所有生命。",
+      "effects": {
+        "pickup_max_hp": 7,
+        "pickup_heal_pct": 100
+      }
+    },
+    {
+      "id": "fake_lees_waffle",
+      "sts2_id": "FAKE_LEES_WAFFLE",
+      "name": "李家华夫饼？？？",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "heart",
+      "color": "#94a3b8",
+      "description": "拾起时，回复你 10% 的生命值。",
+      "effects": {
+        "pickup_heal_pct": 10
+      }
+    },
+    {
+      "id": "precarious_shears",
+      "sts2_id": "PRECARIOUS_SHEARS",
+      "name": "松动羊毛剪",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "dagger",
+      "color": "#ef4444",
+      "description": "拾起时，随机移除牌组中的 2 张初始打击或防御牌，并失去 16 点生命。",
+      "effects": {
+        "pickup_remove_random_starter": 2,
+        "pickup_heal": -16
+      }
+    },
+    {
+      "id": "leafy_poultice",
+      "sts2_id": "LEAFY_POULTICE",
+      "name": "树叶药膏",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#22c55e",
+      "description": "拾起时，随机变化 2 张牌，然后失去 12 点最大生命。",
+      "effects": {
+        "pickup_transform_random": {
+          "count": 2,
+          "upgraded": false
+        },
+        "pickup_max_hp": -12
+      }
+    },
+    {
+      "id": "pear",
+      "sts2_id": "PEAR",
+      "name": "梨子",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "heart",
+      "color": "#22c55e",
+      "description": "拾起时，将你的最大生命值提升 10 点。",
+      "effects": {
+        "pickup_max_hp": 10
+      }
+    },
+    {
+      "id": "game_piece",
+      "sts2_id": "GAME_PIECE",
+      "name": "棋子",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "marble",
+      "color": "#eab308",
+      "description": "每场战斗第一回合额外抽 1 张牌；每当你打出能力牌时，使手牌中 1 张随机牌在本回合免费。",
+      "effects": {
+        "on_play_power_random_free": true,
+        "first_turn_extra_draw": 1
+      }
+    },
+    {
+      "id": "prismatic_gem",
+      "sts2_id": "PRISMATIC_GEM",
+      "name": "棱彩宝石",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "prism",
+      "color": "#ec4899",
+      "description": "在每个回合开始时获得 1 点能量，且战斗后的卡牌奖励额外多提供 1 个候选选项。",
+      "effects": {
+        "turn_start_energy": 1,
+        "extra_reward_card_choice": 1
+      }
+    },
+    {
+      "id": "pomander",
+      "sts2_id": "POMANDER",
+      "name": "橙型香盒",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "orb",
+      "color": "#f59e0b",
+      "description": "拾起时，随机升级 1 张牌。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 1
+        }
+      }
+    },
+    {
+      "id": "orange_dough",
+      "sts2_id": "ORANGE_DOUGH",
+      "name": "橙色团块",
+      "rarity": "rare",
+      "pool": "regent",
+      "merchant_price": 300,
+      "icon_kind": "orb",
+      "color": "#f59e0b",
+      "description": "在每场战斗开始时，将 1 张洞见和 1 张安全加入你的手牌。",
+      "effects": {
+        "start_hand_cards": [
+          "insight",
+          "safety"
+        ]
+      }
+    },
+    {
+      "id": "touch_of_orobas",
+      "sts2_id": "TOUCH_OF_OROBAS",
+      "name": "欧洛巴斯之触",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "ring",
+      "color": "#a855f7",
+      "description": "以先古之力强化自身：每场战斗开始时获得 1 点力量、1 点敏捷与首回合 1 点能量，战斗结束时回复 6 点生命。",
+      "effects": {
+        "start_player_status": {
+          "strength": 1,
+          "dexterity": 1
+        },
+        "first_turn_energy": 1,
+        "post_combat_heal": 6
+      }
+    },
+    {
+      "id": "toxic_egg",
+      "sts2_id": "TOXIC_EGG",
+      "name": "毒素之蛋",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "egg",
+      "color": "#22c55e",
+      "description": "每当你获得技能牌时，将其自动升级。",
+      "effects": {
+        "auto_upgrade_reward_type": "skill"
+      }
+    },
+    {
+      "id": "mercury_hourglass",
+      "sts2_id": "MERCURY_HOURGLASS",
+      "name": "水银沙漏",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "gem",
+      "color": "#94a3b8",
+      "description": "在你的回合开始时，对所有敌人造成 3 点伤害。",
+      "effects": {
+        "turn_start_aoe_damage": 3
+      }
+    },
+    {
+      "id": "permafrost",
+      "sts2_id": "PERMAFROST",
+      "name": "永冻冰晶",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "frost_core",
+      "color": "#38bdf8",
+      "description": "当你在战斗中第一次打出能力牌时，获得 7 点格挡。",
+      "effects": {
+        "first_power_block": 7
+      }
+    },
+    {
+      "id": "eternal_feather",
+      "sts2_id": "ETERNAL_FEATHER",
+      "name": "永恒羽毛",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "feather",
+      "color": "#f59e0b",
+      "description": "你的牌组中每有 5 张牌，当你进入休息处时就会回复 3 点生命。",
+      "effects": {
+        "rest_enter_heal_per_5_cards": 3
+      }
+    },
+    {
+      "id": "hefty_tablet",
+      "sts2_id": "HEFTY_TABLET",
+      "name": "沉重石板",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "book",
+      "color": "#94a3b8",
+      "description": "拾起时随机将 1 张稀有牌加入你的牌组，同时向牌组中加入 1 张负面牌。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 1,
+          "upgraded": false
+        },
+        "pickup_curse_count": 1
+      }
+    },
+    {
+      "id": "sand_castle",
+      "sts2_id": "SAND_CASTLE",
+      "name": "沙堡",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "shield",
+      "color": "#eab308",
+      "description": "拾起时，随机升级 6 张牌。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 6
+        }
+      }
+    },
+    {
+      "id": "ripple_basin",
+      "sts2_id": "RIPPLE_BASIN",
+      "name": "波纹水盆",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "orb",
+      "color": "#06b6d4",
+      "description": "如果你在本回合中没有打出过攻击牌，则在回合结束时获得 4 点格挡。",
+      "effects": {
+        "turn_end_block_if_no_attack": 4
+      }
+    },
+    {
+      "id": "infused_core",
+      "sts2_id": "INFUSED_CORE",
+      "name": "注能核心",
+      "rarity": "starter",
+      "pool": "defect",
+      "merchant_price": 0,
+      "icon_kind": "frost_core",
+      "color": "#38bdf8",
+      "description": "在每场战斗开始时，生成 3 个闪电充能球。闪电充能球额外造成 1 点伤害。",
+      "effects": {
+        "start_orb": "lightning",
+        "start_orb_count": 3,
+        "lightning_bonus_damage": 1
+      }
+    },
+    {
+      "id": "planisphere",
+      "sts2_id": "PLANISPHERE",
+      "name": "活动星图",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "star_crown",
+      "color": "#38bdf8",
+      "description": "每当你进入商店或休息处时，回复 5 点生命。",
+      "effects": {
+        "shop_enter_heal": 5,
+        "rest_extra_heal": 5
+      }
+    },
+    {
+      "id": "driftwood",
+      "sts2_id": "DRIFTWOOD",
+      "name": "浮木",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#94a3b8",
+      "description": "战斗后的卡牌奖励额外多提供 2 个候选选项。",
+      "effects": {
+        "extra_reward_card_choice": 2
+      }
+    },
+    {
+      "id": "sea_glass",
+      "sts2_id": "SEA_GLASS",
+      "name": "海玻璃",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "gem",
+      "color": "#06b6d4",
+      "description": "拾起时随机将 3 张罕见牌加入你的牌组，且之后卡牌奖励额外多提供 1 个候选选项。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "uncommon",
+          "count": 3,
+          "upgraded": false
+        },
+        "extra_reward_card_choice": 1
+      }
+    },
+    {
+      "id": "neows_talisman",
+      "sts2_id": "NEOWS_TALISMAN",
+      "name": "涅奥的护符",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "phylactery",
+      "color": "#38bdf8",
+      "description": "拾起时，随机升级牌组中的 2 张牌。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": "neows_sacrifice",
+      "sts2_id": "NEOWS_SACRIFICE",
+      "name": "涅奥的牺牲",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#a855f7",
+      "description": "拾起时永久获得开局 2 点力量与 2 点敏捷，同时将 1 张负面牌加入你的牌组。",
+      "effects": {
+        "pickup_start_strength": 2,
+        "pickup_start_dexterity": 2,
+        "pickup_curse_count": 1
+      }
+    },
+    {
+      "id": "neows_torment",
+      "sts2_id": "NEOWS_TORMENT",
+      "name": "涅奥的苦痛",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "skull",
+      "color": "#ef4444",
+      "description": "拾起时随机将 1 张已升级的稀有牌加入你的牌组；每场战斗开始时对所有敌人造成 8 点伤害。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 1,
+          "upgraded": true
+        },
+        "start_all_enemies_damage": 8
+      }
+    },
+    {
+      "id": "neows_bones",
+      "sts2_id": "NEOWS_BONES",
+      "name": "涅奥骨骰",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "skull",
+      "color": "#a855f7",
+      "description": "拾起时额外获得 2 件随机遗物，并将 1 张负面牌加入你的牌组。",
+      "effects": {
+        "pickup_bonus_relics": 2,
+        "pickup_curse_count": 1
+      }
+    },
+    {
+      "id": "sozu",
+      "sts2_id": "SOZU",
+      "name": "添水",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#06b6d4",
+      "description": "拾起时失去 6 点最大生命；在每回合开始时获得 1 点能量。",
+      "effects": {
+        "turn_start_energy": 1,
+        "pickup_max_hp": -6
+      }
+    },
+    {
+      "id": "pandoras_box",
+      "sts2_id": "PANDORAS_BOX",
+      "name": "潘多拉魔盒",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "bag",
+      "color": "#a855f7",
+      "description": "拾起时，随机变化牌组中的 8 张牌。",
+      "effects": {
+        "pickup_transform_random": {
+          "count": 8,
+          "upgraded": false
+        }
+      }
+    },
+    {
+      "id": "dragon_fruit",
+      "sts2_id": "DRAGON_FRUIT",
+      "name": "火龙果",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 250,
+      "icon_kind": "heart",
+      "color": "#ec4899",
+      "description": "每当你获得金币时，提升 1 点你的最大生命值。",
+      "effects": {
+        "on_gold_gained_max_hp": 1
+      }
+    },
+    {
+      "id": "lantern",
+      "sts2_id": "LANTERN",
+      "name": "灯笼",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "candle",
+      "color": "#f59e0b",
+      "description": "在每场战斗的第一回合获得 1 点能量。",
+      "effects": {
+        "first_turn_energy": 1
+      }
+    },
+    {
+      "id": "ectoplasm",
+      "sts2_id": "ECTOPLASM",
+      "name": "灵体外质",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#22c55e",
+      "description": "拾起时失去全部金币；在每回合开始时获得 1 点能量。",
+      "effects": {
+        "turn_start_energy": 1,
+        "pickup_gold": -9999
+      }
+    },
+    {
+      "id": "alchemical_coffer",
+      "sts2_id": "ALCHEMICAL_COFFER",
+      "name": "炼金箱",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#06b6d4",
+      "description": "拾起时回复 25 点生命；每场战斗开始时获得 1 点力量、1 点敏捷和 1 层人工制品。",
+      "effects": {
+        "pickup_heal": 25,
+        "start_player_status": {
+          "strength": 1,
+          "dexterity": 1,
+          "artifact": 1
+        }
+      }
+    },
+    {
+      "id": "toasty_mittens",
+      "sts2_id": "TOASTY_MITTENS",
+      "name": "烘焙手套",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "claw",
+      "color": "#f59e0b",
+      "description": "每场战斗开始时获得 1 层仪式（每回合获得 1 点力量），并使初始手牌中 1 张随机牌变为虚无。",
+      "effects": {
+        "start_player_status": {
+          "ritual": 1
+        },
+        "start_hand_random_ethereal": 1
+      }
+    },
+    {
+      "id": "candelabra",
+      "sts2_id": "CANDELABRA",
+      "name": "烛台",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "candle",
+      "color": "#eab308",
+      "description": "在你的第 2 回合开始时，获得 2 点能量。",
+      "effects": {
+        "turn_start_energy_on_turn": {
+          "turn": 2,
+          "energy": 2
+        }
+      }
+    },
+    {
+      "id": "vexing_puzzlebox",
+      "sts2_id": "VEXING_PUZZLEBOX",
+      "name": "烦人机关盒",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "gear",
+      "color": "#a855f7",
+      "description": "在每场战斗开始时，额外抽 1 张牌，并使手牌中 1 张随机牌在本回合可以免费打出。",
+      "effects": {
+        "first_turn_extra_draw": 1,
+        "start_hand_random_free": 1
+      }
+    },
+    {
+      "id": "very_hot_cocoa",
+      "sts2_id": "VERY_HOT_COCOA",
+      "name": "烫嘴可可",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#ef4444",
+      "description": "在每场战斗的第一回合额外获得 4 点能量。",
+      "effects": {
+        "first_turn_energy": 4
+      }
+    },
+    {
+      "id": "lava_lamp",
+      "sts2_id": "LAVA_LAMP",
+      "name": "熔岩灯",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "candle",
+      "color": "#ef4444",
+      "description": "在战斗结束时，如果你没有受到伤害，则升级你的所有卡牌奖励。",
+      "effects": {
+        "no_damage_upgrade_rewards": true
+      }
+    },
+    {
+      "id": "lava_rock",
+      "sts2_id": "LAVA_ROCK",
+      "name": "熔岩石",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "gem",
+      "color": "#ef4444",
+      "description": "拾起时，额外获得 2 件随机遗物。",
+      "effects": {
+        "pickup_bonus_relics": 2
+      }
+    },
+    {
+      "id": "molten_egg",
+      "sts2_id": "MOLTEN_EGG",
+      "name": "熔火之蛋",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "egg",
+      "color": "#ef4444",
+      "description": "每当你获得攻击牌时，将其自动升级。",
+      "effects": {
+        "auto_upgrade_reward_type": "attack"
+      }
+    },
+    {
+      "id": "burning_blood",
+      "sts2_id": "BURNING_BLOOD",
+      "name": "燃烧之血",
+      "rarity": "starter",
+      "pool": "ironclad",
+      "merchant_price": 0,
+      "icon_kind": "blood",
+      "color": "#ef4444",
+      "description": "在战斗结束时，回复 6 点生命。",
+      "effects": {
+        "post_combat_heal": 6
+      }
+    },
+    {
+      "id": "burning_sticks",
+      "sts2_id": "BURNING_STICKS",
+      "name": "燃烧木棍",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "candle",
+      "color": "#f59e0b",
+      "description": "每场战斗中你第一次消耗技能牌时，将那张牌的复制品加入你的手牌。",
+      "effects": {
+        "first_exhaust_skill_copy": true
+      }
+    },
+    {
+      "id": "reptile_trinket",
+      "sts2_id": "REPTILE_TRINKET",
+      "name": "爬行动物饰品",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "claw",
+      "color": "#22c55e",
+      "description": "在每场战斗开始时，获得 1 点力量和 3 点活力。",
+      "effects": {
+        "start_player_status": {
+          "strength": 1,
+          "vigor": 3
+        }
+      }
+    },
+    {
+      "id": "sword_of_jade",
+      "sts2_id": "SWORD_OF_JADE",
+      "name": "玉之剑",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "sword",
+      "color": "#22c55e",
+      "description": "在每场战斗开始时，获得 3 点力量。",
+      "effects": {
+        "start_player_status": {
+          "strength": 3
+        }
+      }
+    },
+    {
+      "id": "royal_stamp",
+      "sts2_id": "ROYAL_STAMP",
+      "name": "王室印章",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "star_crown",
+      "color": "#eab308",
+      "description": "拾起时随机升级 2 张牌，且每场战斗胜利后额外获得 15 金币。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 2
+        },
+        "combat_gold_bonus": 15
+      }
+    },
+    {
+      "id": "royal_poison",
+      "sts2_id": "ROYAL_POISON",
+      "name": "王室猛毒",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#a855f7",
+      "description": "在每场战斗开始时，失去 4 点生命。",
+      "effects": {
+        "start_hp_loss": 4
+      }
+    },
+    {
+      "id": "toy_box",
+      "sts2_id": "TOY_BOX",
+      "name": "玩具盒",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "bag",
+      "color": "#ec4899",
+      "description": "拾起时额外获得 2 件随机遗物，并在每场战斗第一回合额外抽 1 张牌。",
+      "effects": {
+        "pickup_bonus_relics": 2,
+        "first_turn_extra_draw": 1
+      }
+    },
+    {
+      "id": "glass_eye",
+      "sts2_id": "GLASS_EYE",
+      "name": "玻璃眼珠",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "orb",
+      "color": "#38bdf8",
+      "description": "拾起时随机将 3 张已升级卡牌加入你的牌组，且之后卡牌奖励额外多提供 1 个候选选项。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "any",
+          "count": 3,
+          "upgraded": true
+        },
+        "extra_reward_card_choice": 1
+      }
+    },
+    {
+      "id": "jewelry_box",
+      "sts2_id": "JEWELRY_BOX",
+      "name": "珠宝盒",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "gem",
+      "color": "#eab308",
+      "description": "在每场战斗开始时，升级你的全部初始手牌以及抽牌堆中的 5 张牌。",
+      "effects": {
+        "start_upgrade_first_hand": true,
+        "start_upgrade_draw_pile": 5
+      }
+    },
+    {
+      "id": "white_beast_statue",
+      "sts2_id": "WHITE_BEAST_STATUE",
+      "name": "白兽雕像",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "potion",
+      "color": "#94a3b8",
+      "description": "每场战斗结束时，回复 5 点生命并额外获得 15 金币。",
+      "effects": {
+        "post_combat_heal": 5,
+        "combat_gold_bonus": 15
+      }
+    },
+    {
+      "id": "white_star",
+      "sts2_id": "WHITE_STAR",
+      "name": "白星",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "star_crown",
+      "color": "#cbd5e1",
+      "description": "拾起时随机将 1 张稀有牌加入你的牌组，且战斗后的卡牌奖励额外多提供 1 个候选选项。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 1,
+          "upgraded": false
+        },
+        "extra_reward_card_choice": 1
+      }
+    },
+    {
+      "id": "silver_crucible",
+      "sts2_id": "SILVER_CRUCIBLE",
+      "name": "白银熔炉",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "anvil",
+      "color": "#cbd5e1",
+      "description": "拾起时失去最多 150 金币；此后你获得的所有卡牌奖励都将自动升级。",
+      "effects": {
+        "auto_upgrade_reward_type": "all",
+        "pickup_gold": -150
+      }
+    },
+    {
+      "id": "centennial_puzzle",
+      "sts2_id": "CENTENNIAL_PUZZLE",
+      "name": "百年积木",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "gear",
+      "color": "#f59e0b",
+      "description": "你在每场战斗中第一次损失生命值时，抽 3 张牌。",
+      "effects": {
+        "first_hp_loss_draw": 3
+      }
+    },
+    {
+      "id": "regal_pillow",
+      "sts2_id": "REGAL_PILLOW",
+      "name": "皇家枕头",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "heart",
+      "color": "#a855f7",
+      "description": "在休息处休息时，额外回复 15 点生命。",
+      "effects": {
+        "rest_extra_heal": 15
+      }
+    },
+    {
+      "id": "fur_coat",
+      "sts2_id": "FUR_COAT",
+      "name": "皮草大衣",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "shield",
+      "color": "#f59e0b",
+      "description": "精英敌人初始生命值降低 25%，且每场战斗开始时对所有敌人造成 12 点伤害。",
+      "effects": {
+        "elite_enemy_hp_reduce_pct": 25,
+        "start_all_enemies_damage": 12
+      }
+    },
+    {
+      "id": "sword_of_stone",
+      "sts2_id": "SWORD_OF_STONE",
+      "name": "石之剑",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "sword",
+      "color": "#94a3b8",
+      "description": "每场战斗开始时获得 1 点力量，面对精英敌人时额外获得 2 点力量。",
+      "effects": {
+        "start_player_status": {
+          "strength": 1
+        },
+        "elite_start_strength": 2
+      }
+    },
+    {
+      "id": "petrified_toad",
+      "sts2_id": "PETRIFIED_TOAD",
+      "name": "石化蟾蜍",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "marble",
+      "color": "#84cc16",
+      "description": "在每场战斗开始时，获得 8 点格挡。",
+      "effects": {
+        "start_block": 8
+      }
+    },
+    {
+      "id": "stone_humidifier",
+      "sts2_id": "STONE_HUMIDIFIER",
+      "name": "石炉加湿器",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "anvil",
+      "color": "#94a3b8",
+      "description": "拾起时，将你的最大生命值提升 10 点；在休息处休息时，额外回复 10 点生命。",
+      "effects": {
+        "pickup_max_hp": 10,
+        "rest_extra_heal": 10
+      }
+    },
+    {
+      "id": "cracked_core",
+      "sts2_id": "CRACKED_CORE",
+      "name": "破损核心",
+      "rarity": "starter",
+      "pool": "defect",
+      "merchant_price": 0,
+      "icon_kind": "orb",
+      "color": "#38bdf8",
+      "description": "在每场战斗开始时，生成 1 个闪电充能球。",
+      "effects": {
+        "start_orb": "lightning",
+        "start_orb_count": 1
+      }
+    },
+    {
+      "id": "brimstone",
+      "sts2_id": "BRIMSTONE",
+      "name": "硫磺",
+      "rarity": "shop",
+      "pool": "ironclad",
+      "merchant_price": 250,
+      "icon_kind": "gem",
+      "color": "#ef4444",
+      "description": "在每场战斗开始时，你获得 2 层仪式（每回合开始获得 2 点力量），所有敌人获得 2 点力量。",
+      "effects": {
+        "start_player_status": {
+          "ritual": 2
+        },
+        "start_all_enemies_status": {
+          "strength": 2
+        }
+      }
+    },
+    {
+      "id": "stone_cracker",
+      "sts2_id": "STONE_CRACKER",
+      "name": "碎石钻",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "gear",
+      "color": "#94a3b8",
+      "description": "在每场战斗开始时，在本场战斗中随机升级你抽牌堆中的 2 张牌。",
+      "effects": {
+        "start_upgrade_draw_pile": 2
+      }
+    },
+    {
+      "id": "whetstone",
+      "sts2_id": "WHETSTONE",
+      "name": "磨刀石",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "anvil",
+      "color": "#94a3b8",
+      "description": "拾起时，随机升级 2 张攻击牌。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "attack",
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": "mystic_lighter",
+      "sts2_id": "MYSTIC_LIGHTER",
+      "name": "神秘打火机",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 250,
+      "icon_kind": "candle",
+      "color": "#f59e0b",
+      "description": "已升级的攻击牌额外造成 6 点伤害。",
+      "effects": {
+        "upgraded_attack_bonus_damage": 6
+      }
+    },
+    {
+      "id": "empty_cage",
+      "sts2_id": "EMPTY_CAGE",
+      "name": "空鸟笼",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "bell",
+      "color": "#eab308",
+      "description": "拾起时，随机移除你牌组中的 2 张初始基础牌。",
+      "effects": {
+        "pickup_remove_random_starter": 2
+      }
+    },
+    {
+      "id": "runic_capacitor",
+      "sts2_id": "RUNIC_CAPACITOR",
+      "name": "符文电容器",
+      "rarity": "shop",
+      "pool": "defect",
+      "merchant_price": 200,
+      "icon_kind": "orb",
+      "color": "#06b6d4",
+      "description": "每场战斗开始时，获得 3 个额外充能球栏位。",
+      "effects": {
+        "orb_slots_bonus": 3
+      }
+    },
+    {
+      "id": "runic_pyramid",
+      "sts2_id": "RUNIC_PYRAMID",
+      "name": "符文金字塔",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "prism",
+      "color": "#eab308",
+      "description": "在你的每回合开始时额外抽 2 张牌；回合结束时保留的手牌耗能减少 1 点。",
+      "effects": {
+        "turn_start_draw": 2,
+        "turn_end_discount_retained": 1
+      }
+    },
+    {
+      "id": "the_abacus",
+      "sts2_id": "THE_ABACUS",
+      "name": "算盘",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "gear",
+      "color": "#f59e0b",
+      "description": "你每次将抽牌堆洗牌时，获得 6 点格挡。",
+      "effects": {
+        "on_shuffle_block": 6
+      }
+    },
+    {
+      "id": "precise_scissors",
+      "sts2_id": "PRECISE_SCISSORS",
+      "name": "精准剪刀",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "dagger",
+      "color": "#94a3b8",
+      "description": "拾起时，随机移除你牌组中的 1 张初始基础牌。",
+      "effects": {
+        "pickup_remove_random_starter": 1
+      }
+    },
+    {
+      "id": "ornamental_fan",
+      "sts2_id": "ORNAMENTAL_FAN",
+      "name": "精致折扇",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "feather",
+      "color": "#ec4899",
+      "description": "你每在同一回合内打出 3 张攻击牌，就获得 4 点格挡。",
+      "effects": {
+        "every_n_attacks_same_turn": {
+          "n": 3,
+          "block": 4
+        }
+      }
+    },
+    {
+      "id": "amethyst_aubergine",
+      "sts2_id": "AMETHYST_AUBERGINE",
+      "name": "紫水晶茄子",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "gem",
+      "color": "#a855f7",
+      "description": "敌人额外掉落 15 金币。",
+      "effects": {
+        "combat_gold_bonus": 15
+      }
+    },
+    {
+      "id": "red_skull",
+      "sts2_id": "RED_SKULL",
+      "name": "红头骨",
+      "rarity": "common",
+      "pool": "ironclad",
+      "merchant_price": 150,
+      "icon_kind": "skull",
+      "color": "#ef4444",
+      "description": "当你的生命值低于或等于 50% 时，你额外获得 3 点力量。",
+      "effects": {
+        "low_hp_strength": {
+          "pct": 50,
+          "strength": 3
+        }
+      }
+    },
+    {
+      "id": "red_mask",
+      "sts2_id": "RED_MASK",
+      "name": "红面具",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "mask",
+      "color": "#ef4444",
+      "description": "在每场战斗开始时，给予所有敌人 1 层虚弱。",
+      "effects": {
+        "start_all_enemies_status": {
+          "weak": 1
+        }
+      }
+    },
+    {
+      "id": "paper_phrog",
+      "sts2_id": "PAPER_PHROG",
+      "name": "纸蛙",
+      "rarity": "uncommon",
+      "pool": "ironclad",
+      "merchant_price": 225,
+      "icon_kind": "scroll",
+      "color": "#22c55e",
+      "description": "有易伤状态的敌人受到的伤害增加 75% 而非 50%。",
+      "effects": {
+        "vulnerable_extra_pct": 0.25
+      }
+    },
+    {
+      "id": "paper_krane",
+      "sts2_id": "PAPER_KRANE",
+      "name": "纸鹤",
+      "rarity": "rare",
+      "pool": "silent",
+      "merchant_price": 300,
+      "icon_kind": "feather",
+      "color": "#22c55e",
+      "description": "有虚弱状态的敌人造成的伤害降低 40% 而非 25%。",
+      "effects": {
+        "weak_extra_pct": 0.15
+      }
+    },
+    {
+      "id": "tough_bandages",
+      "sts2_id": "TOUGH_BANDAGES",
+      "name": "结实绷带",
+      "rarity": "rare",
+      "pool": "silent",
+      "merchant_price": 300,
+      "icon_kind": "shield",
+      "color": "#94a3b8",
+      "description": "你每在你的回合丢弃一张牌，就获得 3 点格挡。",
+      "effects": {
+        "on_discard_block": 3
+      }
+    },
+    {
+      "id": "vitruvian_minion",
+      "sts2_id": "VITRUVIAN_MINION",
+      "name": "维特鲁威仆从",
+      "rarity": "shop",
+      "pool": "regent",
+      "merchant_price": 250,
+      "icon_kind": "scroll",
+      "color": "#eab308",
+      "description": "在每场战斗开始时，锻造 6 点；每场战斗中，你第一次从卡牌中获得的格挡值翻倍。",
+      "effects": {
+        "start_forge": 6,
+        "first_block_double": true
+      }
+    },
+    {
+      "id": "bound_phylactery",
+      "sts2_id": "BOUND_PHYLACTERY",
+      "name": "缚魂命匣",
+      "rarity": "starter",
+      "pool": "necrobinder",
+      "merchant_price": 0,
+      "icon_kind": "phylactery",
+      "color": "#a855f7",
+      "description": "在你的回合开始时，召唤 1 点奥斯提。",
+      "effects": {
+        "turn_start_summon_osty": 1
+      }
+    },
+    {
+      "id": "pantograph",
+      "sts2_id": "PANTOGRAPH",
+      "name": "缩放仪",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "gear",
+      "color": "#eab308",
+      "description": "在 Boss 战开始时，回复 25 点生命值。",
+      "effects": {
+        "boss_start_heal": 25
+      }
+    },
+    {
+      "id": "yummy_cookie",
+      "sts2_id": "YUMMY_COOKIE",
+      "name": "美味饼干",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "coin",
+      "color": "#f59e0b",
+      "description": "拾起时，随机升级 4 张牌。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 4
+        }
+      }
+    },
+    {
+      "id": "winged_boots",
+      "sts2_id": "WINGED_BOOTS",
+      "name": "羽翼之靴",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#38bdf8",
+      "description": "在每场战斗开始时，获得 1 点敏捷，并在第一回合额外抽 2 张牌。",
+      "effects": {
+        "start_player_status": {
+          "dexterity": 1
+        },
+        "first_turn_extra_draw": 2
+      }
+    },
+    {
+      "id": "wing_charm",
+      "sts2_id": "WING_CHARM",
+      "name": "羽翼护符",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "feather",
+      "color": "#a855f7",
+      "description": "卡牌奖励额外提供 1 个候选选项；在每场战斗第一回合额外抽 1 张牌。",
+      "effects": {
+        "extra_reward_card_choice": 1,
+        "first_turn_extra_draw": 1
+      }
+    },
+    {
+      "id": "dingy_rug",
+      "sts2_id": "DINGY_RUG",
+      "name": "肮脏地毯",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "scroll",
+      "color": "#94a3b8",
+      "description": "拾起时，随机获得 1 张稀有牌；之后的卡牌奖励额外提供 1 个候选选项。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 1,
+          "upgraded": false
+        },
+        "extra_reward_card_choice": 1
+      }
+    },
+    {
+      "id": "power_cell",
+      "sts2_id": "POWER_CELL",
+      "name": "能量电池",
+      "rarity": "rare",
+      "pool": "defect",
+      "merchant_price": 300,
+      "icon_kind": "orb",
+      "color": "#38bdf8",
+      "description": "在每场战斗开始时，将 2 张耗能为 0 的卡牌从你的抽牌堆放入你的手牌。",
+      "effects": {
+        "start_draw_zero_cost_cards": 2
+      }
+    },
+    {
+      "id": "preserved_fog",
+      "sts2_id": "PRESERVED_FOG",
+      "name": "腌制活雾",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#a855f7",
+      "description": "拾起时，随机移除你牌组中的 3 张初始基础牌，并将 1 张诅咒牌加入你的牌组。",
+      "effects": {
+        "pickup_remove_random_starter": 3,
+        "pickup_curse_count": 1
+      }
+    },
+    {
+      "id": "belt_buckle",
+      "sts2_id": "BELT_BUCKLE",
+      "name": "腰带扣",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 200,
+      "icon_kind": "shield",
+      "color": "#f59e0b",
+      "description": "当你没有药水时，你额外拥有 2 点敏捷。",
+      "effects": {
+        "no_potion_dexterity": 2
+      }
+    },
+    {
+      "id": "vambrace",
+      "sts2_id": "VAMBRACE",
+      "name": "臂甲",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "shield",
+      "color": "#94a3b8",
+      "description": "每场战斗中，你第一次从卡牌中获得的格挡值翻倍。",
+      "effects": {
+        "first_block_double": true
+      }
+    },
+    {
+      "id": "self_forming_clay",
+      "sts2_id": "SELF_FORMING_CLAY",
+      "name": "自成型黏土",
+      "rarity": "uncommon",
+      "pool": "ironclad",
+      "merchant_price": 225,
+      "icon_kind": "shield",
+      "color": "#f59e0b",
+      "description": "在每场战斗开始时，获得 3 层金属化（每回合结束时获得 3 点格挡）。",
+      "effects": {
+        "start_player_status": {
+          "metallicize": 3
+        }
+      }
+    },
+    {
+      "id": "captains_wheel",
+      "sts2_id": "CAPTAINS_WHEEL",
+      "name": "舵盘",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "gear",
+      "color": "#f59e0b",
+      "description": "在你的第三回合开始时，获得 18 点格挡。",
+      "effects": {
+        "turn_start_block_on_turn": {
+          "turn": 3,
+          "block": 18
+        }
+      }
+    },
+    {
+      "id": "horn_cleat",
+      "sts2_id": "HORN_CLEAT",
+      "name": "船夹板",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "horn",
+      "color": "#94a3b8",
+      "description": "在你的第二回合开始时，获得 14 点格挡。",
+      "effects": {
+        "turn_start_block_on_turn": {
+          "turn": 2,
+          "block": 14
+        }
+      }
+    },
+    {
+      "id": "brilliant_scarf",
+      "sts2_id": "BRILLIANT_SCARF",
+      "name": "艳丽围巾",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#ec4899",
+      "description": "在每场战斗开始时，手牌中随机 1 张牌本回合耗能变为 0；每 2 个回合开始时额外获得 1 点能量。",
+      "effects": {
+        "start_hand_random_free": 1,
+        "turn_start_energy_every_n": {
+          "n": 2,
+          "energy": 1
+        }
+      }
+    },
+    {
+      "id": "metronome",
+      "sts2_id": "METRONOME",
+      "name": "节拍器",
+      "rarity": "rare",
+      "pool": "defect",
+      "merchant_price": 300,
+      "icon_kind": "bell",
+      "color": "#06b6d4",
+      "description": "你每生成 7 个充能球，就对所有敌人造成 30 点伤害。",
+      "effects": {
+        "every_n_orbs_aoe_damage": {
+          "n": 7,
+          "damage": 30
+        }
+      }
+    },
+    {
+      "id": "festive_popper",
+      "sts2_id": "FESTIVE_POPPER",
+      "name": "节日拉炮",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "horn",
+      "color": "#ec4899",
+      "description": "在每场战斗开始时，对所有敌人造成 9 点伤害。",
+      "effects": {
+        "start_all_enemies_damage": 9
+      }
+    },
+    {
+      "id": "mango",
+      "sts2_id": "MANGO",
+      "name": "芒果",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "heart",
+      "color": "#eab308",
+      "description": "拾起时，将你的最大生命值提升 14。",
+      "effects": {
+        "pickup_max_hp": 14
+      }
+    },
+    {
+      "id": "fake_mango",
+      "sts2_id": "FAKE_MANGO",
+      "name": "芒果？？？",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "heart",
+      "color": "#f59e0b",
+      "description": "拾起时，将你的最大生命值提升 3。",
+      "effects": {
+        "pickup_max_hp": 3
+      }
+    },
+    {
+      "id": "pollinous_core",
+      "sts2_id": "POLLINOUS_CORE",
+      "name": "花粉核心",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "orb",
+      "color": "#22c55e",
+      "description": "每 4 个回合，额外抽 2 张牌。",
+      "effects": {
+        "turn_start_draw_every_n": {
+          "n": 4,
+          "draw": 2
+        }
+      }
+    },
+    {
+      "id": "fragrant_mushroom",
+      "sts2_id": "FRAGRANT_MUSHROOM",
+      "name": "芳香蘑菇",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#a855f7",
+      "description": "拾起时，失去 15 点生命，然后随机升级 2 张牌。",
+      "effects": {
+        "pickup_heal": -15,
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": "kunai",
+      "sts2_id": "KUNAI",
+      "name": "苦无",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "dagger",
+      "color": "#22c55e",
+      "description": "你每在同一回合内打出 3 张攻击牌，就获得 1 点敏捷。",
+      "effects": {
+        "every_n_attacks_same_turn": {
+          "n": 3,
+          "dexterity": 1
+        }
+      }
+    },
+    {
+      "id": "strawberry",
+      "sts2_id": "STRAWBERRY",
+      "name": "草莓",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "heart",
+      "color": "#ef4444",
+      "description": "拾起时，将你的最大生命值提升 7。",
+      "effects": {
+        "pickup_max_hp": 7
+      }
+    },
+    {
+      "id": "potion_belt",
+      "sts2_id": "POTION_BELT",
+      "name": "药水腰带",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "bag",
+      "color": "#22c55e",
+      "description": "拾起时，最大生命值提升 5 点并回复 10 点生命。",
+      "effects": {
+        "pickup_max_hp": 5,
+        "pickup_heal": 10
+      }
+    },
+    {
+      "id": "phial_holster",
+      "sts2_id": "PHIAL_HOLSTER",
+      "name": "药瓶皮套",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#06b6d4",
+      "description": "拾起时回复 20 点生命；在每场战斗开始时，获得 1 点力量和 1 点敏捷。",
+      "effects": {
+        "pickup_heal": 20,
+        "start_player_status": {
+          "strength": 1,
+          "dexterity": 1
+        }
+      }
+    },
+    {
+      "id": "fresnel_lens",
+      "sts2_id": "FRESNEL_LENS",
+      "name": "菲涅耳透镜",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "prism",
+      "color": "#38bdf8",
+      "description": "之后获得的技能牌将自动升级。",
+      "effects": {
+        "auto_upgrade_reward_type": "skill"
+      }
+    },
+    {
+      "id": "nutritious_soup",
+      "sts2_id": "NUTRITIOUS_SOUP",
+      "name": "营养汤",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#f59e0b",
+      "description": "拾起时回复 15 点生命；你牌组中所有的“打击”牌额外造成 6 点伤害。",
+      "effects": {
+        "pickup_heal": 15,
+        "strike_bonus_damage": 6
+      }
+    },
+    {
+      "id": "nutritious_oyster",
+      "sts2_id": "NUTRITIOUS_OYSTER",
+      "name": "营养牡蛎",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "heart",
+      "color": "#06b6d4",
+      "description": "拾起时，将你的最大生命值提升 11。",
+      "effects": {
+        "pickup_max_hp": 11
+      }
+    },
+    {
+      "id": "funerary_mask",
+      "sts2_id": "FUNERARY_MASK",
+      "name": "葬礼面具",
+      "rarity": "uncommon",
+      "pool": "necrobinder",
+      "merchant_price": 225,
+      "icon_kind": "mask",
+      "color": "#a855f7",
+      "description": "在每场战斗开始时，将 2 张洞察加入你的手牌。",
+      "effects": {
+        "start_hand_cards": [
+          "insight",
+          "insight"
+        ]
+      }
+    },
+    {
+      "id": "ring_of_the_snake",
+      "sts2_id": "RING_OF_THE_SNAKE",
+      "name": "蛇之戒指",
+      "rarity": "starter",
+      "pool": "silent",
+      "merchant_price": 0,
+      "icon_kind": "ring",
+      "color": "#22c55e",
+      "description": "在每场战斗开始时，额外抽 2 张牌。",
+      "effects": {
+        "first_turn_extra_draw": 2
+      }
+    },
+    {
+      "id": "lizard_tail",
+      "sts2_id": "LIZARD_TAIL",
+      "name": "蜥蜴尾巴",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "heart",
+      "color": "#22c55e",
+      "description": "在每场战斗开始时获得 1 层缓冲；战斗结束时若生命值低于或等于 50%，回复 12 点生命。",
+      "effects": {
+        "start_player_status": {
+          "buffer": 1
+        },
+        "post_combat_low_hp_heal": {
+          "pct": 50,
+          "heal": 12
+        }
+      }
+    },
+    {
+      "id": "helical_dart",
+      "sts2_id": "HELICAL_DART",
+      "name": "螺线飞镖",
+      "rarity": "rare",
+      "pool": "silent",
+      "merchant_price": 300,
+      "icon_kind": "dagger",
+      "color": "#22c55e",
+      "description": "同一回合内每打出 2 张攻击牌获得 1 点敏捷；0 费攻击牌额外造成 2 点伤害。",
+      "effects": {
+        "every_n_attacks_same_turn": {
+          "n": 2,
+          "dexterity": 1
+        },
+        "zero_cost_bonus_damage": 2
+      }
+    },
+    {
+      "id": "blood_soaked_rose",
+      "sts2_id": "BLOOD_SOAKED_ROSE",
+      "name": "血染玫瑰",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "blood",
+      "color": "#ef4444",
+      "description": "拾起时，将 1 张诅咒牌加入你的牌组；在每回合开始时获得 1 点能量。",
+      "effects": {
+        "pickup_curse_count": 1,
+        "turn_start_energy": 1
+      }
+    },
+    {
+      "id": "cursed_pearl",
+      "sts2_id": "CURSED_PEARL",
+      "name": "诅咒珍珠",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "marble",
+      "color": "#a855f7",
+      "description": "拾起时，将 1 张诅咒牌加入你的牌组，并获得 333 金币。",
+      "effects": {
+        "pickup_curse_count": 1,
+        "pickup_gold": 333
+      }
+    },
+    {
+      "id": "ivory_tile",
+      "sts2_id": "IVORY_TILE",
+      "name": "象牙麻将牌",
+      "rarity": "rare",
+      "pool": "necrobinder",
+      "merchant_price": 300,
+      "icon_kind": "gem",
+      "color": "#94a3b8",
+      "description": "每当你打出一张耗能大于等于 3 点能量的牌时，获得 1 点能量。",
+      "effects": {
+        "on_play_high_cost_energy": {
+          "min_cost": 3,
+          "energy": 1
+        }
+      }
+    },
+    {
+      "id": "philosophers_stone",
+      "sts2_id": "PHILOSOPHERS_STONE",
+      "name": "贤者之石",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "gem",
+      "color": "#ef4444",
+      "description": "在每回合开始时获得 1 点能量；所有敌人初始获得 1 点力量。",
+      "effects": {
+        "turn_start_energy": 1,
+        "start_all_enemies_status": {
+          "strength": 1
+        }
+      }
+    },
+    {
+      "id": "gambling_chip",
+      "sts2_id": "GAMBLING_CHIP",
+      "name": "赌博筹码",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "coin",
+      "color": "#eab308",
+      "description": "在每场战斗第一回合开始时，额外抽 3 张牌。",
+      "effects": {
+        "first_turn_extra_draw": 3
+      }
+    },
+    {
+      "id": "blessed_antler",
+      "sts2_id": "BLESSED_ANTLER",
+      "name": "赐福鹿角",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "horn",
+      "color": "#eab308",
+      "description": "在每回合开始时获得 1 点能量；在战斗开始时，将 3 张晕眩放入你的抽牌堆。",
+      "effects": {
+        "turn_start_energy": 1,
+        "start_dazed_in_draw": 3
+      }
+    },
+    {
+      "id": "akabeko",
+      "sts2_id": "AKABEKO",
+      "name": "赤牛",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "horn",
+      "color": "#ef4444",
+      "description": "在每场战斗开始时，获得 8 点活力。",
+      "effects": {
+        "start_player_status": {
+          "vigor": 8
+        }
+      }
+    },
+    {
+      "id": "prayer_wheel",
+      "sts2_id": "PRAYER_WHEEL",
+      "name": "转经轮",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "bell",
+      "color": "#eab308",
+      "description": "战后卡牌奖励额外提供 2 个候选选项。",
+      "effects": {
+        "extra_reward_card_choice": 2
+      }
+    },
+    {
+      "id": "booming_conch",
+      "sts2_id": "BOOMING_CONCH",
+      "name": "轰鸣海螺",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "horn",
+      "color": "#06b6d4",
+      "description": "在每场战斗第一回合额外抽 1 张牌并获得 1 点能量；精英战开始时额外获得 2 点力量。",
+      "effects": {
+        "first_turn_extra_draw": 1,
+        "first_turn_energy": 1,
+        "elite_start_strength": 2
+      }
+    },
+    {
+      "id": "mini_regent",
+      "sts2_id": "MINI_REGENT",
+      "name": "迷你储君",
+      "rarity": "rare",
+      "pool": "regent",
+      "merchant_price": 300,
+      "icon_kind": "star_crown",
+      "color": "#eab308",
+      "description": "每回合你第一次花费 1 颗星星时，获得 1 点力量。",
+      "effects": {
+        "first_spend_star_strength": 1
+      }
+    },
+    {
+      "id": "lost_wisp",
+      "sts2_id": "LOST_WISP",
+      "name": "迷失鬼火",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "candle",
+      "color": "#38bdf8",
+      "description": "你每打出一张能力牌，就对所有敌人造成 8 点伤害。",
+      "effects": {
+        "on_play_power_aoe_damage": 8
+      }
+    },
+    {
+      "id": "the_courier",
+      "sts2_id": "THE_COURIER",
+      "name": "送货员",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "bag",
+      "color": "#f59e0b",
+      "description": "商店中的所有商品打折 20%。",
+      "effects": {
+        "shop_discount_pct": 20
+      }
+    },
+    {
+      "id": "choices_paradox",
+      "sts2_id": "CHOICES_PARADOX",
+      "name": "选择悖论",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "prism",
+      "color": "#a855f7",
+      "description": "在每场战斗第一回合开始时，额外抽 2 张牌，且手牌中随机 1 张牌本回合耗能变为 0。",
+      "effects": {
+        "first_turn_extra_draw": 2,
+        "start_hand_random_free": 1
+      }
+    },
+    {
+      "id": "forgotten_soul",
+      "sts2_id": "FORGOTTEN_SOUL",
+      "name": "遗忘之魂",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "phylactery",
+      "color": "#a855f7",
+      "description": "每当你消耗一张牌，随机对一名敌人造成 1 点伤害。",
+      "effects": {
+        "on_exhaust_random_damage": 1
+      }
+    },
+    {
+      "id": "vajra",
+      "sts2_id": "VAJRA",
+      "name": "金刚杵",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "sword",
+      "color": "#eab308",
+      "description": "在每场战斗开始时，获得 1 点力量。",
+      "effects": {
+        "start_player_status": {
+          "strength": 1
+        }
+      }
+    },
+    {
+      "id": "joss_paper",
+      "sts2_id": "JOSS_PAPER",
+      "name": "金纸",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "scroll",
+      "color": "#eab308",
+      "description": "你每消耗 5 张牌，就抽 1 张牌。",
+      "effects": {
+        "every_n_exhaust_draw": {
+          "n": 5,
+          "draw": 1
+        }
+      }
+    },
+    {
+      "id": "golden_pearl",
+      "sts2_id": "GOLDEN_PEARL",
+      "name": "金色珍珠",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "marble",
+      "color": "#eab308",
+      "description": "拾起时，获得 150 金币。",
+      "effects": {
+        "pickup_gold": 150
+      }
+    },
+    {
+      "id": "fishing_rod",
+      "sts2_id": "FISHING_ROD",
+      "name": "钓鱼竿",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#06b6d4",
+      "description": "拾起时随机升级 2 张牌；在每场战斗开始时，随机升级抽牌堆中的 1 张牌。",
+      "effects": {
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 2
+        },
+        "start_upgrade_draw_pile": 1
+      }
+    },
+    {
+      "id": "sai",
+      "sts2_id": "SAI",
+      "name": "钗",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "dagger",
+      "color": "#94a3b8",
+      "description": "在每场战斗开始时，获得 7 层金属化（每回合结束时获得 7 点格挡）。",
+      "effects": {
+        "start_player_status": {
+          "metallicize": 7
+        }
+      }
+    },
+    {
+      "id": "pen_nib",
+      "sts2_id": "PEN_NIB",
+      "name": "钢笔尖",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "dagger",
+      "color": "#94a3b8",
+      "description": "你每打出的第 10 张攻击牌将会造成双倍伤害。",
+      "effects": {
+        "every_n_attacks_combat_double": 10
+      }
+    },
+    {
+      "id": "tungsten_rod",
+      "sts2_id": "TUNGSTEN_ROD",
+      "name": "钨合金棍",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "anvil",
+      "color": "#94a3b8",
+      "description": "在每场战斗开始时，获得 1 层缓冲和 4 层多层护甲。",
+      "effects": {
+        "start_player_status": {
+          "buffer": 1,
+          "plated_armor": 4
+        }
+      }
+    },
+    {
+      "id": "diamond_diadem",
+      "sts2_id": "DIAMOND_DIADEM",
+      "name": "钻石头冠",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "star_crown",
+      "color": "#38bdf8",
+      "description": "战斗开始时获得 20 点格挡；回合结束时最多可保留 20 点格挡。",
+      "effects": {
+        "start_block": 20,
+        "retain_block_cap": 20
+      }
+    },
+    {
+      "id": "iron_club",
+      "sts2_id": "IRON_CLUB",
+      "name": "铁棒",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "sword",
+      "color": "#94a3b8",
+      "description": "每回合开始时额外抽 1 张牌；当你的手牌为空时，立即抽 2 张牌。",
+      "effects": {
+        "turn_start_draw": 1,
+        "empty_hand_draw": 2
+      }
+    },
+    {
+      "id": "lead_paperweight",
+      "sts2_id": "LEAD_PAPERWEIGHT",
+      "name": "铅制镇纸",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "anvil",
+      "color": "#94a3b8",
+      "description": "拾起时，随机获得 1 张已升级的稀有牌加入你的牌组。",
+      "effects": {
+        "pickup_add_random_cards": {
+          "rarity": "rare",
+          "count": 1,
+          "upgraded": true
+        }
+      }
+    },
+    {
+      "id": "bronze_scales",
+      "sts2_id": "BRONZE_SCALES",
+      "name": "铜质鳞片",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "shield",
+      "color": "#f59e0b",
+      "description": "在每场战斗开始时，获得 3 点荆棘。",
+      "effects": {
+        "start_player_status": {
+          "thorns": 3
+        }
+      }
+    },
+    {
+      "id": "tingsha",
+      "sts2_id": "TINGSHA",
+      "name": "铜钹",
+      "rarity": "uncommon",
+      "pool": "silent",
+      "merchant_price": 225,
+      "icon_kind": "bell",
+      "color": "#eab308",
+      "description": "你每在你的回合丢弃一张牌，就对一名随机敌人造成 3 点伤害。",
+      "effects": {
+        "on_discard_random_damage": 3
+      }
+    },
+    {
+      "id": "shovel",
+      "sts2_id": "SHOVEL",
+      "name": "铲子",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "anvil",
+      "color": "#f59e0b",
+      "description": "拾起时立即额外发掘 1 件随机宝物；在休息处休息时额外回复 8 点生命。",
+      "effects": {
+        "pickup_bonus_relics": 1,
+        "rest_extra_heal": 8
+      }
+    },
+    {
+      "id": "kusarigama",
+      "sts2_id": "KUSARIGAMA",
+      "name": "锁镰",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "claw",
+      "color": "#94a3b8",
+      "description": "你每在同一回合内打出 3 张攻击牌，就随机对一名敌人造成 6 点伤害。",
+      "effects": {
+        "every_n_attacks_same_turn": {
+          "n": 3,
+          "random_damage": 6
+        }
+      }
+    },
+    {
+      "id": "anchor",
+      "sts2_id": "ANCHOR",
+      "name": "锚",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "shield",
+      "color": "#94a3b8",
+      "description": "每场战斗开始时获得 10 点格挡。",
+      "effects": {
+        "start_block": 10
+      }
+    },
+    {
+      "id": "fake_anchor",
+      "sts2_id": "FAKE_ANCHOR",
+      "name": "锚？？？",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "shield",
+      "color": "#94a3b8",
+      "description": "在每场战斗开始时，获得 4 点格挡。",
+      "effects": {
+        "start_block": 4
+      }
+    },
+    {
+      "id": "gold_plated_cables",
+      "sts2_id": "GOLD_PLATED_CABLES",
+      "name": "镀金缆线",
+      "rarity": "uncommon",
+      "pool": "defect",
+      "merchant_price": 225,
+      "icon_kind": "gear",
+      "color": "#eab308",
+      "description": "在每场战斗开始时获得 1 点集中，且闪电充能球额外造成 2 点伤害。",
+      "effects": {
+        "start_player_status": {
+          "focus": 1
+        },
+        "lightning_bonus_damage": 2
+      }
+    },
+    {
+      "id": "ring_of_the_drake",
+      "sts2_id": "RING_OF_THE_DRAKE",
+      "name": "长蛇戒指",
+      "rarity": "starter",
+      "pool": "silent",
+      "merchant_price": 0,
+      "icon_kind": "ring",
+      "color": "#22c55e",
+      "description": "在战斗开始时的前 3 个回合，你额外抽 2 张牌。",
+      "effects": {
+        "first_n_turns_extra_draw": {
+          "turns": 3,
+          "draw": 2
+        }
+      }
+    },
+    {
+      "id": "sparkling_rouge",
+      "sts2_id": "SPARKLING_ROUGE",
+      "name": "闪亮口红",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "gem",
+      "color": "#ec4899",
+      "description": "在你的第 3 回合开始时，获得 1 点力量和 1 点敏捷。",
+      "effects": {
+        "turn_start_status_on_turn": {
+          "turn": 3,
+          "status": {
+            "strength": 1,
+            "dexterity": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "bread",
+      "sts2_id": "BREAD",
+      "name": "面包",
+      "rarity": "shop",
+      "pool": "shared",
+      "merchant_price": 250,
+      "icon_kind": "heart",
+      "color": "#f59e0b",
+      "description": "在你的第一个回合开始时，失去 2 点能量；在其余的回合开始时，获得 1 点能量。",
+      "effects": {
+        "first_turn_energy": -2,
+        "turn_start_energy_from_turn": {
+          "from_turn": 2,
+          "energy": 1
+        }
+      }
+    },
+    {
+      "id": "music_box",
+      "sts2_id": "MUSIC_BOX",
+      "name": "音乐盒",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "bell",
+      "color": "#ec4899",
+      "description": "在你的每回合开始时，将 1 张耗能为 0 的随机攻击牌加入你的手牌。",
+      "effects": {
+        "turn_start_add_free_attack": 1
+      }
+    },
+    {
+      "id": "tuning_fork",
+      "sts2_id": "TUNING_FORK",
+      "name": "音叉",
+      "rarity": "uncommon",
+      "pool": "shared",
+      "merchant_price": 225,
+      "icon_kind": "bell",
+      "color": "#38bdf8",
+      "description": "你每打出 10 张技能牌，获得 7 点格挡。",
+      "effects": {
+        "every_n_skills_combat_block": {
+          "n": 10,
+          "block": 7
+        }
+      }
+    },
+    {
+      "id": "lords_parasol",
+      "sts2_id": "LORDS_PARASOL",
+      "name": "领主阳伞",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "star_crown",
+      "color": "#ec4899",
+      "description": "拾起时额外获得 1 件随机宝物；商店中所有商品打折 50%。",
+      "effects": {
+        "pickup_bonus_relics": 1,
+        "shop_discount_pct": 50
+      }
+    },
+    {
+      "id": "daughter_of_the_wind",
+      "sts2_id": "DAUGHTER_OF_THE_WIND",
+      "name": "风的女儿",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "feather",
+      "color": "#06b6d4",
+      "description": "每当你打出一张攻击牌时，获得 1 点格挡。",
+      "effects": {
+        "on_play_attack_block": 1
+      }
+    },
+    {
+      "id": "bellows",
+      "sts2_id": "BELLOWS",
+      "name": "风箱",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "anvil",
+      "color": "#f59e0b",
+      "description": "你在每场战斗开始时的手牌将被升级。",
+      "effects": {
+        "start_upgrade_first_hand": true
+      }
+    },
+    {
+      "id": "meal_ticket",
+      "sts2_id": "MEAL_TICKET",
+      "name": "餐券",
+      "rarity": "common",
+      "pool": "shared",
+      "merchant_price": 150,
+      "icon_kind": "scroll",
+      "color": "#22c55e",
+      "description": "每当你进入商店房间时，回复 15 点生命。",
+      "effects": {
+        "shop_enter_heal": 15
+      }
+    },
+    {
+      "id": "intimidating_helmet",
+      "sts2_id": "INTIMIDATING_HELMET",
+      "name": "骇人头盔",
+      "rarity": "rare",
+      "pool": "shared",
+      "merchant_price": 300,
+      "icon_kind": "mask",
+      "color": "#ef4444",
+      "description": "在每场战斗开始时获得 10 点格挡；每当你打出一张攻击牌时，获得 2 点格挡。",
+      "effects": {
+        "start_block": 10,
+        "on_play_attack_block": 2
+      }
+    },
+    {
+      "id": "bone_flute",
+      "sts2_id": "BONE_FLUTE",
+      "name": "骨笛",
+      "rarity": "common",
+      "pool": "necrobinder",
+      "merchant_price": 150,
+      "icon_kind": "horn",
+      "color": "#94a3b8",
+      "description": "每当奥斯提攻击时，获得 2 点格挡。",
+      "effects": {
+        "on_osty_attack_block": 2
+      }
+    },
+    {
+      "id": "bone_tea",
+      "sts2_id": "BONE_TEA",
+      "name": "骨茶",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "potion",
+      "color": "#94a3b8",
+      "description": "拾起时回复 8 点生命，并随机升级牌组中的 2 张牌。",
+      "effects": {
+        "pickup_heal": 8,
+        "pickup_upgrade_random": {
+          "type": "any",
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": "seal_of_gold",
+      "sts2_id": "SEAL_OF_GOLD",
+      "name": "黄金印",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "coin",
+      "color": "#eab308",
+      "description": "拾起时花费 100 金币；在每回合开始时获得 1 点能量。",
+      "effects": {
+        "pickup_gold": -100,
+        "turn_start_energy": 1
+      }
+    },
+    {
+      "id": "golden_compass",
+      "sts2_id": "GOLDEN_COMPASS",
+      "name": "黄金罗盘",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "gear",
+      "color": "#eab308",
+      "description": "拾起时获得 120 金币；战后金币奖励提升 25%，且卡牌奖励额外提供 1 个候选选项。",
+      "effects": {
+        "pickup_gold": 120,
+        "combat_gold_pct": 25,
+        "extra_reward_card_choice": 1
+      }
+    },
+    {
+      "id": "black_star",
+      "sts2_id": "BLACK_STAR",
+      "name": "黑星",
+      "rarity": "ancient",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "star_crown",
+      "color": "#a855f7",
+      "description": "拾起时额外获得 1 件随机宝物；精英战开始时获得 2 点力量，且所有战斗额外掉落 20 金币。",
+      "effects": {
+        "pickup_bonus_relics": 1,
+        "elite_start_strength": 2,
+        "combat_gold_bonus": 20
+      }
+    },
+    {
+      "id": "black_blood",
+      "sts2_id": "BLACK_BLOOD",
+      "name": "黑暗之血",
+      "rarity": "starter",
+      "pool": "ironclad",
+      "merchant_price": 0,
+      "icon_kind": "blood",
+      "color": "#ef4444",
+      "description": "在战斗结束时，回复 12 点生命。",
+      "effects": {
+        "post_combat_heal": 12
+      }
+    },
+    {
+      "id": "darkstone_periapt",
+      "sts2_id": "DARKSTONE_PERIAPT",
+      "name": "黑石护符",
+      "rarity": "event",
+      "pool": "shared",
+      "merchant_price": 0,
+      "icon_kind": "gem",
+      "color": "#a855f7",
+      "description": "拾起时最大生命值提升 6 点；每当你将一张牌加入牌组时，最大生命值额外提升 1 点。",
+      "effects": {
+        "pickup_max_hp": 6,
+        "on_card_added_max_hp": 1
+      }
+    }
+  ]
+}
