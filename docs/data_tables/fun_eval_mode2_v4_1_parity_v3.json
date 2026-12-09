@@ -1,0 +1,615 @@
+{
+  "label": "mode2_v4_1_parity_v3",
+  "pool": "mode2",
+  "pool_size": 100,
+  "shards": 16,
+  "total_fun_score": 59.0,
+  "v3_fun_score": 66.2,
+  "v3_dimension_scores": {
+    "S1_操作顺序敏感与思考溢价": 22.0,
+    "S2_超线性化学反应": 100.0,
+    "S3_反超模裸抓纪律": 93.1,
+    "S4_高光引擎多样性": 99.3,
+    "S5_构筑拐点与演化": 49.5,
+    "S6_生死临界逆转爽感": 33.3
+  },
+  "pool_dna": {
+    "attack_pct": 37.0,
+    "skill_pct": 43.0,
+    "power_pct": 20.0,
+    "cost0_pct": 8.0,
+    "cost1_pct": 54.0,
+    "cost2p_pct": 38.0,
+    "rule_engine_pct": 20.0,
+    "conditional_pct": 17.0,
+    "self_cost_pct": 30.0,
+    "exhaust_pct": 16.0
+  },
+  "dimension_scores": {
+    "M1_相变联动跨度": 33.5,
+    "M2_灰姑娘反转惊喜": 89.6,
+    "M3_战术操作纵深": 11.5,
+    "M4_罗马大道路径数": 99.2,
+    "M5_跨轴意外桥接率": 35.0,
+    "M6_白卡多栖与覆盖": 100.0,
+    "M7_勉强过关心流": 61.0,
+    "M8_反固化持续调牌": 60.1,
+    "M9_考题切换正交度": 100.0,
+    "M10_次优解拼凑韧性": 0.0
+  },
+  "raw_metrics": {
+    "w_rand": 0.326,
+    "w_draft_smart": 0.4097,
+    "w_draft_greedy": 0.342,
+    "w_draft_rand_order": 0.3233,
+    "order_win_gap": 0.0865,
+    "order_score_drop": 0.1684,
+    "super_add_rate": 0.8809,
+    "top20_super_avg": 33.86,
+    "rarity_med_deltas": {
+      "common": 2.03,
+      "uncommon": 2.95,
+      "rare": 6.56
+    },
+    "top1_hl_id": "m2_tok_spark",
+    "top1_hl_name": "m2_tok_spark",
+    "top1_hl_share": 0.2244,
+    "hl_n_eff": 59.69,
+    "avg_pivots": 2.51,
+    "avg_deck_shift": 0.02,
+    "lethal_turns": 0,
+    "lethal_turn_rate": 0.0,
+    "lethal_survive_rate": 0.0,
+    "lethal_kill_rate": 0.0,
+    "phase_gain": 0.0837,
+    "burst_median": 1.663,
+    "agency_gap": 0.0677,
+    "tested_cards": 100,
+    "cinderella_rate": 0.28,
+    "auto_pick_rate": 0.05,
+    "dead_cards_count": 0,
+    "n_eff_paths": 8.45,
+    "cross_bridge_rate": 0.0417,
+    "cross_type_rate": 0.8167,
+    "multi_home_deg": 5.64,
+    "viable_coverage": 0.98,
+    "campaign_runs": 352,
+    "norm_clear_rate": 0.017,
+    "frozen_clear_rate": 0.0057,
+    "subopt_clear_rate": 0.017,
+    "subopt_ratio": 0.0,
+    "act_pick_rates": [
+      0.97,
+      0.323,
+      0.067
+    ],
+    "clutch_rate": 0.6654,
+    "avg_norm_hp_loss": 0.1644,
+    "avg_elite_hp_loss": 0.3317,
+    "avg_boss_win_hp": 0.4075,
+    "mean_ortho_rho": 0.331,
+    "avg_turns_normal": 4.97,
+    "avg_turns_elite": 6.36,
+    "avg_turns_boss": 10.01,
+    "clunk_rate": 0.017,
+    "self_hp_ratio": 0.0381,
+    "act_peak_outputs": [
+      32.9,
+      59.5,
+      107.1
+    ],
+    "act_peak_plays": [
+      4.09,
+      5.69,
+      7.54
+    ]
+  },
+  "sample_diaries": [
+    {
+      "battles": "A1-normal 胜(4回合,血69/80,峰18) -> A1-normal 胜(6回合,血56/80,峰22) -> A1-elite 胜(4回合,血65/80,峰33) -> A1-normal 胜(3回合,血51/80,峰49) -> A1-boss 胜(8回合,血11/86,峰41) -> A2-normal 胜(5回合,血55/86,峰147) -> A2-normal 胜(2回合,血54/86,峰42) -> A2-elite 胜(1回合,血85/86,峰104) -> A2-normal 胜(4回合,血81/86,峰61) -> A2-boss 胜(7回合,血37/92,峰100) -> A3-normal 胜(5回合,血69/92,峰54) -> A3-normal 胜(3回合,血58/92,峰73) -> A3-elite 胜(6回合,血49/92,峰181) -> A3-normal 胜(4回合,血42/92,峰69) -> A3-boss 胜(8回合,血59/98,峰138)",
+      "cleared": true,
+      "final_hp": "59/98",
+      "highlight": "Act3(elite) 单回合爆发 181（连打7张: 点金超载++零域电机+棘刺铁幕+打击+打击+火种+炉渣筑墙）",
+      "picks": "A1:灵光乍现, A1:薪火齐射, A1:燃薪炉心, A1:零域电机, A1:点金超载, A1:翠焰增压, A2:炉渣筑墙, A2:铁壁震荡, A2:牌潮核销, A2:棘刺铁幕, A2:零域电机, A2:翠焰增压, A3:透支汲能, A3:零式疾爪, A3:超进化星爆, A3:毒幕护盾, A3:燃薪炉心, A3:剧毒灾变",
+      "seed": 20525443,
+      "wins": 15
+    },
+    {
+      "battles": "A1-normal 胜(6回合,血62/80,峰18) -> A1-normal 胜(4回合,血46/80,峰20) -> A1-elite 胜(7回合,血51/80,峰27) -> A1-normal 胜(4回合,血52/80,峰28) -> A1-boss 胜(9回合,血25/86,峰39) -> A2-normal 胜(2回合,血75/86,峰45) -> A2-normal 胜(3回合,血81/86,峰41) -> A2-elite 胜(7回合,血13/86,峰25) -> A2-normal 胜(3回合,血19/86,峰22) -> A2-boss 胜(7回合,血25/92,峰93) -> A3-normal 胜(3回合,血70/92,峰99) -> A3-normal 胜(4回合,血47/92,峰60) -> A3-elite 胜(5回合,血51/92,峰82) -> A3-normal 胜(5回合,血53/92,峰64) -> A3-boss 阵亡(第11回合,卡手0)",
+      "cleared": false,
+      "final_hp": "98/98",
+      "highlight": "Act3(normal) 单回合爆发 99（连打4张: 时光窖藏+毒尘扬散+薪火齐射+重盾猛撞）",
+      "picks": "A1:猩红断斩, A1:虚晃一刀, A1:毒尘扬散, A1:炉渣筑墙, A1:暗渊催化炉, A1:暗渊催化炉, A2:棘刺铁幕, A2:血火熔铸, A2:混沌炼金脑, A2:重盾猛撞, A2:时光窖藏, A2:时光窖藏, A3:蓄势突刺, A3:凝时零契, A3:永固荆棘壁, A3:血怒反震",
+      "seed": 20561372,
+      "wins": 14
+    },
+    {
+      "battles": "A1-normal 胜(5回合,血46/80,峰16) -> A1-normal 胜(4回合,血23/80,峰16) -> A1-elite 胜(4回合,血19/80,峰21) -> A1-normal 胜(3回合,血22/80,峰19) -> A1-boss 胜(11回合,血30/86,峰33) -> A2-normal 胜(3回合,血68/86,峰30) -> A2-normal 胜(7回合,血32/86,峰28) -> A2-elite 胜(6回合,血40/86,峰56) -> A2-normal 胜(4回合,血30/86,峰38) -> A2-boss 胜(11回合,血20/92,峰58) -> A3-normal 胜(6回合,血35/92,峰50) -> A3-normal 胜(3回合,血17/92,峰55) -> A3-elite 阵亡(第5回合,卡手0)",
+      "cleared": false,
+      "final_hp": "44/92",
+      "highlight": "Act3(elite) 单回合爆发 64（连打4张: 零域电机++灰烬熔炉+盾剑交击+打击）",
+      "picks": "A1:清债重斩, A1:清债重斩, A1:零域电机, A1:焚牌筑盾, A1:焚牌筑壁, A1:牌潮核销, A2:炉渣筑墙, A2:盾剑交击, A2:零域电机, A2:炉渣筑墙, A2:毒尘扬散, A2:永固荆棘壁, A3:透支汲能, A3:叠层甲胄",
+      "seed": 20571379,
+      "wins": 12
+    },
+    {
+      "battles": "A1-normal 胜(5回合,血58/80,峰18) -> A1-normal 胜(5回合,血46/80,峰27) -> A1-elite 胜(7回合,血43/80,峰31) -> A1-normal 胜(4回合,血34/80,峰12) -> A1-boss 胜(8回合,血20/86,峰15) -> A2-normal 胜(4回合,血52/86,峰34) -> A2-normal 胜(6回合,血38/86,峰18) -> A2-elite 胜(7回合,血48/86,峰18) -> A2-normal 胜(7回合,血26/86,峰18) -> A2-boss 胜(12回合,血13/92,峰47) -> A3-normal 胜(5回合,血31/92,峰42) -> A3-normal 胜(3回合,血14/92,峰59) -> A3-elite 阵亡(第4回合,卡手0)",
+      "cleared": false,
+      "final_hp": "41/92",
+      "highlight": "Act3(normal) 单回合爆发 59（连打7张: 牌潮核销+点金超载+疫雨齐射+腐毒瘴气+预支铁幕+血铸铁壁+防御）",
+      "picks": "A1:疫雨齐射, A1:蚀印棱镜, A1:赤字电弧, A1:腐毒瘴气, A1:回旋毒磨, A1:血怒反震, A2:卸力盾幕, A2:血铸铁壁, A2:牌潮核销, A2:预支铁幕, A2:牌潮核销, A2:点金超载, A3:沉稳架势, A3:预支铁幕",
+      "seed": 20501330,
+      "wins": 12
+    },
+    {
+      "battles": "A1-normal 胜(4回合,血74/80,峰18) -> A1-normal 胜(4回合,血64/80,峰31) -> A1-elite 胜(5回合,血34/80,峰16) -> A1-normal 胜(3回合,血28/80,峰38) -> A1-boss 胜(6回合,血40/86,峰106) -> A2-normal 胜(3回合,血77/86,峰30) -> A2-normal 胜(5回合,血49/86,峰63) -> A2-elite 胜(3回合,血43/86,峰68) -> A2-normal 胜(2回合,血33/86,峰86) -> A2-boss 阵亡(第5回合,卡手0)",
+      "cleared": false,
+      "final_hp": "80/92",
+      "highlight": "Act1(boss) 单回合爆发 106（连打2张: 灰烬熔炉++疫雨齐射+）",
+      "picks": "A1:疫雨齐射, A1:血淬剧毒, A1:灰烬熔炉, A1:毒尘扬散, A1:血脉奔涌, A1:暗渊催化炉, A2:蚀印棱镜, A2:蚀毒脉冲, A2:灰烬熔炉, A2:静默守望, A2:赤字电弧",
+      "seed": 20605499,
+      "wins": 9
+    }
+  ],
+  "path_clusters": [
+    {
+      "cluster": 7,
+      "count": 34,
+      "pct": 25.0,
+      "signature": "毒/触发伤 + 虚弱减伤"
+    },
+    {
+      "cluster": 5,
+      "count": 22,
+      "pct": 16.176470588235293,
+      "signature": "产费/0费 + 虚弱减伤"
+    },
+    {
+      "cluster": 3,
+      "count": 19,
+      "pct": 13.970588235294118,
+      "signature": "超额抽牌 + 产费/0费"
+    },
+    {
+      "cluster": 0,
+      "count": 13,
+      "pct": 9.558823529411764,
+      "signature": "多段连击 + 单段重击"
+    },
+    {
+      "cluster": 1,
+      "count": 10,
+      "pct": 7.352941176470588,
+      "signature": "单段重击 + 多段连击"
+    },
+    {
+      "cluster": 4,
+      "count": 10,
+      "pct": 7.352941176470588,
+      "signature": "触发格挡 + 产费/0费"
+    },
+    {
+      "cluster": 9,
+      "count": 8,
+      "pct": 5.882352941176471,
+      "signature": "单段重击 + 常规格挡"
+    },
+    {
+      "cluster": 2,
+      "count": 7,
+      "pct": 5.147058823529412,
+      "signature": "多段连击 + 触发格挡"
+    },
+    {
+      "cluster": 6,
+      "count": 7,
+      "pct": 5.147058823529412,
+      "signature": "毒/触发伤 + 单段重击"
+    },
+    {
+      "cluster": 8,
+      "count": 6,
+      "pct": 4.411764705882353,
+      "signature": "毒/触发伤 + 单段重击"
+    }
+  ],
+  "top_cinderella": [
+    {
+      "id": "m2_049_debt_reactor",
+      "name": "赤字电弧",
+      "med": -1.36,
+      "p90": 21.73
+    },
+    {
+      "id": "m2_048_toxic_sift",
+      "name": "毒尘扬散",
+      "med": 0.51,
+      "p90": 23.56
+    },
+    {
+      "id": "m2_047_ash_furnace",
+      "name": "余烬熔炉",
+      "med": 0.39,
+      "p90": 22.08
+    },
+    {
+      "id": "m2_086_venom_resonance",
+      "name": "蚀毒共振场",
+      "med": 0.26,
+      "p90": 21.74
+    },
+    {
+      "id": "m2_011_iron_stride",
+      "name": "沉稳架势",
+      "med": 0.64,
+      "p90": 20.68
+    },
+    {
+      "id": "m2_035_slag_hammer",
+      "name": "熔渣重锤",
+      "med": -2.84,
+      "p90": 16.64
+    },
+    {
+      "id": "m2_032_feint_cut",
+      "name": "虚晃一刀",
+      "med": 0.73,
+      "p90": 19.7
+    },
+    {
+      "id": "m2_010_battle_stance",
+      "name": "蓄势待发",
+      "med": -0.12,
+      "p90": 18.83
+    },
+    {
+      "id": "m2_018_overdraft_wall",
+      "name": "预支铁幕",
+      "med": -0.35,
+      "p90": 18.33
+    },
+    {
+      "id": "m2_081_jade_spark_overclock",
+      "name": "翠焰增压",
+      "med": -1.68,
+      "p90": 16.86
+    },
+    {
+      "id": "m2_077_pawn_fortress",
+      "name": "典当铁壁",
+      "med": -2.12,
+      "p90": 16.27
+    },
+    {
+      "id": "m2_046_spark_dynamo",
+      "name": "零域电机",
+      "med": -0.42,
+      "p90": 17.81
+    },
+    {
+      "id": "m2_038_overdraft_spark",
+      "name": "透支汲能",
+      "med": -0.13,
+      "p90": 17.87
+    },
+    {
+      "id": "m2_053_venom_prism",
+      "name": "蚀印棱镜",
+      "med": -0.4,
+      "p90": 17.5
+    },
+    {
+      "id": "m2_068_swift_sift",
+      "name": "疾风淘洗",
+      "med": -1.85,
+      "p90": 15.43
+    }
+  ],
+  "top_auto_pick_suspects": [
+    {
+      "id": "m2_088_abyssal_catalyst",
+      "name": "暗渊催化炉",
+      "med": 21.97,
+      "pos_ratio": 0.88
+    },
+    {
+      "id": "m2_085_blood_retribution",
+      "name": "血怒反震",
+      "med": 17.84,
+      "pos_ratio": 0.77
+    },
+    {
+      "id": "m2_056_vault_archive",
+      "name": "秘库封存",
+      "med": 13.02,
+      "pos_ratio": 0.79
+    },
+    {
+      "id": "m2_099_slag_crucible",
+      "name": "灰烬熔炉",
+      "med": 12.47,
+      "pos_ratio": 0.77
+    },
+    {
+      "id": "m2_091_tempest_verdict",
+      "name": "苍穹剑雨",
+      "med": 12.44,
+      "pos_ratio": 0.76
+    }
+  ],
+  "top_dead_suspects": [],
+  "top_super_add_pairs": [
+    {
+      "a": "m2_012_steel_watch",
+      "a_name": "静默守望",
+      "b": "m2_055_blade_bulwark",
+      "b_name": "剑盾合流",
+      "da": -19.9,
+      "db": -19.0,
+      "dab": 3.4,
+      "super_add": 42.3,
+      "max_super": 83.8
+    },
+    {
+      "a": "m2_031_swift_sift",
+      "a_name": "快手筛牌",
+      "b": "m2_048_toxic_sift",
+      "b_name": "毒尘扬散",
+      "da": -15.1,
+      "db": -23.0,
+      "dab": 2.2,
+      "super_add": 40.2,
+      "max_super": 65.0
+    },
+    {
+      "a": "m2_019_layered_plate",
+      "a_name": "叠层甲胄",
+      "b": "m2_055_blade_bulwark",
+      "b_name": "剑盾合流",
+      "da": -19.9,
+      "db": -18.6,
+      "dab": 0.9,
+      "super_add": 39.3,
+      "max_super": 78.7
+    },
+    {
+      "a": "m2_031_swift_sift",
+      "a_name": "快手筛牌",
+      "b": "m2_059_war_drum_call",
+      "b_name": "鸣鼓淬力",
+      "da": -24.1,
+      "db": -15.1,
+      "dab": -2.1,
+      "super_add": 37.0,
+      "max_super": 78.0
+    },
+    {
+      "a": "m2_021_venom_flask",
+      "a_name": "浓缩毒瓶",
+      "b": "m2_081_jade_spark_overclock",
+      "b_name": "翠焰增压",
+      "da": -21.2,
+      "db": -18.5,
+      "dab": -2.8,
+      "super_add": 36.8,
+      "max_super": 68.6
+    },
+    {
+      "a": "m2_039_debt_reaper",
+      "a_name": "清债重斩",
+      "b": "m2_059_war_drum_call",
+      "b_name": "鸣鼓淬力",
+      "da": -24.1,
+      "db": -15.9,
+      "dab": -3.3,
+      "super_add": 36.7,
+      "max_super": 60.1
+    },
+    {
+      "a": "m2_007_bastion_slam",
+      "a_name": "重盾猛撞",
+      "b": "m2_055_blade_bulwark",
+      "b_name": "剑盾合流",
+      "da": -14.5,
+      "db": -19.9,
+      "dab": 0.3,
+      "super_add": 34.7,
+      "max_super": 75.5
+    },
+    {
+      "a": "m2_012_steel_watch",
+      "a_name": "静默守望",
+      "b": "m2_082_eternal_thorns_wall",
+      "b_name": "永固荆棘壁",
+      "da": -19.0,
+      "db": -16.6,
+      "dab": -1.5,
+      "super_add": 34.0,
+      "max_super": 80.9
+    },
+    {
+      "a": "m2_037_spark_claw",
+      "a_name": "零式疾爪",
+      "b": "m2_084_chaos_prism_mind",
+      "b_name": "混沌炼金脑",
+      "da": -12.4,
+      "db": -14.2,
+      "dab": 7.2,
+      "super_add": 33.8,
+      "max_super": 80.3
+    },
+    {
+      "a": "m2_048_toxic_sift",
+      "a_name": "毒尘扬散",
+      "b": "m2_055_blade_bulwark",
+      "b_name": "剑盾合流",
+      "da": -23.0,
+      "db": -19.9,
+      "dab": -9.4,
+      "super_add": 33.5,
+      "max_super": 78.0
+    },
+    {
+      "a": "m2_061_expose_blitz",
+      "a_name": "乘隙重击",
+      "b": "m2_099_slag_crucible",
+      "b_name": "灰烬熔炉",
+      "da": -17.4,
+      "db": -1.3,
+      "dab": 13.6,
+      "super_add": 32.3,
+      "max_super": 57.3
+    },
+    {
+      "a": "m2_055_blade_bulwark",
+      "a_name": "剑盾合流",
+      "b": "m2_098_chrono_cellar",
+      "b_name": "时光窖藏",
+      "da": -19.9,
+      "db": -6.5,
+      "dab": 5.7,
+      "super_add": 32.1,
+      "max_super": 79.7
+    },
+    {
+      "a": "m2_010_battle_stance",
+      "a_name": "蓄势待发",
+      "b": "m2_032_feint_cut",
+      "b_name": "虚晃一刀",
+      "da": -20.1,
+      "db": -25.0,
+      "dab": -13.2,
+      "super_add": 31.9,
+      "max_super": 73.2
+    },
+    {
+      "a": "m2_055_blade_bulwark",
+      "a_name": "剑盾合流",
+      "b": "m2_077_pawn_fortress",
+      "b_name": "典当铁壁",
+      "da": -19.9,
+      "db": -19.9,
+      "dab": -8.4,
+      "super_add": 31.4,
+      "max_super": 66.9
+    },
+    {
+      "a": "m2_003_shockwave_sweep",
+      "a_name": "裂地横扫",
+      "b": "m2_006_nimble_strike",
+      "b_name": "流云斩",
+      "da": -16.7,
+      "db": -20.2,
+      "dab": -5.7,
+      "super_add": 31.2,
+      "max_super": 69.1
+    }
+  ],
+  "top_highlight_engines": [
+    {
+      "id": "m2_tok_spark",
+      "name": "m2_tok_spark",
+      "runs": 68,
+      "share": 0.2244,
+      "plays": 166
+    },
+    {
+      "id": "m2_077_pawn_fortress",
+      "name": "典当铁壁",
+      "runs": 20,
+      "share": 0.066,
+      "plays": 21
+    },
+    {
+      "id": "m2_029_spark_slash",
+      "name": "火星连斩",
+      "runs": 19,
+      "share": 0.0627,
+      "plays": 19
+    },
+    {
+      "id": "m2_005_shield_clash",
+      "name": "盾剑交击",
+      "runs": 18,
+      "share": 0.0594,
+      "plays": 21
+    },
+    {
+      "id": "m2_037_spark_claw",
+      "name": "零式疾爪",
+      "runs": 16,
+      "share": 0.0528,
+      "plays": 16
+    },
+    {
+      "id": "m2_062_aegis_ram",
+      "name": "重盾冲撞",
+      "runs": 15,
+      "share": 0.0495,
+      "plays": 16
+    },
+    {
+      "id": "m2_089_midas_overdrive",
+      "name": "点金超载",
+      "runs": 15,
+      "share": 0.0495,
+      "plays": 16
+    },
+    {
+      "id": "m2_072_cinder_parry",
+      "name": "焚牌筑壁",
+      "runs": 15,
+      "share": 0.0495,
+      "plays": 15
+    },
+    {
+      "id": "m2_028_blood_toxin",
+      "name": "血淬剧毒",
+      "runs": 15,
+      "share": 0.0495,
+      "plays": 15
+    },
+    {
+      "id": "m2_013_counter_guard",
+      "name": "蓄力格挡",
+      "runs": 13,
+      "share": 0.0429,
+      "plays": 13
+    },
+    {
+      "id": "m2_031_swift_sift",
+      "name": "快手筛牌",
+      "runs": 13,
+      "share": 0.0429,
+      "plays": 13
+    },
+    {
+      "id": "m2_032_feint_cut",
+      "name": "虚晃一刀",
+      "runs": 12,
+      "share": 0.0396,
+      "plays": 12
+    },
+    {
+      "id": "m2_075_vein_surge",
+      "name": "血脉奔涌",
+      "runs": 12,
+      "share": 0.0396,
+      "plays": 12
+    },
+    {
+      "id": "m2_026_cripple_fang",
+      "name": "断筋毒刃",
+      "runs": 11,
+      "share": 0.0363,
+      "plays": 11
+    },
+    {
+      "id": "m2_044_poised_thrust",
+      "name": "蓄势突刺",
+      "runs": 11,
+      "share": 0.0363,
+      "plays": 11
+    }
+  ]
+}
