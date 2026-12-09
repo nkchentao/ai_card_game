@@ -3464,16 +3464,18 @@
     "vfx_preset": "thunder_judgment",
     "mechanic_tags": ["debt", "aoe", "energy", "exhaust"],
     "keywords": ["exhaust"],
-    "description_template": "对全体造成 12 伤；清偿全部透支，每点额外造成 14 群伤并获得 1 能量。消耗。",
+    "description_template": "对全体造成 {damage} 伤；清偿全部透支，每点额外造成 14 群伤并获得 1 能量。消耗。",
     "effects": [
-      {"type": "damage", "target": "all_enemies", "amount": {"source": "self_debt", "base": 12, "mult": 14}, "hits": 1},
+      {"type": "damage", "target": "all_enemies", "amount": 12, "hits": 1},
+      {"type": "damage", "target": "all_enemies", "amount": {"source": "self_debt", "base": 0, "mult": 14}, "hits": 1},
       {"type": "gain_energy", "amount": {"source": "self_debt", "base": 0, "mult": 1}},
       {"type": "clear_debt"}
     ],
     "upgrade": {
-      "description_template": "对全体造成 16 伤；清偿全部透支，每点额外造成 18 群伤、获得 1 能量并抽 1 牌。消耗。",
+      "description_template": "对全体造成 {damage} 伤；清偿全部透支，每点额外造成 18 群伤、获得 1 能量并抽 1 牌。消耗。",
       "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": {"source": "self_debt", "base": 16, "mult": 18}, "hits": 1},
+        {"type": "damage", "target": "all_enemies", "amount": 16, "hits": 1},
+        {"type": "damage", "target": "all_enemies", "amount": {"source": "self_debt", "base": 0, "mult": 18}, "hits": 1},
         {"type": "gain_energy", "amount": {"source": "self_debt", "base": 0, "mult": 1}},
         {"type": "draw", "amount": {"source": "self_debt", "base": 0, "mult": 1}},
         {"type": "clear_debt"}
