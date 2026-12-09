@@ -896,9 +896,9 @@ def main() -> int:
             "top_synergy": top5,
         }
 
-    # K=10 谱聚类自动挖掘 10 位涌现角色
+    # K=3 谱聚类自动挖掘 3 位涌现角色（匹配 100 张精炼精品卡池）
     roles = discover_10_roles(
-        all_winning_decks, embeddings_out, card_clusters_out, card_meta, syn_matrix, id_to_pos, k=10
+        all_winning_decks, embeddings_out, card_clusters_out, card_meta, syn_matrix, id_to_pos, k=3
     )
 
     for cid in base_ids:
@@ -932,11 +932,11 @@ def main() -> int:
         "schema_version": "6.3",
         "pool": "mode2",
         "simulation_meta": {
-            "method": "mode2_500_cards_godot_4_3_mutual_z_pure_synergy_and_10_role_clustering",
+            "method": "mode2_100_cards_godot_4_3_mutual_z_pure_synergy_and_3_role_clustering",
             "upgraded_only_simulation": True,
             "includes_upgraded_variants": True,
             "includes_self_synergy": True,
-            "role_clustering_method": "spherical_kmeans_on_top_winning_decks(k=10, common_or_uncommon_signatures)",
+            "role_clustering_method": "spherical_kmeans_on_top_winning_decks(k=3, common_light_starter_signatures)",
             "simulated_decks": total_decks,
             "simulated_matches": total_battles,
             "winning_decks_collected": len(all_winning_decks),
