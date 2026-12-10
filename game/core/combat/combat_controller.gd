@@ -1444,7 +1444,7 @@ func _execute_card_play_pipeline(
 		"cost": cost,
 		"energy_left": state.energy,
 		"auto_played": is_auto_played,
-		"will_exhaust": force_exhaust or card.is_exhaust_on_play(state)
+		"will_exhaust": force_exhaust or card.is_exhaust_self(state) or (card.definition.type == "skill" and state.player != null and state.player.get_status("corruption") > 0)
 	})
 
 	var ctx: Dictionary = {
