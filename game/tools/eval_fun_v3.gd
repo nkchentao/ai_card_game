@@ -77,8 +77,9 @@ func _init() -> void:
 	_synergy_mode2.load_from_file(CardSynergyService.MODE2_CLUSTER_PATH)
 	_index_act_encounters()
 
-	# 注册标准同费白板卡（用于反事实白板消融 & 白板退化验真题）
+	# 注册标准同费白板卡（用于反事实白板消融 & 白板退化验真题）与《杀戮尖塔 1》/知名 Mod 外部角色对照样本包（100% 物理隔离于正式卡库）
 	_register_synthetic_vanilla_cards()
+	ExternalModBenchmarks.register_all(_card_db)
 
 	var scenarios: Array[Dictionary] = []
 	if mode == "sanity":
@@ -105,7 +106,8 @@ func _init() -> void:
 
 	var results: Dictionary = {}
 	var pool_seed_map: Dictionary = {
-		"ironclad": 1, "silent": 2, "defect": 3, "regent": 4, "necrobinder": 5, "mode2": 6
+		"ironclad": 1, "silent": 2, "defect": 3, "regent": 4, "necrobinder": 5, "mode2": 6,
+		"sts1_watcher": 7, "mod_hermit": 8, "mod_marisa": 9, "mod_slime_complex": 10
 	}
 	for sc in scenarios:
 		var skey: String = str(sc["key"])
@@ -225,6 +227,9 @@ func _get_role_setup(base_pool: String) -> Dictionary:
 				"starter_relic": srelic,
 				"max_hp": 80
 			}
+	var ext_cfg: Dictionary = ExternalModBenchmarks.get_external_role_setup(base_pool)
+	if not ext_cfg.is_empty():
+		return ext_cfg
 	return {
 		"name": base_pool,
 		"starter_deck": ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend"],

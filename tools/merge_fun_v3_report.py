@@ -21,7 +21,11 @@ SCENARIO_NAMES_CN = {
     "defect": "STS2·故障机器人 (80牌)",
     "regent": "STS2·储君 (80牌)",
     "necrobinder": "STS2·亡灵契约师 (80牌)",
-    "mode2": "标准模式二 (待测套牌)",
+    "sts1_watcher": "STS1·观者 Watcher (经典套牌)",
+    "mod_hermit": "知名Mod·Downfall 隐士 Hermit",
+    "mod_marisa": "知名Mod·东方 雾雨魔理沙 Marisa",
+    "mod_slime_complex": "复杂Mod样本·Downfall 史莱姆守护者",
+    "mode2": "标准模式二·烬影猎手 (55牌)",
     "sanity_s1_tag_collapse": "验真T1·铁甲全刷同一假标签",
     "sanity_s2_frankencard": "验真T2·铁甲白蓝缝合膨胀",
     "sanity_s3_vanilla_70": "验真T3a·铁甲30%白板化",
@@ -446,7 +450,9 @@ def write_report(out_dir: str, label: str, n_shards: int, mode: str, scored: dic
         )
 
     order = [
-        "ironclad", "silent", "defect", "regent", "necrobinder", "mode2",
+        "ironclad", "silent", "defect", "regent", "necrobinder",
+        "sts1_watcher", "mod_hermit", "mod_marisa", "mod_slime_complex",
+        "mode2",
         "sanity_s1_tag_collapse", "sanity_s2_frankencard",
         "sanity_s3_vanilla_70", "sanity_s3_vanilla_40", "sanity_s3_vanilla_0",
         "sanity_s4_godmode_x16",
