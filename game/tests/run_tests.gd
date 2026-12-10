@@ -711,11 +711,11 @@ func _test_configurable_vfx_presets() -> void:
 
 func _test_all_card_art_loaded() -> void:
 	## 校验标准模式一全部 467 张卡牌（五职业 86×5=430 + 17 衍生/状态牌 + 20 联机专属协作牌）配置独立插画并加载为合法 Texture2D，
-	## 同时校验标准模式二 v4 100 张精品原创卡牌（45 白 + 35 蓝 + 20 金）+ 2 张专属衍生牌完整载入且支持程序化高饱和矢量图腾渲染
+	## 同时校验标准模式二首位独立角色 55 张精品原创卡牌（18 白 + 22 蓝 + 15 金）+ 2 张专属衍生牌完整载入且支持程序化高饱和矢量图腾渲染
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
-	_assert_eq(all_with_tokens.size(), 569, "含模式一467+模式二v4原创100正式牌与2专属衍生牌在内的全部卡牌总数应为 569 张（实际=%d）" % all_with_tokens.size())
+	_assert_eq(all_with_tokens.size(), 524, "含模式一467+模式二首位角色55正式牌与2专属衍生牌在内的全部卡牌总数应为 524 张（实际=%d）" % all_with_tokens.size())
 
 	var loaded_ok: int = 0
 	var std_total: int = 0
@@ -741,8 +741,8 @@ func _test_all_card_art_loaded() -> void:
 		else:
 			_assert_true(false, "卡牌 %s 插画无法加载为 Texture2D: %s" % [def.id, def.art_path])
 	_assert_eq(std_total, 467, "标准模式一含五职业/衍生/联机卡牌总数应保持 467 张不动")
-	_assert_eq(mode2_total, 100, "标准模式二 v4 正式原创卡牌总数应精确为 100 张")
-	_assert_eq(mode2_tokens, 2, "标准模式二 v4 专属可交互衍生牌应精确为 2 张")
+	_assert_eq(mode2_total, 55, "标准模式二首位角色正式原创卡牌总数应精确为 55 张")
+	_assert_eq(mode2_tokens, 2, "标准模式二专属可交互衍生牌应精确为 2 张")
 	_assert_eq(loaded_ok, std_total, "标准模式一全部 %d 张卡牌的独立插画必须 100%% 加载成功" % std_total)
 
 
