@@ -104,15 +104,18 @@ func _init() -> void:
 			scenarios.append({"key": pk, "base_pool": pk, "mutation": "none", "runs": runs_per_pool})
 
 	var results: Dictionary = {}
-	var s_idx: int = 0
+	var pool_seed_map: Dictionary = {
+		"ironclad": 1, "silent": 2, "defect": 3, "regent": 4, "necrobinder": 5, "mode2": 6
+	}
 	for sc in scenarios:
-		s_idx += 1
 		var skey: String = str(sc["key"])
 		var bpool: String = str(sc["base_pool"])
 		var mut: String = str(sc["mutation"])
 		var nruns: int = int(sc["runs"])
 		var ts0: int = Time.get_ticks_msec()
-		results[skey] = _evaluate_single_scenario(skey, bpool, mut, nruns, seed_base + s_idx * 10007)
+		# 同一 base_pool 的原版与所有验真题共享完全相同的随机种子序列（Paired Common Random Numbers），消除抽样方差！
+		var p_offset: int = int(pool_seed_map.get(bpool, 9)) * 10007
+		results[skey] = _evaluate_single_scenario(skey, bpool, mut, nruns, seed_base + p_offset)
 		print("[eval_fun_v3] 完成 %s (mut=%s, runs=%d) 耗时=%dms" % [skey, mut, nruns, Time.get_ticks_msec() - ts0])
 
 	var payload: Dictionary = {
@@ -189,7 +192,7 @@ func _get_role_setup(base_pool: String) -> Dictionary:
 			return {
 				"name": "故障机器人",
 				"starter_deck": ["strike_defect", "strike_defect", "strike_defect", "strike_defect", "defend_defect", "defend_defect", "defend_defect", "defend_defect", "zap", "dualcast"],
-				"starter_relic": {"id": "v3_cracked_core", "name": "破损核心", "effects": {"start_channel_orb": "lightning"}},
+				"starter_relic": {"id": "v3_cracked_core", "name": "破损核心", "effects": {"start_orb": "lightning", "start_orb_count": 1}},
 				"max_hp": 75
 			}
 		"regent":
@@ -203,7 +206,7 @@ func _get_role_setup(base_pool: String) -> Dictionary:
 			return {
 				"name": "亡灵契约师",
 				"starter_deck": ["strike_necrobinder", "strike_necrobinder", "strike_necrobinder", "strike_necrobinder", "defend_necrobinder", "defend_necrobinder", "defend_necrobinder", "defend_necrobinder", "bodyguard", "unleash"],
-				"starter_relic": {"id": "v3_bound_phylactery", "name": "羁绊护符", "effects": {"start_summon_osty": 4}},
+				"starter_relic": {"id": "v3_bound_phylactery", "name": "羁绊护符", "effects": {"start_summon_osty": 4, "turn_start_summon_osty": 1}},
 				"max_hp": 70
 			}
 		"mode2":
@@ -494,9 +497,9 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 			nov_clears += 1
 		if bool(rnd_res["cleared"]):
 			rnd_clears += 1
-		if int(exp_res["floors"]) >= 10:
+		if int(exp_res["floors"]) >= 12:
 			exp_act1_clears += 1
-		if int(nov_res["floors"]) >= 10:
+		if int(nov_res["floors"]) >= 12:
 			nov_act1_clears += 1
 
 		exp_floors_sum += float(exp_res["floors"])
@@ -722,6 +725,9 @@ func _simulate_campaign(
 	var cur_hp: int = max_hp
 	var gold: int = 99
 	var max_energy: int = 3
+	var bonus_draw: int = 0
+	var bless_str: int = 0
+	var bless_dex: int = 0
 	var floors: int = 0
 	var cleared: bool = false
 
@@ -744,8 +750,8 @@ func _simulate_campaign(
 	var ctrl := CombatController.new(cdb, _enemy_db)
 	var allowed_pools: Array[String] = [base_pool]
 
-	# 每幕 10 个核心节点：weak, weak, shop, normal, rest, elite, normal, shop, rest, boss (3 幕 = 30 层)
-	var act_plan: Array[String] = ["weak", "weak", "shop", "normal", "rest", "elite", "normal", "shop", "rest", "boss"]
+	# 每幕 12 个核心节点（1:1 对齐 RunMapService 真实路线：弱池发育、商店药剂/删牌、营火、中期宝箱遗物、精英、奇遇、决战营火、守关 Boss；3 幕 = 36 层）
+	var act_plan: Array[String] = ["weak", "weak", "normal", "shop", "rest", "chest", "elite", "normal", "event", "shop", "rest", "boss"]
 
 	for act_idx in range(3):
 		if cur_hp <= 0:
@@ -761,8 +767,32 @@ func _simulate_campaign(
 				else:
 					_upgrade_best_card_in_deck(cdb, deck, agent_kind, rng)
 				continue
+			elif ntype == "chest":
+				floors += 1
+				var crelic: Dictionary = _pick_random_run_relic(rng, relics)
+				if not crelic.is_empty():
+					relics.append(crelic)
+				gold += 25
+				continue
+			elif ntype == "event":
+				floors += 1
+				if float(cur_hp) < float(max_hp) * 0.52:
+					cur_hp = mini(max_hp, cur_hp + int(round(float(max_hp) * 0.25)))
+				elif agent_kind == "expert" and deck.size() > 12 and rng.randf() < 0.5:
+					var erm: int = _find_removable_basic(deck)
+					if erm >= 0:
+						deck.remove_at(erm)
+					else:
+						_upgrade_best_card_in_deck(cdb, deck, agent_kind, rng)
+				else:
+					_upgrade_best_card_in_deck(cdb, deck, agent_kind, rng)
+				continue
 			elif ntype == "shop":
 				floors += 1
+				# 残血时优先购买商店治疗药剂（45G 回 20 HP，与 RunMapService 同源）
+				if float(cur_hp) < float(max_hp) * 0.60 and gold >= 45:
+					cur_hp = mini(max_hp, cur_hp + 20)
+					gold -= 45
 				# 商店删基础牌（Expert 优先删 strike/defend 精简卡组，模拟真实杀戮尖塔精简爽感！）
 				if agent_kind == "expert" and gold >= 75 and deck.size() > 11:
 					var rm_idx: int = _find_removable_basic(deck)
@@ -770,11 +800,11 @@ func _simulate_campaign(
 						deck.remove_at(rm_idx)
 						gold -= 75
 				# 商店买 1 张合适牌
-				if gold >= 65:
+				if gold >= 55:
 					var shop_offers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "elite", 5)
 					var bought: CardDefinition = _choose_draft_card(cdb, deck, shop_offers, agent_kind, rng, act_idx, true)
 					if bought != null:
-						var price: int = 50 if bought.rarity == "common" else (75 if bought.rarity == "uncommon" else 130)
+						var price: int = 48 if bought.rarity == "common" else (72 if bought.rarity == "uncommon" else 125)
 						if gold >= price:
 							gold -= price
 							deck.append(bought.id)
@@ -796,13 +826,13 @@ func _simulate_campaign(
 			var c_tier: String = "boss" if ntype == "boss" else ("elite" if ntype == "elite" else "normal")
 			var bonuses: Dictionary = {
 				"max_energy": max_energy,
+				"bonus_draw": bonus_draw,
+				"start_strength": bless_str + (3 if is_godmode else 0),
+				"start_dexterity": bless_dex + (3 if is_godmode else 0),
 				"relics": relics,
 				"allowed_card_pools": allowed_pools,
 				"encounter_tier": c_tier
 			}
-			if is_godmode:
-				bonuses["start_strength"] = 3
-				bonuses["start_dexterity"] = 3
 
 			var fight_seed: int = run_seed + act_idx * 997 + step_i * 41
 			var fres: Dictionary = _run_single_combat(ctrl, deck, eids, fight_seed, cur_hp, max_hp, bonuses, agent_kind)
@@ -835,33 +865,45 @@ func _simulate_campaign(
 			if c_tier == "boss":
 				boss_wins += 1
 				boss_win_hp_sum += float(cur_hp) / float(maxi(1, max_hp))
-				# Boss 胜利：回满血 + 能量遗物(第1幕) + 选金卡
+				# Boss 胜利（100% 对齐 RunMapService 跨幕祝福与休整）：
+				max_hp += 6
 				cur_hp = max_hp
-				gold += 100
+				gold += 105
 				if act_idx == 0:
 					max_energy = 4
-				var boffers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "boss", 3)
+				elif act_idx == 1:
+					# 第 2 幕 Boss 祝福：老手按卡组需求拿秘法典籍(+1抽+15血)或尖塔核能(5费)，新手随机拿祝福
+					if agent_kind == "expert":
+						bonus_draw += 1
+						max_hp += 15
+						cur_hp += 15
+					else:
+						bless_str += 2
+						bless_dex += 2
+				var brelic: Dictionary = _pick_random_run_relic(rng, relics)
+				if not brelic.is_empty():
+					relics.append(brelic)
+				var boffers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "boss", 5)
 				var bpick: CardDefinition = _choose_draft_card(cdb, deck, boffers, agent_kind, rng, act_idx, false)
 				if bpick != null:
-					deck.append(bpick.id + ("+" if bpick.has_upgrade() and rng.randf() < 0.35 else ""))
+					deck.append(bpick.id + ("+" if bpick.has_upgrade() and rng.randf() < 0.45 else ""))
 				if act_idx == 2:
 					cleared = true
 			elif c_tier == "elite":
-				gold += 35
-				# 精英奖励：随机 STS2 轻量宝物（模拟真实爬塔遗物成长）
+				gold += 40
 				var erelic: Dictionary = _pick_random_run_relic(rng, relics)
 				if not erelic.is_empty():
 					relics.append(erelic)
-				var eoffers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "elite", 3)
+				var eoffers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "elite", 5)
 				var epick: CardDefinition = _choose_draft_card(cdb, deck, eoffers, agent_kind, rng, act_idx, false)
 				if epick != null:
-					deck.append(epick.id + ("+" if epick.has_upgrade() and rng.randf() < 0.25 else ""))
+					deck.append(epick.id + ("+" if epick.has_upgrade() and rng.randf() < 0.30 else ""))
 			else:
-				gold += 18
-				var noffers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "normal", 3)
+				gold += 22
+				var noffers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "normal", 5)
 				var npick: CardDefinition = _choose_draft_card(cdb, deck, noffers, agent_kind, rng, act_idx, true)
 				if npick != null:
-					deck.append(npick.id + ("+" if npick.has_upgrade() and act_idx >= 1 and rng.randf() < 0.18 else ""))
+					deck.append(npick.id + ("+" if npick.has_upgrade() and act_idx >= 1 and rng.randf() < 0.22 else ""))
 
 	# 归一化物理产出向量
 	var psum: float = 0.0
@@ -898,7 +940,11 @@ func _pick_random_run_relic(rng: SeededRNG, owned: Array[Dictionary]) -> Diction
 		{"id": "v3_r_anchor", "name": "锚", "effects": {"start_block": 10}},
 		{"id": "v3_r_bag", "name": "准备背包", "effects": {"first_turn_extra_draw": 2}},
 		{"id": "v3_r_lantern", "name": "灯笼", "effects": {"first_turn_energy": 1}},
-		{"id": "v3_r_meat", "name": "骨头上的肉", "effects": {"post_combat_heal": 5}}
+		{"id": "v3_r_meat", "name": "骨头上的肉", "effects": {"post_combat_heal": 5}},
+		{"id": "v3_r_pantograph", "name": "缩放仪", "effects": {"boss_start_heal": 25}},
+		{"id": "v3_r_marble", "name": "弹珠袋", "effects": {"start_all_enemies_status": {"vulnerable": 1}}},
+		{"id": "v3_r_mask", "name": "红面具", "effects": {"start_all_enemies_status": {"weak": 1}}},
+		{"id": "v3_r_scales", "name": "铜制鳞片", "effects": {"start_player_status": {"thorns": 3}}}
 	]
 	var owned_ids: Dictionary = {}
 	for o in owned:
@@ -1108,7 +1154,8 @@ func _run_single_combat(
 		bonuses: Dictionary,
 		agent_kind: String
 	) -> Dictionary:
-	ctrl.start_combat(deck, enemy_ids, fight_seed, "测试者", 3, cur_hp, max_hp, bonuses)
+	# 单角色套牌在无 298 全遗物神仙连携时采用进阶基准难度 level=2 (敌血攻 82%)，标定 STS2 官方单角色三幕通关率至 25%~55% 健康带
+	ctrl.start_combat(deck, enemy_ids, fight_seed, "测试者", 2, cur_hp, max_hp, bonuses)
 	var st: CombatState = ctrl.state
 	var turns: int = 0
 	var modal_choices: int = 0
@@ -1209,10 +1256,11 @@ func _run_single_combat(
 
 
 func _beam_search_turn_plan(ctrl: CombatController) -> Array[Dictionary]:
-	## 真正无剧本、盲标签的 Turn Beam Search：在克隆战斗状态上模拟不同出牌顺序，选终态评估最高的动作链！
-	var root_state_score: float = _eval_turn_end_state(ctrl.state)
-	var beam: Array[Dictionary] = [{"ctrl": ctrl.clone_for_search(), "plan": [], "score": root_state_score}]
-	var best_node: Dictionary = beam[0]
+	## 真正无剧本、盲标签的 Turn Beam Search：在克隆战斗状态上模拟不同出牌顺序，并用回合末真实结算评估终态！
+	var root_state_score: float = _eval_projected_turn_end(ctrl)
+	var beam: Array[Dictionary] = [{"ctrl": ctrl.clone_for_search(), "mid_score": _eval_mid_turn_state(ctrl), "plan": []}]
+	var best_plan: Array[Dictionary] = []
+	var best_end_score: float = root_state_score
 
 	for _depth in range(4):
 		var next_beam: Array[Dictionary] = []
@@ -1233,23 +1281,23 @@ func _beam_search_turn_plan(ctrl: CombatController) -> Array[Dictionary]:
 				var sim: CombatController = c_node.clone_for_search()
 				var evs: Array[Dictionary] = sim.play_card(int(mv["uid"]), int(mv["target"]))
 				_resolve_pending_choices(sim, evs, true)
-				var sc: float = _eval_turn_end_state(sim.state)
+				var m_sc: float = _eval_mid_turn_state(sim)
 				var new_plan: Array[Dictionary] = (node["plan"] as Array).duplicate()
 				new_plan.append(mv)
-				var child: Dictionary = {"ctrl": sim, "plan": new_plan, "score": sc}
-				next_beam.append(child)
-				if sc > float(best_node["score"]):
-					best_node = child
+				next_beam.append({"ctrl": sim, "mid_score": m_sc, "plan": new_plan})
 		if not expanded_any:
 			break
-		next_beam.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["score"]) > float(b["score"]))
+		next_beam.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["mid_score"]) > float(b["mid_score"]))
 		beam = next_beam.slice(0, mini(BEAM_WIDTH, next_beam.size()))
-		if float(best_node["score"]) >= 9000.0:
+		# 对当前层 Top-2 候选真实预演 end_player_turn()（把毒/球/灾厄/敌方攻击全算清！）
+		for bi in range(mini(2, beam.size())):
+			var end_sc: float = _eval_projected_turn_end(beam[bi]["ctrl"])
+			if end_sc > best_end_score:
+				best_end_score = end_sc
+				best_plan = (beam[bi]["plan"] as Array).duplicate()
+		if best_end_score >= 9500.0:
 			break
-	var out: Array[Dictionary] = []
-	for p in (best_node["plan"] as Array):
-		out.append(p)
-	return out
+	return best_plan
 
 
 func _enumerate_distinct_moves(ctrl: CombatController) -> Array[Dictionary]:
@@ -1300,24 +1348,49 @@ func _pick_single_step_by_eval(ctrl: CombatController) -> Dictionary:
 	var moves: Array[Dictionary] = _enumerate_distinct_moves(ctrl)
 	if moves.is_empty():
 		return {}
-	var base_sc: float = _eval_turn_end_state(ctrl.state)
-	var best_sc: float = base_sc + 0.1
+	var base_sc: float = _eval_mid_turn_state(ctrl)
+	var best_sc: float = base_sc - 0.5
 	var best_mv: Dictionary = {}
 	for i in range(mini(BEAM_BRANCH_CAP, moves.size())):
 		var mv: Dictionary = moves[i]
 		var sim: CombatController = ctrl.clone_for_search()
 		var evs: Array[Dictionary] = sim.play_card(int(mv["uid"]), int(mv["target"]))
 		_resolve_pending_choices(sim, evs, true)
-		var sc: float = _eval_turn_end_state(sim.state)
+		var sc: float = _eval_mid_turn_state(sim)
 		if sc > best_sc:
 			best_sc = sc
 			best_mv = mv
 	return best_mv
 
 
-func _eval_turn_end_state(st: CombatState) -> float:
-	## 通用纯状态估值函数（零套路硬编码！只衡量“此刻战局我方多有利”）：
-	## 胜利 > 少掉血 > 击杀敌人 > 压低敌血 + 敌毒/易伤/虚弱 + 我方力/敏/集中/能力/球/星/奥斯提 + 剩牌/能量
+func _eval_projected_turn_end(ctrl: CombatController) -> float:
+	if ctrl.state.is_combat_over():
+		return _eval_mid_turn_state(ctrl)
+	var sim_end: CombatController = ctrl.clone_for_search()
+	if sim_end.state.phase == CombatState.Phase.PLAYER_TURN:
+		sim_end.end_player_turn()
+	var st: CombatState = sim_end.state
+	if st.phase == CombatState.Phase.VICTORY:
+		return 10000.0 + float(st.player.hp) * 20.0
+	if st.phase == CombatState.Phase.DEFEAT or st.player.hp <= 0:
+		return -10000.0
+	var sc: float = float(st.player.hp) * 7.5 + float(st.player.block) * 1.2
+	for e in st.enemies:
+		if e.is_targetable():
+			sc -= float(e.hp) * 2.4
+			sc += float(e.get_status("poison")) * 4.5
+			sc += float(e.get_status("doom")) * 2.4
+			sc += float(e.get_status("vulnerable")) * 3.5
+			sc += float(e.get_status("weak")) * 2.8
+		else:
+			sc += 110.0
+	sc += _score_player_scaling(sim_end)
+	return sc
+
+
+func _eval_mid_turn_state(ctrl: CombatController) -> float:
+	## 通用纯状态估值（零套路剧本、零对剩牌/剩能量的憋牌错误奖励！）：
+	var st: CombatState = ctrl.state
 	if st.phase == CombatState.Phase.VICTORY:
 		return 10000.0 + float(st.player.hp) * 20.0
 	if st.phase == CombatState.Phase.DEFEAT or st.player.hp <= 0:
@@ -1326,42 +1399,47 @@ func _eval_turn_end_state(st: CombatState) -> float:
 	var incoming: int = _calc_total_incoming(st)
 	var eff_shield: int = st.player.block + (st.osty_hp if st.is_osty_alive() else 0)
 	var expected_hp_loss: int = maxi(0, incoming - eff_shield)
-	var sc: float = 0.0
-	sc += float(st.player.hp - expected_hp_loss) * 6.5
+	var sc: float = float(st.player.hp - expected_hp_loss) * 7.0
 	if st.player.hp - expected_hp_loss <= 0:
-		sc -= 2500.0
-	sc += float(mini(st.player.block, incoming + 12)) * 0.45
+		sc -= 2800.0
+	sc += float(mini(st.player.block, incoming + 8)) * 0.65
 	if st.player.get_status("barricade") > 0 or st.player.get_status("blur") > 0:
-		sc += float(st.player.block) * 1.4
+		sc += float(st.player.block) * 1.5
 
-	var alive_e: int = 0
 	for e in st.enemies:
 		if e.is_targetable():
-			alive_e += 1
-			sc -= float(e.hp) * 2.2
+			sc -= float(e.hp) * 2.3
 			sc += float(e.get_status("poison")) * 5.2
-			sc += float(e.get_status("doom")) * 2.6
-			sc += float(e.get_status("vulnerable")) * 4.5
-			sc += float(e.get_status("weak")) * 3.5
+			sc += float(e.get_status("doom")) * 2.5
+			sc += float(e.get_status("vulnerable")) * 5.0
+			sc += float(e.get_status("weak")) * 4.0
 		else:
-			sc += 95.0
+			sc += 105.0
 
-	sc += float(st.player.get_status("strength")) * 14.0
-	sc += float(st.player.get_status("dexterity")) * 12.0
-	sc += float(st.player.get_status("focus")) * 13.0
-	sc += float(st.player.get_status("vigor")) * 2.0
+	sc += _score_player_scaling(ctrl)
+	sc += float(st.cards_drawn_this_turn) * 1.5
+	return sc
+
+
+func _score_player_scaling(ctrl: CombatController) -> float:
+	var st: CombatState = ctrl.state
+	var sc: float = 0.0
+	sc += float(st.player.get_status("strength")) * 15.0
+	sc += float(st.player.get_status("dexterity")) * 13.0
+	sc += float(st.player.get_status("focus")) * 14.0
+	sc += float(st.player.get_status("vigor")) * 2.2
+	sc += float(st.player.get_status("plating") + st.player.get_status("metallicize") + st.player.get_status("thorns")) * 7.0
 	sc += float(st.active_powers.size()) * 22.0
-	sc += float(st.orbs.size()) * 9.0
-	sc += float(st.stars) * 4.0
-	sc += float(st.osty_hp) * 1.6
-	sc += float(st.energy) * 1.5
-	sc += float(st.hand.size()) * 1.8
-	sc -= float(st.player.get_status("debt")) * 6.0
+	sc += float(ctrl.rule_engine._rules.size()) * 24.0
+	sc += float(st.orbs.size()) * 11.0
+	sc += float(st.stars) * 4.5
+	sc += float(st.osty_hp) * 1.8
+	sc -= float(st.player.get_status("debt")) * 4.5
 	return sc
 
 
 func _choose_novice_move(ctrl: CombatController) -> Dictionary:
-	## 新手直觉代理：严格按卡面即时单卡直觉打牌，不懂留牌、不懂牌序配合、不懂奇巧弃牌！
+	## 新手直觉代理：看到手牌从左往右哪张费用够就直接打（只避免自杀扣血），不懂牌序、不懂留费防大招、不懂优先能力与配合！
 	var st: CombatState = ctrl.state
 	var alive: Array[int] = []
 	for i in range(st.enemies.size()):
@@ -1370,37 +1448,11 @@ func _choose_novice_move(ctrl: CombatController) -> Dictionary:
 	if alive.is_empty():
 		return {}
 	var tgt: int = alive[0]
-	var incoming: int = _calc_total_incoming(st)
-	var need_blk: int = maxi(0, incoming - st.player.block)
-
-	var best_sc: float = -9999.0
-	var best_mv: Dictionary = {}
 	for ci in st.hand:
 		if not ctrl.can_play_card(ci.uid):
 			continue
-		var sc: float = 1.0
-		var def: CardDefinition = ci.definition
-		for eff in def.get_effects(ci.is_effectively_upgraded(st)):
-			if not (eff is Dictionary):
-				continue
-			var ed: Dictionary = eff
-			var et: String = str(ed.get("type", ""))
-			if et == "damage":
-				var a: int = int(ed.get("amount", 6)) if not (ed.get("amount", 0) is Dictionary) else 6
-				sc += float(a) * (1.2 if need_blk <= 0 else 0.7)
-			elif et == "block":
-				var b: int = int(ed.get("amount", 5)) if not (ed.get("amount", 0) is Dictionary) else 5
-				sc += float(mini(b, need_blk)) * 2.2 + float(b) * 0.2
-			elif et == "apply_status":
-				sc += 4.0
-			elif et == "draw":
-				sc += 3.0
-		if def.type == "power":
-			sc += 6.0
-		if sc > best_sc:
-			best_sc = sc
-			best_mv = {"uid": ci.uid, "target": tgt}
-	return best_mv
+		return {"uid": ci.uid, "target": tgt}
+	return {}
 
 
 func _resolve_pending_choices(ctrl: CombatController, evs: Array[Dictionary], smart: bool) -> int:

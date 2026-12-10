@@ -230,24 +230,24 @@ def score_scenario(a: dict) -> dict:
     nov_floors = a["novice_floors_sum"] / runs
     rnd_floors = a["random_floors_sum"] / runs
 
-    skill_floor_gap = (exp_floors - nov_floors) * 100.0 / 30.0  # 百分比进度差
+    skill_floor_gap = (exp_floors - nov_floors) * 100.0 / 36.0  # 36 层三幕百分比进度差
     skill_clear_gap = exp_clear_pct - nov_clear_pct
     skill_gap_composite = 0.65 * skill_floor_gap + 0.35 * skill_clear_gap
 
     nov_norm_turns = a["novice_norm_turns_sum"] / max(1, a["novice_norm_fights"])
     nov_clunk_pct = a["novice_clunk_turns"] * 100.0 / max(1, a["novice_turns_tot"])
 
-    # 新手顺滑下限：Act1 能打过 35%~88% 且普通战不拖沓不极度卡手
-    sc_nov_act1 = band_score(nov_act1_pct, 35.0, 88.0, 35.0, 22.0)
-    sc_nov_pace = band_score(nov_norm_turns, 3.2, 6.2, 2.0, 3.2)
+    # 新手顺滑下限：Act1 能打过 30%~86% 且普通战不拖沓不极度卡手
+    sc_nov_act1 = band_score(nov_act1_pct, 30.0, 86.0, 32.0, 22.0)
+    sc_nov_pace = band_score(nov_norm_turns, 3.0, 6.2, 1.8, 3.2)
     sc_nov_clunk = clamp(100.0 - max(0.0, nov_clunk_pct - 12.0) * 3.0)
     sc_novice_floor = 0.45 * sc_nov_act1 + 0.35 * sc_nov_pace + 0.20 * sc_nov_clunk
 
-    # 思维溢价 SkillGap：老手必须明显强于新手（+18% 以上饱和满分；若几乎无差说明平推或纯靠脸）
-    sc_skill_gap = sat_score(skill_gap_composite, 1.5, 22.0)
-    # 若连 Novice 通关率都 > 72%（无脑平推），思维溢价直接折损
-    if nov_clear_pct > 72.0:
-        sc_skill_gap *= clamp(1.0 - (nov_clear_pct - 72.0) / 30.0, 0.1, 1.0)
+    # 思维溢价 SkillGap：老手必须明显强于新手（+16% 以上饱和满分；若几乎无差说明平推或纯靠脸）
+    sc_skill_gap = sat_score(skill_gap_composite, 1.5, 18.0)
+    # 若连 Novice 通关率都 > 48%（无脑平推），思维溢价直接大幅折损
+    if nov_clear_pct > 48.0:
+        sc_skill_gap *= clamp(1.0 - (nov_clear_pct - 48.0) / 35.0, 0.08, 1.0)
 
     s2_agency = 0.45 * sc_novice_floor + 0.55 * sc_skill_gap
 
@@ -256,7 +256,7 @@ def score_scenario(a: dict) -> dict:
     chem_pos_pct = a["chem_pos_cards"] * 100.0 / max(1, a["chem_tested_cards"])
     pair_inter_mean = a["pair_inter_sum"] / max(1, a["pair_tested"])
     pair_hit_pct = a["pair_synergy_hits"] * 100.0 / max(1, a["chem_tested_cards"] if a["pair_tested"] == 0 else a["pair_tested"])
-    draft_floor_lift = (exp_floors - rnd_floors) * 100.0 / 30.0
+    draft_floor_lift = (exp_floors - rnd_floors) * 100.0 / 36.0
     phys_neff = calc_phys_neff(a["phys_vectors"])
     deck_div = calc_deck_jaccard_diversity(a["advanced_deck_sets"])
     top_hl_pct = 0.0
@@ -287,13 +287,13 @@ def score_scenario(a: dict) -> dict:
     act3_peak = a["act3_peak_sum"] / max(1, a["act3_peak_n"])
     peak_growth = (act3_peak / max(10.0, act1_peak)) if a["act3_peak_n"] > 0 else 1.0
 
-    # 健康通关率倒 U：20%~60% 满分，0% 团灭或 >82% 无脑平推重罚
-    sc_clear_flow = band_score(exp_clear_pct, 20.0, 62.0, 22.0, 32.0)
-    # 普通战节奏倒 U：3.2~5.6 回合满分，拖沓到 7.5+ 重罚
-    sc_pace = band_score(exp_norm_turns, 3.2, 5.6, 1.8, 2.8)
+    # 健康通关率倒 U：18%~65% 满分，0% 团灭或 >72% 无脑平推重罚
+    sc_clear_flow = band_score(exp_clear_pct, 18.0, 65.0, 20.0, 28.0)
+    # 普通战节奏倒 U：3.0~5.6 回合满分，秒杀(<2.2)或拖沓(7.5+)重罚
+    sc_pace = band_score(exp_norm_turns, 3.0, 5.6, 1.4, 2.8)
     # 临界险胜与 Boss 余血张力
     sc_clutch = sat_score(clutch_save_pct, 12.0, 52.0)
-    sc_boss_tension = band_score(boss_win_hp_pct, 22.0, 65.0, 22.0, 32.0) if a["boss_wins"] > 0 else 10.0
+    sc_boss_tension = band_score(boss_win_hp_pct, 20.0, 68.0, 22.0, 30.0) if a["boss_wins"] > 0 else 10.0
     sc_growth = sat_score(peak_growth, 1.05, 2.2)
 
     s4_campaign = (
@@ -304,9 +304,17 @@ def score_scenario(a: dict) -> dict:
         + 0.12 * sc_growth
     )
 
+    # 独立心流难度硬门控 G_flow：无脑平推（老手>68% 或 新手乱打>40% 或 新手Act1>88%）或 极度坐牢（老手<6%）均硬压天花板！
+    pen_exp_easy = max(0.0, (exp_clear_pct - 68.0) / 36.0)
+    pen_nov_easy = max(0.0, (nov_clear_pct - 40.0) / 42.0)
+    pen_a1_easy = max(0.0, (nov_act1_pct - 88.0) / 22.0)
+    pen_too_hard = max(0.0, (8.0 - exp_clear_pct) / 22.0)
+    g_flow = clamp(1.0 - (0.55 * pen_exp_easy + 0.65 * pen_nov_easy + 0.28 * pen_a1_easy + 0.50 * pen_too_hard), 0.30, 1.0)
+    g_total = clamp(g_cog * g_flow, 0.20, 1.0)
+
     pillars = [s1_cognition, s2_agency, s3_synergy, s4_campaign]
     raw_fused = 0.70 * (sum(pillars) / 4.0) + 0.30 * min(pillars)
-    final_score = round(g_cog * raw_fused, 1)
+    final_score = round(g_total * raw_fused, 1)
 
     # 自动诊断短板标签
     flags = []
@@ -314,8 +322,8 @@ def score_scenario(a: dict) -> dict:
         flags.append(f"认知臃肿(3+缝合{bloat3_pct:.0f}%,白卡达标{common_nwo_ok:.0f}%)")
     if modal_per_turn > 0.48:
         flags.append(f"弹窗打断过频({modal_per_turn:.2f}次/回)")
-    if exp_clear_pct > 82.0 or (nov_clear_pct > 70.0 and skill_gap_composite < 8.0):
-        flags.append(f"无脑平推(新手通关{nov_clear_pct:.0f}%,思维差{skill_gap_composite:+.1f}%)")
+    if exp_clear_pct > 70.0 or nov_clear_pct > 42.0 or nov_act1_pct > 90.0:
+        flags.append(f"无脑平推(老手{exp_clear_pct:.0f}%/新手{nov_clear_pct:.0f}%,A1新手{nov_act1_pct:.0f}%)")
     if exp_clear_pct < 8.0:
         flags.append(f"三幕崩盘(通关{exp_clear_pct:.0f}%)")
     if exp_norm_turns > 6.3:
@@ -331,6 +339,8 @@ def score_scenario(a: dict) -> dict:
         "runs": runs,
         "final_score": final_score,
         "g_cog": round(g_cog, 3),
+        "g_flow": round(g_flow, 3),
+        "g_total": round(g_total, 3),
         "s1_cognition": round(s1_cognition, 1),
         "s2_agency": round(s2_agency, 1),
         "s3_synergy": round(s3_synergy, 1),
@@ -447,14 +457,14 @@ def write_report(out_dir: str, label: str, n_shards: int, mode: str, scored: dic
         "",
         f"- **运行模式**：`{mode}` ｜ 16 核汇总分片：`{n_shards}` ｜ **零 `mechanic_tags` 依赖 / 零黑箱外推**",
         "",
-        "## 一、四维总分与核心诊断（认知硬门控 × 木桶短板融合）",
-        "| 角色套牌 / 试验组 | 局数 | **v3 爽感总分** | 认知门控 `G` | 支柱1·认知 | 支柱2·上手与深度 | 支柱3·因果化学 | 支柱4·三幕弧线 | 自动体检诊断 |",
+        "## 一、四维总分与核心诊断（认知门控 × 心流门控 × 木桶短板融合）",
+        "| 角色套牌 / 试验组 | 局数 | **v3 爽感总分** | 门控 `G(认×流)` | 支柱1·认知 | 支柱2·上手与深度 | 支柱3·因果化学 | 支柱4·三幕弧线 | 自动体检诊断 |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
     ]
     for k in present:
         s = scored[k]
         lines.append(
-            f"| **{s['name']}** | {s['runs']} | **`{s['final_score']:.1f}`** | {s['g_cog']:.2f} | "
+            f"| **{s['name']}** | {s['runs']} | **`{s['final_score']:.1f}`** | {s['g_total']:.2f}({s['g_cog']:.2f}×{s['g_flow']:.2f}) | "
             f"{s['s1_cognition']:.1f} | {s['s2_agency']:.1f} | {s['s3_synergy']:.1f} | {s['s4_campaign']:.1f} | {s['diagnosis']} |"
         )
 
@@ -475,8 +485,8 @@ def write_report(out_dir: str, label: str, n_shards: int, mode: str, scored: dic
 
     lines.extend([
         "",
-        "## 三、支柱 2~4·三幕双代理对撞、反事实化学反应与流派多样性",
-        "| 角色套牌 | **老手通关%** | 新手通关% | 新手A1% | **思维溢价** | 构筑增益 | **反事实Δ化学** | 物理流派`N_eff` | 普战回合 | 临界逆转% | 峰值成长 |",
+        "## 三、支柱 2~4·三幕双代理对撞、反事实单卡Δ / Shapley双卡I(A,B) 与构筑分化度",
+        "| 角色套牌 | **老手通关%** | 新手通关% | 新手A1% | **思维溢价** | 构筑增益 | **单卡Δ / 双卡I** | 流派`N_eff` / 分化% | 普战回合 | 临界逆转% | 峰值成长 |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ])
     for k in present:
@@ -484,8 +494,8 @@ def write_report(out_dir: str, label: str, n_shards: int, mode: str, scored: dic
         m = s["metrics"]
         lines.append(
             f"| **{s['name']}** | **{m['exp_clear_pct']:.1f}%** | {m['nov_clear_pct']:.1f}% | {m['nov_act1_pct']:.1f}% | "
-            f"**{m['skill_gap']:+.1f}%** | {m['draft_lift']:+.1f}% | **{m['chem_mean']:+.2f}**({m['chem_pos_pct']:.0f}%) | "
-            f"{m['phys_neff']:.2f} | {m['exp_norm_turns']:.1f}回 | {m['clutch_save_pct']:.1f}% | {m['peak_growth']:.2f}× |"
+            f"**{m['skill_gap']:+.1f}%** | {m['draft_lift']:+.1f}% | **{m['chem_mean']:+.2f}** / **{m['pair_inter_mean']:+.2f}** | "
+            f"{m['phys_neff']:.2f} / {m['deck_div_pct']:.0f}% | {m['exp_norm_turns']:.1f}回 | {m['clutch_save_pct']:.1f}% | {m['peak_growth']:.2f}× |"
         )
 
     if sanity:
