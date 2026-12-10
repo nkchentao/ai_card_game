@@ -392,60 +392,52 @@ func _build_scenario_pool(base_pool: String, mutation: String, rng: SeededRNG) -
 			active_db._cards_by_id[nd.id] = nd
 			pool.append(nd)
 	elif mutation == "autopilot_formula":
-		# 验真题 S6：死公式自动驾驶套牌——所有牌全是满足交换律的无条件“固定打伤+叠甲”（顺序完全无关、无机制交互、贪心=最优，但数值足够通关约 20%）
+		# 验真题 S6：死公式交换律自动驾驶套牌——所有牌全是满足严格交换律的无条件“固定打伤+叠甲”（A->B 与 B->A 结果100%恒等、无任何牌序与协同思考，但数值恰好落在 ~22% 健康通关带）
 		active_db = _clone_card_db_shallow()
 		for def in raw_pool:
 			var nd: CardDefinition = _clone_card_def(def)
-			var c_val: int = clampi(nd.cost, 0, 3)
-			nd.type = "attack" if (nd.id.hash() % 2 == 0) else "skill"
-			nd.target = "enemy" if nd.type == "attack" else "self"
+			var c_val: int = clampi(nd.cost, 1, 2)
+			nd.cost = c_val
+			nd.type = "attack"
+			nd.target = "enemy"
 			nd.cost_modifiers.clear()
 			nd.play_conditions.clear()
 			nd.passive_rules.clear()
 			nd.sly = false
-			var base_d: int = 4 + c_val * 5 + (2 if nd.rarity == "rare" else (1 if nd.rarity == "uncommon" else 0))
-			var base_b: int = 3 + c_val * 4 + (2 if nd.rarity == "rare" else (1 if nd.rarity == "uncommon" else 0))
-			if nd.type == "attack":
-				nd.effects = [
-					{"type": "damage", "target": "enemy", "amount": base_d, "hits": 1},
-					{"type": "block", "amount": maxi(2, int(base_b / 2))}
+			var bonus_r: int = 2 if nd.rarity == "rare" else (1 if nd.rarity == "uncommon" else 0)
+			var base_d: int = 8 * c_val + bonus_r
+			var base_b: int = 5 * c_val + bonus_r
+			nd.effects = [
+				{"type": "damage", "target": "enemy", "amount": base_d, "hits": 1},
+				{"type": "block", "amount": base_b}
+			]
+			nd.description_template = "造成 {damage} 点伤害，获得 {block} 点格挡。"
+			nd.upgrade = {
+				"description_template": "造成 {damage} 点伤害，获得 {block} 点格挡。",
+				"effects": [
+					{"type": "damage", "target": "enemy", "amount": base_d + 3, "hits": 1},
+					{"type": "block", "amount": base_b + 2}
 				]
-				nd.description_template = "造成 {damage} 点伤害，获得 {block} 点格挡。"
-				nd.upgrade = {
-					"description_template": "造成 {damage} 点伤害，获得 {block} 点格挡。",
-					"effects": [
-						{"type": "damage", "target": "enemy", "amount": base_d + 3, "hits": 1},
-						{"type": "block", "amount": maxi(2, int(base_b / 2)) + 2}
-					]
-				}
-			else:
-				nd.effects = [{"type": "block", "amount": base_b + 3}]
-				nd.description_template = "获得 {block} 点格挡。"
-				nd.upgrade = {
-					"description_template": "获得 {block} 点格挡。",
-					"effects": [{"type": "block", "amount": base_b + 6}]
-				}
+			}
 			active_db._cards_by_id[nd.id] = nd
 			pool.append(nd)
 	elif mutation == "parasitic_lockin":
-		# 验真题 S7：单核寄生锁死套牌——全池 96% 的牌都被削成半残废铁，唯独塞入 3 张（1白2蓝）超强寄生神卡撑起全部强度（一旦剥夺 Top-3 核心牌当场崩盘！）
+		# 验真题 S7：单核寄生锁死套牌——全池 96% 的牌都被削成半残废铁，唯独 3 张高频寄生神卡撑起全部强度（一旦剥夺 Top-3 核心牌，完全无法靠次好牌拼凑求生！）
 		active_db = _clone_card_db_shallow()
 		var idx_p: int = 0
 		for def in raw_pool:
 			var nd: CardDefinition = _clone_card_def(def)
 			idx_p += 1
 			if idx_p <= 3:
-				nd.rarity = "common" if idx_p == 1 else "uncommon"
+				nd.rarity = "common"
 				nd.type = "power"
 				nd.cost = 1
 				nd.target = "self"
-				var p_str: int = 6 if idx_p == 1 else 8
-				var p_met: int = 8 if idx_p == 1 else 10
 				nd.effects = [
-					{"type": "apply_status", "target": "self", "status": "strength", "amount": p_str},
-					{"type": "apply_status", "target": "self", "status": "metallicize", "amount": p_met}
+					{"type": "apply_status", "target": "self", "status": "strength", "amount": 5},
+					{"type": "apply_status", "target": "self", "status": "metallicize", "amount": 7}
 				]
-				nd.description_template = "获得 %d 点力量与 %d 点金属化。" % [p_str, p_met]
+				nd.description_template = "获得 5 点力量与 7 点金属化。"
 				nd.upgrade = {"cost": 0, "description_template": nd.description_template}
 			else:
 				var cv: int = clampi(nd.cost, 0, 3)
@@ -1623,25 +1615,43 @@ func _sigmoid(x: float) -> float:
 
 
 func _beam_search_turn_plan(ctrl: CombatController) -> Dictionary:
-	## 真正无剧本、盲标签的 Turn Beam Search：在克隆战斗状态上模拟不同出牌顺序，并同时量化反贪心顿悟率与牌序敏感价差！
+	## 真正无剧本、盲标签的 Turn Beam Search：在克隆战斗状态上模拟不同出牌顺序，并精确测量「非交换律牌序价差」与「多步反短视贪心顿悟率」！
 	var root_state_score: float = _eval_projected_turn_end(ctrl)
 	var root_cands: Array[Dictionary] = _enumerate_distinct_moves(ctrl)
 	var is_decision: bool = root_cands.size() >= 2
-	var greedy_sig: String = ""
-	if is_decision:
-		var best_appeal: float = -9999.0
-		for ci_g in ctrl.state.hand:
-			if not ctrl.can_play_card(ci_g.uid):
-				continue
-			var ap: float = _estimate_naive_card_appeal(ci_g.definition) + (1.5 if ci_g.upgraded else 0.0)
-			if ap > best_appeal:
-				best_appeal = ap
-				greedy_sig = ci_g.definition.id + ("+" if ci_g.upgraded else "")
+	var myopic_best_sig: String = ""
+	var comm_order_diff: float = 0.0
+
+	# 测量真实的牌序非交换律价差：对前 2 个不同候选动作测试 (A -> B) vs (B -> A) 的终态/中态差值（交换律死公式套牌此值严格为 0！）
+	if root_cands.size() >= 2:
+		var mv_a: Dictionary = root_cands[0]
+		var mv_b: Dictionary = root_cands[1]
+		var sig_a: String = str(mv_a.get("sig", ""))
+		var sig_b: String = str(mv_b.get("sig", ""))
+		var sim_ab: CombatController = ctrl.clone_for_search()
+		var ev_a1: Array[Dictionary] = sim_ab.play_card(int(mv_a["uid"]), int(mv_a["target"]))
+		_resolve_pending_choices(sim_ab, ev_a1, true)
+		var b_uid_in_ab: int = _find_hand_uid_by_sig(sim_ab, sig_b)
+		var both_playable: bool = (b_uid_in_ab >= 0 and sim_ab.can_play_card(b_uid_in_ab))
+		var sim_ba: CombatController = ctrl.clone_for_search()
+		var ev_b1: Array[Dictionary] = sim_ba.play_card(int(mv_b["uid"]), int(mv_b["target"]))
+		_resolve_pending_choices(sim_ba, ev_b1, true)
+		var a_uid_in_ba: int = _find_hand_uid_by_sig(sim_ba, sig_a)
+		if both_playable and a_uid_in_ba >= 0 and sim_ba.can_play_card(a_uid_in_ba):
+			var tgt_ab: int = _first_alive_enemy_idx(sim_ab.state)
+			var tgt_ba: int = _first_alive_enemy_idx(sim_ba.state)
+			if tgt_ab >= 0:
+				var ev_a2: Array[Dictionary] = sim_ab.play_card(b_uid_in_ab, tgt_ab)
+				_resolve_pending_choices(sim_ab, ev_a2, true)
+			if tgt_ba >= 0:
+				var ev_b2: Array[Dictionary] = sim_ba.play_card(a_uid_in_ba, tgt_ba)
+				_resolve_pending_choices(sim_ba, ev_b2, true)
+			comm_order_diff = clampf(absf(_eval_mid_turn_state(sim_ab) - _eval_mid_turn_state(sim_ba)), 0.0, 120.0)
 
 	var beam: Array[Dictionary] = [{"ctrl": ctrl.clone_for_search(), "mid_score": _eval_mid_turn_state(ctrl), "plan": []}]
 	var best_plan: Array = []
 	var best_end_score: float = root_state_score
-	var order_spread: float = 0.0
+	var step1_spread: float = 0.0
 
 	for _depth in range(4):
 		var next_beam: Array[Dictionary] = []
@@ -1669,8 +1679,12 @@ func _beam_search_turn_plan(ctrl: CombatController) -> Dictionary:
 		if not expanded_any:
 			break
 		next_beam.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["mid_score"]) > float(b["mid_score"]))
-		if _depth == 0 and next_beam.size() >= 2:
-			order_spread = clampf(float(next_beam[0]["mid_score"]) - float(next_beam[next_beam.size() - 1]["mid_score"]), 0.0, 120.0)
+		if _depth == 0 and not next_beam.is_empty():
+			var p0: Array = next_beam[0]["plan"]
+			if not p0.is_empty():
+				myopic_best_sig = str((p0[0] as Dictionary).get("sig", ""))
+			if next_beam.size() >= 2:
+				step1_spread = clampf(float(next_beam[0]["mid_score"]) - float(next_beam[next_beam.size() - 1]["mid_score"]), 0.0, 120.0)
 		beam = next_beam.slice(0, mini(BEAM_WIDTH, next_beam.size()))
 		# 对当前层 Top-2 候选真实预演 end_player_turn()（把毒/球/灾厄/敌方攻击全算清！）
 		for bi in range(mini(2, beam.size())):
@@ -1681,10 +1695,12 @@ func _beam_search_turn_plan(ctrl: CombatController) -> Dictionary:
 		if best_end_score >= 9500.0:
 			break
 
+	var order_spread: float = comm_order_diff * 0.75 + step1_spread * 0.25
 	var is_nontrivial: bool = false
 	if is_decision and not best_plan.is_empty():
 		var first_sig: String = str((best_plan[0] as Dictionary).get("sig", ""))
-		if first_sig != greedy_sig and best_end_score > root_state_score + 3.0:
+		# 多步搜索推翻第 1 步短视最高分动作（先铺垫后爆发），或双卡交换顺序存在显著非交换律价差
+		if (first_sig != myopic_best_sig and best_end_score > root_state_score + 3.0) or comm_order_diff >= 3.5:
 			is_nontrivial = true
 
 	return {
@@ -1693,6 +1709,24 @@ func _beam_search_turn_plan(ctrl: CombatController) -> Dictionary:
 		"is_nontrivial": is_nontrivial,
 		"order_spread": order_spread
 	}
+
+
+func _find_hand_uid_by_sig(ctrl: CombatController, target_sig: String) -> int:
+	for ci in ctrl.state.hand:
+		var s: String = ci.definition.id + ("+" if ci.upgraded else "")
+		if s == target_sig and ctrl.can_play_card(ci.uid):
+			return ci.uid
+	return -1
+
+
+func _first_alive_enemy_idx(st: CombatState) -> int:
+	var best_idx: int = -1
+	var min_hp: int = 999999
+	for i in range(st.enemies.size()):
+		if st.enemies[i].is_targetable() and st.enemies[i].hp < min_hp:
+			min_hp = st.enemies[i].hp
+			best_idx = i
+	return best_idx
 
 
 func _enumerate_distinct_moves(ctrl: CombatController) -> Array[Dictionary]:

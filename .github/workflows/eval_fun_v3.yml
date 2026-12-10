@@ -124,9 +124,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main || true
           git add docs/data_tables/fun_v3_${{ github.event.inputs.label }}.*
           if ! git diff --cached --quiet; then
-            git commit -m "eval(fun-v3): 落盘分角色四维因果爽感报告 (${{ github.event.inputs.label }})"
-            git push origin main
+            git commit -m "eval(fun-v4): 落盘五维真人体感评估报告 (${{ github.event.inputs.label }})"
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push origin main && break
+              sleep 2
+            done
           fi

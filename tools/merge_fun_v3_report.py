@@ -319,12 +319,12 @@ def score_scenario(a: dict) -> dict:
 
     # ===== 维度 3：临场战术思考熵与反自动驾驶（Browne 2010 LUDI + Togelius 2012 CEC）=====
     nov_clunk_pct = a["novice_clunk_turns"] * 100.0 / max(1, a["novice_turns_tot"])
-    sc_nontrivial = sat_score(nontrivial_pct, 4.0, 34.0)
-    sc_order_spread = sat_score(order_spread_mean, 3.0, 26.0)
-    sc_skill_gap = sat_score(skill_gap_composite, 2.0, 17.5)
-    # 若新手乱出牌都能轻松通关（>5%），说明策略是伪抉择，思维溢价强制折损
-    if nov_clear_pct > 5.0:
-        sc_skill_gap *= clamp(1.0 - (nov_clear_pct - 5.0) / 18.0, 0.08, 1.0)
+    sc_nontrivial = sat_score(nontrivial_pct, 3.0, 28.0)
+    sc_order_spread = sat_score(order_spread_mean, 1.8, 16.0)
+    sc_skill_gap = sat_score(skill_gap_composite, 2.0, 22.0)
+    # 若新手乱出牌都能通关（>2.5%，STS2 五角色最高仅 1.0%），说明策略是伪抉择，思维溢价强制折损
+    if nov_clear_pct > 2.5:
+        sc_skill_gap *= clamp(1.0 - (nov_clear_pct - 2.5) / 14.0, 0.08, 1.0)
     sc_mvp_div = sat_score(mvp_div_pct, 24.0, 66.0)
     sc_nov_smooth = clamp(100.0 - max(0.0, nov_clunk_pct - 13.0) * 2.8)
 
@@ -384,9 +384,9 @@ def score_scenario(a: dict) -> dict:
         else 0.0
     )
 
-    # 严苛对齐 STS2 五角色真实三幕通关甜区 [8.0%, 32.0%]（高于 32% 平滑扣分，58%+ 得 0 分！）
-    sc_clear_flow = band_score(exp_clear_pct, 8.0, 32.0, 9.0, 26.0)
-    sc_barely = band_score(barely_survived_pct, 34.0, 88.0, 30.0, 25.0) if a["key_fights_won"] > 0 else 15.0
+    # 4 步 Beam Search 下对齐 STS2 五大官方角色真实三幕通关带 [10.0%, 46.0%]（储君11.5%~铁甲44.8%），同时对新手乱打设 <=2.5% 硬红线（STS2 新手全部 0.0%~1.0%）
+    sc_clear_flow = band_score(exp_clear_pct, 10.0, 46.0, 9.5, 28.0)
+    sc_barely = band_score(barely_survived_pct, 20.0, 75.0, 20.0, 30.0) if a["key_fights_won"] > 0 else 15.0
     sc_evol = 0.65 * band_score(act_deck_evol_pct, 32.0, 78.0, 28.0, 25.0) + 0.35 * sat_score(act_phys_evol, 0.04, 0.24)
     if a["act_evol_runs"] == 0:
         sc_evol = 15.0
@@ -401,12 +401,12 @@ def score_scenario(a: dict) -> dict:
         + 0.12 * sc_growth
     )
 
-    # 严苛独立心流难度硬门控 G_flow（彻底封杀老手 >34% 平推、新手乱打 >4.0% 通关、以及 <5.5% 极度坐牢）
-    pen_exp_easy = max(0.0, (exp_clear_pct - 34.0) / 34.0)
-    pen_nov_easy = max(0.0, (nov_clear_pct - 4.0) / 14.0)
-    pen_a1_easy = max(0.0, (nov_act1_pct - 56.0) / 32.0)
-    pen_too_hard = max(0.0, (5.5 - exp_clear_pct) / 14.0)
-    g_flow = clamp(1.0 - (0.65 * pen_exp_easy + 0.75 * pen_nov_easy + 0.32 * pen_a1_easy + 0.55 * pen_too_hard), 0.24, 1.0)
+    # 严苛独立心流难度硬门控 G_flow（封杀老手 >48% 平推、新手乱打 >2.5% 通关、以及 <6.0% 极度坐牢）
+    pen_exp_easy = max(0.0, (exp_clear_pct - 48.0) / 30.0)
+    pen_nov_easy = max(0.0, (nov_clear_pct - 2.5) / 10.0)
+    pen_a1_easy = max(0.0, (nov_act1_pct - 58.0) / 30.0)
+    pen_too_hard = max(0.0, (6.0 - exp_clear_pct) / 14.0)
+    g_flow = clamp(1.0 - (0.65 * pen_exp_easy + 0.85 * pen_nov_easy + 0.32 * pen_a1_easy + 0.55 * pen_too_hard), 0.24, 1.0)
     g_total = clamp(g_cog * g_flow, 0.18, 1.0)
 
     dims = [s1_lenticular, s2_neuro, s3_tactical, s4_chemistry, s5_evolution]
@@ -421,11 +421,11 @@ def score_scenario(a: dict) -> dict:
         flags.append(f"认知过载(缝合{bloat3_pct:.0f}%,白NWO{common_nwo_ok:.0f}%,概念{concept_count})")
     if modal_per_turn > 0.45:
         flags.append(f"弹窗摩擦过频({modal_per_turn:.2f}/回)")
-    if exp_clear_pct > 34.0 or nov_clear_pct > 4.0:
+    if exp_clear_pct > 48.0 or nov_clear_pct > 2.5:
         flags.append(f"难度偏低平推(老手{exp_clear_pct:.1f}%/新手{nov_clear_pct:.1f}%)")
     if exp_clear_pct < 6.0:
         flags.append(f"数值偏弱坐牢(老手通关{exp_clear_pct:.1f}%)")
-    if nontrivial_pct < 8.0 or order_spread_mean < 5.0:
+    if nontrivial_pct < 6.0 or order_spread_mean < 2.5:
         flags.append(f"牌序自动驾驶(反贪心{nontrivial_pct:.1f}%,价差{order_spread_mean:.1f})")
     if chem_mean < 1.5:
         flags.append(f"弱化学反应(Δ={chem_mean:+.2f})")
