@@ -51,6 +51,7 @@ func _init() -> void:
 	_run_test("40_杀戮尖塔风格BGM与全套25种战斗音效合成与静音防崩校验", _test_sts_audio_bgm_and_sfx)
 	_run_test("41_退出放弃整局二次确认与全流程重开回上一房间闭环校验", _test_abandon_confirm_and_full_restart_flow)
 	_run_test("42_地狱狂徒FIFO批次抽牌防吞牌与跨回合自动出击闭环校验", _test_hellraiser_fifo_batch_auto_play)
+	_run_test("43_储君汇流全链路保留手牌与模式二对标STS2平衡性校验", _test_convergence_retain_and_mode2_sts2_parity)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -4728,3 +4729,100 @@ func _test_hellraiser_fifo_batch_auto_play() -> void:
 	var ev_loop: Array[Dictionary] = []
 	ctrl4.draw_cards(1, ev_loop)
 	_assert_true(ctrl4.state.enemies[0].hp < 5000 and not ctrl4._resolving_auto_play_queue, "双剑柄打击互洗闭环必须在 MAX_AUTO_PLAYS_PER_BATCH 安全上限内干净收敛退出")
+
+
+func _test_convergence_retain_and_mode2_sts2_parity() -> void:
+	## 专项回归校验：
+	## 1. 储君【汇流（convergence）】全链路保留手牌：状态图标 retain_hand_turn、CardInstance.is_retain、
+	##    CombatView._on_end_turn_pressed 零误飞弃牌堆、跨回合保留手牌+能量+星星、宝物【书签】减费联动零报错；
+	## 2. 标准模式二 55 张卡牌逐张对标《杀戮尖塔 2》同稀有度同费用标尺（【快手筛牌】0费抽1选弃1 等）。
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 储君【汇流】+ 宝物【书签】实机 CombatView 与后端双轨验证
+	_assert_true(StatusBadgeBar._BadgeItem.has_explicit_glyph("retain_hand_turn"), "retain_hand_turn 必须拥有明确矢量状态图标")
+	var bookmark_relic := {"id": "bookmark", "name": "书签", "effects": {"turn_end_discount_retained": 1}}
+	var syn_svc := CardSynergyService.new()
+	syn_svc.load_from_file()
+	var cview := CombatView.new()
+	root.add_child(cview)
+	cview.setup(card_db, enemy_db, syn_svc)
+	cview.start_new_battle(
+		["convergence", "strike", "strike", "defend", "defend", "strike", "strike", "defend", "defend", "strike"],
+		["ceremonial_beast"],
+		4301,
+		"储君",
+		3,
+		80,
+		80,
+		{"relics": [bookmark_relic]}
+	)
+	var ctrl: CombatController = cview._controller
+	ctrl.state.hand.clear()
+	ctrl.state.draw_pile.clear()
+	ctrl.state.discard_pile.clear()
+	for _i in range(5):
+		ctrl.state.draw_pile.append(CardInstance.new(ctrl._next_card_uid, card_db.get_card("defend"), false))
+		ctrl._next_card_uid += 1
+	var conv_inst := CardInstance.new(9501, card_db.get_card("convergence"), false)
+	var keep_s1 := CardInstance.new(9502, card_db.get_card("strike"), false)
+	var keep_s2 := CardInstance.new(9503, card_db.get_card("strike"), false)
+	var keep_d1 := CardInstance.new(9504, card_db.get_card("defend"), false)
+	ctrl.state.hand.append_array([conv_inst, keep_s1, keep_s2, keep_d1])
+	ctrl.state.energy = 3
+	cview._refresh_all()
+
+	ctrl.play_card(conv_inst.uid, -1)
+	cview._refresh_all()
+	_assert_true(ctrl.state.retain_hand_this_turn, "打出汇流后 state.retain_hand_this_turn 必须为 true")
+	_assert_eq(ctrl.state.player.get_status("retain_hand_turn"), 1, "打出汇流后血条状态栏必须挂载 retain_hand_turn=1 状态提示")
+	_assert_true(keep_s1.is_retain(ctrl.state) and keep_d1.is_retain(ctrl.state), "打出汇流后当前所有手牌的 is_retain(state) 必须为 true")
+
+	# 点击结束回合：前端飞行层不得将保留的 3 张牌误飞向弃牌堆，且下回合手牌=3张保留+5张新抽=8张，能量=4，星星=1，书签成功减费1张！
+	cview._on_end_turn_pressed()
+	_assert_eq(cview._flight_layer.get_active_flight_count(), 0, "打出汇流后点结束回合，保留的手牌绝不得飞向弃牌堆（飞行数应为 0）")
+	_assert_eq(ctrl.state.hand.size(), 8, "汇流保留 3 张旧手牌 + 新回合抽 5 张牌，下回合手牌应精确为 8 张")
+	_assert_eq(ctrl.state.discard_pile.size(), 1, "弃牌堆中应仅有刚打出的那 1 张汇流，其余 3 张手牌不得进入弃牌堆")
+	_assert_eq(ctrl.state.energy, 4, "汇流下回合应提供 3+1=4 点能量")
+	_assert_eq(ctrl.state.stars, 1, "未升级汇流下回合应提供 1 颗星星")
+	_assert_eq(ctrl.state.player.get_status("retain_hand_turn"), 0, "进入下一回合后单回合 retain_hand_turn 状态应自动清零")
+	var discounted_cnt: int = 0
+	for hc in [keep_s1, keep_s2, keep_d1]:
+		if hc.combat_cost_modifier < 0:
+			discounted_cnt += 1
+	_assert_eq(discounted_cnt, 1, "宝物【书签】应精准对被汇流保留的 3 张手牌之一减少 1 点费用")
+	root.remove_child(cview)
+	cview.free()
+
+	# 2. 标准模式二卡牌对标《杀戮尖塔 2》核心平衡性断言
+	var sift_def: CardDefinition = card_db.get_card("m2_031_swift_sift")
+	_assert_true(sift_def != null, "应存在模式二【快手筛牌】")
+	_assert_eq(sift_def.cost, 0, "对标早有准备(Prepared)：白卡【快手筛牌】必须为 0 费，不得收 1 费")
+	var sift_effs: Array[Dictionary] = sift_def.get_effects(false)
+	_assert_eq(str(sift_effs[1].get("mode", "")), "choose", "对标早有准备(Prepared)：【快手筛牌】必须允许玩家主动选择丢弃而非随机丢弃")
+
+	# 实机验证 0 费【快手筛牌】主动选中【暗掷飞梭（奇巧）】丢弃并免费触发奇巧伤害
+	var ctrl_m2 := CombatController.new(card_db, enemy_db)
+	ctrl_m2.start_combat(["m2_031_swift_sift", "m2_a03_sly_dart", "defend", "defend", "defend"], ["phrog_parasite"], 4302, "溟烟", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS})
+	ctrl_m2.state.hand.clear()
+	ctrl_m2.state.draw_pile.clear()
+	ctrl_m2.state.draw_pile.append(CardInstance.new(9600, card_db.get_card("defend"), false))
+	var sift_i := CardInstance.new(9601, sift_def, false)
+	var sly_i := CardInstance.new(9602, card_db.get_card("m2_a03_sly_dart"), false)
+	var def_i := CardInstance.new(9603, card_db.get_card("defend"), false)
+	ctrl_m2.state.hand.append_array([sift_i, sly_i, def_i])
+	ctrl_m2.state.energy = 0
+	_assert_true(ctrl_m2.can_play_card(sift_i.uid), "0 能量时也应能正常打出 0 费【快手筛牌】")
+	var foe_hp0: int = ctrl_m2.state.enemies[0].hp
+	ctrl_m2.play_card(sift_i.uid, -1)
+	_assert_eq(ctrl_m2.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "打出【快手筛牌】后应进入玩家选牌丢弃阶段")
+	ctrl_m2.submit_hand_selection(sly_i.uid)
+	_assert_eq(foe_hp0 - ctrl_m2.state.enemies[0].hp, 8, "主动选择丢弃【暗掷飞梭】必须精准触发奇巧造成 8 点伤害")
+
+	# 其余关键稀有度/费用对标硬断言
+	_assert_eq(card_db.get_card("m2_u03_sly_insight").cost, 2, "对标本能反应(Reflex)：奇巧过牌蓝卡【暗流摸索】手打费用应为 2 费")
+	_assert_eq(card_db.get_card("m2_u06_zero_recall").cost, 2, "对标万物一心(All for One)：蓝卡【零式回收】费用应为 2 费")
+	_assert_eq(card_db.get_card("m2_u08_dark_bellows").cost, 2, "对标黑暗之拥(Dark Embrace)：蓝卡【鼓风暗炉】费用应为 2 费（升级 1 费）")
+	_assert_true(card_db.get_card("m2_u10_slag_recycle").is_exhaust_self(false), "对标燃烧(Inflame)：永久加力量技能蓝卡【焚铁锻打】必须带消耗防无限刷力")
+	_assert_eq(card_db.get_card("m2_r06_iron_citadel").cost, 3, "对标壁垒(Barricade)：金卡【玄铁壁垒】费用应为 3 费（升级 2 费）")

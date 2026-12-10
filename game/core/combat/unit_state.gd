@@ -55,7 +55,7 @@ func add_status(status_id: String, delta: int) -> int:
 		"intangible", "dampen", "dampen_aura", "hex", "hex_aura",
 		"poison", "thorns", "blur", "next_turn_block", "next_turn_draw", "next_turn_energy",
 		"next_turn_double_damage", "double_damage", "double_block_turn", "accuracy",
-		"fan_of_knives", "phantom_blades", "accelerant", "well_laid_plans", "tracking", "strangle", "envenom",
+		"fan_of_knives", "phantom_blades", "accelerant", "well_laid_plans", "retain_hand_turn", "tracking", "strangle", "envenom",
 		"bonus_card_reward",
 		# Defect / Regent / Necrobinder 非负状态
 		"buffer", "vigor", "reflect", "doom", "calcify", "debilitate", "lethality",
@@ -122,7 +122,7 @@ func decrement_end_of_turn_statuses() -> Dictionary:
 	for one_turn in [
 		"no_draw", "next_attack_free", "next_skill_free", "double_damage",
 		"double_block_turn", "strangle", "conqueror_double", "borrowed_time_cost",
-		"oblivion", "sic_em", "monologue"
+		"oblivion", "sic_em", "monologue", "retain_hand_turn"
 	]:
 		if get_status(one_turn) > 0:
 			set_status(one_turn, 0)

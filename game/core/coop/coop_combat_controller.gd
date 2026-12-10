@@ -472,10 +472,10 @@ func _resolve_enemy_turn_and_start_next() -> Array[Dictionary]:
 		# 弃置非保留手牌（虚无牌消耗）
 		var kept: Array[CardInstance] = []
 		for hc in ps.ctrl.state.hand:
-			if hc.definition.is_ethereal(hc.upgraded):
+			if hc.is_ethereal(ps.ctrl.state):
 				ps.ctrl.state.exhaust_pile.append(hc)
 				state.team_exhaust_count += 1
-			elif hc.definition.is_retain(hc.upgraded) or hc.retain_this_turn:
+			elif hc.is_retain(ps.ctrl.state):
 				hc.retain_this_turn = false
 				kept.append(hc)
 			else:

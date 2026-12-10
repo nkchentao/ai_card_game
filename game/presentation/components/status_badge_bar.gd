@@ -24,7 +24,7 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 
 	var order: Array[String] = [
 		"strength", "dexterity", "focus", "poison", "doom", "vulnerable", "weak", "frail", "debilitate", "thorns", "blur", "plating", "barricade", "corruption", "buffer", "vigor", "reflect",
-		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "tracking", "strangle",
+		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "retain_hand_turn", "tracking", "strangle",
 		"afterimage", "noxious_fumes", "infinite_blades", "tools_of_the_trade", "serpent_form", "speedster",
 		"corrosive_wave", "burst", "master_planner", "wraith_form",
 		"next_turn_block", "next_turn_draw", "draw_card_next_turn", "next_turn_energy", "next_turn_stars", "next_turn_double_damage", "double_damage", "double_block_turn", "next_skill_free", "next_attack_free", "next_power_free", "next_ethereal_free", "next_card_double", "debt",
@@ -112,7 +112,7 @@ static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dicti
 	var order: Array[String] = [
 		"strength", "dexterity", "focus", "poison", "doom", "vulnerable", "weak", "frail", "debilitate", "thorns", "blur", "plating", "metallicize",
 		"ritual", "artifact", "barricade", "corruption", "buffer", "vigor", "reflect",
-		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "tracking", "strangle",
+		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "retain_hand_turn", "tracking", "strangle",
 		"afterimage", "noxious_fumes", "infinite_blades", "tools_of_the_trade", "serpent_form", "speedster",
 		"corrosive_wave", "burst", "master_planner", "wraith_form",
 		"next_turn_block", "next_turn_draw", "draw_card_next_turn", "next_turn_energy", "next_turn_stars", "next_turn_double_damage", "double_damage", "double_block_turn", "next_skill_free", "next_attack_free", "next_power_free", "next_ethereal_free", "next_card_double", "debt",
@@ -210,7 +210,7 @@ class _StatusIconItem extends HBoxContainer:
 		# 纯开关型且层数为 1 时可不标冗余的 1；其余全部在右侧展示清晰叠加数字
 		if value == 1 and status_id in [
 			"barricade", "corruption", "painful_stabs", "dampen", "hex", "no_draw", "colossus",
-			"unmovable", "hellraiser", "fan_of_knives", "well_laid_plans", "tracking",
+			"unmovable", "hellraiser", "fan_of_knives", "well_laid_plans", "retain_hand_turn", "tracking",
 			"master_planner", "double_damage", "next_turn_double_damage", "double_block_turn",
 			"reflect", "conqueror_double", "seeking_edge", "forbidden_grimoire", "reaper_form",
 			"necro_mastery", "coop_hibernate", "coop_soulbound", "coop_tank"
@@ -261,6 +261,8 @@ class _StatusIconItem extends HBoxContainer:
 				return "涂毒"
 			"well_laid_plans":
 				return "计划妥当"
+			"retain_hand_turn":
+				return "保留手牌"
 			"tracking":
 				return "跟踪"
 			"strangle":
@@ -611,6 +613,8 @@ class _StatusIconItem extends HBoxContainer:
 				return "每次攻击造成未被格挡的伤害时，给予 %d 层中毒。" % value
 			"well_laid_plans":
 				return "回合结束时，不再自动丢弃手牌。"
+			"retain_hand_turn":
+				return "本回合结束时，保留你的所有手牌。"
 			"tracking":
 				return "处于虚弱状态的敌人受到的攻击伤害提高 50%。"
 			"strangle":
@@ -882,7 +886,7 @@ class _TransparentGlyph extends Control:
 		"accelerant", "corrosive_wave", "dexterity", "thorns", "accuracy", "fan_of_knives", "phantom_blades",
 		"infinite_blades", "blur", "afterimage", "double_block_turn", "next_turn_block", "serpent_form",
 		"strangle", "burst", "next_skill_free", "next_turn_energy", "double_damage", "next_turn_double_damage",
-		"well_laid_plans", "tools_of_the_trade", "master_planner", "next_turn_draw", "speedster", "tracking",
+		"well_laid_plans", "retain_hand_turn", "tools_of_the_trade", "master_planner", "next_turn_draw", "speedster", "tracking",
 		"bonus_card_reward", "wraith_form", "frail", "ringing", "plow", "artifact", "ritual", "metallicize",
 		"sloth", "mind_rot", "disintegration", "sandpit", "slippery", "asleep", "steam_eruption", "withering_presence",
 		"focus", "biased_cognition", "loop", "hailstorm", "buffer", "creative_ai", "echo_form", "machine_learning",
@@ -1146,7 +1150,7 @@ class _TransparentGlyph extends Control:
 					c + Vector2(-3, 10), c + Vector2(7, -1), c + Vector2(1, -1)
 				]), Color("#34d399"))
 				draw_circle(c, 2.5, Color("#fef08a"))
-			"well_laid_plans", "tools_of_the_trade", "master_planner", "next_turn_draw", "speedster":
+			"well_laid_plans", "retain_hand_turn", "tools_of_the_trade", "master_planner", "next_turn_draw", "speedster":
 				# 保留/滤牌/过牌能力：青色双叠卡牌
 				draw_rect(Rect2(c + Vector2(-7, -7), Vector2(10, 13)), Color("#0d9488"), true)
 				draw_rect(Rect2(c + Vector2(-3, -5), Vector2(10, 13)), Color("#5eead4"), true)

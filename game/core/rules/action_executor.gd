@@ -855,6 +855,8 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 
 		"retain_hand_turn":
 			st.retain_hand_this_turn = true
+			if st.player != null:
+				controller.apply_status_to_unit(st.player, "retain_hand_turn", 1, "card", events)
 
 		"end_turn_now":
 			ctx["end_turn_after_play"] = true

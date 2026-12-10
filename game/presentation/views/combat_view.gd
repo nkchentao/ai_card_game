@@ -1732,7 +1732,10 @@ func _on_end_turn_pressed() -> void:
 	var ethereal_uids: Dictionary = {}
 	if _controller != null and _controller.state != null:
 		var st_now: CombatState = _controller.state
-		var keep_all: bool = (st_now.player != null and st_now.player.get_status("well_laid_plans") > 0)
+		var keep_all: bool = (
+			st_now.retain_hand_this_turn
+			or (st_now.player != null and (st_now.player.get_status("well_laid_plans") > 0 or st_now.player.get_status("retain_hand_turn") > 0))
+		)
 		for hc in st_now.hand:
 			if hc.is_ethereal(st_now):
 				ethereal_uids[hc.uid] = true

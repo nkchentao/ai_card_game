@@ -79,9 +79,14 @@ func is_ethereal(state: CombatState = null) -> bool:
 func is_retain(state: CombatState = null) -> bool:
 	if retain_this_turn or retain_combat or definition.is_retain(is_effectively_upgraded(state)):
 		return true
-	# 幻影之刃（phantom_blades）：所有小刀获得保留
-	if state != null and state.player != null and state.player.get_status("phantom_blades") > 0 and definition.name.contains("小刀"):
-		return true
+	if state != null:
+		if state.retain_hand_this_turn:
+			return true
+		if state.player != null and (state.player.get_status("well_laid_plans") > 0 or state.player.get_status("retain_hand_turn") > 0):
+			return true
+		# 幻影之刃（phantom_blades）：所有小刀获得保留
+		if state.player != null and state.player.get_status("phantom_blades") > 0 and definition.name.contains("小刀"):
+			return true
 	return false
 
 

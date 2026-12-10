@@ -741,7 +741,7 @@ static func on_turn_end(ctrl: CombatController, events: Array[Dictionary]) -> vo
 					ret_cands.append(hc)
 			if not ret_cands.is_empty():
 				var picked_r: CardInstance = ret_cands[ctrl.rng.randi_range(0, ret_cands.size() - 1)]
-				picked_r.cost_delta_combat -= disc_ret
+				picked_r.combat_cost_modifier -= disc_ret
 				tags.append("%s-%d费" % [picked_r.definition.name, disc_ret])
 
 		# 佩尔之眼：每场首次 0 出牌结束回合则消耗手牌并获得额外回合
