@@ -26,6 +26,7 @@ var _remove_used: bool = false
 var _stock: Array[Dictionary] = []
 var _relic_stock: Array[Dictionary] = []
 var _owned_relics: Array = []
+var _local_cards_added_cnt: int = 0
 var _pending_remove_deck_idx: int = -1
 var _relic_shelf_row: HBoxContainer = null
 var _relics_bar: HBoxContainer = null
@@ -98,6 +99,7 @@ func open_shop(
 	_hp = clampi(hp, 1, _max_hp)
 	_base_remove_cost = maxi(25, remove_cost)
 	_remove_used = false
+	_local_cards_added_cnt = 0
 	_pending_remove_deck_idx = -1
 	_pending_buy_idx = -1
 	var rng := SeededRNG.new(seed_value)
@@ -948,12 +950,13 @@ func _buy_card(idx: int) -> void:
 			"max_hp": _max_hp,
 			"gold": _gold,
 			"deck_ids": _deck_ids.duplicate(),
-			"bonuses": {"relics": _owned_relics}
+			"bonuses": {"relics": _owned_relics, "_cards_added_cnt": _local_cards_added_cnt}
 		}
 		RelicEffectEngine.apply_card_added_relics(entry_id, local_rs, true)
 		_hp = int(local_rs["hp"])
 		_max_hp = int(local_rs["max_hp"])
 		_gold = int(local_rs["gold"])
+		_local_cards_added_cnt = int((local_rs["bonuses"] as Dictionary).get("_cards_added_cnt", _local_cards_added_cnt))
 		_deck_ids.clear()
 		for cid in local_rs["deck_ids"]:
 			_deck_ids.append(str(cid))

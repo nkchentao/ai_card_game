@@ -4920,9 +4920,12 @@ func _test_all_311_relics_audit_and_girya_lift() -> void:
 				for sk in (ed[st_field] as Dictionary).keys():
 					_assert_true(StatusBadgeBar.has_registered_meta(str(sk)), "宝物 %s(%s) 状态键 %s 必须拥有已注册的中文名、描述与矢量图标" % [rid, rname, str(sk)])
 		if ed.has("turn_start_status_on_turn") and ed["turn_start_status_on_turn"] is Dictionary:
-			var tsk: String = str((ed["turn_start_status_on_turn"] as Dictionary).get("status", ""))
-			if not tsk.is_empty():
-				_assert_true(StatusBadgeBar.has_registered_meta(tsk), "宝物 %s(%s) 回合状态 %s 必须已注册元数据" % [rid, rname, tsk])
+			var ts_val: Variant = (ed["turn_start_status_on_turn"] as Dictionary).get("status", {})
+			if ts_val is Dictionary:
+				for tsk in (ts_val as Dictionary).keys():
+					_assert_true(StatusBadgeBar.has_registered_meta(str(tsk)), "宝物 %s(%s) 回合状态 %s 必须已注册元数据" % [rid, rname, str(tsk)])
+			elif ts_val is String and not str(ts_val).is_empty():
+				_assert_true(StatusBadgeBar.has_registered_meta(str(ts_val)), "宝物 %s(%s) 回合状态 %s 必须已注册元数据" % [rid, rname, str(ts_val)])
 
 	# 2. 【壶铃 / 杠铃（girya）】与【微型帐篷（miniature_tent）】营火休息处全链路 UI + Main 实机验证
 	var girya_rel: Dictionary = relic_db.get_sts2_relic("girya")
@@ -5134,8 +5137,8 @@ func _test_all_311_relics_audit_and_girya_lift() -> void:
 	root.add_child(cv_rew)
 	cv_rew.setup(card_db, enemy_db)
 	cv_rew.start_encounter(
-		["bludgeon", "strike", "strike", "defend", "defend"],
-		["phrog_parasite"],
+		["strike", "strike", "strike", "strike", "strike"],
+		["ceremonial_beast"],
 		4407,
 		"铁甲",
 		"浮木与芝士测试",
@@ -5148,11 +5151,9 @@ func _test_all_311_relics_audit_and_girya_lift() -> void:
 		{"relics": [drift_r, cheese_r]}
 	)
 	cv_rew._controller.state.enemies[0].hp = 1
+	cv_rew._controller.state.enemies[0].block = 0
+	cv_rew._controller.state.energy = 10
 	var b_card: CardInstance = cv_rew._controller.state.hand[0]
-	for hc2 in cv_rew._controller.state.hand:
-		if hc2.definition.type == "attack":
-			b_card = hc2
-			break
 	cv_rew._controller.play_card(b_card.uid, 0)
 	cv_rew._show_result_modal()
 	_assert_eq(cv_rew.get_player_max_hp(), 81, "天选芝士(chosen_cheese)在战斗胜利后必须将最大生命从 80 永久提升至 81")
