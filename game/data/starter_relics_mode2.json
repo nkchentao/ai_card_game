@@ -8,11 +8,11 @@
       "name": "微光沙漏",
       "icon_kind": "orb",
       "color": "#38bdf8",
-      "description": "每场战斗第 1 回合额外抽 1 张牌并获得 4 点格挡；战斗胜利后回复 2 点生命。",
+      "description": "每场战斗第 1 回合额外抽 1 张牌并获得 4 点格挡；战斗胜利后回复 3 点生命。",
       "effects": {
         "first_turn_extra_draw": 1,
         "start_block": 4,
-        "post_combat_heal": 2
+        "post_combat_heal": 3
       }
     },
     {
