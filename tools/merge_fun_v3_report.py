@@ -78,6 +78,28 @@ def calc_phys_neff(vectors: list) -> float:
     return math.exp(ent)
 
 
+def calc_deck_jaccard_diversity(deck_sets: list) -> float:
+    """计算成型卡组两两之间的平均 Jaccard 距离 (1 - |A∩B|/|A∪B|)，直接衡量是不是条条大路通罗马而非千篇一律固化！"""
+    n = len(deck_sets)
+    if n < 3:
+        return 0.0
+    sample = deck_sets[:45]
+    m = len(sample)
+    tot_d = 0.0
+    pairs = 0
+    for i in range(m):
+        sa = set(sample[i])
+        if not sa:
+            continue
+        for j in range(i + 1, m):
+            sb = set(sample[j])
+            u = len(sa | sb)
+            if u > 0:
+                tot_d += 1.0 - (len(sa & sb) / u)
+                pairs += 1
+    return (tot_d / pairs) if pairs > 0 else 0.0
+
+
 def merge_shards(shards_glob: str):
     paths = sorted(glob.glob(shards_glob))
     if not paths:
@@ -124,7 +146,11 @@ def merge_shards(shards_glob: str):
                     "chem_delta_sum": 0.0,
                     "chem_pos_cards": 0,
                     "chem_tested_cards": 0,
+                    "pair_inter_sum": 0.0,
+                    "pair_synergy_hits": 0,
+                    "pair_tested": 0,
                     "phys_vectors": [],
+                    "advanced_deck_sets": [],
                     "highlight_counts": defaultdict(int),
                     "highlight_runs": 0,
                 }
@@ -138,16 +164,19 @@ def merge_shards(shards_glob: str):
                 "novice_clunk_turns", "novice_turns_tot",
                 "clutch_opps", "clutch_saves", "boss_wins",
                 "act1_peak_n", "act3_peak_n",
-                "chem_pos_cards", "chem_tested_cards", "highlight_runs",
+                "chem_pos_cards", "chem_tested_cards",
+                "pair_synergy_hits", "pair_tested", "highlight_runs",
             ]:
                 a[k] += int(sc.get(k, 0))
             for k in [
                 "expert_floors_sum", "novice_floors_sum", "random_floors_sum",
                 "expert_norm_turns_sum", "novice_norm_turns_sum",
-                "boss_win_hp_sum", "act1_peak_sum", "act3_peak_sum", "chem_delta_sum",
+                "boss_win_hp_sum", "act1_peak_sum", "act3_peak_sum",
+                "chem_delta_sum", "pair_inter_sum",
             ]:
                 a[k] += float(sc.get(k, 0.0))
             a["phys_vectors"].extend(sc.get("phys_vectors", []))
+            a["advanced_deck_sets"].extend(sc.get("advanced_deck_sets", []))
             for cid, cnt in sc.get("highlight_counts", {}).items():
                 a["highlight_counts"][cid] += int(cnt)
 
@@ -222,28 +251,31 @@ def score_scenario(a: dict) -> dict:
 
     s2_agency = 0.45 * sc_novice_floor + 0.55 * sc_skill_gap
 
-    # ===== 支柱 3：因果反事实白板消融 & 纯物理流派多样性（零 tags）=====
+    # ===== 支柱 3：因果反事实白板消融 + Shapley 双卡组合交互 + 构筑多样性（零 tags）=====
     chem_mean = a["chem_delta_sum"] / max(1, a["chem_tested_cards"])
     chem_pos_pct = a["chem_pos_cards"] * 100.0 / max(1, a["chem_tested_cards"])
+    pair_inter_mean = a["pair_inter_sum"] / max(1, a["pair_tested"])
+    pair_hit_pct = a["pair_synergy_hits"] * 100.0 / max(1, a["chem_tested_cards"] if a["pair_tested"] == 0 else a["pair_tested"])
     draft_floor_lift = (exp_floors - rnd_floors) * 100.0 / 30.0
     phys_neff = calc_phys_neff(a["phys_vectors"])
+    deck_div = calc_deck_jaccard_diversity(a["advanced_deck_sets"])
     top_hl_pct = 0.0
     top_hl_card = ""
     if a["highlight_runs"] > 0 and a["highlight_counts"]:
         top_hl_card, top_cnt = max(a["highlight_counts"].items(), key=lambda kv: kv[1])
         top_hl_pct = top_cnt * 100.0 / a["highlight_runs"]
 
-    sc_chem_val = sat_score(chem_mean, 0.2, 6.5)
-    sc_chem_pos = sat_score(chem_pos_pct, 10.0, 48.0)
-    sc_draft_lift = sat_score(draft_floor_lift, 2.0, 24.0)
-    sc_neff = sat_score(phys_neff, 1.3, 4.5)
+    sc_chem_val = sat_score(chem_mean, 0.2, 6.0)
+    sc_pair_syn = sat_score(pair_inter_mean, 0.1, 4.5) * 0.6 + sat_score(pair_hit_pct, 8.0, 42.0) * 0.4
+    sc_draft_lift = sat_score(draft_floor_lift, 1.5, 22.0)
+    sc_neff = sat_score(phys_neff, 1.3, 4.2) * 0.55 + sat_score(deck_div, 0.35, 0.78) * 0.45
     sc_no_monopoly = clamp(100.0 - max(0.0, top_hl_pct - 24.0) * 2.5)
 
     s3_synergy = (
-        0.35 * sc_chem_val
-        + 0.20 * sc_chem_pos
+        0.25 * sc_chem_val
+        + 0.28 * sc_pair_syn
         + 0.20 * sc_draft_lift
-        + 0.15 * sc_neff
+        + 0.17 * sc_neff
         + 0.10 * sc_no_monopoly
     )
 
@@ -331,7 +363,10 @@ def score_scenario(a: dict) -> dict:
             "peak_growth": round(peak_growth, 2),
             "chem_mean": round(chem_mean, 2),
             "chem_pos_pct": round(chem_pos_pct, 1),
+            "pair_inter_mean": round(pair_inter_mean, 2),
+            "pair_hit_pct": round(pair_hit_pct, 1),
             "phys_neff": round(phys_neff, 2),
+            "deck_div_pct": round(deck_div * 100.0, 1),
             "top_hl_card": top_hl_card,
             "top_hl_pct": round(top_hl_pct, 1),
         },

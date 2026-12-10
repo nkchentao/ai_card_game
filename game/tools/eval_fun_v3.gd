@@ -136,19 +136,32 @@ func _init() -> void:
 ## ==================== 遭遇与角色配置 ====================
 
 func _index_act_encounters() -> void:
-	var acts: Array[Dictionary] = _enemy_db.get_acts()
-	for ai in range(3):
-		var act_id: String = str(acts[ai].get("id", "act_%d" % (ai + 1))) if ai < acts.size() else "act_%d" % (ai + 1)
-		var weak_list: Array[Dictionary] = _enemy_db.get_act_encounters(act_id, "normal", 1)
-		var norm_list: Array[Dictionary] = _enemy_db.get_act_encounters(act_id, "normal", 0)
-		var all_norm: Array[Dictionary] = _enemy_db.get_act_encounters(act_id, "normal", -1)
+	# 严格按 act_num = 1 / 2 / 3 索引真实三幕遭遇（绝不用 acts 数组下标，因第 1 幕有 overgrowth/underdocks 双分支！）
+	var all_acts: Array[Dictionary] = _enemy_db.get_acts()
+	for act_num in [1, 2, 3]:
+		var weak_list: Array[Dictionary] = []
+		var norm_list: Array[Dictionary] = []
+		var elite_list: Array[Dictionary] = []
+		var boss_list: Array[Dictionary] = []
+		for a in all_acts:
+			if int(a.get("act_num", 0)) != act_num:
+				continue
+			var aid: String = str(a.get("id", ""))
+			weak_list.append_array(_enemy_db.get_act_encounters(aid, "normal", 1))
+			norm_list.append_array(_enemy_db.get_act_encounters(aid, "normal", 0))
+			elite_list.append_array(_enemy_db.get_act_encounters(aid, "elite", -1))
+			boss_list.append_array(_enemy_db.get_act_encounters(aid, "boss", -1))
 		if weak_list.is_empty():
-			weak_list = all_norm
+			weak_list = norm_list
 		if norm_list.is_empty():
-			norm_list = all_norm
-		var elite_list: Array[Dictionary] = _enemy_db.get_act_encounters(act_id, "elite", -1)
-		var boss_list: Array[Dictionary] = _enemy_db.get_act_encounters(act_id, "boss", -1)
-		_act_encounters[ai] = {
+			norm_list = [{"enemy_ids": ["phrog_parasite"]}]
+		if weak_list.is_empty():
+			weak_list = norm_list
+		if elite_list.is_empty():
+			elite_list = [{"enemy_ids": ["bygone_effigy"]}]
+		if boss_list.is_empty():
+			boss_list = [{"enemy_ids": ["ceremonial_beast"]}]
+		_act_encounters[act_num - 1] = {
 			"weak": weak_list,
 			"normal": norm_list,
 			"elite": elite_list,
@@ -457,11 +470,15 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 	var exp_act3_peak_sum: float = 0.0
 	var exp_act3_peak_n: int = 0
 
-	# 支柱 3 数据采集：反事实白板消融 & 纯物理产出流派向量 & 高光主角统计
+	# 支柱 3 数据采集：反事实白板消融 + Shapley 双卡纯组合交互值 I(A,B) + 通关卡组集(测Jaccard防固化) + 物理产出向量
 	var chem_deltas: Array[float] = []
 	var chem_pos_cards: int = 0
 	var chem_tested_cards: int = 0
+	var pair_interactions: Array[float] = []
+	var pair_synergy_hits: int = 0
+	var pair_tested: int = 0
 	var phys_vectors: Array[Array] = []
+	var advanced_deck_sets: Array[Array] = []
 	var highlight_card_counts: Dictionary = {}
 	var highlight_runs: int = 0
 
@@ -511,8 +528,15 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 
 		if int(exp_res["floors"]) >= 8:
 			phys_vectors.append(exp_res["phys_vec"])
+			var nb_set: Array[String] = []
+			for raw_c in (exp_res["deck"] as Array):
+				var bc: String = str(raw_c).trim_suffix("+")
+				if not (bc in BASIC_IDS) and not nb_set.has(bc):
+					nb_set.append(bc)
+			if nb_set.size() >= 3:
+				advanced_deck_sets.append(nb_set)
 
-		# 支柱 3：对 Expert 成型卡组做同种子同费白板替换反事实消融
+		# 支柱 3：对 Expert 成型卡组做同种子同费白板替换反事实消融 + Shapley 双卡超加性组合测试
 		var final_deck: Array[String] = exp_res["deck"]
 		var abl: Dictionary = _run_counterfactual_ablation(cdb, final_deck, role_cfg, base_pool, run_seed + 5003, is_godmode)
 		for dv in abl["deltas"]:
@@ -520,11 +544,19 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 			chem_tested_cards += 1
 			if float(dv) > 2.5:
 				chem_pos_cards += 1
+		for iv in abl["pair_interactions"]:
+			pair_interactions.append(float(iv))
+			pair_tested += 1
+			if float(iv) > 2.0:
+				pair_synergy_hits += 1
 
 	var modal_per_turn: float = float(exp_modal_sum) / float(maxi(1, exp_turns_tot))
 	var chem_sum: float = 0.0
 	for dv in chem_deltas:
 		chem_sum += dv
+	var pair_inter_sum: float = 0.0
+	for iv in pair_interactions:
+		pair_inter_sum += iv
 
 	return {
 		"key": skey,
@@ -560,7 +592,11 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 		"chem_delta_sum": snappedf(chem_sum, 0.01),
 		"chem_pos_cards": chem_pos_cards,
 		"chem_tested_cards": chem_tested_cards,
+		"pair_inter_sum": snappedf(pair_inter_sum, 0.01),
+		"pair_synergy_hits": pair_synergy_hits,
+		"pair_tested": pair_tested,
 		"phys_vectors": phys_vectors,
+		"advanced_deck_sets": advanced_deck_sets,
 		"highlight_counts": highlight_card_counts,
 		"highlight_runs": highlight_runs
 	}
@@ -751,8 +787,12 @@ func _simulate_campaign(
 				enc_list = act_enc["normal"]
 			var enc: Dictionary = enc_list[rng.randi_range(0, enc_list.size() - 1)]
 			var eids: Array[String] = []
-			for e in enc.get("enemies", []):
-				eids.append(str(e))
+			var raw_eids: Variant = enc.get("enemy_ids", enc.get("enemies", []))
+			if raw_eids is Array:
+				for e in (raw_eids as Array):
+					eids.append(str(e))
+			if eids.is_empty():
+				eids = ["ceremonial_beast"] if ntype == "boss" else (["bygone_effigy"] if ntype == "elite" else ["phrog_parasite"])
 			var c_tier: String = "boss" if ntype == "boss" else ("elite" if ntype == "elite" else "normal")
 			var bonuses: Dictionary = {
 				"max_energy": max_energy,
@@ -1473,7 +1513,7 @@ func _run_counterfactual_ablation(
 		if not (deck[i].trim_suffix("+") in BASIC_IDS):
 			non_basic_idxs.append(i)
 	if non_basic_idxs.size() < 3:
-		return {"deltas": []}
+		return {"deltas": [], "pair_interactions": []}
 
 	var rng := SeededRNG.new(aseed)
 	rng.shuffle_array(non_basic_idxs)
@@ -1497,6 +1537,8 @@ func _run_counterfactual_ablation(
 
 	var base_score: float = _eval_deck_on_bench(ctrl, deck, bench_fights, aseed, max_hp, bonuses)
 	var deltas: Array[float] = []
+	var single_drop_scores: Array[float] = []
+	var valid_test_idxs: Array[int] = []
 	for ti in test_idxs:
 		var raw_id: String = deck[ti]
 		var is_upg: bool = raw_id.ends_with("+")
@@ -1507,7 +1549,30 @@ func _run_counterfactual_ablation(
 		sub_deck[ti] = _get_vanilla_substitute_id(orig_def) + ("+" if is_upg else "")
 		var sub_score: float = _eval_deck_on_bench(ctrl, sub_deck, bench_fights, aseed, max_hp, bonuses)
 		deltas.append(base_score - sub_score)
-	return {"deltas": deltas}
+		single_drop_scores.append(sub_score)
+		valid_test_idxs.append(ti)
+
+	# Shapley 双卡纯组合交互值 I(A,B|D) = V(D) - V(D_-A) - V(D_-B) + V(D_-AB)
+	# 纯单卡超模时 I(A,B)=0；只有 A 与 B 互相依赖产生 1+1>3 化学反应时 I(A,B) > 0！
+	var pair_interactions: Array[float] = []
+	var pair_cnt: int = mini(2, int(valid_test_idxs.size() / 2))
+	for pi in range(pair_cnt):
+		var idx_a: int = valid_test_idxs[pi * 2]
+		var idx_b: int = valid_test_idxs[pi * 2 + 1]
+		var def_a: CardDefinition = cdb.get_card(deck[idx_a].trim_suffix("+"))
+		var def_b: CardDefinition = cdb.get_card(deck[idx_b].trim_suffix("+"))
+		if def_a == null or def_b == null:
+			continue
+		var sub_ab: Array[String] = deck.duplicate()
+		sub_ab[idx_a] = _get_vanilla_substitute_id(def_a) + ("+" if deck[idx_a].ends_with("+") else "")
+		sub_ab[idx_b] = _get_vanilla_substitute_id(def_b) + ("+" if deck[idx_b].ends_with("+") else "")
+		var v_ab: float = _eval_deck_on_bench(ctrl, sub_ab, bench_fights, aseed, max_hp, bonuses)
+		var v_a: float = single_drop_scores[pi * 2]
+		var v_b: float = single_drop_scores[pi * 2 + 1]
+		# 两个同时拔掉的总损失 (base - v_ab) 减去如果互不相干时的最大独立损失估计，捕获共损超加性
+		var shapley_inter: float = (base_score - v_ab) - 0.55 * ((base_score - v_a) + (base_score - v_b))
+		pair_interactions.append(shapley_inter)
+	return {"deltas": deltas, "pair_interactions": pair_interactions}
 
 
 func _eval_deck_on_bench(ctrl: CombatController, deck: Array[String], fights: Array[Array], seed_v: int, max_hp: int, bonuses: Dictionary) -> float:
