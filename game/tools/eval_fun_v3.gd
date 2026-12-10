@@ -1502,7 +1502,7 @@ func _run_single_combat(
 		if agent_kind == "expert" and turns <= 10:
 			# 无剧本状态快照 Turn Beam Search：真刀真枪在克隆引擎上试打不同出牌顺序，选回合终态评分最高序列！
 			var binfo: Dictionary = _beam_search_turn_plan(ctrl)
-			var plan: Array[Dictionary] = binfo["plan"]
+			var plan: Array = binfo.get("plan", [])
 			if bool(binfo["is_decision"]):
 				decision_turns += 1
 				order_spread_sum += float(binfo["order_spread"])
@@ -1639,7 +1639,7 @@ func _beam_search_turn_plan(ctrl: CombatController) -> Dictionary:
 				greedy_sig = ci_g.definition.id + ("+" if ci_g.upgraded else "")
 
 	var beam: Array[Dictionary] = [{"ctrl": ctrl.clone_for_search(), "mid_score": _eval_mid_turn_state(ctrl), "plan": []}]
-	var best_plan: Array[Dictionary] = []
+	var best_plan: Array = []
 	var best_end_score: float = root_state_score
 	var order_spread: float = 0.0
 
@@ -1663,7 +1663,7 @@ func _beam_search_turn_plan(ctrl: CombatController) -> Dictionary:
 				var evs: Array[Dictionary] = sim.play_card(int(mv["uid"]), int(mv["target"]))
 				_resolve_pending_choices(sim, evs, true)
 				var m_sc: float = _eval_mid_turn_state(sim)
-				var new_plan: Array[Dictionary] = (node["plan"] as Array).duplicate()
+				var new_plan: Array = (node["plan"] as Array).duplicate()
 				new_plan.append(mv)
 				next_beam.append({"ctrl": sim, "mid_score": m_sc, "plan": new_plan})
 		if not expanded_any:
@@ -1683,7 +1683,7 @@ func _beam_search_turn_plan(ctrl: CombatController) -> Dictionary:
 
 	var is_nontrivial: bool = false
 	if is_decision and not best_plan.is_empty():
-		var first_sig: String = str(best_plan[0].get("sig", ""))
+		var first_sig: String = str((best_plan[0] as Dictionary).get("sig", ""))
 		if first_sig != greedy_sig and best_end_score > root_state_score + 3.0:
 			is_nontrivial = true
 
