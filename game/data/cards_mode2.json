@@ -4741,16 +4741,24 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["common", "alchemy", "meltdown"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害，施加 3 层霜印。",
+      "description_template": "造成 {damage} 点伤害；若目标已有火印，施加 4 层霜印。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 3, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
+        {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
+        {
+          "type": "conditional",
+          "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
+          "then_actions": [{"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 4}]
+        }
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害，施加 4 层霜印。",
+        "description_template": "造成 {damage} 点伤害；若目标已有火印，施加 5 层霜印。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
-          {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 4}
+          {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
+          {
+            "type": "conditional",
+            "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
+            "then_actions": [{"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 5}]
+          }
         ]
       }
     },
@@ -4771,16 +4779,16 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["common", "block", "alchemy", "meltdown"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡，对敌人施加 3 层霜印。",
+      "description_template": "获得 {block} 点格挡，对敌人施加 2 层霜印。",
       "effects": [
         {"type": "block", "amount": 4},
-        {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
+        {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡，对敌人施加 4 层霜印。",
+        "description_template": "获得 {block} 点格挡，对敌人施加 3 层霜印。",
         "effects": [
           {"type": "block", "amount": 6},
-          {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 4}
+          {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
         ]
       }
     },
@@ -4917,16 +4925,18 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["meltdown", "aoe"],
+      "mechanic_tags": ["meltdown", "block", "aoe"],
       "keywords": [],
-      "description_template": "对所有敌人施加 3 层霜印。",
+      "description_template": "获得 {block} 点格挡，对所有敌人施加 1 层霜印。",
       "effects": [
-        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 3}
+        {"type": "block", "amount": 5},
+        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "对所有敌人施加 4 层霜印。",
+        "description_template": "获得 {block} 点格挡，对所有敌人施加 2 层霜印。",
         "effects": [
-          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 4}
+          {"type": "block", "amount": 7},
+          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 2}
         ]
       }
     },
@@ -5182,16 +5192,16 @@
       "vfx_preset": "meteor_bludgeon",
       "mechanic_tags": ["meltdown", "common"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害，施加 3 层霜印。",
+      "description_template": "造成 {damage} 点伤害，施加 4 层火印。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
+        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 4}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害，施加 4 层霜印。",
+        "description_template": "造成 {damage} 点伤害，施加 6 层火印。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
-          {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 4}
+          {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
+          {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 6}
         ]
       }
     },
@@ -5270,11 +5280,11 @@
     {
       "id": "m2_a20_blizzard_spray",
       "name": "霜雾喷射",
-      "type": "attack",
+      "type": "skill",
       "rarity": "uncommon",
       "card_pool": "mode2_alchemy",
       "cost": 1,
-      "target": "all_enemies",
+      "target": "enemy",
       "exhaust_self": false,
       "retain": false,
       "innate": false,
@@ -5284,16 +5294,22 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["aoe", "alchemy", "meltdown"],
       "keywords": [],
-      "description_template": "对所有敌人造成 {damage} 点伤害并施加 2 层霜印。",
+      "description_template": "若目标已有火印，对所有敌人施加 4 层霜印。",
       "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": 4, "hits": 1},
-        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 2}
+        {
+          "type": "conditional",
+          "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
+          "then_actions": [{"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 4}]
+        }
       ],
       "upgrade": {
-        "description_template": "对所有敌人造成 {damage} 点伤害并施加 3 层霜印。",
+        "description_template": "若目标已有火印，对所有敌人施加 6 层霜印。",
         "effects": [
-          {"type": "damage", "target": "all_enemies", "amount": 6, "hits": 1},
-          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 3}
+          {
+            "type": "conditional",
+            "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
+            "then_actions": [{"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 6}]
+          }
         ]
       }
     },
@@ -5423,7 +5439,7 @@
       "type": "attack",
       "rarity": "uncommon",
       "card_pool": "mode2_alchemy",
-      "cost": 1,
+      "cost": 2,
       "target": "enemy",
       "exhaust_self": false,
       "retain": false,
@@ -5432,26 +5448,18 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "savage_flurry",
-      "mechanic_tags": ["multi_hit", "draw", "alchemy", "meltdown"],
+      "mechanic_tags": ["multi_hit", "draw", "alchemy"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害 2 次；若目标有霜印，抽 1 张牌。",
+      "description_template": "对目标造成 {damage} 点伤害 2 次，并抽 1 张牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 3, "hits": 2},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "target_has_status", "status": "frost_mark", "min": 1}],
-          "then_actions": [{"type": "draw", "amount": 1}]
-        }
+        {"type": "damage", "target": "enemy", "amount": 5, "hits": 2},
+        {"type": "draw", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害 2 次；若目标有霜印，抽 2 张牌。",
+        "description_template": "对目标造成 {damage} 点伤害 2 次，并抽 2 张牌。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 4, "hits": 2},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "target_has_status", "status": "frost_mark", "min": 1}],
-            "then_actions": [{"type": "draw", "amount": 2}]
-          }
+          {"type": "damage", "target": "enemy", "amount": 7, "hits": 2},
+          {"type": "draw", "amount": 2}
         ]
       }
     },
@@ -5664,22 +5672,22 @@
       "card_pool": "mode2_alchemy",
       "cost": 1,
       "target": "self",
-      "exhaust_self": false,
+      "exhaust_self": true,
       "retain": false,
       "innate": false,
       "ethereal": false,
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["draw", "block", "alchemy", "evolve", "meltdown"],
-      "keywords": [],
-      "description_template": "抽 1 张牌，使所有技能手牌永久打出时附带 2 层霜印。",
+      "mechanic_tags": ["draw", "alchemy", "evolve", "meltdown", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "抽 1 张牌，使所有技能手牌永久打出时附带 2 层霜印。消耗。",
       "effects": [
         {"type": "draw", "amount": 1},
         {"type": "coat_hand_oil", "scope": "skills", "bonus_damage": 0, "bonus_block": 0, "cost_delta": 0, "burn_mark": 0, "frost_mark": 2, "block_on_play": 0}
       ],
       "upgrade": {
-        "description_template": "抽 2 张牌，使所有技能手牌永久打出时附带 3 层霜印。",
+        "description_template": "抽 2 张牌，使所有技能手牌永久打出时附带 3 层霜印。消耗。",
         "effects": [
           {"type": "draw", "amount": 2},
           {"type": "coat_hand_oil", "scope": "skills", "bonus_damage": 0, "bonus_block": 0, "cost_delta": 0, "burn_mark": 0, "frost_mark": 3, "block_on_play": 0}
@@ -5703,15 +5711,23 @@
       "vfx_preset": "corruption_abyss",
       "mechanic_tags": ["meltdown", "detonate", "exhaust"],
       "keywords": ["exhaust"],
-      "description_template": "使目标当前的霜印层数翻倍。消耗。",
+      "description_template": "若目标已有火印，对其施加 6 层霜印。消耗。",
       "effects": [
-        {"type": "multiply_status", "target": "enemy", "status": "frost_mark", "factor": 2}
+        {
+          "type": "conditional",
+          "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
+          "then_actions": [{"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 6}]
+        }
       ],
       "upgrade": {
         "cost": 0,
-        "description_template": "使目标当前的霜印层数翻倍。消耗。",
+        "description_template": "若目标已有火印，对其施加 6 层霜印。消耗。",
         "effects": [
-          {"type": "multiply_status", "target": "enemy", "status": "frost_mark", "factor": 2}
+          {
+            "type": "conditional",
+            "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
+            "then_actions": [{"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 6}]
+          }
         ]
       }
     },
@@ -5922,7 +5938,7 @@
       "rarity": "rare",
       "card_pool": "mode2_alchemy",
       "cost": 2,
-      "target": "all_enemies",
+      "target": "enemy",
       "exhaust_self": true,
       "retain": false,
       "innate": false,
@@ -5932,18 +5948,24 @@
       "vfx_preset": "corruption_abyss",
       "mechanic_tags": ["aoe", "alchemy", "meltdown", "detonate", "exhaust"],
       "keywords": ["exhaust"],
-      "description_template": "对所有敌人造成 {damage} 点伤害，施加 2 火印与 2 霜印。消耗。",
+      "description_template": "全体造成 {damage} 点伤害；若目标有火印，全体施加 5 层霜印。消耗。",
       "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": 7, "hits": 1},
-        {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 2},
-        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 2}
+        {"type": "damage", "target": "all_enemies", "amount": 8, "hits": 1},
+        {
+          "type": "conditional",
+          "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
+          "then_actions": [{"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 5}]
+        }
       ],
       "upgrade": {
-        "description_template": "对所有敌人造成 {damage} 点伤害，施加 3 火印与 3 霜印。消耗。",
+        "description_template": "全体造成 {damage} 点伤害；若目标有火印，全体施加 7 层霜印。消耗。",
         "effects": [
-          {"type": "damage", "target": "all_enemies", "amount": 10, "hits": 1},
-          {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 3},
-          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 3}
+          {"type": "damage", "target": "all_enemies", "amount": 11, "hits": 1},
+          {
+            "type": "conditional",
+            "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
+            "then_actions": [{"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 7}]
+          }
         ]
       }
     },
