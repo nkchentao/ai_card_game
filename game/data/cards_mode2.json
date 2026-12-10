@@ -4781,13 +4781,13 @@
       "keywords": [],
       "description_template": "获得 {block} 点格挡，对敌人施加 3 层霜印。",
       "effects": [
-        {"type": "block", "amount": 5},
+        {"type": "block", "amount": 4},
         {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
       ],
       "upgrade": {
         "description_template": "获得 {block} 点格挡，对敌人施加 4 层霜印。",
         "effects": [
-          {"type": "block", "amount": 7},
+          {"type": "block", "amount": 6},
           {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 4}
         ]
       }
@@ -4841,13 +4841,13 @@
       "keywords": ["vulnerable"],
       "description_template": "造成 {damage} 点伤害，敌我同时获得 1 层易伤。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
         {"type": "both_apply_status", "status": "vulnerable", "amount": 1, "enemy_target": "enemy"}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害，敌我同时获得 1 层易伤。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
+          {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
           {"type": "both_apply_status", "status": "vulnerable", "amount": 1, "enemy_target": "enemy"}
         ]
       }
@@ -4871,13 +4871,13 @@
       "keywords": ["weak"],
       "description_template": "获得 {block} 点格挡，你与所有敌人同获 1 层虚弱。",
       "effects": [
-        {"type": "block", "amount": 6},
+        {"type": "block", "amount": 5},
         {"type": "both_apply_status", "status": "weak", "amount": 1, "enemy_target": "all_enemies"}
       ],
       "upgrade": {
         "description_template": "获得 {block} 点格挡，你与所有敌人同获 2 层虚弱。",
         "effects": [
-          {"type": "block", "amount": 8},
+          {"type": "block", "amount": 7},
           {"type": "both_apply_status", "status": "weak", "amount": 2, "enemy_target": "all_enemies"}
         ]
       }
@@ -4929,16 +4929,16 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["meltdown", "block", "aoe"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡，对所有敌人施加 2 层霜印。",
+      "description_template": "获得 {block} 点格挡，对所有敌人施加 1 层霜印。",
       "effects": [
         {"type": "block", "amount": 5},
-        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 2}
+        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡，对所有敌人施加 3 层霜印。",
+        "description_template": "获得 {block} 点格挡，对所有敌人施加 2 层霜印。",
         "effects": [
           {"type": "block", "amount": 7},
-          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 3}
+          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 2}
         ]
       }
     },
@@ -5285,7 +5285,7 @@
       "rarity": "uncommon",
       "card_pool": "mode2_alchemy",
       "cost": 1,
-      "target": "all_enemies",
+      "target": "enemy",
       "exhaust_self": false,
       "retain": false,
       "innate": false,
@@ -5295,16 +5295,24 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["aoe", "alchemy", "meltdown"],
       "keywords": [],
-      "description_template": "对所有敌人造成 {damage} 点伤害，并施加 3 层霜印。",
+      "description_template": "全体造成 {damage} 点伤害；若目标有火印，全体施加 3 层霜印。",
       "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": 4, "hits": 1},
-        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 3}
+        {"type": "damage", "target": "all_enemies", "amount": 3, "hits": 1},
+        {
+          "type": "conditional",
+          "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
+          "then_actions": [{"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 3}]
+        }
       ],
       "upgrade": {
-        "description_template": "对所有敌人造成 {damage} 点伤害，并施加 4 层霜印。",
+        "description_template": "全体造成 {damage} 点伤害；若目标有火印，全体施加 4 层霜印。",
         "effects": [
-          {"type": "damage", "target": "all_enemies", "amount": 6, "hits": 1},
-          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 4}
+          {"type": "damage", "target": "all_enemies", "amount": 5, "hits": 1},
+          {
+            "type": "conditional",
+            "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
+            "then_actions": [{"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 4}]
+          }
         ]
       }
     },
@@ -6199,7 +6207,7 @@
       "vfx_preset": "hellfire_eruption",
       "mechanic_tags": ["detonate", "meltdown", "aoe"],
       "keywords": [],
-      "description_template": "每当你消耗格挡时，对所有敌人施加 3 层火印。",
+      "description_template": "每当你消耗格挡时，对所有敌人施加 2 层火印。",
       "effects": [
         {
           "type": "register_rule",
@@ -6211,12 +6219,12 @@
           "trigger": "on_block_spent",
           "conditions": [],
           "actions": [
-            {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 3}
+            {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 2}
           ]
         }
       ],
       "upgrade": {
-        "description_template": "每当你消耗格挡时，对所有敌人施加 4 层火印。",
+        "description_template": "每当你消耗格挡时，对所有敌人施加 3 层火印。",
         "effects": [
           {
             "type": "register_rule",
@@ -6228,7 +6236,7 @@
             "trigger": "on_block_spent",
             "conditions": [],
             "actions": [
-              {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 4}
+              {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 3}
             ]
           }
         ]
@@ -6240,7 +6248,7 @@
       "type": "power",
       "rarity": "rare",
       "card_pool": "mode2_alchemy",
-      "cost": 1,
+      "cost": 2,
       "target": "self",
       "exhaust_self": false,
       "retain": false,

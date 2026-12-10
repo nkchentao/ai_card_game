@@ -45,10 +45,10 @@
       "name": "双极坩埚",
       "icon_kind": "gem",
       "color": "#10b981",
-      "description": "每场战斗开始时获得 3 点活力；战斗胜利后回复 2 点生命。",
+      "description": "每场战斗开始时获得 5 点格挡，并对所有敌人施加 1 层火印。",
       "effects": {
-        "start_player_status": {"vigor": 3},
-        "post_combat_heal": 2
+        "start_block": 5,
+        "start_all_enemies_status": {"burn_mark": 1}
       }
     }
   ]
