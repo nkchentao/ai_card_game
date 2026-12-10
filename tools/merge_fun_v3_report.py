@@ -200,7 +200,8 @@ def score_scenario(a: dict) -> dict:
     sc_nwo = sat_score(common_nwo_ok, 45.0, 88.0)
     sc_bloat = clamp(100.0 - max(0.0, bloat3_pct - 12.0) * 3.4)
     sc_modal = clamp(100.0 - max(0.0, modal_per_turn - 0.35) * 110.0)
-    sc_simple1 = sat_score(simple1_pct, 12.0, 36.0)
+    # 极简1动作占比黄金带：STS2 五角色在 33.7%~47.6%；低于 22% 缺乏基础积木，高于 56% 则退化为缺乏机制图式的纯数值白板（Koster 无模式枯燥惩罚）
+    sc_simple1 = band_score(simple1_pct, 24.0, 54.0, 18.0, 46.0)
     # 白卡数量清爽度：<=24 张白卡最利于 2 局内背熟图式，超过 30 张开始稀释记忆
     sc_pool_focus = clamp(100.0 - max(0.0, common_cards - 24) * 2.5)
     sc_read = clamp(100.0 - max(0.0, avg_chars - 26.5) * 6.0)
@@ -287,8 +288,8 @@ def score_scenario(a: dict) -> dict:
     act3_peak = a["act3_peak_sum"] / max(1, a["act3_peak_n"])
     peak_growth = (act3_peak / max(10.0, act1_peak)) if a["act3_peak_n"] > 0 else 1.0
 
-    # 健康通关率倒 U：18%~65% 满分，0% 团灭或 >72% 无脑平推重罚
-    sc_clear_flow = band_score(exp_clear_pct, 18.0, 65.0, 20.0, 28.0)
+    # 健康通关率倒 U：12%~62% 满分，0% 团灭或 >70% 无脑平推重罚
+    sc_clear_flow = band_score(exp_clear_pct, 12.0, 62.0, 15.0, 26.0)
     # 普通战节奏倒 U：3.0~5.6 回合满分，秒杀(<2.2)或拖沓(7.5+)重罚
     sc_pace = band_score(exp_norm_turns, 3.0, 5.6, 1.4, 2.8)
     # 临界险胜与 Boss 余血张力

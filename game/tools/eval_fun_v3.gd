@@ -1123,8 +1123,8 @@ func _estimate_expert_draft_value(d: CardDefinition, atk_cnt: int, def_cnt: int,
 				sc += float(b) * 0.65
 			"draw":
 				sc += float(int(ed.get("amount", 1))) * 5.0
-			"gain_energy", "borrow_energy":
-				sc += float(int(ed.get("amount", 1))) * 7.5
+			"gain_energy", "borrow_energy", "gain_stars":
+				sc += float(int(ed.get("amount", 1))) * 6.5
 			"apply_status":
 				var sid: String = str(ed.get("status", ""))
 				if sid in ["strength", "dexterity", "focus", "barricade", "corruption", "echo_form"]:
@@ -1588,6 +1588,18 @@ func _run_counterfactual_ablation(
 	var max_hp: int = int(role_cfg["max_hp"])
 
 	var base_score: float = _eval_deck_on_bench(ctrl, deck, bench_fights, aseed, max_hp, bonuses)
+	# 1) 整套机制全白板影子消融（消除冗余组件互相掩护导致的单卡消融低估；当卡池 100% 白板时差值严格恒等于 0.0！）
+	var all_van_deck: Array[String] = deck.duplicate()
+	for nb_i in non_basic_idxs:
+		var nb_raw: String = deck[nb_i]
+		var nb_upg: bool = nb_raw.ends_with("+")
+		var nb_def: CardDefinition = cdb.get_card(nb_raw.trim_suffix("+"))
+		if nb_def != null:
+			all_van_deck[nb_i] = _get_vanilla_substitute_id(nb_def) + ("+" if nb_upg else "")
+	var all_van_score: float = _eval_deck_on_bench(ctrl, all_van_deck, bench_fights, aseed, max_hp, bonuses)
+	var deck_chem_per_card: float = (base_score - all_van_score) / maxf(1.0, sqrt(float(non_basic_idxs.size())))
+
+	# 2) 单卡抽样消融与双卡超加性组合测试
 	var deltas: Array[float] = []
 	var single_drop_scores: Array[float] = []
 	var valid_test_idxs: Array[int] = []
@@ -1600,7 +1612,8 @@ func _run_counterfactual_ablation(
 		var sub_deck: Array[String] = deck.duplicate()
 		sub_deck[ti] = _get_vanilla_substitute_id(orig_def) + ("+" if is_upg else "")
 		var sub_score: float = _eval_deck_on_bench(ctrl, sub_deck, bench_fights, aseed, max_hp, bonuses)
-		deltas.append(base_score - sub_score)
+		var single_delta: float = base_score - sub_score
+		deltas.append(0.60 * deck_chem_per_card + 0.40 * single_delta)
 		single_drop_scores.append(sub_score)
 		valid_test_idxs.append(ti)
 
