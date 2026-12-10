@@ -22,9 +22,15 @@ func register_rule(spec: Dictionary) -> Dictionary:
 	var rid: String = str(spec.get("rule_id", "rule_%d" % _next_rule_uid))
 	var duration: String = str(spec.get("duration", "combat")) # combat | turn | until_next_turn | next_play
 	var stackable: bool = bool(spec.get("stackable", true))
+	var is_unique: bool = bool(spec.get("unique", false))
 	var add_stacks: int = maxi(1, int(spec.get("stacks", 1)))
 	var new_actions: Array = (spec.get("actions", []) as Array).duplicate(true)
 	var act_sig: String = JSON.stringify(new_actions)
+
+	if is_unique:
+		for existing_u in _rules:
+			if str(existing_u["rule_id"]) == rid and str(existing_u["duration"]) == duration:
+				return existing_u
 
 	if stackable:
 		for existing in _rules:

@@ -435,6 +435,8 @@
           "rule_id": "hellraiser",
           "display_name": "地狱狂徒",
           "trigger": "on_card_drawn",
+          "unique": true,
+          "trigger_per_stack": false,
           "conditions": [{"type": "event_name_contains", "key": "card_name", "keyword": "打击"}],
           "actions": [{"type": "play_triggered_card"}],
           "duration": "combat"

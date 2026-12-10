@@ -11,10 +11,15 @@ var enemy_db: EnemyDatabase = null
 var rule_engine: RuleEngine = RuleEngine.new()
 var rng: SeededRNG = SeededRNG.new(12345)
 
+const MAX_AUTO_PLAYS_PER_BATCH: int = 35
+
 var _enemy_defs: Dictionary = {}
 var _synced_rule_status_keys: Dictionary = {}
 var _next_card_uid: int = 1
 var _is_initial_turn_draw: bool = false
+var _draw_batch_depth: int = 0
+var _queued_auto_plays: Array[CardInstance] = []
+var _resolving_auto_play_queue: bool = false
 
 
 func _init(p_card_db: CardDatabase, p_enemy_db: EnemyDatabase) -> void:
@@ -35,6 +40,10 @@ func start_combat(
 	var events: Array[Dictionary] = []
 	rng = SeededRNG.new(seed_value)
 	_next_card_uid = 1
+	_is_initial_turn_draw = false
+	_draw_batch_depth = 0
+	_queued_auto_plays.clear()
+	_resolving_auto_play_queue = false
 	_enemy_defs.clear()
 	_synced_rule_status_keys.clear()
 	rule_engine.clear()
@@ -262,12 +271,60 @@ func play_card(card_uid: int, target_enemy_index: int = 0) -> Array[Dictionary]:
 	return events
 
 
-func play_card_free_from_hand(card: CardInstance, events: Array[Dictionary], force_exhaust: bool = false) -> void:
-	if card == null or state.is_combat_over():
+func play_card_free_from_hand(card: CardInstance, events: Array[Dictionary], force_exhaust: bool = false, is_auto_played: bool = false) -> void:
+	if card == null or state.is_combat_over() or not state.hand.has(card):
 		return
 	state.hand.erase(card)
 	var target_enemy: UnitState = _pick_random_alive_enemy()
-	_execute_card_play_pipeline(card, target_enemy, 0, state.energy if card.definition.is_x_cost else 0, force_exhaust, events)
+	_execute_card_play_pipeline(card, target_enemy, 0, state.energy if card.definition.is_x_cost else 0, force_exhaust, events, 0, -1, false, is_auto_played)
+
+
+func has_pending_draws_or_auto_plays() -> bool:
+	return _is_initial_turn_draw or _draw_batch_depth > 0 or not _queued_auto_plays.is_empty()
+
+
+func begin_draw_batch() -> void:
+	_draw_batch_depth += 1
+
+
+func end_draw_batch(events: Array[Dictionary]) -> void:
+	_draw_batch_depth = maxi(0, _draw_batch_depth - 1)
+	if _draw_batch_depth == 0 and not _resolving_auto_play_queue and not _queued_auto_plays.is_empty():
+		_drain_auto_play_queue(events)
+
+
+func queue_or_play_triggered_card(card: CardInstance, events: Array[Dictionary]) -> void:
+	## 严格还原《杀戮尖塔 2》底层 FIFO 动作队列：
+	## 批次抽牌（如回合初抽 5 张、战斗专注抽 3 张）先把整批牌全部抽进手牌，再按抽到先后顺序依次自动打出，
+	## 杜绝单张回牌顶卡牌（如明耀打击）或洗牌提前抢占并吞没同批次其余抽牌名额！
+	if card == null or state.is_combat_over() or not state.hand.has(card):
+		return
+	if not _queued_auto_plays.has(card):
+		_queued_auto_plays.append(card)
+	if _draw_batch_depth == 0 and not _resolving_auto_play_queue:
+		_drain_auto_play_queue(events)
+
+
+func _drain_auto_play_queue(events: Array[Dictionary]) -> void:
+	if _resolving_auto_play_queue:
+		return
+	_resolving_auto_play_queue = true
+	var guard: int = 0
+	while not _queued_auto_plays.is_empty() and guard < MAX_AUTO_PLAYS_PER_BATCH:
+		if state.is_combat_over() or _check_combat_end(events):
+			_queued_auto_plays.clear()
+			break
+		if state.phase == CombatState.Phase.PENDING_HAND_CHOICE:
+			break
+		var next_card: CardInstance = _queued_auto_plays.pop_front()
+		if next_card == null or not state.hand.has(next_card):
+			continue
+		guard += 1
+		play_card_free_from_hand(next_card, events, false, true)
+		_check_combat_end(events)
+	if guard >= MAX_AUTO_PLAYS_PER_BATCH:
+		_queued_auto_plays.clear()
+	_resolving_auto_play_queue = false
 
 
 func play_top_draw_card(force_exhaust: bool, events: Array[Dictionary]) -> void:
@@ -306,6 +363,8 @@ func submit_hand_selection(selected_card_uid: int) -> Array[Dictionary]:
 			ActionExecutor.execute_actions(rem, self, ctx, events)
 		if src_c != null and state.phase != CombatState.Phase.PENDING_HAND_CHOICE:
 			_finalize_played_card_destination(src_c, false, events)
+		if state.phase == CombatState.Phase.PLAYER_TURN and _draw_batch_depth == 0 and not _queued_auto_plays.is_empty():
+			_drain_auto_play_queue(events)
 	_check_combat_end(events)
 	events_emitted.emit(events)
 	return events
@@ -351,6 +410,8 @@ func submit_hand_selections(selected_card_uids: Array[int]) -> Array[Dictionary]
 
 	if source_card != null and state.phase != CombatState.Phase.PENDING_HAND_CHOICE:
 		_finalize_played_card_destination(source_card, false, events)
+	if state.phase == CombatState.Phase.PLAYER_TURN and _draw_batch_depth == 0 and not _queued_auto_plays.is_empty():
+		_drain_auto_play_queue(events)
 
 	_check_combat_end(events)
 	events_emitted.emit(events)
@@ -1148,12 +1209,23 @@ func _trigger_sleight_of_flesh(unit: UnitState, status_id: String, delta: int, e
 
 
 func draw_cards(count: int, events: Array[Dictionary]) -> void:
+	if count <= 0:
+		return
+	begin_draw_batch()
 	for _i in range(count):
-		if draw_single_card(events) == null:
+		if _draw_single_card_raw(events) == null:
 			break
+	end_draw_batch(events)
 
 
 func draw_single_card(events: Array[Dictionary]) -> CardInstance:
+	begin_draw_batch()
+	var drawn: CardInstance = _draw_single_card_raw(events)
+	end_draw_batch(events)
+	return drawn
+
+
+func _draw_single_card_raw(events: Array[Dictionary]) -> CardInstance:
 	if state.player.get_status("no_draw") > 0:
 		return null
 	if state.hand.size() >= CombatState.MAX_HAND_SIZE:
@@ -1328,7 +1400,8 @@ func _execute_card_play_pipeline(
 		events: Array[Dictionary],
 		x_star_paid: int = 0,
 		played_hand_idx: int = -1,
-		played_was_edge: bool = false
+		played_was_edge: bool = false,
+		is_auto_played: bool = false
 	) -> void:
 	var prev_cards_played: int = state.cards_played_this_turn
 	var prev_type: String = state.last_played_type
@@ -1366,9 +1439,12 @@ func _execute_card_play_pipeline(
 		"card_uid": card.uid,
 		"card_type": card.definition.type,
 		"card_target": card.get_effective_target(state),
+		"target_enemy_id": target_enemy.id if target_enemy != null else "",
 		"vfx_preset": card.definition.vfx_preset,
 		"cost": cost,
-		"energy_left": state.energy
+		"energy_left": state.energy,
+		"auto_played": is_auto_played,
+		"will_exhaust": force_exhaust or card.is_exhaust_on_play(state)
 	})
 
 	var ctx: Dictionary = {
@@ -1716,18 +1792,22 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 			state.player.set_status("next_turn_draw", 0)
 		var mind_rot: int = state.player.get_status("mind_rot")
 		var draw_cnt: int = maxi(1, state.base_turn_draw + extra_draw - mind_rot)
+		begin_draw_batch()
 		_is_initial_turn_draw = true
 		draw_cards(draw_cnt, events)
 		_is_initial_turn_draw = false
+		end_draw_batch(events)
 		# 第 1 回合开局初始宝物手牌衍生与铸造效果（抽牌完成后补入，不挤占固有牌）
 		if state.turn_number == 1 and not state.is_combat_over():
 			_apply_combat_start_relics_post_draw(events)
 		# 暴政（Tyranny）：回合开始抽 1 张并消耗 1 张手牌
 		var tyr_v: int = state.player.get_status("tyranny")
 		for _tyi in range(tyr_v):
+			begin_draw_batch()
 			draw_single_card(events)
 			if not state.hand.is_empty():
 				exhaust_card_from_hand(state.hand[state.hand.size() - 1], "tyranny", events)
+			end_draw_batch(events)
 		# 既定事项（foregone_conclusion）：从抽牌堆亲自挑选 N 张牌放入手牌
 		if choose_draw_cnt > 0 and not state.is_combat_over() and state.phase == CombatState.Phase.PLAYER_TURN:
 			var cd_room: int = maxi(0, CombatState.MAX_HAND_SIZE - state.hand.size())
@@ -2695,4 +2775,7 @@ func clone_for_search() -> CombatController:
 	c._synced_rule_status_keys = _synced_rule_status_keys.duplicate(true)
 	c._next_card_uid = _next_card_uid
 	c._is_initial_turn_draw = _is_initial_turn_draw
+	c._draw_batch_depth = 0
+	c._queued_auto_plays = []
+	c._resolving_auto_play_queue = false
 	return c

@@ -190,6 +190,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 
 		"draw_until_non_attack":
 			var guard: int = 0
+			controller.begin_draw_batch()
 			while guard < CombatState.MAX_HAND_SIZE and st.hand.size() < CombatState.MAX_HAND_SIZE:
 				guard += 1
 				var drawn: CardInstance = controller.draw_single_card(events)
@@ -197,6 +198,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					break
 				if drawn.definition.type != "attack":
 					break
+			controller.end_draw_batch(events)
 
 		"exhaust_hand_and_draw":
 			## 兼容 Phase 1 简写语法：转为标准选牌消耗 + 抽牌
@@ -376,7 +378,7 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 			var ev_data: Dictionary = ctx.get("event", {})
 			var trig_card: CardInstance = ev_data.get("card_instance", null)
 			if trig_card != null and st.hand.has(trig_card):
-				controller.play_card_free_from_hand(trig_card, events)
+				controller.queue_or_play_triggered_card(trig_card, events)
 
 		"repeat_triggered_card":
 			var ev_data: Dictionary = ctx.get("event", {})
@@ -444,16 +446,20 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 
 		"draw_and_retain":
 			var dr_cnt: int = maxi(0, ValueResolver.resolve_int(eff.get("amount", 1), st, ctx))
+			controller.begin_draw_batch()
 			for _di in range(dr_cnt):
 				var drawn_c: CardInstance = controller.draw_single_card(events)
 				if drawn_c != null:
 					drawn_c.retain_this_turn = true
+			controller.end_draw_batch(events)
 
 		"draw_and_if_type":
 			var want_type: String = str(eff.get("card_type", "skill"))
+			controller.begin_draw_batch()
 			var drawn_one: CardInstance = controller.draw_single_card(events)
 			if drawn_one != null and drawn_one.definition.type == want_type:
 				execute_actions(eff.get("then_actions", []), controller, ctx, events)
+			controller.end_draw_batch(events)
 
 		"modify_self_cost":
 			if card != null:
@@ -592,12 +598,14 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 
 		"scrape_draw":
 			var sc_cnt: int = maxi(0, ValueResolver.resolve_int(eff.get("amount", 4), st, ctx))
+			controller.begin_draw_batch()
 			for _si in range(sc_cnt):
 				var dr: CardInstance = controller.draw_single_card(events)
 				if dr == null:
 					break
 				if dr.get_effective_cost(st) != 0 and st.hand.has(dr):
 					controller.discard_card_from_hand(dr, events)
+			controller.end_draw_batch(events)
 
 		"play_random_draw_attack":
 			var draw_atks: Array[CardInstance] = []

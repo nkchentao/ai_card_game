@@ -1788,6 +1788,8 @@ func _on_combat_events(events: Array) -> void:
 	var in_enemy_phase: bool = false
 	var enemy_actors_seen: int = 0
 	var fx_timeline: float = 0.0
+	var player_phase_base_t: float = 0.0
+	var auto_play_seq: int = 0
 	var player_hit_idx: int = 0
 	var last_player_impact_t: float = 0.0
 	var cur_enemy_move_name: String = ""
@@ -1867,7 +1869,10 @@ func _on_combat_events(events: Array) -> void:
 				_push_log("--- 第 %d 回合开始 ---" % tnum)
 				var banner_delay: float = fx_timeline + 0.26 if in_enemy_phase else 0.0
 				if in_enemy_phase:
+					in_enemy_phase = false
 					fx_timeline = banner_delay + 0.16
+					player_phase_base_t = banner_delay + 0.24
+					last_player_impact_t = maxf(last_player_impact_t, player_phase_base_t)
 					_next_draw_delay = maxf(_next_draw_delay, banner_delay + 0.24)
 					# 进入玩家新回合后先将英雄旧护甲（若未保留）在回合横幅瞬间刷新同步
 					var next_hero_blk: int = _controller.state.player.block if (_controller != null and _controller.state != null and _controller.state.player != null) else 0
@@ -1881,12 +1886,13 @@ func _on_combat_events(events: Array) -> void:
 					)
 			"deck_reshuffled":
 				var cnt: int = int(ev.get("draw_pile_size", 5))
-				_next_draw_delay = maxf(_next_draw_delay, 0.56)
+				_next_draw_delay = maxf(_next_draw_delay, player_phase_base_t + 0.56)
 				_flight_layer.fly_reshuffle_discard_to_draw(
 					_get_pile_center(_discard_pile_btn),
 					_get_pile_center(_draw_pile_btn),
 					cnt,
-					func() -> void: _pulse_pile_button(_draw_pile_btn)
+					func() -> void: _pulse_pile_button(_draw_pile_btn),
+					player_phase_base_t
 				)
 			"card_drawn":
 				# 抽牌节流翻页音效（避免一回合抽 5 张变成机关枪噪声）
@@ -1901,41 +1907,87 @@ func _on_combat_events(events: Array) -> void:
 				played_uid = int(ev.get("card_uid", -1))
 				var ctype: String = str(ev.get("card_type", ""))
 				var played_cid: String = str(ev.get("card_id", ""))
+				var is_auto_p: bool = bool(ev.get("auto_played", false))
+				var play_base_t: float = player_phase_base_t + (float(auto_play_seq) * 0.28 if is_auto_p else 0.0)
+				if is_auto_p:
+					auto_play_seq += 1
 				_last_played_card_id = played_cid
-				SoundManager.sfx("card_play")
-				if ctype == "power" or SPECIAL_FORM_CARDS.has(played_cid):
-					SoundManager.sfx("buff_gain", 1.0, -1.0)
-				_push_log("打出【%s】（%d费）" % [str(ev.get("card_name", "")), int(ev.get("cost", 0))])
-				# 特殊卡牌与角色多动作分发：形态觉醒 / 血祭献祭 / 全屏旋风核弹 / 防御举盾 / 奥术施法 / 风格化进攻
-				if SPECIAL_FORM_CARDS.has(played_cid):
-					_hero_stage.play_special_card_action("form_awaken", _hero_theme_color)
-					_vfx_layer.play_power_surge(_hero_stage.get_vfx_center_global(), true)
-					_shake_screen(7.0, 0.22)
-				elif SPECIAL_BLOOD_CARDS.has(played_cid):
-					_hero_stage.play_special_card_action("blood_ritual", Color("#f43f5e"))
-					_vfx_layer.play_blood_burst(_hero_stage.get_vfx_center_global())
-				elif SPECIAL_AOE_CARDS.has(played_cid):
-					if not has_player_attack_dmg:
-						_hero_stage.play_special_card_action("aoe_whirl", _hero_theme_color)
-				elif ctype == "power":
-					_hero_stage.play_cast_motion(true)
-				elif ctype == "skill":
-					if has_player_block_gain and not has_player_attack_dmg:
-						_hero_stage.play_defend_stance()
-					elif not has_player_attack_dmg:
-						_hero_stage.play_cast_motion(false)
-				elif ctype == "attack" and not has_player_attack_dmg:
-					_play_hero_attack_motion(played_cid)
+				if is_auto_p:
+					_push_log("自动免费打出【%s】！" % str(ev.get("card_name", "")))
+					if is_inside_tree() and _card_db != null and not _pending_card_snaps.has(played_uid):
+						var auto_def: CardDefinition = _card_db.get_card(played_cid)
+						if auto_def != null:
+							var auto_upg: bool = str(ev.get("card_name", "")).ends_with("+")
+							var auto_desc: String = DamageCalculator.format_card_description(
+								auto_def,
+								_controller.state.player if (_controller != null and _controller.state != null) else null,
+								null, null, null, auto_upg
+							)
+							var start_g_auto: Vector2 = _get_pile_center(_draw_pile_btn) + Vector2(36.0, -32.0)
+							var vp_auto: Vector2 = get_viewport_rect().size
+							var tgt_eid_auto: String = str(ev.get("target_enemy_id", ""))
+							var tgt_stg_auto: UnitStageCard = _get_stage_by_unit_id(tgt_eid_auto) if not tgt_eid_auto.is_empty() else null
+							if tgt_stg_auto == null:
+								tgt_stg_auto = _get_primary_enemy_stage()
+							var mid_g_auto: Vector2 = Vector2(vp_auto.x * 0.50, vp_auto.y * 0.42)
+							if auto_def.target == "enemy" and tgt_stg_auto != null:
+								mid_g_auto = tgt_stg_auto.get_vfx_center_global().lerp(Vector2(vp_auto.x * 0.50, vp_auto.y * 0.42), 0.35)
+							if bool(ev.get("will_exhaust", false)):
+								_flight_layer.fly_to_exhaust(
+									auto_def, _card_db, auto_desc, start_g_auto, -10.0, Vector2(0.86, 0.86),
+									_get_pile_center(_exhaust_pile_btn),
+									func() -> void: _pulse_pile_button(_exhaust_pile_btn),
+									play_base_t
+								)
+							elif ctype == "power":
+								_flight_layer.fly_power_to_hero(
+									auto_def, _card_db, auto_desc, start_g_auto, -8.0, Vector2(0.86, 0.86),
+									_hero_stage.get_vfx_center_global(), Callable(), play_base_t
+								)
+							else:
+								_flight_layer.fly_play_to_discard(
+									auto_def, _card_db, auto_desc, start_g_auto, -10.0, Vector2(0.86, 0.86), mid_g_auto,
+									_get_pile_center(_discard_pile_btn),
+									func() -> void: _pulse_pile_button(_discard_pile_btn),
+									play_base_t
+								)
+				else:
+					_push_log("打出【%s】（%d费）" % [str(ev.get("card_name", "")), int(ev.get("cost", 0))])
+				_schedule_fx(play_base_t, func() -> void:
+					SoundManager.sfx("card_play")
+					if ctype == "power" or SPECIAL_FORM_CARDS.has(played_cid):
+						SoundManager.sfx("buff_gain", 1.0, -1.0)
+					# 特殊卡牌与角色多动作分发：形态觉醒 / 血祭献祭 / 全屏旋风核弹 / 防御举盾 / 奥术施法 / 风格化进攻
+					if SPECIAL_FORM_CARDS.has(played_cid):
+						_hero_stage.play_special_card_action("form_awaken", _hero_theme_color)
+						_vfx_layer.play_power_surge(_hero_stage.get_vfx_center_global(), true)
+						_shake_screen(7.0, 0.22)
+					elif SPECIAL_BLOOD_CARDS.has(played_cid):
+						_hero_stage.play_special_card_action("blood_ritual", Color("#f43f5e"))
+						_vfx_layer.play_blood_burst(_hero_stage.get_vfx_center_global())
+					elif SPECIAL_AOE_CARDS.has(played_cid):
+						if not has_player_attack_dmg:
+							_hero_stage.play_special_card_action("aoe_whirl", _hero_theme_color)
+					elif ctype == "power":
+						_hero_stage.play_cast_motion(true)
+					elif ctype == "skill":
+						if has_player_block_gain and not has_player_attack_dmg:
+							_hero_stage.play_defend_stance()
+						elif not has_player_attack_dmg:
+							_hero_stage.play_cast_motion(false)
+					elif ctype == "attack" and not has_player_attack_dmg:
+						_play_hero_attack_motion(played_cid)
+				)
 				var preset_id: String = str(ev.get("vfx_preset", ""))
 				if not preset_id.is_empty() and _vfx_db != null and _vfx_db.has_preset(preset_id):
 					played_had_vfx_preset = true
 					var card_tgt_str: String = str(ev.get("card_target", "enemy"))
 					# 攻击牌大招特效对齐动作命中时刻（不再在 t=0.00s 抢跑在怪物脸上爆炸！）
-					var preset_delay: float = 0.0
+					var preset_delay: float = play_base_t
 					if has_player_attack_dmg and card_tgt_str != "self":
-						preset_delay = maxf(0.06, _get_hero_attack_impact_delay(played_cid) - 0.04)
+						preset_delay = play_base_t + maxf(0.06, _get_hero_attack_impact_delay(played_cid) - 0.04)
 					elif ctype != "attack":
-						preset_delay = 0.12
+						preset_delay = play_base_t + 0.12
 					_play_card_vfx_preset(preset_id, card_tgt_str, preset_delay)
 			"hand_choice_required":
 				played_is_suspended = true
@@ -1984,7 +2036,7 @@ func _on_combat_events(events: Array) -> void:
 					var w_idx: int = int(ev_copy.get("aoe_wave", 0))
 					var w_key: String = "%s#%d" % [aoe_cid, w_idx]
 					if not aoe_wave_batches.has(w_key):
-						var w_delay: float = float(player_hit_idx) * 0.28
+						var w_delay: float = player_phase_base_t + float(player_hit_idx) * 0.28
 						player_hit_idx += 1
 						aoe_wave_batches[w_key] = []
 						aoe_wave_order.append(w_key)
@@ -1996,7 +2048,7 @@ func _on_combat_events(events: Array) -> void:
 					(aoe_wave_batches[w_key] as Array).append(ev_copy)
 				else:
 					var cur_hit_seq: int = player_hit_idx
-					var p_delay: float = float(player_hit_idx) * 0.30
+					var p_delay: float = player_phase_base_t + float(player_hit_idx) * 0.30
 					player_hit_idx += 1
 					ev_copy["hit_seq_idx"] = cur_hit_seq
 					ev_copy["is_multi_hit"] = (player_direct_hit_total >= 2)
@@ -2008,7 +2060,7 @@ func _on_combat_events(events: Array) -> void:
 				var amt: int = int(ev.get("amount", 0))
 				var hl_uid: String = str(ev.get("unit_id", "player"))
 				var hl_hp: int = int(ev.get("unit_hp", 0))
-				var hl_delay: float = fx_timeline if in_enemy_phase else (0.14 if SPECIAL_BLOOD_CARDS.has(_last_played_card_id) else 0.10)
+				var hl_delay: float = fx_timeline if in_enemy_phase else (player_phase_base_t + (0.14 if SPECIAL_BLOOD_CARDS.has(_last_played_card_id) else 0.10))
 				last_player_impact_t = maxf(last_player_impact_t, hl_delay + 0.04)
 				max_vital_t = maxf(max_vital_t, hl_delay + 0.18)
 				_push_log("自残失去 %d 点生命（无视护甲）" % amt)
@@ -2123,7 +2175,7 @@ func _on_combat_events(events: Array) -> void:
 				var blk: int = int(ev.get("amount", 0))
 				var total_blk: int = int(ev.get("total_block", blk))
 				_push_log("%s获得 %d 点护甲" % ["你" if is_player else "敌人", blk])
-				var blk_delay: float = fx_timeline if (in_enemy_phase and not is_player) else (0.0 if is_player else 0.0)
+				var blk_delay: float = fx_timeline if (in_enemy_phase and not is_player) else player_phase_base_t
 				if in_enemy_phase and not is_player:
 					fx_timeline += 0.34
 				max_vital_t = maxf(max_vital_t, blk_delay + 0.22)
@@ -2234,12 +2286,12 @@ func _on_combat_events(events: Array) -> void:
 						fx_timeline += 0.24
 				elif has_player_attack_dmg:
 					# 玩家攻击牌附带的状态（如痛击易伤、涂毒、滑溜抵消、镀层裂纹、惊醒、仪式兽破防眩晕）：严格对齐到攻击命中瞬间！
-					st_delay = maxf(0.14, last_player_impact_t)
+					st_delay = maxf(player_phase_base_t + 0.14, last_player_impact_t)
 				elif st_trig == "rupture":
-					st_delay = maxf(0.22, last_player_impact_t + 0.08)
+					st_delay = maxf(player_phase_base_t + 0.22, last_player_impact_t + 0.08)
 				else:
 					# 纯技能/能力牌状态施加：对齐到施法动作释能瞬间（0.16s）
-					st_delay = 0.16
+					st_delay = player_phase_base_t + 0.16
 				max_vital_t = maxf(max_vital_t, st_delay + 0.16)
 				_schedule_fx(st_delay, func() -> void: _handle_status_vfx(st_copy))
 			"enemy_intent_updated":
@@ -2327,7 +2379,7 @@ func _on_combat_events(events: Array) -> void:
 			"combat_ended":
 				var res: String = str(ev.get("result", ""))
 				_push_log("战斗胜利！" if res == "victory" else "战斗失败...")
-				var death_finish_t: float = maxf(fx_timeline, float(player_hit_idx) * 0.24) + 1.35
+				var death_finish_t: float = maxf(fx_timeline, player_phase_base_t + float(player_hit_idx) * 0.28) + 1.35
 				_pending_result_delay = maxf(_pending_result_delay, death_finish_t)
 
 	# 统一派发新生成状态牌的《杀戮尖塔》中央亮相 -> 飞入目标牌堆（抽牌堆 / 弃牌堆 / 手牌）演出

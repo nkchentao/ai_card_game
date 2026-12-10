@@ -24,7 +24,7 @@
 
 ## 3. 交互机制
 1. **出牌主链**：`CombatController.play_card()` -> 计算动态费用（含 X 费、降费修饰器、腐化 0 费、下一张攻击 0 费） -> 扣费离手 -> 委托 `ActionExecutor.execute_actions()` 执行卡表配置的原子动作 -> 派发 `on_card_played` 给 `RuleEngine`（处理狂怒、杂耍、连环拳重复打出等） -> 结算牌去向（能力牌 / 消耗 / 腐化消耗 / 弃牌堆）。
-2. **被动触发链**：所有状态变化、扣血、叠甲、抽牌、消耗、被攻击、击杀均通过 `CombatController.dispatch_trigger(trigger_name, payload, events)` 交由 `RuleEngine` 统一匹配已注册规则并调用 `ActionExecutor`，内置最大嵌套深度 `12` 防死循环。
+2. **被动触发链与 FIFO 批次抽牌队列**：所有状态变化、扣血、叠甲、抽牌、消耗、被攻击、击杀均通过 `CombatController.dispatch_trigger(trigger_name, payload, events)` 交由 `RuleEngine` 统一匹配已注册规则（支持 `"unique": true` 唯一二元开关能力）并调用 `ActionExecutor`，内置最大嵌套深度 `12` 防死循环。对于批次抽牌（`begin_draw_batch` / `end_draw_batch` 包裹的回合初抽牌、`draw_cards`、`draw_until_non_attack`、`draw_and_retain`、`scrape_draw` 等），所有触发 `play_triggered_card`（如【地狱狂徒】抽到含「打击」卡牌自动免费打出）的卡牌均先完整抽入 `state.hand` 并推入 `_queued_auto_plays` FIFO 队列，待当批抽牌全部落手后再按抽牌先后顺序依次自动免费打出（单批上限 `MAX_AUTO_PLAYS_PER_BATCH = 35` 防闭环死锁），彻底杜绝回牌顶卡牌（如明耀打击）、抽牌堆见底洗牌或不休陀螺在批次中途抢占吞没其余抽牌名额。
 3. **卡牌自身被动规则**：若某张牌配置了 `passive_rules`（如战鼓被消耗回费、彼岸咆哮在消耗堆回合末自动打出），在对应触发点由引擎自动求值执行，依然 100% 配置驱动。
 
 ---
@@ -57,3 +57,4 @@
 | 2026-12-07 | 修复亡灵契约师「血肉戏法（Sleight of Flesh）」负面状态全量联动：① 修复 `CombatController.apply_status_to_unit` 中 `temp_strength_down`（弱化之触/凌虐/尖啸/下砸/星灭）提前 return 跳过血肉戏法与 `on_status_applied` 的 Bug；② `_is_negative_status` 补全 `sic_em`、`oblivion`、`focus < 0`；③ 血肉戏法改为非攻击护甲可挡直接伤害（`indirect_kind: "sleight_of_flesh"`），避免错误吃力量/易伤/荆棘并彻底杜绝与涂毒（Envenom）递归死循环；④ 死亡使者（灾厄+虚弱双负面）稳定触发 2 次血肉戏法并在 `CombatView` 同怪错峰 0.22s 独立弹出死灵紫伤 |
 | 2026-12-07 | 严格对标《杀戮尖塔 2》全 4 幕多怪遭遇数量、同种相位交错与寄生分裂机制：① `enemies_sts2_full.json` 补全全部 17 处缩水群怪遭遇至原版数量（一群史莱姆 2→4、一大群史莱姆 3→5、墨宝 2→3、真菌与史莱姆 2→3、红宝石劫掠者重装队 2→3、蟾蜍蝌蚪 1→2、双尾鼠 2→3、暗港野生动物 2→3、邪恶气体 2→3、外骨骼虫 2→3、许多外骨骼虫 3→4、盛碗虫群 3→4、一群异螨 3→4、直飞产卵虫 2→3、咬人卷轴 2→3、许多咬人卷轴 3→4、一些构装体 2→3）；② `EnemyDefinition` 新增 `split_on_death`、`CombatController._handle_enemy_zero_hp` 实现异蛙寄生虫击杀后当场分裂出 4 只首回合眩晕扭动虫（`enemies_spawned` 事件）；③ `CombatController.start_combat` 为同种多怪开局自动错开招式相位，杜绝齐步走 |
 | 2026-12-10 | Phase 15.0 战斗核心引擎无副作用确定性快照克隆（`clone()` / `clone_for_search()`）：在 `SeededRNG`、`CardInstance`、`UnitState`、`RuleEngine`、`CombatState` 与 `CombatController` 完整实现纯内存深拷贝克隆接口，支持无剧本盲标签 Turn Beam Search 在真实战斗状态分支上预演 `play_card()` 与 `end_player_turn()` 而不产生任何 UI 信号或原状态副作用 |
+| 2026-12-10 | Phase 15.1 修复【地狱狂徒（`hellraiser`）】批次抽牌吞牌与联动 Bug：① `CombatController` 实装《杀戮尖塔 2》标准 FIFO 批次抽牌与自动出牌队列（`begin_draw_batch` / `end_draw_batch` / `queue_or_play_triggered_card` / `_drain_auto_play_queue`，单批安全上限 `35`），确保整批 `Draw(N)` 先 100% 抽入 `state.hand` 再按 FIFO 顺序自动免费打出，根治【明耀打击】回牌顶吞光整批抽牌、见底洗牌自我连打以及【不休陀螺】在批次中途误判空手抢跑的问题；② `RuleEngine.register_rule` 新增 `"unique": true` 唯一二元能力支持并为 `hellraiser` 启用；③ `card_played` 事件补充 `auto_played` / `target_enemy_id` / `will_exhaust` 元数据并在 `run_tests.gd` 新增第 42 项 6 场景专项回归测试 |

@@ -50,6 +50,7 @@ func _init() -> void:
 	_run_test("39_STS2全量298宝物系统精英Boss宝物奖励与四档蓝金升级概率梯度校验", _test_sts2_full_relics_and_tiered_rewards)
 	_run_test("40_杀戮尖塔风格BGM与全套25种战斗音效合成与静音防崩校验", _test_sts_audio_bgm_and_sfx)
 	_run_test("41_退出放弃整局二次确认与全流程重开回上一房间闭环校验", _test_abandon_confirm_and_full_restart_flow)
+	_run_test("42_地狱狂徒FIFO批次抽牌防吞牌与跨回合自动出击闭环校验", _test_hellraiser_fifo_batch_auto_play)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -4595,3 +4596,135 @@ func _test_abandon_confirm_and_full_restart_flow() -> void:
 
 	root.remove_child(main_node)
 	main_node.free()
+
+
+func _test_hellraiser_fifo_batch_auto_play() -> void:
+	## 专项回归校验【地狱狂徒（hellraiser）】FIFO 批次抽牌与自动免费出牌机制：
+	## 1. 混抽 2 张打击 + 3 张防御：2 张打击自动免费打出，手牌完整保留 3 张防御且不扣能量；
+	## 2. 【明耀打击（shining_strike）】回牌顶防吞牌：Draw(5) 先抽齐 1 张明耀打击 + 4 张防御，明耀打击只打 1 次回牌顶，手牌精确保留 4 张防御（绝不变 0 手牌）；
+	## 3. 抽牌堆见底防自我洗牌连打与防抢占名额：牌顶 1 张打击 + 空弃牌堆只打 1 次；牌顶 1 张打击 + 弃牌堆 4 张防御抽齐全部 4 张防御；
+	## 4. 重复打出多张【地狱狂徒】保持唯一二元能力（层数=1，不重复触发）；
+	## 5. 携带【不休陀螺】时第 1 张抽到打击绝不在批次中途误判空手抢跑抽牌；
+	## 6. 【剑柄打击】双张闭环互抽在 MAX_AUTO_PLAYS_PER_BATCH 上限内安全终止不死锁。
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 场景 1 & 4：2 张地狱狂徒唯一性 + 混抽 2 打击 + 3 防御
+	var ctrl1 := CombatController.new(card_db, enemy_db)
+	ctrl1.start_combat(["hellraiser", "hellraiser", "defend", "defend", "defend"], ["ceremonial_beast"], 4201, "铁甲", 3, 100, 100)
+	ctrl1.state.hand.clear()
+	ctrl1.state.draw_pile.clear()
+	ctrl1.state.discard_pile.clear()
+	var hr1 := CardInstance.new(9001, card_db.get_card("hellraiser"), false)
+	var hr2 := CardInstance.new(9002, card_db.get_card("hellraiser"), false)
+	ctrl1.state.hand.append(hr1)
+	ctrl1.state.hand.append(hr2)
+	ctrl1.state.energy = 10
+	ctrl1.play_card(hr1.uid, 0)
+	ctrl1.play_card(hr2.uid, 0)
+	_assert_eq(ctrl1.rule_engine.get_rule_stacks("hellraiser"), 1, "连续打出 2 张地狱狂徒必须保持唯一二元能力（层数=1）")
+
+	# 构造下回合抽牌堆（pop_back 从末尾弹出）：顶 -> 底 = strike, defend, strike, defend, defend
+	ctrl1.state.draw_pile.clear()
+	ctrl1.state.discard_pile.clear()
+	for cid in ["defend", "defend", "strike", "defend", "strike"]:
+		ctrl1.state.draw_pile.append(CardInstance.new(ctrl1._next_card_uid, card_db.get_card(cid), false))
+		ctrl1._next_card_uid += 1
+	var boss1: UnitState = ctrl1.state.enemies[0]
+	boss1.block = 0
+	var hp_before_t2: int = boss1.hp
+	var t2_events: Array[Dictionary] = ctrl1.end_player_turn()
+	_assert_eq(hp_before_t2 - boss1.hp, 12, "新回合抽到 2 张打击应自动免费打出造成 12 点伤害")
+	_assert_eq(ctrl1.state.hand.size(), 3, "2 张打击自动打出后，手牌必须完整保留其余 3 张防御（严禁没有其他牌）")
+	_assert_eq(ctrl1.state.energy, ctrl1.state.max_energy, "地狱狂徒自动打出打击不得消耗玩家新回合能量")
+	var auto_ev_cnt: int = 0
+	for ev in t2_events:
+		if str(ev.get("type", "")) == "card_played" and bool(ev.get("auto_played", false)):
+			auto_ev_cnt += 1
+	_assert_eq(auto_ev_cnt, 2, "自动打出的 2 张打击必须携带 auto_played=true 事件标记供前端飞牌演出")
+
+	# 场景 2：【明耀打击（shining_strike）】回抽牌堆顶防吞牌核心回归测试
+	var ctrl2 := CombatController.new(card_db, enemy_db)
+	ctrl2.start_combat(["hellraiser", "defend", "defend", "defend", "defend"], ["ceremonial_beast"], 4202, "铁甲", 3, 100, 100)
+	ctrl2.state.hand.clear()
+	ctrl2.state.draw_pile.clear()
+	ctrl2.state.discard_pile.clear()
+	var hr_s := CardInstance.new(9101, card_db.get_card("hellraiser"), true)
+	ctrl2.state.hand.append(hr_s)
+	ctrl2.state.energy = 3
+	ctrl2.play_card(hr_s.uid, 0)
+	# 抽牌堆顶（数组末尾）放 1 张明耀打击，下方放 4 张防御
+	for cid in ["defend", "defend", "defend", "defend", "shining_strike"]:
+		ctrl2.state.draw_pile.append(CardInstance.new(ctrl2._next_card_uid, card_db.get_card(cid), false))
+		ctrl2._next_card_uid += 1
+	var boss2: UnitState = ctrl2.state.enemies[0]
+	boss2.block = 0
+	var hp_b2: int = boss2.hp
+	var ev_shining: Array[Dictionary] = []
+	ctrl2.draw_cards(5, ev_shining)
+	_assert_eq(ctrl2.state.hand.size(), 4, "抽牌堆顶为明耀打击时 Draw(5) 必须把下方 4 张防御全部抽上手牌（严禁被回牌顶吞成 0 手牌！）")
+	_assert_eq(hp_b2 - boss2.hp, 8, "Draw(5) 中顶部的明耀打击只能自动打出 1 次（8点伤害），不得重复抽打 5 次")
+	_assert_eq(ctrl2.state.draw_pile.size(), 1, "明耀打击自动打出后应精确回到抽牌堆顶（抽牌堆剩 1 张）")
+	_assert_eq(ctrl2.state.draw_pile[0].definition.id, "shining_strike", "回到抽牌堆顶的卡牌应为 shining_strike")
+
+	# 场景 3A：抽牌堆仅剩 1 张打击且弃牌堆为空时，Draw(5) 只能打出该打击 1 次，绝不自我洗牌连打 5 次
+	ctrl2.state.hand.clear()
+	ctrl2.state.draw_pile.clear()
+	ctrl2.state.discard_pile.clear()
+	ctrl2.state.draw_pile.append(CardInstance.new(9201, card_db.get_card("strike"), false))
+	boss2.block = 0
+	var hp_b3a: int = boss2.hp
+	var ev_3a: Array[Dictionary] = []
+	ctrl2.draw_cards(5, ev_3a)
+	_assert_eq(hp_b3a - boss2.hp, 6, "抽牌堆仅 1 张打击且弃牌堆为空时，Draw(5) 只能自动打出 1 次（6伤），严禁自我洗牌连打 5 次")
+	_assert_eq(ctrl2.state.discard_pile.size(), 1, "该张打击打出后应安静留在弃牌堆中")
+
+	# 场景 3B：抽牌堆仅剩 1 张打击、弃牌堆有 4 张防御时，Draw(5) 必须抽齐全部 4 张防御
+	ctrl2.state.hand.clear()
+	ctrl2.state.draw_pile.clear()
+	ctrl2.state.discard_pile.clear()
+	ctrl2.state.draw_pile.append(CardInstance.new(9210, card_db.get_card("strike"), false))
+	for k in range(4):
+		ctrl2.state.discard_pile.append(CardInstance.new(9211 + k, card_db.get_card("defend"), false))
+	var ev_3b: Array[Dictionary] = []
+	ctrl2.draw_cards(5, ev_3b)
+	_assert_eq(ctrl2.state.hand.size(), 4, "抽牌堆顶 1 张打击 + 弃牌堆 4 张防御时，Draw(5) 后手牌必须拥有全部 4 张防御")
+
+	# 场景 5：携带【不休陀螺（unceasing_top）】时，Draw(5) 第 1 张抽到打击绝不在批次抽牌中途误触发陀螺
+	var top_relic := {"id": "unceasing_top", "name": "不休陀螺", "effects": {"empty_hand_draw": 1}}
+	var ctrl3 := CombatController.new(card_db, enemy_db)
+	ctrl3.start_combat(["hellraiser", "defend", "defend", "defend", "defend"], ["ceremonial_beast"], 4205, "铁甲", 3, 100, 100, {"relics": [top_relic]})
+	ctrl3.state.hand.clear()
+	ctrl3.state.draw_pile.clear()
+	ctrl3.state.discard_pile.clear()
+	var hr3 := CardInstance.new(9301, card_db.get_card("hellraiser"), true)
+	ctrl3.state.hand.append(hr3)
+	ctrl3.state.energy = 3
+	ctrl3.play_card(hr3.uid, 0)
+	# 抽牌堆放 6 张：顶上第 1 张是 strike，下面 5 张是 defend；Draw(5) 应抽 1 strike + 4 defend，打完 strike 后手牌剩 4 张（不触发陀螺抽第 6 张！）
+	for cid in ["defend", "defend", "defend", "defend", "defend", "strike"]:
+		ctrl3.state.draw_pile.append(CardInstance.new(ctrl3._next_card_uid, card_db.get_card(cid), false))
+		ctrl3._next_card_uid += 1
+	var ev_top: Array[Dictionary] = []
+	ctrl3.draw_cards(5, ev_top)
+	_assert_eq(ctrl3.state.hand.size(), 4, "携带不休陀螺时 Draw(5) 抽到 1 打击 + 4 防御，打完打击后手牌应精确为 4 张（不得中途误判空手抢跑触发陀螺）")
+
+	# 场景 6：双张【剑柄打击】无限互洗极端闭环安全上限测试（MAX_AUTO_PLAYS_PER_BATCH 防死锁）
+	var ctrl4 := CombatController.new(card_db, enemy_db)
+	ctrl4.start_combat(["hellraiser", "pommel_strike", "pommel_strike", "defend", "defend"], ["ceremonial_beast"], 4206, "铁甲", 3, 100, 100)
+	ctrl4.state.enemies[0].max_hp = 5000
+	ctrl4.state.enemies[0].hp = 5000
+	ctrl4.state.hand.clear()
+	ctrl4.state.draw_pile.clear()
+	ctrl4.state.discard_pile.clear()
+	var hr4 := CardInstance.new(9401, card_db.get_card("hellraiser"), true)
+	ctrl4.state.hand.append(hr4)
+	ctrl4.state.energy = 3
+	ctrl4.play_card(hr4.uid, 0)
+	ctrl4.state.discard_pile.clear()
+	ctrl4.state.draw_pile.append(CardInstance.new(9402, card_db.get_card("pommel_strike"), false))
+	ctrl4.state.draw_pile.append(CardInstance.new(9403, card_db.get_card("pommel_strike"), false))
+	var ev_loop: Array[Dictionary] = []
+	ctrl4.draw_cards(1, ev_loop)
+	_assert_true(ctrl4.state.enemies[0].hp < 5000 and not ctrl4._resolving_auto_play_queue, "双剑柄打击互洗闭环必须在 MAX_AUTO_PLAYS_PER_BATCH 安全上限内干净收敛退出")

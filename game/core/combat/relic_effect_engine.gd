@@ -900,8 +900,8 @@ static func on_card_played(ctrl: CombatController, card: CardInstance, paid_cost
 		if not tags.is_empty():
 			_emit_relic(relic, " · ".join(tags), events)
 
-	# 不休陀螺：手牌为空时抽牌（防死循环上限每回合 10 次）
-	if st.hand.is_empty() and (not st.draw_pile.is_empty() or not st.discard_pile.is_empty()):
+	# 不休陀螺：手牌为空且当前无未完成的批次抽牌/自动出牌队列时抽牌（防死循环上限每回合 10 次）
+	if st.hand.is_empty() and not ctrl.has_pending_draws_or_auto_plays() and (not st.draw_pile.is_empty() or not st.discard_pile.is_empty()):
 		var top_key: String = "uncesing_top_%d" % st.turn_number
 		var top_cnt: int = int(st.relic_counters.get(top_key, 0))
 		if top_cnt < 10:

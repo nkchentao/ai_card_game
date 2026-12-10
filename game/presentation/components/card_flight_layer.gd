@@ -80,15 +80,19 @@ func fly_play_to_discard(
 		start_scale: Vector2,
 		mid_global: Vector2,
 		discard_global: Vector2,
-		on_arrive: Callable = Callable()
+		on_arrive: Callable = Callable(),
+		delay_sec: float = 0.0
 	) -> void:
 	var ghost: CardView = _spawn_ghost_card(def, card_db, desc, start_global, start_rot, start_scale)
 	ghost.set_card_state(false, true, "", true)
+	var d: float = maxf(0.0, delay_sec)
+	if d > 0.001:
+		ghost.visible = false
 	_active_flights.append({
 		"kind": "play_to_discard",
 		"node": ghost,
-		"delay": 0.0,
-		"started": true,
+		"delay": d,
+		"started": d <= 0.001,
 		"elapsed": 0.0,
 		"duration": 0.44,
 		"p0": start_global - global_position,
@@ -143,17 +147,21 @@ func fly_power_to_hero(
 		start_rot: float,
 		start_scale: Vector2,
 		hero_global: Vector2,
-		on_arrive: Callable = Callable()
+		on_arrive: Callable = Callable(),
+		delay_sec: float = 0.0
 	) -> void:
 	var ghost: CardView = _spawn_ghost_card(def, card_db, desc, start_global, start_rot, start_scale)
 	ghost.set_card_state(true, true, "能力激活")
+	var d: float = maxf(0.0, delay_sec)
+	if d > 0.001:
+		ghost.visible = false
 	var p0: Vector2 = start_global - global_position
 	var p2: Vector2 = hero_global - global_position
 	_active_flights.append({
 		"kind": "power_absorb",
 		"node": ghost,
-		"delay": 0.0,
-		"started": true,
+		"delay": d,
+		"started": d <= 0.001,
 		"elapsed": 0.0,
 		"duration": 0.54,
 		"p0": p0,
@@ -206,9 +214,11 @@ func fly_reshuffle_discard_to_draw(
 		discard_global: Vector2,
 		draw_global: Vector2,
 		count: int = 5,
-		on_arrive: Callable = Callable()
+		on_arrive: Callable = Callable(),
+		delay_sec: float = 0.0
 	) -> void:
 	var n: int = clampi(count, 3, 7)
+	var base_d: float = maxf(0.0, delay_sec)
 	var p0: Vector2 = discard_global - global_position
 	var p2: Vector2 = draw_global - global_position
 	var mid: Vector2 = (p0 + p2) * 0.5
@@ -222,7 +232,7 @@ func fly_reshuffle_discard_to_draw(
 		_active_flights.append({
 			"kind": "bezier",
 			"node": back,
-			"delay": float(i) * 0.05,
+			"delay": base_d + float(i) * 0.05,
 			"started": false,
 			"elapsed": 0.0,
 			"duration": 0.42,
