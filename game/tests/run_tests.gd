@@ -4741,19 +4741,21 @@ func _test_convergence_retain_and_mode2_sts2_parity() -> void:
 	var enemy_db: EnemyDatabase = dbs["enemy_db"]
 
 	# 1. 储君【汇流】+ 宝物【书签】实机 CombatView 与后端双轨验证
-	_assert_true(StatusBadgeBar._BadgeItem.has_explicit_glyph("retain_hand_turn"), "retain_hand_turn 必须拥有明确矢量状态图标")
+	_assert_true(StatusBadgeBar._TransparentGlyph.has_explicit_glyph("retain_hand_turn"), "retain_hand_turn 必须拥有明确矢量状态图标")
 	var bookmark_relic := {"id": "bookmark", "name": "书签", "effects": {"turn_end_discount_retained": 1}}
-	var syn_svc := CardSynergyService.new()
-	syn_svc.load_from_file()
 	var cview := CombatView.new()
 	root.add_child(cview)
-	cview.setup(card_db, enemy_db, syn_svc)
-	cview.start_new_battle(
+	cview.setup(card_db, enemy_db)
+	cview.start_encounter(
 		["convergence", "strike", "strike", "defend", "defend", "strike", "strike", "defend", "defend", "strike"],
 		["ceremonial_beast"],
 		4301,
 		"储君",
+		"汇流测试",
+		false,
+		"",
 		3,
+		0,
 		80,
 		80,
 		{"relics": [bookmark_relic]}
