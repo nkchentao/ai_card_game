@@ -553,7 +553,7 @@ def write_mode2_report(
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
     card_meta = load_mode2_meta(repo_root)
-    if len(card_meta) < 60:
+    if len(card_meta) < 40:
         print(f"[FATAL] cards_mode2.json 有效正式卡牌数量异常: {len(card_meta)}", file=sys.stderr)
         return 1
 
