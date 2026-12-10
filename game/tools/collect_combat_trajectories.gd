@@ -32,10 +32,12 @@ var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _pools_by_key: Dictionary = {} # key -> Array[CardDefinition]
 var _vanilla_pool: Array[CardDefinition] = []
+var _complex_sts2_pool: Array[CardDefinition] = [] # STS2 自身最高认知复杂度 Top-25% 牌池（构造 neg_bloated_complex）
 var _all_sts2_pool: Array[CardDefinition] = []
 var _mode2_pool: Array[CardDefinition] = []
 var _synergy_mode1: CardSynergyService = null
 var _synergy_mode2: CardSynergyService = null
+var _cog_cache: Dictionary = {} # card_id -> Dictionary(chunks, atom_actions, cond_dyn, chars, simple1, bloat3, kw_cnt)
 
 
 func _init() -> void:
@@ -89,9 +91,9 @@ func _init() -> void:
 			{"cohort": "eval_mode2", "count": battles_per_cohort * 2}
 		]
 	else:
-		# 训练 + 全盲测：正样本 5 职业均衡 + 4 类负样本均衡 + 模式一/二待测
-		var pos_each: int = maxi(12, int(float(battles_per_cohort) * 0.65))
-		var neg_each: int = maxi(14, int(float(battles_per_cohort) * 0.80))
+		# 训练 + 全盲测：正样本 5 职业均衡 + 5 类退化负样本均衡（含第 5 类：复杂劝退 neg_bloated_complex） + 模式一/二待测
+		var pos_each: int = maxi(12, int(float(battles_per_cohort) * 0.72))
+		var neg_each: int = maxi(14, int(float(battles_per_cohort) * 0.72))
 		plan = [
 			{"cohort": "pos_ironclad", "count": pos_each},
 			{"cohort": "pos_silent", "count": pos_each},
@@ -102,6 +104,7 @@ func _init() -> void:
 			{"cohort": "neg_vanilla", "count": neg_each},
 			{"cohort": "neg_overpowered", "count": neg_each},
 			{"cohort": "neg_slog", "count": neg_each},
+			{"cohort": "neg_bloated_complex", "count": neg_each},
 			{"cohort": "eval_mode1_open", "count": battles_per_cohort},
 			{"cohort": "eval_mode2", "count": battles_per_cohort * 2}
 		]
@@ -135,6 +138,9 @@ func _prepare_pools() -> void:
 			_all_sts2_pool.append(def)
 			if _is_vanilla_linear_card(def):
 				_vanilla_pool.append(def)
+			var prof: Dictionary = _get_card_cog_profile(def)
+			if float(prof["chunks"]) >= 3.85 or (bool(prof["bloat3"]) and float(prof["chunks"]) >= 3.5):
+				_complex_sts2_pool.append(def)
 
 
 func _is_vanilla_linear_card(def: CardDefinition) -> bool:
@@ -180,6 +186,9 @@ func _sample_one_trajectory(ctrl: CombatController, rng: SeededRNG, cohort: Stri
 		# 刮痧折磨负样本：低攻击成长白板 + 敌人血量 ×1.75
 		deck = _build_random_diluted_deck(rng, _vanilla_pool, 10)
 		enemy_hp_mult = 1.75
+	elif cohort == "neg_bloated_complex":
+		# 过度复杂劝退负样本（纯取自 STS2 自身最复杂 Top-25% 高门槛牌，依然有协同与正常胜率，但每张牌机制臃肿/认知负荷爆表！）
+		deck = _draft_cohesive_deck(rng, _complex_sts2_pool, 12, true, false)
 	elif cohort == "eval_mode1_open":
 		deck = _draft_via_reward_service(rng, CardSynergyService.STANDARD_ALLOWED_POOLS, _synergy_mode1, 12)
 	elif cohort == "eval_mode2":
@@ -199,6 +208,7 @@ func _sample_one_trajectory(ctrl: CombatController, rng: SeededRNG, cohort: Stri
 	bonuses["allowed_card_pools"] = allowed_pools
 	bonuses["encounter_tier"] = str(enc["tier"])
 	var deck_bus_conc: float = _calc_deck_bus_concentration(deck)
+	var deck_cog: Dictionary = _calc_deck_cognitive_summary(deck)
 
 	ctrl.start_combat(deck, eids, bseed, "评测者", 3, PLAYER_START_HP, PLAYER_START_HP, bonuses)
 	var st: CombatState = ctrl.state
@@ -217,6 +227,7 @@ func _sample_one_trajectory(ctrl: CombatController, rng: SeededRNG, cohort: Stri
 	var peak_turn_out: float = 0.0
 	var peak_chain_depth: int = 0
 	var sum_hand_assoc: float = 0.0
+	var sum_turn_elegance: float = 0.0
 	var clutch_turns: int = 0
 	var clunky_turns: int = 0
 	var early_out_sum: float = 0.0
@@ -239,11 +250,12 @@ func _sample_one_trajectory(ctrl: CombatController, rng: SeededRNG, cohort: Stri
 		var blk_before: int = st.player.block
 		var hand_sz_start: int = st.hand.size()
 
-		# 1. 手牌关联激活图密度（Moshe Bar Proactive Brain 关联密度）
+		# 1. 手牌关联激活图密度 + 人类工作记忆认知负荷（Sweller CLT / Cowan 4±1 / Rosewater NWO）
 		var assoc_info: Dictionary = _calc_hand_associative_density(st.hand)
 		var hand_assoc_density: float = float(assoc_info["density"])
 		var hand_assoc_pairs: float = float(assoc_info["pairs"])
 		sum_hand_assoc += hand_assoc_density
+		var hand_cog: Dictionary = _calc_hand_cognitive_load(st.hand, cur_turn)
 
 		var plays: int = 0
 		var chain_events_turn: int = 0
@@ -253,6 +265,7 @@ func _sample_one_trajectory(ctrl: CombatController, rng: SeededRNG, cohort: Stri
 		var status_inter_turn: int = 0
 		var linear_exp_turn: float = 0.0
 		var order_bonus_hits: int = 0
+		var played_chunks_sum: float = 0.0
 		var played_names: Array[String] = []
 
 		while st.phase == CombatState.Phase.PLAYER_TURN and not st.is_combat_over() and plays < MAX_PLAYS_PER_TURN:
@@ -271,6 +284,7 @@ func _sample_one_trajectory(ctrl: CombatController, rng: SeededRNG, cohort: Stri
 			if pcard != null:
 				played_names.append(pcard.get_display_name())
 				linear_exp_turn += _estimate_linear_card_value(pcard, st)
+				played_chunks_sum += float(_get_card_cog_profile(pcard.definition)["chunks"])
 				if _is_order_sensitive_play(pcard, hand_idx, st, tgt_idx):
 					order_bonus_hits += 1
 				if pcard.get_effective_cost(st) == 0 and not pcard.definition.is_x_cost:
@@ -357,7 +371,13 @@ func _sample_one_trajectory(ctrl: CombatController, rng: SeededRNG, cohort: Stri
 			late_out_sum += actual_out
 			late_turns += 1
 
-		# 22 维逐回合神经特征向量（全部做合理缩放便于神经网络稳定收敛）
+		# Browne/Burgun 优雅度效率比 = 涌现深度 / 所打卡牌平均复杂度
+		var played_avg_chunks: float = played_chunks_sum / float(maxi(1, plays)) if plays > 0 else float(hand_cog["avg_chunks"])
+		var turn_depth: float = float(chain_events_turn) * 0.40 + maxf(0.0, syn_amp) * 1.40 + float(order_bonus_hits) * 0.35
+		var turn_elegance: float = clampf(turn_depth / maxf(1.5, played_avg_chunks), 0.0, 3.0)
+		sum_turn_elegance += turn_elegance
+
+		# 30 维逐回合神经特征向量（前 22 维为激励与战斗过程，后 8 维为人类认知负荷/优雅度/NWO/上手阻力）
 		var feat: Array[float] = [
 			snappedf(float(cur_turn) / 12.0, 0.001),
 			snappedf(float(hand_sz_start) / 10.0, 0.001),
@@ -380,11 +400,20 @@ func _sample_one_trajectory(ctrl: CombatController, rng: SeededRNG, cohort: Stri
 			snappedf(float(maxi(0, st.player.hp)) / float(maxi(1, st.player.max_hp)), 0.001),
 			snappedf(float(enemy_hp_end) / float(maxi(1, init_enemy_hp)), 0.001),
 			is_clunk,
-			snappedf(minf(1.0, float(order_bonus_hits) / float(maxi(1, plays))), 0.001)
+			snappedf(minf(1.0, float(order_bonus_hits) / float(maxi(1, plays))), 0.001),
+			# --- v2 新增 8 维人类认知负荷与优雅度通道 (22..29) ---
+			snappedf(minf(2.0, float(hand_cog["avg_chunks"]) / 5.0), 0.001),
+			snappedf(minf(2.5, float(hand_cog["total_load"]) / 20.0), 0.001),
+			snappedf(float(hand_cog["overload"]), 0.001),
+			snappedf(float(hand_cog["bloat3_ratio"]), 0.001),
+			snappedf(float(hand_cog["simple1_ratio"]), 0.001),
+			snappedf(minf(2.0, float(hand_cog["avg_chars"]) / 30.0), 0.001),
+			snappedf(turn_elegance, 0.001),
+			snappedf(float(hand_cog["onboarding_friction"]), 0.001)
 		]
 		turns_seq.append(feat)
 		if turn_summaries.size() < 8:
-			turn_summaries.append("T%d(关联%.2f,连锁%d,出%d张,产出%.0f):%s" % [cur_turn, hand_assoc_density, chain_events_turn, plays, actual_out, "+".join(played_names.slice(0, 6))])
+			turn_summaries.append("T%d(关联%.2f,负荷%.1f,优雅%.2f,连锁%d,产出%.0f):%s" % [cur_turn, hand_assoc_density, float(hand_cog["avg_chunks"]), turn_elegance, chain_events_turn, actual_out, "+".join(played_names.slice(0, 6))])
 
 	var n_turns: int = maxi(1, turns_seq.size())
 	var won_f: float = 1.0 if st.phase == CombatState.Phase.VICTORY else 0.0
@@ -403,7 +432,14 @@ func _sample_one_trajectory(ctrl: CombatController, rng: SeededRNG, cohort: Stri
 		snappedf(sum_hand_assoc / float(n_turns), 0.001),
 		snappedf(growth_ratio / 2.0, 0.001),
 		snappedf(minf(2.0, float(clutch_turns) / 3.0), 0.001),
-		snappedf(float(clunky_turns) / float(n_turns), 0.001)
+		snappedf(float(clunky_turns) / float(n_turns), 0.001),
+		# --- v2 新增 6 维整套卡组认知负荷、NWO 阶梯与优雅度摘要 (10..15) ---
+		snappedf(minf(2.0, float(deck_cog["avg_chunks"]) / 5.0), 0.001),
+		snappedf(minf(2.0, float(deck_cog["common_nwo_bloat"])), 0.001),
+		snappedf(float(deck_cog["simple1_ratio"]), 0.001),
+		snappedf(float(deck_cog["bloat3_ratio"]), 0.001),
+		snappedf(minf(2.0, float(deck_cog["avg_chars"]) / 30.0), 0.001),
+		snappedf(sum_turn_elegance / float(n_turns), 0.001)
 	]
 
 	return {
@@ -520,16 +556,167 @@ func _is_order_sensitive_play(c: CardInstance, hand_idx: int, st: CombatState, t
 	return false
 
 
+## ==================== 人类认知负荷 / NWO 复杂度阶梯 / 优雅度计算（Sweller CLT + Cowan 4±1 + Rosewater NWO） ====================
+
+func _get_card_cog_profile(def: CardDefinition) -> Dictionary:
+	if def == null:
+		return {"chunks": 1.0, "atom_actions": 1, "cond_dyn": 0, "chars": 6, "simple1": true, "bloat3": false, "kw_cnt": 0}
+	if _cog_cache.has(def.id):
+		return _cog_cache[def.id]
+	var atom_actions: int = 0
+	var cond_dyn: int = 0
+	for eff in def.effects:
+		if not (eff is Dictionary):
+			continue
+		var ed: Dictionary = eff
+		var et: String = str(ed.get("type", ""))
+		if et == "conditional":
+			cond_dyn += 1
+			var subs: Variant = ed.get("then_actions", [])
+			if subs is Array:
+				atom_actions += maxi(1, (subs as Array).size())
+			else:
+				atom_actions += 1
+		elif et == "register_rule":
+			atom_actions += 1
+			var rconds: Variant = ed.get("conditions", [])
+			if rconds is Array and not (rconds as Array).is_empty():
+				cond_dyn += 1
+			var racts: Variant = ed.get("actions", [])
+			if racts is Array and (racts as Array).size() > 1:
+				atom_actions += (racts as Array).size() - 1
+		else:
+			atom_actions += 1
+			if (ed.get("amount", 0) is Dictionary) or (ed.get("hits", 1) is Dictionary) or (ed.get("count", 1) is Dictionary):
+				cond_dyn += 1
+	if not def.cost_modifiers.is_empty():
+		cond_dyn += def.cost_modifiers.size()
+	if not def.play_conditions.is_empty():
+		cond_dyn += def.play_conditions.size()
+	if not def.passive_rules.is_empty():
+		atom_actions += def.passive_rules.size()
+	var kw_cnt: int = def.keywords.size() + (1 if def.sly else 0) + (1 if def.exhaust_self else 0)
+	var clean_desc: String = def.description_template.replace("{damage}", "10").replace("{block}", "10").replace(" ", "")
+	var chars: int = clean_desc.length()
+	var chunks: float = float(atom_actions) + float(cond_dyn) * 1.45 + float(kw_cnt) * 0.32 + float(chars) / 22.0
+	var simple1: bool = (atom_actions <= 1 and cond_dyn == 0)
+	var bloat3: bool = (atom_actions >= 3 or (atom_actions >= 2 and cond_dyn >= 1))
+	var prof: Dictionary = {
+		"chunks": chunks,
+		"atom_actions": atom_actions,
+		"cond_dyn": cond_dyn,
+		"chars": chars,
+		"simple1": simple1,
+		"bloat3": bloat3,
+		"kw_cnt": kw_cnt
+	}
+	_cog_cache[def.id] = prof
+	return prof
+
+
+func _calc_hand_cognitive_load(hand: Array[CardInstance], cur_turn: int) -> Dictionary:
+	var n_non_basic: int = 0
+	var sum_chunks: float = 0.0
+	var sum_chars: float = 0.0
+	var n_bloat3: int = 0
+	var n_simple1: int = 0
+	var unique_concepts: Dictionary = {}
+	for ci in hand:
+		var id0: String = ci.definition.id.trim_suffix("+")
+		if id0 in ["strike", "defend", "strike_ironclad", "defend_ironclad", "strike_silent", "defend_silent", "strike_defect", "defend_defect", "strike_regent", "defend_regent", "strike_necrobinder", "defend_necrobinder"]:
+			continue
+		var p: Dictionary = _get_card_cog_profile(ci.definition)
+		n_non_basic += 1
+		sum_chunks += float(p["chunks"])
+		sum_chars += float(p["chars"])
+		if bool(p["bloat3"]):
+			n_bloat3 += 1
+		if bool(p["simple1"]):
+			n_simple1 += 1
+		for kw in ci.definition.keywords:
+			unique_concepts["kw:" + str(kw)] = true
+		if ci.definition.sly:
+			unique_concepts["kw:sly"] = true
+		if int(p["cond_dyn"]) > 0:
+			unique_concepts["cond:" + ci.definition.id] = true
+		if ci.definition.type == "power":
+			unique_concepts["pwr:" + ci.definition.id] = true
+	if n_non_basic <= 0:
+		return {"avg_chunks": 1.6, "total_load": 4.0, "overload": 0.0, "bloat3_ratio": 0.0, "simple1_ratio": 1.0, "avg_chars": 10.0, "onboarding_friction": 0.0}
+	var avg_chunks: float = sum_chunks / float(n_non_basic)
+	# Cowan 4±1 工作记忆容量阈值：当手牌非基础牌平均认知组块 > 3.35 时开始产生认知过载疲劳
+	var overload: float = clampf((avg_chunks - 3.35) / 1.45, 0.0, 2.0)
+	var onboarding: float = clampf(float(unique_concepts.size()) / 6.0, 0.0, 2.0) if cur_turn <= 2 else 0.0
+	return {
+		"avg_chunks": avg_chunks,
+		"total_load": sum_chunks,
+		"overload": overload,
+		"bloat3_ratio": float(n_bloat3) / float(n_non_basic),
+		"simple1_ratio": float(n_simple1) / float(n_non_basic),
+		"avg_chars": sum_chars / float(n_non_basic),
+		"onboarding_friction": onboarding
+	}
+
+
+func _calc_deck_cognitive_summary(deck: Array[String]) -> Dictionary:
+	var n_non_basic: int = 0
+	var sum_chunks: float = 0.0
+	var sum_chars: float = 0.0
+	var n_simple1: int = 0
+	var n_bloat3: int = 0
+	var c_cnt: int = 0
+	var c_actions_sum: float = 0.0
+	var c_cond_cnt: int = 0
+	var c_bloat_cnt: int = 0
+	for raw in deck:
+		var cid: String = raw.trim_suffix("+")
+		if cid in ["strike", "defend", "strike_ironclad", "defend_ironclad", "strike_silent", "defend_silent", "strike_defect", "defend_defect", "strike_regent", "defend_regent", "strike_necrobinder", "defend_necrobinder"]:
+			continue
+		var d: CardDefinition = _card_db.get_card(cid)
+		if d == null:
+			continue
+		var p: Dictionary = _get_card_cog_profile(d)
+		n_non_basic += 1
+		sum_chunks += float(p["chunks"])
+		sum_chars += float(p["chars"])
+		if bool(p["simple1"]):
+			n_simple1 += 1
+		if bool(p["bloat3"]):
+			n_bloat3 += 1
+		if d.rarity == "common":
+			c_cnt += 1
+			c_actions_sum += float(p["atom_actions"])
+			if int(p["cond_dyn"]) > 0:
+				c_cond_cnt += 1
+			if bool(p["bloat3"]):
+				c_bloat_cnt += 1
+	if n_non_basic <= 0:
+		return {"avg_chunks": 1.6, "common_nwo_bloat": 0.0, "simple1_ratio": 1.0, "bloat3_ratio": 0.0, "avg_chars": 10.0}
+	var c_nwo: float = 0.0
+	if c_cnt > 0:
+		# Mark Rosewater NWO 白卡低复杂度红线：STS2 白卡平均 1.56 动作、5% 条件、4% 3+动作
+		c_nwo = maxf(0.0, (c_actions_sum / float(c_cnt)) - 1.65) * 0.7 + (float(c_cond_cnt) / float(c_cnt)) * 1.0 + (float(c_bloat_cnt) / float(c_cnt)) * 1.1
+	return {
+		"avg_chunks": sum_chunks / float(n_non_basic),
+		"common_nwo_bloat": c_nwo,
+		"simple1_ratio": float(n_simple1) / float(n_non_basic),
+		"bloat3_ratio": float(n_bloat3) / float(n_non_basic),
+		"avg_chars": sum_chars / float(n_non_basic)
+	}
+
+
 ## ==================== 各情景构筑模拟器 ====================
 
-func _draft_cohesive_deck(rng: SeededRNG, pool: Array, picks: int, upgrade_some: bool) -> Array[String]:
+func _draft_cohesive_deck(rng: SeededRNG, pool: Array, picks: int, upgrade_some: bool, use_rarity_curve: bool = true) -> Array[String]:
 	var deck: Array[String] = ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend"]
 	if pool.is_empty():
 		return deck
-	# 模拟真实玩家：先挑 1~2 个本局主轴标签，12 次 3~5 选 1 尽量挑协同牌
+	var by_rar: Dictionary = {"common": [], "uncommon": [], "rare": []}
 	var tag_counts: Dictionary = {}
 	for raw in pool:
 		var d: CardDefinition = raw
+		if by_rar.has(d.rarity):
+			(by_rar[d.rarity] as Array).append(d)
 		for tg in d.mechanic_tags:
 			if tg != "common":
 				tag_counts[tg] = int(tag_counts.get(tg, 0)) + 1
@@ -548,7 +735,13 @@ func _draft_cohesive_deck(rng: SeededRNG, pool: Array, picks: int, upgrade_some:
 		var best_def: CardDefinition = null
 		var best_sc: float = -999.0
 		for _opt in range(4):
-			var cand: CardDefinition = pool[rng.randi_range(0, pool.size() - 1)]
+			var sub_pool: Array = pool
+			if use_rarity_curve:
+				var rv: float = rng.randf()
+				var target_r: String = "common" if rv < 0.58 else ("uncommon" if rv < 0.88 else "rare")
+				if not (by_rar[target_r] as Array).is_empty():
+					sub_pool = by_rar[target_r]
+			var cand: CardDefinition = sub_pool[rng.randi_range(0, sub_pool.size() - 1)]
 			var sc: float = 10.0
 			if cand.rarity == "rare":
 				sc += 6.0

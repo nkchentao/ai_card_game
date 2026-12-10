@@ -1,19 +1,15 @@
 #!/usr/bin/env python3
 """
-模拟人脑「战斗过程 + 战斗结果」爽感神经评估模型（Neural Fun Critic v1）
-理论基础：
+模拟人脑「战斗过程 × 认知负荷 × 机制优雅度」爽感神经评估模型（Neural Fun Critic v2）
+理论基础（融合 9 大游戏体验与认知科学权威文献）：
   1. BrainExpectationNet（Schultz 1997 / Becker & Cabeza 2024 / Schmidhuber 2010）：
      拟合常规线性回合产出预期，计算逐回合正向预测误差 neural_rpe（多巴胺顿悟 Aha! 尖峰）；
-  2. TrajectoryFunCritic（Yannakakis & Togelius 2011 / Christiano 2017 / Knox 2024）：
-     2层 BiGRU + 多巴胺注意力池化 + 过程/结果双流融合 + Bradley-Terry 成对偏好排序损失 + 5类体验故障诊断头。
-
-用法：
-  训练+全盲测：
-    python3 tools/train_neural_fun_critic.py --mode train --shards-glob "/tmp/traj_*.jsonl" \
-      --model-out models/neural_fun_critic.pt --label v1_baseline --out-dir docs/data_tables
-  固化模型客观盲测（评测重做后的模式二卡池）：
-    python3 tools/train_neural_fun_critic.py --mode eval --shards-glob "/tmp/traj_*.jsonl" \
-      --model-in models/neural_fun_critic.pt --label mode2_v6_r1 --out-dir docs/data_tables
+  2. Prefrontal Cognitive Load Gate（Sweller CLT / Cowan 4±1 / Mark Rosewater NWO / Sweetser GameFlow / Ryan SDT-PENS）：
+     显式建模手牌认知组块、3+动作缝合度、白卡 NWO 复杂度、文本阅读负荷与前 2 回合上手阻力，
+     超过人类工作记忆舒适区时产生前额叶疲劳门控抑制，直接拦截“高连锁但劝退”的缝合怪；
+  3. Elegance & Dual-Stream TrajectoryFunCritic（Browne / Burgun Elegance = Depth / Complexity / Yannakakis EDPCG / Christiano BT）：
+     31 维逐回合特征 + 16 维整局卡组认知摘要 + 2 层 BiGRU + 认知门控多巴胺注意力池化 +
+     Bradley-Terry 成对偏好排序损失 + 6 类体验故障诊断头（新增「复杂劝退」）。
 """
 import argparse
 import glob
@@ -29,6 +25,10 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Dataset
 
+STEP_DIM = 31
+OUTCOME_DIM = 16
+NUM_CLASSES = 6
+
 COHORT_TO_CLASS = {
     "pos_ironclad": 0,
     "pos_silent": 0,
@@ -39,14 +39,16 @@ COHORT_TO_CLASS = {
     "neg_vanilla": 2,
     "neg_overpowered": 3,
     "neg_slog": 4,
+    "neg_bloated_complex": 5,
 }
 
 CLASS_NAMES_CN = [
-    "高关联真爽局(STS2单职业)",
+    "高优雅真爽局(STS2黄金心流)",
     "关联割裂(牌间联系弱)",
-    "无聊白板(缺乏连锁化学反应)",
+    "无聊白板(缺乏化学反应)",
     "无脑超模平推(无悬念收菜)",
     "刮痧拖沓折磨(低成长干耗)",
+    "复杂劝退(认知过载/机制臃肿)",
 ]
 
 COHORT_LABELS_CN = {
@@ -59,6 +61,7 @@ COHORT_LABELS_CN = {
     "neg_vanilla": "负例·无连锁纯白板数值流",
     "neg_overpowered": "负例·无脑超模满血平推",
     "neg_slog": "负例·拖沓刮痧折磨局",
+    "neg_bloated_complex": "负例·高门槛机制臃肿劝退局",
     "eval_mode1_open": "盲测·标准模式一(开放跨职业)",
     "eval_mode2": "盲测·标准模式二(当前待测)",
 }
@@ -66,6 +69,10 @@ COHORT_LABELS_CN = {
 # 用于大脑线性预期子网的 7 维常规基础输入索引（不含关联/连锁，专学“无联动时常规能打多少”）
 EXP_INPUT_IDXS = [0, 1, 8, 9, 10, 12, 15]
 ACTUAL_OUT_IDX = 13
+# 逐回合认知负荷与优雅度通道索引 (22..29)
+COG_SLICE_START = 22
+COG_SLICE_END = 30
+RPE_IDX = 30
 
 
 class BrainExpectationNet(nn.Module):
@@ -86,14 +93,21 @@ class BrainExpectationNet(nn.Module):
 
 
 class TrajectoryFunCritic(nn.Module):
-    """子网 B：BiGRU + 多巴胺注意力池化 + 过程/结果双流融合爽感评估器。"""
+    """子网 B（v2 双流架构）：BiGRU 多巴胺激励流 × 前额叶认知负荷门控 + 过程/结果融合 + 6 类体验故障诊断。"""
 
-    def __init__(self, step_dim: int = 23, outcome_dim: int = 10, hidden_dim: int = 64):
+    def __init__(self, step_dim: int = STEP_DIM, outcome_dim: int = OUTCOME_DIM, hidden_dim: int = 64):
         super().__init__()
         self.step_proj = nn.Sequential(
             nn.Linear(step_dim, hidden_dim),
             nn.LayerNorm(hidden_dim),
             nn.GELU(),
+        )
+        # 前额叶认知负荷门控：把 8 维认知负荷/优雅度特征映射为逐回合畅通门 (0~1)，认知过载时压抑心流增益
+        self.prefrontal_gate = nn.Sequential(
+            nn.Linear(COG_SLICE_END - COG_SLICE_START, 32),
+            nn.GELU(),
+            nn.Linear(32, hidden_dim),
+            nn.Sigmoid(),
         )
         self.gru = nn.GRU(
             input_size=hidden_dim,
@@ -109,11 +123,11 @@ class TrajectoryFunCritic(nn.Module):
             nn.Linear(48, 1),
         )
         self.outcome_proj = nn.Sequential(
-            nn.Linear(outcome_dim, 32),
-            nn.LayerNorm(32),
+            nn.Linear(outcome_dim, 40),
+            nn.LayerNorm(40),
             nn.GELU(),
         )
-        fused_dim = hidden_dim * 2 + 32
+        fused_dim = hidden_dim * 2 + 40
         self.shared_head = nn.Sequential(
             nn.Linear(fused_dim, 96),
             nn.LayerNorm(96),
@@ -122,9 +136,9 @@ class TrajectoryFunCritic(nn.Module):
         )
         # Head 1: 标量爽感偏好分 logit（经 Bradley-Terry Pairwise + BCE 训练）
         self.fun_head = nn.Linear(96, 1)
-        # Head 2: 5 分类体验风格/烂局故障诊断
-        self.diag_head = nn.Linear(96, 5)
-        # 逐回合即时多巴胺头（用于画逐回合爽感波动曲线）
+        # Head 2: 6 分类体验风格/烂局故障诊断（含第 5 类：复杂劝退）
+        self.diag_head = nn.Linear(96, NUM_CLASSES)
+        # 逐回合即时多巴胺头（受前额叶认知负荷调节）
         self.turn_dopamine_head = nn.Sequential(
             nn.Linear(hidden_dim * 2, 32),
             nn.GELU(),
@@ -132,9 +146,11 @@ class TrajectoryFunCritic(nn.Module):
         )
 
     def forward(self, seq: torch.Tensor, mask: torch.Tensor, outcome: torch.Tensor):
-        # seq: (B, T, 23), mask: (B, T) bool (True=valid)
+        # seq: (B, T, 31), mask: (B, T) bool (True=valid)
         h0 = self.step_proj(seq)
-        h_seq, _ = self.gru(h0)  # (B, T, 2H)
+        cog_gate = self.prefrontal_gate(seq[:, :, COG_SLICE_START:COG_SLICE_END])
+        h_gated = h0 * (0.45 + 0.55 * cog_gate)
+        h_seq, _ = self.gru(h_gated)  # (B, T, 2H)
 
         # 带掩码的多巴胺注意力池化
         raw_attn = self.attn_score(h_seq).squeeze(-1)  # (B, T)
@@ -142,11 +158,11 @@ class TrajectoryFunCritic(nn.Module):
         attn_w = F.softmax(raw_attn, dim=-1)  # (B, T)
         h_proc = torch.sum(h_seq * attn_w.unsqueeze(-1), dim=1)  # (B, 2H)
 
-        h_out = self.outcome_proj(outcome)  # (B, 32)
+        h_out = self.outcome_proj(outcome)  # (B, 40)
         fused = self.shared_head(torch.cat([h_proc, h_out], dim=-1))
 
         fun_logit = self.fun_head(fused).squeeze(-1)  # (B,)
-        diag_logits = self.diag_head(fused)  # (B, 5)
+        diag_logits = self.diag_head(fused)  # (B, 6)
         turn_dopa = torch.sigmoid(self.turn_dopamine_head(h_seq).squeeze(-1)) * mask.float()
         return fun_logit, diag_logits, attn_w, turn_dopa
 
@@ -163,7 +179,7 @@ class TrajDataset(Dataset):
         r = self.records[idx]
         turns = r["turns_rpe"][: self.max_turns]
         t_len = len(turns)
-        pad_seq = np.zeros((self.max_turns, 23), dtype=np.float32)
+        pad_seq = np.zeros((self.max_turns, STEP_DIM), dtype=np.float32)
         mask = np.zeros((self.max_turns,), dtype=np.bool_)
         if t_len > 0:
             pad_seq[:t_len] = np.asarray(turns, dtype=np.float32)
@@ -267,7 +283,7 @@ def train_critic(records, seed: int = 42, epochs: int = 24):
     train_loader = DataLoader(train_ds, batch_size=128, shuffle=True)
     val_loader = DataLoader(val_ds, batch_size=256, shuffle=False)
 
-    model = TrajectoryFunCritic(step_dim=23, outcome_dim=10, hidden_dim=64)
+    model = TrajectoryFunCritic(step_dim=STEP_DIM, outcome_dim=OUTCOME_DIM, hidden_dim=64)
     opt = torch.optim.AdamW(model.parameters(), lr=2.2e-3, weight_decay=2e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
 
@@ -290,17 +306,19 @@ def train_critic(records, seed: int = 42, epochs: int = 24):
                 loss_bt = F.softplus(-diff).mean()
             else:
                 loss_bt = torch.tensor(0.0)
-            # 3) 5 分类体验诊断损失（高关联真爽 vs 4类烂局）
+            # 3) 6 分类体验诊断损失（高优雅真爽 vs 5类烂局，含「复杂劝退」）
             loss_cls = F.cross_entropy(diag_logits, cls_id.long())
-            # 4) 逐回合多巴胺弱监督：把正向 RPE + 连锁深度 + 手牌关联作为每回合多巴胺锚点，增强可解释曲线
-            turn_target = torch.clamp(
-                0.35 * seq[:, :, 2] + 0.35 * torch.clamp(seq[:, :, 5], 0.0, 1.5) + 0.30 * torch.clamp(seq[:, :, 22], 0.0, 1.5),
-                0.0,
-                1.0,
+            # 4) 逐回合认知门控多巴胺锚点：兴奋度(关联+优雅+RPE) × 认知负荷畅通系数（过载时产生心理疲劳折损）
+            raw_excite = (
+                0.30 * seq[:, :, 2]
+                + 0.35 * torch.clamp(seq[:, :, 28], 0.0, 1.5)
+                + 0.35 * torch.clamp(seq[:, :, RPE_IDX], 0.0, 1.5)
             )
+            cog_penalty = torch.clamp(1.0 - 0.55 * seq[:, :, 24], 0.15, 1.0)
+            turn_target = torch.clamp(raw_excite * cog_penalty, 0.0, 1.0)
             loss_dopa = ((turn_dopa - turn_target) ** 2 * mask.float()).sum() / torch.clamp(mask.float().sum(), min=1.0)
 
-            loss = loss_bce + 0.85 * loss_bt + 0.70 * loss_cls + 0.25 * loss_dopa
+            loss = loss_bce + 0.85 * loss_bt + 0.75 * loss_cls + 0.25 * loss_dopa
             opt.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
@@ -328,7 +346,7 @@ def train_critic(records, seed: int = 42, epochs: int = 24):
 
     if best_state is not None:
         model.load_state_dict(best_state)
-    return model, {"val_auc": round(best_auc, 4), "val_5class_acc": round(best_acc, 4), "train_size": len(train_recs), "val_size": len(val_recs)}
+    return model, {"val_auc": round(best_auc, 4), "val_6class_acc": round(best_acc, 4), "train_size": len(train_recs), "val_size": len(val_recs)}
 
 
 def evaluate_all_cohorts(model: TrajectoryFunCritic, records):
@@ -349,6 +367,13 @@ def evaluate_all_cohorts(model: TrajectoryFunCritic, records):
         "turns": [],
         "clutch_rate": [],
         "clunk_rate": [],
+        "deck_chunks": [],
+        "common_nwo": [],
+        "simple1_pct": [],
+        "bloat3_pct": [],
+        "avg_chars": [],
+        "elegance": [],
+        "overload_pct": [],
         "samples": [],
     })
 
@@ -363,6 +388,7 @@ def evaluate_all_cohorts(model: TrajectoryFunCritic, records):
                 r = records[int(ridx)]
                 coh = r["cohort"]
                 arr = r["turns_rpe"]
+                out = r["outcome"]
                 n_t = arr.shape[0]
                 b = by_cohort[coh]
                 b["fun_scores"].append(float(fun_prob[bi]))
@@ -373,10 +399,17 @@ def evaluate_all_cohorts(model: TrajectoryFunCritic, records):
                 b["max_chain"].append(float(np.max(arr[:, 7]) * 6.0))
                 b["rpe_peak"].append(float(r["rpe_peak"] * 60.0))
                 b["rpe_mean"].append(float(r["rpe_mean"] * 60.0))
-                b["won"].append(float(r["outcome"][0]))
+                b["won"].append(float(out[0]))
                 b["turns"].append(float(n_t))
                 b["clutch_rate"].append(float(np.mean(arr[:, 17])))
                 b["clunk_rate"].append(float(np.mean(arr[:, 20])))
+                b["deck_chunks"].append(float(out[10] * 5.0))
+                b["common_nwo"].append(float(out[11]))
+                b["simple1_pct"].append(float(out[12] * 100.0))
+                b["bloat3_pct"].append(float(out[13] * 100.0))
+                b["avg_chars"].append(float(out[14] * 30.0))
+                b["elegance"].append(float(out[15]))
+                b["overload_pct"].append(float(np.mean(arr[:, 24] > 0.05) * 100.0))
                 if len(b["samples"]) < 4:
                     curve = [round(float(dopa_np[bi, ti]) * 100.0, 0) for ti in range(min(n_t, 12))]
                     peak_t = int(np.argmax(attn_np[bi, : min(n_t, 20)])) + 1
@@ -386,7 +419,7 @@ def evaluate_all_cohorts(model: TrajectoryFunCritic, records):
                         "peak_turn": peak_t,
                         "dopa_curve": curve,
                         "enc": r.get("enc", ""),
-                        "won": bool(r["outcome"][0] > 0.5),
+                        "won": bool(out[0] > 0.5),
                         "log": r.get("sample_log", ""),
                     })
 
@@ -410,6 +443,13 @@ def evaluate_all_cohorts(model: TrajectoryFunCritic, records):
             "avg_turns": round(float(np.mean(b["turns"])), 1),
             "clutch_turn_pct": round(float(np.mean(b["clutch_rate"])) * 100.0, 1),
             "clunk_pct": round(float(np.mean(b["clunk_rate"])) * 100.0, 1),
+            "deck_chunks": round(float(np.mean(b["deck_chunks"])), 2),
+            "common_nwo": round(float(np.mean(b["common_nwo"])), 2),
+            "simple1_pct": round(float(np.mean(b["simple1_pct"])), 1),
+            "bloat3_pct": round(float(np.mean(b["bloat3_pct"])), 1),
+            "avg_chars": round(float(np.mean(b["avg_chars"])), 1),
+            "elegance": round(float(np.mean(b["elegance"])), 2),
+            "overload_pct": round(float(np.mean(b["overload_pct"])), 1),
             "samples": sorted(b["samples"], key=lambda x: x["fun_score"], reverse=True),
         }
     return summary
@@ -429,38 +469,53 @@ def write_report(out_dir: str, label: str, mode: str, n_shards: int, train_metri
     order_keys = [
         "pos_ironclad", "pos_silent", "pos_defect", "pos_regent", "pos_necrobinder",
         "eval_mode1_open", "eval_mode2",
-        "neg_diluted", "neg_vanilla", "neg_overpowered", "neg_slog",
+        "neg_bloated_complex", "neg_diluted", "neg_vanilla", "neg_overpowered", "neg_slog",
     ]
     present = [k for k in order_keys if k in cohort_summary] + [k for k in cohort_summary if k not in order_keys]
 
     lines = [
-        f"# 模拟人脑「战斗过程与结果」神经爽感评估报告（Neural Fun Critic v1）— `{label}`",
+        f"# 模拟人脑「过程 × 认知负荷 × 优雅度」神经爽感评估报告（Neural Fun Critic v2）— `{label}`",
         "",
         f"- **运行模式**：`{mode}` ｜ 16 核轨迹分片数：`{n_shards}`",
     ]
     if train_metrics:
+        acc_val = train_metrics.get("val_6class_acc", train_metrics.get("val_5class_acc", 0))
         lines.append(
             f"- **神经网络验证指标**：成对偏好排序验证集 **AUC = `{train_metrics.get('val_auc', 0):.4f}`** ｜ "
-            f"5 类体验故障诊断准确率 = **`{train_metrics.get('val_5class_acc', 0)*100:.1f}%`**"
+            f"6 类体验故障诊断准确率 = **`{acc_val*100:.1f}%`**"
             f"（训练 `{train_metrics.get('train_size', 0)}` 局 / 验证 `{train_metrics.get('val_size', 0)}` 局）"
         )
     lines.extend([
         "",
-        "## 一、神经网络「爽感总分 + 5 类体验故障诊断」核心对比表",
-        "| 卡池情景 | 样本局 | **神经爽感分 (0~100)** | 像真爽局% | **关联割裂%** | **白板无聊%** | **无脑平推%** | **刮痧折磨%** |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "## 一、神经网络「爽感总分 + 6 类体验故障诊断」核心对比表",
+        "| 卡池情景 | 样本局 | **神经爽感分 (0~100)** | 像真爽局% | **复杂劝退%** | **关联割裂%** | **白板无聊%** | **无脑平推%** | **刮痧折磨%** |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ])
     for k in present:
         s = cohort_summary[k]
         dp = s["diag_probs"]
         lines.append(
             f"| **{s['name']}** | {s['count']} | **`{s['fun_score']:.1f}`** ({s['fun_p25']:.0f}~{s['fun_p75']:.0f}) | "
-            f"{dp[0]:.1f}% | {dp[1]:.1f}% | {dp[2]:.1f}% | {dp[3]:.1f}% | {dp[4]:.1f}% |"
+            f"{dp[0]:.1f}% | **{dp[5]:.1f}%** | {dp[1]:.1f}% | {dp[2]:.1f}% | {dp[3]:.1f}% | {dp[4]:.1f}% |"
         )
 
     lines.extend([
         "",
-        "## 二、大脑关联刺激与过程张力微观解剖（神经科学核心指标）",
+        "## 二、人类认知负荷、上手门槛与机制优雅度解剖（Sweller CLT / Cowan 4±1 / Rosewater NWO / Browne 优雅度）",
+        "| 卡池情景 | **单卡认知组块** | 认知过载回合% | **白卡 NWO 违规度** | 极简1动作% | **3+动作缝合%** | 均字数 | **优雅度 (深度/复杂度)** |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ])
+    for k in present:
+        s = cohort_summary[k]
+        lines.append(
+            f"| **{s['name']}** | **{s['deck_chunks']:.2f}** | {s['overload_pct']:.1f}% | "
+            f"**{s['common_nwo']:.2f}** | {s['simple1_pct']:.1f}% | **{s['bloat3_pct']:.1f}%** | "
+            f"{s['avg_chars']:.1f}字 | **{s['elegance']:.2f}** |"
+        )
+
+    lines.extend([
+        "",
+        "## 三、大脑关联刺激与过程张力微观解剖（神经科学核心指标）",
         "| 卡池情景 | 手牌可见关联密度 | 卡组总线集中度 | 均回合因果连锁 | 单牌最大连锁 | **神经 RPE 顿悟尖峰** | 胜率 | 均回合 | 生死逆转回合 | 卡手率 |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ])
@@ -472,9 +527,8 @@ def write_report(out_dir: str, label: str, mode: str, n_shards: int, train_metri
             f"{s['win_rate']:.1f}% | {s['avg_turns']:.1f} | {s['clutch_turn_pct']:.1f}% | {s['clunk_pct']:.1f}% |"
         )
 
-    # 重点打印 eval_mode2（以及 pos_ironclad/pos_silent 对照）的逐回合神经多巴胺曲线采样
-    lines.append("\n## 三、逐回合神经多巴胺波动曲线抽样（过程复盘）")
-    for k in ["eval_mode2", "pos_ironclad", "pos_silent", "neg_diluted"]:
+    lines.append("\n## 四、逐回合神经多巴胺波动曲线抽样（过程复盘）")
+    for k in ["eval_mode2", "pos_ironclad", "pos_silent", "neg_bloated_complex"]:
         if k not in cohort_summary:
             continue
         s = cohort_summary[k]
@@ -519,7 +573,7 @@ def main():
                 "exp_net": exp_net.state_dict(),
                 "critic": critic.state_dict(),
                 "train_metrics": train_metrics,
-                "version": "neural_fun_critic_v1",
+                "version": "neural_fun_critic_v2",
             },
             args.model_out,
         )
@@ -528,7 +582,7 @@ def main():
         ckpt = torch.load(args.model_in, map_location="cpu", weights_only=False)
         exp_net = BrainExpectationNet(len(EXP_INPUT_IDXS))
         exp_net.load_state_dict(ckpt["exp_net"])
-        critic = TrajectoryFunCritic(step_dim=23, outcome_dim=10, hidden_dim=64)
+        critic = TrajectoryFunCritic(step_dim=STEP_DIM, outcome_dim=OUTCOME_DIM, hidden_dim=64)
         critic.load_state_dict(ckpt["critic"])
         train_metrics = ckpt.get("train_metrics", {})
         fit_and_attach_rpe(records, exp_net=exp_net, train_exp=False)
