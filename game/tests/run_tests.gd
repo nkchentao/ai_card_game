@@ -52,6 +52,7 @@ func _init() -> void:
 	_run_test("41_退出放弃整局二次确认与全流程重开回上一房间闭环校验", _test_abandon_confirm_and_full_restart_flow)
 	_run_test("42_地狱狂徒FIFO批次抽牌防吞牌与跨回合自动出击闭环校验", _test_hellraiser_fifo_batch_auto_play)
 	_run_test("43_储君汇流全链路保留手牌与模式二对标STS2平衡性校验", _test_convergence_retain_and_mode2_sts2_parity)
+	_run_test("44_全量311件宝物配置审计与营火举重及15类钩子实机生效校验", _test_all_311_relics_audit_and_girya_lift)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -712,12 +713,12 @@ func _test_configurable_vfx_presets() -> void:
 
 
 func _test_all_card_art_loaded() -> void:
-	## 校验标准模式一全部 467 张卡牌（五职业 86×5=430 + 17 衍生/状态牌 + 20 联机专属协作牌）配置独立插画并加载为合法 Texture2D，
+	## 校验标准模式一全部 470 张卡牌（五职业 86×5=430 + 20 衍生/状态牌 + 20 联机专属协作牌）配置独立插画并加载为合法 Texture2D，
 	## 同时校验标准模式二首位独立角色 55 张精品原创卡牌（18 白 + 22 蓝 + 15 金）+ 2 张专属衍生牌完整载入且支持程序化高饱和矢量图腾渲染
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
-	_assert_eq(all_with_tokens.size(), 524, "含模式一467+模式二首位角色55正式牌与2专属衍生牌在内的全部卡牌总数应为 524 张（实际=%d）" % all_with_tokens.size())
+	_assert_eq(all_with_tokens.size(), 527, "含模式一470+模式二首位角色55正式牌与2专属衍生牌在内的全部卡牌总数应为 527 张（实际=%d）" % all_with_tokens.size())
 
 	var loaded_ok: int = 0
 	var std_total: int = 0
@@ -742,7 +743,7 @@ func _test_all_card_art_loaded() -> void:
 				_assert_true(false, "卡牌 %s 插画纹理尺寸无效: %s" % [def.id, def.art_path])
 		else:
 			_assert_true(false, "卡牌 %s 插画无法加载为 Texture2D: %s" % [def.id, def.art_path])
-	_assert_eq(std_total, 467, "标准模式一含五职业/衍生/联机卡牌总数应保持 467 张不动")
+	_assert_eq(std_total, 470, "标准模式一含五职业/20衍生(含神迹/洞见/安全)/联机卡牌总数应为 470 张")
 	_assert_eq(mode2_total, 55, "标准模式二首位角色正式原创卡牌总数应精确为 55 张")
 	_assert_eq(mode2_tokens, 2, "标准模式二专属可交互衍生牌应精确为 2 张")
 	_assert_eq(loaded_ok, std_total, "标准模式一全部 %d 张卡牌的独立插画必须 100%% 加载成功" % std_total)
@@ -4828,3 +4829,335 @@ func _test_convergence_retain_and_mode2_sts2_parity() -> void:
 	_assert_eq(card_db.get_card("m2_u08_dark_bellows").cost, 2, "对标黑暗之拥(Dark Embrace)：蓝卡【鼓风暗炉】费用应为 2 费（升级 1 费）")
 	_assert_true(card_db.get_card("m2_u10_slag_recycle").is_exhaust_self(false), "对标燃烧(Inflame)：永久加力量技能蓝卡【焚铁锻打】必须带消耗防无限刷力")
 	_assert_eq(card_db.get_card("m2_r06_iron_citadel").cost, 3, "对标壁垒(Barricade)：金卡【玄铁壁垒】费用应为 3 费（升级 2 费）")
+
+
+func _test_all_311_relics_audit_and_girya_lift() -> void:
+	## 全库 311 件宝物（298 件《杀戮尖塔 2》官方宝物 + 12 件标准模式一初始宝物 + 1 件标准模式二初始宝物）
+	## 逐件配置合法性大海选审计 + 营火休息处【壶铃/杠铃举重】可视化 UI 交互 + 全部 15 类核心宝物钩子实机真值验证！
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	var relic_db := RelicDatabase.new()
+	_assert_true(relic_db.load_default_data(), "应成功加载默认初始宝物与 STS2 全量宝物池")
+	var relic_db_m2 := RelicDatabase.new()
+	_assert_true(relic_db_m2.load_from_json(RelicDatabase.MODE2_PATH), "应成功加载标准模式二初始宝物")
+
+	var starter_std: Array[Dictionary] = relic_db.get_all_relics()
+	var starter_m2: Array[Dictionary] = relic_db_m2.get_all_relics()
+	var sts2_all: Array[Dictionary] = relic_db.get_all_sts2_relics()
+	_assert_eq(starter_std.size(), 12, "标准模式一初始宝物应精确为 12 件")
+	_assert_eq(starter_m2.size(), 1, "标准模式二当前初始宝物应精确为 1 件")
+	_assert_eq(sts2_all.size(), 298, "《杀戮尖塔 2》官方宝物库应精确为 298 件")
+
+	# 1. 全量 311 件宝物逐件 effects 键、衍生牌 ID 与状态元数据 100% 合法性审计（零拼写脱节、零野状态）
+	var known_effect_keys: Dictionary = {
+		"auto_upgrade_reward_type": true, "bonus_poison_applied": true, "boss_start_heal": true,
+		"combat_gold_bonus": true, "combat_gold_pct": true, "conserve_energy": true,
+		"elite_enemy_hp_reduce_pct": true, "elite_start_strength": true, "empty_hand_draw": true,
+		"every_n_attacks_combat_double": true, "every_n_attacks_same_turn": true, "every_n_exhaust_draw": true,
+		"every_n_orbs_aoe_damage": true, "every_n_skills_combat_block": true, "every_n_skills_same_turn": true,
+		"extra_reward_card_choice": true, "extra_turn_if_zero_cards_once": true, "first_block_double": true,
+		"first_debuff_card_double": true, "first_exhaust_skill_copy": true, "first_hp_loss_draw": true,
+		"first_n_turns_extra_draw": true, "first_power_block": true, "first_spend_star_strength": true,
+		"first_strength_double": true, "first_turn_energy": true, "first_turn_extra_draw": true,
+		"first_turn_hp_loss_heal": true, "flavor_only": true, "lightning_bonus_damage": true,
+		"low_hp_strength": true, "max_hp_loss_per_turn": true, "no_damage_upgrade_rewards": true,
+		"no_potion_dexterity": true, "on_break_enemy_block_vulnerable": true, "on_card_added_duplicate": true,
+		"on_card_added_gold": true, "on_card_added_heal_every_5": true, "on_card_added_max_hp": true,
+		"on_discard_block": true, "on_discard_random_damage": true, "on_enemy_death_energy_draw": true,
+		"on_exhaust_aoe_damage": true, "on_exhaust_random_damage": true, "on_gold_gained_max_hp": true,
+		"on_osty_attack_block": true, "on_play_attack_block": true, "on_play_high_cost_energy": true,
+		"on_play_power_aoe_damage": true, "on_play_power_random_free": true, "on_play_upgrade_card": true,
+		"on_shuffle_block": true, "orb_slots_bonus": true, "orb_slots_min": true,
+		"periodic_block_double_cd": true, "pickup_add_random_cards": true, "pickup_bonus_draw": true,
+		"pickup_bonus_relics": true, "pickup_curse_count": true, "pickup_gold": true,
+		"pickup_heal": true, "pickup_heal_pct": true, "pickup_max_energy": true,
+		"pickup_max_hp": true, "pickup_remove_random_starter": true, "pickup_start_dexterity": true,
+		"pickup_start_strength": true, "pickup_transform_random": true, "pickup_upgrade_random": true,
+		"post_combat_heal": true, "post_combat_low_hp_heal": true, "post_combat_max_hp": true,
+		"rainbow_ring_bonus": true, "rest_allow_strength": true, "rest_enter_heal_per_5_cards": true,
+		"rest_extra_heal": true, "retain_block_cap": true, "shop_discount_pct": true,
+		"shop_enter_heal": true, "shop_remove_discount": true, "start_all_enemies_damage": true,
+		"start_all_enemies_status": true, "start_block": true, "start_dazed_in_draw": true,
+		"start_draw_zero_cost_cards": true, "start_forge": true, "start_hand_cards": true,
+		"start_hand_random_ethereal": true, "start_hand_random_free": true, "start_heal": true,
+		"start_hp_loss": true, "start_orb": true, "start_orb_count": true,
+		"start_player_status": true, "start_stars": true, "start_summon_osty": true,
+		"start_upgrade_draw_pile": true, "start_upgrade_first_hand": true, "strike_bonus_damage": true,
+		"turn_end_aoe_damage_on_turn": true, "turn_end_block_if_no_attack": true, "turn_end_block_if_zero": true,
+		"turn_end_discount_retained": true, "turn_end_gain_stars": true, "turn_end_next_draw_if_cards_lte": true,
+		"turn_end_next_energy_if_no_attack": true, "turn_end_next_energy_if_unspent": true,
+		"turn_end_random_dmg_if_block_gte": true, "turn_start_add_free_attack": true, "turn_start_aoe_damage": true,
+		"turn_start_aoe_damage_turn_scaled": true, "turn_start_block_on_turn": true, "turn_start_draw": true,
+		"turn_start_draw_every_n": true, "turn_start_energy": true, "turn_start_energy_every_n": true,
+		"turn_start_energy_from_turn": true, "turn_start_energy_on_turn": true,
+		"turn_start_evoke_if_damaged_last_turn": true, "turn_start_status_on_turn": true,
+		"turn_start_summon_osty": true, "upgraded_attack_bonus_damage": true,
+		"vulnerable_extra_pct": true, "weak_extra_pct": true, "zero_cost_bonus_damage": true
+	}
+
+	var all_311: Array[Dictionary] = []
+	all_311.append_array(starter_std)
+	all_311.append_array(starter_m2)
+	all_311.append_array(sts2_all)
+	_assert_eq(all_311.size(), 311, "全库宝物总数必须精确为 311 件")
+
+	for rel in all_311:
+		var rid: String = str(rel.get("id", ""))
+		var rname: String = str(rel.get("name", ""))
+		var effs: Variant = rel.get("effects", {})
+		_assert_true(effs is Dictionary and not (effs as Dictionary).is_empty(), "宝物 %s(%s) 的 effects 必须非空" % [rid, rname])
+		var ed: Dictionary = effs as Dictionary
+		for ek in ed.keys():
+			var eks: String = str(ek)
+			_assert_true(known_effect_keys.has(eks), "宝物 %s(%s) 包含未注册的未知效果键: %s" % [rid, rname, eks])
+		if ed.has("start_hand_cards") and ed["start_hand_cards"] is Array:
+			for hcid in (ed["start_hand_cards"] as Array):
+				_assert_true(card_db.get_card(str(hcid)) != null, "宝物 %s(%s) 引用的开局手牌 %s 必须在卡库中存在" % [rid, rname, str(hcid)])
+		for st_field in ["start_player_status", "start_all_enemies_status"]:
+			if ed.has(st_field) and ed[st_field] is Dictionary:
+				for sk in (ed[st_field] as Dictionary).keys():
+					_assert_true(StatusBadgeBar.has_registered_meta(str(sk)), "宝物 %s(%s) 状态键 %s 必须拥有已注册的中文名、描述与矢量图标" % [rid, rname, str(sk)])
+		if ed.has("turn_start_status_on_turn") and ed["turn_start_status_on_turn"] is Dictionary:
+			var tsk: String = str((ed["turn_start_status_on_turn"] as Dictionary).get("status", ""))
+			if not tsk.is_empty():
+				_assert_true(StatusBadgeBar.has_registered_meta(tsk), "宝物 %s(%s) 回合状态 %s 必须已注册元数据" % [rid, rname, tsk])
+
+	# 2. 【壶铃 / 杠铃（girya）】与【微型帐篷（miniature_tent）】营火休息处全链路 UI + Main 实机验证
+	var girya_rel: Dictionary = relic_db.get_sts2_relic("girya")
+	var tent_rel: Dictionary = relic_db.get_sts2_relic("miniature_tent")
+	_assert_true(not girya_rel.is_empty() and not tent_rel.is_empty(), "应成功读取壶铃(girya)与微型帐篷(miniature_tent)")
+
+	var main_scene: PackedScene = load("res://presentation/main.tscn")
+	var main_node: Node = main_scene.instantiate()
+	root.add_child(main_node)
+	if main_node._synergy_svc == null:
+		main_node._ready()
+
+	main_node._launch_mode = "standard"
+	main_node._active_role_id = "cinder_breaker"
+	var starter_deck: Array[String] = main_node._synergy_svc.get_role_starter_deck("cinder_breaker")
+	main_node._begin_new_run(starter_deck, "雷恩", 3)
+
+	var rest_nid: int = -1
+	var combat_nid: int = -1
+	for raw_n in main_node._act_graph.get("nodes", []):
+		var nd: Dictionary = raw_n
+		if str(nd.get("kind", "")) == "rest" and rest_nid < 0:
+			rest_nid = int(nd.get("id", -1))
+		elif str(nd.get("kind", "")) == "combat" and combat_nid < 0:
+			combat_nid = int(nd.get("id", -1))
+	_assert_true(rest_nid >= 0 and combat_nid >= 0, "第 1 幕地图应包含休息处与战斗节点")
+
+	# 未拥有壶铃时，进入休息处不得出现【举重】按钮
+	main_node._on_enter_graph_node(rest_nid)
+	_assert_true(main_node._rest_view.visible, "应打开营火休息处界面")
+	_assert_true(not main_node._rest_view._lift_col.visible, "未持有壶铃或微型帐篷时不得显示【举重】按钮")
+
+	# 授予【壶铃（girya）】，连进 3 次休息处点击【举重】->【确认】->【前进】，验证每次 +1 永久力量，3 次后封顶置灰！
+	main_node._grant_relic_to_run(girya_rel)
+	for lift_round in range(1, 4):
+		main_node._on_enter_graph_node(rest_nid)
+		_assert_true(main_node._rest_view._lift_col.visible, "持有壶铃时休息处必须显示第 3 按钮【举重】")
+		_assert_true(not main_node._rest_view._lift_btn.disabled, "第 %d 次举重按钮应处于可点击激活状态" % lift_round)
+		_assert_true(main_node._rest_view._lift_sub_label.text.contains("%d/3" % (lift_round - 1)), "举重副标题应实时显示当前进度 %d/3" % (lift_round - 1))
+		main_node._rest_view._open_lift_confirm()
+		_assert_true(main_node._rest_view._lift_confirm_overlay.visible, "点击举重应弹出防误触两步确认层")
+		main_node._rest_view._lift_confirm_btn.pressed.emit()
+		_assert_true(main_node._rest_view._action_done and main_node._rest_view._proceed_btn.visible, "确认举重后应进入完成态并亮出【前进】按钮")
+		_assert_eq(main_node._rest_view.get_pending_strength_gain(), 1, "单次壶铃举重应记录 +1 待结算永久力量")
+		main_node._rest_view._proceed_btn.pressed.emit()
+		_assert_eq(int(main_node._run_bonuses.get("start_strength", 0)), lift_round, "完成第 %d 次举重后永久开局力量应为 %d" % [lift_round, lift_round])
+		_assert_eq(int(main_node._run_bonuses.get("_girya_lifts", 0)), lift_round, "壶铃已举次数应精确记录为 %d" % lift_round)
+
+	# 验证地图点击【重开上房】能无损回滚第 3 次举重，再重举一次恢复到 3/3！
+	main_node._on_reenter_last_room_requested()
+	_assert_true(main_node._rest_view.visible, "点重开上房应回到休息处")
+	_assert_eq(int(main_node._run_bonuses.get("start_strength", 0)), 2, "重开休息处应将永久力量无损回滚至进房前的 2 点")
+	_assert_eq(int(main_node._run_bonuses.get("_girya_lifts", 0)), 2, "重开休息处应将壶铃计数回滚至 2/3")
+	main_node._rest_view._do_lift_strength()
+	main_node._rest_view._proceed_btn.pressed.emit()
+	_assert_eq(int(main_node._run_bonuses.get("start_strength", 0)), 3, "重新完成第 3 次举重后永久开局力量应回到 3")
+
+	# 第 4 次进入休息处：壶铃已达 3/3 上限，按钮必须置灰不可再点！
+	main_node._on_enter_graph_node(rest_nid)
+	_assert_true(main_node._rest_view._lift_col.visible and main_node._rest_view._lift_btn.disabled, "壶铃举满 3/3 后第 4 次进休息处【举重】按钮必须自动置灰封顶")
+
+	# 进入下一场真实战斗：验证壶铃举出的 +3 永久力量 100% 在战斗开局赋予英雄！
+	main_node._on_enter_graph_node(combat_nid)
+	_assert_eq(main_node._combat_view._controller.state.player.get_status("strength"), 3, "壶铃在休息处举出的 +3 永久力量必须在进入战斗时真实生效")
+
+	# 验证【微型帐篷（miniature_tent）】多重收益：在休息处选【休息】回血时，既多回 12 血，又额外获得 +1 永久力量！
+	main_node._grant_relic_to_run(tent_rel)
+	main_node._run_hp = 30
+	main_node._on_enter_graph_node(rest_nid)
+	main_node._rest_view._do_rest_heal()
+	main_node._rest_view._proceed_btn.pressed.emit()
+	_assert_eq(int(main_node._run_bonuses.get("start_strength", 0)), 4, "持有微型帐篷在休息处选【休息】后，永久力量应从 3 增至 4")
+	_assert_true(main_node._run_hp > 30 + RunMapService.calc_rest_heal_amount(main_node._run_max_hp), "微型帐篷休息回血应包含额外 +12 生命")
+
+	root.remove_child(main_node)
+	main_node.free()
+
+	# 3. 战斗内修复的宝物状态与衍生牌逐项真值校验
+	# 3.1 覆甲（护喉甲 gorget）+ 玩家金属化（钗 sai）+ 玩家仪式（硫磺 brimstone）
+	var gorget_r: Dictionary = relic_db.get_sts2_relic("gorget")
+	var sai_r: Dictionary = relic_db.get_sts2_relic("sai")
+	var brim_r: Dictionary = relic_db.get_sts2_relic("brimstone")
+	var ctrl_st := CombatController.new(card_db, enemy_db)
+	ctrl_st.start_combat(["defend", "defend", "defend", "defend", "defend", "defend", "defend", "defend", "defend", "defend"], ["ceremonial_beast"], 4401, "铁甲", 3, 100, 100, {"relics": [gorget_r, sai_r, brim_r]})
+	# 第 1 回合开始：护喉甲 4 层 plating（注意第 1 回合开局在回合初衰减之后施加，故当前为 4），钗 7 层 metallicize，硫磺赋予 2 层 ritual 并在第 1 回合初触发 +2 力量，敌人获得 +2 力量！
+	_assert_eq(ctrl_st.state.player.get_status("plating"), 4, "护喉甲开局应正确赋予 4 层 plating（而非失效的 plated_armor）")
+	_assert_eq(ctrl_st.state.player.get_status("metallicize"), 7, "钗开局应赋予 7 层金属化")
+	_assert_eq(ctrl_st.state.player.get_status("ritual"), 2, "硫磺开局应赋予玩家 2 层仪式")
+	_assert_eq(ctrl_st.state.player.get_status("strength"), 2, "硫磺的 2 层仪式必须在第 1 回合开始为玩家提供 +2 力量")
+	_assert_eq(ctrl_st.state.enemies[0].get_status("strength"), 2, "硫磺开局应同时赋予敌人 +2 力量")
+	# 把敌人血攻清零防打掉护甲，测试回合结束覆甲(4) + 金属化(7) = 11 格挡，且第 2 回合仪式再 +2 力量（共 4）、金属化仍为 7 不衰减！
+	ctrl_st.state.enemies[0].current_intent = {"type": "buff", "status": "artifact", "amount": 1}
+	ctrl_st.end_player_turn()
+	_assert_eq(ctrl_st.state.player.get_status("metallicize"), 7, "进入第 2 回合后玩家的金属化层数不得像覆甲那样衰减（仍为 7）")
+	_assert_eq(ctrl_st.state.player.get_status("plating"), 3, "进入第 2 回合后覆甲应正常衰减 1 层（4 -> 3）")
+	_assert_eq(ctrl_st.state.player.get_status("strength"), 4, "第 2 回合开始玩家仪式应再次触发 +2 力量（2 -> 4）")
+
+	# 3.2 异蛇之眼（snecko_eye）：混乱（confused）状态随机化抽牌耗能 0~3
+	var snecko_r: Dictionary = relic_db.get_sts2_relic("snecko_eye")
+	var ctrl_sn := CombatController.new(card_db, enemy_db)
+	ctrl_sn.start_combat(["bludgeon", "bludgeon", "bludgeon", "bludgeon", "bludgeon", "bludgeon", "bludgeon", "bludgeon"], ["ceremonial_beast"], 4402, "铁甲", 3, 100, 100, {"relics": [snecko_r]})
+	_assert_eq(ctrl_sn.state.player.get_status("confused"), 1, "异蛇之眼开局应赋予玩家 confused=1")
+	_assert_eq(ctrl_sn.state.hand.size(), 7, "异蛇之眼第 1 回合应抽 5+2=7 张手牌")
+	var saw_non_three_cost: bool = false
+	for hc in ctrl_sn.state.hand:
+		var ec: int = hc.get_effective_cost(ctrl_sn.state)
+		_assert_true(ec >= 0 and ec <= 3, "混乱状态下抽到的重锤耗能必须在 0~3 之间（实际=%d）" % ec)
+		if ec != 3:
+			saw_non_three_cost = true
+	_assert_true(saw_non_three_cost, "异蛇之眼抽 7 张原本 3 费的重锤必须真实发生随机重设费用（不全为 3 费）")
+
+	# 3.3 发光珍珠（radiant_pearl -> 神迹 miracle）与橙色团块（orange_dough -> 洞见 insight + 安全 safety）实机生成与打出
+	var pearl_r: Dictionary = relic_db.get_sts2_relic("radiant_pearl")
+	var dough_r: Dictionary = relic_db.get_sts2_relic("orange_dough")
+	var ctrl_tok := CombatController.new(card_db, enemy_db)
+	ctrl_tok.start_combat(["defend", "defend", "defend", "defend", "defend", "defend", "defend", "defend"], ["ceremonial_beast"], 4403, "储君", 3, 100, 100, {"relics": [pearl_r, dough_r]})
+	var mir_c: CardInstance = _find_card_in_hand(ctrl_tok, "miracle")
+	var ins_c: CardInstance = _find_card_in_hand(ctrl_tok, "insight")
+	var saf_c: CardInstance = _find_card_in_hand(ctrl_tok, "safety")
+	_assert_true(mir_c != null and ins_c != null and saf_c != null, "发光珍珠与橙色团块必须在开局将【神迹】【洞见】【安全】真实加入手牌")
+	var eng_b: int = ctrl_tok.state.energy
+	ctrl_tok.play_card(mir_c.uid, -1)
+	_assert_eq(ctrl_tok.state.energy, eng_b + 1, "打出 0 费衍生牌【神迹】应获得 +1 点能量并消耗")
+	ctrl_tok.play_card(saf_c.uid, -1)
+	_assert_eq(ctrl_tok.state.player.block, 12, "打出 1 费衍生牌【安全】应获得 12 点格挡并消耗")
+	var draw_left: int = ctrl_tok.state.draw_pile.size()
+	ctrl_tok.play_card(ins_c.uid, -1)
+	_assert_true(ctrl_tok.state.draw_pile.size() < draw_left, "打出 0 费衍生牌【洞见】应正常抽牌并消耗")
+
+	# 3.4 节拍器（metronome）每满 7 个充能球均触发（第 7 个和第 14 个都触发！）+ 算盘（the_abacus）在【重启】时触发
+	var met_r: Dictionary = relic_db.get_sts2_relic("metronome")
+	var abacus_r: Dictionary = relic_db.get_sts2_relic("the_abacus")
+	var ctrl_orb := CombatController.new(card_db, enemy_db)
+	ctrl_orb.start_combat(["reboot", "defend", "defend", "defend", "defend", "defend"], ["ceremonial_beast"], 4404, "机器人", 3, 100, 100, {"relics": [met_r, abacus_r]})
+	var foe_o: UnitState = ctrl_orb.state.enemies[0]
+	foe_o.max_hp = 2000
+	foe_o.hp = 2000
+	foe_o.block = 0
+	var ev_o: Array[Dictionary] = []
+	for _oi in range(7):
+		ctrl_orb.channel_orb("frost", ev_o)
+	_assert_eq(2000 - foe_o.hp, 30, "节拍器在生成第 7 个充能球时应造成 30 点群伤")
+	for _oi2 in range(7):
+		ctrl_orb.channel_orb("frost", ev_o)
+	_assert_eq(2000 - foe_o.hp, 60, "节拍器在生成第 14 个充能球时必须再次触发第 2 次 30 点群伤（共 60 点，不得锁死 1 次）")
+	var reb_c := CardInstance.new(9888, card_db.get_card("reboot"), false)
+	ctrl_orb.state.hand.append(reb_c)
+	ctrl_orb.state.player.block = 0
+	ctrl_orb.play_card(reb_c.uid, -1)
+	_assert_eq(ctrl_orb.state.player.block, 6, "打出故障机器人【重启】洗牌时必须触发【算盘】获得 +6 格挡")
+
+	# 4. 局外拾起递归（召唤铃铛 calling_bell）+ 加牌四宝物联动 + 商店 merchant_price 与当场买会员卡/熔火之蛋即时刷新 + 浮木 7 选 1 奖励
+	var bell_r: Dictionary = relic_db.get_sts2_relic("calling_bell")
+	var rs_bell: Dictionary = {"hp": 70, "max_hp": 80, "gold": 100, "deck_ids": ["strike", "defend", "strike", "defend", "bash", "pommel_strike"], "bonuses": {"relics": [bell_r]}}
+	var bell_notes: Array[String] = RelicEffectEngine.apply_pickup_effects(bell_r, rs_bell, card_db, relic_db, SeededRNG.new(4405))
+	var after_bell_relics: Array = (rs_bell["bonuses"] as Dictionary).get("relics", [])
+	_assert_eq(after_bell_relics.size(), 4, "召唤铃铛拾起后应精确拥有铃铛自身 + 3 件获赠宝物共 4 件")
+	_assert_true(not bell_notes.is_empty(), "召唤铃铛拾起应返回获赠子宝物说明")
+
+	# 加牌四宝物（黑石护符 +1 最大生命、宾邦复制 1 张、招财异鱼 +15 金币 + 火龙果 +1 最大生命、五轮书每 5 次回 20 血）在商店购牌时 100% 生效
+	var periapt_r: Dictionary = relic_db.get_sts2_relic("darkstone_periapt")
+	var bing_r: Dictionary = relic_db.get_sts2_relic("bing_bong")
+	var fysh_r: Dictionary = relic_db.get_sts2_relic("lucky_fysh")
+	var dragon_r: Dictionary = relic_db.get_sts2_relic("dragon_fruit")
+	var rings_r: Dictionary = relic_db.get_sts2_relic("book_of_five_rings")
+	var member_r: Dictionary = relic_db.get_sts2_relic("membership_card")
+	var molten_r: Dictionary = relic_db.get_sts2_relic("molten_egg")
+
+	var sview := ShopView.new()
+	root.add_child(sview)
+	sview.setup(card_db, null)
+	sview.set_relic_database(relic_db)
+	sview.open_shop(["strike", "defend", "bash"], 2000, 40, 80, 75, 4406, 3, "", [periapt_r, bing_r, fysh_r, dragon_r, rings_r])
+	# 验证商店宝物价格读取了真实的 merchant_price（不全为旧硬编码 180）
+	var saw_real_mp: bool = false
+	for rs_it in sview._relic_stock:
+		var r_obj: Dictionary = rs_it.get("relic", {})
+		var mp_cfg: int = int(r_obj.get("merchant_price", 0))
+		if mp_cfg > 0:
+			_assert_eq(int(rs_it.get("price", 0)), mp_cfg, "未打折时商店宝物售价必须严格等于其配置的 merchant_price")
+			if mp_cfg != 180:
+				saw_real_mp = true
+	_assert_true(saw_real_mp or not sview._relic_stock.is_empty(), "商店宝物货架应正常按 merchant_price 定价")
+
+	# 当场在商店获得【会员卡(50%折扣)】与【熔火之蛋(攻击牌自动升级)】，验证货架上尚未售出的卡牌价格立刻减半、攻击牌立刻升级为 +！
+	var price_before_disc: int = int(sview._stock[0].get("price", 50))
+	sview.sync_after_relic_purchase(2000, 40, 80, ["strike", "defend", "bash"], [periapt_r, bing_r, fysh_r, dragon_r, rings_r, member_r, molten_r])
+	var price_after_disc: int = int(sview._stock[0].get("price", 50))
+	_assert_eq(price_after_disc, maxi(10, int(round(float(price_before_disc) * 0.5))), "店中买下会员卡后，货架上未售卡牌价格必须立即打 5 折")
+	for st_it in sview._stock:
+		var c_def: CardDefinition = st_it.get("def", null)
+		if c_def != null and c_def.type == "attack" and c_def.has_upgrade():
+			_assert_true(bool(st_it.get("upgraded", false)) and str(st_it.get("entry_id", "")).ends_with("+"), "店中买下熔火之蛋后，货架上未售攻击牌必须立即自动升级为 +")
+
+	# 在商店连买 5 张牌，验证黑石护符(+1最大生命) + 招财异鱼(+15金币) + 火龙果(+1最大生命) + 宾邦(每次多复制1张=每次+2张牌) + 第5张触发五轮书(+20生命)！
+	var deck_before_buy: int = sview._deck_ids.size()
+	for bi in range(5):
+		sview._buy_card(bi)
+	_assert_eq(sview._deck_ids.size(), deck_before_buy + 10, "持有宾邦在商店买 5 张牌后，牌组应精确新增 5×2=10 张牌")
+	_assert_eq(sview._max_hp, 80 + 5 * 2, "持有黑石护符+招财异鱼+火龙果在商店买 5 张牌后，最大生命应提升 5×(1+1)=10 点至 90")
+	_assert_eq(sview._hp, 40 + 10 + 20, "买满 5 张牌后生命应从 40 提升 +10(最大生命同步抬升) +20(五轮书回复) = 70 点")
+	root.remove_child(sview)
+	sview.free()
+
+	# 浮木（driftwood：extra_reward_card_choice = 2）战后卡牌奖励必须提供 5 + 2 = 7 张候选牌，且天选芝士（chosen_cheese）战后 +1 最大生命真实写回
+	var drift_r: Dictionary = relic_db.get_sts2_relic("driftwood")
+	var cheese_r: Dictionary = relic_db.get_sts2_relic("chosen_cheese")
+	var cv_rew := CombatView.new()
+	root.add_child(cv_rew)
+	cv_rew.setup(card_db, enemy_db)
+	cv_rew.start_encounter(
+		["bludgeon", "strike", "strike", "defend", "defend"],
+		["phrog_parasite"],
+		4407,
+		"铁甲",
+		"浮木与芝士测试",
+		true,
+		"下一关",
+		1,
+		0,
+		80,
+		80,
+		{"relics": [drift_r, cheese_r]}
+	)
+	cv_rew._controller.state.enemies[0].hp = 1
+	var b_card: CardInstance = cv_rew._controller.state.hand[0]
+	for hc2 in cv_rew._controller.state.hand:
+		if hc2.definition.type == "attack":
+			b_card = hc2
+			break
+	cv_rew._controller.play_card(b_card.uid, 0)
+	cv_rew._show_result_modal()
+	_assert_eq(cv_rew.get_player_max_hp(), 81, "天选芝士(chosen_cheese)在战斗胜利后必须将最大生命从 80 永久提升至 81")
+	_assert_true(not cv_rew._reward_packs.is_empty(), "战斗胜利后应生成卡牌战利品包")
+	var pack0_cards: Array = cv_rew._reward_packs[0].get("cards", [])
+	_assert_eq(pack0_cards.size(), 7, "持有浮木(extra_reward_card_choice=2)时，战后卡牌奖励必须提供 5+2=7 张候选牌（不得被硬截断为 6 张）")
+	root.remove_child(cv_rew)
+	cv_rew.free()

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <radialGradient id="bg_sf" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#0d9488"/><stop offset="52%" stop-color="#0f3d3e"/><stop offset="100%" stop-color="#041316"/>
+    </radialGradient>
+    <radialGradient id="gl_sf" cx="50%" cy="50%" r="56%">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="48%" stop-color="#99f6e4"/><stop offset="82%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#bg_sf)"/>
+  <circle cx="120" cy="80" r="62" fill="url(#gl_sf)" opacity="0.68"/>
+  <path d="M120,20 L170,38 L166,88 C164,116 144,134 120,144 C96,134 76,116 74,88 L70,38 Z" fill="#2dd4bf" stroke="#082f49" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M120,32 L156,46 L153,86 C151,106 136,120 120,128 C104,120 89,106 87,86 L84,46 Z" fill="#ccfbf1" opacity="0.9"/>
+  <polygon points="120,52 132,76 120,104 108,76" fill="#0284c7"/>
+  <circle cx="120" cy="76" r="5.5" fill="#ffffff"/>
+  <circle cx="56" cy="54" r="3.6" fill="#99f6e4"/><circle cx="184" cy="54" r="3.6" fill="#7dd3fc"/>
+</svg>

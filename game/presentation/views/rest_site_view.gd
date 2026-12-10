@@ -8,17 +8,29 @@ extends Control
 signal rest_completed(new_hp: int, new_deck_ids: Array[String])
 signal retry_rest_requested()
 
+const GIRYA_MAX_LIFTS: int = 3
+
 var _card_db: CardDatabase = null
 var _deck_ids: Array[String] = []
 var _hp: int = 80
 var _max_hp: int = 80
 var _gold: int = 99
 var _extra_heal_bonus: int = 0
+var _run_bonuses: Dictionary = {}
+var _owned_relics: Array = []
 var _action_done: bool = false
+var _last_action_kind: String = ""
+var _pending_strength_gain: int = 0
+var _pending_girya_lift_delta: int = 0
 var _selected_upgrade_deck_idx: int = -1
 
 var _hp_label: Label = null
 var _gold_label: Label = null
+var _strength_pill_box: PanelContainer = null
+var _strength_label: Label = null
+var _relics_bar: HBoxContainer = null
+var _relic_toast_panel: PanelContainer = null
+var _relic_toast_label: Label = null
 var _retry_btn: Button = null
 var _deck_btn: Button = null
 var _fullscreen_btn: Button = null
@@ -30,6 +42,9 @@ var _rest_btn: Button = null
 var _rest_sub_label: Label = null
 var _smith_btn: Button = null
 var _smith_sub_label: Label = null
+var _lift_col: VBoxContainer = null
+var _lift_btn: Button = null
+var _lift_sub_label: Label = null
 var _done_box: VBoxContainer = null
 var _done_label: Label = null
 var _proceed_btn: Button = null
@@ -38,6 +53,11 @@ var _proceed_btn: Button = null
 var _rest_confirm_overlay: ColorRect = null
 var _rest_confirm_detail: Label = null
 var _rest_confirm_btn: Button = null
+
+# 举重两步确认层
+var _lift_confirm_overlay: ColorRect = null
+var _lift_confirm_detail: Label = null
+var _lift_confirm_btn: Button = null
 
 # 锻造选牌全屏网格
 var _smith_overlay: ColorRect = null
@@ -58,26 +78,58 @@ func setup(card_db: CardDatabase) -> void:
 	_build_ui()
 
 
-func open_rest_site(_site_title: String, deck_ids: Array[String], hp: int, max_hp: int, gold: int, extra_heal_bonus: int = 0) -> void:
+func open_rest_site(
+		_site_title: String,
+		deck_ids: Array[String],
+		hp: int,
+		max_hp: int,
+		gold: int,
+		extra_heal_bonus: int = 0,
+		run_bonuses: Dictionary = {}
+	) -> void:
 	_deck_ids = deck_ids.duplicate()
 	_max_hp = maxi(1, max_hp)
 	_hp = clampi(hp, 1, _max_hp)
 	_gold = maxi(0, gold)
 	_extra_heal_bonus = maxi(0, extra_heal_bonus)
+	_run_bonuses = run_bonuses.duplicate(true)
+	_owned_relics = (_run_bonuses.get("relics", []) as Array).duplicate(true) if (_run_bonuses.get("relics", []) is Array) else []
 	_action_done = false
+	_last_action_kind = ""
+	_pending_strength_gain = 0
+	_pending_girya_lift_delta = 0
 	_selected_upgrade_deck_idx = -1
 	_rest_confirm_overlay.visible = false
+	if _lift_confirm_overlay != null:
+		_lift_confirm_overlay.visible = false
+	if _relic_toast_panel != null:
+		_relic_toast_panel.visible = false
 	_smith_overlay.visible = false
 	_preview_overlay.visible = false
 	_deck_overlay.visible = false
+	_rebuild_relics_bar()
 	_refresh_ui()
 	_refresh_fullscreen_btn_text()
 
 
+func get_pending_strength_gain() -> int:
+	return _pending_strength_gain
+
+
+func get_pending_girya_lift_delta() -> int:
+	return _pending_girya_lift_delta
+
+
+func get_last_action_kind() -> String:
+	return _last_action_kind
+
+
 func reopen_existing_state() -> void:
-	## 从地图返回尚未进入下一关的休息处：展示当前状态，玩家可随时点击顶栏【重选】撤销刚才的休息/锻造重新选择
+	## 从地图返回尚未进入下一关的休息处：展示当前状态，玩家可随时点击顶栏【重选】撤销刚才的休息/锻造/举重重新选择
 	_selected_upgrade_deck_idx = -1
 	_rest_confirm_overlay.visible = false
+	if _lift_confirm_overlay != null:
+		_lift_confirm_overlay.visible = false
 	_smith_overlay.visible = false
 	_preview_overlay.visible = false
 	_deck_overlay.visible = false
@@ -145,10 +197,21 @@ func _build_ui() -> void:
 
 	_hp_label = _make_pill("生命 80 / 80", Color(0.24, 0.08, 0.11, 0.92), Color("#f87171"), Color("#fecaca"), top_bar)
 	_gold_label = _make_pill("金币 99 G", Color(0.24, 0.18, 0.06, 0.92), Color("#facc15"), Color("#fef08a"), top_bar)
+	_strength_label = _make_pill("永久力量 +0", Color(0.28, 0.09, 0.07, 0.94), Color("#ef4444"), Color("#fecaca"), top_bar)
+	_strength_pill_box = _strength_label.get_parent() as PanelContainer
+	_strength_pill_box.visible = false
 
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_bar.add_child(spacer)
+	var relic_scroll := ScrollContainer.new()
+	relic_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	relic_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	relic_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	relic_scroll.custom_minimum_size = Vector2(80, 32)
+	top_bar.add_child(relic_scroll)
+
+	_relics_bar = HBoxContainer.new()
+	_relics_bar.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_relics_bar.add_theme_constant_override("separation", 6)
+	relic_scroll.add_child(_relics_bar)
 
 	_retry_btn = _make_btn("重开", Vector2(78, 32), Color("#78350f"), Color("#fbbf24"))
 	_retry_btn.pressed.connect(func() -> void: retry_rest_requested.emit())
@@ -225,6 +288,24 @@ func _build_ui() -> void:
 	_smith_sub_label.add_theme_color_override("font_color", Color("#fed7aa"))
 	smith_col.add_child(_smith_sub_label)
 
+	# 选项 3：举重（持有【壶铃 / 杠铃 girya】或【微型帐篷 miniature_tent】时解锁！）
+	_lift_col = VBoxContainer.new()
+	_lift_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	_lift_col.add_theme_constant_override("separation", 10)
+	_lift_col.visible = false
+	_choices_row.add_child(_lift_col)
+
+	_lift_btn = _make_campfire_option_btn("lift", "举重", Color("#991b1b"), Color("#f87171"))
+	_lift_btn.pressed.connect(_open_lift_confirm)
+	_lift_col.add_child(_lift_btn)
+
+	_lift_sub_label = Label.new()
+	_lift_sub_label.text = "永久获得 +1 力量 (已举 0/3 次)"
+	_lift_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lift_sub_label.add_theme_font_size_override("font_size", 15)
+	_lift_sub_label.add_theme_color_override("font_color", Color("#fecaca"))
+	_lift_col.add_child(_lift_sub_label)
+
 	# 完成态简短文字提示（保留 _done_box 兼容既有测试）
 	_done_box = VBoxContainer.new()
 	_done_box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -255,9 +336,11 @@ func _build_ui() -> void:
 	add_child(_proceed_btn)
 
 	_build_rest_confirm_overlay()
+	_build_lift_confirm_overlay()
 	_build_smith_overlay()
 	_build_preview_overlay()
 	_build_deck_overlay()
+	_build_relic_toast()
 
 
 func _build_rest_confirm_overlay() -> void:
@@ -329,6 +412,139 @@ func _build_rest_confirm_overlay() -> void:
 		_do_rest_heal()
 	)
 	_rest_confirm_overlay.add_child(_rest_confirm_btn)
+
+
+func _build_lift_confirm_overlay() -> void:
+	## 营火【举重】两步确认层：左下【取消】+ 右下【确认】，防误触消耗唯一营火机会
+	_lift_confirm_overlay = ColorRect.new()
+	_lift_confirm_overlay.anchor_left = 0.0
+	_lift_confirm_overlay.anchor_right = 1.0
+	_lift_confirm_overlay.anchor_top = 0.0
+	_lift_confirm_overlay.anchor_bottom = 1.0
+	_lift_confirm_overlay.offset_top = 46.0
+	_lift_confirm_overlay.color = Color(0.02, 0.04, 0.08, 0.90)
+	_lift_confirm_overlay.visible = false
+	_lift_confirm_overlay.z_index = 92
+	add_child(_lift_confirm_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_lift_confirm_overlay.add_child(center)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 18)
+	center.add_child(vb)
+
+	var icon := _RestIconCanvas.new("lift")
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(icon)
+
+	var tl := Label.new()
+	tl.text = "确认在营火旁举重锻炼？"
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.add_theme_font_size_override("font_size", 28)
+	tl.add_theme_color_override("font_color", Color("#fef3c7"))
+	tl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
+	tl.add_theme_constant_override("outline_size", 5)
+	vb.add_child(tl)
+
+	_lift_confirm_detail = Label.new()
+	_lift_confirm_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lift_confirm_detail.add_theme_font_size_override("font_size", 18)
+	_lift_confirm_detail.add_theme_color_override("font_color", Color("#fca5a5"))
+	vb.add_child(_lift_confirm_detail)
+
+	var cancel_btn := _make_btn("取消", Vector2(154, 50), Color("#7f1d1d"), Color("#fca5a5"))
+	cancel_btn.anchor_left = 0.0
+	cancel_btn.anchor_right = 0.0
+	cancel_btn.anchor_top = 1.0
+	cancel_btn.anchor_bottom = 1.0
+	cancel_btn.offset_left = 26.0
+	cancel_btn.offset_right = 180.0
+	cancel_btn.offset_top = -76.0
+	cancel_btn.offset_bottom = -26.0
+	cancel_btn.add_theme_font_size_override("font_size", 18)
+	cancel_btn.pressed.connect(func() -> void: _lift_confirm_overlay.visible = false)
+	_lift_confirm_overlay.add_child(cancel_btn)
+
+	_lift_confirm_btn = _make_btn("确认", Vector2(180, 52), Color("#991b1b"), Color("#fca5a5"))
+	_lift_confirm_btn.anchor_left = 1.0
+	_lift_confirm_btn.anchor_right = 1.0
+	_lift_confirm_btn.anchor_top = 1.0
+	_lift_confirm_btn.anchor_bottom = 1.0
+	_lift_confirm_btn.offset_left = -208.0
+	_lift_confirm_btn.offset_right = -28.0
+	_lift_confirm_btn.offset_top = -78.0
+	_lift_confirm_btn.offset_bottom = -26.0
+	_lift_confirm_btn.add_theme_font_size_override("font_size", 19)
+	_lift_confirm_btn.pressed.connect(func() -> void:
+		_lift_confirm_overlay.visible = false
+		_do_lift_strength()
+	)
+	_lift_confirm_overlay.add_child(_lift_confirm_btn)
+
+
+func _build_relic_toast() -> void:
+	_relic_toast_panel = PanelContainer.new()
+	_relic_toast_panel.anchor_left = 0.5
+	_relic_toast_panel.anchor_right = 0.5
+	_relic_toast_panel.offset_left = -220.0
+	_relic_toast_panel.offset_right = 220.0
+	_relic_toast_panel.offset_top = 54.0
+	_relic_toast_panel.offset_bottom = 128.0
+	_relic_toast_panel.z_index = 180
+	_relic_toast_panel.visible = false
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.06, 0.08, 0.14, 0.96)
+	st.border_color = Color("#fbbf24")
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
+	_relic_toast_panel.add_theme_stylebox_override("panel", st)
+	_relic_toast_panel.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_relic_toast_panel.visible = false
+	)
+	add_child(_relic_toast_panel)
+
+	_relic_toast_label = Label.new()
+	_relic_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_relic_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_relic_toast_label.add_theme_font_size_override("font_size", 13)
+	_relic_toast_label.add_theme_color_override("font_color", Color("#fef3c7"))
+	_relic_toast_panel.add_child(_relic_toast_label)
+
+
+func _rebuild_relics_bar() -> void:
+	if _relics_bar == null:
+		return
+	for c in _relics_bar.get_children():
+		c.queue_free()
+	for item in _owned_relics:
+		if not (item is Dictionary):
+			continue
+		var rw := RelicBadgeWidget.new(item as Dictionary)
+		rw.custom_minimum_size = Vector2(30, 30)
+		rw.size = Vector2(30, 30)
+		rw.relic_clicked.connect(_on_relic_badge_clicked)
+		_relics_bar.add_child(rw)
+
+
+func _on_relic_badge_clicked(relic_data: Dictionary) -> void:
+	if _relic_toast_panel == null or _relic_toast_label == null:
+		return
+	var rid: String = str(relic_data.get("id", ""))
+	var rar_lbl: String = RelicDatabase.get_rarity_label(str(relic_data.get("rarity", "starter")))
+	var extra_note: String = ""
+	if rid == "girya":
+		var used: int = clampi(int(_run_bonuses.get("_girya_lifts", 0)) + _pending_girya_lift_delta, 0, GIRYA_MAX_LIFTS)
+		extra_note = "\n【当前已举重：%d / %d 次】" % [used, GIRYA_MAX_LIFTS]
+	_relic_toast_label.text = "【%s · %s】\n%s%s" % [rar_lbl, str(relic_data.get("name", "宝物")), str(relic_data.get("description", "")), extra_note]
+	_relic_toast_panel.visible = true
 
 
 func _make_campfire_option_btn(kind: String, label_txt: String, bg_c: Color, rim_c: Color) -> Button:
@@ -544,17 +760,79 @@ func _build_deck_overlay() -> void:
 	_deck_overlay.add_child(close_btn)
 
 
+func _get_girya_strength_each() -> int:
+	var total: int = 0
+	for item in _owned_relics:
+		if item is Dictionary and str((item as Dictionary).get("id", "")) == "girya":
+			var ef: Variant = (item as Dictionary).get("effects", {})
+			if ef is Dictionary:
+				total += maxi(1, int((ef as Dictionary).get("rest_allow_strength", 1)))
+	return total
+
+
+func _get_passive_tent_strength_bonus() -> int:
+	## 微型帐篷等非壶铃类「在休息处多重收益额外获得力量」宝物（不受壶铃 3 次封顶限制）
+	var total: int = 0
+	for item in _owned_relics:
+		if not (item is Dictionary):
+			continue
+		var rid: String = str((item as Dictionary).get("id", ""))
+		if rid == "girya":
+			continue
+		var ef: Variant = (item as Dictionary).get("effects", {})
+		if ef is Dictionary:
+			total += maxi(0, int((ef as Dictionary).get("rest_allow_strength", 0)))
+	return total
+
+
 func _refresh_ui() -> void:
 	_hp_label.text = "生命 %d / %d" % [_hp, _max_hp]
 	_gold_label.text = "金币 %d G" % _gold
 	_deck_btn.text = "卡组 (%d)" % _deck_ids.size()
 
+	var cur_perm_str: int = int(_run_bonuses.get("start_strength", 0)) + _pending_strength_gain
+	if _strength_pill_box != null and _strength_label != null:
+		_strength_pill_box.visible = (cur_perm_str > 0 or _get_girya_strength_each() > 0 or _get_passive_tent_strength_bonus() > 0)
+		_strength_label.text = "永久力量 +%d" % cur_perm_str
+
+	var tent_str: int = _get_passive_tent_strength_bonus()
 	var heal_amt: int = RunMapService.calc_rest_heal_amount(_max_hp) + _extra_heal_bonus
-	_rest_sub_label.text = ("回复 30%% 最大生命 + 宝物加成 (+%d)" % heal_amt) if _extra_heal_bonus > 0 else ("回复 30%% 最大生命 (+%d)" % heal_amt)
+	if tent_str > 0:
+		_rest_sub_label.text = "回复 +%d 生命 · 额外 +%d 永久力量" % [heal_amt, tent_str]
+	elif _extra_heal_bonus > 0:
+		_rest_sub_label.text = "回复 30%% 最大生命 + 宝物加成 (+%d)" % heal_amt
+	else:
+		_rest_sub_label.text = "回复 30%% 最大生命 (+%d)" % heal_amt
 
 	var upg_cnt: int = _get_upgradeable_indices().size()
 	_smith_btn.disabled = (upg_cnt == 0)
-	_smith_sub_label.text = "升级牌组中的一张牌" if upg_cnt > 0 else "暂无可升级的卡牌"
+	if upg_cnt == 0:
+		_smith_sub_label.text = "暂无可升级的卡牌"
+	elif tent_str > 0:
+		_smith_sub_label.text = "升级 1 张牌 · 额外 +%d 永久力量" % tent_str
+	else:
+		_smith_sub_label.text = "升级牌组中的一张牌"
+
+	# 选项 3：【举重】（持有壶铃/杠铃或微型帐篷时展现）
+	var girya_str: int = _get_girya_strength_each()
+	var has_lift_relic: bool = (girya_str > 0 or tent_str > 0)
+	if _lift_col != null:
+		_lift_col.visible = has_lift_relic
+		_choices_row.add_theme_constant_override("separation", 48 if has_lift_relic else 72)
+		if has_lift_relic:
+			var used_lifts: int = clampi(int(_run_bonuses.get("_girya_lifts", 0)) + _pending_girya_lift_delta, 0, GIRYA_MAX_LIFTS)
+			var girya_avail: bool = (girya_str > 0 and used_lifts < GIRYA_MAX_LIFTS)
+			var lift_gain: int = (girya_str if girya_avail else 0) + tent_str
+			_lift_btn.disabled = (lift_gain <= 0)
+			if girya_str > 0:
+				if girya_avail:
+					_lift_sub_label.text = "永久获得 +%d 力量 (已举 %d/%d 次)" % [lift_gain, used_lifts, GIRYA_MAX_LIFTS]
+				elif tent_str > 0:
+					_lift_sub_label.text = "壶铃已满 (%d/%d) · 帐篷 +%d 力量" % [GIRYA_MAX_LIFTS, GIRYA_MAX_LIFTS, tent_str]
+				else:
+					_lift_sub_label.text = "举重次数已达上限 (%d/%d)" % [GIRYA_MAX_LIFTS, GIRYA_MAX_LIFTS]
+			else:
+				_lift_sub_label.text = "永久获得 +%d 力量" % lift_gain
 
 	_prompt_label.visible = not _action_done
 	_choices_row.visible = not _action_done
@@ -579,7 +857,9 @@ func _open_rest_confirm() -> void:
 		return
 	var heal_amt: int = RunMapService.calc_rest_heal_amount(_max_hp) + _extra_heal_bonus
 	var after_hp: int = mini(_max_hp, _hp + heal_amt)
-	_rest_confirm_detail.text = "回复 +%d 生命（%d → %d / %d）" % [after_hp - _hp, _hp, after_hp, _max_hp]
+	var tent_str: int = _get_passive_tent_strength_bonus()
+	var str_tail: String = ("\n并因【微型帐篷】永久获得 +%d 力量！" % tent_str) if tent_str > 0 else ""
+	_rest_confirm_detail.text = "回复 +%d 生命（%d → %d / %d）%s" % [after_hp - _hp, _hp, after_hp, _max_hp, str_tail]
 	move_child(_rest_confirm_overlay, get_child_count() - 1)
 	_rest_confirm_overlay.visible = true
 
@@ -591,8 +871,55 @@ func _do_rest_heal() -> void:
 	var before: int = _hp
 	_hp = mini(_max_hp, _hp + heal_amt)
 	var gained: int = _hp - before
+	var tent_str: int = _get_passive_tent_strength_bonus()
+	_pending_strength_gain = tent_str
+	_pending_girya_lift_delta = 0
+	_last_action_kind = "rest"
 	_action_done = true
-	_done_label.text = "在温暖的营火旁稍作休整，回复了 %d 点生命（当前 %d / %d）" % [gained, _hp, _max_hp]
+	var str_msg: String = ("，并额外获得 +%d 点永久力量！" % tent_str) if tent_str > 0 else ""
+	_done_label.text = "在温暖的营火旁稍作休整，回复了 %d 点生命（当前 %d / %d）%s" % [gained, _hp, _max_hp, str_msg]
+	_refresh_ui()
+
+
+func _open_lift_confirm() -> void:
+	if _action_done:
+		return
+	var girya_str: int = _get_girya_strength_each()
+	var tent_str: int = _get_passive_tent_strength_bonus()
+	var used_lifts: int = clampi(int(_run_bonuses.get("_girya_lifts", 0)), 0, GIRYA_MAX_LIFTS)
+	var girya_avail: bool = (girya_str > 0 and used_lifts < GIRYA_MAX_LIFTS)
+	var gain: int = (girya_str if girya_avail else 0) + tent_str
+	if gain <= 0:
+		return
+	var cur_str: int = int(_run_bonuses.get("start_strength", 0))
+	if girya_avail:
+		_lift_confirm_detail.text = "永久获得 +%d 力量（开局力量 %d → %d，壶铃进度 %d/%d）" % [gain, cur_str, cur_str + gain, used_lifts + 1, GIRYA_MAX_LIFTS]
+	else:
+		_lift_confirm_detail.text = "永久获得 +%d 力量（开局力量 %d → %d）" % [gain, cur_str, cur_str + gain]
+	move_child(_lift_confirm_overlay, get_child_count() - 1)
+	_lift_confirm_overlay.visible = true
+
+
+func _do_lift_strength() -> void:
+	if _action_done:
+		return
+	var girya_str: int = _get_girya_strength_each()
+	var tent_str: int = _get_passive_tent_strength_bonus()
+	var used_lifts: int = clampi(int(_run_bonuses.get("_girya_lifts", 0)), 0, GIRYA_MAX_LIFTS)
+	var girya_avail: bool = (girya_str > 0 and used_lifts < GIRYA_MAX_LIFTS)
+	var gain: int = (girya_str if girya_avail else 0) + tent_str
+	if gain <= 0:
+		return
+	SoundManager.sfx("relic_trigger", 1.02, -1.0)
+	_pending_girya_lift_delta = 1 if girya_avail else 0
+	_pending_strength_gain = gain
+	_last_action_kind = "lift"
+	_action_done = true
+	var total_after: int = int(_run_bonuses.get("start_strength", 0)) + gain
+	if girya_avail:
+		_done_label.text = "在营火旁挥汗举重！永久获得 +%d 点力量（当前永久力量 +%d，已举 %d/%d 次）！" % [gain, total_after, used_lifts + 1, GIRYA_MAX_LIFTS]
+	else:
+		_done_label.text = "在营火旁完成力量特训！永久获得 +%d 点力量（当前永久力量 +%d）！" % [gain, total_after]
 	_refresh_ui()
 
 
@@ -676,8 +1003,13 @@ func _confirm_smith_upgrade() -> void:
 	_deck_ids[_selected_upgrade_deck_idx] = cid + "+"
 	_preview_overlay.visible = false
 	_smith_overlay.visible = false
+	var tent_str: int = _get_passive_tent_strength_bonus()
+	_pending_strength_gain = tent_str
+	_pending_girya_lift_delta = 0
+	_last_action_kind = "smith"
 	_action_done = true
-	_done_label.text = "已将【%s】锻造升级为【%s+】！" % [def.name, def.name]
+	var str_msg: String = ("，并因【微型帐篷】永久获得 +%d 力量！" % tent_str) if tent_str > 0 else "！"
+	_done_label.text = "已将【%s】锻造升级为【%s+】%s" % [def.name, def.name, str_msg]
 	_refresh_ui()
 
 
@@ -793,6 +1125,21 @@ class _RestIconCanvas extends Control:
 				c + Vector2(0, -18), c + Vector2(10, 2), c + Vector2(0, 14), c + Vector2(-10, 2)
 			])
 			draw_colored_polygon(inner, Color("#fef08a"))
+		elif _kind == "lift":
+			# 壶铃 / 杠铃矢量图标（WebGL2 兼容：严禁开启 antialiased）
+			draw_arc(c + Vector2(0, -16), 15.0, PI * 0.95, TAU + 0.05, 16, Color("#cbd5e1"), 6.5, false)
+			draw_circle(c + Vector2(0, 6), 21.0, Color("#dc2626"))
+			draw_circle(c + Vector2(-5, 1), 13.0, Color("#ef4444"))
+			draw_rect(Rect2(c + Vector2(-15, 22), Vector2(30, 6)), Color("#991b1b"), true)
+			# 两侧杠铃配重片与力量金星光泽
+			draw_rect(Rect2(c + Vector2(-34, -2), Vector2(7, 18)), Color("#94a3b8"), true)
+			draw_rect(Rect2(c + Vector2(27, -2), Vector2(7, 18)), Color("#94a3b8"), true)
+			draw_line(c + Vector2(-27, 7), c + Vector2(-20, 7), Color("#e2e8f0"), 4.0, false)
+			draw_line(c + Vector2(20, 7), c + Vector2(27, 7), Color("#e2e8f0"), 4.0, false)
+			draw_colored_polygon(PackedVector2Array([
+				c + Vector2(0, -3), c + Vector2(6, 5), c + Vector2(2.5, 5),
+				c + Vector2(2.5, 14), c + Vector2(-2.5, 14), c + Vector2(-2.5, 5), c + Vector2(-6, 5)
+			]), Color("#fef08a"))
 		else:
 			# 铁砧与锻锤矢量图标
 			var anvil := PackedVector2Array([

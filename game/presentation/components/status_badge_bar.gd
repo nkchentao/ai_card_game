@@ -36,7 +36,7 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 		"calcify", "borrowed_time_cost", "call_of_the_void", "countdown", "danse_macabre", "demesne", "devour_life", "forbidden_grimoire", "haunt", "lethality", "necro_mastery", "neurosurge", "oblivion", "pagestorm", "reaper_form", "sentry_mode", "shroud", "sic_em", "sleight_of_flesh", "spirit_of_ash",
 		"coop_tank", "coop_hibernate", "coop_soulbound", "coop_sneaky", "coop_concoct",
 		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex",
-		"ritual", "metallicize", "artifact", "temp_strength_down",
+		"ritual", "metallicize", "artifact", "confused", "temp_strength_down",
 		"plow", "ringing", "slippery", "asleep", "steam_eruption", "withering_presence", "sandpit", "sloth", "mind_rot", "disintegration"
 	]
 	for sid in statuses.keys():
@@ -83,7 +83,7 @@ static func is_debuff_status(sid: String, val: int) -> bool:
 	return sid in [
 		"vulnerable", "weak", "frail", "poison", "doom", "debilitate", "strangle", "no_draw", "slow", "dampen", "hex", "wraith_form",
 		"ringing", "sloth", "mind_rot", "disintegration", "sandpit", "biased_cognition",
-		"borrowed_time_cost", "neurosurge", "oblivion", "temp_strength_down", "debt"
+		"borrowed_time_cost", "neurosurge", "oblivion", "temp_strength_down", "debt", "confused"
 	]
 
 
@@ -111,7 +111,7 @@ static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dicti
 	var debuffs: Array[Dictionary] = []
 	var order: Array[String] = [
 		"strength", "dexterity", "focus", "poison", "doom", "vulnerable", "weak", "frail", "debilitate", "thorns", "blur", "plating", "metallicize",
-		"ritual", "artifact", "barricade", "corruption", "buffer", "vigor", "reflect",
+		"ritual", "artifact", "confused", "barricade", "corruption", "buffer", "vigor", "reflect",
 		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "retain_hand_turn", "tracking", "strangle",
 		"afterimage", "noxious_fumes", "infinite_blades", "tools_of_the_trade", "serpent_form", "speedster",
 		"corrosive_wave", "burst", "master_planner", "wraith_form",
@@ -213,7 +213,7 @@ class _StatusIconItem extends HBoxContainer:
 			"unmovable", "hellraiser", "fan_of_knives", "well_laid_plans", "retain_hand_turn", "tracking",
 			"master_planner", "double_damage", "next_turn_double_damage", "double_block_turn",
 			"reflect", "conqueror_double", "seeking_edge", "forbidden_grimoire", "reaper_form",
-			"necro_mastery", "coop_hibernate", "coop_soulbound", "coop_tank"
+			"necro_mastery", "coop_hibernate", "coop_soulbound", "coop_tank", "confused"
 		]:
 			return false
 		return true
@@ -547,6 +547,8 @@ class _StatusIconItem extends HBoxContainer:
 				return "谋划"
 			"temp_strength_down":
 				return "临时降力"
+			"confused":
+				return "混乱"
 			_:
 				var dyn_name: String = str(meta.get("name", ""))
 				return dyn_name if not dyn_name.is_empty() else status_id
@@ -871,6 +873,8 @@ class _StatusIconItem extends HBoxContainer:
 				return "下回合开始时，额外抽 %d 张牌。" % value
 			"temp_strength_down":
 				return "本回合临时降低 %d 点力量，回合结束后自动恢复。" % value
+			"confused":
+				return "每当你抽到一张可打出的非 X 费卡牌时，其耗能随机变为 0~3 点。"
 			_:
 				return "持续生效的战斗能力（当前数值：%d）。" % value
 
@@ -900,7 +904,7 @@ class _TransparentGlyph extends Control:
 		"next_ethereal_free", "oblivion", "pagestorm", "reaper_form", "sentry_mode", "shroud", "sic_em",
 		"sleight_of_flesh", "spirit_of_ash",
 		"coop_concoct", "coop_hibernate", "coop_sneaky", "coop_soulbound", "coop_tank", "draw_card_next_turn",
-		"temp_strength_down", "debt", "next_card_double"
+		"temp_strength_down", "debt", "next_card_double", "confused"
 	]
 
 	var status_id: String = ""
@@ -1669,6 +1673,13 @@ class _TransparentGlyph extends Control:
 				# 双发回响：青金双菱重叠星芒
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-3, -9), c + Vector2(4, -2), c + Vector2(-3, 5), c + Vector2(-10, -2)]), Color("#38bdf8"))
 				draw_colored_polygon(PackedVector2Array([c + Vector2(3, -5), c + Vector2(10, 2), c + Vector2(3, 9), c + Vector2(-4, 2)]), Color("#fde047"))
+			"confused":
+				# 混乱（异蛇之眼）：紫绿异蛇竖瞳旋涡
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-10, 0), c + Vector2(0, -7.5), c + Vector2(10, 0), c + Vector2(0, 7.5)]), Color("#a855f7"))
+				draw_circle(c, 4.8, Color("#fde047"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4.6), c + Vector2(1.8, 0), c + Vector2(0, 4.6), c + Vector2(-1.8, 0)]), Color("#0f172a"))
+				draw_arc(c, 9.2, 0.2, PI * 0.85, 10, Color("#4ade80"), 1.8, false)
+				draw_arc(c, 9.2, PI + 0.2, PI * 1.85, 10, Color("#4ade80"), 1.8, false)
 			_:
 				# 未来 AI 生成新能力牌默认透明金星徽记
 				draw_colored_polygon(PackedVector2Array([

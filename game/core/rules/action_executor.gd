@@ -576,12 +576,17 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 
 		"reboot_deck":
 			var rb_draw: int = maxi(0, ValueResolver.resolve_int(eff.get("draw_count", 4), st, ctx))
+			var rb_moved: int = st.hand.size() + st.discard_pile.size()
 			while not st.hand.is_empty():
 				st.draw_pile.append(st.hand.pop_back())
 			while not st.discard_pile.is_empty():
 				st.draw_pile.append(st.discard_pile.pop_back())
 			controller.rng.shuffle_array(st.draw_pile)
-			events.append({"type": "deck_reshuffled", "draw_pile_size": st.draw_pile.size()})
+			st.shuffles_this_combat += 1
+			events.append({"type": "deck_reshuffled", "draw_pile_size": st.draw_pile.size(), "shuffles": st.shuffles_this_combat})
+			if not st.is_combat_over():
+				controller.dispatch_trigger("on_deck_shuffled", {"shuffles": st.shuffles_this_combat, "moved": rb_moved}, events)
+				RelicEffectEngine.on_deck_shuffled(controller, events)
 			controller.draw_cards(rb_draw, events)
 
 		"return_zero_cost_from_discard":

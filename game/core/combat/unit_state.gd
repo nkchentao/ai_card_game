@@ -45,7 +45,7 @@ func get_status(status_id: String) -> int:
 func add_status(status_id: String, delta: int) -> int:
 	var new_val: int = get_status(status_id) + delta
 	if status_id in [
-		"vulnerable", "weak", "frail", "artifact", "metallicize", "ritual",
+		"vulnerable", "weak", "frail", "artifact", "metallicize", "ritual", "confused",
 		"ringing", "sloth", "mind_rot", "disintegration", "sandpit",
 		"plow", "slippery", "asleep", "steam_eruption", "withering_presence",
 		"plating", "barricade", "corruption", "unmovable",

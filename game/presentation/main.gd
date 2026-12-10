@@ -165,6 +165,7 @@ func _ready() -> void:
 	_shop_view.set_relic_database(_relic_db)
 	_shop_view.shop_closed.connect(_on_shop_closed)
 	_shop_view.relic_purchased.connect(_on_shop_relic_purchased)
+	_shop_view.card_purchased.connect(_on_shop_card_purchased)
 	_shop_view.retry_shop_requested.connect(_on_retry_shop_requested)
 	_shop_view.visible = false
 	add_child(_shop_view)
@@ -522,7 +523,7 @@ func _on_enter_graph_node(node_id: int) -> void:
 				_run_hp = mini(_run_max_hp, _run_hp + f_heal)
 		var extra_rest_h: int = RelicEffectEngine.get_run_relic_int(owned_rel_r, "rest_extra_heal")
 		_rest_view.visible = true
-		_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold, extra_rest_h)
+		_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold, extra_rest_h, _run_bonuses)
 	elif kind == "shop":
 		_battle_seed_counter += 3571
 		var s_seed: int = _battle_seed_counter * 17 + node_id * 53
@@ -547,14 +548,14 @@ func _on_rest_completed(new_hp: int, new_deck_ids: Array[String]) -> void:
 	SoundManager.sfx("buff_gain")
 	_run_hp = clampi(new_hp, 1, _run_max_hp)
 	_last_deck_ids = new_deck_ids.duplicate()
-	# 壶铃：休息处完成行动附赠额外力量（最多 3 次）
-	var owned_r: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
-	var lift_s: int = RelicEffectEngine.get_run_relic_int(owned_r, "rest_allow_strength")
-	if lift_s > 0:
-		var lift_used: int = int(_run_bonuses.get("_girya_lifts", 0))
-		if lift_used < 3:
-			_run_bonuses["_girya_lifts"] = lift_used + 1
-			_run_bonuses["start_strength"] = int(_run_bonuses.get("start_strength", 0)) + lift_s
+	# 营火【举重】（壶铃最多 3 次）与【微型帐篷】多重收益永久力量结算
+	if _rest_view != null:
+		var lift_delta: int = _rest_view.get_pending_girya_lift_delta()
+		var str_gain: int = _rest_view.get_pending_strength_gain()
+		if lift_delta > 0:
+			_run_bonuses["_girya_lifts"] = mini(RestSiteView.GIRYA_MAX_LIFTS, int(_run_bonuses.get("_girya_lifts", 0)) + lift_delta)
+		if str_gain > 0:
+			_run_bonuses["start_strength"] = int(_run_bonuses.get("start_strength", 0)) + str_gain
 	_refresh_hero_title()
 	_mark_active_node_cleared()
 	_reenterable_node_id = _active_node_id
@@ -563,14 +564,14 @@ func _on_rest_completed(new_hp: int, new_deck_ids: Array[String]) -> void:
 
 
 func _on_retry_rest_requested() -> void:
-	## 休息处重玩：回滚到进休息处前的血量与卡组，让玩家重新选择「休息」或「锻造」！
+	## 休息处重玩：回滚到进休息处前的血量、卡组与举重进度，让玩家重新选择「休息」、「锻造」或「举重」！
 	_restore_room_entry_snapshot()
 	_hide_all_views()
 	_rest_view.visible = true
 	var title: String = str(_room_entry_snapshot.get("title", "营火休息处"))
 	var owned_rel_r: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
 	var extra_rest_h: int = RelicEffectEngine.get_run_relic_int(owned_rel_r, "rest_extra_heal")
-	_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold, extra_rest_h)
+	_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold, extra_rest_h, _run_bonuses)
 
 
 func _on_shop_closed(new_gold: int, new_hp: int, new_deck_ids: Array[String], remove_used: bool) -> void:
@@ -601,7 +602,17 @@ func _on_shop_relic_purchased(relic_data: Dictionary, cost: int) -> void:
 	SoundManager.sfx("relic_trigger", 1.0, -1.5)
 	_run_gold = maxi(0, _run_gold - cost)
 	_grant_relic_to_run(relic_data)
-	_shop_view.sync_after_relic_purchase(_run_gold, _run_hp, _run_max_hp, _last_deck_ids)
+	var owned_rel_s: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+	_shop_view.sync_after_relic_purchase(_run_gold, _run_hp, _run_max_hp, _last_deck_ids, owned_rel_s)
+
+
+func _on_shop_card_purchased(entry_id: String, cost: int) -> void:
+	SoundManager.sfx("coin")
+	SoundManager.sfx("card_draw")
+	_run_gold = maxi(0, _run_gold - cost)
+	_apply_card_added_to_run_deck(entry_id)
+	var owned_rel_s: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+	_shop_view.sync_after_relic_purchase(_run_gold, _run_hp, _run_max_hp, _last_deck_ids, owned_rel_s)
 
 
 func _on_treasure_relic_chosen(gold_gain: int, picked_relic: Dictionary) -> void:
@@ -757,26 +768,37 @@ func _on_gold_reward_claimed(amount: int) -> void:
 			_run_hp = mini(_run_max_hp, _run_hp + g_mhp)
 
 
+func _apply_card_added_to_run_deck(entry_id: String) -> void:
+	if entry_id.is_empty():
+		return
+	_last_deck_ids.append(entry_id)
+	var run_state: Dictionary = {
+		"hp": _run_hp,
+		"max_hp": _run_max_hp,
+		"gold": _run_gold,
+		"deck_ids": _last_deck_ids.duplicate(),
+		"bonuses": _run_bonuses.duplicate(true)
+	}
+	RelicEffectEngine.apply_card_added_relics(entry_id, run_state, true)
+	_run_hp = int(run_state.get("hp", _run_hp))
+	_run_max_hp = int(run_state.get("max_hp", _run_max_hp))
+	_run_gold = int(run_state.get("gold", _run_gold))
+	_last_deck_ids.clear()
+	for cid in run_state.get("deck_ids", []):
+		_last_deck_ids.append(str(cid))
+	_run_bonuses = (run_state.get("bonuses", _run_bonuses) as Dictionary).duplicate(true)
+	_refresh_hero_title()
+
+
 func _on_reward_card_chosen(entry_id: String) -> void:
 	if not entry_id.is_empty():
 		SoundManager.sfx("card_draw")
-		var owned_r: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
-		_last_deck_ids.append(entry_id)
-		# 宾邦：每往牌组加牌时额外复制 1 张
-		if RelicEffectEngine.has_run_relic_flag(owned_r, "on_card_added_duplicate"):
-			_last_deck_ids.append(entry_id)
-		# 招财异鱼：每向牌组加牌获得金币
-		var add_gold: int = RelicEffectEngine.get_run_relic_int(owned_r, "on_card_added_gold")
-		if add_gold > 0:
-			_on_gold_reward_claimed(add_gold)
-		# 五轮书：每向牌组加入 5 张牌回复生命
-		var h5: int = RelicEffectEngine.get_run_relic_int(owned_r, "on_card_added_heal_every_5")
-		if h5 > 0:
-			var added_cnt: int = int(_run_bonuses.get("_cards_added_cnt", 0)) + 1
-			_run_bonuses["_cards_added_cnt"] = added_cnt
-			if added_cnt % 5 == 0:
-				_run_hp = mini(_run_max_hp, _run_hp + h5)
-		_refresh_hero_title()
+		if _combat_view != null and _combat_view.visible:
+			_run_max_hp = maxi(1, _combat_view.get_player_max_hp())
+			_run_hp = clampi(_combat_view.get_player_hp(), 1, _run_max_hp)
+		_apply_card_added_to_run_deck(entry_id)
+		if _combat_view != null and _combat_view.visible:
+			_combat_view.sync_relics_bar(_run_bonuses, _run_hp, _run_max_hp)
 
 
 func _on_proceed_to_map_requested() -> void:

@@ -8,6 +8,7 @@ extends Control
 ## - 右下角固定全站统一的【离开 →】大按钮返回地图。
 signal shop_closed(new_gold: int, new_hp: int, new_deck_ids: Array[String], remove_used: bool)
 signal relic_purchased(relic_data: Dictionary, cost: int)
+signal card_purchased(entry_id: String, cost: int)
 signal retry_shop_requested()
 
 var _card_db: CardDatabase = null
@@ -19,6 +20,7 @@ var _allowed_card_pools: Array[String] = CardSynergyService.STANDARD_ALLOWED_POO
 var _gold: int = 99
 var _hp: int = 80
 var _max_hp: int = 80
+var _base_remove_cost: int = RunMapService.BASE_CARD_REMOVE_COST
 var _remove_cost: int = RunMapService.BASE_CARD_REMOVE_COST
 var _remove_used: bool = false
 var _stock: Array[Dictionary] = []
@@ -26,6 +28,9 @@ var _relic_stock: Array[Dictionary] = []
 var _owned_relics: Array = []
 var _pending_remove_deck_idx: int = -1
 var _relic_shelf_row: HBoxContainer = null
+var _relics_bar: HBoxContainer = null
+var _relic_toast_panel: PanelContainer = null
+var _relic_toast_label: Label = null
 
 var _hp_label: Label = null
 var _gold_label: Label = null
@@ -91,9 +96,7 @@ func open_shop(
 	_gold = maxi(0, gold)
 	_max_hp = maxi(1, max_hp)
 	_hp = clampi(hp, 1, _max_hp)
-	var disc_mult: float = RelicEffectEngine.get_shop_discount_mult(_owned_relics)
-	var rm_disc: int = RelicEffectEngine.get_card_remove_discount(_owned_relics)
-	_remove_cost = maxi(25, int(round(float(maxi(25, remove_cost - rm_disc)) * disc_mult)))
+	_base_remove_cost = maxi(25, remove_cost)
 	_remove_used = false
 	_pending_remove_deck_idx = -1
 	_pending_buy_idx = -1
@@ -101,11 +104,8 @@ func open_shop(
 	_stock = RunMapService.roll_shop_cards(_card_db, rng, difficulty_level, RunMapService.DEFAULT_SHOP_CARD_COUNT, _deck_ids, _synergy_svc, _active_role_id, _allowed_card_pools)
 	for si in range(_stock.size()):
 		var it: Dictionary = _stock[si]
-		it["price"] = maxi(10, int(round(float(int(it.get("price", 50))) * disc_mult)))
-		var cdef: CardDefinition = it.get("def", null)
-		if cdef != null and cdef.has_upgrade() and RelicEffectEngine.should_auto_upgrade_card(_owned_relics, cdef):
-			it["upgraded"] = true
-			it["entry_id"] = CardSynergyService.strip_upgrade_suffix(cdef.id) + "+"
+		it["base_price"] = maxi(10, int(it.get("price", 50)))
+		it["base_upgraded"] = bool(it.get("upgraded", false))
 		_stock[si] = it
 	_relic_stock.clear()
 	if _relic_db != null and _relic_db.get_sts2_relic_count() > 0:
@@ -116,21 +116,64 @@ func open_shop(
 		var r_rng := SeededRNG.new(seed_value * 19 + 7)
 		var rolled_r: Array[Dictionary] = _relic_db.roll_shop_relics(r_rng, owned_ids, 3, _deck_ids, _card_db)
 		for rel in rolled_r:
-			var r_price: int = maxi(50, int(round(float(int(rel.get("price", 180))) * disc_mult)))
-			_relic_stock.append({"relic": rel, "price": r_price, "sold": false})
+			var raw_mp: int = int(rel.get("merchant_price", rel.get("price", 0)))
+			if raw_mp <= 0:
+				var r_rar: String = str(rel.get("rarity", "common"))
+				raw_mp = 300 if r_rar == "rare" else (225 if r_rar == "uncommon" else (175 if r_rar == "shop" else 150))
+			_relic_stock.append({"relic": rel, "base_price": raw_mp, "price": raw_mp, "sold": false})
+	_recompute_shelf_discounts_and_upgrades()
 	_buy_confirm_overlay.visible = false
 	_remove_overlay.visible = false
 	_remove_confirm_overlay.visible = false
 	_deck_overlay.visible = false
+	if _relic_toast_panel != null:
+		_relic_toast_panel.visible = false
+	_rebuild_relics_bar()
 	_refresh_ui()
 	_refresh_fullscreen_btn_text()
 
 
-func sync_after_relic_purchase(new_gold: int, new_hp: int, new_max_hp: int, new_deck_ids: Array[String]) -> void:
+func _recompute_shelf_discounts_and_upgrades() -> void:
+	## 根据当前最新的 _owned_relics 即时重算所有尚未售出卡牌、宝物与删牌服务的折后价与自动升级状态（支持店中买下会员卡/送货员/三颗蛋当场生效！）
+	var disc_mult: float = RelicEffectEngine.get_shop_discount_mult(_owned_relics)
+	var rm_disc: int = RelicEffectEngine.get_card_remove_discount(_owned_relics)
+	_remove_cost = maxi(25, int(round(float(maxi(25, _base_remove_cost - rm_disc)) * disc_mult)))
+	for si in range(_stock.size()):
+		var it: Dictionary = _stock[si]
+		if bool(it.get("sold", false)):
+			continue
+		var bp: int = int(it.get("base_price", it.get("price", 50)))
+		it["price"] = maxi(10, int(round(float(bp) * disc_mult)))
+		var cdef: CardDefinition = it.get("def", null)
+		var b_upg: bool = bool(it.get("base_upgraded", it.get("upgraded", false)))
+		if cdef != null and cdef.has_upgrade() and (b_upg or RelicEffectEngine.should_auto_upgrade_card(_owned_relics, cdef)):
+			it["upgraded"] = true
+			it["entry_id"] = CardSynergyService.strip_upgrade_suffix(cdef.id) + "+"
+		_stock[si] = it
+	for ri in range(_relic_stock.size()):
+		var rit: Dictionary = _relic_stock[ri]
+		if bool(rit.get("sold", false)):
+			continue
+		var rbp: int = int(rit.get("base_price", rit.get("price", 180)))
+		rit["price"] = maxi(50, int(round(float(rbp) * disc_mult)))
+		_relic_stock[ri] = rit
+
+
+func sync_after_relic_purchase(
+		new_gold: int,
+		new_hp: int,
+		new_max_hp: int,
+		new_deck_ids: Array[String],
+		new_owned_relics: Array = []
+	) -> void:
 	_gold = maxi(0, new_gold)
 	_max_hp = maxi(1, new_max_hp)
 	_hp = clampi(new_hp, 1, _max_hp)
 	_deck_ids = new_deck_ids.duplicate()
+	if not new_owned_relics.is_empty():
+		_owned_relics = new_owned_relics.duplicate(true)
+	_recompute_shelf_discounts_and_upgrades()
+	_rebuild_relics_bar()
 	_refresh_ui()
 
 
@@ -207,9 +250,17 @@ func _build_ui() -> void:
 	_hp_label = _make_pill("生命 80 / 80", Color(0.24, 0.08, 0.11, 0.92), Color("#f87171"), Color("#fecaca"), top_bar)
 	_gold_label = _make_pill("金币 99 G", Color(0.24, 0.18, 0.06, 0.92), Color("#facc15"), Color("#fef08a"), top_bar)
 
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_bar.add_child(spacer)
+	var relic_scroll := ScrollContainer.new()
+	relic_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	relic_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	relic_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	relic_scroll.custom_minimum_size = Vector2(80, 32)
+	top_bar.add_child(relic_scroll)
+
+	_relics_bar = HBoxContainer.new()
+	_relics_bar.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_relics_bar.add_theme_constant_override("separation", 6)
+	relic_scroll.add_child(_relics_bar)
 
 	_retry_btn = _make_btn("重开", Vector2(78, 32), Color("#78350f"), Color("#fbbf24"))
 	_retry_btn.pressed.connect(func() -> void: retry_shop_requested.emit())
@@ -282,6 +333,64 @@ func _build_ui() -> void:
 	_build_remove_overlay()
 	_build_remove_confirm_overlay()
 	_build_deck_overlay()
+	_build_relic_toast()
+
+
+func _build_relic_toast() -> void:
+	_relic_toast_panel = PanelContainer.new()
+	_relic_toast_panel.anchor_left = 0.5
+	_relic_toast_panel.anchor_right = 0.5
+	_relic_toast_panel.offset_left = -220.0
+	_relic_toast_panel.offset_right = 220.0
+	_relic_toast_panel.offset_top = 54.0
+	_relic_toast_panel.offset_bottom = 124.0
+	_relic_toast_panel.z_index = 180
+	_relic_toast_panel.visible = false
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.06, 0.08, 0.14, 0.96)
+	st.border_color = Color("#fbbf24")
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
+	_relic_toast_panel.add_theme_stylebox_override("panel", st)
+	_relic_toast_panel.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_relic_toast_panel.visible = false
+	)
+	add_child(_relic_toast_panel)
+
+	_relic_toast_label = Label.new()
+	_relic_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_relic_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_relic_toast_label.add_theme_font_size_override("font_size", 13)
+	_relic_toast_label.add_theme_color_override("font_color", Color("#fef3c7"))
+	_relic_toast_panel.add_child(_relic_toast_label)
+
+
+func _rebuild_relics_bar() -> void:
+	if _relics_bar == null:
+		return
+	for c in _relics_bar.get_children():
+		c.queue_free()
+	for item in _owned_relics:
+		if not (item is Dictionary):
+			continue
+		var rw := RelicBadgeWidget.new(item as Dictionary)
+		rw.custom_minimum_size = Vector2(30, 30)
+		rw.size = Vector2(30, 30)
+		rw.relic_clicked.connect(_on_shop_relic_badge_clicked)
+		_relics_bar.add_child(rw)
+
+
+func _on_shop_relic_badge_clicked(relic_data: Dictionary) -> void:
+	if _relic_toast_panel == null or _relic_toast_label == null:
+		return
+	var rar_lbl: String = RelicDatabase.get_rarity_label(str(relic_data.get("rarity", "starter")))
+	_relic_toast_label.text = "【%s · %s】\n%s" % [rar_lbl, str(relic_data.get("name", "宝物")), str(relic_data.get("description", ""))]
+	_relic_toast_panel.visible = true
 
 
 func _build_buy_confirm_overlay() -> void:
@@ -644,6 +753,8 @@ func _buy_relic(idx: int) -> void:
 	_relic_stock[idx] = item
 	var rel: Dictionary = (item.get("relic", {}) as Dictionary).duplicate(true)
 	_owned_relics.append(rel)
+	_recompute_shelf_discounts_and_upgrades()
+	_rebuild_relics_bar()
 	relic_purchased.emit(rel, price)
 	_refresh_ui()
 
@@ -824,11 +935,29 @@ func _buy_card(idx: int) -> void:
 	var price: int = int(item.get("price", 50))
 	if _gold < price:
 		return
-	_gold -= price
+	var entry_id: String = str(item["entry_id"])
 	item["sold"] = true
 	_stock[idx] = item
-	_deck_ids.append(str(item["entry_id"]))
-	_refresh_ui()
+	if card_purchased.get_connections().size() > 0:
+		card_purchased.emit(entry_id, price)
+	else:
+		_gold -= price
+		_deck_ids.append(entry_id)
+		var local_rs: Dictionary = {
+			"hp": _hp,
+			"max_hp": _max_hp,
+			"gold": _gold,
+			"deck_ids": _deck_ids.duplicate(),
+			"bonuses": {"relics": _owned_relics}
+		}
+		RelicEffectEngine.apply_card_added_relics(entry_id, local_rs, true)
+		_hp = int(local_rs["hp"])
+		_max_hp = int(local_rs["max_hp"])
+		_gold = int(local_rs["gold"])
+		_deck_ids.clear()
+		for cid in local_rs["deck_ids"]:
+			_deck_ids.append(str(cid))
+		_refresh_ui()
 
 
 func _open_remove_overlay() -> void:

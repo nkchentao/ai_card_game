@@ -2062,7 +2062,7 @@ func _on_combat_events(events: Array) -> void:
 			"hp_lost":
 				var amt: int = int(ev.get("amount", 0))
 				var hl_uid: String = str(ev.get("unit_id", "player"))
-				var hl_hp: int = int(ev.get("unit_hp", 0))
+				var hl_hp: int = int(ev.get("unit_hp", ev.get("hp", get_player_hp())))
 				var hl_delay: float = fx_timeline if in_enemy_phase else (player_phase_base_t + (0.14 if SPECIAL_BLOOD_CARDS.has(_last_played_card_id) else 0.10))
 				last_player_impact_t = maxf(last_player_impact_t, hl_delay + 0.04)
 				max_vital_t = maxf(max_vital_t, hl_delay + 0.18)
@@ -2176,7 +2176,7 @@ func _on_combat_events(events: Array) -> void:
 				var uid_blk: String = str(ev.get("unit_id", ""))
 				var is_player: bool = (uid_blk == "player")
 				var blk: int = int(ev.get("amount", 0))
-				var total_blk: int = int(ev.get("total_block", blk))
+				var total_blk: int = int(ev.get("total_block", ev.get("block", blk)))
 				_push_log("%s获得 %d 点护甲" % ["你" if is_player else "敌人", blk])
 				var blk_delay: float = fx_timeline if (in_enemy_phase and not is_player) else player_phase_base_t
 				if in_enemy_phase and not is_player:
@@ -3792,7 +3792,7 @@ func _show_result_modal() -> void:
 
 		var hunt_bonus: int = st.player.get_status("bonus_card_reward") if st.player != null else 0
 		var pack_total: int = 1 + mini(2, hunt_bonus)
-		var extra_choices: int = clampi(RelicEffectEngine.get_run_relic_int(active_relics_list, "extra_reward_card_choice"), 0, 1)
+		var extra_choices: int = clampi(RelicEffectEngine.get_run_relic_int(active_relics_list, "extra_reward_card_choice"), 0, 4)
 		var card_choice_cnt: int = 5 + extra_choices
 		var no_dmg_upg: bool = RelicEffectEngine.has_run_relic_flag(active_relics_list, "no_damage_upgrade_rewards") and st.hp_loss_count_combat == 0
 		for pi in range(pack_total):
@@ -4043,8 +4043,20 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 		child.queue_free()
 
 	var rewards: Array = _reward_packs[pack_idx].get("cards", [])
+	var r_cnt: int = rewards.size()
 	var r_scale: float = 1.12
-	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * r_scale + 14.0)
+	var sep_px: int = 18
+	if r_cnt == 6:
+		r_scale = 0.96
+		sep_px = 12
+	elif r_cnt == 7:
+		r_scale = 0.84
+		sep_px = 8
+	elif r_cnt >= 8:
+		r_scale = clampf(1140.0 / (float(r_cnt) * (CardView.DEFAULT_SIZE.x + 10.0)), 0.66, 0.80)
+		sep_px = 6
+	_reward_cards_box.add_theme_constant_override("separation", sep_px)
+	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * r_scale + 12.0)
 	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * r_scale + 28.0)
 
 	for idx in range(rewards.size()):
@@ -4090,8 +4102,15 @@ func _on_reward_card_clicked(card_idx: int) -> void:
 	if card_idx < 0 or card_idx >= rewards.size():
 		return
 	_selected_reward_idx = card_idx
+	var r_cnt: int = rewards.size()
 	var base_scale: float = 1.12
-	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * base_scale + 14.0)
+	if r_cnt == 6:
+		base_scale = 0.96
+	elif r_cnt == 7:
+		base_scale = 0.84
+	elif r_cnt >= 8:
+		base_scale = clampf(1140.0 / (float(r_cnt) * (CardView.DEFAULT_SIZE.x + 10.0)), 0.66, 0.80)
+	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * base_scale + 12.0)
 	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * base_scale + 28.0)
 	var base_pos := Vector2((slot_w - CardView.DEFAULT_SIZE.x) * 0.5, (slot_h - CardView.DEFAULT_SIZE.y) * 0.5)
 
@@ -4103,7 +4122,7 @@ func _on_reward_card_clicked(card_idx: int) -> void:
 		cv.pivot_offset = CardView.DEFAULT_SIZE * 0.5
 		cv.set_card_state(is_sel, true)
 		cv.z_index = 20 if is_sel else 1
-		var target_scale: Vector2 = Vector2(1.26, 1.26) if is_sel else Vector2(1.06, 1.06)
+		var target_scale: Vector2 = Vector2(base_scale * 1.125, base_scale * 1.125) if is_sel else Vector2(base_scale * 0.946, base_scale * 0.946)
 		var target_pos: Vector2 = base_pos + (Vector2(0.0, -24.0) if is_sel else Vector2(0.0, 6.0))
 		var target_mod: Color = Color.WHITE if is_sel else Color(0.76, 0.78, 0.84, 1.0)
 		if is_inside_tree():

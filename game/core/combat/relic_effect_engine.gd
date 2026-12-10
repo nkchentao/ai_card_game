@@ -63,6 +63,62 @@ static func should_auto_upgrade_card(relics: Array, cdef: CardDefinition) -> boo
 	return false
 
 
+static func apply_card_added_relics(
+		entry_id: String,
+		run_state: Dictionary,
+		include_duplicate: bool = true
+	) -> Array[String]:
+	## 向牌组新增 1 张卡牌时的统一权威宝物联动钩子（覆盖战后选牌、商店购牌、宝物赠牌/塞牌）：
+	## - 宾邦（on_card_added_duplicate）：额外复制 N 张同款卡牌入牌组（诅咒/状态塞牌不复制）；
+	## - 黑石护符（on_card_added_max_hp）：永久提升最大生命并等量回血；
+	## - 招财异鱼（on_card_added_gold）：获得金币（自动联动火龙果 on_gold_gained_max_hp）；
+	## - 五轮书（on_card_added_heal_every_5）：累计每添加 5 张牌回复生命。
+	var notes: Array[String] = []
+	var hp: int = int(run_state.get("hp", 80))
+	var max_hp: int = int(run_state.get("max_hp", 80))
+	var gold: int = int(run_state.get("gold", 0))
+	var deck_ids: Array[String] = []
+	for cid in run_state.get("deck_ids", []):
+		deck_ids.append(str(cid))
+	var bonuses: Dictionary = (run_state.get("bonuses", {}) as Dictionary).duplicate(true)
+	var relics_arr: Array = bonuses.get("relics", []) if bonuses.get("relics", []) is Array else []
+
+	if include_duplicate and not entry_id.is_empty():
+		var dup_cnt: int = get_run_relic_int(relics_arr, "on_card_added_duplicate")
+		for _di in range(mini(2, dup_cnt)):
+			deck_ids.append(entry_id)
+		if dup_cnt > 0:
+			notes.append("额外复制 %d 张" % mini(2, dup_cnt))
+
+	var add_mhp: int = get_run_relic_int(relics_arr, "on_card_added_max_hp")
+	if add_mhp > 0:
+		max_hp += add_mhp
+		hp = mini(max_hp, hp + add_mhp)
+		notes.append("最大生命 +%d" % add_mhp)
+
+	var add_gold: int = get_run_relic_int(relics_arr, "on_card_added_gold")
+	if add_gold > 0:
+		gold += add_gold
+		notes.append("金币 +%d" % add_gold)
+		var g_mhp: int = get_run_relic_int(relics_arr, "on_gold_gained_max_hp")
+		if g_mhp > 0:
+			max_hp += g_mhp
+			hp = mini(max_hp, hp + g_mhp)
+
+	bonuses["_cards_added_cnt"] = int(bonuses.get("_cards_added_cnt", 0)) + 1
+	var h5: int = get_run_relic_int(relics_arr, "on_card_added_heal_every_5")
+	if h5 > 0 and (int(bonuses["_cards_added_cnt"]) % 5 == 0):
+		hp = mini(max_hp, hp + h5)
+		notes.append("五轮书回复 +%d 生命" % h5)
+
+	run_state["hp"] = hp
+	run_state["max_hp"] = max_hp
+	run_state["gold"] = gold
+	run_state["deck_ids"] = deck_ids
+	run_state["bonuses"] = bonuses
+	return notes
+
+
 static func apply_pickup_effects(
 		relic: Dictionary,
 		run_state: Dictionary,
@@ -210,7 +266,7 @@ static func apply_pickup_effects(
 			if done_t > 0:
 				notes.append("变化 %d 张牌" % done_t)
 
-	# 8. 随机获得 N 张牌
+	# 8. 随机获得 N 张牌（自动触发加牌类宝物钩子）
 	var add_cfg: Variant = e.get("pickup_add_random_cards", null)
 	if add_cfg is Dictionary and card_db != null:
 		var a_rar: String = str((add_cfg as Dictionary).get("rarity", "any"))
@@ -218,42 +274,47 @@ static func apply_pickup_effects(
 		var a_upg: bool = bool((add_cfg as Dictionary).get("upgraded", false))
 		var pool_a: Array[CardDefinition] = _collect_pool_cards(card_db, allowed_pools, a_rar)
 		if not pool_a.is_empty():
+			bonuses["relics"] = relics_arr
+			var tmp_rs: Dictionary = {"hp": hp, "max_hp": max_hp, "gold": gold, "deck_ids": deck_ids, "bonuses": bonuses}
 			for _ai in range(a_cnt):
 				var picked_c: CardDefinition = pool_a[rng.randi_range(0, pool_a.size() - 1) if rng != null else 0]
 				var make_upg: bool = a_upg or should_auto_upgrade_card(relics_arr, picked_c)
-				deck_ids.append(picked_c.id + ("+" if (make_upg and picked_c.has_upgrade()) else ""))
+				var new_entry: String = picked_c.id + ("+" if (make_upg and picked_c.has_upgrade()) else "")
+				var cur_deck: Array = tmp_rs["deck_ids"]
+				cur_deck.append(new_entry)
+				tmp_rs["deck_ids"] = cur_deck
+				apply_card_added_relics(new_entry, tmp_rs, true)
+			hp = int(tmp_rs["hp"])
+			max_hp = int(tmp_rs["max_hp"])
+			gold = int(tmp_rs["gold"])
+			deck_ids.clear()
+			for cid2 in tmp_rs["deck_ids"]:
+				deck_ids.append(str(cid2))
+			bonuses = tmp_rs["bonuses"]
+			relics_arr = bonuses.get("relics", relics_arr)
 			notes.append("获得 %d 张随机牌" % a_cnt)
 
-	# 9. 塞入负面/诅咒代价牌
+	# 9. 塞入负面/诅咒代价牌（触发黑石护符/五轮书/异鱼，但不触发宾邦复制）
 	var curse_cnt: int = int(e.get("pickup_curse_count", 0))
 	if curse_cnt > 0 and card_db != null:
 		var c_id: String = "wound" if card_db.get_card("wound") != null else "dazed"
 		if card_db.get_card(c_id) != null:
+			bonuses["relics"] = relics_arr
+			var tmp_rs2: Dictionary = {"hp": hp, "max_hp": max_hp, "gold": gold, "deck_ids": deck_ids, "bonuses": bonuses}
 			for _ci in range(curse_cnt):
-				deck_ids.append(c_id)
-			var bh_mhp: int = get_run_relic_int(relics_arr, "on_card_added_max_hp")
-			if bh_mhp > 0:
-				max_hp += bh_mhp * curse_cnt
-				hp = mini(max_hp, hp + bh_mhp * curse_cnt)
+				var cur_deck2: Array = tmp_rs2["deck_ids"]
+				cur_deck2.append(c_id)
+				tmp_rs2["deck_ids"] = cur_deck2
+				apply_card_added_relics(c_id, tmp_rs2, false)
+			hp = int(tmp_rs2["hp"])
+			max_hp = int(tmp_rs2["max_hp"])
+			gold = int(tmp_rs2["gold"])
+			deck_ids.clear()
+			for cid3 in tmp_rs2["deck_ids"]:
+				deck_ids.append(str(cid3))
+			bonuses = tmp_rs2["bonuses"]
+			relics_arr = bonuses.get("relics", relics_arr)
 			notes.append("塞入 %d 张诅咒/状态牌" % curse_cnt)
-
-	# 10. 额外赠送 N 件随机未拥有 STS2 宝物（防递归爆栈：仅允许非再套娃宝物）
-	var bonus_rel_cnt: int = int(e.get("pickup_bonus_relics", 0))
-	if bonus_rel_cnt > 0 and relic_db != null:
-		var owned_set: Array[String] = []
-		for r0 in relics_arr:
-			if r0 is Dictionary:
-				owned_set.append(str((r0 as Dictionary).get("id", "")))
-		var gained_names: Array[String] = []
-		for _bi in range(mini(3, bonus_rel_cnt)):
-			var extra_r: Dictionary = relic_db.roll_elite_relic(rng, owned_set, deck_ids, card_db)
-			if not extra_r.is_empty():
-				var eid: String = str(extra_r.get("id", ""))
-				owned_set.append(eid)
-				relics_arr.append(extra_r)
-				gained_names.append(str(extra_r.get("name", eid)))
-		if not gained_names.is_empty():
-			notes.append("额外获得宝物：%s" % "、".join(gained_names))
 
 	bonuses["relics"] = relics_arr
 	run_state["hp"] = hp
@@ -261,6 +322,44 @@ static func apply_pickup_effects(
 	run_state["gold"] = gold
 	run_state["deck_ids"] = deck_ids
 	run_state["bonuses"] = bonuses
+
+	# 10. 额外赠送 N 件随机未拥有 STS2 宝物（防递归爆栈：过滤套娃宝物，并对获赠子宝物递归执行拾起效果！）
+	var bonus_rel_cnt: int = int(e.get("pickup_bonus_relics", 0))
+	if bonus_rel_cnt > 0 and relic_db != null and not bool(run_state.get("_in_bonus_relic_roll", false)):
+		var exclude_set: Array[String] = []
+		for r0 in relics_arr:
+			if r0 is Dictionary:
+				exclude_set.append(str((r0 as Dictionary).get("id", "")))
+		for sr in relic_db.get_all_sts2_relics():
+			var sef: Variant = sr.get("effects", {})
+			if sef is Dictionary and int((sef as Dictionary).get("pickup_bonus_relics", 0)) > 0:
+				var srid: String = str(sr.get("id", ""))
+				if not exclude_set.has(srid):
+					exclude_set.append(srid)
+		var gained_names: Array[String] = []
+		run_state["_in_bonus_relic_roll"] = true
+		for _bi in range(mini(3, bonus_rel_cnt)):
+			var cur_d: Array[String] = []
+			for d_it in run_state.get("deck_ids", []):
+				cur_d.append(str(d_it))
+			var extra_r: Dictionary = relic_db.roll_elite_relic(rng, exclude_set, cur_d, card_db)
+			if not extra_r.is_empty():
+				var eid: String = str(extra_r.get("id", ""))
+				exclude_set.append(eid)
+				var cur_b: Dictionary = (run_state.get("bonuses", {}) as Dictionary).duplicate(true)
+				var cur_r_arr: Array = (cur_b.get("relics", []) as Array).duplicate(true)
+				cur_r_arr.append(extra_r)
+				cur_b["relics"] = cur_r_arr
+				run_state["bonuses"] = cur_b
+				var sub_notes: Array[String] = apply_pickup_effects(extra_r, run_state, card_db, relic_db, rng, allowed_pools)
+				var r_disp: String = str(extra_r.get("name", eid))
+				if not sub_notes.is_empty():
+					r_disp += "(%s)" % "·".join(sub_notes)
+				gained_names.append(r_disp)
+		run_state.erase("_in_bonus_relic_roll")
+		if not gained_names.is_empty():
+			notes.append("额外获得宝物：%s" % "、".join(gained_names))
+
 	return notes
 
 
@@ -348,7 +447,7 @@ static func on_combat_start_pre_draw(ctrl: CombatController, events: Array[Dicti
 		var s_blk: int = int(effs.get("start_block", 0))
 		if s_blk > 0:
 			p.block += s_blk
-			events.append({"type": "block_gained", "unit_id": p.id, "amount": s_blk, "block": p.block})
+			events.append({"type": "block_gained", "unit_id": p.id, "amount": s_blk, "total_block": p.block, "block": p.block})
 			tags.append("+%d 格挡" % s_blk)
 		var s_heal: int = int(effs.get("start_heal", 0))
 		if s_heal > 0:
@@ -360,7 +459,7 @@ static func on_combat_start_pre_draw(ctrl: CombatController, events: Array[Dicti
 		var s_loss: int = int(effs.get("start_hp_loss", 0))
 		if s_loss > 0:
 			p.hp = maxi(1, p.hp - s_loss)
-			events.append({"type": "hp_lost", "unit_id": p.id, "amount": s_loss, "hp": p.hp})
+			events.append({"type": "hp_lost", "unit_id": p.id, "amount": s_loss, "unit_hp": p.hp, "hp": p.hp})
 			tags.append("-%d 生命" % s_loss)
 		if st.encounter_tier == "boss":
 			var b_heal: int = int(effs.get("boss_start_heal", 0))
@@ -388,7 +487,8 @@ static func on_combat_start_pre_draw(ctrl: CombatController, events: Array[Dicti
 			for sk in (sp_status as Dictionary).keys():
 				var sv: int = int((sp_status as Dictionary)[sk])
 				if sv != 0:
-					ctrl.apply_status_to_unit(p, str(sk), sv, "relic", events)
+					var norm_sk: String = "plating" if str(sk) == "plated_armor" else str(sk)
+					ctrl.apply_status_to_unit(p, norm_sk, sv, "relic", events)
 			tags.append("开局增益")
 
 		# 开局全敌状态
@@ -397,9 +497,10 @@ static func on_combat_start_pre_draw(ctrl: CombatController, events: Array[Dicti
 			for sk in (ae_status as Dictionary).keys():
 				var sv: int = int((ae_status as Dictionary)[sk])
 				if sv != 0:
+					var norm_esk: String = "plating" if str(sk) == "plated_armor" else str(sk)
 					for enemy in st.enemies:
 						if enemy.is_alive():
-							ctrl.apply_status_to_unit(enemy, str(sk), sv, "relic", events)
+							ctrl.apply_status_to_unit(enemy, norm_esk, sv, "relic", events)
 			tags.append("全敌施压")
 
 		# 开局全敌直伤（节日拉炮）
@@ -608,7 +709,7 @@ static func on_turn_start_energy_and_draw_bonus(ctrl: CombatController, events: 
 			var ob: int = int((on_blk as Dictionary).get("block", 0))
 			if ob > 0:
 				p.block += ob
-				events.append({"type": "block_gained", "unit_id": p.id, "amount": ob, "block": p.block})
+				events.append({"type": "block_gained", "unit_id": p.id, "amount": ob, "total_block": p.block, "block": p.block})
 				tags.append("+%d格挡" % ob)
 
 		# 第 N 回合获得状态（闪亮口红）
@@ -679,7 +780,7 @@ static func on_turn_end(ctrl: CombatController, events: Array[Dictionary]) -> vo
 		var zero_blk: int = int(effs.get("turn_end_block_if_zero", 0))
 		if zero_blk > 0 and p.block == 0:
 			p.block += zero_blk
-			events.append({"type": "block_gained", "unit_id": p.id, "amount": zero_blk, "block": p.block})
+			events.append({"type": "block_gained", "unit_id": p.id, "amount": zero_blk, "total_block": p.block, "block": p.block})
 			tags.append("+%d格挡" % zero_blk)
 
 		# 招架盾：格挡≥X对随机敌造成伤害
@@ -696,7 +797,7 @@ static func on_turn_end(ctrl: CombatController, events: Array[Dictionary]) -> vo
 			var na_blk: int = int(effs.get("turn_end_block_if_no_attack", 0))
 			if na_blk > 0:
 				p.block += na_blk
-				events.append({"type": "block_gained", "unit_id": p.id, "amount": na_blk, "block": p.block})
+				events.append({"type": "block_gained", "unit_id": p.id, "amount": na_blk, "total_block": p.block, "block": p.block})
 				tags.append("+%d格挡" % na_blk)
 			var na_eng: int = int(effs.get("turn_end_next_energy_if_no_attack", 0))
 			if na_eng > 0:
@@ -794,7 +895,7 @@ static func on_card_played(ctrl: CombatController, card: CardInstance, paid_cost
 					tags.append("+%d敏捷" % d_add)
 				if b_add > 0:
 					p.block += b_add
-					events.append({"type": "block_gained", "unit_id": p.id, "amount": b_add, "block": p.block})
+					events.append({"type": "block_gained", "unit_id": p.id, "amount": b_add, "total_block": p.block, "block": p.block})
 					tags.append("+%d格挡" % b_add)
 				if rd_add > 0:
 					var tgt_a: UnitState = ctrl.pick_random_alive_enemy_public()
@@ -817,7 +918,7 @@ static func on_card_played(ctrl: CombatController, card: CardInstance, paid_cost
 					tags.append("全敌%d伤" % aoe_s)
 				if blk_s > 0:
 					p.block += blk_s
-					events.append({"type": "block_gained", "unit_id": p.id, "amount": blk_s, "block": p.block})
+					events.append({"type": "block_gained", "unit_id": p.id, "amount": blk_s, "total_block": p.block, "block": p.block})
 					tags.append("+%d格挡" % blk_s)
 				if drw_s > 0:
 					ctrl.draw_cards(drw_s, events)
@@ -837,7 +938,7 @@ static func on_card_played(ctrl: CombatController, card: CardInstance, paid_cost
 			var tf_b: int = int((tf_cfg as Dictionary).get("block", 7))
 			if st.skills_played_combat > 0 and st.skills_played_combat % tf_n == 0 and tf_b > 0:
 				p.block += tf_b
-				events.append({"type": "block_gained", "unit_id": p.id, "amount": tf_b, "block": p.block})
+				events.append({"type": "block_gained", "unit_id": p.id, "amount": tf_b, "total_block": p.block, "block": p.block})
 				tags.append("+%d格挡" % tf_b)
 
 		# 风的女儿：每打攻击 +N 格挡
@@ -845,7 +946,7 @@ static func on_card_played(ctrl: CombatController, card: CardInstance, paid_cost
 			var ab: int = int(effs.get("on_play_attack_block", 0))
 			if ab > 0:
 				p.block += ab
-				events.append({"type": "block_gained", "unit_id": p.id, "amount": ab, "block": p.block})
+				events.append({"type": "block_gained", "unit_id": p.id, "amount": ab, "total_block": p.block, "block": p.block})
 				tags.append("+%d格挡" % ab)
 
 		# 能力牌触发：永冻冰晶 / 迷失鬼火 / 干瘪之手
@@ -854,7 +955,7 @@ static func on_card_played(ctrl: CombatController, card: CardInstance, paid_cost
 			if fp_b > 0 and not bool(st.relic_counters.get("first_power_used_" + str(relic.get("id", "")), false)):
 				st.relic_counters["first_power_used_" + str(relic.get("id", ""))] = true
 				p.block += fp_b
-				events.append({"type": "block_gained", "unit_id": p.id, "amount": fp_b, "block": p.block})
+				events.append({"type": "block_gained", "unit_id": p.id, "amount": fp_b, "total_block": p.block, "block": p.block})
 				tags.append("+%d格挡" % fp_b)
 			var p_aoe: int = int(effs.get("on_play_power_aoe_damage", 0))
 			if p_aoe > 0:
@@ -969,7 +1070,7 @@ static func on_card_discarded(ctrl: CombatController, events: Array[Dictionary])
 		var blk: int = int(effs.get("on_discard_block", 0))
 		if blk > 0 and p != null:
 			p.block += blk
-			events.append({"type": "block_gained", "unit_id": p.id, "amount": blk, "block": p.block})
+			events.append({"type": "block_gained", "unit_id": p.id, "amount": blk, "total_block": p.block, "block": p.block})
 			tags.append("+%d格挡" % blk)
 		if not tags.is_empty():
 			_emit_relic(relic, " · ".join(tags), events)
@@ -986,7 +1087,7 @@ static func on_deck_shuffled(ctrl: CombatController, events: Array[Dictionary]) 
 		var sb: int = int(effs.get("on_shuffle_block", 0))
 		if sb > 0 and p != null:
 			p.block += sb
-			events.append({"type": "block_gained", "unit_id": p.id, "amount": sb, "block": p.block})
+			events.append({"type": "block_gained", "unit_id": p.id, "amount": sb, "total_block": p.block, "block": p.block})
 			tags.append("+%d格挡" % sb)
 		var se: Variant = effs.get("every_n_shuffles_energy", null)
 		if se is Dictionary:
@@ -1109,9 +1210,7 @@ static func on_orb_channeled(ctrl: CombatController, events: Array[Dictionary]) 
 		if met is Dictionary:
 			var n_req: int = maxi(1, int((met as Dictionary).get("n", 7)))
 			var dmg: int = int((met as Dictionary).get("damage", 30))
-			var mk: String = "metronome_used_" + str(relic.get("id", ""))
-			if st.channeled_orbs_combat >= n_req and not bool(st.relic_counters.get(mk, false)):
-				st.relic_counters[mk] = true
+			if st.channeled_orbs_combat > 0 and (st.channeled_orbs_combat % n_req) == 0:
 				for enemy in st.enemies:
 					if enemy.is_alive():
 						ctrl.deal_direct_damage(enemy, dmg, events, "relic")
@@ -1148,7 +1247,7 @@ static func on_osty_attack(ctrl: CombatController, events: Array[Dictionary]) ->
 		var blk: int = int(effs.get("on_osty_attack_block", 0))
 		if blk > 0:
 			p.block += blk
-			events.append({"type": "block_gained", "unit_id": p.id, "amount": blk, "block": p.block})
+			events.append({"type": "block_gained", "unit_id": p.id, "amount": blk, "total_block": p.block, "block": p.block})
 			_emit_relic(relic, "+%d格挡" % blk, events)
 
 

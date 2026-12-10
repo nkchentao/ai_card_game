@@ -359,6 +359,78 @@
       "keywords": ["exhaust"],
       "description_template": "消耗。",
       "effects": []
+    },
+    {
+      "id": "miracle",
+      "name": "神迹",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "token",
+      "cost": 0,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_miracle.svg",
+      "mechanic_tags": ["energy", "retain", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留。\n获得 1 点能量。\n消耗。",
+      "effects": [
+        {"type": "gain_energy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "保留。\n获得 2 点能量。\n消耗。",
+        "effects": [
+          {"type": "gain_energy", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "insight",
+      "name": "洞见",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "token",
+      "cost": 0,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_insight.svg",
+      "mechanic_tags": ["draw", "retain", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留。\n抽 2 张牌。\n消耗。",
+      "effects": [
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "保留。\n抽 3 张牌。\n消耗。",
+        "effects": [
+          {"type": "draw", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "safety",
+      "name": "安全",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "token",
+      "cost": 1,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_safety.svg",
+      "mechanic_tags": ["block", "retain", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留。\n获得 {block} 点格挡。\n消耗。",
+      "effects": [
+        {"type": "block", "amount": 12}
+      ],
+      "upgrade": {
+        "description_template": "保留。\n获得 {block} 点格挡。\n消耗。",
+        "effects": [
+          {"type": "block", "amount": 16}
+        ]
+      }
     }
   ]
 }

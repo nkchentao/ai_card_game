@@ -9,6 +9,7 @@ var bonus_damage: int = 0
 var bonus_block: int = 0
 var temp_cost_modifier: int = 0
 var combat_cost_modifier: int = 0
+var confused_cost_override: int = -1
 var free_this_turn: bool = false
 var retain_this_turn: bool = false
 var retain_combat: bool = false
@@ -138,7 +139,8 @@ func get_effective_cost(state: CombatState = null) -> int:
 		if is_ethereal(state) and state.player.get_status("next_ethereal_free") > 0:
 			return 0
 
-	var cost_val: int = get_base_cost(state) + temp_cost_modifier + combat_cost_modifier
+	var base_c: int = confused_cost_override if confused_cost_override >= 0 else get_base_cost(state)
+	var cost_val: int = base_c + temp_cost_modifier + combat_cost_modifier
 	if state != null and state.player != null and state.player.get_status("borrowed_time_cost") > 0:
 		cost_val += state.player.get_status("borrowed_time_cost")
 	if state != null and not definition.cost_modifiers.is_empty():
@@ -194,6 +196,7 @@ func clone() -> CardInstance:
 	c.bonus_block = bonus_block
 	c.temp_cost_modifier = temp_cost_modifier
 	c.combat_cost_modifier = combat_cost_modifier
+	c.confused_cost_override = confused_cost_override
 	c.free_this_turn = free_this_turn
 	c.retain_this_turn = retain_this_turn
 	c.retain_combat = retain_combat

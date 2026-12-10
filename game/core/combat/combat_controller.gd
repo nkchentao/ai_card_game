@@ -565,7 +565,7 @@ func end_player_turn() -> Array[Dictionary]:
 		if p_doom > 0 and state.player.is_alive() and p_doom >= state.player.hp:
 			apply_direct_hp_loss(state.player, state.player.hp, false, events)
 
-	# 2. 覆甲（Plating）在回合结束时提供护甲
+	# 2. 覆甲（Plating）与金属化（Metallicize）在回合结束时提供护甲
 	var plating: int = state.player.get_status("plating")
 	if plating > 0 and not state.is_combat_over():
 		state.player.block += plating
@@ -573,6 +573,15 @@ func end_player_turn() -> Array[Dictionary]:
 			"type": "block_gained",
 			"unit_id": state.player.id,
 			"amount": plating,
+			"total_block": state.player.block
+		})
+	var p_metal: int = state.player.get_status("metallicize")
+	if p_metal > 0 and not state.is_combat_over():
+		state.player.block += p_metal
+		events.append({
+			"type": "block_gained",
+			"unit_id": state.player.id,
+			"amount": p_metal,
 			"total_block": state.player.block
 		})
 
@@ -1250,6 +1259,9 @@ func _draw_single_card_raw(events: Array[Dictionary]) -> CardInstance:
 		drawn.bonus_damage += (6 if drawn.is_effectively_upgraded(state) else 4)
 	elif drawn.definition.id == "kingly_kick":
 		drawn.combat_cost_modifier -= 1
+	# 混乱（Confused，如异蛇之眼）：抽到可打出的非 X 费卡牌时，将其基础耗能随机变为 0~3 点
+	if state.player.get_status("confused") > 0 and not drawn.definition.unplayable and not drawn.definition.is_x_cost and drawn.get_base_cost(state) >= 0:
+		drawn.confused_cost_override = rng.randi_range(0, 3)
 	events.append({
 		"type": "card_drawn",
 		"card_id": drawn.definition.id,
@@ -1774,6 +1786,10 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 		_apply_combat_start_relics_pre_draw(events)
 		if _check_combat_end(events):
 			return
+	# 玩家自身仪式（Ritual，如烘焙手套 / 硫磺）：每回合开始获得对应层数的力量
+	var p_ritual: int = state.player.get_status("ritual")
+	if p_ritual > 0 and state.player.is_alive():
+		apply_status_to_unit(state.player, "strength", p_ritual, "ritual", events)
 	# 三大新职业回合开始能力与预约结算（含维克托初始宝物「缚魂匣」每回合自动召唤 1）
 	_run_start_of_turn_class_passives(events)
 	# 全量 STS2 宝物回合开始钩子（开心小花/灯笼/烛台/吊灯/船夹板/水银沙漏/抱抱先生/准备背包/怀表/孙子兵法等）

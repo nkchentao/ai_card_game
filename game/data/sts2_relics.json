@@ -983,7 +983,7 @@
       "merchant_price": 300,
       "icon_kind": "anvil",
       "color": "#ef4444",
-      "description": "你现在可以在休息处额外获得 1 点永久力量。",
+      "description": "你现在可以在休息处进行【举重】以永久获得 1 点力量（每局最多 3 次）。",
       "effects": {
         "rest_allow_strength": 1
       }
@@ -1216,7 +1216,7 @@
       "effects": {
         "start_player_status": {
           "vigor": 6,
-          "plated_armor": 4
+          "plating": 4
         },
         "start_heal": 3
       }
@@ -1959,7 +1959,7 @@
       "description": "在每场战斗开始时，获得 4 层覆甲。",
       "effects": {
         "start_player_status": {
-          "plated_armor": 4
+          "plating": 4
         }
       }
     },
@@ -4260,7 +4260,7 @@
       "effects": {
         "start_player_status": {
           "buffer": 1,
-          "plated_armor": 4
+          "plating": 4
         }
       }
     },
