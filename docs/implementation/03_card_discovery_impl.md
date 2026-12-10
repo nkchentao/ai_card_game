@@ -1,6 +1,6 @@
 # 03 - 卡牌探索与牌池收敛引擎实现设计
 
-- **文档状态**：`Phase 6.3.7 已定稿（160,000 场纯升级版去伪协同聚类 + 升/未升级合为一卡 + 1中1大聚类发牌 + 商店与奖励升级版低概率稀缺化）`
+- **文档状态**：`Phase 17.0 已定稿（五维真人体感可玩性评估引擎 Human-Feel Playability Evaluator v4.0 + 7 道防作弊证伪验真门禁 + 4 原创角色独立子池协同）`
 - **对应产品文档**：[03_card_discovery.md](../design/03_card_discovery.md)
 
 ---
@@ -17,6 +17,8 @@
 | `BuildProfile` | `game/core/discovery/build_profile.gd` | 统计任意卡组 ID 列表的机制标签权重分布，输出主导机制列表与当前演化称号（如“未定型旅者” -> “血怒觉醒者” / “灰烬契约师” / “铁血破阵者”） |
 | `DeckDraftService` | `game/core/discovery/deck_draft_service.gd` | 管理选牌草稿状态（添加/移除卡牌、一键升级切换 `toggle_upgrade_card`、套用推荐卡组、清空、校验最小牌数 5 张） |
 | `CardRewardService` | `game/core/discovery/card_reward_service.gd` | 战后 5 选 1 奖励卡牌随机采样服务：按关卡与难度动态计算白/蓝/金稀有度高爽感权重（蓝/金高频可见，保底至少 1 张蓝/金卡）及随机升级版（`+`）概率，排除初始基础卡与不可打出状态牌 |
+| `CardSynergyService` | `game/core/discovery/card_synergy_service.gd` | 离线真战净协同矩阵加载、五档逐层嵌套推荐排名计算、最近 5 次选牌滑动频次降权，以及标准模式一与标准模式二（`get_allowed_pools_for_mode2_role(role_id)` 4 角色子池）100% 物理隔离门控 |
+| `HumanFeelEvaluatorV4` | `game/tools/eval_fun_v3.gd`, `tools/merge_fun_v3_report.py` | 五维真人体感可玩性评估引擎（`Human-Feel Playability Evaluator v4.0`）：基于 Sweller CLT / Rosewater 双凸透镜比、Ely 悬念惊喜（JPE 2015）、Schultz RPE 多巴胺（Science 1997）、Browne & Togelius 反贪心战术思考熵、Shapley 超加性 + Top-3 缺核次优拼凑弹性、Oudeyer 跨幕演进 + Juul 勉强过关心流门控，内置 `T1~T7` 七道防作弊验真门禁 |
 
 ---
 
@@ -71,4 +73,5 @@
 | 2026-12-10 | Phase 13.0 标准模式二 v5 100 规则改写牌 25.6 万场真战矩阵与 K=3 聚焦英雄重算（Run `48428579370`）：全局真战胜率从旧版 96.05% 回归健康 `80.22%`（金卡中位 `81.16%` > 白/蓝），谱聚类自动涌现 3 位全新 0~1 费全白轻开局英雄：**折光铁壁·雷骁**（邻域折光+碎甲轻击）、**蚀印炼金·溟烟**（双刃烙印+多色毒刺）、**诡牌浪客·枯骸**（零域刮滤+快手筛牌），同步更新 `card_synergy_clusters_mode2.json`、`starter_relics_mode2.json` 与 `mode2_synergy_report.md` |
 | 2026-12-10 | Phase 14.0 标准模式二 v6「三总线超高密度互咬 100 牌」全规格 256,000 场真战矩阵重算与新 3 位涌现英雄定稿（Run `48443094644`）：全局基线胜率进一步收敛至健康 `76.87%`（全池 100 卡单卡胜率严控在 `70.44%~84.21%` 无离群卡），谱聚类精准三足鼎立涌现出对应三大高密度总线的 3 位 0~1 费全白轻开局英雄：**焚毒炉师·雷骁**（剧毒·消耗，起手 `毒烬灼烧 + 断筋毒刃`）、**诡影赌徒·溟烟**（弃牌·奇巧，起手 `零域刮滤 + 快手筛牌`）、**裂甲战灵·枯骸**（易伤·力量，起手 `盾击破甲 + 诡计破绽`），并全部经固化神经爽感模型 5,760 场整局组合盲测认证（[neural_fun_eval_mode2_v6_r3.md](../data_tables/neural_fun_eval_mode2_v6_r3.md)） |
 | 2026-12-10 | Phase 15.0 标准模式二切换为「单角色独立套牌逐个精雕」范式并上线首位英雄 **烬影猎手·溟烟**（`m2_role_01`，55 张正式牌：`18 白 + 22 蓝 + 15 金`）：① `tools/merge_mode2_sim_results.py` 适配 `K=1` 单角色聚焦构建，基于 16 核 48,000 套卡组 / 192,000 场真战生成 `55×55` 去 Hub Mutual-Z 净协同矩阵（`game/data/card_synergy_clusters_mode2.json`、[mode2_synergy_report.md](../data_tables/mode2_synergy_report.md)），金卡平均胜率高于白/蓝卡且全池 0 废卡 0 超模离群卡；② 反固化轻开局自动遴选 2 张 1 费白卡代表牌，配套轻量专属初始宝物 `烬影轻戒`（`game/data/starter_relics_mode2.json`：首回合额外抽 1 牌 + 开局 4 格挡 + 战后回 4 血），标准模式一 12 位角色与发牌矩阵 100% 物理隔离零影响 |
-| 2026-12-10 | Phase 16.0 标准模式二升级为「4 位原创英雄专属套牌相对隔离 + 角色内 4 套机制混搭」体系：① `CardSynergyService` 新增 `MODE2_ROLE_POOL_MAP` 与 `get_mode2_allowed_pools_for_role(role_id)`，`Main` 在进入标准模式二单局（战后奖励、商店、宝箱与战中随机生牌）时按所选角色精准锁定各自 50 张专属套牌池（`m2_role_01 -> mode2_chrono`、`m2_role_02 -> mode2_resonance`、`m2_role_03 -> mode2_trickster`、`m2_role_04 -> mode2_alchemy`），`is_mode2_pool()` 统一按 `begins_with("mode2")` 将 4 个子池与标准模式一 100% 物理隔离；② 升级 `sim_real_combat_synergy.gd` 战术 AI 估值、`merge_mode2_sim_results.py`（`200×200` 真战净协同矩阵 + `K=4` 角色各配 2 张 0~1 费反固化白卡开局）与 `eval_fun_v3.gd` 分角色独立四维因果爽感评估 |
+| 2026-12-10 | Phase 16.0 标准模式二升级为「4 位原创英雄专属套牌相对隔离 + 角色内 4 套机制混搭」体系：① `CardSynergyService` 新增 `MODE2_ROLE_POOL_MAP` 与 `get_allowed_pools_for_mode2_role(role_id)`，`Main` 在进入标准模式二单局（战后奖励、商店、宝箱与战中随机生牌）时按所选角色精准锁定各自 50 张专属套牌池（`m2_role_01 -> mode2_chrono`、`m2_role_02 -> mode2_resonance`、`m2_role_03 -> mode2_trickster`、`m2_role_04 -> mode2_alchemy`），`is_mode2_pool()` 统一按 `begins_with("mode2")` 将 4 个子池与标准模式一 100% 物理隔离；② 升级 `sim_real_combat_synergy.gd` 战术 AI 估值、`merge_mode2_sim_results.py`（`200×200` 真战净协同矩阵 + `K=4` 角色各配 2 张 0~1 费反固化白卡开局）与 `eval_fun_v3.gd` 分角色独立四维因果爽感评估 |
+| 2026-12-11 | Phase 17.0 全面升级为五维真人体感可玩性评估引擎 `Human-Feel Playability Evaluator v4.0`（`game/tools/eval_fun_v3.gd` + `tools/merge_fun_v3_report.py`）：① 依据 6 大权威同行评审论文构建 5 大正交真人体感维度：`S1` 透镜认知优雅度（Sweller 1988 CLT + Rosewater 2014 NWO & 双凸透镜比）、`S2` 悬念/绝境逆转惊喜与相对本池基线超线性 RPE 多巴胺爆发（Ely, Frankel & Kamenica 2015 *JPE* + Schultz 1997 *Science*）、`S3` 束搜索反贪心顿悟率/牌序价差与跨战 MVP 变招熵（Browne 2010 *LUDI* + Mahlmann/Togelius/Yannakakis 2012 *CEC*）、`S4` 同费白板反事实消融 + Shapley 双卡交互 + Top-3 核心牌剥夺次优拼凑保留率（Core-Deprivation Improvisation）、`S5` 跨幕卡组结构与物理向量持续演进防固化 + 精英/Boss 残血勉强过关率与严苛对齐 STS2（老手 `8%~32%`、新手 `<=4%`）的心流硬门控 `G_flow`；② 扩充至 `T1~T7` 七道自动化证伪验真门禁（新增 `T6` 交换律死公式自动驾驶必低分与 `T7` 单核寄生锁死必低分） |

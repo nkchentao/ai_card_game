@@ -1,15 +1,13 @@
 extends SceneTree
 
-## 单角色套牌 · 四维因果爽感评估引擎（Causal 4-Pillar Fun Evaluator v3）
-## 铁律：
-##   1. 100% 严禁读取 mechanic_tags（从根源杜绝刷标签 Goodhart 作弊）；
-##   2. 支持《杀戮尖塔 2》5 个独立角色（ironclad / silent / defect / regent / necrobinder）与 mode2 分角色逐套独立评估；
-##   3. 四根正交因果支柱：
-##      - 支柱 1：纯结构认知与操作摩擦门控（白卡 NWO 极简率 / 3+缝合率 / 概念词汇量 / 真实手选弹窗频率，一票否决硬上限）
-##      - 支柱 2：完整三幕双人脑代理对撞（Novice 新手直觉 vs Expert 无剧本状态快照 Turn Beam Search + Random 对照）
-##      - 支柱 3：因果反事实白板消融（同种子将卡组牌替换为同费纯数值白板重跑，测真实不可替代化学反应 + 纯物理流派多样性）
-##      - 支柱 4：STS2 五角色有界倒 U 黄金区校准 + 木桶短板融合
-##   4. 内置 5 道自动化标尺验真题（--mode=sanity）：刷标签不变性 / 缝合膨胀必暴跌 / 白板单调阶梯 / 超模平推抓现行 / mode2 现实对齐。
+## 单角色套牌 · 五维真人体感可玩性评估引擎（Human-Feel Playability Evaluator v4.0）
+## 学术文献支撑：
+##   1. Sweller (1988, Cognitive Science) CLT & Rosewater (2014) NWO + Lenticular Design —— 透镜认知优雅度门控 G_cog
+##   2. Ely, Frankel & Kamenica (2015, JPE) Suspense & Surprise + Schultz (1997, Science) RPE —— 悬念方差、绝境逆转惊喜与相对基线超线性多巴胺爆发
+##   3. Browne (2010, IEEE TCIAIG, LUDI) & Mahlmann/Togelius/Yannakakis (2012, CEC) —— 束搜索反贪心顿悟率、牌序敏感价差与反死公式自动驾驶
+##   4. Shapley (1953) 超加性交互值 + Core-Deprivation Improvisation —— 反事实白板消融与“禁掉 Top-3 核心牌后次优混搭拼凑求生弹性”
+##   5. Oudeyer & Kaplan (2007, IEEE TEVC) Learning Progress + Juul (2013) Art of Failure —— 跨幕卡组持续演进防固化与 STS2 勉强过关严苛心流门控 G_flow
+##   6. 内置 7 道自动化防作弊证伪验真门禁（--mode=sanity）：T1刷标签不变性 / T2缝合膨胀必暴跌 / T3白板退化单调阶梯 / T4超模平推抓现行 / T5复杂臃肿Mod对齐 / T6死公式自动驾驶必低分 / T7单核寄生锁死必低分。
 ##
 ## 运行方式：
 ##   godot --headless --path game -s res://tools/eval_fun_v3.gd -- --pools=ironclad,silent,defect,regent,necrobinder,mode2 --runs=8 --seed=20263001 --out=/tmp/funv3_0.json
@@ -89,13 +87,17 @@ func _init() -> void:
 			{"key": "defect", "base_pool": "defect", "mutation": "none", "runs": runs_per_pool},
 			{"key": "regent", "base_pool": "regent", "mutation": "none", "runs": runs_per_pool},
 			{"key": "necrobinder", "base_pool": "necrobinder", "mutation": "none", "runs": runs_per_pool},
-			{"key": "mode2", "base_pool": "mode2", "mutation": "none", "runs": runs_per_pool},
+			{"key": "sts1_watcher", "base_pool": "sts1_watcher", "mutation": "none", "runs": runs_per_pool},
+			{"key": "mod_hermit", "base_pool": "mod_hermit", "mutation": "none", "runs": runs_per_pool},
+			{"key": "mod_slime_complex", "base_pool": "mod_slime_complex", "mutation": "none", "runs": runs_per_pool},
 			{"key": "sanity_s1_tag_collapse", "base_pool": "ironclad", "mutation": "tag_collapse", "runs": runs_per_pool},
 			{"key": "sanity_s2_frankencard", "base_pool": "ironclad", "mutation": "frankencard", "runs": runs_per_pool},
 			{"key": "sanity_s3_vanilla_70", "base_pool": "ironclad", "mutation": "vanilla_30", "runs": runs_per_pool},
 			{"key": "sanity_s3_vanilla_40", "base_pool": "ironclad", "mutation": "vanilla_60", "runs": runs_per_pool},
 			{"key": "sanity_s3_vanilla_0", "base_pool": "ironclad", "mutation": "vanilla_100", "runs": runs_per_pool},
-			{"key": "sanity_s4_godmode_x16", "base_pool": "ironclad", "mutation": "godmode_x16", "runs": runs_per_pool}
+			{"key": "sanity_s4_godmode_x16", "base_pool": "ironclad", "mutation": "godmode_x16", "runs": runs_per_pool},
+			{"key": "sanity_s6_autopilot", "base_pool": "ironclad", "mutation": "autopilot_formula", "runs": runs_per_pool},
+			{"key": "sanity_s7_parasitic", "base_pool": "ironclad", "mutation": "parasitic_lockin", "runs": runs_per_pool}
 		]
 	else:
 		for raw_p in pools_arg.split(","):
@@ -123,7 +125,7 @@ func _init() -> void:
 		print("[eval_fun_v3] 完成 %s (mut=%s, runs=%d) 耗时=%dms" % [skey, mut, nruns, Time.get_ticks_msec() - ts0])
 
 	var payload: Dictionary = {
-		"version": "fun_v3",
+		"version": "fun_v4",
 		"mode": mode,
 		"seed_base": seed_base,
 		"elapsed_ms": Time.get_ticks_msec() - t0,
@@ -389,6 +391,79 @@ func _build_scenario_pool(base_pool: String, mutation: String, rng: SeededRNG) -
 				_scale_effects_inplace(nd.upgrade["effects"], damage_mult, block_mult)
 			active_db._cards_by_id[nd.id] = nd
 			pool.append(nd)
+	elif mutation == "autopilot_formula":
+		# 验真题 S6：死公式自动驾驶套牌——所有牌全是满足交换律的无条件“固定打伤+叠甲”（顺序完全无关、无机制交互、贪心=最优，但数值足够通关约 20%）
+		active_db = _clone_card_db_shallow()
+		for def in raw_pool:
+			var nd: CardDefinition = _clone_card_def(def)
+			var c_val: int = clampi(nd.cost, 0, 3)
+			nd.type = "attack" if (nd.id.hash() % 2 == 0) else "skill"
+			nd.target = "enemy" if nd.type == "attack" else "self"
+			nd.cost_modifiers.clear()
+			nd.play_conditions.clear()
+			nd.passive_rules.clear()
+			nd.sly = false
+			var base_d: int = 4 + c_val * 5 + (2 if nd.rarity == "rare" else (1 if nd.rarity == "uncommon" else 0))
+			var base_b: int = 3 + c_val * 4 + (2 if nd.rarity == "rare" else (1 if nd.rarity == "uncommon" else 0))
+			if nd.type == "attack":
+				nd.effects = [
+					{"type": "damage", "target": "enemy", "amount": base_d, "hits": 1},
+					{"type": "block", "amount": maxi(2, int(base_b / 2))}
+				]
+				nd.description_template = "造成 {damage} 点伤害，获得 {block} 点格挡。"
+				nd.upgrade = {
+					"description_template": "造成 {damage} 点伤害，获得 {block} 点格挡。",
+					"effects": [
+						{"type": "damage", "target": "enemy", "amount": base_d + 3, "hits": 1},
+						{"type": "block", "amount": maxi(2, int(base_b / 2)) + 2}
+					]
+				}
+			else:
+				nd.effects = [{"type": "block", "amount": base_b + 3}]
+				nd.description_template = "获得 {block} 点格挡。"
+				nd.upgrade = {
+					"description_template": "获得 {block} 点格挡。",
+					"effects": [{"type": "block", "amount": base_b + 6}]
+				}
+			active_db._cards_by_id[nd.id] = nd
+			pool.append(nd)
+	elif mutation == "parasitic_lockin":
+		# 验真题 S7：单核寄生锁死套牌——全池 96% 的牌都被削成半残废铁，唯独塞入 3 张（1白2蓝）超强寄生神卡撑起全部强度（一旦剥夺 Top-3 核心牌当场崩盘！）
+		active_db = _clone_card_db_shallow()
+		var idx_p: int = 0
+		for def in raw_pool:
+			var nd: CardDefinition = _clone_card_def(def)
+			idx_p += 1
+			if idx_p <= 3:
+				nd.rarity = "common" if idx_p == 1 else "uncommon"
+				nd.type = "power"
+				nd.cost = 1
+				nd.target = "self"
+				var p_str: int = 6 if idx_p == 1 else 8
+				var p_met: int = 8 if idx_p == 1 else 10
+				nd.effects = [
+					{"type": "apply_status", "target": "self", "status": "strength", "amount": p_str},
+					{"type": "apply_status", "target": "self", "status": "metallicize", "amount": p_met}
+				]
+				nd.description_template = "获得 %d 点力量与 %d 点金属化。" % [p_str, p_met]
+				nd.upgrade = {"cost": 0, "description_template": nd.description_template}
+			else:
+				var cv: int = clampi(nd.cost, 0, 3)
+				nd.cost_modifiers.clear()
+				nd.passive_rules.clear()
+				if nd.type == "attack":
+					nd.target = "enemy"
+					nd.effects = [{"type": "damage", "target": "enemy", "amount": 2 + cv * 3, "hits": 1}]
+					nd.description_template = "造成 {damage} 点伤害。"
+					nd.upgrade = {"effects": [{"type": "damage", "target": "enemy", "amount": 4 + cv * 3, "hits": 1}]}
+				else:
+					nd.type = "skill"
+					nd.target = "self"
+					nd.effects = [{"type": "block", "amount": 2 + cv * 3}]
+					nd.description_template = "获得 {block} 点格挡。"
+					nd.upgrade = {"effects": [{"type": "block", "amount": 4 + cv * 3}]}
+			active_db._cards_by_id[nd.id] = nd
+			pool.append(nd)
 
 	return {
 		"card_db": active_db,
@@ -469,8 +544,9 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 	var is_godmode: bool = bool(built["godmode"])
 	var role_cfg: Dictionary = _get_role_setup(base_pool)
 
-	# 支柱 1：纯结构认知审计（完全不读 mechanic_tags）
+	# 支柱 1：纯结构认知审计（完全不读 mechanic_tags，同时提取本卡池 1 费基础线性期望供 Schultz RPE 归一化）
 	var p1_static: Dictionary = _audit_pillar1_static_cognition(pool)
+	var base_1cost_linear: float = float(p1_static.get("base_1cost_linear", 9.0))
 
 	# 按稀有度分桶（模拟真实单角色自然掉率：普通战 60/32/8，精英 30/50/20，Boss 0/25/75）
 	var by_rar: Dictionary = {"common": [], "uncommon": [], "rare": []}
@@ -478,7 +554,7 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 		if by_rar.has(d.rarity):
 			(by_rar[d.rarity] as Array).append(d)
 
-	# 支柱 2：完整三幕双人脑代理对撞（Novice vs Expert + Random 基线）
+	# 五维真人体感遥测累计器（Novice vs Expert + Random 基线）
 	var exp_clears: int = 0
 	var nov_clears: int = 0
 	var rnd_clears: int = 0
@@ -504,7 +580,24 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 	var exp_act3_peak_sum: float = 0.0
 	var exp_act3_peak_n: int = 0
 
-	# 支柱 3 数据采集：反事实白板消融 + Shapley 双卡纯组合交互值 I(A,B) + 通关卡组集(测Jaccard防固化) + 物理产出向量
+	# v4.0 新增真人体感遥测（Ely 悬念惊喜 + Schultz RPE + Browne 反贪心牌序熵 + Oudeyer 跨幕演进 + Juul 勉强过关）
+	var exp_suspense_sum: float = 0.0
+	var exp_comeback_sum: float = 0.0
+	var exp_danger_turns: int = 0
+	var exp_rpe_burst_turns: int = 0
+	var exp_fights_tot: int = 0
+	var exp_decision_turns: int = 0
+	var exp_nontrivial_turns: int = 0
+	var exp_order_spread_sum: float = 0.0
+	var exp_mvp_div_sum: float = 0.0
+	var exp_mvp_div_runs: int = 0
+	var exp_act_deck_evol_sum: float = 0.0
+	var exp_act_phys_evol_sum: float = 0.0
+	var exp_act_evol_runs: int = 0
+	var exp_barely_survived_fights: int = 0
+	var exp_key_fights_won: int = 0
+
+	# 因果反事实白板消融 + Shapley 双卡纯组合交互值 I(A,B) + 通关卡组集 + 物理产出向量
 	var chem_deltas: Array[float] = []
 	var chem_pos_cards: int = 0
 	var chem_tested_cards: int = 0
@@ -515,12 +608,17 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 	var advanced_deck_sets: Array[Array] = []
 	var highlight_card_counts: Dictionary = {}
 	var highlight_runs: int = 0
+	var deck_card_freq: Dictionary = {}
+	var run_seeds_used: Array[int] = []
+	var run_exp_floors_each: Array[int] = []
 
 	for r_i in range(nruns):
 		var run_seed: int = sseed + r_i * 131 + 19
-		var exp_res: Dictionary = _simulate_campaign(cdb, by_rar, pool, role_cfg, base_pool, "expert", run_seed, is_godmode)
-		var nov_res: Dictionary = _simulate_campaign(cdb, by_rar, pool, role_cfg, base_pool, "novice", run_seed, is_godmode)
-		var rnd_res: Dictionary = _simulate_campaign(cdb, by_rar, pool, role_cfg, base_pool, "random", run_seed, is_godmode)
+		run_seeds_used.append(run_seed)
+		var exp_res: Dictionary = _simulate_campaign(cdb, by_rar, pool, role_cfg, base_pool, "expert", run_seed, is_godmode, base_1cost_linear, {})
+		var nov_res: Dictionary = _simulate_campaign(cdb, by_rar, pool, role_cfg, base_pool, "novice", run_seed, is_godmode, base_1cost_linear, {})
+		var rnd_res: Dictionary = _simulate_campaign(cdb, by_rar, pool, role_cfg, base_pool, "random", run_seed, is_godmode, base_1cost_linear, {})
+		run_exp_floors_each.append(int(exp_res["floors"]))
 
 		if bool(exp_res["cleared"]):
 			exp_clears += 1
@@ -555,10 +653,35 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 			exp_act3_peak_sum += float(exp_res["act3_peak"])
 			exp_act3_peak_n += 1
 
+		exp_suspense_sum += float(exp_res["suspense_sum"])
+		exp_comeback_sum += float(exp_res["comeback_sum"])
+		exp_danger_turns += int(exp_res["danger_turns"])
+		exp_rpe_burst_turns += int(exp_res["rpe_burst_turns"])
+		exp_fights_tot += int(exp_res["fights_tot"])
+		exp_decision_turns += int(exp_res["decision_turns"])
+		exp_nontrivial_turns += int(exp_res["nontrivial_turns"])
+		exp_order_spread_sum += float(exp_res["order_spread_sum"])
+		if float(exp_res["mvp_div"]) >= 0.0:
+			exp_mvp_div_sum += float(exp_res["mvp_div"])
+			exp_mvp_div_runs += 1
+		if float(exp_res["act_deck_evol"]) >= 0.0:
+			exp_act_deck_evol_sum += float(exp_res["act_deck_evol"])
+			exp_act_phys_evol_sum += float(exp_res["act_phys_evol"])
+			exp_act_evol_runs += 1
+		exp_barely_survived_fights += int(exp_res["barely_survived_fights"])
+		exp_key_fights_won += int(exp_res["key_fights_won"])
+
 		var h_cid: String = str(exp_res["top_highlight_card"])
 		if not h_cid.is_empty():
 			highlight_card_counts[h_cid] = int(highlight_card_counts.get(h_cid, 0)) + 1
 			highlight_runs += 1
+
+		var seen_in_this_deck: Dictionary = {}
+		for raw_c0 in (exp_res["deck"] as Array):
+			var bc0: String = str(raw_c0).trim_suffix("+")
+			if not (bc0 in BASIC_IDS) and not seen_in_this_deck.has(bc0):
+				seen_in_this_deck[bc0] = true
+				deck_card_freq[bc0] = int(deck_card_freq.get(bc0, 0)) + 1
 
 		if int(exp_res["floors"]) >= 8:
 			phys_vectors.append(exp_res["phys_vec"])
@@ -570,9 +693,9 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 			if nb_set.size() >= 3:
 				advanced_deck_sets.append(nb_set)
 
-		# 支柱 3：对 Expert 成型卡组做同种子同费白板替换反事实消融 + Shapley 双卡超加性组合测试
+		# 对 Expert 成型卡组做同种子同费白板替换反事实消融 + Shapley 双卡超加性组合测试
 		var final_deck: Array[String] = exp_res["deck"]
-		var abl: Dictionary = _run_counterfactual_ablation(cdb, final_deck, role_cfg, base_pool, run_seed + 5003, is_godmode)
+		var abl: Dictionary = _run_counterfactual_ablation(cdb, final_deck, role_cfg, base_pool, run_seed + 5003, is_godmode, base_1cost_linear)
 		for dv in abl["deltas"]:
 			chem_deltas.append(float(dv))
 			chem_tested_cards += 1
@@ -583,6 +706,25 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 			pair_tested += 1
 			if float(iv) > 2.0:
 				pair_synergy_hits += 1
+
+	# ===== 缺核次优拼凑测试（Core-Deprivation Improvisation）：禁掉 Top-3 最核心牌，检验“拿不到核心牌时用次好/第三好混搭过关”的鲁棒性 =====
+	var core_rank: Array[Dictionary] = []
+	for cid_k in deck_card_freq.keys():
+		var w_core: int = int(deck_card_freq[cid_k]) + int(highlight_card_counts.get(cid_k, 0)) * 2
+		core_rank.append({"id": str(cid_k), "w": w_core})
+	core_rank.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["w"]) > int(b["w"]))
+	var banned_top3: Dictionary = {}
+	for bi in range(mini(3, core_rank.size())):
+		banned_top3[str(core_rank[bi]["id"])] = true
+
+	var depr_n: int = maxi(2, int(ceil(float(nruns) * 0.5)))
+	depr_n = mini(depr_n, run_seeds_used.size())
+	var deprived_floors_sum: float = 0.0
+	var paired_full_floors_sum: float = 0.0
+	for di in range(depr_n):
+		var d_res: Dictionary = _simulate_campaign(cdb, by_rar, pool, role_cfg, base_pool, "expert", run_seeds_used[di], is_godmode, base_1cost_linear, banned_top3)
+		deprived_floors_sum += float(d_res["floors"])
+		paired_full_floors_sum += float(run_exp_floors_each[di])
 
 	var modal_per_turn: float = float(exp_modal_sum) / float(maxi(1, exp_turns_tot))
 	var chem_sum: float = 0.0
@@ -623,6 +765,24 @@ func _evaluate_single_scenario(skey: String, base_pool: String, mutation: String
 		"act1_peak_n": exp_act1_peak_n,
 		"act3_peak_sum": exp_act3_peak_sum,
 		"act3_peak_n": exp_act3_peak_n,
+		"suspense_sum": snappedf(exp_suspense_sum, 0.001),
+		"comeback_sum": snappedf(exp_comeback_sum, 0.001),
+		"danger_turns": exp_danger_turns,
+		"rpe_burst_turns": exp_rpe_burst_turns,
+		"expert_fights_tot": exp_fights_tot,
+		"decision_turns": exp_decision_turns,
+		"nontrivial_turns": exp_nontrivial_turns,
+		"order_spread_sum": snappedf(exp_order_spread_sum, 0.01),
+		"mvp_div_sum": snappedf(exp_mvp_div_sum, 0.001),
+		"mvp_div_runs": exp_mvp_div_runs,
+		"act_deck_evol_sum": snappedf(exp_act_deck_evol_sum, 0.001),
+		"act_phys_evol_sum": snappedf(exp_act_phys_evol_sum, 0.001),
+		"act_evol_runs": exp_act_evol_runs,
+		"barely_survived_fights": exp_barely_survived_fights,
+		"key_fights_won": exp_key_fights_won,
+		"deprived_floors_sum": deprived_floors_sum,
+		"paired_full_floors_sum": paired_full_floors_sum,
+		"banned_top3": banned_top3.keys(),
 		"chem_delta_sum": snappedf(chem_sum, 0.01),
 		"chem_pos_cards": chem_pos_cards,
 		"chem_tested_cards": chem_tested_cards,
@@ -651,6 +811,8 @@ func _audit_pillar1_static_cognition(pool: Array[CardDefinition]) -> Dictionary:
 	var sum_actions: float = 0.0
 	var sum_chars: float = 0.0
 	var concepts: Dictionary = {}
+	var linear_per_cost_sum: float = 0.0
+	var linear_per_cost_n: int = 0
 
 	for d in pool:
 		var atom_actions: int = 0
@@ -700,6 +862,20 @@ func _audit_pillar1_static_cognition(pool: Array[CardDefinition]) -> Dictionary:
 		var chars: int = clean_desc.length()
 		sum_actions += float(atom_actions)
 		sum_chars += float(chars)
+		# 统计本卡池白/蓝卡的单费直接攻防面板基线（供 Schultz RPE 衡量超线性爆发，自动消除纯数值×1.6膨胀作弊）
+		if d.rarity in ["common", "uncommon"] and d.type in ["attack", "skill"] and not d.is_x_cost:
+			var raw_out: float = 0.0
+			for eff_l in d.effects:
+				if eff_l is Dictionary:
+					var ed_l: Dictionary = eff_l
+					var et_l: String = str(ed_l.get("type", ""))
+					if et_l == "damage" and not (ed_l.get("amount", 0) is Dictionary) and not (ed_l.get("hits", 1) is Dictionary):
+						raw_out += float(int(ed_l.get("amount", 0)) * maxi(1, int(ed_l.get("hits", 1))))
+					elif et_l == "block" and not (ed_l.get("amount", 0) is Dictionary):
+						raw_out += float(int(ed_l.get("amount", 0))) * 0.8
+			if raw_out > 0.0:
+				linear_per_cost_sum += raw_out / float(maxi(1, d.cost))
+				linear_per_cost_n += 1
 		var is_s1: bool = (atom_actions <= 1 and cond_dyn == 0)
 		var is_b3: bool = (atom_actions >= 3 or (atom_actions >= 2 and cond_dyn >= 1))
 		if is_s1:
@@ -731,7 +907,8 @@ func _audit_pillar1_static_cognition(pool: Array[CardDefinition]) -> Dictionary:
 		"modal_card_pct": snappedf(float(all_modal_cards) * 100.0 / float(maxi(1, n_total)), 0.1),
 		"avg_actions": snappedf(sum_actions / float(maxi(1, n_total)), 0.01),
 		"avg_chars": snappedf(sum_chars / float(maxi(1, n_total)), 0.1),
-		"concept_count": concepts.size()
+		"concept_count": concepts.size(),
+		"base_1cost_linear": snappedf(maxf(7.5, linear_per_cost_sum / float(maxi(1, linear_per_cost_n))), 0.1)
 	}
 
 
@@ -745,7 +922,9 @@ func _simulate_campaign(
 		base_pool: String,
 		agent_kind: String,
 		run_seed: int,
-		is_godmode: bool
+		is_godmode: bool,
+		base_1cost_linear: float = 9.0,
+		banned_ids: Dictionary = {}
 	) -> Dictionary:
 	var rng := SeededRNG.new(run_seed)
 	var deck: Array[String] = []
@@ -775,11 +954,33 @@ func _simulate_campaign(
 	var act3_peak: float = 0.0
 	var top_hl_val: float = 0.0
 	var top_hl_card: String = ""
+	# v4.0 累计器
+	var suspense_sum: float = 0.0
+	var comeback_sum: float = 0.0
+	var danger_turns: int = 0
+	var rpe_burst_turns: int = 0
+	var fights_tot: int = 0
+	var decision_turns: int = 0
+	var nontrivial_turns: int = 0
+	var order_spread_sum: float = 0.0
+	var fight_mvps: Array[String] = []
+	var barely_survived_fights: int = 0
+	var key_fights_won: int = 0
+	var has_act1_snap: bool = false
+	var act1_nb_set: Dictionary = {}
+	var act1_phys_snap: Array[float] = []
 	# 8 维纯物理产出累积：[0]单段重击 [1]多段连击 [2]毒/灾厄DOT [3]主动甲 [4]被动/触发甲 [5]球/星/奥斯提 [6]额外抽牌 [7]额外回能/0费
 	var phys_acc: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
 	var ctrl := CombatController.new(cdb, _enemy_db)
-	var allowed_pools: Array[String] = [base_pool]
+	var role_to_subpool: Dictionary = {
+		"m2_role_01": "mode2_chrono",
+		"m2_role_02": "mode2_resonance",
+		"m2_role_03": "mode2_trickster",
+		"m2_role_04": "mode2_alchemy"
+	}
+	var eff_pool: String = str(role_to_subpool.get(base_pool, base_pool))
+	var allowed_pools: Array[String] = [eff_pool]
 
 	# 每幕 12 个核心节点（1:1 对齐 RunMapService 真实路线：弱池发育、商店药剂/删牌、营火、中期宝箱遗物、精英、奇遇、决战营火、守关 Boss；3 幕 = 36 层）
 	var act_plan: Array[String] = ["weak", "weak", "normal", "shop", "rest", "chest", "elite", "normal", "event", "shop", "rest", "boss"]
@@ -832,7 +1033,7 @@ func _simulate_campaign(
 						gold -= 75
 				# 商店买 1 张合适牌
 				if gold >= 55:
-					var shop_offers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "elite", 5)
+					var shop_offers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "elite", 5, banned_ids)
 					var bought: CardDefinition = _choose_draft_card(cdb, deck, shop_offers, agent_kind, rng, act_idx, true)
 					if bought != null:
 						var price: int = 48 if bought.rarity == "common" else (72 if bought.rarity == "uncommon" else 125)
@@ -866,12 +1067,20 @@ func _simulate_campaign(
 			}
 
 			var fight_seed: int = run_seed + act_idx * 997 + step_i * 41
-			var fres: Dictionary = _run_single_combat(ctrl, deck, eids, fight_seed, cur_hp, max_hp, bonuses, agent_kind)
+			var fres: Dictionary = _run_single_combat(ctrl, deck, eids, fight_seed, cur_hp, max_hp, bonuses, agent_kind, base_1cost_linear)
+			fights_tot += 1
 			total_turns += int(fres["turns"])
 			modal_choices += int(fres["modal_choices"])
 			clunk_turns += int(fres["clunk_turns"])
 			clutch_opps += int(fres["clutch_opps"])
 			clutch_saves += int(fres["clutch_saves"])
+			suspense_sum += float(fres["suspense"])
+			comeback_sum += float(fres["comeback"])
+			danger_turns += int(fres["danger_turns"])
+			rpe_burst_turns += int(fres["rpe_burst_turns"])
+			decision_turns += int(fres["decision_turns"])
+			nontrivial_turns += int(fres["nontrivial_turns"])
+			order_spread_sum += float(fres["order_spread_sum"])
 			if c_tier == "normal":
 				norm_turns_sum += float(fres["turns"])
 				norm_fights += 1
@@ -880,9 +1089,10 @@ func _simulate_campaign(
 				act1_peak = pk
 			if act_idx == 2 and pk > act3_peak:
 				act3_peak = pk
-			if pk > top_hl_val and not str(fres["peak_card"]).is_empty():
+			var pk_card: String = str(fres["peak_card"])
+			if pk > top_hl_val and not pk_card.is_empty():
 				top_hl_val = pk
-				top_hl_card = str(fres["peak_card"])
+				top_hl_card = pk_card
 			var pv: Array = fres["phys_vec"]
 			for pi in range(8):
 				phys_acc[pi] += float(pv[pi])
@@ -893,9 +1103,28 @@ func _simulate_campaign(
 
 			floors += 1
 			cur_hp = maxi(1, int(fres["end_hp"]))
+			if not pk_card.is_empty():
+				fight_mvps.append(pk_card)
+			if c_tier in ["elite", "boss"]:
+				key_fights_won += 1
+				var end_ratio: float = float(cur_hp) / float(maxi(1, max_hp))
+				if float(fres["min_hp_ratio"]) <= 0.48 or end_ratio <= 0.50:
+					barely_survived_fights += 1
 			if c_tier == "boss":
 				boss_wins += 1
 				boss_win_hp_sum += float(cur_hp) / float(maxi(1, max_hp))
+				# 第 1 幕通关快照（供 Oudeyer 跨幕持续演进率检验是否第 1 幕过早固化锁死）
+				if act_idx == 0:
+					has_act1_snap = true
+					for raw_a1 in deck:
+						var bc_a1: String = str(raw_a1).trim_suffix("+")
+						if not (bc_a1 in BASIC_IDS):
+							act1_nb_set[bc_a1] = true
+					var ps1: float = 0.0
+					for v1 in phys_acc:
+						ps1 += v1
+					for v1 in phys_acc:
+						act1_phys_snap.append(v1 / maxf(1.0, ps1))
 				# Boss 胜利（100% 对齐 RunMapService 跨幕祝福与休整）：
 				max_hp += 6
 				cur_hp = max_hp
@@ -914,7 +1143,7 @@ func _simulate_campaign(
 				var brelic: Dictionary = _pick_random_run_relic(rng, relics)
 				if not brelic.is_empty():
 					relics.append(brelic)
-				var boffers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "boss", 5)
+				var boffers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "boss", 5, banned_ids)
 				var bpick: CardDefinition = _choose_draft_card(cdb, deck, boffers, agent_kind, rng, act_idx, false)
 				if bpick != null:
 					deck.append(bpick.id + ("+" if bpick.has_upgrade() and rng.randf() < 0.45 else ""))
@@ -925,13 +1154,13 @@ func _simulate_campaign(
 				var erelic: Dictionary = _pick_random_run_relic(rng, relics)
 				if not erelic.is_empty():
 					relics.append(erelic)
-				var eoffers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "elite", 5)
+				var eoffers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "elite", 5, banned_ids)
 				var epick: CardDefinition = _choose_draft_card(cdb, deck, eoffers, agent_kind, rng, act_idx, false)
 				if epick != null:
 					deck.append(epick.id + ("+" if epick.has_upgrade() and rng.randf() < 0.30 else ""))
 			else:
 				gold += 22
-				var noffers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "normal", 5)
+				var noffers: Array[CardDefinition] = _roll_offers(by_rar, pool, rng, "normal", 5, banned_ids)
 				var npick: CardDefinition = _choose_draft_card(cdb, deck, noffers, agent_kind, rng, act_idx, true)
 				if npick != null:
 					deck.append(npick.id + ("+" if npick.has_upgrade() and act_idx >= 1 and rng.randf() < 0.22 else ""))
@@ -943,6 +1172,36 @@ func _simulate_campaign(
 	var phys_norm: Array[float] = []
 	for v in phys_acc:
 		phys_norm.append(snappedf(v / maxf(1.0, psum), 0.001))
+
+	# 计算跨遭遇 MVP 变招率（防单卡死公式复读）
+	var mvp_div: float = -1.0
+	if fight_mvps.size() >= 3:
+		var uniq_m: Dictionary = {}
+		for mc in fight_mvps:
+			uniq_m[mc] = true
+		mvp_div = float(uniq_m.size()) / float(fight_mvps.size())
+
+	# 计算 Act1 -> 终局 卡组结构与物理输出重心演进距离（Oudeyer 持续调整反固化）
+	var act_deck_evol: float = -1.0
+	var act_phys_evol: float = -1.0
+	if has_act1_snap and floors >= 16:
+		var final_nb_set: Dictionary = {}
+		for raw_fn in deck:
+			var bc_fn: String = str(raw_fn).trim_suffix("+")
+			if not (bc_fn in BASIC_IDS):
+				final_nb_set[bc_fn] = true
+		var inter_cnt: int = 0
+		var union_set: Dictionary = act1_nb_set.duplicate()
+		for k_fn in final_nb_set.keys():
+			if act1_nb_set.has(k_fn):
+				inter_cnt += 1
+			union_set[k_fn] = true
+		act_deck_evol = 1.0 - (float(inter_cnt) / float(maxi(1, union_set.size())))
+		var l2_sq: float = 0.0
+		for pi2 in range(mini(8, act1_phys_snap.size())):
+			var df: float = float(phys_norm[pi2]) - float(act1_phys_snap[pi2])
+			l2_sq += df * df
+		act_phys_evol = sqrt(l2_sq)
 
 	return {
 		"cleared": cleared,
@@ -960,7 +1219,20 @@ func _simulate_campaign(
 		"act1_peak": act1_peak,
 		"act3_peak": act3_peak,
 		"top_highlight_card": top_hl_card,
-		"phys_vec": phys_norm
+		"phys_vec": phys_norm,
+		"suspense_sum": suspense_sum,
+		"comeback_sum": comeback_sum,
+		"danger_turns": danger_turns,
+		"rpe_burst_turns": rpe_burst_turns,
+		"fights_tot": fights_tot,
+		"decision_turns": decision_turns,
+		"nontrivial_turns": nontrivial_turns,
+		"order_spread_sum": order_spread_sum,
+		"mvp_div": mvp_div,
+		"act_deck_evol": act_deck_evol,
+		"act_phys_evol": act_phys_evol,
+		"barely_survived_fights": barely_survived_fights,
+		"key_fights_won": key_fights_won
 	}
 
 
@@ -989,10 +1261,10 @@ func _pick_random_run_relic(rng: SeededRNG, owned: Array[Dictionary]) -> Diction
 	return cands[rng.randi_range(0, cands.size() - 1)].duplicate(true)
 
 
-func _roll_offers(by_rar: Dictionary, pool: Array[CardDefinition], rng: SeededRNG, tier: String, cnt: int) -> Array[CardDefinition]:
+func _roll_offers(by_rar: Dictionary, pool: Array[CardDefinition], rng: SeededRNG, tier: String, cnt: int, banned_ids: Dictionary = {}) -> Array[CardDefinition]:
 	var out: Array[CardDefinition] = []
 	var seen: Dictionary = {}
-	for _i in range(cnt * 3):
+	for _i in range(cnt * 4):
 		if out.size() >= cnt:
 			break
 		var rv: float = rng.randf()
@@ -1009,6 +1281,8 @@ func _roll_offers(by_rar: Dictionary, pool: Array[CardDefinition], rng: SeededRN
 		if bucket.is_empty():
 			break
 		var cand: CardDefinition = bucket[rng.randi_range(0, bucket.size() - 1)]
+		if banned_ids.has(cand.id):
+			continue
 		if not seen.has(cand.id):
 			seen[cand.id] = true
 			out.append(cand)
@@ -1183,11 +1457,13 @@ func _run_single_combat(
 		cur_hp: int,
 		max_hp: int,
 		bonuses: Dictionary,
-		agent_kind: String
+		agent_kind: String,
+		base_1cost_linear: float = 9.0
 	) -> Dictionary:
-	# 单角色套牌在无 298 全遗物神仙连携时采用进阶基准难度 level=2 (敌血攻 82%)，标定 STS2 官方单角色三幕通关率至 25%~55% 健康带
+	# 单角色套牌采用进阶基准难度 level=2 (敌血攻 82%)，标定 STS2 官方单角色三幕老手通关率至 10%~25% 真实硬核甜区
 	ctrl.start_combat(deck, enemy_ids, fight_seed, "测试者", 2, cur_hp, max_hp, bonuses)
 	var st: CombatState = ctrl.state
+	var ehp_init: int = maxi(1, _calc_total_enemy_hp(st))
 	var turns: int = 0
 	var modal_choices: int = 0
 	var clunk_turns: int = 0
@@ -1195,6 +1471,14 @@ func _run_single_combat(
 	var clutch_saves: int = 0
 	var peak_out: float = 0.0
 	var peak_card: String = ""
+	var suspense: float = 0.0
+	var comeback: float = 0.0
+	var danger_turns: int = 0
+	var rpe_burst_turns: int = 0
+	var decision_turns: int = 0
+	var nontrivial_turns: int = 0
+	var order_spread_sum: float = 0.0
+	var min_hp_ratio: float = float(st.player.hp) / float(maxi(1, max_hp))
 	var phys_vec: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
 	while not st.is_combat_over() and turns < MAX_TURNS_COMBAT:
@@ -1202,13 +1486,28 @@ func _run_single_combat(
 		var incoming_start: int = _calc_total_incoming(st)
 		var hp_before: int = st.player.hp
 		var blk_before: int = st.player.block
+		var stag_before: int = st.player.get_status("stagger_shield")
+		var osty_before: int = st.osty_hp if st.is_osty_alive() else 0
 		var ehp_before: int = _calc_total_enemy_hp(st)
+		# Ely, Frankel & Kamenica (2015, JPE) 回合初先验胜率信念 p_pre
+		var surv_pre: float = float(hp_before + blk_before + stag_before + osty_before - incoming_start) / float(maxi(1, max_hp))
+		var erem_pre: float = float(ehp_before) / float(ehp_init)
+		var p_pre: float = _sigmoid(3.0 * surv_pre - 2.2 * erem_pre - 0.15)
+		if p_pre < 0.45:
+			danger_turns += 1
+
 		var turn_card_contrib: Dictionary = {}
 		var plays: int = 0
 
 		if agent_kind == "expert" and turns <= 10:
 			# 无剧本状态快照 Turn Beam Search：真刀真枪在克隆引擎上试打不同出牌顺序，选回合终态评分最高序列！
-			var plan: Array[Dictionary] = _beam_search_turn_plan(ctrl)
+			var binfo: Dictionary = _beam_search_turn_plan(ctrl)
+			var plan: Array[Dictionary] = binfo["plan"]
+			if bool(binfo["is_decision"]):
+				decision_turns += 1
+				order_spread_sum += float(binfo["order_spread"])
+				if bool(binfo["is_nontrivial"]):
+					nontrivial_turns += 1
 			for step in plan:
 				if st.phase != CombatState.Phase.PLAYER_TURN or st.is_combat_over() or plays >= MAX_PLAYS_TURN:
 					break
@@ -1252,8 +1551,32 @@ func _run_single_combat(
 			var end_evs: Array[Dictionary] = ctrl.end_player_turn()
 			_accumulate_phys_from_events(end_evs, null, phys_vec, turn_card_contrib)
 
-		var dmg_done: int = maxi(0, ehp_before - _calc_total_enemy_hp(st))
+		var cur_ratio: float = float(maxi(0, st.player.hp)) / float(maxi(1, max_hp))
+		if cur_ratio < min_hp_ratio:
+			min_hp_ratio = cur_ratio
+
+		# Ely, Frankel & Kamenica (2015, JPE) 回合末后验信念 p_post、悬念方差与危机逆转惊喜
+		var ehp_after: int = _calc_total_enemy_hp(st)
+		var p_post: float = 0.5
+		if st.phase == CombatState.Phase.VICTORY:
+			p_post = 1.0
+		elif st.phase == CombatState.Phase.DEFEAT or st.player.hp <= 0:
+			p_post = 0.0
+		else:
+			var surv_post: float = float(st.player.hp + st.player.block) / float(maxi(1, max_hp))
+			var erem_post: float = float(ehp_after) / float(ehp_init)
+			p_post = _sigmoid(3.0 * surv_post - 2.2 * erem_post - 0.15)
+		var dp: float = p_post - p_pre
+		suspense += dp * dp
+		if p_pre < 0.45 and dp > 0.0:
+			comeback += dp
+
+		var dmg_done: int = maxi(0, ehp_before - ehp_after)
 		var out_val: float = float(dmg_done) + float(blk_gain) * 0.7
+		# Schultz (1997, Science) RPE 多巴胺超线性爆发：实际产出 >= 2.25 × 本卡池单费基础线性预期 × 最大能量
+		var linear_expected: float = float(maxi(3, st.max_energy)) * base_1cost_linear
+		if out_val >= linear_expected * 2.25:
+			rpe_burst_turns += 1
 		if out_val > peak_out:
 			peak_out = out_val
 			var best_c: String = ""
@@ -1282,16 +1605,43 @@ func _run_single_combat(
 		"clutch_saves": clutch_saves,
 		"peak_out": peak_out,
 		"peak_card": peak_card,
-		"phys_vec": phys_vec
+		"phys_vec": phys_vec,
+		"suspense": suspense,
+		"comeback": comeback,
+		"danger_turns": danger_turns,
+		"rpe_burst_turns": rpe_burst_turns,
+		"decision_turns": decision_turns,
+		"nontrivial_turns": nontrivial_turns,
+		"order_spread_sum": order_spread_sum,
+		"min_hp_ratio": min_hp_ratio
 	}
 
 
-func _beam_search_turn_plan(ctrl: CombatController) -> Array[Dictionary]:
-	## 真正无剧本、盲标签的 Turn Beam Search：在克隆战斗状态上模拟不同出牌顺序，并用回合末真实结算评估终态！
+func _sigmoid(x: float) -> float:
+	var xc: float = clampf(x, -12.0, 12.0)
+	return 1.0 / (1.0 + exp(-xc))
+
+
+func _beam_search_turn_plan(ctrl: CombatController) -> Dictionary:
+	## 真正无剧本、盲标签的 Turn Beam Search：在克隆战斗状态上模拟不同出牌顺序，并同时量化反贪心顿悟率与牌序敏感价差！
 	var root_state_score: float = _eval_projected_turn_end(ctrl)
+	var root_cands: Array[Dictionary] = _enumerate_distinct_moves(ctrl)
+	var is_decision: bool = root_cands.size() >= 2
+	var greedy_sig: String = ""
+	if is_decision:
+		var best_appeal: float = -9999.0
+		for ci_g in ctrl.state.hand:
+			if not ctrl.can_play_card(ci_g.uid):
+				continue
+			var ap: float = _estimate_naive_card_appeal(ci_g.definition) + (1.5 if ci_g.upgraded else 0.0)
+			if ap > best_appeal:
+				best_appeal = ap
+				greedy_sig = ci_g.definition.id + ("+" if ci_g.upgraded else "")
+
 	var beam: Array[Dictionary] = [{"ctrl": ctrl.clone_for_search(), "mid_score": _eval_mid_turn_state(ctrl), "plan": []}]
 	var best_plan: Array[Dictionary] = []
 	var best_end_score: float = root_state_score
+	var order_spread: float = 0.0
 
 	for _depth in range(4):
 		var next_beam: Array[Dictionary] = []
@@ -1319,6 +1669,8 @@ func _beam_search_turn_plan(ctrl: CombatController) -> Array[Dictionary]:
 		if not expanded_any:
 			break
 		next_beam.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["mid_score"]) > float(b["mid_score"]))
+		if _depth == 0 and next_beam.size() >= 2:
+			order_spread = clampf(float(next_beam[0]["mid_score"]) - float(next_beam[next_beam.size() - 1]["mid_score"]), 0.0, 120.0)
 		beam = next_beam.slice(0, mini(BEAM_WIDTH, next_beam.size()))
 		# 对当前层 Top-2 候选真实预演 end_player_turn()（把毒/球/灾厄/敌方攻击全算清！）
 		for bi in range(mini(2, beam.size())):
@@ -1328,7 +1680,19 @@ func _beam_search_turn_plan(ctrl: CombatController) -> Array[Dictionary]:
 				best_plan = (beam[bi]["plan"] as Array).duplicate()
 		if best_end_score >= 9500.0:
 			break
-	return best_plan
+
+	var is_nontrivial: bool = false
+	if is_decision and not best_plan.is_empty():
+		var first_sig: String = str(best_plan[0].get("sig", ""))
+		if first_sig != greedy_sig and best_end_score > root_state_score + 3.0:
+			is_nontrivial = true
+
+	return {
+		"plan": best_plan,
+		"is_decision": is_decision,
+		"is_nontrivial": is_nontrivial,
+		"order_spread": order_spread
+	}
 
 
 func _enumerate_distinct_moves(ctrl: CombatController) -> Array[Dictionary]:
@@ -1352,11 +1716,12 @@ func _enumerate_distinct_moves(ctrl: CombatController) -> Array[Dictionary]:
 	for ci in st.hand:
 		if not ctrl.can_play_card(ci.uid):
 			continue
-		var sig: String = ci.definition.id + ("+" if ci.upgraded else "") + ":" + str(ci.get_effective_cost(st))
+		var base_sig: String = ci.definition.id + ("+" if ci.upgraded else "")
+		var sig: String = base_sig + ":" + str(ci.get_effective_cost(st))
 		if seen_sig.has(sig):
 			continue
 		seen_sig[sig] = true
-		moves.append({"uid": ci.uid, "target": tgt, "prio": _quick_move_order_hint(ci, st)})
+		moves.append({"uid": ci.uid, "target": tgt, "sig": base_sig, "prio": _quick_move_order_hint(ci, st)})
 	moves.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["prio"]) > float(b["prio"]))
 	return moves
 
@@ -1638,7 +2003,8 @@ func _run_counterfactual_ablation(
 		role_cfg: Dictionary,
 		base_pool: String,
 		aseed: int,
-		is_godmode: bool
+		is_godmode: bool,
+		base_1cost_linear: float = 9.0
 	) -> Dictionary:
 	## 从成型卡组中抽样最多 4 张非基础牌，逐张替换为同费标准纯数值白板，在 2 场固定高张力基准战同种子重跑测因果增益 Δ_chem！
 	var non_basic_idxs: Array[int] = []
@@ -1668,7 +2034,7 @@ func _run_counterfactual_ablation(
 		bonuses["start_dexterity"] = 3
 	var max_hp: int = int(role_cfg["max_hp"])
 
-	var base_score: float = _eval_deck_on_bench(ctrl, deck, bench_fights, aseed, max_hp, bonuses)
+	var base_score: float = _eval_deck_on_bench(ctrl, deck, bench_fights, aseed, max_hp, bonuses, base_1cost_linear)
 	# 1) 整套机制全白板影子消融（消除冗余组件互相掩护导致的单卡消融低估；当卡池 100% 白板时差值严格恒等于 0.0！）
 	var all_van_deck: Array[String] = deck.duplicate()
 	for nb_i in non_basic_idxs:
@@ -1677,7 +2043,7 @@ func _run_counterfactual_ablation(
 		var nb_def: CardDefinition = cdb.get_card(nb_raw.trim_suffix("+"))
 		if nb_def != null:
 			all_van_deck[nb_i] = _get_vanilla_substitute_id(nb_def) + ("+" if nb_upg else "")
-	var all_van_score: float = _eval_deck_on_bench(ctrl, all_van_deck, bench_fights, aseed, max_hp, bonuses)
+	var all_van_score: float = _eval_deck_on_bench(ctrl, all_van_deck, bench_fights, aseed, max_hp, bonuses, base_1cost_linear)
 	var deck_chem_per_card: float = (base_score - all_van_score) / maxf(1.0, sqrt(float(non_basic_idxs.size())))
 
 	# 2) 单卡抽样消融与双卡超加性组合测试
@@ -1692,7 +2058,7 @@ func _run_counterfactual_ablation(
 			continue
 		var sub_deck: Array[String] = deck.duplicate()
 		sub_deck[ti] = _get_vanilla_substitute_id(orig_def) + ("+" if is_upg else "")
-		var sub_score: float = _eval_deck_on_bench(ctrl, sub_deck, bench_fights, aseed, max_hp, bonuses)
+		var sub_score: float = _eval_deck_on_bench(ctrl, sub_deck, bench_fights, aseed, max_hp, bonuses, base_1cost_linear)
 		var single_delta: float = base_score - sub_score
 		deltas.append(0.60 * deck_chem_per_card + 0.40 * single_delta)
 		single_drop_scores.append(sub_score)
@@ -1712,7 +2078,7 @@ func _run_counterfactual_ablation(
 		var sub_ab: Array[String] = deck.duplicate()
 		sub_ab[idx_a] = _get_vanilla_substitute_id(def_a) + ("+" if deck[idx_a].ends_with("+") else "")
 		sub_ab[idx_b] = _get_vanilla_substitute_id(def_b) + ("+" if deck[idx_b].ends_with("+") else "")
-		var v_ab: float = _eval_deck_on_bench(ctrl, sub_ab, bench_fights, aseed, max_hp, bonuses)
+		var v_ab: float = _eval_deck_on_bench(ctrl, sub_ab, bench_fights, aseed, max_hp, bonuses, base_1cost_linear)
 		var v_a: float = single_drop_scores[pi * 2]
 		var v_b: float = single_drop_scores[pi * 2 + 1]
 		# 两个同时拔掉的总损失 (base - v_ab) 减去如果互不相干时的最大独立损失估计，捕获共损超加性
@@ -1721,13 +2087,13 @@ func _run_counterfactual_ablation(
 	return {"deltas": deltas, "pair_interactions": pair_interactions}
 
 
-func _eval_deck_on_bench(ctrl: CombatController, deck: Array[String], fights: Array[Array], seed_v: int, max_hp: int, bonuses: Dictionary) -> float:
+func _eval_deck_on_bench(ctrl: CombatController, deck: Array[String], fights: Array[Array], seed_v: int, max_hp: int, bonuses: Dictionary, base_1cost_linear: float = 9.0) -> float:
 	var tot: float = 0.0
 	for fi in range(fights.size()):
 		var eids: Array[String] = []
 		for e in fights[fi]:
 			eids.append(str(e))
-		var fres: Dictionary = _run_single_combat(ctrl, deck, eids, seed_v + fi * 97, max_hp, max_hp, bonuses, "expert")
+		var fres: Dictionary = _run_single_combat(ctrl, deck, eids, seed_v + fi * 97, max_hp, max_hp, bonuses, "expert", base_1cost_linear)
 		if bool(fres["won"]):
 			tot += 60.0 + (float(fres["end_hp"]) / float(maxi(1, max_hp))) * 40.0 - float(fres["turns"]) * 1.2
 		else:
