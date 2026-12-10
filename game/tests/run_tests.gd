@@ -4117,7 +4117,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	var card_db: CardDatabase = dbs["card_db"]
 	var enemy_db: EnemyDatabase = dbs["enemy_db"]
 
-	# 1. 精确 100 张正式原创精品牌（45 白 + 35 蓝 + 20 金）+ 2 张专属衍生牌与稀有度/重名硬校验
+	# 1. 精确 55 张正式原创精品牌（18 白 + 22 蓝 + 15 金）+ 2 张专属衍生牌与稀有度/重名硬校验
 	var mode2_cards: Array[CardDefinition] = []
 	var mode2_tokens: int = 0
 	var std_names: Dictionary = {}
@@ -4134,20 +4134,20 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 				rar_cnt[def.rarity] = int(rar_cnt.get(def.rarity, 0)) + 1
 		else:
 			std_names[def.name] = def.id
-	_assert_eq(mode2_cards.size(), 100, "标准模式二 v4 正式原创精品卡牌总数必须精确为 100 张")
-	_assert_eq(mode2_tokens, 2, "标准模式二 v4 专属可交互衍生牌应精确为 2 张")
-	_assert_eq(int(rar_cnt["common"]), 45, "标准模式二 v4 白卡必须精确为 45 张")
-	_assert_eq(int(rar_cnt["uncommon"]), 35, "标准模式二 v4 蓝卡必须精确为 35 张")
-	_assert_eq(int(rar_cnt["rare"]), 20, "标准模式二 v4 金卡必须精确为 20 张")
+	_assert_eq(mode2_cards.size(), 55, "标准模式二首位角色正式原创精品卡牌总数必须精确为 55 张")
+	_assert_eq(mode2_tokens, 2, "标准模式二专属可交互衍生牌应精确为 2 张")
+	_assert_eq(int(rar_cnt["common"]), 18, "标准模式二首位角色白卡必须精确为 18 张")
+	_assert_eq(int(rar_cnt["uncommon"]), 22, "标准模式二首位角色蓝卡必须精确为 22 张")
+	_assert_eq(int(rar_cnt["rare"]), 15, "标准模式二首位角色金卡必须精确为 15 张")
 	for mn in m2_names.keys():
 		_assert_true(not std_names.has(mn), "标准模式二牌名不得与模式一冲突: %s" % str(mn))
 
-	# 2. 独立 500×500 胜率相关性矩阵与 K=10 涌现角色硬校验
+	# 2. 独立 55×55 胜率相关性矩阵与 K=1 首位独立角色硬校验
 	var syn1 := CardSynergyService.new()
 	_assert_true(syn1.load_from_file(), "标准模式一矩阵应正常加载")
 	var syn2 := CardSynergyService.new()
 	_assert_true(syn2.load_from_file(CardSynergyService.MODE2_CLUSTER_PATH), "标准模式二专属矩阵 card_synergy_clusters_mode2.json 必须成功加载")
-	_assert_eq(syn2.get_roles().size(), 3, "标准模式二 100 张精品池必须包含精确 3 位聚类涌现角色")
+	_assert_eq(syn2.get_roles().size(), 1, "标准模式二首位独立角色套牌必须精确包含 1 位聚焦角色")
 	_assert_eq(syn1.get_roles().size(), 12, "标准模式一原有 12 位角色必须保持原样不受影响")
 
 	var seen_sigs: Dictionary = {}
@@ -4229,17 +4229,17 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	ctrl_ns.play_card(99104, 0)
 	_assert_true(ctrl_ns.state.player.block >= blk_before_zero + 2, "零域电机在打出 0 费火种后必须触发 event_cost_eq=0 获得格挡")
 
-	# 5. 模式二 3 件轻量专属初始宝物全覆盖与开局实机校验
+	# 5. 模式二首位角色轻量专属初始宝物全覆盖与开局实机校验
 	var rdb2 := RelicDatabase.new()
 	_assert_true(rdb2.load_from_json(RelicDatabase.MODE2_PATH), "应成功加载 starter_relics_mode2.json")
 	var r2_errs: Array[String] = rdb2.validate_all(role2_ids)
-	_assert_eq(r2_errs.size(), 0, "模式二 3 件专属初始宝物校验应 0 报错: %s" % str(r2_errs))
+	_assert_eq(r2_errs.size(), 0, "模式二专属初始宝物校验应 0 报错: %s" % str(r2_errs))
 	var ctrl_r2 := CombatController.new(card_db, enemy_db)
-	ctrl_r2.start_combat(m2_deck, ["phrog_parasite"], 90914, "溟烟", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS, "relics": [rdb2.get_relic_for_role("m2_role_02")]})
-	_assert_eq(ctrl_r2.state.hand.size(), 6, "轻灵筹码第 1 回合必须额外抽 1 张牌（共 6 张）")
-	_assert_eq(ctrl_r2.state.player.block, 4, "轻灵筹码开局必须提供 4 点格挡")
+	ctrl_r2.start_combat(m2_deck, ["phrog_parasite"], 90914, "溟烟", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS, "relics": [rdb2.get_relic_for_role("m2_role_01")]})
+	_assert_eq(ctrl_r2.state.hand.size(), 6, "烬影轻戒第 1 回合必须额外抽 1 张牌（共 6 张）")
+	_assert_eq(ctrl_r2.state.player.block, 4, "烬影轻戒开局必须提供 4 点格挡")
 
-	# 6. 首页四入口 + 1×3 模式二选角矩阵 + 模式二矢量图腾卡面渲染冒烟
+	# 6. 首页四入口 + 模式二单英雄聚焦选角页 + 模式二矢量图腾卡面渲染冒烟
 	var hv := HomeView.new()
 	hv.setup(syn1, syn2)
 	_assert_true(hv._standard_btn != null and hv._standard2_btn != null and hv._deck_btn != null and hv._coop_btn != null, "首页必须完整呈现四大模式入口按钮")
@@ -4247,7 +4247,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 
 	var cs2 := CharacterSelectView.new()
 	cs2.setup(card_db, syn2, rdb2)
-	_assert_eq(cs2._role_card_panels.size(), 3, "模式二选角界面必须渲染全部 3 位涌现英雄")
+	_assert_eq(cs2._role_card_panels.size(), 1, "模式二选角界面必须渲染首位聚焦英雄")
 	_assert_true(cs2._relic_pill != null and cs2._relic_pill.visible, "模式二选角界面必须展示选中角色专属初始宝物")
 	cs2.free()
 

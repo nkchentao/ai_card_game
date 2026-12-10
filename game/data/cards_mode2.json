@@ -1,1061 +1,694 @@
 {
-  "pack_id": "mode2_v6_100",
+  "pack_id": "mode2_hero1_55",
   "card_pool": "mode2",
-  "schema_version": "6.0",
+  "schema_version": "7.0",
   "cards": [
-  {
-    "id": "m2_tok_spark",
-    "name": "火种",
-    "type": "attack",
-    "rarity": "token",
-    "card_pool": "mode2",
-    "cost": 0,
-    "target": "enemy",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["exhaust", "strength"],
-    "keywords": ["exhaust"],
-    "description_template": "造成 {damage} 点伤害。消耗。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 4, "hits": 1}
-    ],
-    "upgrade": {
+    {
+      "id": "m2_tok_spark",
+      "name": "火种",
+      "type": "attack",
+      "rarity": "token",
+      "card_pool": "mode2",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "blood_rend",
+      "mechanic_tags": ["exhaust", "zero_cost"],
+      "keywords": ["exhaust"],
       "description_template": "造成 {damage} 点伤害。消耗。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 6, "hits": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_tok_slag",
-    "name": "灰烬",
-    "type": "skill",
-    "rarity": "token",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["exhaust", "sly", "block"],
-    "keywords": ["sly", "exhaust"],
-    "description_template": "奇巧。获得 {block} 点格挡。消耗。",
-    "effects": [
-      {"type": "block", "amount": 4}
-    ],
-    "upgrade": {
-      "cost": 0,
+        {"type": "damage", "target": "enemy", "amount": 4, "hits": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。消耗。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 6, "hits": 1}
+        ]
+      }
+    },
+    {
+      "id": "m2_tok_slag",
+      "name": "灰烬",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": true,
+      "art_path": "",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["exhaust", "sly", "block"],
+      "keywords": ["sly", "exhaust"],
       "description_template": "奇巧。获得 {block} 点格挡。消耗。",
       "effects": [
-        {"type": "block", "amount": 6}
-      ]
-    }
-  },
-  {
-    "id": "m2_031_swift_sift",
-    "name": "快手筛牌",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 0,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "battle_focus",
-    "mechanic_tags": ["discard"],
-    "keywords": [],
-    "description_template": "抽 1 张牌，丢弃 1 张手牌。",
-    "effects": [
-      {"type": "draw", "amount": 1},
-      {"type": "discard_hand", "mode": "choose", "count": 1}
-    ],
-    "upgrade": {
-      "description_template": "抽 2 张牌，丢弃 1 张手牌。",
-      "effects": [
-        {"type": "draw", "amount": 2},
-        {"type": "discard_hand", "mode": "choose", "count": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_042_scrape_sweep",
-    "name": "零域刮滤",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "savage_flurry",
-    "mechanic_tags": ["discard", "sly"],
-    "keywords": [],
-    "description_template": "造成 {damage} 点伤害，抽 2 张牌，丢弃 1 张手牌。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-      {"type": "draw", "amount": 2},
-      {"type": "discard_hand", "mode": "choose", "count": 1}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，抽 3 张牌，丢弃 1 张手牌。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {"type": "draw", "amount": 3},
-        {"type": "discard_hand", "mode": "choose", "count": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a03_sly_dart",
-    "name": "暗掷飞梭",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["sly"],
-    "keywords": ["sly"],
-    "description_template": "奇巧。造成 {damage} 点伤害。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 7, "hits": 1}
-    ],
-    "upgrade": {
-      "description_template": "奇巧。造成 {damage} 点伤害。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 10, "hits": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a04_sly_cloak",
-    "name": "巧影披风",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["sly", "block"],
-    "keywords": ["sly"],
-    "description_template": "奇巧。获得 {block} 点格挡。",
-    "effects": [
-      {"type": "block", "amount": 7}
-    ],
-    "upgrade": {
-      "description_template": "奇巧。获得 {block} 点格挡。",
-      "effects": [
-        {"type": "block", "amount": 10}
-      ]
-    }
-  },
-  {
-    "id": "m2_a05_feint_slash",
-    "name": "虚晃弃斩",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["discard"],
-    "keywords": [],
-    "description_template": "造成 {damage} 点伤害，丢弃 1 张手牌并抽 1 张牌。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-      {"type": "discard_hand", "mode": "choose", "count": 1},
-      {"type": "draw", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，丢弃 1 张手牌并抽 1 张牌。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
-        {"type": "discard_hand", "mode": "choose", "count": 1},
-        {"type": "draw", "amount": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a06_sift_guard",
-    "name": "滤手格架",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["discard", "block"],
-    "keywords": [],
-    "description_template": "获得 {block} 点格挡，丢弃 1 张手牌并抽 1 张牌。",
-    "effects": [
-      {"type": "block", "amount": 6},
-      {"type": "discard_hand", "mode": "choose", "count": 1},
-      {"type": "draw", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "获得 {block} 点格挡，丢弃 1 张手牌并抽 1 张牌。",
-      "effects": [
-        {"type": "block", "amount": 8},
-        {"type": "discard_hand", "mode": "choose", "count": 1},
-        {"type": "draw", "amount": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a07_mill_strike",
-    "name": "磨刃穿刺",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "savage_flurry",
-    "mechanic_tags": ["discard"],
-    "keywords": [],
-    "description_template": "造成 {damage} 点伤害，将抽牌堆顶 2 张牌磨入弃牌堆。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-      {"type": "mill_draw_pile", "count": 2}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，将抽牌堆顶 3 张牌磨入弃牌堆。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
-        {"type": "mill_draw_pile", "count": 3}
-      ]
-    }
-  },
-  {
-    "id": "m2_a08_sly_draw",
-    "name": "偷天摸牌",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "battle_focus",
-    "mechanic_tags": ["sly", "discard"],
-    "keywords": ["sly"],
-    "description_template": "奇巧。抽 2 张牌，获得 1 点能量。",
-    "effects": [
-      {"type": "draw", "amount": 2},
-      {"type": "gain_energy", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "奇巧。抽 3 张牌，获得 1 点能量。",
-      "effects": [
-        {"type": "draw", "amount": 3},
-        {"type": "gain_energy", "amount": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a09_heavy_sling",
-    "name": "重费抛投",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "meteor_bludgeon",
-    "mechanic_tags": ["discard"],
-    "keywords": [],
-    "description_template": "丢弃手牌中耗能最高的 1 张牌，造成 4 + 其费用×6 点伤害。",
-    "effects": [
-      {"type": "discard_highest_and_damage", "target": "enemy", "base": 4, "mult": 6}
-    ],
-    "upgrade": {
-      "description_template": "丢弃手牌中耗能最高的 1 张牌，造成 5 + 其费用×8 点伤害。",
-      "effects": [
-        {"type": "discard_highest_and_damage", "target": "enemy", "base": 5, "mult": 8}
-      ]
-    }
-  },
-  {
-    "id": "m2_a10_sly_venom_dart",
-    "name": "巧手毒针",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "savage_flurry",
-    "mechanic_tags": ["sly", "poison"],
-    "keywords": ["sly", "poison"],
-    "description_template": "奇巧。造成 {damage} 点伤害 2 次，施加 3 层中毒。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 4, "hits": 2},
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
-    ],
-    "upgrade": {
-      "description_template": "奇巧。造成 {damage} 点伤害 2 次，施加 4 层中毒。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 6, "hits": 2},
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 4}
-      ]
-    }
-  },
-  {
-    "id": "m2_a11_toxic_discard",
-    "name": "泼毒滤刃",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["discard", "poison"],
-    "keywords": ["poison"],
-    "description_template": "施加 3 层中毒，丢弃 1 张手牌并抽 1 张牌。",
-    "effects": [
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3},
-      {"type": "discard_hand", "mode": "choose", "count": 1},
-      {"type": "draw", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "施加 5 层中毒，丢弃 1 张手牌并抽 1 张牌。",
-      "effects": [
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 5},
-        {"type": "discard_hand", "mode": "choose", "count": 1},
-        {"type": "draw", "amount": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a12_slag_sift",
-    "name": "筛灰起炉",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "ash_incineration",
-    "mechanic_tags": ["discard", "exhaust"],
-    "keywords": ["sly", "exhaust"],
-    "description_template": "将 1 张【灰烬】置入手牌，丢弃 1 张手牌并抽 1 张牌。",
-    "effects": [
-      {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 1},
-      {"type": "discard_hand", "mode": "choose", "count": 1},
-      {"type": "draw", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "将 2 张【灰烬】置入手牌，丢弃 1 张手牌并抽 1 张牌。",
-      "effects": [
-        {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 2},
-        {"type": "discard_hand", "mode": "choose", "count": 1},
-        {"type": "draw", "amount": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a13_discard_bolt",
-    "name": "弃势连射",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["discard", "sly"],
-    "keywords": ["sly"],
-    "description_template": "奇巧。造成 {damage} 点伤害，本回合每丢弃过 1 张牌伤害 +3。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": {"source": "discards_this_turn", "base": 5, "mult": 3}, "hits": 1}
-    ],
-    "upgrade": {
-      "description_template": "奇巧。造成 {damage} 点伤害，本回合每丢弃过 1 张牌伤害 +4。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": {"source": "discards_this_turn", "base": 7, "mult": 4}, "hits": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a14_sly_mark",
-    "name": "诡计破绽",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "all_enemies",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "crimson_sacrifice",
-    "mechanic_tags": ["sly", "vulnerable"],
-    "keywords": ["sly", "vulnerable"],
-    "description_template": "奇巧。对全体敌人施加 2 层易伤，抽 1 张牌。",
-    "effects": [
-      {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2},
-      {"type": "draw", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "奇巧。对全体敌人施加 3 层易伤，抽 1 张牌。",
-      "effects": [
-        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 3},
-        {"type": "draw", "amount": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a15_quick_recall",
-    "name": "折返摸索",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 0,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "battle_focus",
-    "mechanic_tags": ["discard"],
-    "keywords": ["exhaust"],
-    "description_template": "从弃牌堆选 1 张牌放回抽牌堆顶，抽 1 张牌并丢弃 1 张手牌。消耗。",
-    "effects": [
-      {"type": "move_discard_to_top_draw"},
-      {"type": "draw", "amount": 1},
-      {"type": "discard_hand", "mode": "choose", "count": 1}
-    ],
-    "upgrade": {
-      "description_template": "从弃牌堆选 1 张牌放回抽牌堆顶，抽 2 张牌并丢弃 1 张手牌。消耗。",
-      "effects": [
-        {"type": "move_discard_to_top_draw"},
-        {"type": "draw", "amount": 2},
-        {"type": "discard_hand", "mode": "choose", "count": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a16_sly_flurry",
-    "name": "诡刃暴雨",
-    "type": "attack",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "random_enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "whirlwind_cyclone",
-    "mechanic_tags": ["sly", "strength"],
-    "keywords": ["sly"],
-    "description_template": "奇巧。对随机敌人造成 {damage} 点伤害 3 次。",
-    "effects": [
-      {"type": "damage", "target": "random_enemy", "amount": 4, "hits": 3}
-    ],
-    "upgrade": {
-      "description_template": "奇巧。对随机敌人造成 {damage} 点伤害 3 次。",
-      "effects": [
-        {"type": "damage", "target": "random_enemy", "amount": 6, "hits": 3}
-      ]
-    }
-  },
-  {
-    "id": "m2_a17_sly_enchanter",
-    "name": "奇巧附魔",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "card_transform_morph",
-    "mechanic_tags": ["sly", "discard"],
-    "keywords": ["sly"],
-    "description_template": "令 1 张手牌本回合获得【奇巧】，丢弃 1 张手牌并抽 1 张牌。",
-    "effects": [
-      {"type": "grant_hand_sly", "card_type": "any"},
-      {"type": "discard_hand", "mode": "choose", "count": 1},
-      {"type": "draw", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "令 1 张手牌本回合获得【奇巧】，丢弃 1 张手牌并抽 2 张牌。",
-      "effects": [
-        {"type": "grant_hand_sly", "card_type": "any"},
-        {"type": "discard_hand", "mode": "choose", "count": 1},
-        {"type": "draw", "amount": 2}
-      ]
-    }
-  },
-  {
-    "id": "m2_a18_gale_mill",
-    "name": "卷风洗牌",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "whirlwind_cyclone",
-    "mechanic_tags": ["discard"],
-    "keywords": [],
-    "description_template": "将抽牌堆顶 3 张牌磨入弃牌堆，强制洗牌并抽 2 张牌。",
-    "effects": [
-      {"type": "mill_draw_pile", "count": 3},
-      {"type": "force_shuffle"},
-      {"type": "draw", "amount": 2}
-    ],
-    "upgrade": {
-      "description_template": "将抽牌堆顶 4 张牌磨入弃牌堆，强制洗牌并抽 2 张牌。",
-      "effects": [
-        {"type": "mill_draw_pile", "count": 4},
-        {"type": "force_shuffle"},
-        {"type": "draw", "amount": 2}
-      ]
-    }
-  },
-  {
-    "id": "m2_a19_discard_volley",
-    "name": "骤弃连斩",
-    "type": "attack",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "savage_flurry",
-    "mechanic_tags": ["discard", "sly"],
-    "keywords": ["sly"],
-    "description_template": "奇巧。造成 {damage} 点伤害，本回合每丢弃过 1 张牌额外打击 1 次。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 4, "hits": {"source": "discards_this_turn", "base": 1, "mult": 1}}
-    ],
-    "upgrade": {
-      "description_template": "奇巧。造成 {damage} 点伤害，本回合每丢弃过 1 张牌额外打击 1 次。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 5, "hits": {"source": "discards_this_turn", "base": 1, "mult": 1}}
-      ]
-    }
-  },
-  {
-    "id": "m2_a20_sly_aegis_wave",
-    "name": "暗影铁幕",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 3,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["sly", "exhaust"],
-    "keywords": ["sly", "exhaust"],
-    "description_template": "奇巧。获得 {block} 点格挡，抽 1 张牌。消耗。",
-    "effects": [
-      {"type": "block", "amount": 14},
-      {"type": "draw", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "奇巧。获得 {block} 点格挡，抽 2 张牌。消耗。",
-      "effects": [
-        {"type": "block", "amount": 18},
-        {"type": "draw", "amount": 2}
-      ]
-    }
-  },
-  {
-    "id": "m2_a21_discard_all_strike",
-    "name": "倾囊一掷",
-    "type": "attack",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "all_enemies",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "earthquake_stomp",
-    "mechanic_tags": ["discard"],
-    "keywords": [],
-    "description_template": "丢弃全部手牌，每丢弃 1 张对全体敌人造成 4 点伤害。",
-    "effects": [
-      {"type": "discard_hand", "mode": "all"},
-      {"type": "damage", "target": "all_enemies", "amount": {"source": "last_discarded_count", "base": 0, "mult": 4}, "hits": 1}
-    ],
-    "upgrade": {
-      "description_template": "丢弃全部手牌，每丢弃 1 张对全体敌人造成 6 点伤害。",
-      "effects": [
-        {"type": "discard_hand", "mode": "all"},
-        {"type": "damage", "target": "all_enemies", "amount": {"source": "last_discarded_count", "base": 0, "mult": 6}, "hits": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a22_sly_poison_mist",
-    "name": "暗散瘴雾",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 3,
-    "target": "all_enemies",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["sly", "poison"],
-    "keywords": ["sly", "poison"],
-    "description_template": "奇巧。对全体敌人施加 5 层中毒，立刻触发一次全体中毒。",
-    "effects": [
-      {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 5},
-      {"type": "trigger_poison", "target": "all_enemies"}
-    ],
-    "upgrade": {
-      "description_template": "奇巧。对全体敌人施加 7 层中毒，立刻触发一次全体中毒。",
-      "effects": [
-        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 7},
-        {"type": "trigger_poison", "target": "all_enemies"}
-      ]
-    }
-  },
-  {
-    "id": "m2_a23_salvage_sift",
-    "name": "余烬筛拣",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "card_exhaust_dissolve",
-    "mechanic_tags": ["discard", "exhaust"],
-    "keywords": ["exhaust"],
-    "description_template": "消耗 1 张手牌，抽 2 张牌，丢弃 1 张手牌。",
-    "effects": [
-      {"type": "exhaust_hand", "mode": "choose", "count": 1},
-      {"type": "draw", "amount": 2},
-      {"type": "discard_hand", "mode": "choose", "count": 1}
-    ],
-    "upgrade": {
-      "description_template": "消耗 1 张手牌，抽 3 张牌，丢弃 1 张手牌。",
-      "effects": [
-        {"type": "exhaust_hand", "mode": "choose", "count": 1},
-        {"type": "draw", "amount": 3},
-        {"type": "discard_hand", "mode": "choose", "count": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a24_cost_sly_strike",
-    "name": "巧势追击",
-    "type": "attack",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 3,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "meteor_bludgeon",
-    "mechanic_tags": ["discard"],
-    "keywords": ["weak"],
-    "description_template": "本回合每丢弃 1 张牌耗能 -1。造成 {damage} 点伤害，施加 1 层虚弱。",
-    "cost_modifiers": [
-      {"source": "discards_this_turn", "per_unit": -1}
-    ],
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 14, "hits": 1},
-      {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "本回合每丢弃 1 张牌耗能 -1。造成 {damage} 点伤害，施加 2 层虚弱。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 19, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2}
-      ]
-    }
-  },
-  {
-    "id": "m2_a25_discard_guard_pwr",
-    "name": "诡步障壁",
-    "type": "power",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["discard", "block"],
-    "keywords": [],
-    "description_template": "每当你丢弃 1 张牌时，获得 2 点格挡。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_a25_discard_guard_pwr",
-        "display_name": "诡步障壁",
-        "trigger": "on_card_discarded",
-        "duration": "combat",
-        "status_value": 2,
-        "conditions": [],
-        "actions": [
-          {"type": "block", "amount": 2}
+        {"type": "block", "amount": 5}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "奇巧。获得 {block} 点格挡。消耗。",
+        "effects": [
+          {"type": "block", "amount": 7}
         ]
       }
-    ],
-    "upgrade": {
-      "description_template": "每当你丢弃 1 张牌时，获得 3 点格挡。",
+    },
+    {
+      "id": "m2_c01_quick_jab",
+      "name": "疾影刺",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["zero_cost"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
       "effects": [
-        {
-          "type": "register_rule",
-          "rule_id": "m2_a25_discard_guard_pwr",
-          "display_name": "诡步障壁+",
-          "trigger": "on_card_discarded",
-          "duration": "combat",
-          "status_value": 3,
-          "conditions": [],
-          "actions": [
-            {"type": "block", "amount": 3}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_a26_discard_venom_pwr",
-    "name": "散毒手法",
-    "type": "power",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["discard", "poison"],
-    "keywords": ["poison"],
-    "description_template": "每当你丢弃 1 张牌时，对随机敌人施加 2 层中毒。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_a26_discard_venom_pwr",
-        "display_name": "散毒手法",
-        "trigger": "on_card_discarded",
-        "duration": "combat",
-        "status_value": 2,
-        "conditions": [],
-        "actions": [
-          {"type": "apply_status", "target": "random_enemy", "status": "poison", "amount": 2}
+        {"type": "damage", "target": "enemy", "amount": 5, "hits": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 8, "hits": 1}
         ]
       }
-    ],
-    "upgrade": {
-      "description_template": "每当你丢弃 1 张牌时，对随机敌人施加 3 层中毒。",
+    },
+    {
+      "id": "m2_031_swift_sift",
+      "name": "快手筛牌",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["draw", "discard"],
+      "keywords": [],
+      "description_template": "抽 2 张牌，随机丢弃 1 张手牌。",
       "effects": [
-        {
-          "type": "register_rule",
-          "rule_id": "m2_a26_discard_venom_pwr",
-          "display_name": "散毒手法+",
-          "trigger": "on_card_discarded",
-          "duration": "combat",
-          "status_value": 3,
-          "conditions": [],
-          "actions": [
-            {"type": "apply_status", "target": "random_enemy", "status": "poison", "amount": 3}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_a27_shuffle_shock_pwr",
-    "name": "洗牌震波",
-    "type": "power",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "thunder_judgment",
-    "mechanic_tags": ["discard"],
-    "keywords": [],
-    "description_template": "每当你洗牌时，对全体敌人造成 6 点伤害并抽 1 张牌。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_a27_shuffle_shock_pwr",
-        "display_name": "洗牌震波",
-        "trigger": "on_deck_shuffled",
-        "duration": "combat",
-        "status_value": 6,
-        "conditions": [],
-        "actions": [
-          {"type": "damage", "target": "all_enemies", "amount": 6, "hits": 1},
+        {"type": "draw", "amount": 2},
+        {"type": "discard_hand", "mode": "random", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "抽 3 张牌，随机丢弃 1 张手牌。",
+        "effects": [
+          {"type": "draw", "amount": 3},
+          {"type": "discard_hand", "mode": "random", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "m2_042_scrape_sweep",
+      "name": "迅刃掠影",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，抽 1 张牌。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，抽 1 张牌。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
           {"type": "draw", "amount": 1}
         ]
       }
-    ],
-    "upgrade": {
+    },
+    {
+      "id": "m2_a03_sly_dart",
+      "name": "暗掷飞梭",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "mode2",
       "cost": 1,
-      "description_template": "每当你洗牌时，对全体敌人造成 9 点伤害并抽 1 张牌。",
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": true,
+      "art_path": "",
+      "vfx_preset": "blood_rend",
+      "mechanic_tags": ["sly", "discard"],
+      "keywords": ["sly"],
+      "description_template": "奇巧。造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 11, "hits": 1}
+        ]
+      }
+    },
+    {
+      "id": "m2_a04_sly_cloak",
+      "name": "巧影披风",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": true,
+      "art_path": "",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["sly", "discard", "block"],
+      "keywords": ["sly"],
+      "description_template": "奇巧。获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 7}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 10}
+        ]
+      }
+    },
+    {
+      "id": "m2_a05_feint_slash",
+      "name": "虚晃弃斩",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "blood_rend",
+      "mechanic_tags": ["discard"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，随机丢弃 1 张手牌。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
+        {"type": "discard_hand", "mode": "random", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，随机丢弃 1 张手牌。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 13, "hits": 1},
+          {"type": "discard_hand", "mode": "random", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "m2_b01_iron_wall",
+      "name": "玄铁格架",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block"],
+      "keywords": [],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 8}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 11}
+        ]
+      }
+    },
+    {
+      "id": "m2_b02_cinder_sweep",
+      "name": "扫膛烈焰",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["aoe"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 7, "hits": 1}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 10, "hits": 1}
+        ]
+      }
+    },
+    {
+      "id": "m2_b03_twin_sparks",
+      "name": "双星火刃",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["multi_hit", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害 2 次。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 4, "hits": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害 2 次。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 6, "hits": 2}
+        ]
+      }
+    },
+    {
+      "id": "m2_b04_ember_guard",
+      "name": "余烬护甲",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "flame_barrier_ring",
+      "mechanic_tags": ["block", "exhaust", "sly"],
+      "keywords": [],
+      "description_template": "获得 {block} 点格挡，生成 1 张【灰烬】。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，生成 1 张【灰烬】。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "m2_b05_flint_slash",
+      "name": "燧石劈斩",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "ash_incineration",
+      "mechanic_tags": ["exhaust", "zero_cost"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，生成 1 张【火种】。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
+        {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，生成 2 张【火种】。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
+          {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "m2_038_overdraft_spark",
+      "name": "透支汲能",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["energy", "debt", "exhaust"],
+      "keywords": ["debt", "exhaust"],
+      "description_template": "借取 2 点能量并透支 2 点。消耗。",
+      "effects": [
+        {"type": "borrow_energy", "amount": 2, "debt": 2}
+      ],
+      "upgrade": {
+        "description_template": "借取 2 点能量并透支 1 点。消耗。",
+        "effects": [
+          {"type": "borrow_energy", "amount": 2, "debt": 1}
+        ]
+      }
+    },
+    {
+      "id": "m2_001_sunder_cleave",
+      "name": "断脊斩",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "blood_rend",
+      "mechanic_tags": ["vulnerable"],
+      "keywords": ["vulnerable"],
+      "description_template": "造成 {damage} 点伤害，施加 1 层易伤。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，施加 2 层易伤。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "m2_c02_mist_palm",
+      "name": "迷雾扣掌",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["weak"],
+      "keywords": ["weak"],
+      "description_template": "造成 {damage} 点伤害，施加 1 层虚弱。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，施加 2 层虚弱。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "m2_c03_venom_needle",
+      "name": "淬毒吹针",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["poison"],
+      "keywords": ["poison"],
+      "description_template": "施加 5 层中毒。",
+      "effects": [
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "施加 7 层中毒。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 7}
+        ]
+      }
+    },
+    {
+      "id": "m2_c04_viper_slash",
+      "name": "蝮蛇毒刺",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["poison"],
+      "keywords": ["poison"],
+      "description_template": "造成 {damage} 点伤害，施加 3 层中毒。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，施加 4 层中毒。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
+          {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "m2_c05_smoke_bomb",
+      "name": "瘴气烟幕",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["poison", "aoe"],
+      "keywords": ["poison"],
+      "description_template": "对所有敌人施加 4 层中毒。",
+      "effects": [
+        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人施加 6 层中毒。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "m2_c06_heavy_cleaver",
+      "name": "重熔战斧",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "mode2",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 15, "hits": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 20, "hits": 1}
+        ]
+      }
+    },
+    {
+      "id": "m2_u01_shadow_step",
+      "name": "踏影闪身",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "discard", "sly"],
+      "keywords": [],
+      "description_template": "获得 {block} 点格挡，选择丢弃 1 张手牌。",
+      "effects": [
+        {"type": "block", "amount": 8},
+        {"type": "discard_hand", "mode": "choose", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，选择丢弃 1 张手牌。",
+        "effects": [
+          {"type": "block", "amount": 11},
+          {"type": "discard_hand", "mode": "choose", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "m2_u02_heavy_cannon",
+      "name": "重锤飞掷",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": true,
+      "art_path": "",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["sly", "discard"],
+      "keywords": ["sly"],
+      "description_template": "奇巧。造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 16, "hits": 1}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 22, "hits": 1}
+        ]
+      }
+    },
+    {
+      "id": "m2_u03_sly_insight",
+      "name": "暗流摸索",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": true,
+      "art_path": "",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["sly", "draw", "discard"],
+      "keywords": ["sly"],
+      "description_template": "奇巧。抽 2 张牌。",
+      "effects": [
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。抽 3 张牌。",
+        "effects": [
+          {"type": "draw", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "m2_u04_discard_barrage",
+      "name": "飞刃暗匣",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["discard"],
+      "keywords": [],
+      "description_template": "每当你丢弃卡牌时，对随机敌人造成 5 点伤害。",
       "effects": [
         {
           "type": "register_rule",
-          "rule_id": "m2_a27_shuffle_shock_pwr",
-          "display_name": "洗牌震波+",
-          "trigger": "on_deck_shuffled",
-          "duration": "combat",
-          "status_value": 9,
-          "conditions": [],
-          "actions": [
-            {"type": "damage", "target": "all_enemies", "amount": 9, "hits": 1},
-            {"type": "draw", "amount": 1}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_a28_sly_cataclysm",
-    "name": "诡计天坠",
-    "type": "attack",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 3,
-    "target": "all_enemies",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "hellfire_eruption",
-    "mechanic_tags": ["sly", "discard"],
-    "keywords": ["sly", "vulnerable"],
-    "description_template": "奇巧。对全体敌人造成 {damage} 点伤害；若弃牌堆至少有 4 张牌，再造成 10 点群体伤害并施加 2 层易伤。",
-    "effects": [
-      {"type": "damage", "target": "all_enemies", "amount": 12, "hits": 1},
-      {
-        "type": "conditional",
-        "conditions": [{"type": "discard_pile_gte", "min": 4}],
-        "then_actions": [
-          {"type": "damage", "target": "all_enemies", "amount": 10, "hits": 1},
-          {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2}
-        ]
-      }
-    ],
-    "upgrade": {
-      "description_template": "奇巧。对全体敌人造成 {damage} 点伤害；若弃牌堆至少有 4 张牌，再造成 14 点群体伤害并施加 2 层易伤。",
-      "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": 16, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "discard_pile_gte", "min": 4}],
-          "then_actions": [
-            {"type": "damage", "target": "all_enemies", "amount": 14, "hits": 1},
-            {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_a29_sly_reboot",
-    "name": "诡道重洗",
-    "type": "skill",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "whirlwind_cyclone",
-    "mechanic_tags": ["sly", "discard"],
-    "keywords": ["sly", "exhaust"],
-    "description_template": "奇巧。将手牌与弃牌堆洗回抽牌堆，抽 4 张牌并获得 1 点能量。消耗。",
-    "effects": [
-      {"type": "reboot_deck", "draw_count": 4},
-      {"type": "gain_energy", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "奇巧。将手牌与弃牌堆洗回抽牌堆，抽 5 张牌并获得 2 点能量。消耗。",
-      "effects": [
-        {"type": "reboot_deck", "draw_count": 5},
-        {"type": "gain_energy", "amount": 2}
-      ]
-    }
-  },
-  {
-    "id": "m2_a30_sly_orchestra_pwr",
-    "name": "奇巧交响",
-    "type": "power",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "thunder_judgment",
-    "mechanic_tags": ["discard", "sly"],
-    "keywords": [],
-    "description_template": "每当你丢弃 1 张牌时，对随机敌人造成 4 点伤害。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_a30_sly_orchestra_pwr",
-        "display_name": "奇巧交响",
-        "trigger": "on_card_discarded",
-        "duration": "combat",
-        "status_value": 4,
-        "conditions": [],
-        "actions": [
-          {"type": "damage", "target": "random_enemy", "amount": 4, "hits": 1}
-        ]
-      }
-    ],
-    "upgrade": {
-      "cost": 1,
-      "description_template": "每当你丢弃 1 张牌时，对随机敌人造成 5 点伤害。",
-      "effects": [
-        {
-          "type": "register_rule",
-          "rule_id": "m2_a30_sly_orchestra_pwr",
-          "display_name": "奇巧交响+",
+          "rule_id": "m2_u04_discard_barrage",
+          "display_name": "飞刃暗匣",
           "trigger": "on_card_discarded",
           "duration": "combat",
           "status_value": 5,
@@ -1064,677 +697,98 @@
             {"type": "damage", "target": "random_enemy", "amount": 5, "hits": 1}
           ]
         }
-      ]
-    }
-  },
-  {
-    "id": "m2_a31_sly_brand_pwr",
-    "name": "诡影印记",
-    "type": "power",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "card_transform_morph",
-    "mechanic_tags": ["sly", "discard"],
-    "keywords": ["sly"],
-    "description_template": "每回合你抽到的第 1 张牌本场获得【奇巧】。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_a31_sly_brand_pwr",
-        "display_name": "诡影印记",
-        "trigger": "on_card_drawn",
-        "duration": "combat",
-        "status_value": 1,
-        "max_triggers_per_turn": 1,
-        "conditions": [],
-        "actions": [
-          {"type": "grant_triggered_card_sly"}
+      ],
+      "upgrade": {
+        "description_template": "每当你丢弃卡牌时，对随机敌人造成 7 点伤害。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_u04_discard_barrage",
+            "display_name": "飞刃暗匣+",
+            "trigger": "on_card_discarded",
+            "duration": "combat",
+            "status_value": 7,
+            "conditions": [],
+            "actions": [
+              {"type": "damage", "target": "random_enemy", "amount": 7, "hits": 1}
+            ]
+          }
         ]
       }
-    ],
-    "upgrade": {
-      "description_template": "每回合你抽到的前 2 张牌本场获得【奇巧】。",
+    },
+    {
+      "id": "m2_u05_discard_ward",
+      "name": "流影护身",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["discard", "block"],
+      "keywords": [],
+      "description_template": "每当你丢弃卡牌时，获得 3 点格挡。",
       "effects": [
         {
           "type": "register_rule",
-          "rule_id": "m2_a31_sly_brand_pwr",
-          "display_name": "诡影印记+",
-          "trigger": "on_card_drawn",
+          "rule_id": "m2_u05_discard_ward",
+          "display_name": "流影护身",
+          "trigger": "on_card_discarded",
           "duration": "combat",
-          "status_value": 2,
-          "max_triggers_per_turn": 2,
+          "status_value": 3,
           "conditions": [],
           "actions": [
-            {"type": "grant_triggered_card_sly"}
+            {"type": "block", "amount": 3}
           ]
         }
-      ]
-    }
-  },
-  {
-    "id": "m2_a32_phantom_ledger",
-    "name": "虚空复写",
-    "type": "skill",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "card_transform_morph",
-    "mechanic_tags": ["discard", "sly"],
-    "keywords": ["exhaust"],
-    "description_template": "选择 1 张手牌，下回合将 2 张复制品加入手牌，并丢弃 1 张手牌。消耗。",
-    "effects": [
-      {"type": "schedule_copy_next_turn", "count": 2},
-      {"type": "discard_hand", "mode": "choose", "count": 1}
-    ],
-    "upgrade": {
+      ],
+      "upgrade": {
+        "description_template": "每当你丢弃卡牌时，获得 5 点格挡。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_u05_discard_ward",
+            "display_name": "流影护身+",
+            "trigger": "on_card_discarded",
+            "duration": "combat",
+            "status_value": 5,
+            "conditions": [],
+            "actions": [
+              {"type": "block", "amount": 5}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "m2_046_spark_dynamo",
+      "name": "零域电机",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
       "cost": 1,
-      "description_template": "选择 1 张手牌，下回合将 3 张复制品加入手牌，并丢弃 1 张手牌。消耗。",
-      "effects": [
-        {"type": "schedule_copy_next_turn", "count": 3},
-        {"type": "discard_hand", "mode": "choose", "count": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_a33_gale_verdict",
-    "name": "疾风清算",
-    "type": "attack",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "whirlwind_cyclone",
-    "mechanic_tags": ["discard", "vulnerable"],
-    "keywords": ["vulnerable"],
-    "description_template": "造成 {damage} 点伤害；若目标处于易伤，丢弃 2 张手牌、抽 2 张牌并再次造成 {damage} 点伤害。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-      {
-        "type": "conditional",
-        "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
-        "then_actions": [
-          {"type": "discard_hand", "mode": "choose", "count": 2},
-          {"type": "draw", "amount": 2},
-          {"type": "damage", "target": "enemy", "amount": 8, "hits": 1}
-        ]
-      }
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害；若目标处于易伤，丢弃 2 张手牌、抽 2 张牌并再次造成 {damage} 点伤害。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
-          "then_actions": [
-            {"type": "discard_hand", "mode": "choose", "count": 2},
-            {"type": "draw", "amount": 2},
-            {"type": "damage", "target": "enemy", "amount": 11, "hits": 1}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_a34_ash_cyclone",
-    "name": "灰风席卷",
-    "type": "skill",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "ash_incineration",
-    "mechanic_tags": ["discard", "exhaust"],
-    "keywords": ["sly", "exhaust"],
-    "description_template": "将 2 张【灰烬】置入手牌，丢弃 2 张手牌并抽 2 张牌。消耗。",
-    "effects": [
-      {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 2},
-      {"type": "discard_hand", "mode": "choose", "count": 2},
-      {"type": "draw", "amount": 2}
-    ],
-    "upgrade": {
-      "description_template": "将 3 张【灰烬】置入手牌，丢弃 3 张手牌并抽 3 张牌。消耗。",
-      "effects": [
-        {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 3},
-        {"type": "discard_hand", "mode": "choose", "count": 3},
-        {"type": "draw", "amount": 3}
-      ]
-    }
-  },
-  {
-    "id": "m2_029_adjacent_pulse",
-    "name": "邻域折光",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["block", "exhaust"],
-    "keywords": ["exhaust"],
-    "description_template": "获得 {block} 点格挡，消耗 1 张手牌并抽 1 张牌。",
-    "effects": [
-      {"type": "block", "amount": 6},
-      {"type": "exhaust_hand", "mode": "choose", "count": 1},
-      {"type": "draw", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "获得 {block} 点格挡，消耗 1 张手牌并抽 1 张牌。",
-      "effects": [
-        {"type": "block", "amount": 8},
-        {"type": "exhaust_hand", "mode": "choose", "count": 1},
-        {"type": "draw", "amount": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_018_shatter_bash",
-    "name": "碎甲轻击",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["block"],
-    "keywords": [],
-    "description_template": "移除目标所有格挡，造成 {damage} 点伤害，获得 {block} 点格挡。",
-    "effects": [
-      {"type": "strip_block"},
-      {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
-      {"type": "block", "amount": 4}
-    ],
-    "upgrade": {
-      "description_template": "移除目标所有格挡，造成 {damage} 点伤害，获得 {block} 点格挡。",
-      "effects": [
-        {"type": "strip_block"},
-        {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
-        {"type": "block", "amount": 6}
-      ]
-    }
-  },
-  {
-    "id": "m2_007_bastion_slam",
-    "name": "重盾猛撞",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "meteor_bludgeon",
-    "mechanic_tags": ["block"],
-    "keywords": [],
-    "description_template": "造成等同于你当前格挡值的伤害（当前 {damage} 点）。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": {"base": 0, "source": "self_block", "mult": 1}, "hits": 1}
-    ],
-    "upgrade": {
-      "cost": 0,
-      "description_template": "造成等同于你当前格挡值的伤害（当前 {damage} 点）。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": {"base": 0, "source": "self_block", "mult": 1}, "hits": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_038_overdraft_spark",
-    "name": "透支汲能",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 0,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "thunder_judgment",
-    "mechanic_tags": ["exhaust"],
-    "keywords": ["debt", "exhaust"],
-    "description_template": "借取 2 点能量并透支 2 点。消耗。",
-    "effects": [
-      {"type": "borrow_energy", "amount": 2, "debt": 2}
-    ],
-    "upgrade": {
-      "description_template": "借取 2 点能量并透支 1 点。消耗。",
-      "effects": [
-        {"type": "borrow_energy", "amount": 2, "debt": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_b05_slag_forge",
-    "name": "凝灰护盾",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["block", "exhaust"],
-    "keywords": ["sly", "exhaust"],
-    "description_template": "获得 {block} 点格挡，将 1 张【灰烬】置入弃牌堆。",
-    "effects": [
-      {"type": "block", "amount": 7},
-      {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 1}
-    ],
-    "upgrade": {
-      "description_template": "获得 {block} 点格挡，将 2 张【灰烬】置入弃牌堆。",
-      "effects": [
-        {"type": "block", "amount": 10},
-        {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 2}
-      ]
-    }
-  },
-  {
-    "id": "m2_b06_cinder_chop",
-    "name": "余烬劈砍",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "ash_incineration",
-    "mechanic_tags": ["exhaust"],
-    "keywords": ["exhaust"],
-    "description_template": "造成 {damage} 点伤害，随机消耗 1 张手牌并获得 {block} 点格挡。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
-      {"type": "exhaust_hand", "mode": "random", "count": 1},
-      {"type": "block", "amount": 4}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，随机消耗 1 张手牌并获得 {block} 点格挡。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
-        {"type": "exhaust_hand", "mode": "random", "count": 1},
-        {"type": "block", "amount": 6}
-      ]
-    }
-  },
-  {
-    "id": "m2_b07_ash_draw",
-    "name": "燃纸换息",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 0,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "card_exhaust_dissolve",
-    "mechanic_tags": ["exhaust"],
-    "keywords": ["exhaust"],
-    "description_template": "消耗 1 张手牌，抽 2 张牌。消耗。",
-    "effects": [
-      {"type": "exhaust_hand", "mode": "choose", "count": 1},
-      {"type": "draw", "amount": 2}
-    ],
-    "upgrade": {
-      "description_template": "消耗 1 张手牌，抽 3 张牌。消耗。",
-      "effects": [
-        {"type": "exhaust_hand", "mode": "choose", "count": 1},
-        {"type": "draw", "amount": 3}
-      ]
-    }
-  },
-  {
-    "id": "m2_b08_ember_pouch",
-    "name": "火种袋",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 0,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "ash_incineration",
-    "mechanic_tags": ["exhaust"],
-    "keywords": ["exhaust"],
-    "description_template": "将 2 张【火种】置入手牌，丢弃 1 张手牌。消耗。",
-    "effects": [
-      {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 2},
-      {"type": "discard_hand", "mode": "choose", "count": 1}
-    ],
-    "upgrade": {
-      "description_template": "将 3 张【火种】置入手牌，丢弃 1 张手牌。消耗。",
-      "effects": [
-        {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 3},
-        {"type": "discard_hand", "mode": "choose", "count": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_b09_iron_brace",
-    "name": "镀层架势",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["block"],
-    "keywords": [],
-    "description_template": "获得 {block} 点格挡和 2 层护甲镀层。",
-    "effects": [
-      {"type": "block", "amount": 5},
-      {"type": "apply_status", "target": "self", "status": "plating", "amount": 2}
-    ],
-    "upgrade": {
-      "description_template": "获得 {block} 点格挡和 3 层护甲镀层。",
-      "effects": [
-        {"type": "block", "amount": 7},
-        {"type": "apply_status", "target": "self", "status": "plating", "amount": 3}
-      ]
-    }
-  },
-  {
-    "id": "m2_b10_thorn_wall",
-    "name": "荆棘铁壁",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "flame_barrier_ring",
-    "mechanic_tags": ["block"],
-    "keywords": [],
-    "description_template": "获得 {block} 点格挡和 2 层荆棘。",
-    "effects": [
-      {"type": "block", "amount": 6},
-      {"type": "apply_status", "target": "self", "status": "thorns", "amount": 2}
-    ],
-    "upgrade": {
-      "description_template": "获得 {block} 点格挡和 3 层荆棘。",
-      "effects": [
-        {"type": "block", "amount": 8},
-        {"type": "apply_status", "target": "self", "status": "thorns", "amount": 3}
-      ]
-    }
-  },
-  {
-    "id": "m2_b11_ash_venom",
-    "name": "毒烬灼烧",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "all_enemies",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "ash_incineration",
-    "mechanic_tags": ["exhaust", "poison"],
-    "keywords": ["exhaust", "poison"],
-    "description_template": "消耗 1 张手牌，对全体敌人施加 4 层中毒。消耗。",
-    "effects": [
-      {"type": "exhaust_hand", "mode": "choose", "count": 1},
-      {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 4}
-    ],
-    "upgrade": {
-      "description_template": "消耗 1 张手牌，对全体敌人施加 6 层中毒。消耗。",
-      "effects": [
-        {"type": "exhaust_hand", "mode": "choose", "count": 1},
-        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 6}
-      ]
-    }
-  },
-  {
-    "id": "m2_b12_shield_sunder",
-    "name": "盾击破甲",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "earthquake_stomp",
-    "mechanic_tags": ["block", "vulnerable"],
-    "keywords": ["vulnerable"],
-    "description_template": "获得 {block} 点格挡，造成 {damage} 点伤害，施加 1 层易伤。",
-    "effects": [
-      {"type": "block", "amount": 5},
-      {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
-      {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "获得 {block} 点格挡，造成 {damage} 点伤害，施加 2 层易伤。",
-      "effects": [
-        {"type": "block", "amount": 7},
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
-      ]
-    }
-  },
-  {
-    "id": "m2_b13_slag_toss",
-    "name": "灰渣重砸",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": true,
-    "art_path": "",
-    "vfx_preset": "meteor_bludgeon",
-    "mechanic_tags": ["exhaust", "sly"],
-    "keywords": ["sly", "exhaust"],
-    "description_template": "奇巧。造成 {damage} 点伤害，将 1 张【灰烬】置入手牌。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
-      {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 1}
-    ],
-    "upgrade": {
-      "description_template": "奇巧。造成 {damage} 点伤害，将 2 张【灰烬】置入手牌。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 14, "hits": 1},
-        {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 2}
-      ]
-    }
-  },
-  {
-    "id": "m2_b14_exhaust_scale_strike",
-    "name": "灰堆重击",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "ash_incineration",
-    "mechanic_tags": ["exhaust"],
-    "keywords": ["exhaust"],
-    "description_template": "造成 {damage} 点伤害，消耗堆每有 1 张牌伤害 +2。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": {"source": "exhaust_pile_count", "base": 6, "mult": 2}, "hits": 1}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，消耗堆每有 1 张牌伤害 +3。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": {"source": "exhaust_pile_count", "base": 8, "mult": 3}, "hits": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_b15_heavy_bulwark",
-    "name": "重装壁垒",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["block"],
-    "keywords": ["exhaust"],
-    "description_template": "获得 {block} 点格挡；若本回合已消耗过牌，额外获得 5 点格挡。",
-    "effects": [
-      {"type": "block", "amount": 12},
-      {
-        "type": "conditional",
-        "conditions": [{"type": "exhausted_this_turn"}],
-        "then_actions": [
-          {"type": "block", "amount": 5}
-        ]
-      }
-    ],
-    "upgrade": {
-      "description_template": "获得 {block} 点格挡；若本回合已消耗过牌，额外获得 7 点格挡。",
-      "effects": [
-        {"type": "block", "amount": 16},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "exhausted_this_turn"}],
-          "then_actions": [
-            {"type": "block", "amount": 7}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_046_spark_dynamo",
-    "name": "零域电机",
-    "type": "power",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "thunder_judgment",
-    "mechanic_tags": ["block", "exhaust"],
-    "keywords": [],
-    "description_template": "每当你打出 0 费牌时，获得 2 点格挡并对随机敌人造成 2 点伤害。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_046_spark_dynamo",
-        "display_name": "零域电机",
-        "trigger": "on_card_played",
-        "duration": "combat",
-        "status_value": 2,
-        "conditions": [
-          {"type": "event_cost_eq", "value": 0}
-        ],
-        "actions": [
-          {"type": "block", "amount": 2},
-          {"type": "damage", "target": "random_enemy", "amount": 2, "hits": 1}
-        ]
-      }
-    ],
-    "upgrade": {
-      "description_template": "每当你打出 0 费牌时，获得 3 点格挡并对随机敌人造成 3 点伤害。",
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["zero_cost", "block"],
+      "keywords": [],
+      "description_template": "每当你打出 0 费牌时，获得 3 点格挡。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_046_spark_dynamo",
-          "display_name": "零域电机+",
+          "display_name": "零域电机",
           "trigger": "on_card_played",
           "duration": "combat",
           "status_value": 3,
@@ -1742,1505 +796,918 @@
             {"type": "event_cost_eq", "value": 0}
           ],
           "actions": [
-            {"type": "block", "amount": 3},
-            {"type": "damage", "target": "random_enemy", "amount": 3, "hits": 1}
+            {"type": "block", "amount": 3}
           ]
         }
-      ]
-    }
-  },
-  {
-    "id": "m2_049_debt_reactor",
-    "name": "赤字电弧",
-    "type": "power",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "thunder_judgment",
-    "mechanic_tags": ["exhaust", "block"],
-    "keywords": ["debt"],
-    "description_template": "每当你透支时，获得 5 点格挡并对所有敌人造成 5 点伤害；立即借取 1 点能量并透支 1 点。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_049_debt_reactor",
-        "display_name": "赤字电弧",
-        "trigger": "on_debt_gained",
-        "duration": "combat",
-        "status_value": 5,
-        "conditions": [],
-        "actions": [
-          {"type": "block", "amount": 5},
-          {"type": "damage", "target": "all_enemies", "amount": 5, "hits": 1}
+      ],
+      "upgrade": {
+        "description_template": "每当你打出 0 费牌时，获得 4 点格挡。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_046_spark_dynamo",
+            "display_name": "零域电机+",
+            "trigger": "on_card_played",
+            "duration": "combat",
+            "status_value": 4,
+            "conditions": [
+              {"type": "event_cost_eq", "value": 0}
+            ],
+            "actions": [
+              {"type": "block", "amount": 4}
+            ]
+          }
         ]
-      },
-      {"type": "borrow_energy", "amount": 1, "debt": 1}
-    ],
-    "upgrade": {
-      "description_template": "每当你透支时，获得 7 点格挡并对所有敌人造成 8 点伤害；立即借取 1 点能量并透支 1 点。",
+      }
+    },
+    {
+      "id": "m2_u06_zero_recall",
+      "name": "零式回收",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["zero_cost", "draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，将弃牌堆所有 0 费牌取回手牌。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
+        {"type": "return_zero_cost_from_discard"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，将弃牌堆所有 0 费牌取回手牌。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
+          {"type": "return_zero_cost_from_discard"}
+        ]
+      }
+    },
+    {
+      "id": "m2_u07_ash_furnace",
+      "name": "灰烬熔炉",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "flame_barrier_ring",
+      "mechanic_tags": ["exhaust", "block"],
+      "keywords": ["exhaust"],
+      "description_template": "每当卡牌被消耗时，获得 3 点格挡。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_u07_ash_furnace",
+          "display_name": "灰烬熔炉",
+          "trigger": "on_card_exhausted",
+          "duration": "combat",
+          "status_value": 3,
+          "conditions": [],
+          "actions": [
+            {"type": "block", "amount": 3}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "每当卡牌被消耗时，获得 5 点格挡。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_u07_ash_furnace",
+            "display_name": "灰烬熔炉+",
+            "trigger": "on_card_exhausted",
+            "duration": "combat",
+            "status_value": 5,
+            "conditions": [],
+            "actions": [
+              {"type": "block", "amount": 5}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "m2_u08_dark_bellows",
+      "name": "鼓风暗炉",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "ash_incineration",
+      "mechanic_tags": ["exhaust", "draw"],
+      "keywords": ["exhaust"],
+      "description_template": "每当卡牌被消耗时，抽 1 张牌。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_u08_dark_bellows",
+          "display_name": "鼓风暗炉",
+          "trigger": "on_card_exhausted",
+          "duration": "combat",
+          "status_value": 1,
+          "conditions": [],
+          "actions": [
+            {"type": "draw", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "每当卡牌被消耗时，抽 1 张牌。"
+      }
+    },
+    {
+      "id": "m2_u09_spark_pouch",
+      "name": "火种袋",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "ash_incineration",
+      "mechanic_tags": ["exhaust", "zero_cost"],
+      "keywords": [],
+      "description_template": "生成 2 张【火种】。",
+      "effects": [
+        {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 2}
+      ],
+      "upgrade": {
+        "description_template": "生成 3 张【火种】。",
+        "effects": [
+          {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 3}
+        ]
+      }
+    },
+    {
+      "id": "m2_u10_slag_recycle",
+      "name": "焚铁锻打",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "card_exhaust_dissolve",
+      "mechanic_tags": ["exhaust", "strength"],
+      "keywords": ["exhaust"],
+      "description_template": "选择消耗 1 张手牌，获得 2 点力量。",
+      "effects": [
+        {"type": "exhaust_hand", "mode": "choose", "count": 1},
+        {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "选择消耗 1 张手牌，获得 3 点力量。",
+        "effects": [
+          {"type": "exhaust_hand", "mode": "choose", "count": 1},
+          {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "m2_u11_bastion_slam",
+      "name": "熔盾猛击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["block"],
+      "keywords": [],
+      "description_template": "造成等同于你当前格挡值的伤害（{damage}）。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": {"source": "self_block"}}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "造成等同于你当前格挡值的伤害（{damage}）。"
+      }
+    },
+    {
+      "id": "m2_u12_temper_armor",
+      "name": "淬火重甲",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "exhaust", "sly"],
+      "keywords": [],
+      "description_template": "获得 {block} 点格挡，生成 2 张【灰烬】。",
+      "effects": [
+        {"type": "block", "amount": 13},
+        {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，生成 2 张【灰烬】。",
+        "effects": [
+          {"type": "block", "amount": 17},
+          {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "m2_049_debt_reactor",
+      "name": "赤字电弧",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["debt", "aoe"],
+      "keywords": ["debt"],
+      "description_template": "每当你透支时，对所有敌人造成 8 点伤害。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_049_debt_reactor",
-          "display_name": "赤字电弧+",
+          "display_name": "赤字电弧",
           "trigger": "on_debt_gained",
           "duration": "combat",
           "status_value": 8,
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 7},
             {"type": "damage", "target": "all_enemies", "amount": 8, "hits": 1}
           ]
-        },
+        }
+      ],
+      "upgrade": {
+        "description_template": "每当你透支时，对所有敌人造成 11 点伤害。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_049_debt_reactor",
+            "display_name": "赤字电弧+",
+            "trigger": "on_debt_gained",
+            "duration": "combat",
+            "status_value": 11,
+            "conditions": [],
+            "actions": [
+              {"type": "damage", "target": "all_enemies", "amount": 11, "hits": 1}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "m2_u13_debt_rush",
+      "name": "赤字突刺",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["debt", "energy"],
+      "keywords": ["debt"],
+      "description_template": "造成 {damage} 点伤害，借取 1 点能量并透支 1 点。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
         {"type": "borrow_energy", "amount": 1, "debt": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_b18_ash_furnace_pwr",
-    "name": "余烬回炉",
-    "type": "power",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "flame_barrier_ring",
-    "mechanic_tags": ["exhaust", "block"],
-    "keywords": ["exhaust"],
-    "description_template": "每当你消耗 1 张牌时，获得 4 点格挡。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_b18_ash_furnace_pwr",
-        "display_name": "余烬回炉",
-        "trigger": "on_card_exhausted",
-        "duration": "combat",
-        "status_value": 4,
-        "conditions": [],
-        "actions": [
-          {"type": "block", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，借取 1 点能量并透支 1 点。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 13, "hits": 1},
+          {"type": "borrow_energy", "amount": 1, "debt": 1}
         ]
       }
-    ],
-    "upgrade": {
-      "description_template": "每当你消耗 1 张牌时，获得 5 点格挡。",
-      "effects": [
-        {
-          "type": "register_rule",
-          "rule_id": "m2_b18_ash_furnace_pwr",
-          "display_name": "余烬回炉+",
-          "trigger": "on_card_exhausted",
-          "duration": "combat",
-          "status_value": 5,
-          "conditions": [],
-          "actions": [
-            {"type": "block", "amount": 5}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_b19_ember_draw_pwr",
-    "name": "焚契汲牌",
-    "type": "power",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "card_exhaust_dissolve",
-    "mechanic_tags": ["exhaust"],
-    "keywords": ["exhaust", "sly"],
-    "description_template": "每当你消耗 1 张牌时，抽 1 张牌；立即将 1 张【灰烬】置入手牌。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_b19_ember_draw_pwr",
-        "display_name": "焚契汲牌",
-        "trigger": "on_card_exhausted",
-        "duration": "combat",
-        "status_value": 1,
-        "conditions": [],
-        "actions": [
-          {"type": "draw", "amount": 1}
-        ]
-      },
-      {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 1}
-    ],
-    "upgrade": {
+    },
+    {
+      "id": "m2_u14_sly_venom",
+      "name": "诡毒暗镖",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
       "cost": 1,
-      "description_template": "每当你消耗 1 张牌时，抽 1 张牌；立即将 1 张【灰烬】置入手牌。",
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": true,
+      "art_path": "",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["sly", "poison", "discard"],
+      "keywords": ["sly", "poison"],
+      "description_template": "奇巧。施加 6 层中毒。",
       "effects": [
-        {
-          "type": "register_rule",
-          "rule_id": "m2_b19_ember_draw_pwr",
-          "display_name": "焚契汲牌+",
-          "trigger": "on_card_exhausted",
-          "duration": "combat",
-          "status_value": 1,
-          "conditions": [],
-          "actions": [
-            {"type": "draw", "amount": 1}
-          ]
-        },
-        {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_b20_cost_melt",
-    "name": "炼费提纯",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 0,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "card_transform_morph",
-    "mechanic_tags": ["exhaust"],
-    "keywords": ["exhaust"],
-    "description_template": "消耗手牌中耗能最高的 1 张牌，获得等同于其费用的能量并抽 1 张牌。消耗。",
-    "effects": [
-      {"type": "exhaust_and_gain_cost_energy", "side": "highest", "bonus_energy": 0, "draw": 1}
-    ],
-    "upgrade": {
-      "description_template": "消耗手牌中耗能最高的 1 张牌，获得其费用 +1 点能量并抽 1 张牌。消耗。",
-      "effects": [
-        {"type": "exhaust_and_gain_cost_energy", "side": "highest", "bonus_energy": 1, "draw": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_b21_second_cinder",
-    "name": "二次燃盾",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "flame_barrier_ring",
-    "mechanic_tags": ["exhaust", "block"],
-    "keywords": ["exhaust", "sly"],
-    "description_template": "消耗手牌中所有非攻击牌，每消耗 1 张获得 6 点格挡，将 1 张【灰烬】置入弃牌堆。",
-    "effects": [
-      {"type": "exhaust_hand", "mode": "non_attack"},
-      {"type": "block", "amount": {"source": "last_exhausted_count", "base": 0, "mult": 6}},
-      {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 1}
-    ],
-    "upgrade": {
-      "description_template": "消耗手牌中所有非攻击牌，每消耗 1 张获得 8 点格挡，将 1 张【灰烬】置入弃牌堆。",
-      "effects": [
-        {"type": "exhaust_hand", "mode": "non_attack"},
-        {"type": "block", "amount": {"source": "last_exhausted_count", "base": 0, "mult": 8}},
-        {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_b22_blast_aegis",
-    "name": "爆盾余震",
-    "type": "attack",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "all_enemies",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "earthquake_stomp",
-    "mechanic_tags": ["block"],
-    "keywords": [],
-    "description_template": "引爆当前所有格挡对全体敌人造成 1.2 倍伤害，并获得 {block} 点格挡。",
-    "effects": [
-      {"type": "detonate_block", "target": "all_enemies", "mult": 1.2},
-      {"type": "block", "amount": 4}
-    ],
-    "upgrade": {
-      "description_template": "引爆当前所有格挡对全体敌人造成 1.5 倍伤害，并获得 {block} 点格挡。",
-      "effects": [
-        {"type": "detonate_block", "target": "all_enemies", "mult": 1.5},
-        {"type": "block", "amount": 6}
-      ]
-    }
-  },
-  {
-    "id": "m2_b23_fortress_double",
-    "name": "壁垒倍增",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["block", "exhaust"],
-    "keywords": ["exhaust"],
-    "description_template": "获得 {block} 点格挡，然后使你的当前格挡值翻倍。消耗。",
-    "effects": [
-      {"type": "block", "amount": 4},
-      {"type": "block", "amount": {"source": "self_block", "base": 0, "mult": 1}}
-    ],
-    "upgrade": {
-      "description_template": "获得 {block} 点格挡，然后使你的当前格挡值翻倍。消耗。",
-      "effects": [
-        {"type": "block", "amount": 6},
-        {"type": "block", "amount": {"source": "self_block", "base": 0, "mult": 1}}
-      ]
-    }
-  },
-  {
-    "id": "m2_b24_slag_barrage",
-    "name": "灰渣齐射",
-    "type": "attack",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "random_enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "ash_incineration",
-    "mechanic_tags": ["exhaust"],
-    "keywords": ["exhaust"],
-    "description_template": "消耗全部牌堆中的状态牌与【灰烬】，每消耗 1 张对随机敌人造成 8 点伤害。",
-    "effects": [
-      {"type": "exhaust_all_status_and_damage", "amount": 8}
-    ],
-    "upgrade": {
-      "description_template": "消耗全部牌堆中的状态牌与【灰烬】，每消耗 1 张对随机敌人造成 11 点伤害。",
-      "effects": [
-        {"type": "exhaust_all_status_and_damage", "amount": 11}
-      ]
-    }
-  },
-  {
-    "id": "m2_b25_cinder_weaken",
-    "name": "炙盾压制",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "all_enemies",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "flame_barrier_ring",
-    "mechanic_tags": ["block", "exhaust"],
-    "keywords": ["weak", "sly"],
-    "description_template": "获得 {block} 点格挡，对全体敌人施加 1 层虚弱，将 1 张【灰烬】置入弃牌堆。",
-    "effects": [
-      {"type": "block", "amount": 7},
-      {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 1},
-      {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 1}
-    ],
-    "upgrade": {
-      "description_template": "获得 {block} 点格挡，对全体敌人施加 2 层虚弱，将 1 张【灰烬】置入弃牌堆。",
-      "effects": [
-        {"type": "block", "amount": 10},
-        {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2},
-        {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_b26_exhaust_toxin_cut",
-    "name": "焚毒斩",
-    "type": "attack",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "ash_incineration",
-    "mechanic_tags": ["exhaust", "poison"],
-    "keywords": ["exhaust", "poison"],
-    "description_template": "造成 {damage} 点伤害，消耗 1 张手牌，施加 2 层中毒；若消耗堆至少有 3 张牌，再施加 3 层中毒。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
-      {"type": "exhaust_hand", "mode": "choose", "count": 1},
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 2},
-      {
-        "type": "conditional",
-        "conditions": [{"type": "exhaust_pile_gte", "min": 3}],
-        "then_actions": [
-          {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。施加 9 层中毒。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 9}
         ]
       }
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，消耗 1 张手牌，施加 3 层中毒；若消耗堆至少有 3 张牌，再施加 4 层中毒。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
-        {"type": "exhaust_hand", "mode": "choose", "count": 1},
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "exhaust_pile_gte", "min": 3}],
-          "then_actions": [
-            {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 4}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_b27_spark_anvil",
-    "name": "锻火铁砧",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "titan_surge",
-    "mechanic_tags": ["exhaust", "strength"],
-    "keywords": ["exhaust"],
-    "description_template": "将 1 张【火种】置入手牌，获得 1 点力量，将 1 张【灰烬】置入弃牌堆。消耗。",
-    "effects": [
-      {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 1},
-      {"type": "apply_status", "target": "self", "status": "strength", "amount": 1},
-      {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 1}
-    ],
-    "upgrade": {
-      "description_template": "将 2 张【火种】置入手牌，获得 2 点力量，将 1 张【灰烬】置入弃牌堆。消耗。",
-      "effects": [
-        {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 2},
-        {"type": "apply_status", "target": "self", "status": "strength", "amount": 2},
-        {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_b28_eternal_wall_pwr",
-    "name": "不朽铁壁",
-    "type": "power",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 3,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["block"],
-    "keywords": [],
-    "description_template": "格挡不再在回合开始时消失，获得 {block} 点格挡。",
-    "effects": [
-      {"type": "apply_status", "target": "self", "status": "barricade", "amount": 1},
-      {"type": "block", "amount": 8}
-    ],
-    "upgrade": {
-      "cost": 2,
-      "description_template": "格挡不再在回合开始时消失，获得 {block} 点格挡。",
-      "effects": [
-        {"type": "apply_status", "target": "self", "status": "barricade", "amount": 1},
-        {"type": "block", "amount": 12}
-      ]
-    }
-  },
-  {
-    "id": "m2_b29_ember_wrath_pwr",
-    "name": "焚城熔炉",
-    "type": "power",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "hellfire_eruption",
-    "mechanic_tags": ["exhaust", "strength"],
-    "keywords": ["exhaust"],
-    "description_template": "每当你消耗 1 张牌时，对全体敌人造成 4 点伤害。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_b29_ember_wrath_pwr",
-        "display_name": "焚城熔炉",
-        "trigger": "on_card_exhausted",
-        "duration": "combat",
-        "status_value": 4,
-        "conditions": [],
-        "actions": [
-          {"type": "damage", "target": "all_enemies", "amount": 4, "hits": 1}
-        ]
-      }
-    ],
-    "upgrade": {
-      "description_template": "每当你消耗 1 张牌时，对全体敌人造成 6 点伤害。",
-      "effects": [
-        {
-          "type": "register_rule",
-          "rule_id": "m2_b29_ember_wrath_pwr",
-          "display_name": "焚城熔炉+",
-          "trigger": "on_card_exhausted",
-          "duration": "combat",
-          "status_value": 6,
-          "conditions": [],
-          "actions": [
-            {"type": "damage", "target": "all_enemies", "amount": 6, "hits": 1}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_b30_slag_crucible",
-    "name": "灰烬坩埚",
-    "type": "skill",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "flame_barrier_ring",
-    "mechanic_tags": ["exhaust", "block"],
-    "keywords": ["sly", "exhaust"],
-    "description_template": "获得 {block} 点格挡，将 2 张【灰烬+】置入手牌，消耗 1 张手牌。消耗。",
-    "effects": [
-      {"type": "block", "amount": 10},
-      {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 2, "upgraded": true},
-      {"type": "exhaust_hand", "mode": "choose", "count": 1}
-    ],
-    "upgrade": {
-      "description_template": "获得 {block} 点格挡，将 3 张【灰烬+】置入手牌，消耗 1 张手牌。消耗。",
-      "effects": [
-        {"type": "block", "amount": 14},
-        {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 3, "upgraded": true},
-        {"type": "exhaust_hand", "mode": "choose", "count": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_b31_ash_execution",
-    "name": "余烬核爆",
-    "type": "attack",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "all_enemies",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "hellfire_eruption",
-    "mechanic_tags": ["exhaust"],
-    "keywords": ["exhaust"],
-    "description_template": "消耗手牌中所有非攻击牌，对全体敌人造成 {damage} 点伤害（消耗堆每张牌 +2）。",
-    "effects": [
-      {"type": "exhaust_hand", "mode": "non_attack"},
-      {"type": "damage", "target": "all_enemies", "amount": {"source": "exhaust_pile_count", "base": 8, "mult": 2}, "hits": 1}
-    ],
-    "upgrade": {
-      "description_template": "消耗手牌中所有非攻击牌，对全体敌人造成 {damage} 点伤害（消耗堆每张牌 +3）。",
-      "effects": [
-        {"type": "exhaust_hand", "mode": "non_attack"},
-        {"type": "damage", "target": "all_enemies", "amount": {"source": "exhaust_pile_count", "base": 11, "mult": 3}, "hits": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_b32_aegis_supernova",
-    "name": "铁壁超新星",
-    "type": "attack",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "all_enemies",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "earthquake_stomp",
-    "mechanic_tags": ["block", "exhaust"],
-    "keywords": ["exhaust"],
-    "description_template": "引爆当前全部格挡，对全体敌人造成 1.5 倍伤害。消耗。",
-    "effects": [
-      {"type": "detonate_block", "target": "all_enemies", "mult": 1.5}
-    ],
-    "upgrade": {
+    },
+    {
+      "id": "m2_u15_corrode_armor",
+      "name": "蚀甲酸液",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
       "cost": 1,
-      "description_template": "引爆当前全部格挡，对全体敌人造成 2.0 倍伤害。消耗。",
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["poison", "vulnerable"],
+      "keywords": ["poison", "vulnerable"],
+      "description_template": "施加 4 层中毒与 2 层易伤。",
       "effects": [
-        {"type": "detonate_block", "target": "all_enemies", "mult": 2.0}
-      ]
-    }
-  },
-  {
-    "id": "m2_b33_spark_storm",
-    "name": "薪火燎原",
-    "type": "skill",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "self",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "demon_ascension",
-    "mechanic_tags": ["exhaust", "strength"],
-    "keywords": ["exhaust", "debt"],
-    "description_template": "将 2 张【火种】置入手牌，获得 1 点力量，借取 1 点能量并透支 2 点。消耗。",
-    "effects": [
-      {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 2},
-      {"type": "apply_status", "target": "self", "status": "strength", "amount": 1},
-      {"type": "borrow_energy", "amount": 1, "debt": 2}
-    ],
-    "upgrade": {
-      "description_template": "将 3 张【火种】置入手牌，获得 2 点力量，借取 1 点能量并透支 2 点。消耗。",
-      "effects": [
-        {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 3},
-        {"type": "apply_status", "target": "self", "status": "strength", "amount": 2},
-        {"type": "borrow_energy", "amount": 1, "debt": 2}
-      ]
-    }
-  },
-  {
-    "id": "m2_001_sunder_cleave",
-    "name": "断脊斩",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["vulnerable"],
-    "keywords": ["vulnerable"],
-    "description_template": "造成 {damage} 点伤害，施加 1 层易伤。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-      {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，施加 2 层易伤。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 4},
         {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
-      ]
-    }
-  },
-  {
-    "id": "m2_026_cripple_fang",
-    "name": "断筋毒刃",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["poison"],
-    "keywords": ["weak", "poison"],
-    "description_template": "造成 {damage} 点伤害，施加 1 层虚弱和 2 层中毒。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
-      {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 2}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，施加 1 层虚弱和 3 层中毒。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
-      ]
-    }
-  },
-  {
-    "id": "m2_024_reckless_brand",
-    "name": "双刃烙印",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "all_enemies",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "crimson_sacrifice",
-    "mechanic_tags": ["vulnerable", "poison"],
-    "keywords": ["vulnerable", "poison"],
-    "description_template": "你与全体敌人各获得 2 层易伤，对全体敌人施加 3 层中毒。",
-    "effects": [
-      {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "all_enemies"},
-      {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 3}
-    ],
-    "upgrade": {
-      "description_template": "你与全体敌人各获得 2 层易伤，对全体敌人施加 4 层中毒。",
-      "effects": [
-        {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "all_enemies"},
-        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 4}
-      ]
-    }
-  },
-  {
-    "id": "m2_022_prism_sting",
-    "name": "多色毒刺",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["poison", "vulnerable"],
-    "keywords": [],
-    "description_template": "造成 {damage} 点伤害，目标每有 1 种负面状态伤害 +3。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": {"source": "target_debuff_types", "base": 5, "mult": 3}, "hits": 1}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，目标每有 1 种负面状态伤害 +5。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": {"source": "target_debuff_types", "base": 6, "mult": 5}, "hits": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_c05_venom_flask",
-    "name": "淬毒药瓶",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["poison"],
-    "keywords": ["poison"],
-    "description_template": "对目标施加 5 层中毒。",
-    "effects": [
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 5}
-    ],
-    "upgrade": {
-      "description_template": "对目标施加 7 层中毒。",
-      "effects": [
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 7}
-      ]
-    }
-  },
-  {
-    "id": "m2_c06_twin_strike_m2",
-    "name": "疾风双刺",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "savage_flurry",
-    "mechanic_tags": ["strength"],
-    "keywords": [],
-    "description_template": "造成 {damage} 点伤害 2 次。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 4, "hits": 2}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害 2 次。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 5, "hits": 2}
-      ]
-    }
-  },
-  {
-    "id": "m2_c07_exploit_thrust",
-    "name": "乘虚突刺",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["vulnerable"],
-    "keywords": ["vulnerable"],
-    "description_template": "造成 {damage} 点伤害；若目标处于易伤，获得 1 点能量并抽 1 张牌。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-      {
-        "type": "conditional",
-        "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
-        "then_actions": [
-          {"type": "gain_energy", "amount": 1},
-          {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "施加 6 层中毒与 3 层易伤。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 6},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 3}
         ]
       }
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害；若目标处于易伤，获得 1 点能量并抽 2 张牌。",
+    },
+    {
+      "id": "m2_u16_crippling_fog",
+      "name": "衰弱毒障",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["poison", "weak", "aoe", "exhaust"],
+      "keywords": ["poison", "weak", "exhaust"],
+      "description_template": "对所有敌人施加 5 层中毒与 2 层虚弱。消耗。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
+        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 5},
+        {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人施加 7 层中毒与 3 层虚弱。消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 7},
+          {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "m2_u17_venom_detonate",
+      "name": "毒血引爆",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "crimson_sacrifice",
+      "mechanic_tags": ["poison"],
+      "keywords": ["poison"],
+      "description_template": "造成 {damage} 点伤害，立即触发目标 1 次中毒。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
+        {"type": "trigger_poison", "target": "enemy"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，立即触发目标 1 次中毒。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
+          {"type": "trigger_poison", "target": "enemy"}
+        ]
+      }
+    },
+    {
+      "id": "m2_u18_exploit_weakness",
+      "name": "乘虚追击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "blood_rend",
+      "mechanic_tags": ["vulnerable", "draw", "energy"],
+      "keywords": ["vulnerable"],
+      "description_template": "造成 {damage} 点伤害；若目标有易伤，获得 1 点能量并抽 1 张牌。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
         {
           "type": "conditional",
           "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
           "then_actions": [
             {"type": "gain_energy", "amount": 1},
-            {"type": "draw", "amount": 2}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_c08_toxic_feint",
-    "name": "淬毒虚步",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "golden_fortress",
-    "mechanic_tags": ["poison", "block"],
-    "keywords": ["poison"],
-    "description_template": "获得 {block} 点格挡，对目标施加 3 层中毒。",
-    "effects": [
-      {"type": "block", "amount": 6},
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
-    ],
-    "upgrade": {
-      "description_template": "获得 {block} 点格挡，对目标施加 4 层中毒。",
-      "effects": [
-        {"type": "block", "amount": 8},
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 4}
-      ]
-    }
-  },
-  {
-    "id": "m2_c09_venom_sift",
-    "name": "滤毒短刃",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["poison", "discard"],
-    "keywords": ["poison"],
-    "description_template": "造成 {damage} 点伤害，施加 2 层中毒，丢弃 1 张手牌并抽 1 张牌。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 2},
-      {"type": "discard_hand", "mode": "choose", "count": 1},
-      {"type": "draw", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，施加 3 层中毒，丢弃 1 张手牌并抽 1 张牌。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3},
-        {"type": "discard_hand", "mode": "choose", "count": 1},
-        {"type": "draw", "amount": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_c10_flex_surge",
-    "name": "瞬发蓄劲",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 0,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "titan_surge",
-    "mechanic_tags": ["strength", "vulnerable"],
-    "keywords": ["vulnerable"],
-    "description_template": "本回合获得 2 点临时力量；若目标处于易伤，抽 1 张牌。",
-    "effects": [
-      {"type": "apply_status", "target": "self", "status": "temp_strength", "amount": 2},
-      {
-        "type": "conditional",
-        "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
-        "then_actions": [
-          {"type": "draw", "amount": 1}
-        ]
-      }
-    ],
-    "upgrade": {
-      "description_template": "本回合获得 3 点临时力量；若目标处于易伤，抽 1 张牌。",
-      "effects": [
-        {"type": "apply_status", "target": "self", "status": "temp_strength", "amount": 3},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
-          "then_actions": [
             {"type": "draw", "amount": 1}
           ]
         }
-      ]
-    }
-  },
-  {
-    "id": "m2_c11_weak_slash",
-    "name": "折腕斜斩",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["vulnerable"],
-    "keywords": ["weak", "vulnerable"],
-    "description_template": "造成 {damage} 点伤害，施加 1 层虚弱；若目标意图攻击，施加 1 层易伤。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-      {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
-      {
-        "type": "conditional",
-        "conditions": [{"type": "enemy_intent_is_attack"}],
-        "then_actions": [
-          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；若目标有易伤，获得 1 点能量并抽 1 张牌。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
+          {
+            "type": "conditional",
+            "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
+            "then_actions": [
+              {"type": "gain_energy", "amount": 1},
+              {"type": "draw", "amount": 1}
+            ]
+          }
         ]
       }
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，施加 2 层虚弱；若目标意图攻击，施加 2 层易伤。",
+    },
+    {
+      "id": "m2_u19_meditate_draw",
+      "name": "敛息疾抽",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["draw"],
+      "keywords": [],
+      "description_template": "抽 3 张牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "enemy_intent_is_attack"}],
-          "then_actions": [
-            {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_c12_corrode_mist",
-    "name": "蚀骨酸雾",
-    "type": "skill",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "all_enemies",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["poison", "vulnerable"],
-    "keywords": ["poison", "vulnerable"],
-    "description_template": "对全体敌人施加 3 层中毒和 1 层易伤。",
-    "effects": [
-      {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 3},
-      {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "对全体敌人施加 4 层中毒和 1 层易伤。",
-      "effects": [
-        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 4},
-        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_c13_triple_jab",
-    "name": "三连戳击",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "savage_flurry",
-    "mechanic_tags": ["strength", "poison"],
-    "keywords": ["vulnerable", "poison"],
-    "description_template": "造成 {damage} 点伤害 3 次；若目标处于易伤，施加 2 层中毒。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 4, "hits": 3},
-      {
-        "type": "conditional",
-        "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
-        "then_actions": [
-          {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 2}
+        {"type": "draw", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "抽 4 张牌。",
+        "effects": [
+          {"type": "draw", "amount": 4}
         ]
       }
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害 3 次；若目标处于易伤，施加 3 层中毒。",
+    },
+    {
+      "id": "m2_u20_agile_stance",
+      "name": "灵巧步法",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["dexterity", "block"],
+      "keywords": [],
+      "description_template": "获得 2 点敏捷。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 5, "hits": 3},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
-          "then_actions": [
-            {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_c14_bane_slash",
-    "name": "剧毒追刃",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["poison"],
-    "keywords": ["poison"],
-    "description_template": "造成 {damage} 点伤害；若目标已中毒，再次造成 {damage} 点伤害。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
-      {
-        "type": "conditional",
-        "conditions": [{"type": "target_has_status", "status": "poison", "min": 1}],
-        "then_actions": [
-          {"type": "damage", "target": "enemy", "amount": 5, "hits": 1}
+        {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 点敏捷。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "dexterity", "amount": 3}
         ]
       }
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害；若目标已中毒，再次造成 {damage} 点伤害。",
+    },
+    {
+      "id": "m2_r01_gambler_wheel",
+      "name": "命运轮盘",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["discard", "draw", "sly", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "丢弃所有手牌，抽等量的牌。消耗。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "target_has_status", "status": "poison", "min": 1}],
-          "then_actions": [
-            {"type": "damage", "target": "enemy", "amount": 7, "hits": 1}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_c15_heavy_crack",
-    "name": "破甲重劈",
-    "type": "attack",
-    "rarity": "common",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "meteor_bludgeon",
-    "mechanic_tags": ["vulnerable", "strength"],
-    "keywords": ["vulnerable"],
-    "description_template": "造成 {damage} 点伤害，施加 2 层易伤。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
-      {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，施加 3 层易伤。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 16, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 3}
-      ]
-    }
-  },
-  {
-    "id": "m2_c16_plague_spread",
-    "name": "灾厄传染",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 0,
-    "target": "enemy",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["poison", "vulnerable"],
-    "keywords": ["exhaust", "poison"],
-    "description_template": "将目标的所有负面状态复制扩散至其他全体敌人。消耗。",
-    "effects": [
-      {"type": "spread_debuffs"}
-    ],
-    "upgrade": {
-      "description_template": "施加 3 层中毒，将目标的所有负面状态复制扩散至其他全体敌人。消耗。",
-      "effects": [
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3},
-        {"type": "spread_debuffs"}
-      ]
-    }
-  },
-  {
-    "id": "m2_c17_catalyze_venom",
-    "name": "剧毒催化",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["poison"],
-    "keywords": ["exhaust", "poison"],
-    "description_template": "使目标的中毒层数翻倍。消耗。",
-    "effects": [
-      {"type": "multiply_status", "target": "enemy", "status": "poison", "factor": 2}
-    ],
-    "upgrade": {
-      "description_template": "使目标的中毒层数变为三倍。消耗。",
-      "effects": [
-        {"type": "multiply_status", "target": "enemy", "status": "poison", "factor": 3}
-      ]
-    }
-  },
-  {
-    "id": "m2_c18_venom_detonate",
-    "name": "毒囊引爆",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["poison"],
-    "keywords": ["poison"],
-    "description_template": "施加 3 层中毒，立刻触发一次全体敌人中毒伤害。",
-    "effects": [
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3},
-      {"type": "trigger_poison", "target": "all_enemies"}
-    ],
-    "upgrade": {
-      "description_template": "施加 5 层中毒，立刻触发一次全体敌人中毒伤害。",
-      "effects": [
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 5},
-        {"type": "trigger_poison", "target": "all_enemies"}
-      ]
-    }
-  },
-  {
-    "id": "m2_c19_siphon_might",
-    "name": "窃力夺势",
-    "type": "skill",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "crimson_sacrifice",
-    "mechanic_tags": ["strength"],
-    "keywords": ["exhaust"],
-    "description_template": "窃取目标 2 点力量归你所有。消耗。",
-    "effects": [
-      {"type": "steal_enemy_strength", "amount": 2}
-    ],
-    "upgrade": {
-      "description_template": "窃取目标 3 点力量归你所有。消耗。",
-      "effects": [
-        {"type": "steal_enemy_strength", "amount": 3}
-      ]
-    }
-  },
-  {
-    "id": "m2_c20_prism_barrage",
-    "name": "蚀印连打",
-    "type": "attack",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "savage_flurry",
-    "mechanic_tags": ["poison", "strength"],
-    "keywords": [],
-    "description_template": "造成 {damage} 点伤害，目标每有 1 种负面状态额外打击 1 次。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 5, "hits": {"source": "target_debuff_types", "base": 1, "mult": 1}}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，目标每有 1 种负面状态额外打击 1 次。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": {"source": "target_debuff_types", "base": 1, "mult": 1}}
-      ]
-    }
-  },
-  {
-    "id": "m2_c21_blood_frenzy",
-    "name": "炽力连斩",
-    "type": "attack",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "savage_flurry",
-    "mechanic_tags": ["strength", "vulnerable"],
-    "keywords": [],
-    "description_template": "造成 {damage} 点伤害 3 次；若目标至少有 2 种负面状态，获得 1 点力量。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 3, "hits": 3},
-      {
-        "type": "conditional",
-        "conditions": [{"type": "target_debuff_types_gte", "min": 2}],
-        "then_actions": [
-          {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}
-        ]
+        {"type": "discard_hand", "mode": "all"},
+        {"type": "draw", "amount": {"source": "last_discarded_count"}}
+      ],
+      "upgrade": {
+        "retain": true,
+        "keywords": ["retain", "exhaust"],
+        "description_template": "保留。丢弃所有手牌，抽等量的牌。消耗。"
       }
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害 3 次；若目标至少有 2 种负面状态，获得 2 点力量。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 4, "hits": 3},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "target_debuff_types_gte", "min": 2}],
-          "then_actions": [
-            {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_c22_expose_flurry",
-    "name": "破绽疾刺",
-    "type": "attack",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 0,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "blood_rend",
-    "mechanic_tags": ["vulnerable", "strength"],
-    "keywords": ["vulnerable"],
-    "description_template": "造成 {damage} 点伤害；若目标处于易伤，再造成 {damage} 点伤害并抽 1 张牌。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 3, "hits": 1},
-      {
-        "type": "conditional",
-        "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
-        "then_actions": [
-          {"type": "damage", "target": "enemy", "amount": 3, "hits": 1},
-          {"type": "draw", "amount": 1}
-        ]
-      }
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害；若目标处于易伤，再造成 {damage} 点伤害并抽 1 张牌。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
-          "then_actions": [
-            {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
-            {"type": "draw", "amount": 1}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_c23_strangle_grip",
-    "name": "绞杀毒藤",
-    "type": "attack",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["poison", "vulnerable"],
-    "keywords": ["poison"],
-    "description_template": "造成 {damage} 点伤害，施加 2 层绞杀和 2 层中毒。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-      {"type": "apply_status", "target": "enemy", "status": "strangle", "amount": 2},
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 2}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，施加 3 层绞杀和 3 层中毒。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "strangle", "amount": 3},
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
-      ]
-    }
-  },
-  {
-    "id": "m2_c24_vuln_draw_pwr",
-    "name": "裂甲洞察",
-    "type": "power",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "battle_focus",
-    "mechanic_tags": ["vulnerable"],
-    "keywords": ["vulnerable"],
-    "description_template": "每当你对敌人施加易伤时，抽 1 张牌（每回合最多 2 次）。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_c24_vuln_draw_pwr",
-        "display_name": "裂甲洞察",
-        "trigger": "on_status_applied",
-        "duration": "combat",
-        "status_value": 1,
-        "max_triggers_per_turn": 2,
-        "conditions": [
-          {"type": "event_equals", "key": "target_side", "value": "enemy"},
-          {"type": "event_equals", "key": "status", "value": "vulnerable"}
-        ],
-        "actions": [
-          {"type": "draw", "amount": 1}
-        ]
-      }
-    ],
-    "upgrade": {
-      "description_template": "每当你对敌人施加易伤时，抽 1 张牌（每回合最多 3 次）。",
+    },
+    {
+      "id": "m2_r02_phantom_master",
+      "name": "诡影宗师",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["discard", "draw"],
+      "keywords": [],
+      "description_template": "每当你丢弃卡牌时，抽 1 张牌。",
       "effects": [
         {
           "type": "register_rule",
-          "rule_id": "m2_c24_vuln_draw_pwr",
-          "display_name": "裂甲洞察+",
-          "trigger": "on_status_applied",
+          "rule_id": "m2_r02_phantom_master",
+          "display_name": "诡影宗师",
+          "trigger": "on_card_discarded",
           "duration": "combat",
           "status_value": 1,
-          "max_triggers_per_turn": 3,
-          "conditions": [
-            {"type": "event_equals", "key": "target_side", "value": "enemy"},
-            {"type": "event_equals", "key": "status", "value": "vulnerable"}
-          ],
+          "conditions": [],
           "actions": [
             {"type": "draw", "amount": 1}
           ]
         }
-      ]
-    }
-  },
-  {
-    "id": "m2_c25_venom_aura_pwr",
-    "name": "腐毒领域",
-    "type": "power",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["poison"],
-    "keywords": ["poison"],
-    "description_template": "每回合开始时，对全体敌人施加 2 层中毒。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_c25_venom_aura_pwr",
-        "display_name": "腐毒领域",
-        "trigger": "on_turn_start",
-        "duration": "combat",
-        "status_value": 2,
-        "conditions": [],
-        "actions": [
-          {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 2}
-        ]
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "每当你丢弃卡牌时，抽 1 张牌。"
       }
-    ],
-    "upgrade": {
+    },
+    {
+      "id": "m2_r03_zero_domain",
+      "name": "零域展开",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["zero_cost", "draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "抽 2 张牌，使所有手牌本回合变为 0 费。消耗。",
+      "effects": [
+        {"type": "draw", "amount": 2},
+        {"type": "make_hand_free_turn"}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "抽 2 张牌，使所有手牌本回合变为 0 费。消耗。"
+      }
+    },
+    {
+      "id": "m2_r04_forge_heart",
+      "name": "熔心觉醒",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "mode2",
       "cost": 1,
-      "description_template": "每回合开始时，对全体敌人施加 3 层中毒。",
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "demon_ascension",
+      "mechanic_tags": ["exhaust", "strength"],
+      "keywords": ["exhaust"],
+      "description_template": "每当卡牌被消耗时，获得 1 点力量。",
       "effects": [
         {
           "type": "register_rule",
-          "rule_id": "m2_c25_venom_aura_pwr",
-          "display_name": "腐毒领域+",
+          "rule_id": "m2_r04_forge_heart",
+          "display_name": "熔心觉醒",
+          "trigger": "on_card_exhausted",
+          "duration": "combat",
+          "status_value": 1,
+          "conditions": [],
+          "actions": [
+            {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "innate": true,
+        "keywords": ["innate", "exhaust"],
+        "description_template": "固有。每当卡牌被消耗时，获得 1 点力量。"
+      }
+    },
+    {
+      "id": "m2_r05_supernova",
+      "name": "余烬星爆",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["exhaust", "aoe"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害（每张已消耗牌 +2）。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "all_enemies",
+          "amount": {"source": "exhaust_pile_count", "base": 10, "mult": 2}
+        }
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害（每张已消耗牌 +3）。",
+        "effects": [
+          {
+            "type": "damage",
+            "target": "all_enemies",
+            "amount": {"source": "exhaust_pile_count", "base": 13, "mult": 3}
+          }
+        ]
+      }
+    },
+    {
+      "id": "m2_r06_iron_citadel",
+      "name": "玄铁壁垒",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block"],
+      "keywords": [],
+      "description_template": "格挡不再在回合开始时消失。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "barricade", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 2,
+        "description_template": "格挡不再在回合开始时消失。"
+      }
+    },
+    {
+      "id": "m2_r07_zero_overdrive",
+      "name": "超载引擎",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["energy", "draw", "debt", "exhaust"],
+      "keywords": ["debt", "exhaust"],
+      "description_template": "借取 2 点能量并透支 1 点，抽 3 张牌。消耗。",
+      "effects": [
+        {"type": "borrow_energy", "amount": 2, "debt": 1},
+        {"type": "draw", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "借取 2 点能量并透支 1 点，抽 4 张牌。消耗。",
+        "effects": [
+          {"type": "borrow_energy", "amount": 2, "debt": 1},
+          {"type": "draw", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "m2_r08_spark_return",
+      "name": "万火归宗",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["exhaust", "multi_hit", "strength"],
+      "keywords": ["exhaust"],
+      "description_template": "造成 {damage} 点伤害，将所有已消耗的【火种】再次打出。消耗。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
+        {"type": "play_exhausted_by_name", "keyword": "火种"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，将所有已消耗的【火种】再次打出。消耗。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 14, "hits": 1},
+          {"type": "play_exhausted_by_name", "keyword": "火种"}
+        ]
+      }
+    },
+    {
+      "id": "m2_r09_fiend_ash",
+      "name": "焚天火葬",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["exhaust", "multi_hit", "strength"],
+      "keywords": ["exhaust"],
+      "description_template": "消耗所有手牌，每消耗 1 张造成 {damage} 点伤害。消耗。",
+      "effects": [
+        {"type": "exhaust_hand", "mode": "all"},
+        {"type": "damage", "target": "enemy", "amount": 7, "hits": {"source": "last_exhausted_count"}}
+      ],
+      "upgrade": {
+        "description_template": "消耗所有手牌，每消耗 1 张造成 {damage} 点伤害。消耗。",
+        "effects": [
+          {"type": "exhaust_hand", "mode": "all"},
+          {"type": "damage", "target": "enemy", "amount": 10, "hits": {"source": "last_exhausted_count"}}
+        ]
+      }
+    },
+    {
+      "id": "m2_r10_venom_catalyst",
+      "name": "剧毒催化",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["poison", "exhaust"],
+      "keywords": ["poison", "exhaust"],
+      "description_template": "使目标的中毒层数翻倍。消耗。",
+      "effects": [
+        {"type": "multiply_status", "target": "enemy", "status": "poison", "factor": 2}
+      ],
+      "upgrade": {
+        "description_template": "使目标的中毒层数变为 3 倍。消耗。",
+        "effects": [
+          {"type": "multiply_status", "target": "enemy", "status": "poison", "factor": 3}
+        ]
+      }
+    },
+    {
+      "id": "m2_r11_envenom_blade",
+      "name": "淬毒锋刃",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["poison", "multi_hit", "zero_cost"],
+      "keywords": ["poison"],
+      "description_template": "每当攻击造成未被格挡的伤害时，施加 1 层中毒。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "envenom", "amount": 1}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "每当攻击造成未被格挡的伤害时，施加 1 层中毒。"
+      }
+    },
+    {
+      "id": "m2_r12_plague_nova",
+      "name": "瘟疫核心",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["poison", "aoe"],
+      "keywords": ["poison"],
+      "description_template": "回合开始时，对所有敌人施加 3 层中毒。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_r12_plague_nova",
+          "display_name": "瘟疫核心",
           "trigger": "on_turn_start",
           "duration": "combat",
           "status_value": 3,
@@ -3249,279 +1716,122 @@
             {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 3}
           ]
         }
-      ]
-    }
-  },
-  {
-    "id": "m2_c26_might_stance_pwr",
-    "name": "淬劲战姿",
-    "type": "power",
-    "rarity": "uncommon",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "titan_surge",
-    "mechanic_tags": ["strength"],
-    "keywords": [],
-    "description_template": "获得 2 点力量。",
-    "effects": [
-      {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
-    ],
-    "upgrade": {
-      "description_template": "获得 3 点力量。",
-      "effects": [
-        {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}
-      ]
-    }
-  },
-  {
-    "id": "m2_c27_abyssal_catalyst",
-    "name": "深渊毒爆",
-    "type": "skill",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "enemy",
-    "exhaust_self": true,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["poison"],
-    "keywords": ["exhaust", "poison"],
-    "description_template": "使目标的中毒层数翻倍，然后触发一次全体敌人的中毒结算。消耗。",
-    "effects": [
-      {"type": "multiply_status", "target": "enemy", "status": "poison", "factor": 2},
-      {"type": "trigger_poison", "target": "all_enemies"}
-    ],
-    "upgrade": {
-      "cost": 1,
-      "description_template": "使目标的中毒层数翻倍，然后触发两次全体敌人的中毒结算。消耗。",
-      "effects": [
-        {"type": "multiply_status", "target": "enemy", "status": "poison", "factor": 2},
-        {"type": "trigger_poison", "target": "all_enemies"},
-        {"type": "trigger_poison", "target": "all_enemies"}
-      ]
-    }
-  },
-  {
-    "id": "m2_c28_venom_execution",
-    "name": "蚀骨绝杀",
-    "type": "attack",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "hellfire_eruption",
-    "mechanic_tags": ["poison", "vulnerable"],
-    "keywords": ["poison"],
-    "description_template": "造成 {damage} 点伤害，目标每有 1 层中毒伤害额外 +2。",
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": {"source": "target_status", "status": "poison", "base": 8, "mult": 2}, "hits": 1}
-    ],
-    "upgrade": {
-      "description_template": "造成 {damage} 点伤害，目标每有 1 层中毒伤害额外 +3。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": {"source": "target_status", "status": "poison", "base": 11, "mult": 3}, "hits": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_c29_titan_flurry",
-    "name": "破军万连",
-    "type": "attack",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 0,
-    "is_x_cost": true,
-    "target": "all_enemies",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "whirlwind_cyclone",
-    "mechanic_tags": ["strength", "vulnerable"],
-    "keywords": ["vulnerable"],
-    "description_template": "对全体敌人造成 {damage} 点伤害 X 次，并施加 1 层易伤。",
-    "effects": [
-      {"type": "damage", "target": "all_enemies", "amount": 4, "hits": {"source": "x_cost", "base": 0, "mult": 1}},
-      {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 1}
-    ],
-    "upgrade": {
-      "description_template": "对全体敌人造成 {damage} 点伤害 X 次，并施加 2 层易伤。",
-      "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": 5, "hits": {"source": "x_cost", "base": 0, "mult": 1}},
-        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2}
-      ]
-    }
-  },
-  {
-    "id": "m2_c30_crimson_verdict",
-    "name": "裂界终斩",
-    "type": "attack",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 3,
-    "target": "enemy",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "meteor_bludgeon",
-    "mechanic_tags": ["strength", "vulnerable"],
-    "keywords": ["vulnerable"],
-    "description_template": "本回合每打出 1 张攻击牌耗能 -1。造成 {damage} 点伤害；若目标处于易伤，获得 2 点力量。",
-    "cost_modifiers": [
-      {"source": "attacks_played_this_turn", "per_unit": -1}
-    ],
-    "effects": [
-      {"type": "damage", "target": "enemy", "amount": 16, "hits": 1},
-      {
-        "type": "conditional",
-        "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
-        "then_actions": [
-          {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "回合开始时，对所有敌人施加 5 层中毒。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_r12_plague_nova",
+            "display_name": "瘟疫核心+",
+            "trigger": "on_turn_start",
+            "duration": "combat",
+            "status_value": 5,
+            "conditions": [],
+            "actions": [
+              {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 5}
+            ]
+          }
         ]
       }
-    ],
-    "upgrade": {
-      "description_template": "本回合每打出 1 张攻击牌耗能 -1。造成 {damage} 点伤害；若目标处于易伤，获得 3 点力量。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 22, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "target_has_status", "status": "vulnerable", "min": 1}],
-          "then_actions": [
-            {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "m2_c31_envenom_blade_pwr",
-    "name": "涂毒之刃",
-    "type": "power",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 2,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "corruption_abyss",
-    "mechanic_tags": ["poison", "strength"],
-    "keywords": ["poison"],
-    "description_template": "每当你的攻击造成未被格挡的生命伤害时，施加 1 层中毒。",
-    "effects": [
-      {"type": "apply_status", "target": "self", "status": "envenom", "amount": 1}
-    ],
-    "upgrade": {
+    },
+    {
+      "id": "m2_r13_ash_alchemy",
+      "name": "烬毒炼金",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "mode2",
       "cost": 1,
-      "description_template": "每当你的攻击造成未被格挡的生命伤害时，施加 1 层中毒。",
+      "target": "all_enemies",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["poison", "exhaust", "sly", "aoe"],
+      "keywords": ["poison", "exhaust"],
+      "description_template": "生成 2 张【灰烬】，对所有敌人施加 6 层中毒。消耗。",
       "effects": [
-        {"type": "apply_status", "target": "self", "status": "envenom", "amount": 1}
-      ]
-    }
-  },
-  {
-    "id": "m2_c32_venom_resonance_pwr",
-    "name": "毒蚀共鸣",
-    "type": "power",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 1,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "demon_ascension",
-    "mechanic_tags": ["poison", "vulnerable"],
-    "keywords": ["poison", "vulnerable"],
-    "description_template": "每当你对敌人施加负面状态时，对其造成 3 点伤害。",
-    "effects": [
-      {"type": "apply_status", "target": "self", "status": "sleight_of_flesh", "amount": 3}
-    ],
-    "upgrade": {
-      "description_template": "每当你对敌人施加负面状态时，对其造成 4 点伤害。",
-      "effects": [
-        {"type": "apply_status", "target": "self", "status": "sleight_of_flesh", "amount": 4}
-      ]
-    }
-  },
-  {
-    "id": "m2_c33_limit_might_pwr",
-    "name": "极意斗志",
-    "type": "power",
-    "rarity": "rare",
-    "card_pool": "mode2",
-    "cost": 3,
-    "target": "self",
-    "exhaust_self": false,
-    "retain": false,
-    "innate": false,
-    "ethereal": false,
-    "sly": false,
-    "art_path": "",
-    "vfx_preset": "demon_ascension",
-    "mechanic_tags": ["strength"],
-    "keywords": [],
-    "description_template": "每回合开始时，获得 2 点力量。",
-    "effects": [
-      {
-        "type": "register_rule",
-        "rule_id": "m2_c33_limit_might_pwr",
-        "display_name": "极意斗志",
-        "trigger": "on_turn_start",
-        "duration": "combat",
-        "status_value": 2,
-        "conditions": [],
-        "actions": [
-          {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
+        {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 2},
+        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "生成 3 张【灰烬】，对所有敌人施加 9 层中毒。消耗。",
+        "effects": [
+          {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 3},
+          {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 9}
         ]
       }
-    ],
-    "upgrade": {
-      "description_template": "每回合开始时，获得 3 点力量。",
+    },
+    {
+      "id": "m2_r14_blade_storm",
+      "name": "火种风暴",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["discard", "exhaust", "zero_cost", "sly"],
+      "keywords": [],
+      "description_template": "丢弃所有手牌，每弃 1 张便生成 1 张【火种】。",
+      "effects": [
+        {"type": "discard_hand", "mode": "all"},
+        {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": {"source": "last_discarded_count"}, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "丢弃所有手牌，每弃 1 张便生成 1 张【火种+】。",
+        "effects": [
+          {"type": "discard_hand", "mode": "all"},
+          {"type": "add_named_card_to_hand", "card_id": "m2_tok_spark", "count": {"source": "last_discarded_count"}, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "m2_r15_shadow_form",
+      "name": "烬影化身",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "mode2",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "demon_ascension",
+      "mechanic_tags": ["exhaust", "sly", "zero_cost"],
+      "keywords": [],
+      "description_template": "回合开始时，生成 1 张【火种】与 1 张【灰烬】。",
       "effects": [
         {
           "type": "register_rule",
-          "rule_id": "m2_c33_limit_might_pwr",
-          "display_name": "极意斗志+",
+          "rule_id": "m2_r15_shadow_form",
+          "display_name": "烬影化身",
           "trigger": "on_turn_start",
           "duration": "combat",
-          "status_value": 3,
+          "status_value": 1,
           "conditions": [],
           "actions": [
-            {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}
+            {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 1},
+            {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 1}
           ]
         }
-      ]
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "回合开始时，生成 1 张【火种】与 1 张【灰烬】。"
+      }
     }
-  }
   ]
 }

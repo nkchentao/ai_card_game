@@ -90,7 +90,7 @@ TAG_CN = {
 }
 
 ROLE_TEMPLATES = [
-    {"id": "m2_role_01", "name": "震甲炮手·雷骁", "title": "爆甲铁壁", "accent": "#f97316", "combat_style": "melee_cleave", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_01.svg"},
+    {"id": "m2_role_01", "name": "烬影猎手·溟烟", "title": "奇巧 · 烬毒", "accent": "#f97316", "combat_style": "ranged_dagger", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_01.svg"},
     {"id": "m2_role_02", "name": "疾血赌徒·溟烟", "title": "连段自伤", "accent": "#22c55e", "combat_style": "ranged_dagger", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_02.svg"},
     {"id": "m2_role_03", "name": "血炼洗师·枯骸", "title": "血洗炼金", "accent": "#c084fc", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_03.svg"},
     {"id": "m2_role_04", "name": "碾磨机匠·沧岚", "title": "弃牌洗牌", "accent": "#38bdf8", "combat_style": "melee_heavy", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_04.svg"},
@@ -455,10 +455,10 @@ def write_mode2_report(
     all_rows.sort(key=lambda x: (-x[0], -x[1], x[3]))
 
     lines: list[str] = [
-        "# 标准模式二（500 张原创牌）真战仿真平衡审计与 10 角色涌现聚类报告",
+        "# 标准模式二 · 首位独立角色「烬影猎手·溟烟」（55 张原创套牌）真战平衡审计与协同矩阵报告",
         "",
         f"- 仿真规模：**{sim_meta['simulated_decks']:,} 套卡组 / {sim_meta['simulated_matches']:,} 场真实引擎战斗**",
-        f"- 收录卡牌：**{len(clusters)} 张**（275 白 + 150 蓝 + 75 金），完全物理隔离于标准模式一",
+        f"- 收录卡牌：**{len(clusters)} 张**（18 白 + 22 蓝 + 15 金），完全物理隔离于标准模式一",
         f"- 高胜率获胜卡组样本：**{sim_meta['winning_decks_collected']:,} 套**（加权总计 {sim_meta['winning_decks_weighted']}）",
         f"- 全局基线胜率：**{sim_meta['global_mean_win_rate']*100:.2f}%** | 全局平均实战分：**{sim_meta['global_mean_battle_score']:.2f}**",
         "",
@@ -896,9 +896,9 @@ def main() -> int:
             "top_synergy": top5,
         }
 
-    # K=3 谱聚类自动挖掘 3 位涌现角色（匹配 100 张精炼精品卡池）
+    # K=1 聚焦单角色（55 张独立套牌首位英雄：烬影猎手·溟烟）
     roles = discover_10_roles(
-        all_winning_decks, embeddings_out, card_clusters_out, card_meta, syn_matrix, id_to_pos, k=3
+        all_winning_decks, embeddings_out, card_clusters_out, card_meta, syn_matrix, id_to_pos, k=1
     )
 
     for cid in base_ids:
@@ -932,11 +932,11 @@ def main() -> int:
         "schema_version": "6.3",
         "pool": "mode2",
         "simulation_meta": {
-            "method": "mode2_100_cards_godot_4_3_mutual_z_pure_synergy_and_3_role_clustering",
+            "method": "mode2_hero1_55_cards_godot_4_3_mutual_z_pure_synergy_single_role",
             "upgraded_only_simulation": True,
             "includes_upgraded_variants": True,
             "includes_self_synergy": True,
-            "role_clustering_method": "spherical_kmeans_on_top_winning_decks(k=3, common_light_starter_signatures)",
+            "role_clustering_method": "single_role_focused_kit(k=1, common_light_starter_signatures)",
             "simulated_decks": total_decks,
             "simulated_matches": total_battles,
             "winning_decks_collected": len(all_winning_decks),
