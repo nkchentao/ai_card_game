@@ -1413,6 +1413,13 @@ func _eval_projected_turn_end(ctrl: CombatController) -> float:
 			sc += float(e.get_status("doom")) * 2.4
 			sc += float(e.get_status("vulnerable")) * 3.5
 			sc += float(e.get_status("weak")) * 2.8
+			var res_v: int = e.get_status("resonance")
+			if res_v > 0:
+				sc += float(res_v) * (1.6 + float(res_v) * 0.12)
+			sc += float(e.get_status("trick_bomb")) * 4.6
+			sc += float(e.get_status("burn_mark") + e.get_status("frost_mark")) * 2.2
+			sc += float(e.get_status("magnetized")) * 4.0
+			sc += float(e.get_status("stasis")) * 3.5
 		else:
 			sc += 110.0
 	sc += _score_player_scaling(sim_end)
@@ -1428,14 +1435,16 @@ func _eval_mid_turn_state(ctrl: CombatController) -> float:
 		return -10000.0
 
 	var incoming: int = _calc_total_incoming(st)
-	var eff_shield: int = st.player.block + (st.osty_hp if st.is_osty_alive() else 0)
+	var stag_sh: int = st.player.get_status("stagger_shield")
+	var eff_shield: int = st.player.block + stag_sh + (st.osty_hp if st.is_osty_alive() else 0)
 	var expected_hp_loss: int = maxi(0, incoming - eff_shield)
-	var sc: float = float(st.player.hp - expected_hp_loss) * 7.0
+	var absorbed_by_stagger: int = mini(stag_sh, maxi(0, incoming - st.player.block))
+	var sc: float = float(st.player.hp - expected_hp_loss) * 7.0 - float(absorbed_by_stagger) * 2.6
 	if st.player.hp - expected_hp_loss <= 0:
 		sc -= 2800.0
 	sc += float(mini(st.player.block, incoming + 8)) * 0.65
-	if st.player.get_status("barricade") > 0 or st.player.get_status("blur") > 0:
-		sc += float(st.player.block) * 1.5
+	if st.player.get_status("barricade") > 0 or st.player.get_status("blur") > 0 or st.player.get_status("kinetic_recycle") > 0:
+		sc += float(st.player.block) * 1.4
 
 	for e in st.enemies:
 		if e.is_targetable():
@@ -1444,6 +1453,13 @@ func _eval_mid_turn_state(ctrl: CombatController) -> float:
 			sc += float(e.get_status("doom")) * 2.5
 			sc += float(e.get_status("vulnerable")) * 5.0
 			sc += float(e.get_status("weak")) * 4.0
+			var res_m: int = e.get_status("resonance")
+			if res_m > 0:
+				sc += float(res_m) * (1.8 + float(res_m) * 0.14)
+			sc += float(e.get_status("trick_bomb")) * 5.0
+			sc += float(e.get_status("burn_mark") + e.get_status("frost_mark")) * 2.4
+			sc += float(e.get_status("magnetized")) * 4.5
+			sc += float(e.get_status("stasis")) * 4.2
 		else:
 			sc += 105.0
 
@@ -1466,6 +1482,33 @@ func _score_player_scaling(ctrl: CombatController) -> float:
 	sc += float(st.stars) * 4.5
 	sc += float(st.osty_hp) * 1.8
 	sc -= float(st.player.get_status("debt")) * 4.5
+	sc -= float(st.player.get_status("deferred_dmg")) * 5.2
+	sc -= float(st.player.get_status("vulnerable") + st.player.get_status("weak") + st.player.get_status("frail")) * 5.5
+	var alive_foes: int = 0
+	for ef in st.enemies:
+		if ef.is_targetable():
+			alive_foes += 1
+	for de in st.delayed_effects:
+		var dd: Dictionary = de
+		var tl: int = maxi(1, int(dd.get("turns_left", 1)))
+		var disc: float = 1.0 / (1.0 + 0.28 * float(tl - 1))
+		var damt: float = float(int(dd.get("amount", 0)))
+		var dkind: String = str(dd.get("kind", "damage"))
+		if dkind == "damage":
+			sc += damt * 1.85 * disc
+		elif dkind == "aoe_damage":
+			sc += damt * float(maxi(1, alive_foes)) * 1.80 * disc
+		elif dkind == "block":
+			sc += damt * 1.15 * disc
+		elif dkind == "energy":
+			sc += damt * 5.5 * disc
+		elif dkind == "draw":
+			sc += damt * 3.5 * disc
+	for pile_arr in [st.hand, st.draw_pile, st.discard_pile]:
+		for ci_p in (pile_arr as Array):
+			var c_inst: CardInstance = ci_p
+			if c_inst.bonus_damage > 0 or c_inst.oil_burn_mark > 0 or c_inst.oil_frost_mark > 0 or c_inst.oil_block_on_play > 0:
+				sc += float(c_inst.bonus_damage) * 1.2 + float(c_inst.oil_burn_mark + c_inst.oil_frost_mark) * 2.4 + float(c_inst.oil_block_on_play) * 1.1
 	return sc
 
 
@@ -1548,7 +1591,7 @@ func _accumulate_phys_from_events(evs: Array[Dictionary], played_def: CardDefini
 		if et == "damage_dealt" and str(ev.get("target_id", "")) != "player":
 			var amt: float = float(maxi(0, int(ev.get("raw_amount", 0))))
 			var src: String = str(ev.get("source_id", ""))
-			if src in ["poison", "doom"]:
+			if src in ["poison", "doom", "meltdown"]:
 				phys_vec[2] += amt
 			elif src in ["orb", "osty"]:
 				phys_vec[5] += amt
@@ -1572,6 +1615,13 @@ func _accumulate_phys_from_events(evs: Array[Dictionary], played_def: CardDefini
 			phys_vec[5] += 8.0
 			if not cid.is_empty():
 				turn_contrib[cid] = float(turn_contrib.get(cid, 0.0)) + 8.0
+		elif et == "status_changed":
+			var st_k: String = str(ev.get("status", ""))
+			var st_tr: String = str(ev.get("trigger", ""))
+			if st_tr in ["resonance_burst", "trick_detonate", "meltdown"]:
+				phys_vec[2] += 10.0
+			elif st_k in ["delayed_count", "stagger_shield", "magnetized"] and int(ev.get("delta", 0)) > 0:
+				phys_vec[5] += 6.0
 		elif et == "card_drawn":
 			phys_vec[6] += 4.0
 		elif et == "energy_changed" and int(ev.get("delta", 0)) > 0:

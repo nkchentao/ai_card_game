@@ -1,7 +1,7 @@
 {
   "pack_id": "core_mode2",
   "card_pool": "mode2",
-  "schema_version": "16.0",
+  "schema_version": "16.2",
   "cards": [
     {
       "id": "m2_c01_delayed_cannon",
@@ -48,14 +48,14 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["chrono", "block"],
       "keywords": [],
-      "description_template": "埋设法阵：1 回合后获得 11 点格挡。",
+      "description_template": "埋设法阵：1 回合后获得 13 点格挡。",
       "effects": [
-        {"type": "queue_delayed", "turns": 1, "kind": "block", "amount": 11}
+        {"type": "queue_delayed", "turns": 1, "kind": "block", "amount": 13}
       ],
       "upgrade": {
-        "description_template": "埋设法阵：1 回合后获得 15 点格挡。",
+        "description_template": "埋设法阵：1 回合后获得 17 点格挡。",
         "effects": [
-          {"type": "queue_delayed", "turns": 1, "kind": "block", "amount": 15}
+          {"type": "queue_delayed", "turns": 1, "kind": "block", "amount": 17}
         ]
       }
     },
@@ -134,16 +134,14 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["stagger", "block"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡与 6 点缓释护盾。",
+      "description_template": "获得 13 点缓释护盾。",
       "effects": [
-        {"type": "block", "amount": 5},
-        {"type": "apply_status", "target": "self", "status": "stagger_shield", "amount": 6}
+        {"type": "apply_status", "target": "self", "status": "stagger_shield", "amount": 13}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡与 8 点缓释护盾。",
+        "description_template": "获得 17 点缓释护盾。",
         "effects": [
-          {"type": "block", "amount": 7},
-          {"type": "apply_status", "target": "self", "status": "stagger_shield", "amount": 8}
+          {"type": "apply_status", "target": "self", "status": "stagger_shield", "amount": 17}
         ]
       }
     },
@@ -335,25 +333,23 @@
       "card_pool": "mode2_chrono",
       "cost": 0,
       "target": "self",
-      "exhaust_self": false,
+      "exhaust_self": true,
       "retain": false,
       "innate": false,
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["debt", "energy", "draw", "zero_cost"],
-      "keywords": ["debt"],
-      "description_template": "预支 1 点能量并透支 1 点，抽 1 张牌。",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["debt", "energy", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "预支 2 点能量并透支 1 点。消耗。",
       "effects": [
-        {"type": "borrow_energy", "amount": 1, "debt": 1},
-        {"type": "draw", "amount": 1}
+        {"type": "borrow_energy", "energy": 2, "debt": 1}
       ],
       "upgrade": {
-        "description_template": "预支 1 点能量并透支 1 点，抽 2 张牌。",
+        "description_template": "预支 3 点能量并透支 1 点。消耗。",
         "effects": [
-          {"type": "borrow_energy", "amount": 1, "debt": 1},
-          {"type": "draw", "amount": 2}
+          {"type": "borrow_energy", "energy": 3, "debt": 1}
         ]
       }
     },
@@ -431,27 +427,19 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["chrono", "aoe", "tempo"],
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["aoe", "weak"],
       "keywords": [],
-      "description_template": "对所有敌人造成 {damage} 点伤害；若有延时法阵，施加 1 层凝滞。",
+      "description_template": "对所有敌人造成 {damage} 点伤害并施加 1 层凝滞。",
       "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": 6, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "has_delayed_effect", "min": 1}],
-          "then_actions": [{"type": "apply_status", "target": "all_enemies", "status": "stasis", "amount": 1}]
-        }
+        {"type": "damage", "target": "all_enemies", "amount": 7, "hits": 1},
+        {"type": "apply_status", "target": "all_enemies", "status": "stasis", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "对所有敌人造成 {damage} 点伤害；若有延时法阵，施加 1 层凝滞。",
+        "description_template": "对所有敌人造成 {damage} 点伤害并施加 2 层凝滞。",
         "effects": [
-          {"type": "damage", "target": "all_enemies", "amount": 9, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "has_delayed_effect", "min": 1}],
-            "then_actions": [{"type": "apply_status", "target": "all_enemies", "status": "stasis", "amount": 1}]
-          }
+          {"type": "damage", "target": "all_enemies", "amount": 10, "hits": 1},
+          {"type": "apply_status", "target": "all_enemies", "status": "stasis", "amount": 2}
         ]
       }
     },
@@ -517,11 +505,11 @@
     },
     {
       "id": "m2_c18_karma_lance",
-      "name": "逆时突刺",
+      "name": "逆时双刺",
       "type": "attack",
       "rarity": "common",
       "card_pool": "mode2_chrono",
-      "cost": 0,
+      "cost": 1,
       "target": "enemy",
       "exhaust_self": false,
       "retain": false,
@@ -529,27 +517,17 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "whirlwind_cyclone",
-      "mechanic_tags": ["stagger", "draw", "zero_cost"],
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["multi_hit", "common"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害；若你带有时滞，抽 1 张牌。",
+      "description_template": "对目标连续造成 {damage} 点伤害 2 次。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "self_has_status", "status": "deferred_dmg", "min": 1}],
-          "then_actions": [{"type": "draw", "amount": 1}]
-        }
+        {"type": "damage", "target": "enemy", "amount": 5, "hits": 2}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；若你带有时滞，抽 1 张牌。",
+        "description_template": "对目标连续造成 {damage} 点伤害 2 次。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "self_has_status", "status": "deferred_dmg", "min": 1}],
-            "then_actions": [{"type": "draw", "amount": 1}]
-          }
+          {"type": "damage", "target": "enemy", "amount": 7, "hits": 2}
         ]
       }
     },
@@ -657,21 +635,19 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["tempo", "vulnerable"],
-      "keywords": ["vulnerable"],
-      "description_template": "造成 {damage} 点伤害，施加 1 层易伤与 1 层凝滞。",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["weak", "chrono"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，对目标施加 2 层凝滞。",
       "effects": [
         {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1},
-        {"type": "apply_status", "target": "enemy", "status": "stasis", "amount": 1}
+        {"type": "apply_status", "target": "enemy", "status": "stasis", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害，施加 2 层易伤与 2 层凝滞。",
+        "description_template": "造成 {damage} 点伤害，对目标施加 3 层凝滞。",
         "effects": [
           {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
-          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2},
-          {"type": "apply_status", "target": "enemy", "status": "stasis", "amount": 2}
+          {"type": "apply_status", "target": "enemy", "status": "stasis", "amount": 3}
         ]
       }
     },
@@ -707,39 +683,29 @@
     },
     {
       "id": "m2_c24_chrono_resonance_cut",
-      "name": "时阵共鸣斩",
-      "type": "attack",
+      "name": "快进利刃",
+      "type": "skill",
       "rarity": "uncommon",
       "card_pool": "mode2_chrono",
-      "cost": 1,
-      "target": "enemy",
+      "cost": 0,
+      "target": "self",
       "exhaust_self": false,
       "retain": false,
       "innate": false,
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["chrono", "draw"],
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["chrono", "zero_cost"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害；若有延时法阵，抽 2 张牌。",
+      "description_template": "使所有延时法阵快进 1 回合且威力 +4。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "has_delayed_effect", "min": 1}],
-          "then_actions": [{"type": "draw", "amount": 2}]
-        }
+        {"type": "advance_delayed", "turns": 1, "bonus_amount": 4}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；若有延时法阵，抽 2 张牌。",
+        "description_template": "使所有延时法阵快进 1 回合且威力 +7。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "has_delayed_effect", "min": 1}],
-            "then_actions": [{"type": "draw", "amount": 2}]
-          }
+          {"type": "advance_delayed", "turns": 1, "bonus_amount": 7}
         ]
       }
     },
@@ -815,17 +781,17 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
+      "vfx_preset": "meteor_bludgeon",
       "mechanic_tags": ["chrono", "aoe"],
       "keywords": [],
-      "description_template": "埋设法阵：2 回合后对所有敌人造成 22 点伤害。",
+      "description_template": "埋设法阵：2 回合后对所有敌人造成 28 点伤害。",
       "effects": [
-        {"type": "queue_delayed", "turns": 2, "kind": "aoe_damage", "amount": 22}
+        {"type": "queue_delayed", "turns": 2, "kind": "aoe_damage", "amount": 28}
       ],
       "upgrade": {
-        "description_template": "埋设法阵：2 回合后对所有敌人造成 30 点伤害。",
+        "description_template": "埋设法阵：2 回合后对所有敌人造成 36 点伤害。",
         "effects": [
-          {"type": "queue_delayed", "turns": 2, "kind": "aoe_damage", "amount": 30}
+          {"type": "queue_delayed", "turns": 2, "kind": "aoe_damage", "amount": 36}
         ]
       }
     },
@@ -843,19 +809,17 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["chrono", "energy", "draw", "exhaust"],
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["chrono", "draw", "exhaust"],
       "keywords": ["exhaust"],
-      "description_template": "1 回合后获得 2 点能量并抽 2 张牌。消耗。",
+      "description_template": "埋设法阵：1 回合后抽 3 张牌。消耗。",
       "effects": [
-        {"type": "queue_delayed", "turns": 1, "kind": "energy", "amount": 2},
-        {"type": "queue_delayed", "turns": 1, "kind": "draw", "amount": 2}
+        {"type": "queue_delayed", "turns": 1, "kind": "draw", "amount": 3}
       ],
       "upgrade": {
-        "description_template": "1 回合后获得 2 点能量并抽 3 张牌。消耗。",
+        "description_template": "埋设法阵：1 回合后抽 4 张牌。消耗。",
         "effects": [
-          {"type": "queue_delayed", "turns": 1, "kind": "energy", "amount": 2},
-          {"type": "queue_delayed", "turns": 1, "kind": "draw", "amount": 3}
+          {"type": "queue_delayed", "turns": 1, "kind": "draw", "amount": 4}
         ]
       }
     },
@@ -876,16 +840,14 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["stagger", "retain", "block"],
       "keywords": ["retain"],
-      "description_template": "保留。获得 12 点缓释护盾，下回合获得 6 点格挡。",
+      "description_template": "保留。获得 18 点缓释护盾。",
       "effects": [
-        {"type": "apply_status", "target": "self", "status": "stagger_shield", "amount": 12},
-        {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 6}
+        {"type": "apply_status", "target": "self", "status": "stagger_shield", "amount": 18}
       ],
       "upgrade": {
-        "description_template": "保留。获得 16 点缓释护盾，下回合获得 8 点格挡。",
+        "description_template": "保留。获得 24 点缓释护盾。",
         "effects": [
-          {"type": "apply_status", "target": "self", "status": "stagger_shield", "amount": 16},
-          {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 8}
+          {"type": "apply_status", "target": "self", "status": "stagger_shield", "amount": 24}
         ]
       }
     },
@@ -993,18 +955,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["tempo", "weak", "aoe", "exhaust"],
-      "keywords": ["weak", "exhaust"],
-      "description_template": "对所有敌人施加 2 层凝滞与 1 层虚弱。消耗。",
+      "mechanic_tags": ["weak", "aoe", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "对所有敌人施加 3 层凝滞。消耗。",
       "effects": [
-        {"type": "apply_status", "target": "all_enemies", "status": "stasis", "amount": 2},
-        {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 1}
+        {"type": "apply_status", "target": "all_enemies", "status": "stasis", "amount": 3}
       ],
       "upgrade": {
-        "description_template": "对所有敌人施加 3 层凝滞与 2 层虚弱。消耗。",
+        "description_template": "对所有敌人施加 4 层凝滞。消耗。",
         "effects": [
-          {"type": "apply_status", "target": "all_enemies", "status": "stasis", "amount": 3},
-          {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2}
+          {"type": "apply_status", "target": "all_enemies", "status": "stasis", "amount": 4}
         ]
       }
     },
@@ -1052,17 +1012,17 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
+      "vfx_preset": "battle_focus",
       "mechanic_tags": ["chrono", "evolve"],
       "keywords": [],
-      "description_template": "延时法阵每推进 1 回合，其效果数值提升 4 点。",
+      "description_template": "延时法阵每推进 1 回合，其效果数值提升 6 点。",
       "effects": [
-        {"type": "apply_status", "target": "self", "status": "time_compound", "amount": 4}
+        {"type": "apply_status", "target": "self", "status": "time_compound", "amount": 6}
       ],
       "upgrade": {
-        "description_template": "延时法阵每推进 1 回合，其效果数值提升 6 点。",
+        "description_template": "延时法阵每推进 1 回合，其效果数值提升 9 点。",
         "effects": [
-          {"type": "apply_status", "target": "self", "status": "time_compound", "amount": 6}
+          {"type": "apply_status", "target": "self", "status": "time_compound", "amount": 9}
         ]
       }
     },
@@ -1157,40 +1117,38 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["chrono", "stagger", "block"],
+      "mechanic_tags": ["chrono", "block"],
       "keywords": [],
-      "description_template": "每当延时法阵触发时，获得 4 点格挡并清除 4 点时滞。",
+      "description_template": "每当延时法阵触发时，获得 6 点格挡。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_c38_astral_hourglass",
           "name": "星砂漏斗",
           "display_name": "星砂漏斗",
-          "status_icon": "metallicize",
+          "status_icon": "time_buffer",
           "duration": "combat",
           "trigger": "on_delayed_triggered",
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 4},
-            {"type": "clear_deferred_dmg", "amount": 4, "to_damage_mult": 0.0, "to_block_mult": 0.0}
+            {"type": "block", "amount": 6}
           ]
         }
       ],
       "upgrade": {
-        "description_template": "每当延时法阵触发时，获得 6 点格挡并清除 6 点时滞。",
+        "description_template": "每当延时法阵触发时，获得 9 点格挡。",
         "effects": [
           {
             "type": "register_rule",
             "rule_id": "m2_c38_astral_hourglass",
             "name": "星砂漏斗+",
             "display_name": "星砂漏斗+",
-            "status_icon": "metallicize",
+            "status_icon": "time_buffer",
             "duration": "combat",
             "trigger": "on_delayed_triggered",
             "conditions": [],
             "actions": [
-              {"type": "block", "amount": 6},
-              {"type": "clear_deferred_dmg", "amount": 6, "to_damage_mult": 0.0, "to_block_mult": 0.0}
+              {"type": "block", "amount": 9}
             ]
           }
         ]
@@ -1288,7 +1246,7 @@
       "type": "attack",
       "rarity": "rare",
       "card_pool": "mode2_chrono",
-      "cost": 3,
+      "cost": 2,
       "target": "enemy",
       "exhaust_self": false,
       "retain": false,
@@ -1297,21 +1255,18 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "thunder_judgment",
-      "mechanic_tags": ["tempo", "rewind"],
+      "mechanic_tags": ["rewind", "weak"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害，施加 3 层凝滞，上张非能力牌回牌顶减 1 费。",
+      "description_template": "造成 {damage} 点伤害，将上张非能力牌回牌顶并减 1 费。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 24, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "stasis", "amount": 3},
-        {"type": "rewind_last_played", "cost_delta": -1, "free_this_turn": false}
+        {"type": "damage", "target": "enemy", "amount": 18, "hits": 1},
+        {"type": "rewind_last_played", "cost_delta": -1}
       ],
       "upgrade": {
-        "cost": 2,
-        "description_template": "造成 {damage} 点伤害，施加 3 层凝滞，上张非能力牌回牌顶减 1 费。",
+        "description_template": "造成 {damage} 点伤害，将上张非能力牌回牌顶并减 1 费。",
         "effects": [
           {"type": "damage", "target": "enemy", "amount": 24, "hits": 1},
-          {"type": "apply_status", "target": "enemy", "status": "stasis", "amount": 3},
-          {"type": "rewind_last_played", "cost_delta": -1, "free_this_turn": false}
+          {"type": "rewind_last_played", "cost_delta": -1}
         ]
       }
     },
@@ -1506,41 +1461,39 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["stagger", "draw", "block"],
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["stagger", "aoe"],
       "keywords": [],
-      "description_template": "每当你获得时滞时，获得 3 点格挡并抽 1 张牌。",
+      "description_template": "每当你清除时滞伤害时，对所有敌人造成 9 点伤害。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_c49_pain_ledger",
           "name": "因果账簿",
           "display_name": "因果账簿",
-          "status_icon": "dark_embrace",
+          "status_icon": "time_buffer",
           "duration": "combat",
-          "trigger": "on_deferred_gained",
+          "trigger": "on_deferred_cleared",
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 3},
-            {"type": "draw", "amount": 1}
+            {"type": "damage", "target": "all_enemies", "amount": 9, "hits": 1}
           ]
         }
       ],
       "upgrade": {
-        "description_template": "每当你获得时滞时，获得 5 点格挡并抽 1 张牌。",
+        "description_template": "每当你清除时滞伤害时，对所有敌人造成 13 点伤害。",
         "effects": [
           {
             "type": "register_rule",
             "rule_id": "m2_c49_pain_ledger",
             "name": "因果账簿+",
             "display_name": "因果账簿+",
-            "status_icon": "dark_embrace",
+            "status_icon": "time_buffer",
             "duration": "combat",
-            "trigger": "on_deferred_gained",
+            "trigger": "on_deferred_cleared",
             "conditions": [],
             "actions": [
-              {"type": "block", "amount": 5},
-              {"type": "draw", "amount": 1}
+              {"type": "damage", "target": "all_enemies", "amount": 13, "hits": 1}
             ]
           }
         ]
@@ -1560,10 +1513,10 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["chrono", "stagger", "draw"],
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["chrono", "stagger"],
       "keywords": [],
-      "description_template": "每当你埋设延时法阵时，获得 4 点缓释护盾并抽 1 张牌。",
+      "description_template": "每当你埋设延时法阵时，获得 7 点缓释护盾。",
       "effects": [
         {
           "type": "register_rule",
@@ -1575,13 +1528,12 @@
           "trigger": "on_delayed_queued",
           "conditions": [],
           "actions": [
-            {"type": "apply_status", "target": "self", "status": "stagger_shield", "amount": 4},
-            {"type": "draw", "amount": 1}
+            {"type": "apply_status", "target": "self", "status": "stagger_shield", "amount": 7}
           ]
         }
       ],
       "upgrade": {
-        "description_template": "每当你埋设延时法阵时，获得 6 点缓释护盾并抽 1 张牌。",
+        "description_template": "每当你埋设延时法阵时，获得 10 点缓释护盾。",
         "effects": [
           {
             "type": "register_rule",
@@ -1593,8 +1545,7 @@
             "trigger": "on_delayed_queued",
             "conditions": [],
             "actions": [
-              {"type": "apply_status", "target": "self", "status": "stagger_shield", "amount": 6},
-              {"type": "draw", "amount": 1}
+              {"type": "apply_status", "target": "self", "status": "stagger_shield", "amount": 10}
             ]
           }
         ]
@@ -1619,13 +1570,13 @@
       "keywords": [],
       "description_template": "造成 {damage} 点伤害，对目标施加 3 层共振。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
         {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 3}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害，对目标施加 4 层共振。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
+          {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
           {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 4}
         ]
       }
@@ -1644,19 +1595,17 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["resonance", "aoe", "draw"],
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["resonance", "aoe"],
       "keywords": [],
-      "description_template": "对所有敌人施加 3 层共振，抽 1 张牌。",
+      "description_template": "对所有敌人施加 4 层共振。",
       "effects": [
-        {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 3},
-        {"type": "draw", "amount": 1}
+        {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 4}
       ],
       "upgrade": {
-        "description_template": "对所有敌人施加 5 层共振，抽 1 张牌。",
+        "description_template": "对所有敌人施加 6 层共振。",
         "effects": [
-          {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 5},
-          {"type": "draw", "amount": 1}
+          {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 6}
         ]
       }
     },
@@ -1679,24 +1628,24 @@
       "keywords": [],
       "description_template": "获得 {block} 点格挡，对目标施加 3 层共振。",
       "effects": [
-        {"type": "block", "amount": 7},
+        {"type": "block", "amount": 5},
         {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 3}
       ],
       "upgrade": {
         "description_template": "获得 {block} 点格挡，对目标施加 4 层共振。",
         "effects": [
-          {"type": "block", "amount": 10},
+          {"type": "block", "amount": 7},
           {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 4}
         ]
       }
     },
     {
       "id": "m2_r04_flank_thrust",
-      "name": "侧翼突刺",
-      "type": "attack",
+      "name": "振频点刺",
+      "type": "skill",
       "rarity": "common",
       "card_pool": "mode2_resonance",
-      "cost": 1,
+      "cost": 0,
       "target": "enemy",
       "exhaust_self": false,
       "retain": false,
@@ -1704,27 +1653,17 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "whirlwind_cyclone",
-      "mechanic_tags": ["edge", "energy"],
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["resonance", "zero_cost"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害；若处于手牌侧翼，获得 1 点能量。",
+      "description_template": "对目标施加 3 层共振。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_was_edge"}],
-          "then_actions": [{"type": "gain_energy", "amount": 1}]
-        }
+        {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 3}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；若处于手牌侧翼，获得 1 点能量。",
+        "description_template": "对目标施加 5 层共振。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_was_edge"}],
-            "then_actions": [{"type": "gain_energy", "amount": 1}]
-          }
+          {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 5}
         ]
       }
     },
@@ -1772,7 +1711,7 @@
       "type": "skill",
       "rarity": "common",
       "card_pool": "mode2_resonance",
-      "cost": 1,
+      "cost": 0,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -1780,19 +1719,17 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["edge", "block", "strength"],
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["edge", "zero_cost"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡，使左右相邻手牌伤害 +4。",
+      "description_template": "使左右相邻手牌本场伤害 +3。",
       "effects": [
-        {"type": "block", "amount": 6},
-        {"type": "buff_adjacent_hand", "bonus_damage": 4, "bonus_block": 0, "cost_delta": 0}
+        {"type": "buff_adjacent_hand", "damage_bonus": 3, "block_bonus": 0}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡，使左右相邻手牌伤害 +6。",
+        "description_template": "使左右相邻手牌本场伤害 +5。",
         "effects": [
-          {"type": "block", "amount": 9},
-          {"type": "buff_adjacent_hand", "bonus_damage": 6, "bonus_block": 0, "cost_delta": 0}
+          {"type": "buff_adjacent_hand", "damage_bonus": 5, "block_bonus": 0}
         ]
       }
     },
@@ -1891,7 +1828,7 @@
       "rarity": "common",
       "card_pool": "mode2_resonance",
       "cost": 0,
-      "target": "enemy",
+      "target": "self",
       "exhaust_self": false,
       "retain": false,
       "innate": false,
@@ -1899,18 +1836,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["resonance", "block", "zero_cost"],
+      "mechanic_tags": ["block", "zero_cost"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡，对目标施加 2 层共振。",
+      "description_template": "获得 {block} 点格挡。",
       "effects": [
-        {"type": "block", "amount": 3},
-        {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 2}
+        {"type": "block", "amount": 4}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡，对目标施加 3 层共振。",
+        "description_template": "获得 {block} 点格挡。",
         "effects": [
-          {"type": "block", "amount": 5},
-          {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 3}
+          {"type": "block", "amount": 7}
         ]
       }
     },
@@ -1959,26 +1894,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "savage_flurry",
-      "mechanic_tags": ["magnet", "multi_hit", "draw"],
+      "mechanic_tags": ["multi_hit", "magnet"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害 2 次；若目标已磁化，抽 1 张牌。",
+      "description_template": "对目标连续造成 {damage} 点伤害 2 次。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 4, "hits": 2},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "target_has_status", "status": "magnetized", "min": 1}],
-          "then_actions": [{"type": "draw", "amount": 1}]
-        }
+        {"type": "damage", "target": "enemy", "amount": 4, "hits": 2}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害 2 次；若目标已磁化，抽 1 张牌。",
+        "description_template": "对目标连续造成 {damage} 点伤害 2 次。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 6, "hits": 2},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "target_has_status", "status": "magnetized", "min": 1}],
-            "then_actions": [{"type": "draw", "amount": 1}]
-          }
+          {"type": "damage", "target": "enemy", "amount": 6, "hits": 2}
         ]
       }
     },
@@ -1990,31 +1915,57 @@
       "card_pool": "mode2_resonance",
       "cost": 1,
       "target": "all_enemies",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["magnet", "aoe", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "对所有敌人施加 1 层磁化。消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "all_enemies", "status": "magnetized", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人施加 2 层磁化。消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "magnetized", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "m2_r14_edge_barrage",
+      "name": "三连音矢",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "mode2_resonance",
+      "cost": 2,
+      "target": "enemy",
       "exhaust_self": false,
       "retain": false,
       "innate": false,
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["magnet", "resonance", "aoe"],
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["multi_hit", "magnet"],
       "keywords": [],
-      "description_template": "对所有敌人施加 1 层磁化与 2 层共振。",
+      "description_template": "对目标连续造成 {damage} 点伤害 3 次。",
       "effects": [
-        {"type": "apply_status", "target": "all_enemies", "status": "magnetized", "amount": 1},
-        {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 2}
+        {"type": "damage", "target": "enemy", "amount": 4, "hits": 3}
       ],
       "upgrade": {
-        "description_template": "对所有敌人施加 1 层磁化与 4 层共振。",
+        "description_template": "对目标连续造成 {damage} 点伤害 3 次。",
         "effects": [
-          {"type": "apply_status", "target": "all_enemies", "status": "magnetized", "amount": 1},
-          {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 4}
+          {"type": "damage", "target": "enemy", "amount": 6, "hits": 3}
         ]
       }
     },
     {
-      "id": "m2_r14_edge_barrage",
-      "name": "侧翼连射",
+      "id": "m2_r15_echo_edge_cut",
+      "name": "裂音轻斩",
       "type": "attack",
       "rarity": "common",
       "card_pool": "mode2_resonance",
@@ -2026,65 +1977,19 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "savage_flurry",
-      "mechanic_tags": ["edge", "magnet", "multi_hit"],
-      "keywords": [],
-      "description_template": "造成 {damage} 点伤害 2 次；若处于侧翼，施加 1 层磁化。",
-      "effects": [
-        {"type": "damage", "target": "enemy", "amount": 4, "hits": 2},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_was_edge"}],
-          "then_actions": [{"type": "apply_status", "target": "enemy", "status": "magnetized", "amount": 1}]
-        }
-      ],
-      "upgrade": {
-        "description_template": "造成 {damage} 点伤害 2 次；若处于侧翼，施加 2 层磁化。",
-        "effects": [
-          {"type": "damage", "target": "enemy", "amount": 5, "hits": 2},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_was_edge"}],
-            "then_actions": [{"type": "apply_status", "target": "enemy", "status": "magnetized", "amount": 2}]
-          }
-        ]
-      }
-    },
-    {
-      "id": "m2_r15_echo_edge_cut",
-      "name": "翼鸣斩",
-      "type": "attack",
-      "rarity": "common",
-      "card_pool": "mode2_resonance",
-      "cost": 0,
-      "target": "enemy",
-      "exhaust_self": false,
-      "retain": false,
-      "innate": false,
-      "ethereal": false,
-      "sly": false,
-      "art_path": "",
       "vfx_preset": "whirlwind_cyclone",
-      "mechanic_tags": ["edge", "resonance", "zero_cost"],
+      "mechanic_tags": ["resonance", "common"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害；若处于手牌侧翼，施加 3 层共振。",
+      "description_template": "造成 {damage} 点伤害，施加 2 层共振。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_was_edge"}],
-          "then_actions": [{"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 3}]
-        }
+        {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；若处于手牌侧翼，施加 4 层共振。",
+        "description_template": "造成 {damage} 点伤害，施加 3 层共振。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_was_edge"}],
-            "then_actions": [{"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 4}]
-          }
+          {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
+          {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 3}
         ]
       }
     },
@@ -2162,21 +2067,19 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "thunder_judgment",
-      "mechanic_tags": ["resonance", "vulnerable"],
-      "keywords": ["vulnerable"],
-      "description_template": "造成 {damage} 点伤害，施加 1 层易伤与 3 层共振。",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["resonance", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，对目标施加 4 层共振。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 13, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1},
-        {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 3}
+        {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 4}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害，施加 2 层易伤与 4 层共振。",
+        "description_template": "造成 {damage} 点伤害，对目标施加 6 层共振。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 17, "hits": 1},
-          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2},
-          {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 4}
+          {"type": "damage", "target": "enemy", "amount": 15, "hits": 1},
+          {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 6}
         ]
       }
     },
@@ -2411,32 +2314,18 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "thunder_judgment",
-      "mechanic_tags": ["magnet", "energy", "draw"],
+      "mechanic_tags": ["magnet", "multi_hit"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害；若目标已磁化，获 1 点能量并抽 1 张牌。",
+      "description_template": "对目标造成 {damage} 点伤害 2 次，施加 1 层磁化。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "target_has_status", "status": "magnetized", "min": 1}],
-          "then_actions": [
-            {"type": "gain_energy", "amount": 1},
-            {"type": "draw", "amount": 1}
-          ]
-        }
+        {"type": "damage", "target": "enemy", "amount": 3, "hits": 2},
+        {"type": "apply_status", "target": "enemy", "status": "magnetized", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；若目标已磁化，获 1 点能量并抽 1 张牌。",
+        "description_template": "对目标造成 {damage} 点伤害 2 次，施加 2 层磁化。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "target_has_status", "status": "magnetized", "min": 1}],
-            "then_actions": [
-              {"type": "gain_energy", "amount": 1},
-              {"type": "draw", "amount": 1}
-            ]
-          }
+          {"type": "damage", "target": "enemy", "amount": 5, "hits": 2},
+          {"type": "apply_status", "target": "enemy", "status": "magnetized", "amount": 2}
         ]
       }
     },
@@ -2477,24 +2366,24 @@
       "card_pool": "mode2_resonance",
       "cost": 1,
       "target": "self",
-      "exhaust_self": false,
+      "exhaust_self": true,
       "retain": true,
       "innate": false,
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["edge", "retain", "energy", "block"],
-      "keywords": ["retain"],
-      "description_template": "保留。获得 {block} 点格挡，使左右相邻手牌本回合减 1 费。",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["edge", "retain", "energy"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留。使左右相邻手牌本回合耗能减 1。消耗。",
       "effects": [
-        {"type": "block", "amount": 6},
         {"type": "discount_adjacent_hand", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "保留。获得 {block} 点格挡，使左右相邻手牌本回合减 1 费。",
+        "description_template": "保留。使左右相邻手牌本回合耗能减 1。",
+        "exhaust_self": false,
+        "keywords": ["retain"],
         "effects": [
-          {"type": "block", "amount": 9},
           {"type": "discount_adjacent_hand", "amount": 1}
         ]
       }
@@ -2601,20 +2490,18 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["magnet", "block", "weak"],
-      "keywords": ["weak"],
-      "description_template": "获得 {block} 点格挡，施加 2 层磁化与 1 层虚弱。",
+      "mechanic_tags": ["magnet", "block"],
+      "keywords": [],
+      "description_template": "获得 {block} 点格挡，对目标施加 1 层磁化。",
       "effects": [
-        {"type": "block", "amount": 8},
-        {"type": "apply_status", "target": "enemy", "status": "magnetized", "amount": 2},
-        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
+        {"type": "block", "amount": 7},
+        {"type": "apply_status", "target": "enemy", "status": "magnetized", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡，施加 3 层磁化与 2 层虚弱。",
+        "description_template": "获得 {block} 点格挡，对目标施加 2 层磁化。",
         "effects": [
-          {"type": "block", "amount": 11},
-          {"type": "apply_status", "target": "enemy", "status": "magnetized", "amount": 3},
-          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2}
+          {"type": "block", "amount": 10},
+          {"type": "apply_status", "target": "enemy", "status": "magnetized", "amount": 2}
         ]
       }
     },
@@ -2624,7 +2511,7 @@
       "type": "skill",
       "rarity": "uncommon",
       "card_pool": "mode2_resonance",
-      "cost": 0,
+      "cost": 1,
       "target": "enemy",
       "exhaust_self": false,
       "retain": false,
@@ -2632,27 +2519,19 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["resonance", "edge", "draw", "zero_cost"],
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["resonance", "draw"],
       "keywords": [],
-      "description_template": "施加 3 层共振；若处于手牌侧翼，抽 2 张牌。",
+      "description_template": "对目标施加 4 层共振，抽 1 张牌。",
       "effects": [
-        {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 3},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_was_edge"}],
-          "then_actions": [{"type": "draw", "amount": 2}]
-        }
+        {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 4},
+        {"type": "draw", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "施加 5 层共振；若处于手牌侧翼，抽 2 张牌。",
+        "description_template": "对目标施加 6 层共振，抽 1 张牌。",
         "effects": [
-          {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 5},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_was_edge"}],
-            "then_actions": [{"type": "draw", "amount": 2}]
-          }
+          {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 6},
+          {"type": "draw", "amount": 1}
         ]
       }
     },
@@ -2670,21 +2549,19 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
+      "vfx_preset": "thunder_judgment",
       "mechanic_tags": ["magnet", "resonance", "aoe", "exhaust"],
       "keywords": ["innate", "exhaust"],
-      "description_template": "固有。全体施加 2 层磁化与 3 层共振，抽 1 张牌。消耗。",
+      "description_template": "固有。对所有敌人施加 1 层磁化与 3 层共振。消耗。",
       "effects": [
-        {"type": "apply_status", "target": "all_enemies", "status": "magnetized", "amount": 2},
-        {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 3},
-        {"type": "draw", "amount": 1}
+        {"type": "apply_status", "target": "all_enemies", "status": "magnetized", "amount": 1},
+        {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 3}
       ],
       "upgrade": {
-        "description_template": "固有。全体施加 3 层磁化与 5 层共振，抽 1 张牌。消耗。",
+        "description_template": "固有。对所有敌人施加 2 层磁化与 4 层共振。消耗。",
         "effects": [
-          {"type": "apply_status", "target": "all_enemies", "status": "magnetized", "amount": 3},
-          {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 5},
-          {"type": "draw", "amount": 1}
+          {"type": "apply_status", "target": "all_enemies", "status": "magnetized", "amount": 2},
+          {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 4}
         ]
       }
     },
@@ -2806,10 +2683,10 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["resonance", "aoe", "draw"],
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["resonance", "aoe"],
       "keywords": [],
-      "description_template": "敌人引爆共振时，对所有敌人施加 3 层共振并抽 1 张牌。",
+      "description_template": "敌人引爆共振时，对所有敌人施加 3 层共振。",
       "effects": [
         {
           "type": "register_rule",
@@ -2821,13 +2698,12 @@
           "trigger": "on_resonance_burst",
           "conditions": [],
           "actions": [
-            {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 3},
-            {"type": "draw", "amount": 1}
+            {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 3}
           ]
         }
       ],
       "upgrade": {
-        "description_template": "敌人引爆共振时，对所有敌人施加 4 层共振并抽 1 张牌。",
+        "description_template": "敌人引爆共振时，对所有敌人施加 5 层共振。",
         "effects": [
           {
             "type": "register_rule",
@@ -2839,8 +2715,7 @@
             "trigger": "on_resonance_burst",
             "conditions": [],
             "actions": [
-              {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 4},
-              {"type": "draw", "amount": 1}
+              {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 5}
             ]
           }
         ]
@@ -2888,29 +2763,19 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "thunder_judgment",
-      "mechanic_tags": ["resonance", "edge"],
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["resonance"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害并施加 6 层共振；侧翼额外施加 4 层。",
+      "description_template": "造成 {damage} 点伤害，对目标施加 6 层共振。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 14, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 6},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_was_edge"}],
-          "then_actions": [{"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 4}]
-        }
+        {"type": "damage", "target": "enemy", "amount": 15, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 6}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害并施加 8 层共振；侧翼额外施加 4 层。",
+        "description_template": "造成 {damage} 点伤害，对目标施加 8 层共振。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 18, "hits": 1},
-          {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 8},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_was_edge"}],
-            "then_actions": [{"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 4}]
-          }
+          {"type": "damage", "target": "enemy", "amount": 20, "hits": 1},
+          {"type": "apply_status", "target": "enemy", "status": "resonance", "amount": 8}
         ]
       }
     },
@@ -2947,31 +2812,29 @@
     {
       "id": "m2_r42_spearhead_assault",
       "name": "锋矢强袭",
-      "type": "attack",
+      "type": "skill",
       "rarity": "rare",
       "card_pool": "mode2_resonance",
       "cost": 1,
-      "target": "enemy",
+      "target": "self",
       "exhaust_self": true,
       "retain": false,
       "innate": false,
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "whirlwind_cyclone",
-      "mechanic_tags": ["edge", "energy", "strength", "exhaust"],
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["edge", "energy", "exhaust"],
       "keywords": ["exhaust"],
-      "description_template": "造成 {damage} 点伤害，左右相邻手牌伤害 +6 且本回合减 1 费。消耗。",
+      "description_template": "使左右相邻手牌伤害 +6 且本回合减 1 费。消耗。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
-        {"type": "buff_adjacent_hand", "bonus_damage": 6, "bonus_block": 0, "cost_delta": 0},
+        {"type": "buff_adjacent_hand", "damage_bonus": 6, "block_bonus": 0},
         {"type": "discount_adjacent_hand", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害，左右相邻手牌伤害 +9 且本回合减 1 费。消耗。",
+        "description_template": "使左右相邻手牌伤害 +9 且本回合减 1 费。消耗。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
-          {"type": "buff_adjacent_hand", "bonus_damage": 9, "bonus_block": 0, "cost_delta": 0},
+          {"type": "buff_adjacent_hand", "damage_bonus": 9, "block_bonus": 0},
           {"type": "discount_adjacent_hand", "amount": 1}
         ]
       }
@@ -3136,10 +2999,10 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["edge", "draw", "resonance"],
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["edge", "draw"],
       "keywords": [],
-      "description_template": "每当你打出侧翼手牌时，抽 1 张牌并对全体施加 1 层共振。",
+      "description_template": "每当你打出侧翼手牌时，抽 1 张牌。",
       "effects": [
         {
           "type": "register_rule",
@@ -3151,30 +3014,13 @@
           "trigger": "on_edge_card_played",
           "conditions": [],
           "actions": [
-            {"type": "draw", "amount": 1},
-            {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 1}
+            {"type": "draw", "amount": 1}
           ]
         }
       ],
       "upgrade": {
         "cost": 1,
-        "description_template": "每当你打出侧翼手牌时，抽 1 张牌并对全体施加 1 层共振。",
-        "effects": [
-          {
-            "type": "register_rule",
-            "rule_id": "m2_r48_edge_dynamo",
-            "name": "两翼引擎",
-            "display_name": "两翼引擎",
-            "status_icon": "aftershock",
-            "duration": "combat",
-            "trigger": "on_edge_card_played",
-            "conditions": [],
-            "actions": [
-              {"type": "draw", "amount": 1},
-              {"type": "apply_status", "target": "all_enemies", "status": "resonance", "amount": 1}
-            ]
-          }
-        ]
+        "description_template": "每当你打出侧翼手牌时，抽 1 张牌。"
       }
     },
     {
@@ -3183,7 +3029,7 @@
       "type": "power",
       "rarity": "rare",
       "card_pool": "mode2_resonance",
-      "cost": 1,
+      "cost": 2,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -3192,42 +3038,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["block", "energy"],
+      "mechanic_tags": ["block"],
       "keywords": [],
-      "description_template": "回合初若留有未破损格挡，获得 6 点格挡与 1 点能量。",
+      "description_template": "每回合开始时获得 5 点金属化格挡。",
       "effects": [
-        {
-          "type": "register_rule",
-          "rule_id": "m2_r49_perpetual_armor",
-          "name": "永动装甲",
-          "display_name": "永动装甲",
-          "status_icon": "barricade",
-          "duration": "combat",
-          "trigger": "on_unbroken_block_recycled",
-          "conditions": [],
-          "actions": [
-            {"type": "block", "amount": 6},
-            {"type": "gain_energy", "amount": 1}
-          ]
-        }
+        {"type": "apply_status", "target": "self", "status": "metallicize", "amount": 5}
       ],
       "upgrade": {
-        "description_template": "回合初若留有未破损格挡，获得 9 点格挡与 1 点能量。",
+        "description_template": "每回合开始时获得 7 点金属化格挡。",
         "effects": [
-          {
-            "type": "register_rule",
-            "rule_id": "m2_r49_perpetual_armor",
-            "name": "永动装甲+",
-            "display_name": "永动装甲+",
-            "status_icon": "barricade",
-            "duration": "combat",
-            "trigger": "on_unbroken_block_recycled",
-            "conditions": [],
-            "actions": [
-              {"type": "block", "amount": 9},
-              {"type": "gain_energy", "amount": 1}
-            ]
-          }
+          {"type": "apply_status", "target": "self", "status": "metallicize", "amount": 7}
         ]
       }
     },
@@ -3246,13 +3066,13 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "thunder_judgment",
-      "mechanic_tags": ["resonance", "magnet", "block"],
+      "mechanic_tags": ["resonance", "block"],
       "keywords": [],
-      "description_template": "敌人引爆共振时，获得 6 点格挡并对全体施加 1 层磁化。",
+      "description_template": "每当敌人引爆共振时，获得 8 点格挡。",
       "effects": [
         {
           "type": "register_rule",
-          "rule_id": "m2_r50_superconductor_field",
+          "rule_id": "m2_r50_superconductor",
           "name": "超导磁域",
           "display_name": "超导磁域",
           "status_icon": "magnetized",
@@ -3260,27 +3080,24 @@
           "trigger": "on_resonance_burst",
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 6},
-            {"type": "apply_status", "target": "all_enemies", "status": "magnetized", "amount": 1}
+            {"type": "block", "amount": 8}
           ]
         }
       ],
       "upgrade": {
-        "cost": 1,
-        "description_template": "敌人引爆共振时，获得 6 点格挡并对全体施加 1 层磁化。",
+        "description_template": "每当敌人引爆共振时，获得 11 点格挡。",
         "effects": [
           {
             "type": "register_rule",
-            "rule_id": "m2_r50_superconductor_field",
-            "name": "超导磁域",
-            "display_name": "超导磁域",
+            "rule_id": "m2_r50_superconductor",
+            "name": "超导磁域+",
+            "display_name": "超导磁域+",
             "status_icon": "magnetized",
             "duration": "combat",
             "trigger": "on_resonance_burst",
             "conditions": [],
             "actions": [
-              {"type": "block", "amount": 6},
-              {"type": "apply_status", "target": "all_enemies", "status": "magnetized", "amount": 1}
+              {"type": "block", "amount": 11}
             ]
           }
         ]
@@ -3288,7 +3105,7 @@
     },
     {
       "id": "m2_t01_blindside_jab",
-      "name": "乘隙背刺",
+      "name": "乘隙连刺",
       "type": "attack",
       "rarity": "common",
       "card_pool": "mode2_trickster",
@@ -3300,31 +3117,17 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "battle_focus",
-      "mechanic_tags": ["common", "trick", "tempo"],
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["multi_hit", "common"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害；若敌人意图非攻击，再造成 5 点伤害。",
+      "description_template": "对目标连续造成 {damage} 点伤害 2 次。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "enemy_intent_is_not_attack"}],
-          "then_actions": [
-            {"type": "damage", "target": "enemy", "amount": 5, "hits": 1}
-          ]
-        }
+        {"type": "damage", "target": "enemy", "amount": 4, "hits": 2}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；若敌人意图非攻击，再造成 7 点伤害。",
+        "description_template": "对目标连续造成 {damage} 点伤害 2 次。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "enemy_intent_is_not_attack"}],
-            "then_actions": [
-              {"type": "damage", "target": "enemy", "amount": 7, "hits": 1}
-            ]
-          }
+          {"type": "damage", "target": "enemy", "amount": 6, "hits": 2}
         ]
       }
     },
@@ -3371,40 +3174,28 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "whirlwind_cyclone",
-      "mechanic_tags": ["common", "trick", "strength"],
-      "keywords": [],
-      "description_template": "造成 {damage} 点伤害；若敌人意图攻击，使其暂时失去 2 点力量。",
+      "mechanic_tags": ["weak", "common"],
+      "keywords": ["weak"],
+      "description_template": "造成 {damage} 点伤害，施加 1 层虚弱。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "enemy_intent_is_attack"}],
-          "then_actions": [
-            {"type": "apply_status", "target": "enemy", "status": "temp_strength_down", "amount": 2}
-          ]
-        }
+        {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；若敌人意图攻击，使其暂时失去 3 点力量。",
+        "description_template": "造成 {damage} 点伤害，施加 2 层虚弱。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "enemy_intent_is_attack"}],
-            "then_actions": [
-              {"type": "apply_status", "target": "enemy", "status": "temp_strength_down", "amount": 3}
-            ]
-          }
+          {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2}
         ]
       }
     },
     {
       "id": "m2_t04_twin_aces",
-      "name": "双A切牌",
-      "type": "attack",
+      "name": "袖底藏牌",
+      "type": "skill",
       "rarity": "common",
       "card_pool": "mode2_trickster",
-      "cost": 1,
+      "cost": 0,
       "target": "enemy",
       "exhaust_self": false,
       "retain": false,
@@ -3412,37 +3203,23 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "savage_flurry",
-      "mechanic_tags": ["common", "poker", "draw"],
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["trick", "zero_cost", "poker"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害；若凑成对子，抽 1 张牌。",
+      "description_template": "向敌人塞入 1 层诡牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_is_pair"}],
-          "then_actions": [
-            {"type": "draw", "amount": 1}
-          ]
-        }
+        {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；若凑成对子，抽 2 张牌。",
+        "description_template": "向敌人塞入 2 层诡牌。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_is_pair"}],
-            "then_actions": [
-              {"type": "draw", "amount": 2}
-            ]
-          }
+          {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 2}
         ]
       }
     },
     {
       "id": "m2_t05_pair_guard",
-      "name": "对牌叠影",
+      "name": "礼帽护身",
       "type": "skill",
       "rarity": "common",
       "card_pool": "mode2_trickster",
@@ -3455,30 +3232,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["common", "poker", "block"],
+      "mechanic_tags": ["block", "poker"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡；若凑成对子，再获得 5 点格挡。",
+      "description_template": "获得 {block} 点格挡。",
       "effects": [
-        {"type": "block", "amount": 7},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_is_pair"}],
-          "then_actions": [
-            {"type": "block", "amount": 5}
-          ]
-        }
+        {"type": "block", "amount": 8}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡；若凑成对子，再获得 7 点格挡。",
+        "description_template": "获得 {block} 点格挡。",
         "effects": [
-          {"type": "block", "amount": 10},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_is_pair"}],
-            "then_actions": [
-              {"type": "block", "amount": 7}
-            ]
-          }
+          {"type": "block", "amount": 11}
         ]
       }
     },
@@ -3488,7 +3251,7 @@
       "type": "skill",
       "rarity": "common",
       "card_pool": "mode2_trickster",
-      "cost": 1,
+      "cost": 0,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -3497,18 +3260,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "battle_focus",
-      "mechanic_tags": ["common", "poker", "block", "energy"],
+      "mechanic_tags": ["poker", "energy", "zero_cost"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡，使最高费手牌本回合耗能 -1。",
+      "description_template": "使最高费手牌本回合耗能 -1。",
       "effects": [
-        {"type": "block", "amount": 5},
-        {"type": "adjust_hand_cost", "mode": "highest", "delta": -1, "set_to": -1}
+        {"type": "adjust_hand_cost", "mode": "highest", "delta": -1}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡，使最高费手牌本回合耗能 -1。",
+        "description_template": "使最高费手牌本回合耗能 -2。",
         "effects": [
-          {"type": "block", "amount": 8},
-          {"type": "adjust_hand_cost", "mode": "highest", "delta": -1, "set_to": -1}
+          {"type": "adjust_hand_cost", "mode": "highest", "delta": -2}
         ]
       }
     },
@@ -3527,17 +3288,17 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "battle_focus",
-      "mechanic_tags": ["common", "trick", "detonate"],
+      "mechanic_tags": ["trick", "common"],
       "keywords": [],
       "description_template": "造成 {damage} 点伤害，向敌人塞入 1 层诡牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
         {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 1}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害，向敌人塞入 2 层诡牌。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
+          {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
           {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 2}
         ]
       }
@@ -3557,17 +3318,17 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["common", "block", "trick"],
+      "mechanic_tags": ["trick", "block"],
       "keywords": [],
       "description_template": "获得 {block} 点格挡，向敌人塞入 1 层诡牌。",
       "effects": [
-        {"type": "block", "amount": 7},
+        {"type": "block", "amount": 5},
         {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 1}
       ],
       "upgrade": {
         "description_template": "获得 {block} 点格挡，向敌人塞入 2 层诡牌。",
         "effects": [
-          {"type": "block", "amount": 9},
+          {"type": "block", "amount": 7},
           {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 2}
         ]
       }
@@ -3665,39 +3426,37 @@
     {
       "id": "m2_t12_silk_swap",
       "name": "彩绸易牌",
-      "type": "attack",
+      "type": "skill",
       "rarity": "common",
       "card_pool": "mode2_trickster",
       "cost": 1,
-      "target": "enemy",
+      "target": "self",
       "exhaust_self": false,
       "retain": false,
       "innate": false,
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "whirlwind_cyclone",
-      "mechanic_tags": ["common", "trick", "draw", "evolve"],
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["block", "draw"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害，变形手牌中的状态牌并抽 1 张牌。",
+      "description_template": "获得 {block} 点格挡，抽 1 张牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {"type": "transform_status_in_hand"},
+        {"type": "block", "amount": 6},
         {"type": "draw", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害，变形手牌中的状态牌并抽 1 张牌。",
+        "description_template": "获得 {block} 点格挡，抽 2 张牌。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
-          {"type": "transform_status_in_hand"},
-          {"type": "draw", "amount": 1}
+          {"type": "block", "amount": 8},
+          {"type": "draw", "amount": 2}
         ]
       }
     },
     {
       "id": "m2_t13_zero_flick",
-      "name": "零点飞牌",
-      "type": "attack",
+      "name": "暗线催爆",
+      "type": "skill",
       "rarity": "common",
       "card_pool": "mode2_trickster",
       "cost": 0,
@@ -3708,37 +3467,23 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "savage_flurry",
-      "mechanic_tags": ["common", "zero_cost", "poker", "vulnerable"],
-      "keywords": ["vulnerable"],
-      "description_template": "造成 {damage} 点伤害；若敌人意图攻击，施加 1 层易伤。",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["trick", "detonate", "zero_cost"],
+      "keywords": [],
+      "description_template": "立即引爆敌人的诡牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "enemy_intent_is_attack"}],
-          "then_actions": [
-            {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
-          ]
-        }
+        {"type": "detonate_trick_bomb", "target": "enemy", "mult": 1}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；若敌人意图攻击，施加 2 层易伤。",
+        "description_template": "以双倍伤害引爆敌人的诡牌。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "enemy_intent_is_attack"}],
-            "then_actions": [
-              {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
-            ]
-          }
+          {"type": "detonate_trick_bomb", "target": "enemy", "mult": 2}
         ]
       }
     },
     {
       "id": "m2_t14_flush_fan",
-      "name": "顺花扇击",
+      "name": "飞牌扇击",
       "type": "attack",
       "rarity": "common",
       "card_pool": "mode2_trickster",
@@ -3751,72 +3496,44 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "whirlwind_cyclone",
-      "mechanic_tags": ["common", "aoe", "poker", "energy"],
+      "mechanic_tags": ["aoe", "poker"],
       "keywords": [],
-      "description_template": "对所有敌人造成 {damage} 点伤害；若凑成顺子，获得 1 点能量。",
+      "description_template": "对所有敌人造成 {damage} 点伤害。",
       "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": 6, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_is_straight"}],
-          "then_actions": [
-            {"type": "gain_energy", "amount": 1}
-          ]
-        }
+        {"type": "damage", "target": "all_enemies", "amount": 7, "hits": 1}
       ],
       "upgrade": {
-        "description_template": "对所有敌人造成 {damage} 点伤害；若凑成顺子，获得 1 点能量。",
+        "description_template": "对所有敌人造成 {damage} 点伤害。",
         "effects": [
-          {"type": "damage", "target": "all_enemies", "amount": 9, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_is_straight"}],
-            "then_actions": [
-              {"type": "gain_energy", "amount": 1}
-            ]
-          }
+          {"type": "damage", "target": "all_enemies", "amount": 10, "hits": 1}
         ]
       }
     },
     {
       "id": "m2_t15_bait_feint",
-      "name": "诱敌假动作",
+      "name": "幻影滑步",
       "type": "skill",
       "rarity": "common",
       "card_pool": "mode2_trickster",
       "cost": 0,
-      "target": "enemy",
+      "target": "self",
       "exhaust_self": false,
       "retain": false,
       "innate": false,
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "battle_focus",
-      "mechanic_tags": ["common", "zero_cost", "block", "trick", "poker"],
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "zero_cost", "poker"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡；若敌人意图攻击，塞入 1 层诡牌。",
+      "description_template": "获得 {block} 点格挡。",
       "effects": [
-        {"type": "block", "amount": 3},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "enemy_intent_is_attack"}],
-          "then_actions": [
-            {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 1}
-          ]
-        }
+        {"type": "block", "amount": 4}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡；若敌人意图攻击，塞入 2 层诡牌。",
+        "description_template": "获得 {block} 点格挡。",
         "effects": [
-          {"type": "block", "amount": 5},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "enemy_intent_is_attack"}],
-            "then_actions": [
-              {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 2}
-            ]
-          }
+          {"type": "block", "amount": 7}
         ]
       }
     },
@@ -3835,30 +3552,18 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "thunder_judgment",
-      "mechanic_tags": ["common", "poker", "trick"],
+      "mechanic_tags": ["trick", "poker"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害；若凑成对子，塞入 2 层诡牌。",
+      "description_template": "造成 {damage} 点伤害，向敌人塞入 2 层诡牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 13, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_is_pair"}],
-          "then_actions": [
-            {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 2}
-          ]
-        }
+        {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；若凑成对子，塞入 3 层诡牌。",
+        "description_template": "造成 {damage} 点伤害，向敌人塞入 3 层诡牌。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 17, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_is_pair"}],
-            "then_actions": [
-              {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 3}
-            ]
-          }
+          {"type": "damage", "target": "enemy", "amount": 14, "hits": 1},
+          {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 3}
         ]
       }
     },
@@ -3877,20 +3582,18 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["common", "block", "draw", "poker"],
+      "mechanic_tags": ["block", "draw", "poker"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡，抽 1 张牌，最左侧手牌本回合变为 1 费。",
+      "description_template": "获得 {block} 点格挡，抽 1 张牌。",
       "effects": [
-        {"type": "block", "amount": 12},
-        {"type": "draw", "amount": 1},
-        {"type": "adjust_hand_cost", "mode": "leftmost", "delta": 0, "set_to": 1}
+        {"type": "block", "amount": 11},
+        {"type": "draw", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡，抽 2 张牌，最左侧手牌本回合变为 1 费。",
+        "description_template": "获得 {block} 点格挡，抽 2 张牌。",
         "effects": [
-          {"type": "block", "amount": 16},
-          {"type": "draw", "amount": 2},
-          {"type": "adjust_hand_cost", "mode": "leftmost", "delta": 0, "set_to": 1}
+          {"type": "block", "amount": 14},
+          {"type": "draw", "amount": 2}
         ]
       }
     },
@@ -3908,31 +3611,17 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "battle_focus",
-      "mechanic_tags": ["common", "zero_cost", "retain", "poker", "draw"],
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["retain", "zero_cost", "poker"],
       "keywords": ["retain"],
-      "description_template": "保留。造成 {damage} 点伤害；若凑成顺子，抽 1 张牌。",
+      "description_template": "保留。造成 {damage} 点伤害。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_is_straight"}],
-          "then_actions": [
-            {"type": "draw", "amount": 1}
-          ]
-        }
+        {"type": "damage", "target": "enemy", "amount": 4, "hits": 1}
       ],
       "upgrade": {
-        "description_template": "保留。造成 {damage} 点伤害；若凑成顺子，抽 1 张牌。",
+        "description_template": "保留。造成 {damage} 点伤害。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_is_straight"}],
-            "then_actions": [
-              {"type": "draw", "amount": 1}
-            ]
-          }
+          {"type": "damage", "target": "enemy", "amount": 7, "hits": 1}
         ]
       }
     },
@@ -3951,32 +3640,18 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "blood_rend",
-      "mechanic_tags": ["trick", "draw", "tempo"],
-      "keywords": [],
-      "description_template": "造成 {damage} 点伤害；敌人非攻击意图时再打 7 伤并抽 1 张牌。",
+      "mechanic_tags": ["gambit", "vulnerable"],
+      "keywords": ["vulnerable"],
+      "description_template": "造成 {damage} 点伤害，施加 2 层易伤。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "enemy_intent_is_not_attack"}],
-          "then_actions": [
-            {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
-            {"type": "draw", "amount": 1}
-          ]
-        }
+        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；敌人非攻击意图时再打 9 伤并抽 1 张牌。",
+        "description_template": "造成 {damage} 点伤害，施加 3 层易伤。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "enemy_intent_is_not_attack"}],
-            "then_actions": [
-              {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
-              {"type": "draw", "amount": 1}
-            ]
-          }
+          {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 3}
         ]
       }
     },
@@ -4053,32 +3728,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "whirlwind_cyclone",
-      "mechanic_tags": ["poker", "energy", "draw"],
+      "mechanic_tags": ["poker", "multi_hit"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害；若凑成顺子，获 2 点能量并抽 1 张牌。",
+      "description_template": "对目标连续造成 {damage} 点伤害 3 次。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 14, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_is_straight"}],
-          "then_actions": [
-            {"type": "gain_energy", "amount": 2},
-            {"type": "draw", "amount": 1}
-          ]
-        }
+        {"type": "damage", "target": "enemy", "amount": 5, "hits": 3}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；若凑成顺子，获 2 点能量并抽 1 张牌。",
+        "description_template": "对目标连续造成 {damage} 点伤害 3 次。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 18, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_is_straight"}],
-            "then_actions": [
-              {"type": "gain_energy", "amount": 2},
-              {"type": "draw", "amount": 1}
-            ]
-          }
+          {"type": "damage", "target": "enemy", "amount": 7, "hits": 3}
         ]
       }
     },
@@ -4145,7 +3804,7 @@
     {
       "id": "m2_t25_false_hand_strike",
       "name": "换牌奇袭",
-      "type": "attack",
+      "type": "skill",
       "rarity": "uncommon",
       "card_pool": "mode2_trickster",
       "cost": 1,
@@ -4159,16 +3818,14 @@
       "vfx_preset": "battle_focus",
       "mechanic_tags": ["trick", "exhaust", "draw"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害；掉包至多 2 张废牌各化 2 层诡牌并抽牌。",
+      "description_template": "掉包至多 2 张废牌各化 2 层诡牌并抽牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {"type": "swap_junk_to_trick", "trick_per_card": 2, "draw_per_card": 1, "max_cards": 2}
+        {"type": "swap_junk_to_trick", "target": "enemy", "max_count": 2, "bombs_per_card": 2, "draw_per_card": 1}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；掉包至多 2 张废牌各化 3 层诡牌并抽牌。",
+        "description_template": "掉包至多 2 张废牌各化 3 层诡牌并抽牌。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
-          {"type": "swap_junk_to_trick", "trick_per_card": 3, "draw_per_card": 1, "max_cards": 2}
+          {"type": "swap_junk_to_trick", "target": "enemy", "max_count": 2, "bombs_per_card": 3, "draw_per_card": 1}
         ]
       }
     },
@@ -4187,30 +3844,18 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "savage_flurry",
-      "mechanic_tags": ["multi_hit", "poker", "strength"],
+      "mechanic_tags": ["trick", "multi_hit"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害 2 次；凑成对子则使敌人暂失 3 点力量。",
+      "description_template": "造成 {damage} 点伤害 2 次，塞入 1 层诡牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 5, "hits": 2},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_is_pair"}],
-          "then_actions": [
-            {"type": "apply_status", "target": "enemy", "status": "temp_strength_down", "amount": 3}
-          ]
-        }
+        {"type": "damage", "target": "enemy", "amount": 3, "hits": 2},
+        {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害 2 次；凑成对子则使敌人暂失 5 点力量。",
+        "description_template": "造成 {damage} 点伤害 2 次，塞入 2 层诡牌。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 7, "hits": 2},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_is_pair"}],
-            "then_actions": [
-              {"type": "apply_status", "target": "enemy", "status": "temp_strength_down", "amount": 5}
-            ]
-          }
+          {"type": "damage", "target": "enemy", "amount": 4, "hits": 2},
+          {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 2}
         ]
       }
     },
@@ -4349,30 +3994,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["trick", "block"],
+      "mechanic_tags": ["trick"],
       "keywords": [],
-      "description_template": "向敌人塞入 3 层诡牌；若其意图攻击，获得 7 点格挡。",
+      "description_template": "向目标敌人塞入 3 层诡牌。",
       "effects": [
-        {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 3},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "enemy_intent_is_attack"}],
-          "then_actions": [
-            {"type": "block", "amount": 7}
-          ]
-        }
+        {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 3}
       ],
       "upgrade": {
-        "description_template": "向敌人塞入 4 层诡牌；若其意图攻击，获得 9 点格挡。",
+        "description_template": "向目标敌人塞入 4 层诡牌。",
         "effects": [
-          {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 4},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "enemy_intent_is_attack"}],
-            "then_actions": [
-              {"type": "block", "amount": 9}
-            ]
-          }
+          {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 4}
         ]
       }
     },
@@ -4441,7 +4072,7 @@
       "rarity": "uncommon",
       "card_pool": "mode2_trickster",
       "cost": 1,
-      "target": "enemy",
+      "target": "all_enemies",
       "exhaust_self": false,
       "retain": false,
       "innate": false,
@@ -4449,30 +4080,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["block", "poker", "trick"],
+      "mechanic_tags": ["trick", "aoe"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡；若凑成对子，向敌人塞入 2 层诡牌。",
+      "description_template": "向所有敌人塞入 2 层诡牌。",
       "effects": [
-        {"type": "block", "amount": 8},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "played_is_pair"}],
-          "then_actions": [
-            {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 2}
-          ]
-        }
+        {"type": "apply_status", "target": "all_enemies", "status": "trick_bomb", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡；若凑成对子，向敌人塞入 3 层诡牌。",
+        "description_template": "向所有敌人塞入 3 层诡牌。",
         "effects": [
-          {"type": "block", "amount": 11},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "played_is_pair"}],
-            "then_actions": [
-              {"type": "apply_status", "target": "enemy", "status": "trick_bomb", "amount": 3}
-            ]
-          }
+          {"type": "apply_status", "target": "all_enemies", "status": "trick_bomb", "amount": 3}
         ]
       }
     },
@@ -4521,35 +4138,37 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["poker", "block"],
       "keywords": [],
-      "description_template": "每当你凑成对子时，获得 3 点格挡。",
+      "description_template": "每当你凑成同费对子时，获得 4 点格挡。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_t36_dealer_habit",
-          "status_icon": "afterimage",
+          "name": "荷官手癖",
           "display_name": "荷官手癖",
+          "status_icon": "trick_amp",
+          "duration": "combat",
           "trigger": "on_poker_pair",
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 3}
-          ],
-          "duration": "combat"
+            {"type": "block", "amount": 4}
+          ]
         }
       ],
       "upgrade": {
-        "description_template": "每当你凑成对子时，获得 5 点格挡。",
+        "description_template": "每当你凑成同费对子时，获得 6 点格挡。",
         "effects": [
           {
             "type": "register_rule",
             "rule_id": "m2_t36_dealer_habit",
-            "status_icon": "afterimage",
+            "name": "荷官手癖+",
             "display_name": "荷官手癖+",
+            "status_icon": "trick_amp",
+            "duration": "combat",
             "trigger": "on_poker_pair",
             "conditions": [],
             "actions": [
-              {"type": "block", "amount": 5}
-            ],
-            "duration": "combat"
+              {"type": "block", "amount": 6}
+            ]
           }
         ]
       }
@@ -4568,42 +4187,28 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "whirlwind_cyclone",
-      "mechanic_tags": ["poker", "energy", "draw"],
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["poker", "draw"],
       "keywords": [],
-      "description_template": "每当你凑成顺子时，获得 1 点能量并抽 1 张牌。",
+      "description_template": "每当你凑成顺子时，抽 2 张牌。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_t37_straight_tempo",
-          "status_icon": "afterimage",
+          "name": "顺牌节拍",
           "display_name": "顺牌节拍",
+          "status_icon": "trick_amp",
+          "duration": "combat",
           "trigger": "on_poker_straight",
           "conditions": [],
           "actions": [
-            {"type": "gain_energy", "amount": 1},
-            {"type": "draw", "amount": 1}
-          ],
-          "duration": "combat"
+            {"type": "draw", "amount": 2}
+          ]
         }
       ],
       "upgrade": {
-        "description_template": "每当你凑成顺子时，获得 1 点能量并抽 2 张牌。",
-        "effects": [
-          {
-            "type": "register_rule",
-            "rule_id": "m2_t37_straight_tempo",
-            "status_icon": "afterimage",
-            "display_name": "顺牌节拍+",
-            "trigger": "on_poker_straight",
-            "conditions": [],
-            "actions": [
-              {"type": "gain_energy", "amount": 1},
-              {"type": "draw", "amount": 2}
-            ],
-            "duration": "combat"
-          }
-        ]
+        "cost": 0,
+        "description_template": "每当你凑成顺子时，抽 2 张牌。"
       }
     },
     {
@@ -4612,7 +4217,7 @@
       "type": "power",
       "rarity": "uncommon",
       "card_pool": "mode2_trickster",
-      "cost": 2,
+      "cost": 1,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -4621,40 +4226,39 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["trick", "detonate", "block", "draw"],
+      "mechanic_tags": ["trick", "block"],
       "keywords": [],
-      "description_template": "每当敌人的诡牌引爆时，获得 5 点格挡并抽 1 张牌。",
+      "description_template": "每当敌人的诡牌引爆时，获得 6 点格挡。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_t38_blast_curtain",
-          "status_icon": "afterimage",
+          "name": "惊爆回响",
           "display_name": "惊爆回响",
+          "status_icon": "trick_amp",
+          "duration": "combat",
           "trigger": "on_trick_detonated",
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 5},
-            {"type": "draw", "amount": 1}
-          ],
-          "duration": "combat"
+            {"type": "block", "amount": 6}
+          ]
         }
       ],
       "upgrade": {
-        "cost": 1,
-        "description_template": "每当敌人的诡牌引爆时，获得 5 点格挡并抽 1 张牌。",
+        "description_template": "每当敌人的诡牌引爆时，获得 9 点格挡。",
         "effects": [
           {
             "type": "register_rule",
             "rule_id": "m2_t38_blast_curtain",
-            "status_icon": "afterimage",
+            "name": "惊爆回响+",
             "display_name": "惊爆回响+",
+            "status_icon": "trick_amp",
+            "duration": "combat",
             "trigger": "on_trick_detonated",
             "conditions": [],
             "actions": [
-              {"type": "block", "amount": 5},
-              {"type": "draw", "amount": 1}
-            ],
-            "duration": "combat"
+              {"type": "block", "amount": 9}
+            ]
           }
         ]
       }
@@ -4912,22 +4516,15 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["trick", "zero_cost", "evolve", "exhaust"],
+      "mechanic_tags": ["zero_cost", "exhaust"],
       "keywords": ["exhaust"],
-      "description_template": "变形手牌中的状态牌，随机生成 2 张本回合 0 费牌。消耗。",
+      "description_template": "随机生成 2 张本回合 0 费的牌置入手牌。消耗。",
       "effects": [
-        {"type": "transform_status_in_hand"},
-        {"type": "generate_random_card", "card_type": "any", "free_this_turn": true},
-        {"type": "generate_random_card", "card_type": "any", "free_this_turn": true}
+        {"type": "generate_random_card", "card_type": "any", "count": 2, "free_this_turn": true}
       ],
       "upgrade": {
-        "description_template": "变形手牌中的状态牌，随机生成 3 张本回合 0 费牌。消耗。",
-        "effects": [
-          {"type": "transform_status_in_hand"},
-          {"type": "generate_random_card", "card_type": "any", "free_this_turn": true},
-          {"type": "generate_random_card", "card_type": "any", "free_this_turn": true},
-          {"type": "generate_random_card", "card_type": "any", "free_this_turn": true}
-        ]
+        "cost": 0,
+        "description_template": "随机生成 2 张本回合 0 费的牌置入手牌。消耗。"
       }
     },
     {
@@ -4996,41 +4593,39 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "whirlwind_cyclone",
-      "mechanic_tags": ["poker", "energy", "block", "strength"],
+      "mechanic_tags": ["poker", "aoe"],
       "keywords": [],
-      "description_template": "每当你凑成顺子时，获 1 点能量、6 点格挡与 1 点力量。",
+      "description_template": "每当你凑成顺子时，对所有敌人造成 12 点伤害。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_t48_phantom_maestro",
-          "status_icon": "afterimage",
+          "name": "千面宗师",
           "display_name": "千面宗师",
+          "status_icon": "trick_amp",
+          "duration": "combat",
           "trigger": "on_poker_straight",
           "conditions": [],
           "actions": [
-            {"type": "gain_energy", "amount": 1},
-            {"type": "block", "amount": 6},
-            {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}
-          ],
-          "duration": "combat"
+            {"type": "damage", "target": "all_enemies", "amount": 12, "hits": 1}
+          ]
         }
       ],
       "upgrade": {
-        "description_template": "每当你凑成顺子时，获 1 点能量、9 点格挡与 2 点力量。",
+        "description_template": "每当你凑成顺子时，对所有敌人造成 17 点伤害。",
         "effects": [
           {
             "type": "register_rule",
             "rule_id": "m2_t48_phantom_maestro",
-            "status_icon": "afterimage",
+            "name": "千面宗师+",
             "display_name": "千面宗师+",
+            "status_icon": "trick_amp",
+            "duration": "combat",
             "trigger": "on_poker_straight",
             "conditions": [],
             "actions": [
-              {"type": "gain_energy", "amount": 1},
-              {"type": "block", "amount": 9},
-              {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
-            ],
-            "duration": "combat"
+              {"type": "damage", "target": "all_enemies", "amount": 17, "hits": 1}
+            ]
           }
         ]
       }
@@ -5050,40 +4645,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["trick", "detonate", "energy"],
+      "mechanic_tags": ["trick", "detonate"],
       "keywords": [],
-      "description_template": "诡牌每层伤害 +4；每当敌人诡牌引爆时，获得 1 点能量。",
+      "description_template": "诡牌引爆时每层造成的伤害提高 5 点。",
       "effects": [
-        {"type": "apply_status", "target": "self", "status": "trick_amp", "amount": 4},
-        {
-          "type": "register_rule",
-          "rule_id": "m2_t49_master_bomber",
-          "status_icon": "afterimage",
-          "display_name": "诡爆剧场",
-          "trigger": "on_trick_detonated",
-          "conditions": [],
-          "actions": [
-            {"type": "gain_energy", "amount": 1}
-          ],
-          "duration": "combat"
-        }
+        {"type": "apply_status", "target": "self", "status": "trick_amp", "amount": 5}
       ],
       "upgrade": {
-        "description_template": "诡牌每层伤害 +6；每当敌人诡牌引爆时，获得 1 点能量。",
+        "description_template": "诡牌引爆时每层造成的伤害提高 8 点。",
         "effects": [
-          {"type": "apply_status", "target": "self", "status": "trick_amp", "amount": 6},
-          {
-            "type": "register_rule",
-            "rule_id": "m2_t49_master_bomber",
-            "status_icon": "afterimage",
-            "display_name": "诡爆剧场+",
-            "trigger": "on_trick_detonated",
-            "conditions": [],
-            "actions": [
-              {"type": "gain_energy", "amount": 1}
-            ],
-            "duration": "combat"
-          }
+          {"type": "apply_status", "target": "self", "status": "trick_amp", "amount": 8}
         ]
       }
     },
@@ -5102,41 +4673,27 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["exhaust", "trick", "block", "aoe"],
-      "keywords": ["exhaust"],
-      "description_template": "每当你消耗 1 张牌，向所有敌人塞 1 层诡牌并获 3 点格挡。",
+      "mechanic_tags": ["trick", "exhaust"],
+      "keywords": [],
+      "description_template": "每当你消耗 1 张牌，向所有敌人塞入 2 层诡牌。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_t50_puppet_stage",
-          "status_icon": "afterimage",
+          "name": "幻戏形态",
           "display_name": "幻戏形态",
+          "status_icon": "trick_amp",
+          "duration": "combat",
           "trigger": "on_card_exhausted",
           "conditions": [],
           "actions": [
-            {"type": "apply_status", "target": "all_enemies", "status": "trick_bomb", "amount": 1},
-            {"type": "block", "amount": 3}
-          ],
-          "duration": "combat"
+            {"type": "apply_status", "target": "all_enemies", "status": "trick_bomb", "amount": 2}
+          ]
         }
       ],
       "upgrade": {
-        "description_template": "每当你消耗 1 张牌，向所有敌人塞 2 层诡牌并获 4 点格挡。",
-        "effects": [
-          {
-            "type": "register_rule",
-            "rule_id": "m2_t50_puppet_stage",
-            "status_icon": "afterimage",
-            "display_name": "幻戏形态+",
-            "trigger": "on_card_exhausted",
-            "conditions": [],
-            "actions": [
-              {"type": "apply_status", "target": "all_enemies", "status": "trick_bomb", "amount": 2},
-              {"type": "block", "amount": 4}
-            ],
-            "duration": "combat"
-          }
-        ]
+        "cost": 1,
+        "description_template": "每当你消耗 1 张牌，向所有敌人塞入 2 层诡牌。"
       }
     },
     {
@@ -5158,13 +4715,13 @@
       "keywords": [],
       "description_template": "造成 {damage} 点伤害，施加 2 层火印。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
         {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 2}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害，施加 3 层火印。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
+          {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
           {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 3}
         ]
       }
@@ -5188,13 +4745,13 @@
       "keywords": [],
       "description_template": "造成 {damage} 点伤害，施加 2 层霜印。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
         {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 2}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害，施加 3 层霜印。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
+          {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
           {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
         ]
       }
@@ -5218,21 +4775,21 @@
       "keywords": [],
       "description_template": "获得 {block} 点格挡，对敌人施加 2 层霜印。",
       "effects": [
-        {"type": "block", "amount": 7},
+        {"type": "block", "amount": 5},
         {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 2}
       ],
       "upgrade": {
         "description_template": "获得 {block} 点格挡，对敌人施加 3 层霜印。",
         "effects": [
-          {"type": "block", "amount": 9},
+          {"type": "block", "amount": 7},
           {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
         ]
       }
     },
     {
       "id": "m2_a04_dual_spark",
-      "name": "冰火微芒",
-      "type": "attack",
+      "name": "烈磷烧瓶",
+      "type": "skill",
       "rarity": "common",
       "card_pool": "mode2_alchemy",
       "cost": 1,
@@ -5243,21 +4800,17 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["common", "alchemy", "meltdown", "detonate"],
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["meltdown", "alchemy"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害，施加 1 层火印与 1 层霜印。",
+      "description_template": "对目标敌人施加 3 层火印。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 1},
-        {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 1}
+        {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 3}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害，施加 1 层火印与 1 层霜印。",
+        "description_template": "对目标敌人施加 5 层火印。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
-          {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 1},
-          {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 1}
+          {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 5}
         ]
       }
     },
@@ -5276,17 +4829,17 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "blood_rend",
-      "mechanic_tags": ["common", "edge", "vulnerable"],
+      "mechanic_tags": ["common", "gambit", "vulnerable"],
       "keywords": ["vulnerable"],
       "description_template": "造成 {damage} 点伤害，敌我同时获得 1 层易伤。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 13, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
         {"type": "both_apply_status", "status": "vulnerable", "amount": 1, "enemy_target": "enemy"}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害，敌我同时获得 1 层易伤。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 17, "hits": 1},
+          {"type": "damage", "target": "enemy", "amount": 14, "hits": 1},
           {"type": "both_apply_status", "status": "vulnerable", "amount": 1, "enemy_target": "enemy"}
         ]
       }
@@ -5306,17 +4859,17 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["common", "block", "edge", "weak", "aoe"],
+      "mechanic_tags": ["common", "block", "gambit", "weak", "aoe"],
       "keywords": ["weak"],
       "description_template": "获得 {block} 点格挡，你与所有敌人同获 1 层虚弱。",
       "effects": [
-        {"type": "block", "amount": 10},
+        {"type": "block", "amount": 8},
         {"type": "both_apply_status", "status": "weak", "amount": 1, "enemy_target": "all_enemies"}
       ],
       "upgrade": {
         "description_template": "获得 {block} 点格挡，你与所有敌人同获 2 层虚弱。",
         "effects": [
-          {"type": "block", "amount": 14},
+          {"type": "block", "amount": 11},
           {"type": "both_apply_status", "status": "weak", "amount": 2, "enemy_target": "all_enemies"}
         ]
       }
@@ -5353,45 +4906,29 @@
     },
     {
       "id": "m2_a08_blighted_strike",
-      "name": "染疫猛击",
-      "type": "attack",
+      "name": "极寒霜雾",
+      "type": "skill",
       "rarity": "common",
       "card_pool": "mode2_alchemy",
       "cost": 1,
-      "target": "enemy",
+      "target": "all_enemies",
       "exhaust_self": false,
       "retain": false,
       "innate": false,
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "blood_rend",
-      "mechanic_tags": ["common", "edge", "energy", "draw"],
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["meltdown", "aoe"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害；自身有负面状态时获 1 能量并抽 1 张牌。",
+      "description_template": "对所有敌人施加 2 层霜印。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "self_has_any_debuff"}],
-          "then_actions": [
-            {"type": "gain_energy", "amount": 1},
-            {"type": "draw", "amount": 1}
-          ]
-        }
+        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；自身有负面状态时获 1 能量并抽 1 张牌。",
+        "description_template": "对所有敌人施加 3 层霜印。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "self_has_any_debuff"}],
-            "then_actions": [
-              {"type": "gain_energy", "amount": 1},
-              {"type": "draw", "amount": 1}
-            ]
-          }
+          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 3}
         ]
       }
     },
@@ -5430,7 +4967,7 @@
       "rarity": "common",
       "card_pool": "mode2_alchemy",
       "cost": 1,
-      "target": "all_enemies",
+      "target": "self",
       "exhaust_self": false,
       "retain": false,
       "innate": false,
@@ -5438,18 +4975,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["common", "block", "alchemy", "meltdown", "aoe"],
+      "mechanic_tags": ["block", "detonate"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡，对所有敌人施加 1 层火印。",
+      "description_template": "获得 {block} 点格挡。",
       "effects": [
-        {"type": "block", "amount": 8},
-        {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 1}
+        {"type": "block", "amount": 8}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡，对所有敌人施加 2 层火印。",
+        "description_template": "获得 {block} 点格挡。",
         "effects": [
-          {"type": "block", "amount": 11},
-          {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 2}
+          {"type": "block", "amount": 11}
         ]
       }
     },
@@ -5603,43 +5138,29 @@
     },
     {
       "id": "m2_a16_volatile_tongs",
-      "name": "火钳夹击",
-      "type": "attack",
+      "name": "火钳点烙",
+      "type": "skill",
       "rarity": "common",
       "card_pool": "mode2_alchemy",
       "cost": 0,
       "target": "enemy",
-      "exhaust_self": false,
+      "exhaust_self": true,
       "retain": false,
       "innate": false,
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "savage_flurry",
-      "mechanic_tags": ["common", "zero_cost", "edge", "meltdown"],
-      "keywords": [],
-      "description_template": "造成 {damage} 点伤害；若自身有负面状态，施加 2 层霜印。",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["meltdown", "zero_cost", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "对目标敌人施加 2 层火印。消耗。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "self_has_any_debuff"}],
-          "then_actions": [
-            {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 2}
-          ]
-        }
+        {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；若自身有负面状态，施加 3 层霜印。",
+        "description_template": "对目标敌人施加 3 层火印。消耗。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "self_has_any_debuff"}],
-            "then_actions": [
-              {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
-            ]
-          }
+          {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 3}
         ]
       }
     },
@@ -5657,18 +5178,18 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "thunder_judgment",
-      "mechanic_tags": ["common", "alchemy", "meltdown"],
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["meltdown", "common"],
       "keywords": [],
       "description_template": "造成 {damage} 点伤害，施加 3 层霜印。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
         {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害，施加 4 层霜印。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 16, "hits": 1},
+          {"type": "damage", "target": "enemy", "amount": 14, "hits": 1},
           {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 4}
         ]
       }
@@ -5718,10 +5239,10 @@
     {
       "id": "m2_a19_thermal_lance",
       "name": "温差爆枪",
-      "type": "attack",
+      "type": "skill",
       "rarity": "uncommon",
       "card_pool": "mode2_alchemy",
-      "cost": 2,
+      "cost": 1,
       "target": "enemy",
       "exhaust_self": false,
       "retain": false,
@@ -5729,19 +5250,17 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["alchemy", "meltdown", "detonate"],
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["meltdown", "alchemy"],
       "keywords": [],
-      "description_template": "造成 {damage} 点伤害，施加 2 层火印与 2 层霜印。",
+      "description_template": "对目标施加 2 层火印与 2 层霜印。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 10, "hits": 1},
         {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 2},
         {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害，施加 3 层火印与 3 层霜印。",
+        "description_template": "对目标施加 3 层火印与 3 层霜印。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 13, "hits": 1},
           {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 3},
           {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
         ]
@@ -5792,17 +5311,17 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "blood_rend",
-      "mechanic_tags": ["edge", "vulnerable"],
+      "mechanic_tags": ["gambit", "vulnerable"],
       "keywords": ["vulnerable"],
       "description_template": "造成 {damage} 点伤害，敌我同时获得 2 层易伤。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 14, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 13, "hits": 1},
         {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "enemy"}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害，敌我同时获得 2 层易伤。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 18, "hits": 1},
+          {"type": "damage", "target": "enemy", "amount": 17, "hits": 1},
           {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "enemy"}
         ]
       }
@@ -5822,32 +5341,18 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "thunder_judgment",
-      "mechanic_tags": ["edge", "meltdown", "detonate"],
-      "keywords": [],
-      "description_template": "造成 {damage} 点伤害；自身有负面时施加 2 火印与 2 霜印。",
+      "mechanic_tags": ["gambit", "weak"],
+      "keywords": ["weak"],
+      "description_template": "造成 {damage} 点伤害，自身获得 1 层虚弱。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
-        {
-          "type": "conditional",
-          "conditions": [{"type": "self_has_any_debuff"}],
-          "then_actions": [
-            {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 2},
-            {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 2}
-          ]
-        }
+        {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
+        {"type": "apply_status", "target": "self", "status": "weak", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害；自身有负面时施加 3 火印与 3 霜印。",
+        "description_template": "造成 {damage} 点伤害，自身获得 1 层虚弱。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
-          {
-            "type": "conditional",
-            "conditions": [{"type": "self_has_any_debuff"}],
-            "then_actions": [
-              {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 3},
-              {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
-            ]
-          }
+          {"type": "damage", "target": "enemy", "amount": 16, "hits": 1},
+          {"type": "apply_status", "target": "self", "status": "weak", "amount": 1}
         ]
       }
     },
@@ -6180,27 +5685,25 @@
       "card_pool": "mode2_alchemy",
       "cost": 1,
       "target": "all_enemies",
-      "exhaust_self": false,
+      "exhaust_self": true,
       "retain": false,
       "innate": false,
       "ethereal": false,
       "sly": false,
       "art_path": "",
       "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["block", "aoe", "alchemy", "meltdown", "detonate"],
-      "keywords": [],
-      "description_template": "获得 {block} 点格挡，对所有敌人施加 1 层火印与 1 层霜印。",
+      "mechanic_tags": ["meltdown", "aoe", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "对所有敌人施加 2 层火印与 2 层霜印。消耗。",
       "effects": [
-        {"type": "block", "amount": 4},
-        {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 1},
-        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 1}
+        {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 2},
+        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡，对所有敌人施加 2 层火印与 1 层霜印。",
+        "description_template": "对所有敌人施加 3 层火印与 3 层霜印。消耗。",
         "effects": [
-          {"type": "block", "amount": 7},
-          {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 2},
-          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 1}
+          {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 3},
+          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 3}
         ]
       }
     },
@@ -6247,41 +5750,27 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["meltdown", "draw", "block"],
+      "mechanic_tags": ["meltdown", "draw"],
       "keywords": [],
-      "description_template": "每当触发融毁爆炸时，抽 1 张牌并获得 2 点格挡。",
+      "description_template": "每当触发融毁爆炸时，抽 1 张牌。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_a36_chain_vapor",
-          "status_icon": "afterimage",
+          "name": "蒸汽回流",
           "display_name": "蒸汽回流",
+          "status_icon": "meltdown_amp",
+          "duration": "combat",
           "trigger": "on_meltdown_triggered",
           "conditions": [],
           "actions": [
-            {"type": "draw", "amount": 1},
-            {"type": "block", "amount": 2}
-          ],
-          "duration": "combat"
+            {"type": "draw", "amount": 1}
+          ]
         }
       ],
       "upgrade": {
-        "description_template": "每当触发融毁爆炸时，抽 1 张牌并获得 4 点格挡。",
-        "effects": [
-          {
-            "type": "register_rule",
-            "rule_id": "m2_a36_chain_vapor",
-            "status_icon": "afterimage",
-            "display_name": "蒸汽回流+",
-            "trigger": "on_meltdown_triggered",
-            "conditions": [],
-            "actions": [
-              {"type": "draw", "amount": 1},
-              {"type": "block", "amount": 4}
-            ],
-            "duration": "combat"
-          }
-        ]
+        "cost": 0,
+        "description_template": "每当触发融毁爆炸时，抽 1 张牌。"
       }
     },
     {
@@ -6298,40 +5787,40 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["block", "aoe", "meltdown"],
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["detonate", "aoe"],
       "keywords": [],
-      "description_template": "每当你消耗格挡时，对所有敌人打 4 伤并施加 1 层霜印。",
+      "description_template": "每当你消耗格挡时，对所有敌人造成 5 点伤害。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_a37_slag_recycler",
-          "status_icon": "afterimage",
+          "name": "炉渣飞溅",
           "display_name": "炉渣飞溅",
+          "status_icon": "meltdown_amp",
+          "duration": "combat",
           "trigger": "on_block_spent",
           "conditions": [],
           "actions": [
-            {"type": "damage", "target": "all_enemies", "amount": 4, "hits": 1},
-            {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 1}
-          ],
-          "duration": "combat"
+            {"type": "damage", "target": "all_enemies", "amount": 5, "hits": 1}
+          ]
         }
       ],
       "upgrade": {
-        "description_template": "每当你消耗格挡时，对所有敌人打 6 伤并施加 2 层霜印。",
+        "description_template": "每当你消耗格挡时，对所有敌人造成 8 点伤害。",
         "effects": [
           {
             "type": "register_rule",
             "rule_id": "m2_a37_slag_recycler",
-            "status_icon": "afterimage",
+            "name": "炉渣飞溅+",
             "display_name": "炉渣飞溅+",
+            "status_icon": "meltdown_amp",
+            "duration": "combat",
             "trigger": "on_block_spent",
             "conditions": [],
             "actions": [
-              {"type": "damage", "target": "all_enemies", "amount": 6, "hits": 1},
-              {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 2}
-            ],
-            "duration": "combat"
+              {"type": "damage", "target": "all_enemies", "amount": 8, "hits": 1}
+            ]
           }
         ]
       }
@@ -6342,7 +5831,7 @@
       "type": "power",
       "rarity": "uncommon",
       "card_pool": "mode2_alchemy",
-      "cost": 2,
+      "cost": 1,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -6351,44 +5840,39 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["edge", "block", "alchemy"],
+      "mechanic_tags": ["gambit", "block"],
       "keywords": [],
-      "description_template": "每当你打出牌时，若自身有负面状态，获 3 甲并随机打 3 伤。",
+      "description_template": "回合末若自身有负面状态，获得 7 点格挡。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_a38_toxic_alembic",
-          "status_icon": "afterimage",
+          "name": "毒釜提纯",
           "display_name": "毒釜提纯",
-          "trigger": "on_card_played",
-          "conditions": [
-            {"type": "self_has_any_debuff"}
-          ],
+          "status_icon": "meltdown_amp",
+          "duration": "combat",
+          "trigger": "on_turn_end",
+          "conditions": [{"type": "self_has_any_debuff"}],
           "actions": [
-            {"type": "block", "amount": 3},
-            {"type": "damage", "target": "random_enemy", "amount": 3, "hits": 1}
-          ],
-          "duration": "combat"
+            {"type": "block", "amount": 7}
+          ]
         }
       ],
       "upgrade": {
-        "cost": 1,
-        "description_template": "每当你打出牌时，若自身有负面状态，获 3 甲并随机打 3 伤。",
+        "description_template": "回合末若自身有负面状态，获得 10 点格挡。",
         "effects": [
           {
             "type": "register_rule",
             "rule_id": "m2_a38_toxic_alembic",
-            "status_icon": "afterimage",
+            "name": "毒釜提纯+",
             "display_name": "毒釜提纯+",
-            "trigger": "on_card_played",
-            "conditions": [
-              {"type": "self_has_any_debuff"}
-            ],
+            "status_icon": "meltdown_amp",
+            "duration": "combat",
+            "trigger": "on_turn_end",
+            "conditions": [{"type": "self_has_any_debuff"}],
             "actions": [
-              {"type": "block", "amount": 3},
-              {"type": "damage", "target": "random_enemy", "amount": 3, "hits": 1}
-            ],
-            "duration": "combat"
+              {"type": "block", "amount": 10}
+            ]
           }
         ]
       }
@@ -6528,17 +6012,15 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["alchemy", "evolve", "meltdown", "energy", "exhaust"],
+      "mechanic_tags": ["evolve", "meltdown", "exhaust"],
       "keywords": ["exhaust"],
-      "description_template": "最左牌永久耗能 -1，打出获 4 甲并附 2 火印与 2 霜印。消耗。",
+      "description_template": "最左侧手牌永久耗能 -1，并附 2 火印与 2 霜印。消耗。",
       "effects": [
-        {"type": "coat_hand_oil", "scope": "leftmost", "bonus_damage": 0, "bonus_block": 0, "cost_delta": -1, "burn_mark": 2, "frost_mark": 2, "block_on_play": 4}
+        {"type": "coat_hand_oil", "mode": "leftmost", "cost_delta": -1, "burn_mark": 2, "frost_mark": 2}
       ],
       "upgrade": {
-        "description_template": "最左牌永久耗能 -1，打出获 6 甲并附 3 火印与 3 霜印。消耗。",
-        "effects": [
-          {"type": "coat_hand_oil", "scope": "leftmost", "bonus_damage": 0, "bonus_block": 0, "cost_delta": -1, "burn_mark": 3, "frost_mark": 3, "block_on_play": 6}
-        ]
+        "cost": 0,
+        "description_template": "最左侧手牌永久耗能 -1，并附 2 火印与 2 霜印。消耗。"
       }
     },
     {
@@ -6696,42 +6178,28 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["block", "draw", "meltdown", "aoe"],
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["detonate", "meltdown", "aoe"],
       "keywords": [],
-      "description_template": "每当你消耗格挡时，抽 1 张牌并对所有敌人施加 2 层火印。",
+      "description_template": "每当你消耗格挡时，对所有敌人施加 2 层火印。",
       "effects": [
         {
           "type": "register_rule",
-          "rule_id": "m2_a48_blast_furnace_heart",
-          "status_icon": "afterimage",
+          "rule_id": "m2_a48_blast_furnace",
+          "name": "高炉之心",
           "display_name": "高炉之心",
+          "status_icon": "meltdown_amp",
+          "duration": "combat",
           "trigger": "on_block_spent",
           "conditions": [],
           "actions": [
-            {"type": "draw", "amount": 1},
             {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 2}
-          ],
-          "duration": "combat"
+          ]
         }
       ],
       "upgrade": {
-        "description_template": "每当你消耗格挡时，抽 1 张牌并对所有敌人施加 3 层火印。",
-        "effects": [
-          {
-            "type": "register_rule",
-            "rule_id": "m2_a48_blast_furnace_heart",
-            "status_icon": "afterimage",
-            "display_name": "高炉之心+",
-            "trigger": "on_block_spent",
-            "conditions": [],
-            "actions": [
-              {"type": "draw", "amount": 1},
-              {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 3}
-            ],
-            "duration": "combat"
-          }
-        ]
+        "cost": 1,
+        "description_template": "每当你消耗格挡时，对所有敌人施加 2 层火印。"
       }
     },
     {
@@ -6749,40 +6217,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["alchemy", "meltdown", "detonate", "aoe"],
+      "mechanic_tags": ["meltdown"],
       "keywords": [],
-      "description_template": "融毁每层伤害 +4；每次触发融毁时对所有敌人造成 4 点伤害。",
+      "description_template": "融毁爆炸每层造成的穿甲伤害提高 5 点。",
       "effects": [
-        {"type": "apply_status", "target": "self", "status": "meltdown_amp", "amount": 4},
-        {
-          "type": "register_rule",
-          "rule_id": "m2_a49_forbidden_transmutation",
-          "status_icon": "afterimage",
-          "display_name": "禁忌炼成阵",
-          "trigger": "on_meltdown_triggered",
-          "conditions": [],
-          "actions": [
-            {"type": "damage", "target": "all_enemies", "amount": 4, "hits": 1}
-          ],
-          "duration": "combat"
-        }
+        {"type": "apply_status", "target": "self", "status": "meltdown_amp", "amount": 5}
       ],
       "upgrade": {
-        "description_template": "融毁每层伤害 +6；每次触发融毁时对所有敌人造成 6 点伤害。",
+        "description_template": "融毁爆炸每层造成的穿甲伤害提高 8 点。",
         "effects": [
-          {"type": "apply_status", "target": "self", "status": "meltdown_amp", "amount": 6},
-          {
-            "type": "register_rule",
-            "rule_id": "m2_a49_forbidden_transmutation",
-            "status_icon": "afterimage",
-            "display_name": "禁忌炼成阵+",
-            "trigger": "on_meltdown_triggered",
-            "conditions": [],
-            "actions": [
-              {"type": "damage", "target": "all_enemies", "amount": 6, "hits": 1}
-            ],
-            "duration": "combat"
-          }
+          {"type": "apply_status", "target": "self", "status": "meltdown_amp", "amount": 8}
         ]
       }
     },
@@ -6801,40 +6245,27 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["block", "alchemy", "tempo"],
+      "mechanic_tags": ["block", "evolve"],
       "keywords": [],
-      "description_template": "每当你打出 1 张牌时，获得 3 点格挡。",
+      "description_template": "每当你打出 1 张牌时，获得 2 点格挡。",
       "effects": [
         {
           "type": "register_rule",
           "rule_id": "m2_a50_philosopher_form",
-          "status_icon": "afterimage",
+          "name": "贤者之石形态",
           "display_name": "贤者之石形态",
+          "status_icon": "meltdown_amp",
+          "duration": "combat",
           "trigger": "on_card_played",
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 3}
-          ],
-          "duration": "combat"
+            {"type": "block", "amount": 2}
+          ]
         }
       ],
       "upgrade": {
         "cost": 2,
-        "description_template": "每当你打出 1 张牌时，获得 4 点格挡。",
-        "effects": [
-          {
-            "type": "register_rule",
-            "rule_id": "m2_a50_philosopher_form",
-            "status_icon": "afterimage",
-            "display_name": "贤者之石形态+",
-            "trigger": "on_card_played",
-            "conditions": [],
-            "actions": [
-              {"type": "block", "amount": 4}
-            ],
-            "duration": "combat"
-          }
-        ]
+        "description_template": "每当你打出 1 张牌时，获得 2 点格挡。"
       }
     }
   ]
