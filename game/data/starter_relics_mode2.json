@@ -8,10 +8,11 @@
       "name": "烬影轻戒",
       "icon_kind": "ring",
       "color": "#f97316",
-      "description": "每场战斗第 1 回合开始时，额外抽 1 张牌，并获得 4 点格挡。",
+      "description": "每场战斗第 1 回合额外抽 1 张牌并获得 4 点格挡；战斗胜利后回复 4 点生命。",
       "effects": {
         "first_turn_extra_draw": 1,
-        "start_block": 4
+        "start_block": 4,
+        "post_combat_heal": 4
       }
     }
   ]

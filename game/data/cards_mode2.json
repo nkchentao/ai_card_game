@@ -27,7 +27,7 @@
       "upgrade": {
         "description_template": "造成 {damage} 点伤害。消耗。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 6, "hits": 1}
+          {"type": "damage", "target": "enemy", "amount": 7, "hits": 1}
         ]
       }
     },
@@ -56,7 +56,7 @@
         "cost": 0,
         "description_template": "奇巧。获得 {block} 点格挡。消耗。",
         "effects": [
-          {"type": "block", "amount": 7}
+          {"type": "block", "amount": 8}
         ]
       }
     },
@@ -337,13 +337,13 @@
       "keywords": [],
       "description_template": "获得 {block} 点格挡，生成 1 张【灰烬】。",
       "effects": [
-        {"type": "block", "amount": 6},
+        {"type": "block", "amount": 7},
         {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 1}
       ],
       "upgrade": {
         "description_template": "获得 {block} 点格挡，生成 1 张【灰烬】。",
         "effects": [
-          {"type": "block", "amount": 9},
+          {"type": "block", "amount": 10},
           {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "hand", "count": 1}
         ]
       }
@@ -455,13 +455,13 @@
       "keywords": ["weak"],
       "description_template": "造成 {damage} 点伤害，施加 1 层虚弱。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
         {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害，施加 2 层虚弱。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
+          {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
           {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2}
         ]
       }
@@ -733,7 +733,7 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["discard", "block"],
       "keywords": [],
-      "description_template": "每当你丢弃卡牌时，获得 3 点格挡。",
+      "description_template": "每当你丢弃卡牌时，获得 4 点格挡。",
       "effects": [
         {
           "type": "register_rule",
@@ -741,15 +741,15 @@
           "display_name": "流影护身",
           "trigger": "on_card_discarded",
           "duration": "combat",
-          "status_value": 3,
+          "status_value": 4,
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 3}
+            {"type": "block", "amount": 4}
           ]
         }
       ],
       "upgrade": {
-        "description_template": "每当你丢弃卡牌时，获得 5 点格挡。",
+        "description_template": "每当你丢弃卡牌时，获得 6 点格挡。",
         "effects": [
           {
             "type": "register_rule",
@@ -757,10 +757,10 @@
             "display_name": "流影护身+",
             "trigger": "on_card_discarded",
             "duration": "combat",
-            "status_value": 5,
+            "status_value": 6,
             "conditions": [],
             "actions": [
-              {"type": "block", "amount": 5}
+              {"type": "block", "amount": 6}
             ]
           }
         ]
@@ -867,7 +867,7 @@
       "vfx_preset": "flame_barrier_ring",
       "mechanic_tags": ["exhaust", "block"],
       "keywords": ["exhaust"],
-      "description_template": "每当卡牌被消耗时，获得 3 点格挡。",
+      "description_template": "每当卡牌被消耗时，获得 4 点格挡。",
       "effects": [
         {
           "type": "register_rule",
@@ -875,15 +875,15 @@
           "display_name": "灰烬熔炉",
           "trigger": "on_card_exhausted",
           "duration": "combat",
-          "status_value": 3,
+          "status_value": 4,
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 3}
+            {"type": "block", "amount": 4}
           ]
         }
       ],
       "upgrade": {
-        "description_template": "每当卡牌被消耗时，获得 5 点格挡。",
+        "description_template": "每当卡牌被消耗时，获得 6 点格挡。",
         "effects": [
           {
             "type": "register_rule",
@@ -891,10 +891,10 @@
             "display_name": "灰烬熔炉+",
             "trigger": "on_card_exhausted",
             "duration": "combat",
-            "status_value": 5,
+            "status_value": 6,
             "conditions": [],
             "actions": [
-              {"type": "block", "amount": 5}
+              {"type": "block", "amount": 6}
             ]
           }
         ]
@@ -906,7 +906,7 @@
       "type": "power",
       "rarity": "uncommon",
       "card_pool": "mode2",
-      "cost": 2,
+      "cost": 1,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -933,8 +933,9 @@
         }
       ],
       "upgrade": {
-        "cost": 1,
-        "description_template": "每当卡牌被消耗时，抽 1 张牌。"
+        "innate": true,
+        "keywords": ["innate", "exhaust"],
+        "description_template": "固有。每当卡牌被消耗时，抽 1 张牌。"
       }
     },
     {
@@ -1308,16 +1309,18 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "battle_focus",
-      "mechanic_tags": ["draw"],
+      "mechanic_tags": ["draw", "block"],
       "keywords": [],
-      "description_template": "抽 3 张牌。",
+      "description_template": "获得 {block} 点格挡，抽 2 张牌。",
       "effects": [
-        {"type": "draw", "amount": 3}
+        {"type": "block", "amount": 6},
+        {"type": "draw", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "抽 4 张牌。",
+        "description_template": "获得 {block} 点格挡，抽 2 张牌。",
         "effects": [
-          {"type": "draw", "amount": 4}
+          {"type": "block", "amount": 9},
+          {"type": "draw", "amount": 2}
         ]
       }
     },
@@ -1383,7 +1386,7 @@
       "type": "power",
       "rarity": "rare",
       "card_pool": "mode2",
-      "cost": 2,
+      "cost": 1,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -1410,8 +1413,9 @@
         }
       ],
       "upgrade": {
-        "cost": 1,
-        "description_template": "每当你丢弃卡牌时，抽 1 张牌。"
+        "innate": true,
+        "keywords": ["innate"],
+        "description_template": "固有。每当你丢弃卡牌时，抽 1 张牌。"
       }
     },
     {
@@ -1521,7 +1525,7 @@
       "type": "power",
       "rarity": "rare",
       "card_pool": "mode2",
-      "cost": 3,
+      "cost": 2,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -1537,7 +1541,7 @@
         {"type": "apply_status", "target": "self", "status": "barricade", "amount": 1}
       ],
       "upgrade": {
-        "cost": 2,
+        "cost": 1,
         "description_template": "格挡不再在回合开始时消失。"
       }
     },
