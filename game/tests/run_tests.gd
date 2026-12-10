@@ -4171,7 +4171,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	for r in syn2.get_roles():
 		var rid: String = str(r.get("id", ""))
 		role2_ids.append(rid)
-		var expected_pools: Array[String] = CardSynergyService.get_mode2_allowed_pools_for_role(rid)
+		var expected_pools: Array[String] = CardSynergyService.get_allowed_pools_for_mode2_role(rid)
 		var sigs: Variant = r.get("signature_cards", [])
 		_assert_true(sigs is Array and (sigs as Array).size() == 2, "模式二角色 %s 必须配备 2 张初始代表牌" % rid)
 		for sc in (sigs as Array):
@@ -4191,7 +4191,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	# 3. 100% 物理隔离 + 按所选角色锁定 50 张专属套牌池校验（奖励、商店、战中随机生牌三大出口互不串池！）
 	var rng_iso := SeededRNG.new(90901)
 	var std_deck: Array[String] = syn1.get_role_starter_deck("cinder_breaker")
-	var m2_r1_pools: Array[String] = CardSynergyService.get_mode2_allowed_pools_for_role("m2_role_01")
+	var m2_r1_pools: Array[String] = CardSynergyService.get_allowed_pools_for_mode2_role("m2_role_01")
 	var m2_deck: Array[String] = syn2.get_role_starter_deck("m2_role_01")
 	for _k in range(10):
 		var rew1: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 2, 3, 5, std_deck, syn1, "cinder_breaker", false, false, CardSynergyService.STANDARD_ALLOWED_POOLS)
@@ -4291,7 +4291,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	c_res.state.energy = 10
 	c_res.state.enemies[0].block = 25
 	var hp_r0: int = c_res.state.enemies[0].hp
-	c_res.apply_status_to_unit(c_res.state.enemies[0], "resonance", 10, [])
+	c_res.apply_status_to_unit(c_res.state.enemies[0], "resonance", 10, "player", [])
 	_assert_eq(c_res.state.enemies[0].block, 0, "共振满 10 层必须当场震碎敌人全部 25 点护甲")
 	_assert_eq(hp_r0 - c_res.state.enemies[0].hp, 20, "共振满 10 层碎甲后必须精确造成 20 点音爆伤害")
 	c_res.state.hand.append(CardInstance.new(92201, card_db.get_card("strike"), false))
@@ -4322,8 +4322,8 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	c_alc.state.energy = 10
 	c_alc.state.enemies[0].block = 30
 	var hp_a0: int = c_alc.state.enemies[0].hp
-	c_alc.apply_status_to_unit(c_alc.state.enemies[0], "burn_mark", 2, [])
-	c_alc.apply_status_to_unit(c_alc.state.enemies[0], "frost_mark", 2, [])
+	c_alc.apply_status_to_unit(c_alc.state.enemies[0], "burn_mark", 2, "player", [])
+	c_alc.apply_status_to_unit(c_alc.state.enemies[0], "frost_mark", 2, "player", [])
 	_assert_eq(c_alc.state.enemies[0].get_status("burn_mark"), 0, "2 火印与 2 霜印相遇必须 1:1 完全中和反应")
 	_assert_eq(c_alc.state.enemies[0].get_status("frost_mark"), 0, "2 火印与 2 霜印相遇后霜印归零")
 	_assert_eq(hp_a0 - c_alc.state.enemies[0].hp, 14, "2 层冰火融毁必须无视敌人 30 点护甲直接穿透扣除 14 点生命")
