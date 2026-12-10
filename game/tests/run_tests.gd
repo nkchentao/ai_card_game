@@ -3353,13 +3353,13 @@ func _test_combat_end_and_unified_card_frame() -> void:
 	var reenter_fired: Array[bool] = [false]
 	mv_rt.reenter_last_room_requested.connect(func() -> void: reenter_fired[0] = true)
 	mv_rt.show_branch_map(g_rt, [0], 0, ["strike", "defend", "bash", "rupture", "bloodletting"], "测试员", 3, 70, 80, 150, {}, false, false, 0, "shop")
-	_assert_true(mv_rt._reenter_room_btn != null and mv_rt._reenter_room_btn.visible and mv_rt._reenter_room_btn.text == "返回商店", "离开商店到地图且未选下一关时，地图顶栏必须展示【返回商店】入口")
+	_assert_true(mv_rt._reenter_room_btn != null and mv_rt._reenter_room_btn.visible and mv_rt._reenter_room_btn.text == "重开上房", "离开商店到地图且未选下一关时，地图顶栏必须展示【重开上房】入口")
 	mv_rt._reenter_room_btn.pressed.emit()
-	_assert_true(reenter_fired[0], "点击地图【返回商店】必须发出 reenter_last_room_requested 信号")
+	_assert_true(reenter_fired[0], "点击地图【重开上房】必须发出 reenter_last_room_requested 信号")
 	mv_rt.show_branch_map(g_rt, [0], 0, ["strike", "defend", "bash", "rupture", "bloodletting"], "测试员", 3, 70, 80, 150, {}, false, false, 0, "rest")
-	_assert_true(mv_rt._reenter_room_btn.visible and mv_rt._reenter_room_btn.text == "返回休息处", "离开休息处到地图且未选下一关时，地图顶栏必须展示【返回休息处】入口")
+	_assert_true(mv_rt._reenter_room_btn.visible and mv_rt._reenter_room_btn.text == "重开上房", "离开休息处到地图且未选下一关时，地图顶栏必须展示【重开上房】入口")
 	mv_rt.show_branch_map(g_rt, [0], 0, ["strike", "defend", "bash", "rupture", "bloodletting"], "测试员", 3, 70, 80, 150, {}, false, false, -1, "")
-	_assert_true(not mv_rt._reenter_room_btn.visible, "无可返回房间时地图顶栏不应显示返回房间按钮")
+	_assert_true(mv_rt._reenter_room_btn.visible and mv_rt._reenter_room_btn.text == "重开本局", "起跑点地图顶栏必须常驻展示【重开本局】按钮")
 	mv_rt.free()
 
 	# 10. Phase 6.4.3 余像(afterimage)等能力规则格挡不受敏捷/脆弱影响回归校验（绝不把 +3 敏捷算成每打1牌加4格挡！）
@@ -4494,6 +4494,8 @@ func _test_abandon_confirm_and_full_restart_flow() -> void:
 		return
 	var main_node: Node = main_scene.instantiate()
 	root.add_child(main_node)
+	if main_node._synergy_svc == null:
+		main_node._ready()
 
 	# 1. 从标准模式启动一局冒险（进入第 1 幕起跑点地图）
 	main_node._launch_mode = "standard"
