@@ -98,10 +98,10 @@ TAG_CN = {
 }
 
 ROLE_TEMPLATES = [
-    {"id": "m2_role_01", "prefix": "m2_c", "name": "时砂裁决者·溯光", "title": "延时 · 缓释", "accent": "#38bdf8", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_01.svg"},
-    {"id": "m2_role_02", "prefix": "m2_r", "name": "共振铁卫·裂音", "title": "共振 · 侧翼", "accent": "#fb923c", "combat_style": "melee_heavy", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_02.svg"},
-    {"id": "m2_role_03", "prefix": "m2_t", "name": "诡契千面·幻戏", "title": "劫意 · 诡牌", "accent": "#c084fc", "combat_style": "ranged_dagger", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_03.svg"},
-    {"id": "m2_role_04", "prefix": "m2_a", "name": "禁忌炼金师·墨枢", "title": "融毁 · 双刃", "accent": "#10b981", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_04.svg"},
+    {"id": "m2_role_01", "prefix": "m2_c", "name": "时砂裁决者·溯光", "title": "延时 · 缓释", "accent": "#38bdf8", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_01.svg", "signature_cards": ["m2_c11_stasis_bolt", "m2_c01_delayed_cannon"]},
+    {"id": "m2_role_02", "prefix": "m2_r", "name": "共振铁卫·裂音", "title": "共振 · 侧翼", "accent": "#fb923c", "combat_style": "melee_heavy", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_02.svg", "signature_cards": ["m2_r01_tuning_strike", "m2_r03_harmonic_guard"]},
+    {"id": "m2_role_03", "prefix": "m2_t", "name": "诡契千面·幻戏", "title": "劫意 · 诡牌", "accent": "#c084fc", "combat_style": "ranged_dagger", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_03.svg", "signature_cards": ["m2_t07_pocket_tuck", "m2_t11_junk_toss"]},
+    {"id": "m2_role_04", "prefix": "m2_a", "name": "禁忌炼金师·墨枢", "title": "融毁 · 双刃", "accent": "#10b981", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_04.svg", "signature_cards": ["m2_a15_ash_sweep", "m2_a09_bellows_vent"]},
 ]
 
 
@@ -267,8 +267,14 @@ def discover_4_designed_roles(
             and not card_meta.get(cid, {}).get("unplayable")
             and cid not in used_sigs
         ]
+        preset_sigs = [
+            s for s in tpl.get("signature_cards", [])
+            if s in card_meta and card_meta.get(s, {}).get("rarity") == "common" and s not in used_sigs
+        ]
         picked_sigs: list[str] = []
-        if atk_cands and skl_cands:
+        if len(preset_sigs) == 2:
+            picked_sigs = preset_sigs
+        elif atk_cands and skl_cands:
             picked_sigs = [atk_cands[0], skl_cands[0]]
         else:
             all_c = atk_cands + skl_cands
@@ -283,7 +289,7 @@ def discover_4_designed_roles(
                     top_tags[tg] = top_tags.get(tg, 0) + 1
         top_tag_keys = sorted(top_tags.items(), key=lambda kv: -kv[1])[:4]
         sig_names = [f"{card_meta.get(s, {}).get('name', s)}(白)" for s in picked_sigs]
-        top5_names = [card_meta.get(cid, {}).get("name", cid) for _r, cid in scored_cards[:5]]
+        top5_names = [card_meta.get(cid, {}).get("name", cid) for _r, cid in scored_cards[:6]]
 
         roles_out.append({
             "id": tpl["id"],
@@ -301,13 +307,14 @@ def discover_4_designed_roles(
             "playstyle": f"{tpl['title']} · 四轴混搭",
             "description": (
                 f"专属 50 张四机制原创套牌（均分 {avg_sc}）："
-                f"携带 {' + '.join(sig_names)} 轻量出发，代表联动核心涵盖 {' / '.join(top5_names)}。"
+                f"携带 {' + '.join(sig_names)} 轻量出发，代表联动核心涵盖 {' / '.join(top5_names[:5])}。"
             ),
             "cluster_stats": {
                 "winning_deck_count": d_cnt,
                 "avg_score": avg_sc,
                 "avg_wins": avg_w,
                 "top_tags": [k for k, _ in top_tag_keys],
+                "top_cards": top5_names,
             },
             "_centroid": cent,
         })
@@ -565,10 +572,10 @@ def write_mode2_report(
     all_rows.sort(key=lambda x: (-x[0], -x[1], x[3]))
 
     lines: list[str] = [
-        "# 标准模式二 · 首位独立角色「烬影猎手·溟烟」（55 张原创套牌）真战平衡审计与协同矩阵报告",
+        "# 标准模式二 · 4 位原创角色（200 张四轴混搭套牌）真战平衡审计与协同矩阵报告",
         "",
         f"- 仿真规模：**{sim_meta['simulated_decks']:,} 套卡组 / {sim_meta['simulated_matches']:,} 场真实引擎战斗**",
-        f"- 收录卡牌：**{len(clusters)} 张**（18 白 + 22 蓝 + 15 金），完全物理隔离于标准模式一",
+        f"- 收录卡牌：**{len(clusters)} 张**（4 位角色 × 50 张 = 72 白 + 80 蓝 + 48 金），完全物理隔离于标准模式一",
         f"- 高胜率获胜卡组样本：**{sim_meta['winning_decks_collected']:,} 套**（加权总计 {sim_meta['winning_decks_weighted']}）",
         f"- 全局基线胜率：**{sim_meta['global_mean_win_rate']*100:.2f}%** | 全局平均实战分：**{sim_meta['global_mean_battle_score']:.2f}**",
         "",
@@ -591,9 +598,9 @@ def write_mode2_report(
 
     lines.extend([
         "",
-        "## 2. 谱聚类自动挖掘出的 10 位涌现角色（K=10）",
+        "## 2. 标准模式二 4 位原创角色与初始轻量签名双卡（4 × 50 张）",
         "",
-        "| 编号 | 涌现定位 | 获胜卡组数 | 均分 | 代表双卡（严禁金卡） | 核心高协同簇 Top-6 |",
+        "| 编号 | 角色定位 | 获胜卡组数 | 均分 | 初始轻量双白卡（严禁金卡与单轴锁死） | 核心高协同簇 Top-6 |",
         "|---|---|---:|---:|---|---|",
     ])
     for r in roles:
