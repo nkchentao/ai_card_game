@@ -1,0 +1,159 @@
+name: 神经爽感评估模型训练与盲测 (Neural Fun Critic)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "运行模式：train（全量采5正+4负+待测轨迹并训练固化模型）或 eval（加载已固化模型盲测当前模式二）"
+        required: true
+        default: "train"
+      label:
+        description: "本次神经评估报告标签（如 v1_baseline / mode2_v6_r1）"
+        required: true
+        default: "v1_baseline"
+      battles_per_worker:
+        description: "每个并发进程单情景采集场次（16核并发；train默认110≈1.5万局，eval默认160≈5120局模式二盲测）"
+        required: false
+        default: "110"
+      seed_base:
+        description: "基础随机种子"
+        required: false
+        default: "20261210"
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GODOT_VERSION: "4.3"
+  GODOT_RELEASE: "stable"
+
+jobs:
+  collect_trajectories:
+    name: 云端 16 核战斗轨迹采集分片 ${{ matrix.runner_idx }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: true
+      matrix:
+        runner_idx: [0, 1, 2, 3]
+    steps:
+      - name: 拉取代码仓库
+        uses: actions/checkout@v4
+
+      - name: 缓存 Godot 4.3 引擎
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot_bin
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE }}-linux-sim-v1
+
+      - name: 安装 Godot 4.3-stable 无头引擎
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot_bin
+          curl -fSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot_bin
+          mv /tmp/godot_bin/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64 /tmp/godot_bin/godot
+          chmod +x /tmp/godot_bin/godot
+          rm -f /tmp/godot.zip
+
+      - name: Godot 4.3 导入与脚本校验
+        run: |
+          /tmp/godot_bin/godot --headless --path game --import --quit
+
+      - name: 4 核并行采集逐回合战斗过程与结果轨迹
+        run: |
+          RUNNER_IDX="${{ matrix.runner_idx }}"
+          RUN_MODE="${{ inputs.mode }}"
+          TRAJ_MODE="train_and_eval"
+          if [ "$RUN_MODE" = "eval" ]; then
+            TRAJ_MODE="eval_mode2"
+          fi
+          BATTLES="${{ inputs.battles_per_worker || '110' }}"
+          SEED_BASE="${{ inputs.seed_base || '20261210' }}"
+          mkdir -p /tmp/traj_out
+          PIDS=""
+          for w in 0 1 2 3; do
+            GLOBAL_W=$((RUNNER_IDX * 4 + w))
+            W_SEED=$((SEED_BASE + GLOBAL_W * 13007))
+            timeout 600 /tmp/godot_bin/godot --headless --path game -s res://tools/collect_combat_trajectories.gd -- \
+              --mode="${TRAJ_MODE}" \
+              --battles="${BATTLES}" \
+              --seed="${W_SEED}" \
+              --out="/tmp/traj_out/traj_${GLOBAL_W}.jsonl" &
+            PIDS="$PIDS $!"
+          done
+          FAIL=0
+          for pid in $PIDS; do
+            if ! wait "$pid"; then
+              FAIL=1
+            fi
+          done
+          if [ "$FAIL" -ne 0 ]; then
+            echo "轨迹采集分片异常退出！"
+            exit 1
+          fi
+          wc -l /tmp/traj_out/traj_*.jsonl
+
+      - name: 上传战斗轨迹分片
+        uses: actions/upload-artifact@v4
+        with:
+          name: neural-traj-shards-${{ matrix.runner_idx }}
+          path: /tmp/traj_out/traj_*.jsonl
+          retention-days: 2
+
+  train_or_eval_critic:
+    name: PyTorch 神经爽感评估模型训练与盲测诊断
+    needs: collect_trajectories
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 拉取代码仓库
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 下载 16 核战斗轨迹分片
+        uses: actions/download-artifact@v4
+        with:
+          pattern: neural-traj-shards-*
+          path: /tmp/traj_shards
+          merge-multiple: true
+
+      - name: 缓存 PyTorch CPU 依赖
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-torch-cpu-v1
+
+      - name: 安装 numpy 与 PyTorch (CPU)
+        run: |
+          python3 -m pip install --quiet numpy
+          python3 -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
+
+      - name: 训练/评估模拟人脑爽感神经网络并生成诊断报告
+        run: |
+          python3 tools/train_neural_fun_critic.py \
+            --mode "${{ inputs.mode }}" \
+            --shards-glob "/tmp/traj_shards/traj_*.jsonl" \
+            --model-in "models/neural_fun_critic.pt" \
+            --model-out "models/neural_fun_critic.pt" \
+            --label "${{ inputs.label }}" \
+            --out-dir "docs/data_tables" \
+            --epochs 24
+
+      - name: 自动回写固化神经模型权重与诊断报告至仓库
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "docs/data_tables/neural_fun_eval_${{ inputs.label }}.md" "docs/data_tables/neural_fun_eval_${{ inputs.label }}.json"
+          if [ "${{ inputs.mode }}" = "train" ] && [ -f "models/neural_fun_critic.pt" ]; then
+            git add "models/neural_fun_critic.pt"
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m "data(neural-critic): 神经爽感评估模型 (${{ inputs.mode }} / ${{ inputs.label }})"
+            git pull --rebase origin main
+            git push origin main
+          fi
