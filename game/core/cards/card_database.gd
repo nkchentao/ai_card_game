@@ -125,7 +125,22 @@ const VALID_EFFECT_TYPES: Array[String] = [
 	"add_card_to_pile",
 	"coop_summon_allies",
 	"coop_channel_orb_ally",
-	"coop_heal_ally"
+	"coop_heal_ally",
+	# Phase 16.0 标准模式二 4 大原创角色 16 套机制原子动作
+	"queue_delayed",
+	"advance_delayed",
+	"clear_deferred_dmg",
+	"rewind_last_played",
+	"buff_adjacent_hand",
+	"play_both_edges",
+	"convert_block_to_resonance",
+	"adjust_hand_cost",
+	"detonate_trick_bomb",
+	"swap_junk_to_trick",
+	"purge_self_debuffs",
+	"plunder_enemy_strength",
+	"spend_block",
+	"coat_hand_oil"
 ]
 
 var _packs_by_id: Dictionary = {}        # pack_id -> CardPack

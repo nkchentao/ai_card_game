@@ -1,18 +1,56 @@
 {
-  "schema_version": "1.3",
+  "schema_version": "1.4",
   "pool": "mode2",
   "relics": [
     {
-      "id": "m2_shatter_core",
+      "id": "m2_chrono_hourglass",
       "role_id": "m2_role_01",
-      "name": "烬影轻戒",
-      "icon_kind": "ring",
-      "color": "#f97316",
+      "name": "微光沙漏",
+      "icon_kind": "orb",
+      "color": "#38bdf8",
       "description": "每场战斗第 1 回合额外抽 1 张牌并获得 4 点格挡；战斗胜利后回复 4 点生命。",
       "effects": {
         "first_turn_extra_draw": 1,
         "start_block": 4,
         "post_combat_heal": 4
+      }
+    },
+    {
+      "id": "m2_sonic_core",
+      "role_id": "m2_role_02",
+      "name": "裂音震核",
+      "icon_kind": "anvil",
+      "color": "#fb923c",
+      "description": "每场战斗开始时获得 6 点格挡与 2 点活力；战斗胜利后回复 3 点生命。",
+      "effects": {
+        "start_block": 6,
+        "start_player_status": {"vigor": 2},
+        "post_combat_heal": 3
+      }
+    },
+    {
+      "id": "m2_trick_cufflink",
+      "role_id": "m2_role_03",
+      "name": "千面袖扣",
+      "icon_kind": "mask",
+      "color": "#c084fc",
+      "description": "每场战斗第 1 回合额外获得 1 点能量与 1 张抽牌；战斗胜利后回复 3 点生命。",
+      "effects": {
+        "first_turn_energy": 1,
+        "first_turn_extra_draw": 1,
+        "post_combat_heal": 3
+      }
+    },
+    {
+      "id": "m2_alchemy_crucible",
+      "role_id": "m2_role_04",
+      "name": "双极坩埚",
+      "icon_kind": "gem",
+      "color": "#10b981",
+      "description": "每场战斗开始时获得 5 点格挡；每场战斗胜利后回复 5 点生命。",
+      "effects": {
+        "start_block": 5,
+        "post_combat_heal": 5
       }
     }
   ]

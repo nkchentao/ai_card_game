@@ -149,6 +149,54 @@
       "name": "奇巧白嫖",
       "color": "#a855f7",
       "description": "被弃置或磨牌时自动免费打出，与主动弃牌/洗牌产生超线性联动"
+    },
+    {
+      "id": "chrono",
+      "name": "延时法阵",
+      "color": "#38bdf8",
+      "description": "向未来回合埋设高倍定时轰炸与护盾，随时快进提前引爆"
+    },
+    {
+      "id": "stagger",
+      "name": "缓释时滞",
+      "color": "#0ea5e9",
+      "description": "将所受重击推迟转入时滞账本，随后销账抹除或双倍反弹"
+    },
+    {
+      "id": "rewind",
+      "name": "时间倒带",
+      "color": "#60a5fa",
+      "description": "将手牌或已打出牌倒带回抽牌堆顶减费，并盲翻牌顶免费连发"
+    },
+    {
+      "id": "resonance",
+      "name": "共振音爆",
+      "color": "#fb923c",
+      "description": "叠加共振满 10 层当场震碎敌方全部护甲并爆出巨额音爆"
+    },
+    {
+      "id": "magnet",
+      "name": "磁极力场",
+      "color": "#ef4444",
+      "description": "磁化敌人实现群体溅射传导与命中吸取护甲"
+    },
+    {
+      "id": "trick",
+      "name": "嫁祸诡牌",
+      "color": "#c084fc",
+      "description": "向敌人口袋塞入炸弹诡牌并掉包废牌，令敌人出手自爆"
+    },
+    {
+      "id": "poker",
+      "name": "扑克点数",
+      "color": "#e879f9",
+      "description": "改写手牌耗能凑出同费对子与连续顺子触发回费追击"
+    },
+    {
+      "id": "meltdown",
+      "name": "冰火融毁",
+      "color": "#10b981",
+      "description": "火印与霜印相遇立即 1:1 碰撞发生高额穿甲融毁爆炸"
     }
   ],
   "compatibility": {

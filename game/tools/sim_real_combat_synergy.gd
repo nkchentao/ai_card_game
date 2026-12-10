@@ -107,10 +107,10 @@ func _init_pool() -> void:
 		if def.multiplayer_only or def.get_card_pool() == "coop":
 			continue
 		if _sim_pool_mode == "mode2":
-			if def.get_card_pool() != "mode2":
+			if not CardSynergyService.is_mode2_pool(def.get_card_pool()):
 				continue
 		else:
-			if def.get_card_pool() == "mode2":
+			if CardSynergyService.is_mode2_pool(def.get_card_pool()):
 				continue
 		if def.rarity in ["starter", "basic", "status", "token"]:
 			continue
@@ -287,9 +287,15 @@ func _sample_10_cards(rng: SeededRNG, total_cards: int) -> Array[int]:
 	var focus_tag: String = ""
 	var include_dup_pair: bool = (rng.randf() < 0.60)
 	var use_focus: bool = (rng.randf() < 0.40)
+	var role_pool_indices: Array[int] = []
+	if _sim_pool_mode == "mode2" and rng.randf() < 0.80 and total_cards > 0:
+		var anchor_p: String = _pool_defs[rng.randi_range(0, total_cards - 1)].get_card_pool()
+		for pi_r in range(total_cards):
+			if _pool_defs[pi_r].get_card_pool() == anchor_p:
+				role_pool_indices.append(pi_r)
 
 	if include_dup_pair:
-		var dup_idx: int = rng.randi_range(0, total_cards - 1)
+		var dup_idx: int = role_pool_indices[rng.randi_range(0, role_pool_indices.size() - 1)] if not role_pool_indices.is_empty() else rng.randi_range(0, total_cards - 1)
 		picked.append(dup_idx)
 		picked.append(dup_idx)
 		used_base[_pool_base_idxs[dup_idx]] = true
@@ -302,7 +308,7 @@ func _sample_10_cards(rng: SeededRNG, total_cards: int) -> Array[int]:
 			if not d_tags.is_empty():
 				focus_tag = d_tags[rng.randi_range(0, d_tags.size() - 1)]
 	elif use_focus:
-		var seed_idx: int = rng.randi_range(0, total_cards - 1)
+		var seed_idx: int = role_pool_indices[rng.randi_range(0, role_pool_indices.size() - 1)] if not role_pool_indices.is_empty() else rng.randi_range(0, total_cards - 1)
 		picked.append(seed_idx)
 		used_base[_pool_base_idxs[seed_idx]] = true
 		var sdef: CardDefinition = _pool_defs[seed_idx]
@@ -318,9 +324,11 @@ func _sample_10_cards(rng: SeededRNG, total_cards: int) -> Array[int]:
 	while picked.size() < DECK_CONSTRUCTED_COUNT and guard < 240:
 		guard += 1
 		var cand: int = -1
-		if not focus_tag.is_empty() and picked.size() < focus_limit and rng.randf() < 0.55:
+		if not focus_tag.is_empty() and picked.size() < focus_limit and rng.randf() < 0.55 and role_pool_indices.is_empty():
 			var tb: Array = _tag_buckets[focus_tag]
 			cand = int(tb[rng.randi_range(0, tb.size() - 1)])
+		elif not role_pool_indices.is_empty():
+			cand = role_pool_indices[rng.randi_range(0, role_pool_indices.size() - 1)]
 		else:
 			cand = rng.randi_range(0, total_cards - 1)
 		if cand >= 0:
@@ -356,7 +364,7 @@ func _simulate_single_battle(ctrl: CombatController, deck_ids: Array[String], en
 		"base_turn_draw_override": BASE_TURN_DRAW
 	}
 	if _sim_pool_mode == "mode2":
-		bonuses["allowed_card_pools"] = ["mode2"]
+		bonuses["allowed_card_pools"] = CardSynergyService.MODE2_ALLOWED_POOLS.duplicate()
 	ctrl.start_combat(deck_ids, enemy_ids, fight_seed, "仿真测试员", 4, PLAYER_START_HP, PLAYER_START_HP, bonuses)
 
 	var total_enemy_max_hp: int = 0
@@ -580,13 +588,25 @@ func _evaluate_card_play(
 	# 预扫动作效果估算数值（先按实时条件展平 conditional.then_actions / else_actions，并全量走 ValueResolver 杜绝 int(dict) 异常！）
 	var x_mult: int = maxi(1, st.energy) if def.is_x_cost else 1
 	var est_other_hand: int = maxi(0, st.hand.size() - 1)
+	var hand_pos_idx: int = st.hand.find(card)
+	var is_edge_now: bool = (hand_pos_idx == 0 or hand_pos_idx == st.hand.size() - 1)
+	var is_pair_now: bool = (not st.recent_played_costs.is_empty() and st.recent_played_costs[st.recent_played_costs.size() - 1] == cost)
+	var is_straight_now: bool = false
+	if st.recent_played_costs.size() >= 2:
+		var rc_a: int = st.recent_played_costs[st.recent_played_costs.size() - 2]
+		var rc_b: int = st.recent_played_costs[st.recent_played_costs.size() - 1]
+		is_straight_now = ((rc_b - rc_a == 1 and cost - rc_b == 1) or (rc_a - rc_b == 1 and rc_b - cost == 1))
 	var eval_ctx: Dictionary = {
 		"card": card,
 		"target_enemy": st.enemies[alive_indices[0]],
 		"x_paid": st.energy,
 		"x_star_paid": st.stars,
 		"last_exhausted_count": est_other_hand,
-		"last_discarded_count": est_other_hand
+		"last_discarded_count": est_other_hand,
+		"played_hand_idx": hand_pos_idx,
+		"played_was_edge": is_edge_now,
+		"played_is_pair": is_pair_now,
+		"played_is_straight": is_straight_now
 	}
 	var est_enemy_str_down: int = 0
 	var flat_effects: Array[Dictionary] = []
@@ -667,6 +687,29 @@ func _evaluate_card_play(
 						est_enemy_str_down += -st_amt
 				elif st_id == "dexterity":
 					est_dex += st_amt
+				elif st_id == "stagger_shield":
+					est_block += maxi(0, st_amt)
+				elif st_id == "stasis":
+					est_enemy_str_down += maxi(0, st_amt) * 3
+				elif st_id == "resonance":
+					var cur_res: int = st.enemies[alive_indices[0]].get_status("resonance")
+					var mult_t: int = alive_indices.size() if str(act.get("target", "")) == "all_enemies" else 1
+					est_utility_bonus += float(st_amt * mult_t) * 2.4 + (24.0 if cur_res + st_amt >= 10 else 0.0)
+				elif st_id == "magnetized":
+					est_utility_bonus += 16.0 if st.enemies[alive_indices[0]].get_status("magnetized") <= 0 else 4.0
+				elif st_id == "trick_bomb":
+					var tb_t: int = alive_indices.size() if str(act.get("target", "")) == "all_enemies" else 1
+					est_utility_bonus += float(st_amt * tb_t) * 5.2
+				elif st_id == "burn_mark":
+					var has_fr: int = st.enemies[alive_indices[0]].get_status("frost_mark")
+					var react_b: int = mini(st_amt, has_fr)
+					est_utility_bonus += float(st_amt) * 2.6 + float(react_b) * 6.5
+				elif st_id == "frost_mark":
+					var has_bm: int = st.enemies[alive_indices[0]].get_status("burn_mark")
+					var react_f: int = mini(st_amt, has_bm)
+					est_utility_bonus += float(st_amt) * 2.4 + float(react_f) * 6.5
+				elif st_id in ["time_compound", "delayed_echo", "time_buffer", "time_loop", "aftershock", "resonance_amp", "kinetic_recycle", "trick_amp", "meltdown_amp"]:
+					est_utility_bonus += 24.0
 			"multiply_status":
 				if str(act.get("status", "")) == "poison":
 					multiplies_poison = true
@@ -702,6 +745,74 @@ func _evaluate_card_play(
 				does_exhaust_hand = true
 			"discard_hand", "discard_random":
 				does_discard_hand = true
+			"queue_delayed":
+				var qd_amt: int = int(ValueResolver.resolve_int(act.get("amount", 14), st, eval_ctx))
+				var qd_t: int = maxi(1, int(act.get("turns", 2)))
+				est_utility_bonus += float(qd_amt) * (1.15 if qd_t == 1 else 0.92) + float(p.get_status("time_compound")) * 3.0
+			"advance_delayed":
+				if st.delayed_effects.is_empty():
+					est_utility_bonus -= 25.0
+				else:
+					var adv_n: int = int(act.get("turns", 1))
+					est_utility_bonus += float(st.delayed_effects.size()) * (22.0 if adv_n >= 10 else 13.0)
+			"clear_deferred_dmg":
+				var cur_dd: int = p.get_status("deferred_dmg")
+				if cur_dd <= 0:
+					est_utility_bonus -= 8.0
+				else:
+					var clr_d: int = mini(cur_dd, int(ValueResolver.resolve_int(act.get("amount", 999), st, eval_ctx)))
+					var d_m: float = float(act.get("to_damage_mult", 0.0))
+					est_single_dmg += int(round(float(clr_d) * d_m))
+					est_utility_bonus += float(clr_d) * 2.4
+			"rewind_last_played":
+				est_utility_bonus += 16.0 if not st.last_non_power_played_id.is_empty() else -8.0
+			"buff_adjacent_hand", "discount_adjacent_hand":
+				est_utility_bonus += 15.0 if st.hand.size() >= 3 else 4.0
+			"play_both_edges", "play_leftmost_hand", "play_rightmost_hand":
+				est_utility_bonus += 26.0 if st.hand.size() >= 2 else -8.0
+			"convert_block_to_resonance", "detonate_block":
+				if p.block <= 3:
+					est_utility_bonus -= 20.0
+				else:
+					est_utility_bonus += float(p.block) * 1.65
+			"borrow_energy":
+				est_energy += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 2), st, eval_ctx)))
+				est_utility_bonus -= float(int(act.get("debt", 1))) * 5.0
+			"clear_debt":
+				est_utility_bonus += float(p.get_status("debt")) * 14.0
+			"steal_enemy_intent_block":
+				est_block += int(act.get("base", 0)) + int(round(float(incoming) * float(act.get("mult", 0.6))))
+			"steal_enemy_strength", "plunder_enemy_strength":
+				est_str += 2
+				est_enemy_str_down += 2
+			"both_apply_status":
+				var bs_id: String = str(act.get("status", "strength"))
+				var bs_v: int = int(ValueResolver.resolve_int(act.get("amount", 2), st, eval_ctx))
+				if bs_id == "strength":
+					est_str += bs_v
+					est_utility_bonus -= float(bs_v) * (1.5 if incoming > 0 else -1.5)
+				elif bs_id == "vulnerable":
+					est_vuln += bs_v
+			"purge_self_debuffs":
+				var db_n: int = int(ValueResolver.resolve_int({"source": "self_debuff_count"}, st, eval_ctx))
+				est_utility_bonus += float(db_n) * (20.0 if bool(act.get("transfer_to_enemy", false)) else 13.0) - (8.0 if db_n == 0 else 0.0)
+			"adjust_hand_cost":
+				est_utility_bonus += 13.0 if st.hand.size() >= 2 else 2.0
+			"detonate_trick_bomb":
+				var tb_c: int = st.enemies[alive_indices[0]].get_status("trick_bomb")
+				est_utility_bonus += (float(tb_c) * 9.0 * float(maxi(1, int(act.get("mult", 1))))) if tb_c > 0 else -18.0
+			"swap_junk_to_trick":
+				est_utility_bonus += 18.0 if int(ctx_info["junk_in_hand"]) > 0 else 8.0
+			"spend_block":
+				var req_sb: int = p.block if bool(act.get("all", false)) else int(ValueResolver.resolve_int(act.get("amount", 6), st, eval_ctx))
+				if p.block < (req_sb if bool(act.get("require_full", false)) else 2):
+					est_utility_bonus -= 22.0
+				else:
+					est_energy += int(act.get("gain_energy", 0))
+					est_draw += int(act.get("draw", 0))
+					est_utility_bonus += 12.0
+			"coat_hand_oil":
+				est_utility_bonus += 16.0 if st.hand.size() >= 2 else 4.0
 
 	# 若是单体攻击/单体技能，挑出真实最优目标
 	if def.needs_enemy_target():

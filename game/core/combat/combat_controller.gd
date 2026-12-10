@@ -464,9 +464,13 @@ func _apply_single_hand_choice(
 				on_card_generated_in_combat(into_def, events)
 		"put_to_top_draw":
 			if state.hand.has(selected):
+				var cd_top: int = int(pending.get("cost_delta", 0))
+				if cd_top != 0 and not selected.definition.unplayable:
+					selected.combat_cost_modifier += cd_top
 				state.hand.erase(selected)
 				state.draw_pile.append(selected)
 				events.append({"type": "card_moved_to_draw_top", "card_id": selected.definition.id, "card_name": selected.get_display_name()})
+				dispatch_trigger("on_card_put_on_top_draw", {"card_id": selected.definition.id, "card_uid": selected.uid}, events)
 		"copy_to_hand":
 			var copy_n: int = maxi(1, int(pending.get("copy_count", 1)))
 			for _ci in range(copy_n):
@@ -585,7 +589,12 @@ func end_player_turn() -> Array[Dictionary]:
 			"total_block": state.player.block
 		})
 
-	# 2.5 知识恶魔「衰败」(Disintegration) 与 无厌沙虫「流沙倒计时」(Sandpit) 回合末结算
+	# 2.5 知识恶魔「衰败」(Disintegration)、无厌沙虫「流沙倒计时」(Sandpit) 与 时砂「时滞账本」(deferred_dmg) 回合末结算
+	var def_dmg_v: int = state.player.get_status("deferred_dmg")
+	if def_dmg_v > 0 and state.player.is_alive():
+		state.player.set_status("deferred_dmg", 0)
+		events.append({"type": "status_changed", "unit_id": state.player.id, "status": "deferred_dmg", "delta": -def_dmg_v, "value": 0, "trigger": "deferred_settle"})
+		apply_direct_hp_loss(state.player, def_dmg_v, false, events)
 	var disint: int = state.player.get_status("disintegration")
 	if disint > 0 and state.player.is_alive():
 		apply_direct_hp_loss(state.player, disint, false, events)
@@ -834,6 +843,17 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 		hp_damage = 0
 		events.append({"type": "status_changed", "unit_id": defender.id, "status": "buffer", "delta": -1, "value": next_buf, "trigger": "buffer_blocked"})
 
+	# 缓释（stagger_shield）：将未格挡伤害推迟转入【时滞（deferred_dmg）】账本，当回合不直接扣血！
+	if defender.is_player and hp_damage > 0 and defender.get_status("stagger_shield") > 0:
+		var stg_cur: int = defender.get_status("stagger_shield")
+		var stg_abs: int = mini(stg_cur, hp_damage)
+		var stg_left: int = defender.add_status("stagger_shield", -stg_abs)
+		hp_damage -= stg_abs
+		var new_def_d: int = defender.add_status("deferred_dmg", stg_abs)
+		events.append({"type": "status_changed", "unit_id": defender.id, "status": "stagger_shield", "delta": -stg_abs, "value": stg_left, "trigger": "stagger_absorb"})
+		events.append({"type": "status_changed", "unit_id": defender.id, "status": "deferred_dmg", "delta": stg_abs, "value": new_def_d, "trigger": "stagger_absorb"})
+		dispatch_trigger("on_deferred_gained", {"amount": stg_abs, "total": new_def_d}, events)
+
 	# 律动残余：单回合最大失血上限保护
 	if defender.is_player and hp_damage > 0:
 		hp_damage = RelicEffectEngine.clamp_player_hp_loss(state, hp_damage)
@@ -919,6 +939,18 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 		# 敌人血量归 0：触发千足虫接续休眠 / Boss 三形态进化重生 / 瀑布巨兽蒸汽亡语自爆 / 骑士光环解除
 		if defender.hp <= 0:
 			_handle_enemy_zero_hp(defender, events)
+		# 磁极力场（magnetized）：命中磁化敌人时吸取 2 点护甲并对其余磁化敌人传导 50% 溅射伤害！
+		if attacker != null and attacker.is_player and eff_amount > 0 and defender.get_status("magnetized") > 0 and not bool(extra_event_meta.get("is_magnetic_splash", false)):
+			var drain_b: int = 2
+			if defender.block > 0:
+				defender.block = maxi(0, defender.block - mini(defender.block, drain_b))
+			if attacker.is_alive():
+				attacker.block += drain_b
+				events.append({"type": "block_gained", "unit_id": attacker.id, "amount": drain_b, "total_block": attacker.block})
+			var splash_dmg: int = maxi(1, int(eff_amount / 2))
+			for m_ally in state.enemies:
+				if m_ally != defender and m_ally.is_alive() and m_ally.get_status("magnetized") > 0:
+					apply_attack_damage(attacker, m_ally, splash_dmg, events, {"is_magnetic_splash": true})
 
 
 func discard_card_from_hand(card: CardInstance, events: Array[Dictionary]) -> void:
@@ -1023,7 +1055,8 @@ static func _is_negative_status(status_id: String, delta: int) -> bool:
 		"vulnerable", "weak", "frail", "poison", "doom", "debilitate", "strangle", "no_draw",
 		"sic_em", "oblivion",
 		"ringing", "sloth", "mind_rot", "disintegration", "sandpit",
-		"dampen", "hex", "slow"
+		"dampen", "hex", "slow",
+		"stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark", "deferred_dmg"
 	]
 
 
@@ -1167,6 +1200,14 @@ func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigge
 		if shroud_v > 0:
 			state.player.block += shroud_v
 			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": shroud_v, "total_block": state.player.block})
+
+	# 共振过载（resonance）：叠满 10 层当场震碎敌方全部护甲并炸出 20(+增幅) 点音爆伤害！
+	if status_id == "resonance" and delta > 0 and not unit.is_player and unit.is_alive():
+		_check_and_trigger_resonance_burst(unit, events)
+
+	# 冰火融毁（burn_mark + frost_mark）：敌人同时拥有火印与霜印时 1:1 碰撞抵消发生穿甲爆炸！
+	if (status_id == "burn_mark" or status_id == "frost_mark") and delta > 0 and not unit.is_player and unit.is_alive():
+		_check_and_trigger_elemental_meltdown(unit, events)
 
 	# 血肉戏法（Sleight of Flesh）：每当你给予敌人负面状态时，使其受到非攻击直接伤害（受格挡吸收，不吃力量/易伤/荆棘/涂毒递归！）
 	_trigger_sleight_of_flesh(unit, status_id, delta, events)
@@ -1443,6 +1484,20 @@ func _execute_card_play_pipeline(
 	if card.definition.id == "rocket_punch":
 		card.temp_cost_modifier = 0
 	var alt_triggered: bool = (card.definition.type == "attack" and prev_type == "skill") or (card.definition.type == "skill" and prev_type == "attack")
+	var pair_triggered: bool = (not state.recent_played_costs.is_empty() and state.recent_played_costs[state.recent_played_costs.size() - 1] == cost)
+	var straight_triggered: bool = false
+	if state.recent_played_costs.size() >= 2:
+		var c_m2: int = state.recent_played_costs[state.recent_played_costs.size() - 2]
+		var c_m1: int = state.recent_played_costs[state.recent_played_costs.size() - 1]
+		if (c_m1 - c_m2 == 1 and cost - c_m1 == 1) or (c_m2 - c_m1 == 1 and c_m1 - cost == 1):
+			straight_triggered = true
+	state.recent_played_costs.append(cost)
+	state.last_play_was_pair = pair_triggered
+	state.last_play_was_straight = straight_triggered
+	if pair_triggered:
+		state.poker_pairs_this_turn += 1
+	if straight_triggered:
+		state.poker_straights_this_turn += 1
 
 	events.append({
 		"type": "card_played",
@@ -1466,9 +1521,12 @@ func _execute_card_play_pipeline(
 		"x_star_paid": x_star_paid,
 		"prev_cards_played": prev_cards_played,
 		"played_hand_idx": played_hand_idx,
-		"played_was_edge": played_was_edge
+		"played_was_edge": played_was_edge,
+		"played_is_pair": pair_triggered,
+		"played_is_straight": straight_triggered
 	}
 	var suspended: bool = ActionExecutor.execute_actions(card.get_active_effects(state), self, ctx, events)
+	_apply_card_oil_infusions(card, target_enemy, events)
 
 	# 招架（Parry）：打出君王之剑时获得格挡
 	if card.definition.id == "sovereign_blade" and state.player.get_status("parry") > 0:
@@ -1501,9 +1559,18 @@ func _execute_card_play_pipeline(
 				state.player.block += pb2
 				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": pb2, "total_block": state.player.block})
 
-	# 记录本张已打出的卡牌类型与费用，供后续节奏连段牌查询
+	# 记录本张已打出的卡牌类型与费用，供后续节奏连段与倒带牌查询
 	state.last_played_type = card.definition.type
 	state.last_played_cost = cost
+	if card.definition.type != "power" and card.definition.type != "status" and not card.definition.unplayable:
+		state.last_non_power_played_id = card.definition.id
+		state.last_non_power_played_upg = card.upgraded
+	# 时间闭环（time_loop）：每回合打出的第 1 张非能力非消耗牌自动倒带放回抽牌堆顶并本场耗能 -1
+	if state.player != null and state.player.get_status("time_loop") > 0 and not state.time_loop_used_this_turn:
+		if card.definition.type in ["attack", "skill"] and not force_exhaust and not card.is_exhaust_self(state):
+			state.time_loop_used_this_turn = true
+			card.combat_cost_modifier -= 1
+			ctx["put_self_to_top_draw"] = true
 
 	# 首张小刀伤害结算后再递增 shivs_played_this_turn，确保幻影之刃首刀增伤与预览 100% 同源
 	if card.definition.type == "attack" and card.definition.name.contains("小刀"):
@@ -1641,6 +1708,18 @@ func _execute_card_play_pipeline(
 				"card_type": card.definition.type,
 				"chain": state.alt_chain_this_turn
 			}, events)
+		if pair_triggered and not state.is_combat_over():
+			dispatch_trigger("on_poker_pair", {
+				"card_id": card.definition.id,
+				"cost": cost,
+				"pairs_turn": state.poker_pairs_this_turn
+			}, events)
+		if straight_triggered and not state.is_combat_over():
+			dispatch_trigger("on_poker_straight", {
+				"card_id": card.definition.id,
+				"cost": cost,
+				"straights_turn": state.poker_straights_this_turn
+			}, events)
 
 	if not suspended:
 		var corrupt_exhaust: bool = (card.definition.type == "skill" and state.player.get_status("corruption") > 0)
@@ -1652,6 +1731,8 @@ func _execute_card_play_pipeline(
 			card.free_this_turn = false
 			state.draw_pile.append(card)
 			events.append({"type": "card_moved_to_draw_top", "card_id": card.definition.id, "card_name": card.get_display_name()})
+			if not state.is_combat_over():
+				dispatch_trigger("on_card_put_on_top_draw", {"card_id": card.definition.id, "card_uid": card.uid}, events)
 		else:
 			_finalize_played_card_destination(card, force_exhaust or corrupt_exhaust, events)
 		if bool(ctx.get("end_turn_after_play", false)) and not state.is_combat_over():
@@ -1665,13 +1746,37 @@ func _begin_player_turn(events: Array[Dictionary]) -> void:
 	rule_engine.on_turn_started()
 	sync_rule_status_icons(events)
 
-	# 壁垒（Barricade）或残影（Blur）生效时护甲不消失；坚固钳子跨回合保留最多 N 点格挡
+	# 壁垒（Barricade）或残影（Blur）生效时护甲不消失；坚固钳子跨回合保留最多 N 点格挡；共振铁卫未破损余甲动能回收！
 	var keep_block: bool = (state.player.get_status("barricade") > 0 or state.player.get_status("blur") > 0)
 	if state.player.get_status("blur") > 0:
 		state.player.add_status("blur", -1)
+	state.unbroken_block_last_turn = 0
 	if not keep_block:
+		var prev_unbroken: int = state.player.block
 		var retain_cap: int = state.get_relic_effect_int("retain_block_cap")
 		state.player.block = mini(state.player.block, retain_cap) if retain_cap > 0 else 0
+		var lost_unbroken: int = maxi(0, prev_unbroken - state.player.block)
+		if lost_unbroken > 0:
+			state.unbroken_block_last_turn = lost_unbroken
+			var kin_v: int = state.player.get_status("kinetic_recycle")
+			if kin_v > 0 and lost_unbroken >= 3:
+				var res_stacks: int = int(lost_unbroken / 3) * kin_v
+				for ek in state.enemies:
+					if ek.is_alive():
+						apply_status_to_unit(ek, "resonance", res_stacks, "kinetic_recycle", events)
+			if not state.is_combat_over():
+				dispatch_trigger("on_unbroken_block_recycled", {"amount": lost_unbroken, "div3": int(lost_unbroken / 3)}, events)
+	# 时砂缓释（stagger_shield）跨过敌方回合后清零，并刷新时空缓冲（time_buffer）与推进延时法阵倒计时！
+	if state.player.get_status("stagger_shield") > 0:
+		state.player.set_status("stagger_shield", 0)
+		events.append({"type": "status_changed", "unit_id": state.player.id, "status": "stagger_shield", "delta": 0, "value": 0})
+	var tbuf_v: int = state.player.get_status("time_buffer")
+	if tbuf_v > 0:
+		apply_status_to_unit(state.player, "stagger_shield", tbuf_v, "time_buffer", events)
+	if not state.delayed_effects.is_empty() and not state.is_combat_over():
+		advance_delayed_effects(1, 0, events)
+		if _check_combat_end(events):
+			return
 	if state.player.get_status("colossus") > 0:
 		state.player.set_status("colossus", 0)
 	if state.player.get_status("reflect") > 0:
@@ -2162,6 +2267,11 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 				enemy.current_intent = EnemyAIBrain.roll_next_intent(edef, enemy.enemy_action_index, rng, enemy)
 			continue
 		var intent: Dictionary = enemy.current_intent
+		# 嫁祸诡牌（trick_bomb）：敌人准备出手时引爆口袋里的全部诡牌炸伤自身！
+		if enemy.get_status("trick_bomb") > 0 and enemy.is_alive():
+			detonate_enemy_trick_bombs(enemy, events)
+			if not enemy.is_alive() or state.is_combat_over():
+				continue
 		events.append({
 			"type": "enemy_action_started",
 			"enemy_id": enemy.id,
@@ -2249,6 +2359,18 @@ func _run_enemy_turn(events: Array[Dictionary]) -> void:
 			var e_rit: int = enemy.get_status("ritual")
 			if e_rit > 0:
 				apply_status_to_unit(enemy, "strength", e_rit, "ritual", events)
+			# 炼金火印（burn_mark）回合末灼烧与霜印（frost_mark）自然衰减
+			var e_bm: int = enemy.get_status("burn_mark")
+			if e_bm > 0 and enemy.is_alive():
+				enemy.hp = maxi(0, enemy.hp - e_bm)
+				events.append({"type": "damage_dealt", "source_id": "burn_mark", "target_id": enemy.id, "raw_amount": e_bm, "blocked": 0, "hp_damage": e_bm, "target_hp": enemy.hp, "target_block": enemy.block})
+				var next_bm: int = enemy.add_status("burn_mark", -1)
+				events.append({"type": "status_changed", "unit_id": enemy.id, "status": "burn_mark", "delta": -1, "value": next_bm})
+				if enemy.hp <= 0:
+					_handle_enemy_zero_hp(enemy, events)
+			if enemy.is_alive() and enemy.get_status("frost_mark") > 0:
+				var next_fm: int = enemy.add_status("frost_mark", -1)
+				events.append({"type": "status_changed", "unit_id": enemy.id, "status": "frost_mark", "delta": -1, "value": next_fm})
 
 		var decayed: Dictionary = enemy.decrement_end_of_turn_statuses()
 		for sid in decayed.keys():
@@ -2779,6 +2901,177 @@ func _apply_combat_start_relics_pre_draw(events: Array[Dictionary]) -> void:
 
 func _apply_combat_start_relics_post_draw(events: Array[Dictionary]) -> void:
 	RelicEffectEngine.on_combat_start_post_draw(self, events)
+
+
+## ==================== 标准模式二 4 大原创角色核心机制内核方法 ====================
+
+func _sync_delayed_count_badge(events: Array[Dictionary]) -> void:
+	if state == null or state.player == null:
+		return
+	var cnt: int = state.delayed_effects.size()
+	var prev: int = state.player.get_status("delayed_count")
+	if cnt != prev:
+		state.player.set_status("delayed_count", cnt)
+		events.append({"type": "status_changed", "unit_id": state.player.id, "status": "delayed_count", "delta": cnt - prev, "value": cnt})
+
+
+func queue_delayed_effect(turns: int, kind: String, amount: int, target_id: String, events: Array[Dictionary], is_echo: bool = false) -> void:
+	if state == null or amount <= 0:
+		return
+	state.delayed_effects.append({
+		"turns_left": maxi(1, turns),
+		"kind": kind,
+		"amount": amount,
+		"target_id": target_id,
+		"is_echo": is_echo
+	})
+	_sync_delayed_count_badge(events)
+	if not is_echo and not state.is_combat_over():
+		dispatch_trigger("on_delayed_queued", {"turns": turns, "kind": kind, "amount": amount, "count": state.delayed_effects.size()}, events)
+
+
+func advance_delayed_effects(turns: int, bonus_amount: int, events: Array[Dictionary]) -> void:
+	if state == null or state.delayed_effects.is_empty():
+		return
+	var steps: int = maxi(1, turns)
+	var compound_v: int = state.player.get_status("time_compound") if state.player != null else 0
+	var remaining: Array[Dictionary] = []
+	var triggered_list: Array[Dictionary] = []
+	for item in state.delayed_effects:
+		var de: Dictionary = (item as Dictionary).duplicate(true)
+		var k: String = str(de.get("kind", "damage"))
+		if bonus_amount > 0 and k in ["damage", "aoe_damage", "block"]:
+			de["amount"] = int(de.get("amount", 0)) + bonus_amount
+		var cur_t: int = int(de.get("turns_left", 1))
+		var ticks: int = mini(cur_t, steps)
+		if compound_v > 0 and ticks > 0 and k in ["damage", "aoe_damage", "block"]:
+			de["amount"] = int(de.get("amount", 0)) + compound_v * ticks
+		cur_t -= steps
+		de["turns_left"] = cur_t
+		if cur_t <= 0:
+			triggered_list.append(de)
+		else:
+			remaining.append(de)
+	state.delayed_effects = remaining
+	_sync_delayed_count_badge(events)
+
+	var echo_on: bool = (state.player != null and state.player.get_status("delayed_echo") > 0)
+	for trig in triggered_list:
+		if state.is_combat_over():
+			break
+		var tk: String = str(trig.get("kind", "damage"))
+		var tamt: int = maxi(1, int(trig.get("amount", 0)))
+		var tid: String = str(trig.get("target_id", ""))
+		match tk:
+			"damage":
+				var dtgt: UnitState = null
+				for e in state.enemies:
+					if e.id == tid and e.is_alive():
+						dtgt = e
+						break
+				if dtgt == null:
+					dtgt = _pick_random_alive_enemy()
+				if dtgt != null:
+					var fd: int = DamageCalculator.calculate_attack_damage(tamt, state.player, dtgt, null, state)
+					apply_attack_damage(state.player, dtgt, fd, events)
+			"aoe_damage":
+				for ae in state.enemies:
+					if ae.is_alive():
+						var fda: int = DamageCalculator.calculate_attack_damage(tamt, state.player, ae, null, state)
+						apply_attack_damage(state.player, ae, fda, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "delayed_aoe"})
+			"block":
+				if state.player != null and state.player.is_alive():
+					var fb: int = DamageCalculator.calculate_block_gain(tamt, state.player)
+					state.player.block += fb
+					events.append({"type": "block_gained", "unit_id": state.player.id, "amount": fb, "total_block": state.player.block})
+			"energy":
+				state.energy += tamt
+				events.append({"type": "energy_changed", "delta": tamt, "energy": state.energy})
+			"draw":
+				draw_cards(tamt, events)
+		if echo_on and not bool(trig.get("is_echo", false)) and tamt >= 2 and not state.is_combat_over():
+			queue_delayed_effect(1, tk, maxi(1, int(tamt / 2)), tid, events, true)
+		if not state.is_combat_over():
+			dispatch_trigger("on_delayed_triggered", {"kind": tk, "amount": tamt}, events)
+		_check_combat_end(events)
+	_sync_delayed_count_badge(events)
+
+
+func _check_and_trigger_resonance_burst(enemy: UnitState, events: Array[Dictionary]) -> void:
+	if enemy == null or not enemy.is_alive():
+		return
+	var guard: int = 0
+	while enemy.is_alive() and enemy.get_status("resonance") >= 10 and guard < 8:
+		guard += 1
+		var keep_after: int = mini(6, state.player.get_status("aftershock")) if state.player != null else 0
+		var next_r: int = enemy.add_status("resonance", -10 + keep_after)
+		events.append({"type": "status_changed", "unit_id": enemy.id, "status": "resonance", "delta": -10 + keep_after, "value": next_r, "trigger": "resonance_burst"})
+		if enemy.block > 0:
+			enemy.block = 0
+			events.append({"type": "block_stripped", "unit_id": enemy.id})
+		var amp: int = state.player.get_status("resonance_amp") if state.player != null else 0
+		var burst_dmg: int = 20 + amp
+		apply_attack_damage(state.player, enemy, burst_dmg, events)
+		if not state.is_combat_over():
+			dispatch_trigger("on_resonance_burst", {"enemy_id": enemy.id, "damage": burst_dmg}, events)
+		_check_combat_end(events)
+
+
+func _check_and_trigger_elemental_meltdown(enemy: UnitState, events: Array[Dictionary]) -> void:
+	if enemy == null or not enemy.is_alive():
+		return
+	var bm: int = enemy.get_status("burn_mark")
+	var fm: int = enemy.get_status("frost_mark")
+	if bm <= 0 or fm <= 0:
+		return
+	var react: int = mini(bm, fm)
+	var n_bm: int = enemy.add_status("burn_mark", -react)
+	var n_fm: int = enemy.add_status("frost_mark", -react)
+	events.append({"type": "status_changed", "unit_id": enemy.id, "status": "burn_mark", "delta": -react, "value": n_bm, "trigger": "meltdown"})
+	events.append({"type": "status_changed", "unit_id": enemy.id, "status": "frost_mark", "delta": -react, "value": n_fm, "trigger": "meltdown"})
+	var m_amp: int = state.player.get_status("meltdown_amp") if state.player != null else 0
+	var pierce_dmg: int = react * (5 + m_amp)
+	enemy.hp = maxi(0, enemy.hp - pierce_dmg)
+	events.append({"type": "damage_dealt", "source_id": "meltdown", "target_id": enemy.id, "raw_amount": pierce_dmg, "blocked": 0, "hp_damage": pierce_dmg, "target_hp": enemy.hp, "target_block": enemy.block})
+	if enemy.hp <= 0:
+		_handle_enemy_zero_hp(enemy, events)
+	if state.player != null and state.player.is_alive():
+		var m_blk: int = react * 2
+		state.player.block += m_blk
+		events.append({"type": "block_gained", "unit_id": state.player.id, "amount": m_blk, "total_block": state.player.block})
+	if not state.is_combat_over():
+		dispatch_trigger("on_meltdown_triggered", {"enemy_id": enemy.id, "stacks": react, "damage": pierce_dmg}, events)
+	_check_combat_end(events)
+
+
+func detonate_enemy_trick_bombs(enemy: UnitState, events: Array[Dictionary], mult: int = 1) -> void:
+	if enemy == null or not enemy.is_alive():
+		return
+	var tb: int = enemy.get_status("trick_bomb")
+	if tb <= 0:
+		return
+	enemy.set_status("trick_bomb", 0)
+	events.append({"type": "status_changed", "unit_id": enemy.id, "status": "trick_bomb", "delta": -tb, "value": 0, "trigger": "trick_detonate"})
+	var t_amp: int = state.player.get_status("trick_amp") if state.player != null else 0
+	var tdmg: int = tb * (5 + t_amp) * maxi(1, mult)
+	apply_attack_damage(state.player, enemy, tdmg, events)
+	if not state.is_combat_over():
+		dispatch_trigger("on_trick_detonated", {"enemy_id": enemy.id, "stacks": tb, "damage": tdmg}, events)
+	_check_combat_end(events)
+
+
+func _apply_card_oil_infusions(card: CardInstance, target_enemy: UnitState, events: Array[Dictionary]) -> void:
+	if card == null or state == null or state.is_combat_over():
+		return
+	if card.oil_block_on_play > 0 and state.player != null and state.player.is_alive():
+		state.player.block += card.oil_block_on_play
+		events.append({"type": "block_gained", "unit_id": state.player.id, "amount": card.oil_block_on_play, "total_block": state.player.block})
+	var etgt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else _pick_random_alive_enemy()
+	if etgt != null and etgt.is_alive():
+		if card.oil_burn_mark > 0:
+			apply_status_to_unit(etgt, "burn_mark", card.oil_burn_mark, "oil_infusion", events)
+		if etgt.is_alive() and card.oil_frost_mark > 0:
+			apply_status_to_unit(etgt, "frost_mark", card.oil_frost_mark, "oil_infusion", events)
 
 
 func clone_for_search() -> CombatController:

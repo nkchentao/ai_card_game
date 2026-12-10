@@ -110,6 +110,18 @@ var feral_used_this_turn: bool = false
 var first_card_block_used_this_turn: bool = false
 var next_turn_pending_cards: Array[Dictionary] = [] # [{card_id, upgraded, count}]
 
+## === 标准模式二 4 大原创角色核心机制状态 ===
+var delayed_effects: Array[Dictionary] = [] # [{turns_left, kind, amount, target_id, is_echo}]
+var unbroken_block_last_turn: int = 0
+var last_non_power_played_id: String = ""
+var last_non_power_played_upg: bool = false
+var recent_played_costs: Array[int] = []
+var poker_pairs_this_turn: int = 0
+var poker_straights_this_turn: int = 0
+var last_play_was_pair: bool = false
+var last_play_was_straight: bool = false
+var time_loop_used_this_turn: bool = false
+
 ## 挂起的手牌选择上下文（通用：支持消耗 / 升级 / 弃牌 / 夜魇复制 / 赋予奇巧等交互）
 var pending_hand_choice: Dictionary = {}
 
@@ -136,6 +148,12 @@ func reset_turn_counters() -> void:
 	last_played_hand_index = -1
 	feral_used_this_turn = false
 	first_card_block_used_this_turn = false
+	recent_played_costs.clear()
+	poker_pairs_this_turn = 0
+	poker_straights_this_turn = 0
+	last_play_was_pair = false
+	last_play_was_straight = false
+	time_loop_used_this_turn = false
 	stars_gained_this_turn = 0
 	stars_spent_this_turn = 0
 	energy_spent_this_turn = 0
@@ -342,5 +360,16 @@ func clone() -> CombatState:
 	c.first_card_block_used_this_turn = first_card_block_used_this_turn
 	for pc in next_turn_pending_cards:
 		c.next_turn_pending_cards.append(pc.duplicate(true))
+	for de in delayed_effects:
+		c.delayed_effects.append(de.duplicate(true))
+	c.unbroken_block_last_turn = unbroken_block_last_turn
+	c.last_non_power_played_id = last_non_power_played_id
+	c.last_non_power_played_upg = last_non_power_played_upg
+	c.recent_played_costs = recent_played_costs.duplicate()
+	c.poker_pairs_this_turn = poker_pairs_this_turn
+	c.poker_straights_this_turn = poker_straights_this_turn
+	c.last_play_was_pair = last_play_was_pair
+	c.last_play_was_straight = last_play_was_straight
+	c.time_loop_used_this_turn = time_loop_used_this_turn
 	c.pending_hand_choice = pending_hand_choice.duplicate(true)
 	return c

@@ -68,7 +68,11 @@ func add_status(status_id: String, delta: int) -> int:
 		"creative_ai", "machine_learning", "genesis", "furnace", "monarchs_gaze", "pale_blue_dot",
 		"royalties", "spectrum_shift", "tyranny", "the_sealed_throne", "countdown", "demesne",
 		"call_of_the_void", "neurosurge", "sentry_mode", "oblivion", "sic_em", "monologue",
-		"forbidden_grimoire"
+		"forbidden_grimoire",
+		"delayed_count", "stagger_shield", "deferred_dmg", "stasis", "resonance", "magnetized",
+		"trick_bomb", "burn_mark", "frost_mark",
+		"time_compound", "delayed_echo", "time_buffer", "time_loop",
+		"aftershock", "resonance_amp", "kinetic_recycle", "trick_amp", "meltdown_amp"
 	]:
 		new_val = maxi(0, new_val)
 	if new_val == 0:
@@ -89,8 +93,8 @@ func set_status(status_id: String, value: int) -> int:
 func decrement_end_of_turn_statuses() -> Dictionary:
 	var changed: Dictionary = {}
 
-	# 易伤 / 虚弱 / 脆弱 / 无实体 / 鸣响 / 摧残 每回合 -1
-	for sid in ["vulnerable", "weak", "frail", "intangible", "ringing", "debilitate"]:
+	# 易伤 / 虚弱 / 脆弱 / 无实体 / 鸣响 / 摧残 / 凝滞 每回合 -1
+	for sid in ["vulnerable", "weak", "frail", "intangible", "ringing", "debilitate", "stasis"]:
 		if get_status(sid) > 0:
 			changed[sid] = add_status(sid, -1)
 

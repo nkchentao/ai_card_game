@@ -41,10 +41,10 @@ const ROLE_BATTLE_VISUALS: Dictionary = {
 	# 历史别名兼容
 	"shadow_blade": {"sprite": "res://assets/art/heroes/battle_setsuna.jpg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "melee_slash", "color": "#06b6d4"},
 	# 标准模式二 10 位全新原创涌现角色（透明底高精暗黑奇幻矢量全身战斗立绘）
-	"m2_role_01": {"sprite": "res://assets/art/heroes_mode2/battle_m2_01.svg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_cleave", "color": "#f97316"},
-	"m2_role_02": {"sprite": "res://assets/art/heroes_mode2/battle_m2_02.svg", "fallback_svg": "res://assets/art/heroes/battle_morpheus.svg", "key_mode": 0, "style": "ranged_poison", "color": "#22c55e"},
-	"m2_role_03": {"sprite": "res://assets/art/heroes_mode2/battle_m2_03.svg", "fallback_svg": "res://assets/art/heroes/battle_rinya.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#c084fc"},
-	"m2_role_04": {"sprite": "res://assets/art/heroes_mode2/battle_m2_04.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "melee_heavy", "color": "#38bdf8"},
+	"m2_role_01": {"sprite": "res://assets/art/heroes_mode2/battle_m2_01.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#38bdf8"},
+	"m2_role_02": {"sprite": "res://assets/art/heroes_mode2/battle_m2_02.svg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_heavy", "color": "#fb923c"},
+	"m2_role_03": {"sprite": "res://assets/art/heroes_mode2/battle_m2_03.svg", "fallback_svg": "res://assets/art/heroes/battle_rinya.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#c084fc"},
+	"m2_role_04": {"sprite": "res://assets/art/heroes_mode2/battle_m2_04.svg", "fallback_svg": "res://assets/art/heroes/battle_morpheus.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#10b981"},
 	"m2_role_05": {"sprite": "res://assets/art/heroes_mode2/battle_m2_05.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#60a5fa"},
 	"m2_role_06": {"sprite": "res://assets/art/heroes_mode2/battle_m2_06.svg", "fallback_svg": "res://assets/art/heroes/battle_asura.svg", "key_mode": 0, "style": "melee_slash", "color": "#f43f5e"},
 	"m2_role_07": {"sprite": "res://assets/art/heroes_mode2/battle_m2_07.svg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_heavy", "color": "#fb923c"},

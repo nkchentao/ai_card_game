@@ -328,10 +328,10 @@ func _get_active_relic_db() -> RelicDatabase:
 
 func _get_active_allowed_pools() -> Array[String]:
 	## 双模式 100% 物理隔离规则：
-	## - 标准模式一（standard）与套牌模式（deck）全面开放 STS2 五职业，严禁出现 mode2 原创牌；
-	## - 标准模式二（standard_mode2）专属开放 mode2 500 张原创平衡牌，使用专属 500×500 胜率矩阵与 10 位涌现角色！
+	## - 标准模式一（standard）与套牌模式（deck）全面开放 STS2 五职业，严禁出现任何 mode2* 原创牌；
+	## - 标准模式二（standard_mode2）按所选原创角色锁定其专属 50 张四机制套牌池（高浓度子机制混搭），与模式一完全隔离！
 	if _launch_mode == "standard_mode2":
-		return CardSynergyService.MODE2_ALLOWED_POOLS.duplicate()
+		return CardSynergyService.get_allowed_pools_for_mode2_role(_active_role_id)
 	if _launch_mode == "deck":
 		return CardSynergyService.ALL_PLAYABLE_POOLS.duplicate()
 	return CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
@@ -727,7 +727,7 @@ func _grant_relic_to_run(relic_data: Dictionary) -> Array[String]:
 		"deck_ids": _last_deck_ids.duplicate(),
 		"bonuses": _run_bonuses.duplicate(true)
 	}
-	var allowed_p: Array[String] = CardSynergyService.MODE2_ALLOWED_POOLS.duplicate() if _launch_mode == "standard_mode2" else CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
+	var allowed_p: Array[String] = _get_active_allowed_pools()
 	var notes: Array[String] = RelicEffectEngine.apply_pickup_effects(
 		relic_data,
 		run_state,

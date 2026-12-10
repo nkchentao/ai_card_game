@@ -107,7 +107,9 @@ func _init() -> void:
 	var results: Dictionary = {}
 	var pool_seed_map: Dictionary = {
 		"ironclad": 1, "silent": 2, "defect": 3, "regent": 4, "necrobinder": 5, "mode2": 6,
-		"sts1_watcher": 7, "mod_hermit": 8, "mod_marisa": 9, "mod_slime_complex": 10
+		"sts1_watcher": 7, "mod_hermit": 8, "mod_marisa": 9, "mod_slime_complex": 10,
+		"m2_role_01": 11, "m2_role_02": 12, "m2_role_03": 13, "m2_role_04": 14,
+		"mode2_chrono": 11, "mode2_resonance": 12, "mode2_trickster": 13, "mode2_alchemy": 14
 	}
 	for sc in scenarios:
 		var skey: String = str(sc["key"])
@@ -211,18 +213,30 @@ func _get_role_setup(base_pool: String) -> Dictionary:
 				"starter_relic": {"id": "v3_bound_phylactery", "name": "羁绊护符", "effects": {"start_summon_osty": 4, "turn_start_summon_osty": 1}},
 				"max_hp": 70
 			}
-		"mode2":
+		"mode2", "m2_role_01", "m2_role_02", "m2_role_03", "m2_role_04", "mode2_chrono", "mode2_resonance", "mode2_trickster", "mode2_alchemy":
+			var pool_to_role: Dictionary = {
+				"mode2_chrono": "m2_role_01",
+				"mode2_resonance": "m2_role_02",
+				"mode2_trickster": "m2_role_03",
+				"mode2_alchemy": "m2_role_04"
+			}
 			var sdeck: Array[String] = ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend"]
 			var srelic: Dictionary = {"id": "v3_m2_default", "name": "微光火石", "effects": {"start_block": 4, "post_combat_heal": 4}}
+			var rname_m2: String = "标准模式二"
 			if _synergy_mode2 != null and _synergy_mode2.is_loaded() and not _synergy_mode2.get_roles().is_empty():
-				var r0: Dictionary = _synergy_mode2.get_roles()[0]
-				var rid0: String = str(r0.get("id", ""))
-				sdeck = _synergy_mode2.get_role_starter_deck(rid0)
-				var rr: Dictionary = _relic_db_mode2.get_relic_for_role(rid0)
+				var rid_pick: String = str(pool_to_role.get(base_pool, base_pool)) if (base_pool.begins_with("m2_role_") or pool_to_role.has(base_pool)) else str(_synergy_mode2.get_roles()[0].get("id", "m2_role_01"))
+				for r_it in _synergy_mode2.get_roles():
+					if str((r_it as Dictionary).get("id", "")) == rid_pick:
+						rname_m2 = str((r_it as Dictionary).get("name", rid_pick))
+						break
+				var cand_deck: Array[String] = _synergy_mode2.get_role_starter_deck(rid_pick)
+				if not cand_deck.is_empty():
+					sdeck = cand_deck
+				var rr: Dictionary = _relic_db_mode2.get_relic_for_role(rid_pick)
 				if not rr.is_empty():
 					srelic = rr
 			return {
-				"name": "标准模式二",
+				"name": rname_m2,
 				"starter_deck": sdeck,
 				"starter_relic": srelic,
 				"max_hp": 80
@@ -291,10 +305,22 @@ func _get_vanilla_substitute_id(orig: CardDefinition) -> String:
 func _build_scenario_pool(base_pool: String, mutation: String, rng: SeededRNG) -> Dictionary:
 	## 构造单个角色套牌（带可选验真题变异，且完全不污染原始 CardDatabase）
 	var raw_pool: Array[CardDefinition] = []
+	var m2_prefix_map: Dictionary = {
+		"m2_role_01": "m2_c",
+		"m2_role_02": "m2_r",
+		"m2_role_03": "m2_t",
+		"m2_role_04": "m2_a"
+	}
 	for def in _card_db.get_all_cards():
 		if def.rarity in ["starter", "basic", "status", "token"]:
 			continue
-		if def.get_card_pool() == base_pool:
+		if m2_prefix_map.has(base_pool):
+			if CardSynergyService.is_mode2_pool(def.get_card_pool()) and def.id.begins_with(str(m2_prefix_map[base_pool])):
+				raw_pool.append(def)
+		elif base_pool == "mode2":
+			if def.id.begins_with("m2_c"):
+				raw_pool.append(def)
+		elif def.get_card_pool() == base_pool:
 			raw_pool.append(def)
 
 	var active_db: CardDatabase = _card_db

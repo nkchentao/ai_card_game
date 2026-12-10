@@ -37,6 +37,8 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 		"coop_tank", "coop_hibernate", "coop_soulbound", "coop_sneaky", "coop_concoct",
 		"slow", "reattach", "adaptable", "enrage", "painful_stabs", "nemesis", "intangible", "dampen", "hex",
 		"ritual", "metallicize", "artifact", "confused", "temp_strength_down",
+		"delayed_count", "stagger_shield", "deferred_dmg", "stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark",
+		"time_compound", "delayed_echo", "time_buffer", "time_loop", "aftershock", "resonance_amp", "kinetic_recycle", "trick_amp", "meltdown_amp",
 		"plow", "ringing", "slippery", "asleep", "steam_eruption", "withering_presence", "sandpit", "sloth", "mind_rot", "disintegration"
 	]
 	for sid in statuses.keys():
@@ -83,7 +85,8 @@ static func is_debuff_status(sid: String, val: int) -> bool:
 	return sid in [
 		"vulnerable", "weak", "frail", "poison", "doom", "debilitate", "strangle", "no_draw", "slow", "dampen", "hex", "wraith_form",
 		"ringing", "sloth", "mind_rot", "disintegration", "sandpit", "biased_cognition",
-		"borrowed_time_cost", "neurosurge", "oblivion", "temp_strength_down", "debt", "confused"
+		"borrowed_time_cost", "neurosurge", "oblivion", "temp_strength_down", "debt", "confused",
+		"deferred_dmg", "stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark"
 	]
 
 
@@ -112,6 +115,8 @@ static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dicti
 	var order: Array[String] = [
 		"strength", "dexterity", "focus", "poison", "doom", "vulnerable", "weak", "frail", "debilitate", "thorns", "blur", "plating", "metallicize",
 		"ritual", "artifact", "confused", "barricade", "corruption", "buffer", "vigor", "reflect",
+		"delayed_count", "stagger_shield", "deferred_dmg", "stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark",
+		"time_compound", "delayed_echo", "time_buffer", "time_loop", "aftershock", "resonance_amp", "kinetic_recycle", "trick_amp", "meltdown_amp",
 		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "retain_hand_turn", "tracking", "strangle",
 		"afterimage", "noxious_fumes", "infinite_blades", "tools_of_the_trade", "serpent_form", "speedster",
 		"corrosive_wave", "burst", "master_planner", "wraith_form",
@@ -213,7 +218,7 @@ class _StatusIconItem extends HBoxContainer:
 			"unmovable", "hellraiser", "fan_of_knives", "well_laid_plans", "retain_hand_turn", "tracking",
 			"master_planner", "double_damage", "next_turn_double_damage", "double_block_turn",
 			"reflect", "conqueror_double", "seeking_edge", "forbidden_grimoire", "reaper_form",
-			"necro_mastery", "coop_hibernate", "coop_soulbound", "coop_tank", "confused"
+			"necro_mastery", "coop_hibernate", "coop_soulbound", "coop_tank", "confused", "delayed_echo", "time_loop"
 		]:
 			return false
 		return true
@@ -549,6 +554,42 @@ class _StatusIconItem extends HBoxContainer:
 				return "临时降力"
 			"confused":
 				return "混乱"
+			"delayed_count":
+				return "延时法阵"
+			"stagger_shield":
+				return "缓释"
+			"deferred_dmg":
+				return "时滞"
+			"stasis":
+				return "凝滞"
+			"resonance":
+				return "共振"
+			"magnetized":
+				return "磁化"
+			"trick_bomb":
+				return "诡牌"
+			"burn_mark":
+				return "火印"
+			"frost_mark":
+				return "霜印"
+			"time_compound":
+				return "时间复利"
+			"delayed_echo":
+				return "余波回响"
+			"time_buffer":
+				return "时空缓冲"
+			"time_loop":
+				return "时间闭环"
+			"aftershock":
+				return "余震"
+			"resonance_amp":
+				return "音爆增幅"
+			"kinetic_recycle":
+				return "动能回收"
+			"trick_amp":
+				return "诡诈增幅"
+			"meltdown_amp":
+				return "融毁催化"
 			_:
 				var dyn_name: String = str(meta.get("name", ""))
 				return dyn_name if not dyn_name.is_empty() else status_id
@@ -875,6 +916,42 @@ class _StatusIconItem extends HBoxContainer:
 				return "本回合临时降低 %d 点力量，回合结束后自动恢复。" % value
 			"confused":
 				return "每当你抽到一张可打出的非 X 费卡牌时，其耗能随机变为 0~3 点。"
+			"delayed_count":
+				return "已埋下 %d 个延时法阵，将在未来回合初或【快进】时自动引爆。" % value
+			"stagger_shield":
+				return "本轮最多将 %d 点未格挡伤害推迟转入【时滞】账本，当回合不扣血。" % value
+			"deferred_dmg":
+				return "待结算的缓释伤害（%d 点）：若在你的下个回合结束前未消除或转移，才会扣除等量生命。" % value
+			"stasis":
+				return "时间凝滞：攻击造成的每次伤害降低 %d 点，每回合结束减少 1 层。" % (value * 3)
+			"resonance":
+				return "当前 %d / 10 层共振：叠满 10 层时当场震碎全部护甲并炸出 20 点音爆伤害！" % value
+			"magnetized":
+				return "磁极力场：被攻击时为攻击者吸取 2 点护甲，并使其余磁化敌人承受 50%% 溅射伤害。"
+			"trick_bomb":
+				return "口袋里被塞入 %d 层炸弹诡牌：下次行动时引爆，每层对自身造成 5 点反噬伤害！" % value
+			"burn_mark":
+				return "炼金火印（%d 层）：回合末灼烧等量生命；若与【霜印】相遇立即 1:1 发生【融毁爆炸】（每层 5 穿甲伤+2甲）！" % value
+			"frost_mark":
+				return "炼金霜印（%d 层）：攻击伤害降低 %d 点；若与【火印】相遇立即 1:1 发生【融毁爆炸】（每层 5 穿甲伤+2甲）！" % [value, int(ceil(float(value) * 0.5))]
+			"time_compound":
+				return "你的每个【延时法阵】每跳动 1 次倒计时，其伤害或格挡永久 +%d。" % value
+			"delayed_echo":
+				return "每当一个【延时法阵】触发后，自动重新埋下 1 个数值减半、1 回合后触发的余波法阵。"
+			"time_buffer":
+				return "你的每个回合开始时，自动获得 %d 点【缓释】。" % value
+			"time_loop":
+				return "每回合你打出的第 1 张非消耗非能力牌结算后自动倒带回抽牌堆顶，且本场耗能 -1。"
+			"aftershock":
+				return "敌人的【共振】满 10 层引爆清零后，自动返还保留 %d 层共振。" % value
+			"resonance_amp":
+				return "【共振】满 10 层引爆时额外造成 +%d 点音爆伤害。" % value
+			"kinetic_recycle":
+				return "回合开始剩余格挡清零时，每有 3 点未破损格挡，对所有敌人施加 %d 层【共振】。" % value
+			"trick_amp":
+				return "敌人身上的每层【诡牌】爆炸时额外造成 +%d 点伤害。" % value
+			"meltdown_amp":
+				return "每 1 层【冰火融毁】碰撞爆炸额外造成 +%d 点穿甲伤害。" % value
 			_:
 				return "持续生效的战斗能力（当前数值：%d）。" % value
 
@@ -904,7 +981,9 @@ class _TransparentGlyph extends Control:
 		"next_ethereal_free", "oblivion", "pagestorm", "reaper_form", "sentry_mode", "shroud", "sic_em",
 		"sleight_of_flesh", "spirit_of_ash",
 		"coop_concoct", "coop_hibernate", "coop_sneaky", "coop_soulbound", "coop_tank", "draw_card_next_turn",
-		"temp_strength_down", "debt", "next_card_double", "confused"
+		"temp_strength_down", "debt", "next_card_double", "confused",
+		"delayed_count", "stagger_shield", "deferred_dmg", "stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark",
+		"time_compound", "delayed_echo", "time_buffer", "time_loop", "aftershock", "resonance_amp", "kinetic_recycle", "trick_amp", "meltdown_amp"
 	]
 
 	var status_id: String = ""
@@ -1680,6 +1759,55 @@ class _TransparentGlyph extends Control:
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4.6), c + Vector2(1.8, 0), c + Vector2(0, 4.6), c + Vector2(-1.8, 0)]), Color("#0f172a"))
 				draw_arc(c, 9.2, 0.2, PI * 0.85, 10, Color("#4ade80"), 1.8, false)
 				draw_arc(c, 9.2, PI + 0.2, PI * 1.85, 10, Color("#4ade80"), 1.8, false)
+			"delayed_count", "time_compound", "delayed_echo", "time_loop":
+				# 时砂沙漏与金色时针
+				var hg_col: Color = Color("#38bdf8") if status_id == "delayed_count" else Color("#fde047")
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -9), c + Vector2(7, -9), c + Vector2(0, 0)]), hg_col)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, 0), c + Vector2(7, 9), c + Vector2(-7, 9)]), Color("#0284c7") if status_id == "delayed_count" else Color("#f59e0b"))
+				draw_line(c + Vector2(-8, -9), c + Vector2(8, -9), Color("#fef9c3"), 2.0, false)
+				draw_line(c + Vector2(-8, 9), c + Vector2(8, 9), Color("#fef9c3"), 2.0, false)
+			"stagger_shield", "time_buffer":
+				# 缓释流光缓冲盾
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(8, -5), c + Vector2(6, 5), c + Vector2(0, 10), c + Vector2(-6, 5), c + Vector2(-8, -5)]), Color("#0ea5e9"))
+				draw_arc(c, 5.2, 0.0, PI * 1.5, 12, Color("#fef08a"), 2.2, false)
+			"deferred_dmg":
+				# 时滞血债沙漏裂痕
+				draw_circle(c, 8.2, Color("#881337"))
+				draw_arc(c, 8.2, 0.0, TAU, 14, Color("#fb7185"), 2.0, false)
+				draw_line(c + Vector2(0, -5), c + Vector2(0, 1), Color("#fef08a"), 2.2, false)
+				draw_line(c + Vector2(0, 1), c + Vector2(4, 4), Color("#fef08a"), 2.2, false)
+			"stasis":
+				# 凝滞冰蓝停摆钟盘
+				draw_circle(c, 8.2, Color("#1e3a8a"))
+				draw_arc(c, 8.2, 0.0, TAU, 14, Color("#7dd3fc"), 2.2, false)
+				draw_rect(Rect2(c + Vector2(-3.5, -4), Vector2(2.4, 8)), Color("#e0f2fe"), true)
+				draw_rect(Rect2(c + Vector2(1.1, -4), Vector2(2.4, 8)), Color("#e0f2fe"), true)
+			"resonance", "aftershock", "resonance_amp", "kinetic_recycle":
+				# 共振琥珀声波震环
+				var r_col: Color = Color("#fb923c") if status_id == "resonance" else Color("#facc15")
+				draw_circle(c, 3.6, r_col)
+				draw_arc(c, 6.6, -PI * 0.4, PI * 0.4, 10, r_col, 2.0, false)
+				draw_arc(c, 6.6, PI * 0.6, PI * 1.4, 10, r_col, 2.0, false)
+				draw_arc(c, 9.5, -PI * 0.35, PI * 0.35, 10, Color("#fed7aa"), 1.8, false)
+				draw_arc(c, 9.5, PI * 0.65, PI * 1.35, 10, Color("#fed7aa"), 1.8, false)
+			"magnetized":
+				# 磁极红蓝 U 型磁铁
+				draw_arc(c + Vector2(0, 1), 6.5, 0.0, PI, 12, Color("#cbd5e1"), 3.2, false)
+				draw_rect(Rect2(c + Vector2(-8.1, -7), Vector2(3.4, 8)), Color("#ef4444"), true)
+				draw_rect(Rect2(c + Vector2(4.7, -7), Vector2(3.4, 8)), Color("#3b82f6"), true)
+			"trick_bomb", "trick_amp":
+				# 诡牌紫金魔术扑克炸弹
+				draw_rect(Rect2(c + Vector2(-6.5, -9), Vector2(13, 18)), Color("#a855f7"), true)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -5), c + Vector2(4.5, 0), c + Vector2(0, 5), c + Vector2(-4.5, 0)]), Color("#fde047"))
+			"burn_mark", "meltdown_amp":
+				# 炼金赤焰火印
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(7, 0), c + Vector2(5, 8), c + Vector2(0, 10), c + Vector2(-5, 8), c + Vector2(-7, 0)]), Color("#f97316"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(3.5, 2), c + Vector2(0, 7), c + Vector2(-3.5, 2)]), Color("#fef08a"))
+			"frost_mark":
+				# 炼金冰晶霜印
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(7, -3), c + Vector2(7, 3), c + Vector2(0, 10), c + Vector2(-7, 3), c + Vector2(-7, -3)]), Color("#38bdf8"))
+				draw_line(c + Vector2(-5, 0), c + Vector2(5, 0), Color("#ffffff"), 2.0, false)
+				draw_line(c + Vector2(0, -5), c + Vector2(0, 5), Color("#ffffff"), 2.0, false)
 			_:
 				# 未来 AI 生成新能力牌默认透明金星徽记
 				draw_colored_polygon(PackedVector2Array([

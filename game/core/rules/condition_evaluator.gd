@@ -67,6 +67,33 @@ static func evaluate_one(cond: Dictionary, state: CombatState, ctx: Dictionary =
 					if act is Dictionary and str(act.get("type", "")) == "damage":
 						return true
 			return false
+		"enemy_intent_is_not_attack":
+			if target == null:
+				return false
+			var actions_na: Variant = target.current_intent.get("actions", [])
+			if actions_na is Array:
+				for act_na in actions_na:
+					if act_na is Dictionary and str(act_na.get("type", "")) == "damage":
+						return false
+			return true
+		"played_is_pair":
+			if ctx.has("played_is_pair"):
+				return bool(ctx["played_is_pair"])
+			return state != null and state.last_play_was_pair
+		"played_is_straight":
+			if ctx.has("played_is_straight"):
+				return bool(ctx["played_is_straight"])
+			return state != null and state.last_play_was_straight
+		"has_delayed_effect":
+			return state != null and state.delayed_effects.size() >= int(cond.get("min", 1))
+		"self_has_any_debuff":
+			if state == null or state.player == null:
+				return false
+			for sk_db in state.player.statuses.keys():
+				var sv_db: int = int(state.player.statuses[sk_db])
+				if sv_db != 0 and StatusBadgeBar.is_debuff_status(str(sk_db), sv_db):
+					return true
+			return false
 		"turn_card_type_count_eq":
 			var ttype: String = str(cond.get("card_type", "attack"))
 			var eq_val: int = int(cond.get("value", 3))

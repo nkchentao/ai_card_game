@@ -52,7 +52,7 @@ func _init() -> void:
 	_run_test("41_退出放弃整局二次确认与全流程重开回上一房间闭环校验", _test_abandon_confirm_and_full_restart_flow)
 	_run_test("42_地狱狂徒FIFO批次抽牌防吞牌与跨回合自动出击闭环校验", _test_hellraiser_fifo_batch_auto_play)
 	_run_test("43_储君汇流全链路保留手牌与模式二对标STS2平衡性校验", _test_convergence_retain_and_mode2_sts2_parity)
-	_run_test("44_全量311件宝物配置审计与营火举重及15类钩子实机生效校验", _test_all_311_relics_audit_and_girya_lift)
+	_run_test("44_全量314件宝物配置审计与营火举重及15类钩子实机生效校验", _test_all_311_relics_audit_and_girya_lift)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -714,18 +714,18 @@ func _test_configurable_vfx_presets() -> void:
 
 func _test_all_card_art_loaded() -> void:
 	## 校验标准模式一全部 470 张卡牌（五职业 86×5=430 + 20 衍生/状态牌 + 20 联机专属协作牌）配置独立插画并加载为合法 Texture2D，
-	## 同时校验标准模式二首位独立角色 55 张精品原创卡牌（18 白 + 22 蓝 + 15 金）+ 2 张专属衍生牌完整载入且支持程序化高饱和矢量图腾渲染
+	## 同时校验标准模式二 4 位原创角色共 200 张精品原创卡牌（72 白 + 80 蓝 + 48 金，零旧牌残留）完整载入且支持程序化高饱和矢量图腾渲染
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
-	_assert_eq(all_with_tokens.size(), 527, "含模式一470+模式二首位角色55正式牌与2专属衍生牌在内的全部卡牌总数应为 527 张（实际=%d）" % all_with_tokens.size())
+	_assert_eq(all_with_tokens.size(), 670, "含模式一470+模式二4角色200正式牌在内的全部卡牌总数应为 670 张（实际=%d）" % all_with_tokens.size())
 
 	var loaded_ok: int = 0
 	var std_total: int = 0
 	var mode2_total: int = 0
 	var mode2_tokens: int = 0
 	for def in all_with_tokens:
-		if def.get_card_pool() == "mode2":
+		if CardSynergyService.is_mode2_pool(def.get_card_pool()):
 			if def.rarity == "token":
 				mode2_tokens += 1
 			else:
@@ -744,8 +744,8 @@ func _test_all_card_art_loaded() -> void:
 		else:
 			_assert_true(false, "卡牌 %s 插画无法加载为 Texture2D: %s" % [def.id, def.art_path])
 	_assert_eq(std_total, 470, "标准模式一含五职业/20衍生(含神迹/洞见/安全)/联机卡牌总数应为 470 张")
-	_assert_eq(mode2_total, 55, "标准模式二首位角色正式原创卡牌总数应精确为 55 张")
-	_assert_eq(mode2_tokens, 2, "标准模式二专属可交互衍生牌应精确为 2 张")
+	_assert_eq(mode2_total, 200, "标准模式二 4 位原创角色正式卡牌总数应精确为 200 张")
+	_assert_eq(mode2_tokens, 0, "标准模式二旧衍生牌应彻底清空为 0 张")
 	_assert_eq(loaded_ok, std_total, "标准模式一全部 %d 张卡牌的独立插画必须 100%% 加载成功" % std_total)
 
 
@@ -4110,24 +4110,26 @@ func _test_starter_relics_for_all_12_heroes() -> void:
 
 
 func _test_standard_mode2_500_cards_and_10_roles() -> void:
-	## 校验标准模式二完整工程交付：
-	## 1) 精确 500 张原创平衡牌（275 白 + 150 蓝 + 75 金），与标准模式一零重名；
-	## 2) 独立 500×500 真战胜率相关性矩阵与 K=10 谱聚类挖掘出的 10 位涌现角色（严禁金卡代表牌、互不重复）；
-	## 3) 模式一与模式二在奖励、商店、战中随机生牌三大出口 100% 物理隔离互不串池；
-	## 4) 10 件专属初始宝物完整覆盖并实机生效 + m2_rule 状态命名空间防串味验证；
-	## 5) 首页四入口、2×5 模式二选角矩阵、10 套专属英雄选角/战斗立绘与矢量图腾卡面渲染冒烟。
+	## 校验标准模式二 4 位原创英雄 × 50 张 = 200 张全新原创平衡牌完整交付：
+	## 1) 100% 清空旧版模式二所有卡牌，精确 200 张正式牌（72 白 + 80 蓝 + 48 金，每位角色精确 50 张 = 18 白 0 能力 + 20 蓝 + 12 金），与模式一零重名；
+	## 2) 独立 200×200 协同矩阵与 4 位原创角色（0~1 费全白攻/技反固化轻开局代表牌，8 张互不重复）；
+	## 3) 模式一与模式二物理隔离 + 模式二内 4 位角色各自锁定 50 张专属子池发牌；
+	## 4) 全 200 张新牌 × 原版/升级版共 400 个变体实机打出零异常 + 4 大角色核心原创机制（延时快进/缓释销账、共振10层碎甲音爆/侧翼抽牌、诡牌引爆/同费对子、冰火穿甲融毁/战中涂油）精确数值校验；
+	## 5) 4 件专属初始宝物开局生效 + 首页四入口、4 英雄选角页与矢量图腾卡面渲染冒烟。
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var enemy_db: EnemyDatabase = dbs["enemy_db"]
 
-	# 1. 精确 55 张正式原创精品牌（18 白 + 22 蓝 + 15 金）+ 2 张专属衍生牌与稀有度/重名硬校验
+	# 1. 精确 200 张正式原创卡牌（4 子池 × 50 张 = 18 白 + 20 蓝 + 12 金，0 旧卡残留）与重名/白卡 0 能力硬校验
 	var mode2_cards: Array[CardDefinition] = []
 	var mode2_tokens: int = 0
 	var std_names: Dictionary = {}
 	var m2_names: Dictionary = {}
 	var rar_cnt: Dictionary = {"common": 0, "uncommon": 0, "rare": 0}
+	var pool_cnt: Dictionary = {}
+	var pool_rar: Dictionary = {}
 	for def in card_db.get_all_cards(true):
-		if def.get_card_pool() == "mode2":
+		if CardSynergyService.is_mode2_pool(def.get_card_pool()):
 			_assert_true(not m2_names.has(def.name), "标准模式二牌名不得重复: %s" % def.name)
 			m2_names[def.name] = def.id
 			if def.rarity == "token":
@@ -4135,22 +4137,33 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 			else:
 				mode2_cards.append(def)
 				rar_cnt[def.rarity] = int(rar_cnt.get(def.rarity, 0)) + 1
+				var cp: String = def.get_card_pool()
+				pool_cnt[cp] = int(pool_cnt.get(cp, 0)) + 1
+				var pr_key: String = "%s:%s" % [cp, def.rarity]
+				pool_rar[pr_key] = int(pool_rar.get(pr_key, 0)) + 1
+				if def.rarity == "common":
+					_assert_true(def.type != "power", "NWO 白卡铁律：模式二白卡不得为能力牌: %s" % def.id)
 		else:
 			std_names[def.name] = def.id
-	_assert_eq(mode2_cards.size(), 55, "标准模式二首位角色正式原创精品卡牌总数必须精确为 55 张")
-	_assert_eq(mode2_tokens, 2, "标准模式二专属可交互衍生牌应精确为 2 张")
-	_assert_eq(int(rar_cnt["common"]), 18, "标准模式二首位角色白卡必须精确为 18 张")
-	_assert_eq(int(rar_cnt["uncommon"]), 22, "标准模式二首位角色蓝卡必须精确为 22 张")
-	_assert_eq(int(rar_cnt["rare"]), 15, "标准模式二首位角色金卡必须精确为 15 张")
+	_assert_eq(mode2_cards.size(), 200, "标准模式二 4 角色正式原创卡牌总数必须精确为 200 张")
+	_assert_eq(mode2_tokens, 0, "旧版模式二所有卡牌与衍生牌必须 100% 清空")
+	_assert_eq(int(rar_cnt["common"]), 72, "标准模式二白卡总数必须精确为 72 张")
+	_assert_eq(int(rar_cnt["uncommon"]), 80, "标准模式二蓝卡总数必须精确为 80 张")
+	_assert_eq(int(rar_cnt["rare"]), 48, "标准模式二金卡总数必须精确为 48 张")
+	for sub_p in ["mode2_chrono", "mode2_resonance", "mode2_trickster", "mode2_alchemy"]:
+		_assert_eq(int(pool_cnt.get(sub_p, 0)), 50, "角色专属子池 %s 必须精确包含 50 张牌" % sub_p)
+		_assert_eq(int(pool_rar.get(sub_p + ":common", 0)), 18, "子池 %s 白卡必须精确为 18 张" % sub_p)
+		_assert_eq(int(pool_rar.get(sub_p + ":uncommon", 0)), 20, "子池 %s 蓝卡必须精确为 20 张" % sub_p)
+		_assert_eq(int(pool_rar.get(sub_p + ":rare", 0)), 12, "子池 %s 金卡必须精确为 12 张" % sub_p)
 	for mn in m2_names.keys():
 		_assert_true(not std_names.has(mn), "标准模式二牌名不得与模式一冲突: %s" % str(mn))
 
-	# 2. 独立 55×55 胜率相关性矩阵与 K=1 首位独立角色硬校验
+	# 2. 独立 200×200 胜率相关性矩阵与 4 位原创角色硬校验
 	var syn1 := CardSynergyService.new()
 	_assert_true(syn1.load_from_file(), "标准模式一矩阵应正常加载")
 	var syn2 := CardSynergyService.new()
 	_assert_true(syn2.load_from_file(CardSynergyService.MODE2_CLUSTER_PATH), "标准模式二专属矩阵 card_synergy_clusters_mode2.json 必须成功加载")
-	_assert_eq(syn2.get_roles().size(), 1, "标准模式二首位独立角色套牌必须精确包含 1 位聚焦角色")
+	_assert_eq(syn2.get_roles().size(), 4, "标准模式二必须精确包含 4 位原创角色")
 	_assert_eq(syn1.get_roles().size(), 12, "标准模式一原有 12 位角色必须保持原样不受影响")
 
 	var seen_sigs: Dictionary = {}
@@ -4158,15 +4171,16 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	for r in syn2.get_roles():
 		var rid: String = str(r.get("id", ""))
 		role2_ids.append(rid)
+		var expected_pools: Array[String] = CardSynergyService.get_mode2_allowed_pools_for_role(rid)
 		var sigs: Variant = r.get("signature_cards", [])
-		_assert_true(sigs is Array and (sigs as Array).size() == 2, "模式二角色 %s 必须配备 2 张涌现代表牌" % rid)
+		_assert_true(sigs is Array and (sigs as Array).size() == 2, "模式二角色 %s 必须配备 2 张初始代表牌" % rid)
 		for sc in (sigs as Array):
 			var sid: String = str(sc)
 			var sdef: CardDefinition = card_db.get_card(sid)
-			_assert_true(sdef != null and sdef.get_card_pool() == "mode2", "模式二角色代表牌必须来自 mode2 卡池: %s" % sid)
+			_assert_true(sdef != null and sdef.get_card_pool() in expected_pools, "模式二角色 %s 代表牌 %s 必须来自其专属子池 %s" % [rid, sid, str(expected_pools)])
 			_assert_eq(sdef.rarity, "common", "反固化开局铁律：模式二角色代表牌必须为 0~1 费白卡(common): %s (%s)" % [sid, sdef.rarity])
 			_assert_true(sdef.type in ["attack", "skill"] and sdef.cost <= 1, "反固化开局铁律：模式二角色代表牌不得为能力牌或高费卡: %s" % sid)
-			_assert_true(not seen_sigs.has(sid), "10 位模式二角色代表牌必须互不重复: %s" % sid)
+			_assert_true(not seen_sigs.has(sid), "4 位模式二角色代表牌必须互不重复: %s" % sid)
 			seen_sigs[sid] = rid
 		var p_path: String = str(r.get("portrait_path", ""))
 		_assert_true(not p_path.is_empty() and ResourceLoader.exists(p_path), "模式二角色 %s 专属选角立绘必须存在: %s" % [rid, p_path])
@@ -4174,75 +4188,163 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 		var b_path: String = str(CombatView.ROLE_BATTLE_VISUALS[rid].get("sprite", ""))
 		_assert_true(ResourceLoader.exists(b_path), "模式二角色 %s 专属战斗立绘必须存在: %s" % [rid, b_path])
 
-	# 3. 100% 物理隔离校验（奖励、商店、战中随机生牌三大出口互不串池！）
+	# 3. 100% 物理隔离 + 按所选角色锁定 50 张专属套牌池校验（奖励、商店、战中随机生牌三大出口互不串池！）
 	var rng_iso := SeededRNG.new(90901)
 	var std_deck: Array[String] = syn1.get_role_starter_deck("cinder_breaker")
+	var m2_r1_pools: Array[String] = CardSynergyService.get_mode2_allowed_pools_for_role("m2_role_01")
 	var m2_deck: Array[String] = syn2.get_role_starter_deck("m2_role_01")
 	for _k in range(10):
 		var rew1: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 2, 3, 5, std_deck, syn1, "cinder_breaker", false, false, CardSynergyService.STANDARD_ALLOWED_POOLS)
 		_assert_eq(rew1.size(), 5, "模式一战后奖励应稳定 5 张")
 		for it1 in rew1:
 			var d1: CardDefinition = it1.get("def", null)
-			_assert_true(d1 != null and d1.get_card_pool() != "mode2", "标准模式一奖励严禁出现 mode2 原创牌: %s" % (d1.id if d1 != null else "null"))
-		var rew2: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 2, 3, 5, m2_deck, syn2, "m2_role_01", false, false, CardSynergyService.MODE2_ALLOWED_POOLS)
+			_assert_true(d1 != null and not CardSynergyService.is_mode2_pool(d1.get_card_pool()), "标准模式一奖励严禁出现任何 mode2 原创牌: %s" % (d1.id if d1 != null else "null"))
+		var rew2: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 2, 3, 5, m2_deck, syn2, "m2_role_01", false, false, m2_r1_pools)
 		_assert_eq(rew2.size(), 5, "模式二战后奖励应稳定 5 张")
 		for it2 in rew2:
 			var d2: CardDefinition = it2.get("def", null)
-			_assert_true(d2 != null and d2.get_card_pool() == "mode2", "标准模式二奖励必须 100%% 来自 mode2 原创牌池: %s" % (d2.id if d2 != null else "null"))
+			_assert_true(d2 != null and d2.get_card_pool() == "mode2_chrono", "选溯光时战后奖励必须 100%% 来自 mode2_chrono 专属池: %s" % (d2.id if d2 != null else "null"))
 
 	var shop1: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 9, std_deck, syn1, "cinder_breaker", CardSynergyService.STANDARD_ALLOWED_POOLS)
 	for s1 in shop1:
 		var sd1: CardDefinition = s1.get("def", null)
-		_assert_true(sd1 != null and sd1.get_card_pool() != "mode2", "模式一商店严禁出现 mode2 牌")
-	var shop2: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 9, m2_deck, syn2, "m2_role_01", CardSynergyService.MODE2_ALLOWED_POOLS)
+		_assert_true(sd1 != null and not CardSynergyService.is_mode2_pool(sd1.get_card_pool()), "模式一商店严禁出现 mode2 牌")
+	var shop2: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 9, m2_deck, syn2, "m2_role_01", m2_r1_pools)
 	_assert_eq(shop2.size(), 9, "模式二商店应稳定上架 9 张原创牌")
 	for s2 in shop2:
 		var sd2: CardDefinition = s2.get("def", null)
-		_assert_true(sd2 != null and sd2.get_card_pool() == "mode2", "模式二商店必须 100%% 上架 mode2 牌: %s" % (sd2.id if sd2 != null else "null"))
+		_assert_true(sd2 != null and sd2.get_card_pool() == "mode2_chrono", "选溯光时商店必须 100%% 上架 mode2_chrono 专属牌: %s" % (sd2.id if sd2 != null else "null"))
 
 	var ctrl_m1 := CombatController.new(card_db, enemy_db)
 	ctrl_m1.start_combat(std_deck, ["phrog_parasite"], 90911, "模式一", 3, 80, 80, {"allowed_card_pools": CardSynergyService.STANDARD_ALLOWED_POOLS})
 	for _g1 in range(30):
 		var g1: CardDefinition = ctrl_m1.pick_random_card_def("any")
-		_assert_true(g1 != null and g1.get_card_pool() != "mode2", "模式一战中随机生牌严禁产出 mode2 牌")
+		_assert_true(g1 != null and not CardSynergyService.is_mode2_pool(g1.get_card_pool()), "模式一战中随机生牌严禁产出 mode2 牌")
 
 	var ctrl_m2 := CombatController.new(card_db, enemy_db)
-	ctrl_m2.start_combat(m2_deck, ["phrog_parasite"], 90912, "模式二", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS})
+	ctrl_m2.start_combat(m2_deck, ["phrog_parasite"], 90912, "溯光", 3, 80, 80, {"allowed_card_pools": m2_r1_pools})
 	for _g2 in range(30):
 		var g2: CardDefinition = ctrl_m2.pick_random_card_def("any")
-		_assert_true(g2 != null and g2.get_card_pool() == "mode2", "模式二战中随机生牌必须 100%% 产出 mode2 牌")
+		_assert_true(g2 != null and g2.get_card_pool() == "mode2_chrono", "选溯光时战中随机生牌必须 100%% 产出 mode2_chrono 牌")
 
-	# 4. m2_rule 状态命名空间隔离 + 跨轴一等公民触发事件(on_debt_gained + event_cost_eq=0)实机校验
-	var ctrl_ns := CombatController.new(card_db, enemy_db)
-	ctrl_ns.start_combat(["m2_049_debt_reactor", "m2_038_overdraft_spark", "m2_046_spark_dynamo", "strike", "defend"], ["phrog_parasite"], 90913, "隔离测试", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS})
-	ctrl_ns.state.hand.clear()
-	ctrl_ns.state.energy = 10
-	ctrl_ns.state.hand.append(CardInstance.new(99101, card_db.get_card("m2_049_debt_reactor"), false))
-	ctrl_ns.play_card(99101, 0)
-	_assert_eq(ctrl_ns.state.player.get_status("rage"), 0, "模式二能力『赤字电弧』绝不得污染原生 rage 状态")
-	_assert_true(ctrl_ns.state.player.get_status("m2_rule:m2_049_debt_reactor") > 0, "模式二能力必须以独立 m2_rule: 命名空间同步到血条状态栏")
-	var foe_hp_before_debt: int = ctrl_ns.state.enemies[0].hp
-	ctrl_ns.state.hand.append(CardInstance.new(99102, card_db.get_card("m2_038_overdraft_spark"), false))
-	ctrl_ns.play_card(99102, 0)
-	_assert_true(ctrl_ns.state.enemies[0].hp < foe_hp_before_debt, "透支借能应实时触发 on_debt_gained 一等公民事件并结算赤字电弧群伤")
-	ctrl_ns.state.hand.append(CardInstance.new(99103, card_db.get_card("m2_046_spark_dynamo"), false))
-	ctrl_ns.play_card(99103, 0)
-	var blk_before_zero: int = ctrl_ns.state.player.block
-	ctrl_ns.state.hand.append(CardInstance.new(99104, card_db.get_card("m2_tok_spark"), false))
-	ctrl_ns.play_card(99104, 0)
-	_assert_true(ctrl_ns.state.player.block >= blk_before_zero + 2, "零域电机在打出 0 费火种后必须触发 event_cost_eq=0 获得格挡")
+	# 4. 全部 200 张新牌（原版 + 升级版 = 400 个变体）实机逐张打出冒烟（零脚本报错）
+	var uid_seq: int = 120000
+	for def in mode2_cards:
+		for is_upg in [false, true]:
+			var c_smoke := CombatController.new(card_db, enemy_db)
+			c_smoke.start_combat(["strike", "defend", "wound", "strike", "defend"], ["bygone_effigy"], 91000 + (uid_seq % 997), "冒烟", 3, 80, 80, {"allowed_card_pools": [def.get_card_pool()]})
+			c_smoke.state.energy = 10
+			c_smoke.state.player.block = 12
+			c_smoke.state.player.add_status("weak", 1)
+			c_smoke.state.player.add_status("deferred_dmg", 8)
+			c_smoke.state.enemies[0].block = 10
+			c_smoke.state.enemies[0].add_status("strength", 2)
+			c_smoke.state.discard_pile.append(CardInstance.new(uid_seq + 1, card_db.get_card("strike"), false))
+			uid_seq += 2
+			var test_ci := CardInstance.new(uid_seq, def, is_upg)
+			uid_seq += 1
+			c_smoke.state.hand.append(test_ci)
+			var tgt: int = 0 if def.target == "enemy" else -1
+			if c_smoke.can_play_card(test_ci.uid):
+				c_smoke.play_card(test_ci.uid, tgt)
+				var guard: int = 0
+				while c_smoke.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and guard < 6:
+					guard += 1
+					var src_name: String = str(c_smoke.state.pending_hand_choice.get("source", "hand"))
+					var pile_arr: Array[CardInstance] = c_smoke.state.hand
+					if src_name == "discard":
+						pile_arr = c_smoke.state.discard_pile
+					elif src_name == "draw":
+						pile_arr = c_smoke.state.draw_pile
+					if not pile_arr.is_empty():
+						c_smoke.submit_hand_selection(pile_arr[0].uid)
+					else:
+						c_smoke.confirm_hand_selection()
 
-	# 5. 模式二首位角色轻量专属初始宝物全覆盖与开局实机校验
+	# 5. 四大角色核心原创机制精确真值验证
+	# 5.1 溯光：延时法阵 + 快进当场引爆 + 缓释转时滞与销账
+	var c_chrono := CombatController.new(card_db, enemy_db)
+	c_chrono.start_combat(["strike", "defend", "strike", "defend", "strike"], ["bygone_effigy"], 92001, "溯光", 3, 80, 80, {"allowed_card_pools": ["mode2_chrono"]})
+	c_chrono.state.hand.clear()
+	c_chrono.state.energy = 10
+	var hp_c0: int = c_chrono.state.enemies[0].hp
+	c_chrono.state.hand.append(CardInstance.new(92101, card_db.get_card("m2_c01_delayed_cannon"), false))
+	c_chrono.play_card(92101, 0)
+	_assert_eq(c_chrono.state.delayed_effects.size(), 1, "延时重炮应向队列埋设 1 个延时法阵")
+	c_chrono.state.hand.append(CardInstance.new(92102, card_db.get_card("m2_c03_clockwork_slash"), false))
+	c_chrono.play_card(92102, 0)
+	_assert_eq(c_chrono.state.delayed_effects.size(), 1, "快进 1 回合后 2 回合法阵剩余 1 回合")
+	var hp_c1: int = c_chrono.state.enemies[0].hp
+	c_chrono.state.hand.append(CardInstance.new(92103, card_db.get_card("m2_c17_echo_step"), false))
+	c_chrono.play_card(92103, -1)
+	_assert_eq(c_chrono.state.delayed_effects.size(), 0, "再次快进 1 回合后延时重炮必须当场引爆清空")
+	_assert_eq(hp_c1 - c_chrono.state.enemies[0].hp, 16, "延时重炮快进引爆必须精确造成 16 点伤害（总扣血=%d）" % (hp_c0 - c_chrono.state.enemies[0].hp))
+	c_chrono.state.player.add_status("deferred_dmg", 6)
+	c_chrono.state.hand.append(CardInstance.new(92104, card_db.get_card("m2_c06_erase_karma"), false))
+	c_chrono.play_card(92104, -1)
+	_assert_eq(c_chrono.state.player.get_status("deferred_dmg"), 0, "抹除因果必须精准清除 6 点时滞伤害")
+
+	# 5.2 裂音：共振叠满 10 层当场碎甲 + 20 音爆伤 + 手牌侧翼额外收益
+	var c_res := CombatController.new(card_db, enemy_db)
+	c_res.start_combat(["strike", "defend", "strike", "defend", "strike"], ["bygone_effigy"], 92002, "裂音", 3, 80, 80, {"allowed_card_pools": ["mode2_resonance"]})
+	c_res.state.hand.clear()
+	c_res.state.energy = 10
+	c_res.state.enemies[0].block = 25
+	var hp_r0: int = c_res.state.enemies[0].hp
+	c_res.apply_status_to_unit(c_res.state.enemies[0], "resonance", 10, [])
+	_assert_eq(c_res.state.enemies[0].block, 0, "共振满 10 层必须当场震碎敌人全部 25 点护甲")
+	_assert_eq(hp_r0 - c_res.state.enemies[0].hp, 20, "共振满 10 层碎甲后必须精确造成 20 点音爆伤害")
+	c_res.state.hand.append(CardInstance.new(92201, card_db.get_card("strike"), false))
+	c_res.state.hand.append(CardInstance.new(92202, card_db.get_card("m2_r05_vanguard_shield"), false))
+	var hand_before_flank: int = c_res.state.hand.size()
+	c_res.play_card(92202, -1)
+	_assert_eq(c_res.state.hand.size(), hand_before_flank, "处于最右侧翼打出翼卫举盾（离手-1，侧翼抽+1）手牌数应保持不变")
+
+	# 5.3 幻戏：塞入诡牌主动引爆 + 同费对子计数
+	var c_trk := CombatController.new(card_db, enemy_db)
+	c_trk.start_combat(["strike", "defend", "strike", "defend", "strike"], ["bygone_effigy"], 92003, "幻戏", 3, 80, 80, {"allowed_card_pools": ["mode2_trickster"]})
+	c_trk.state.hand.clear()
+	c_trk.state.energy = 10
+	c_trk.state.hand.append(CardInstance.new(92301, card_db.get_card("m2_t07_pocket_tuck"), false))
+	c_trk.state.hand.append(CardInstance.new(92302, card_db.get_card("m2_t09_snap_fuse"), false))
+	c_trk.play_card(92301, 0)
+	_assert_eq(c_trk.state.enemies[0].get_status("trick_bomb"), 1, "暗袋塞牌必须向敌人塞入 1 层诡牌")
+	var hp_t1: int = c_trk.state.enemies[0].hp
+	c_trk.play_card(92302, 0)
+	_assert_eq(c_trk.state.enemies[0].get_status("trick_bomb"), 0, "响指催爆必须立即引爆并清空诡牌")
+	_assert_true(hp_t1 - c_trk.state.enemies[0].hp >= 15, "响指催爆连打两张 1 费牌应凑出同费对子并附加诡牌爆炸伤害")
+	_assert_eq(c_trk.state.poker_pairs_this_turn, 1, "连续打出两张 1 费牌必须精准触发 1 次扑克对子")
+
+	# 5.4 墨枢：火印 + 霜印 1:1 碰撞穿甲融毁爆炸 + 战中涂油永久附魔
+	var c_alc := CombatController.new(card_db, enemy_db)
+	c_alc.start_combat(["strike", "defend", "strike", "defend", "strike"], ["bygone_effigy"], 92004, "墨枢", 3, 80, 80, {"allowed_card_pools": ["mode2_alchemy"]})
+	c_alc.state.hand.clear()
+	c_alc.state.energy = 10
+	c_alc.state.enemies[0].block = 30
+	var hp_a0: int = c_alc.state.enemies[0].hp
+	c_alc.apply_status_to_unit(c_alc.state.enemies[0], "burn_mark", 2, [])
+	c_alc.apply_status_to_unit(c_alc.state.enemies[0], "frost_mark", 2, [])
+	_assert_eq(c_alc.state.enemies[0].get_status("burn_mark"), 0, "2 火印与 2 霜印相遇必须 1:1 完全中和反应")
+	_assert_eq(c_alc.state.enemies[0].get_status("frost_mark"), 0, "2 火印与 2 霜印相遇后霜印归零")
+	_assert_eq(hp_a0 - c_alc.state.enemies[0].hp, 14, "2 层冰火融毁必须无视敌人 30 点护甲直接穿透扣除 14 点生命")
+	_assert_eq(c_alc.state.player.block, 6, "2 层冰火融毁蒸汽反冲必须为墨枢提供 6 点格挡")
+	var atk_left := CardInstance.new(92401, card_db.get_card("strike"), false)
+	var coat_ci := CardInstance.new(92402, card_db.get_card("m2_a12_frost_coating"), false)
+	c_alc.state.hand.append_array([atk_left, coat_ci])
+	c_alc.play_card(92402, -1)
+	_assert_eq(atk_left.oil_frost_mark, 2, "涂抹霜油必须为最左侧攻击手牌永久附魔 2 层霜印")
+
+	# 6. 模式二 4 位角色轻量专属初始宝物全覆盖与开局实机校验
 	var rdb2 := RelicDatabase.new()
 	_assert_true(rdb2.load_from_json(RelicDatabase.MODE2_PATH), "应成功加载 starter_relics_mode2.json")
 	var r2_errs: Array[String] = rdb2.validate_all(role2_ids)
-	_assert_eq(r2_errs.size(), 0, "模式二专属初始宝物校验应 0 报错: %s" % str(r2_errs))
+	_assert_eq(r2_errs.size(), 0, "模式二 4 件专属初始宝物校验应 0 报错: %s" % str(r2_errs))
 	var ctrl_r2 := CombatController.new(card_db, enemy_db)
-	ctrl_r2.start_combat(m2_deck, ["phrog_parasite"], 90914, "溟烟", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS, "relics": [rdb2.get_relic_for_role("m2_role_01")]})
-	_assert_eq(ctrl_r2.state.hand.size(), 6, "烬影轻戒第 1 回合必须额外抽 1 张牌（共 6 张）")
-	_assert_eq(ctrl_r2.state.player.block, 4, "烬影轻戒开局必须提供 4 点格挡")
+	ctrl_r2.start_combat(m2_deck, ["phrog_parasite"], 90914, "溯光", 3, 80, 80, {"allowed_card_pools": m2_r1_pools, "relics": [rdb2.get_relic_for_role("m2_role_01")]})
+	_assert_eq(ctrl_r2.state.hand.size(), 6, "微光沙漏第 1 回合必须额外抽 1 张牌（共 6 张）")
+	_assert_eq(ctrl_r2.state.player.get_status("stagger_shield"), 4, "微光沙漏开局必须提供 4 点缓释护盾")
 
-	# 6. 首页四入口 + 模式二单英雄聚焦选角页 + 模式二矢量图腾卡面渲染冒烟
+	# 7. 首页四入口 + 模式二 4 英雄选角页 + 模式二矢量图腾卡面渲染冒烟
 	var hv := HomeView.new()
 	hv.setup(syn1, syn2)
 	_assert_true(hv._standard_btn != null and hv._standard2_btn != null and hv._deck_btn != null and hv._coop_btn != null, "首页必须完整呈现四大模式入口按钮")
@@ -4250,12 +4352,12 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 
 	var cs2 := CharacterSelectView.new()
 	cs2.setup(card_db, syn2, rdb2)
-	_assert_eq(cs2._role_card_panels.size(), 1, "模式二选角界面必须渲染首位聚焦英雄")
+	_assert_eq(cs2._role_card_panels.size(), 4, "模式二选角界面必须完整渲染 4 位原创英雄")
 	_assert_true(cs2._relic_pill != null and cs2._relic_pill.visible, "模式二选角界面必须展示选中角色专属初始宝物")
 	cs2.free()
 
 	var cv_card := CardView.new()
-	cv_card.setup_static(card_db.get_card("m2_001_sunder_cleave"), false)
+	cv_card.setup_static(card_db.get_card("m2_c01_delayed_cannon"), false)
 	cv_card.free()
 
 
@@ -4798,37 +4900,25 @@ func _test_convergence_retain_and_mode2_sts2_parity() -> void:
 	root.remove_child(cview)
 	cview.free()
 
-	# 2. 标准模式二卡牌对标《杀戮尖塔 2》核心平衡性断言
-	var sift_def: CardDefinition = card_db.get_card("m2_031_swift_sift")
-	_assert_true(sift_def != null, "应存在模式二【快手筛牌】")
-	_assert_eq(sift_def.cost, 0, "对标早有准备(Prepared)：白卡【快手筛牌】必须为 0 费，不得收 1 费")
-	var sift_effs: Array[Dictionary] = sift_def.get_effects(false)
-	_assert_eq(str(sift_effs[1].get("mode", "")), "choose", "对标早有准备(Prepared)：【快手筛牌】必须允许玩家主动选择丢弃而非随机丢弃")
-
-	# 实机验证 0 费【快手筛牌】主动选中【暗掷飞梭（奇巧）】丢弃并免费触发奇巧伤害
+	# 2. 标准模式二 200 张全新原创卡牌对标《杀戮尖塔 2》核心平衡性断言
+	_assert_true(card_db.get_card("m2_031_swift_sift") == null, "旧版模式二卡牌必须已 100% 清空零残留")
+	for def_chk in card_db.get_all_cards(false):
+		if not CardSynergyService.is_mode2_pool(def_chk.get_card_pool()):
+			continue
+		if def_chk.rarity == "common":
+			_assert_true(def_chk.type != "power", "对标 STS2 NWO 平衡铁律：模式二白卡严禁出现能力牌 (%s)" % def_chk.id)
+		_assert_true(def_chk.has_upgrade(), "模式二全部 200 张卡牌必须 100%% 配备升级版 (%s)" % def_chk.id)
+	# 验证代表白卡对标：1 费【镜影卸力】无攻击意图时仅 5 格挡（不超基础防御），面对高攻意图时才触发偷取收益
+	var parry_def: CardDefinition = card_db.get_card("m2_t02_mirror_parry")
+	_assert_true(parry_def != null and parry_def.cost == 1 and parry_def.rarity == "common", "幻戏白卡【镜影卸力】应为 1 费白卡")
 	var ctrl_m2 := CombatController.new(card_db, enemy_db)
-	ctrl_m2.start_combat(["m2_031_swift_sift", "m2_a03_sly_dart", "defend", "defend", "defend"], ["phrog_parasite"], 4302, "溟烟", 3, 80, 80, {"allowed_card_pools": CardSynergyService.MODE2_ALLOWED_POOLS})
+	ctrl_m2.start_combat(["m2_t02_mirror_parry", "defend", "defend", "defend", "defend"], ["bygone_effigy"], 4302, "幻戏", 3, 80, 80, {"allowed_card_pools": ["mode2_trickster"]})
 	ctrl_m2.state.hand.clear()
-	ctrl_m2.state.draw_pile.clear()
-	ctrl_m2.state.draw_pile.append(CardInstance.new(9600, card_db.get_card("defend"), false))
-	var sift_i := CardInstance.new(9601, sift_def, false)
-	var sly_i := CardInstance.new(9602, card_db.get_card("m2_a03_sly_dart"), false)
-	var def_i := CardInstance.new(9603, card_db.get_card("defend"), false)
-	ctrl_m2.state.hand.append_array([sift_i, sly_i, def_i])
-	ctrl_m2.state.energy = 0
-	_assert_true(ctrl_m2.can_play_card(sift_i.uid), "0 能量时也应能正常打出 0 费【快手筛牌】")
-	var foe_hp0: int = ctrl_m2.state.enemies[0].hp
-	ctrl_m2.play_card(sift_i.uid, -1)
-	_assert_eq(ctrl_m2.state.phase, CombatState.Phase.PENDING_HAND_CHOICE, "打出【快手筛牌】后应进入玩家选牌丢弃阶段")
-	ctrl_m2.submit_hand_selection(sly_i.uid)
-	_assert_eq(foe_hp0 - ctrl_m2.state.enemies[0].hp, 8, "主动选择丢弃【暗掷飞梭】必须精准触发奇巧造成 8 点伤害")
-
-	# 其余关键稀有度/费用对标硬断言
-	_assert_eq(card_db.get_card("m2_u03_sly_insight").cost, 2, "对标本能反应(Reflex)：奇巧过牌蓝卡【暗流摸索】手打费用应为 2 费")
-	_assert_eq(card_db.get_card("m2_u06_zero_recall").cost, 2, "对标万物一心(All for One)：蓝卡【零式回收】费用应为 2 费")
-	_assert_eq(card_db.get_card("m2_u08_dark_bellows").cost, 2, "对标黑暗之拥(Dark Embrace)：蓝卡【鼓风暗炉】费用应为 2 费（升级 1 费）")
-	_assert_true(card_db.get_card("m2_u10_slag_recycle").is_exhaust_self(false), "对标燃烧(Inflame)：永久加力量技能蓝卡【焚铁锻打】必须带消耗防无限刷力")
-	_assert_eq(card_db.get_card("m2_r06_iron_citadel").cost, 3, "对标壁垒(Barricade)：金卡【玄铁壁垒】费用应为 3 费（升级 2 费）")
+	ctrl_m2.state.enemies[0].current_intent = {"id": "atk", "name": "重击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 16, "hits": 1}]}
+	var parry_i := CardInstance.new(9601, parry_def, false)
+	ctrl_m2.state.hand.append(parry_i)
+	ctrl_m2.play_card(parry_i.uid, 0)
+	_assert_eq(ctrl_m2.state.player.block, 13, "面对 16 点攻击意图时，1 费【镜影卸力】应精准获得 5 + 8 = 13 点格挡（对标条件防御白卡标尺）")
 
 
 func _test_all_311_relics_audit_and_girya_lift() -> void:
@@ -4847,7 +4937,7 @@ func _test_all_311_relics_audit_and_girya_lift() -> void:
 	var starter_m2: Array[Dictionary] = relic_db_m2.get_all_relics()
 	var sts2_all: Array[Dictionary] = relic_db.get_all_sts2_relics()
 	_assert_eq(starter_std.size(), 12, "标准模式一初始宝物应精确为 12 件")
-	_assert_eq(starter_m2.size(), 1, "标准模式二当前初始宝物应精确为 1 件")
+	_assert_eq(starter_m2.size(), 4, "标准模式二 4 位原创角色初始宝物应精确为 4 件")
 	_assert_eq(sts2_all.size(), 298, "《杀戮尖塔 2》官方宝物库应精确为 298 件")
 
 	# 1. 全量 311 件宝物逐件 effects 键、衍生牌 ID 与状态元数据 100% 合法性审计（零拼写脱节、零野状态）
@@ -4901,7 +4991,7 @@ func _test_all_311_relics_audit_and_girya_lift() -> void:
 	all_311.append_array(starter_std)
 	all_311.append_array(starter_m2)
 	all_311.append_array(sts2_all)
-	_assert_eq(all_311.size(), 311, "全库宝物总数必须精确为 311 件")
+	_assert_eq(all_311.size(), 314, "全库宝物总数必须精确为 314 件")
 
 	for rel in all_311:
 		var rid: String = str(rel.get("id", ""))

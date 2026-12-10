@@ -179,6 +179,29 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 			dynamic_count = int(ctx.get("last_exhausted_cost", 0))
 		"last_discarded_cost":
 			dynamic_count = int(ctx.get("last_discarded_cost", 0))
+		"delayed_count":
+			dynamic_count = state.delayed_effects.size() if state != null else 0
+		"unbroken_block_last_turn":
+			dynamic_count = state.unbroken_block_last_turn if state != null else 0
+		"poker_pairs_this_turn":
+			dynamic_count = state.poker_pairs_this_turn if state != null else 0
+		"poker_straights_this_turn":
+			dynamic_count = state.poker_straights_this_turn if state != null else 0
+		"target_intent_damage":
+			if target != null and state != null:
+				var acts_ti: Variant = target.current_intent.get("actions", [])
+				if acts_ti is Array:
+					for ia_t in acts_ti:
+						if ia_t is Dictionary and str((ia_t as Dictionary).get("type", "")) == "damage":
+							var ph_t: int = DamageCalculator.calculate_attack_damage(int((ia_t as Dictionary).get("amount", 0)), target, state.player, null, state)
+							var hn_t: int = maxi(1, int((ia_t as Dictionary).get("hits", 1)))
+							dynamic_count += ph_t * hn_t
+		"self_debuff_count":
+			if state != null and state.player != null:
+				for sk_d in state.player.statuses.keys():
+					var sv_d: int = int(state.player.statuses[sk_d])
+					if sv_d != 0 and StatusBadgeBar.is_debuff_status(str(sk_d), sv_d):
+						dynamic_count += 1
 		"event_value":
 			var key: String = str(d.get("key", "amount"))
 			var ev: Dictionary = ctx.get("event", {})

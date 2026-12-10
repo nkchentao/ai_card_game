@@ -87,19 +87,21 @@ TAG_CN = {
     "alchemy": "炼金",
     "detonate": "爆甲",
     "evolve": "进化",
+    "chrono": "延时",
+    "stagger": "缓释",
+    "rewind": "倒带",
+    "resonance": "共振",
+    "magnet": "磁力",
+    "trick": "诡牌",
+    "poker": "扑克",
+    "meltdown": "融毁",
 }
 
 ROLE_TEMPLATES = [
-    {"id": "m2_role_01", "name": "烬影猎手·溟烟", "title": "奇巧 · 烬毒", "accent": "#f97316", "combat_style": "ranged_dagger", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_01.svg"},
-    {"id": "m2_role_02", "name": "疾血赌徒·溟烟", "title": "连段自伤", "accent": "#22c55e", "combat_style": "ranged_dagger", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_02.svg"},
-    {"id": "m2_role_03", "name": "血炼洗师·枯骸", "title": "血洗炼金", "accent": "#c084fc", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_03.svg"},
-    {"id": "m2_role_04", "name": "碾磨机匠·沧岚", "title": "弃牌洗牌", "accent": "#38bdf8", "combat_style": "melee_heavy", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_04.svg"},
-    {"id": "m2_role_05", "name": "边锋谋士·霜枢", "title": "边位赌约", "accent": "#60a5fa", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_05.svg"},
-    {"id": "m2_role_06", "name": "焚炉灰使·炽鸦", "title": "火种消耗", "accent": "#f43f5e", "combat_style": "melee_slash", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_06.svg"},
-    {"id": "m2_role_07", "name": "边壁毒卫·烬铁", "title": "铁壁边毒", "accent": "#fb923c", "combat_style": "melee_heavy", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_07.svg"},
-    {"id": "m2_role_08", "name": "瘴矿毒师·幽磐", "title": "剧毒矿渣", "accent": "#10b981", "combat_style": "ranged_poison", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_08.svg"},
-    {"id": "m2_role_09", "name": "赤字债主·烬刃", "title": "透支洗牌", "accent": "#14b8a6", "combat_style": "ranged_dagger", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_09.svg"},
-    {"id": "m2_role_10", "name": "熔边炼士·曜华", "title": "消耗炼金", "accent": "#eab308", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_10.svg"},
+    {"id": "m2_role_01", "prefix": "m2_c", "name": "时砂裁决者·溯光", "title": "延时 · 缓释", "accent": "#38bdf8", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_01.svg"},
+    {"id": "m2_role_02", "prefix": "m2_r", "name": "共振铁卫·裂音", "title": "共振 · 侧翼", "accent": "#fb923c", "combat_style": "melee_heavy", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_02.svg"},
+    {"id": "m2_role_03", "prefix": "m2_t", "name": "诡契千面·幻戏", "title": "劫意 · 诡牌", "accent": "#c084fc", "combat_style": "ranged_dagger", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_03.svg"},
+    {"id": "m2_role_04", "prefix": "m2_a", "name": "禁忌炼金师·墨枢", "title": "融毁 · 双刃", "accent": "#10b981", "combat_style": "ranged_arcane", "portrait_path": "res://assets/art/heroes_mode2/hero_m2_04.svg"},
 ]
 
 
@@ -202,6 +204,114 @@ def compute_spectral_embeddings(matrix: list[list[float]], dim: int = 12) -> lis
             vec = [0.0] * len(selected_vecs)
         embeddings.append(vec)
     return embeddings
+
+
+def discover_4_designed_roles(
+    winning_decks: list[dict],
+    embeddings: dict[str, list[float]],
+    card_clusters: dict[str, dict],
+    card_meta: dict[str, dict],
+) -> list[dict]:
+    """
+    为 4 位原创角色（溯光 m2_c / 裂音 m2_r / 幻戏 m2_t / 墨枢 m2_a，每人 50 张套牌）计算真实获胜构筑质心，
+    并从各自套牌的 18 张白卡中自动遴选 1 张高协同 0~1 费攻击火花白卡 + 1 张 0~1 费技能火花白卡组成反固化初始卡组！
+    """
+    dim = len(next(iter(embeddings.values())))
+    used_sigs: set[str] = set()
+    roles_out: list[dict] = []
+
+    for tpl in ROLE_TEMPLATES:
+        pref = str(tpl.get("prefix", "m2_"))
+        role_cids = [cid for cid in sorted(card_meta.keys()) if cid.startswith(pref)]
+        if not role_cids:
+            role_cids = sorted(card_meta.keys())
+
+        cent = [0.0] * dim
+        for cid in role_cids:
+            ev = embeddings.get(cid, [])
+            wr = float(card_clusters.get(cid, {}).get("win_rate", 0.5))
+            if ev and len(ev) == dim:
+                for d in range(dim):
+                    cent[d] += ev[d] * (0.5 + wr)
+        norm = math.sqrt(sum(x * x for x in cent))
+        if norm > 1e-8:
+            cent = [x / norm for x in cent]
+
+        role_decks = [wd for wd in winning_decks if sum(1 for c in wd["cards"] if c.startswith(pref)) >= 2]
+        d_cnt = len(role_decks)
+        avg_sc = round(sum(float(d["score"]) for d in role_decks) / max(1, d_cnt), 1) if d_cnt > 0 else 75.0
+        avg_w = round(sum(int(d["wins"]) for d in role_decks) / max(1, d_cnt), 2) if d_cnt > 0 else 3.1
+
+        scored_cards: list[tuple[float, str]] = []
+        for cid in role_cids:
+            cc = card_clusters.get(cid, {})
+            wr = float(cc.get("win_rate", 0.5))
+            top_syn_sum = sum(float(ts.get("raw_lift", 0.0)) for ts in cc.get("top_synergy", [])[:3])
+            rep = wr * 0.65 + max(0.0, top_syn_sum) * 0.35
+            scored_cards.append((rep, cid))
+        scored_cards.sort(key=lambda x: (-x[0], x[1]))
+
+        atk_cands = [
+            cid for _rep, cid in scored_cards
+            if card_meta.get(cid, {}).get("rarity") == "common"
+            and card_meta.get(cid, {}).get("type") == "attack"
+            and int(card_meta.get(cid, {}).get("cost", 1)) <= 1
+            and not card_meta.get(cid, {}).get("unplayable")
+            and cid not in used_sigs
+        ]
+        skl_cands = [
+            cid for _rep, cid in scored_cards
+            if card_meta.get(cid, {}).get("rarity") == "common"
+            and card_meta.get(cid, {}).get("type") == "skill"
+            and int(card_meta.get(cid, {}).get("cost", 1)) <= 1
+            and not card_meta.get(cid, {}).get("unplayable")
+            and cid not in used_sigs
+        ]
+        picked_sigs: list[str] = []
+        if atk_cands and skl_cands:
+            picked_sigs = [atk_cands[0], skl_cands[0]]
+        else:
+            all_c = atk_cands + skl_cands
+            picked_sigs = all_c[:2]
+        for ps in picked_sigs:
+            used_sigs.add(ps)
+
+        top_tags: dict[str, int] = {}
+        for cid in role_cids:
+            for tg in card_meta.get(cid, {}).get("tags", []):
+                if tg != "common":
+                    top_tags[tg] = top_tags.get(tg, 0) + 1
+        top_tag_keys = sorted(top_tags.items(), key=lambda kv: -kv[1])[:4]
+        sig_names = [f"{card_meta.get(s, {}).get('name', s)}(白)" for s in picked_sigs]
+        top5_names = [card_meta.get(cid, {}).get("name", cid) for _r, cid in scored_cards[:5]]
+
+        roles_out.append({
+            "id": tpl["id"],
+            "name": tpl["name"],
+            "title": tpl["title"],
+            "portrait_path": tpl["portrait_path"],
+            "accent_color": tpl["accent"],
+            "combat_style": tpl["combat_style"],
+            "signature_cards": picked_sigs,
+            "starter_deck": [
+                "strike", "strike", "strike", "strike",
+                "defend", "defend", "defend", "defend",
+                picked_sigs[0], picked_sigs[1],
+            ],
+            "playstyle": f"{tpl['title']} · 四轴混搭",
+            "description": (
+                f"专属 50 张四机制原创套牌（均分 {avg_sc}）："
+                f"携带 {' + '.join(sig_names)} 轻量出发，代表联动核心涵盖 {' / '.join(top5_names)}。"
+            ),
+            "cluster_stats": {
+                "winning_deck_count": d_cnt,
+                "avg_score": avg_sc,
+                "avg_wins": avg_w,
+                "top_tags": [k for k, _ in top_tag_keys],
+            },
+            "_centroid": cent,
+        })
+    return roles_out
 
 
 def discover_10_roles(
@@ -896,23 +1006,18 @@ def main() -> int:
             "top_synergy": top5,
         }
 
-    # K=1 聚焦单角色（55 张独立套牌首位英雄：烬影猎手·溟烟）
-    roles = discover_10_roles(
-        all_winning_decks, embeddings_out, card_clusters_out, card_meta, syn_matrix, id_to_pos, k=1
+    # K=4 四位原创英雄（溯光 / 裂音 / 幻戏 / 墨枢，每人 50 张四机制套牌，共 200 张原创牌）
+    roles = discover_4_designed_roles(
+        all_winning_decks, embeddings_out, card_clusters_out, card_meta
     )
 
     for cid in base_ids:
-        best_rid = roles[0]["id"]
-        best_sim = -999.0
-        cv_vec = embeddings_out.get(cid, [])
-        for r in roles:
-            r_cent = r.get("_centroid", [])
-            if cv_vec and r_cent:
-                sim = sum(cv_vec[d] * r_cent[d] for d in range(min(len(cv_vec), len(r_cent))))
-                if sim > best_sim:
-                    best_sim = sim
-                    best_rid = str(r["id"])
-        card_clusters_out[cid]["macro_cluster"] = best_rid
+        assigned_rid = roles[0]["id"]
+        for r_idx, tpl in enumerate(ROLE_TEMPLATES):
+            if cid.startswith(str(tpl.get("prefix", ""))):
+                assigned_rid = roles[r_idx]["id"]
+                break
+        card_clusters_out[cid]["macro_cluster"] = assigned_rid
     for r in roles:
         r.pop("_centroid", None)
 
@@ -932,11 +1037,11 @@ def main() -> int:
         "schema_version": "6.3",
         "pool": "mode2",
         "simulation_meta": {
-            "method": "mode2_hero1_55_cards_godot_4_3_mutual_z_pure_synergy_single_role",
+            "method": "mode2_4_heroes_200_cards_godot_4_3_mutual_z_pure_synergy",
             "upgraded_only_simulation": True,
             "includes_upgraded_variants": True,
             "includes_self_synergy": True,
-            "role_clustering_method": "single_role_focused_kit(k=1, common_light_starter_signatures)",
+            "role_clustering_method": "four_designed_heroes_4x50_kits(k=4, common_light_starter_signatures)",
             "simulated_decks": total_decks,
             "simulated_matches": total_battles,
             "winning_decks_collected": len(all_winning_decks),

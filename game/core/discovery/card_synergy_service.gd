@@ -32,8 +32,27 @@ const BASIC_EXCLUDED_IDS: Array[String] = [
 const ALL_PLAYABLE_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
 # Phase 7.1：标准模式一全面融合全部 12 位涌现角色与全部 5 大职业卡牌（先古之民 ancient 牌依然严禁在奖励与商店出现！）
 const STANDARD_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
-# Phase 9.0：标准模式二（千机原创 · 500 张全新原创卡牌独立池，与标准模式一 100% 物理隔离！）
-const MODE2_ALLOWED_POOLS: Array[String] = ["mode2"]
+# Phase 9.0 & 16.0：标准模式二（4 位独立原创角色 × 50 张专属套牌 = 200 张原创平衡牌，与标准模式一 100% 物理隔离！）
+const MODE2_ALLOWED_POOLS: Array[String] = ["mode2", "mode2_chrono", "mode2_resonance", "mode2_trickster", "mode2_alchemy"]
+const MODE2_ROLE_POOL_MAP: Dictionary = {
+	"m2_role_01": ["mode2_chrono"],
+	"m2_role_02": ["mode2_resonance"],
+	"m2_role_03": ["mode2_trickster"],
+	"m2_role_04": ["mode2_alchemy"]
+}
+
+
+static func is_mode2_pool(pool_name: String) -> bool:
+	return pool_name.begins_with("mode2")
+
+
+static func get_allowed_pools_for_mode2_role(role_id: String) -> Array[String]:
+	if MODE2_ROLE_POOL_MAP.has(role_id):
+		var out_p: Array[String] = []
+		for p_it in MODE2_ROLE_POOL_MAP[role_id]:
+			out_p.append(str(p_it))
+		return out_p
+	return MODE2_ALLOWED_POOLS.duplicate()
 # 当前策略：先将全部 20 张多人联机专属协作卡牌从所有奖励、商店与自动生牌范畴中彻底剔除（仅保留资产以便后续按需启用）
 const COOP_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
 
@@ -152,9 +171,9 @@ func load_from_file(path: String = DEFAULT_CLUSTER_PATH) -> bool:
 		_global_mean_score = score_sum / float(card_cnt)
 		_global_mean_wr = wr_sum / float(card_cnt)
 
-	# 加载 Phase 6.0 完整稠密净协同矩阵（×1000 量化还原）
-	var raw_mids: Variant = root.get("matrix_ids", [])
-	var raw_mat: Variant = root.get("synergy_matrix", [])
+	# 加载 Phase 6.0 完整稠密净协同矩阵（×1000 量化还原，兼容 matrix_card_ids / synergy_matrix_x1000）
+	var raw_mids: Variant = root.get("matrix_ids", root.get("matrix_card_ids", []))
+	var raw_mat: Variant = root.get("synergy_matrix", root.get("synergy_matrix_x1000", []))
 	if raw_mids is Array and raw_mat is Array and (raw_mids as Array).size() > 0 and (raw_mat as Array).size() == (raw_mids as Array).size():
 		var n: int = (raw_mids as Array).size()
 		for i in range(n):
@@ -175,8 +194,8 @@ func load_from_file(path: String = DEFAULT_CLUSTER_PATH) -> bool:
 		# 优雅降级：若加载旧版 Schema v5.6，仅从 top_synergy 构造稀疏对称矩阵兜底
 		_build_fallback_matrix_from_top_synergy()
 
-	# 加载 12 维高胜率构筑潜空间向量
-	var raw_emb: Variant = root.get("embeddings", {})
+	# 加载 12 维高胜率构筑潜空间向量（兼容 card_embeddings）
+	var raw_emb: Variant = root.get("embeddings", root.get("card_embeddings", {}))
 	if raw_emb is Dictionary:
 		for k in (raw_emb as Dictionary).keys():
 			var ev: Variant = raw_emb[k]
@@ -531,7 +550,7 @@ static func is_eligible_synergy_card(def: CardDefinition, allowed_pools: Array[S
 	if def.multiplayer_only or pool == "coop":
 		return false
 	if allowed_pools.is_empty():
-		if pool == "mode2":
+		if is_mode2_pool(pool):
 			return false
 	else:
 		if not (pool in allowed_pools):

@@ -18,6 +18,9 @@ var sly_this_turn: bool = false
 var sly_combat: bool = false
 var replay_count: int = 0
 var played_count_this_turn: int = 0
+var oil_burn_mark: int = 0
+var oil_frost_mark: int = 0
+var oil_block_on_play: int = 0
 
 
 func _init(p_uid: int, p_definition: CardDefinition, p_upgraded: bool = false) -> void:
@@ -205,4 +208,7 @@ func clone() -> CardInstance:
 	c.sly_combat = sly_combat
 	c.replay_count = replay_count
 	c.played_count_this_turn = played_count_this_turn
+	c.oil_burn_mark = oil_burn_mark
+	c.oil_frost_mark = oil_frost_mark
+	c.oil_block_on_play = oil_block_on_play
 	return c

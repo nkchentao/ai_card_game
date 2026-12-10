@@ -37,6 +37,10 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 			relic_flat_bonus += state.get_relic_effect_int("zero_cost_bonus_damage")
 
 	var raw_damage: float = float(eff_base + strength + osty_bonus + vigor_bonus + shiv_bonus + claw_bonus + blade_bonus + relic_flat_bonus)
+	if attacker != null and not attacker.is_player:
+		var stasis_red: int = attacker.get_status("stasis") * 3
+		var frost_red: int = int(ceil(float(attacker.get_status("frost_mark")) * 0.5))
+		raw_damage -= float(stasis_red + frost_red)
 	if raw_damage < 0.0:
 		raw_damage = 0.0
 

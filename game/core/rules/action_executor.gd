@@ -696,16 +696,21 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 		"put_hand_to_top_draw":
 			if st.hand.is_empty():
 				return false
+			var cd_put: int = int(eff.get("cost_delta", 0))
 			if st.hand.size() == 1:
 				var top_c: CardInstance = st.hand.pop_back()
+				if cd_put != 0 and not top_c.definition.unplayable:
+					top_c.combat_cost_modifier += cd_put
 				st.draw_pile.append(top_c)
 				events.append({"type": "card_moved_to_draw_top", "card_id": top_c.definition.id, "card_name": top_c.get_display_name()})
+				controller.dispatch_trigger("on_card_put_on_top_draw", {"card_id": top_c.definition.id, "card_uid": top_c.uid}, events)
 			else:
 				st.phase = CombatState.Phase.PENDING_HAND_CHOICE
 				st.pending_hand_choice = {
 					"choice_source": "hand",
 					"choice_kind": "put_to_top_draw",
 					"select_count": 1,
+					"cost_delta": cd_put,
 					"source_card": card,
 					"remaining_actions": remaining_actions.duplicate(true),
 					"ctx": ctx.duplicate(false),
@@ -1308,6 +1313,295 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 			if pdef_c != null:
 				for _ap in range(cnt_p):
 					controller.create_card_into_pile(pdef_c, pile_p, free_p, events, upg_p)
+
+		# === 标准模式二 4 大原创角色（溯光 / 裂音 / 幻戏 / 墨枢）专属原子动作 ===
+		"queue_delayed":
+			var q_turns: int = maxi(1, int(eff.get("turns", 2)))
+			var q_kind: String = str(eff.get("kind", "damage"))
+			var q_amt: int = maxi(1, ValueResolver.resolve_int(eff.get("amount", 16), st, ctx))
+			var q_tid: String = target_enemy.id if (target_enemy != null and target_enemy.is_alive()) else ""
+			controller.queue_delayed_effect(q_turns, q_kind, q_amt, q_tid, events)
+
+		"advance_delayed":
+			var adv_t: int = maxi(1, int(eff.get("turns", 1)))
+			var adv_b: int = ValueResolver.resolve_int(eff.get("bonus_amount", 0), st, ctx)
+			controller.advance_delayed_effects(adv_t, adv_b, events)
+
+		"clear_deferred_dmg":
+			if st.player != null:
+				var cur_def: int = st.player.get_status("deferred_dmg")
+				if cur_def > 0:
+					var clr_req: int = ValueResolver.resolve_int(eff.get("amount", 999), st, ctx)
+					var cleared: int = mini(cur_def, maxi(0, clr_req))
+					if cleared > 0:
+						var left_def: int = st.player.add_status("deferred_dmg", -cleared)
+						events.append({"type": "status_changed", "unit_id": st.player.id, "status": "deferred_dmg", "delta": -cleared, "value": left_def, "trigger": "clear_deferred"})
+						var dmg_mult: float = float(eff.get("to_damage_mult", 0.0))
+						if dmg_mult > 0.0:
+							var ref_dmg: int = maxi(1, int(round(float(cleared) * dmg_mult)))
+							var rtgt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+							if rtgt != null:
+								var f_ref: int = DamageCalculator.calculate_attack_damage(ref_dmg, st.player, rtgt, card, st)
+								controller.apply_attack_damage(st.player, rtgt, f_ref, events)
+						var blk_mult: float = float(eff.get("to_block_mult", 0.0))
+						if blk_mult > 0.0:
+							var ref_blk: int = DamageCalculator.calculate_block_gain(maxi(1, int(round(float(cleared) * blk_mult))), st.player)
+							st.player.block += ref_blk
+							events.append({"type": "block_gained", "unit_id": st.player.id, "amount": ref_blk, "total_block": st.player.block})
+
+		"rewind_last_played":
+			if not st.last_non_power_played_id.is_empty():
+				var found_idx: int = -1
+				for di in range(st.discard_pile.size() - 1, -1, -1):
+					var dc_r: CardInstance = st.discard_pile[di]
+					if card != null and dc_r.uid == card.uid:
+						continue
+					if dc_r.definition.id == st.last_non_power_played_id:
+						found_idx = di
+						break
+				if found_idx < 0 and not st.discard_pile.is_empty():
+					found_idx = st.discard_pile.size() - 1
+				if found_idx >= 0:
+					var rew_c: CardInstance = st.discard_pile[found_idx]
+					st.discard_pile.remove_at(found_idx)
+					var rew_cd: int = int(eff.get("cost_delta", 0))
+					if rew_cd != 0 and not rew_c.definition.unplayable:
+						rew_c.combat_cost_modifier += rew_cd
+					if bool(eff.get("free_this_turn", false)):
+						rew_c.free_this_turn = true
+					st.draw_pile.append(rew_c)
+					events.append({"type": "card_moved_to_draw_top", "card_id": rew_c.definition.id, "card_name": rew_c.get_display_name()})
+					controller.dispatch_trigger("on_card_put_on_top_draw", {"card_id": rew_c.definition.id, "card_uid": rew_c.uid}, events)
+
+		"buff_adjacent_hand":
+			var p_idx_b: int = int(ctx.get("played_hand_idx", -1))
+			var b_dmg_a: int = int(eff.get("bonus_damage", 0))
+			var b_blk_a: int = int(eff.get("bonus_block", 0))
+			var b_cd_a: int = int(eff.get("cost_delta", 0))
+			if p_idx_b >= 0 and not st.hand.is_empty():
+				var adj_list: Array[int] = []
+				if p_idx_b - 1 >= 0 and p_idx_b - 1 < st.hand.size():
+					adj_list.append(p_idx_b - 1)
+				if p_idx_b >= 0 and p_idx_b < st.hand.size():
+					adj_list.append(p_idx_b)
+				for a_i in adj_list:
+					var adj_c: CardInstance = st.hand[a_i]
+					adj_c.bonus_damage += b_dmg_a
+					adj_c.bonus_block += b_blk_a
+					if b_cd_a != 0 and not adj_c.definition.unplayable:
+						adj_c.temp_cost_modifier += b_cd_a
+
+		"play_both_edges":
+			if not st.hand.is_empty() and not st.is_combat_over():
+				var left_e: CardInstance = st.hand[0]
+				var right_e: CardInstance = st.hand[st.hand.size() - 1] if st.hand.size() >= 2 else null
+				var ex_both: bool = bool(eff.get("exhaust", false))
+				if left_e != null and not left_e.definition.unplayable:
+					controller.play_card_free_from_hand(left_e, events, ex_both)
+				if right_e != null and st.hand.has(right_e) and not right_e.definition.unplayable and not st.is_combat_over():
+					controller.play_card_free_from_hand(right_e, events, ex_both)
+
+		"convert_block_to_resonance":
+			if st.player != null and st.player.block > 0:
+				var frac: float = clampf(float(eff.get("fraction", 0.5)), 0.1, 1.0)
+				var used_b: int = maxi(1, int(ceil(float(st.player.block) * frac)))
+				used_b = mini(st.player.block, used_b)
+				st.player.block -= used_b
+				events.append({"type": "block_gained", "unit_id": st.player.id, "amount": -used_b, "total_block": st.player.block})
+				var res_mult: float = float(eff.get("mult", 1.0))
+				var res_gain: int = maxi(1, int(round(float(used_b) * res_mult)))
+				var r_tgt_mode: String = str(eff.get("target", "enemy"))
+				if r_tgt_mode == "all_enemies":
+					for re_e in st.enemies:
+						if re_e.is_alive():
+							controller.apply_status_to_unit(re_e, "resonance", res_gain, "convert_block", events)
+				else:
+					var rt_one: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+					if rt_one != null:
+						controller.apply_status_to_unit(rt_one, "resonance", res_gain, "convert_block", events)
+
+		"adjust_hand_cost":
+			var adj_mode: String = str(eff.get("mode", "highest")) # highest | lowest | leftmost | rightmost | all | random
+			var delta_c: int = int(eff.get("delta", -1))
+			var set_to_c: int = int(eff.get("set_to", -1))
+			var cands_ac: Array[CardInstance] = []
+			for hc_ac in st.hand:
+				if not hc_ac.definition.unplayable and not hc_ac.definition.is_x_cost:
+					cands_ac.append(hc_ac)
+			if not cands_ac.is_empty():
+				var targets_ac: Array[CardInstance] = []
+				match adj_mode:
+					"all":
+						targets_ac = cands_ac
+					"leftmost":
+						targets_ac = [cands_ac[0]]
+					"rightmost":
+						targets_ac = [cands_ac[cands_ac.size() - 1]]
+					"random":
+						targets_ac = [cands_ac[controller.rng.randi_range(0, cands_ac.size() - 1)]]
+					"lowest":
+						var best_low: CardInstance = cands_ac[0]
+						for c_l in cands_ac:
+							if c_l.get_effective_cost(st) < best_low.get_effective_cost(st):
+								best_low = c_l
+						targets_ac = [best_low]
+					_:
+						var best_hi: CardInstance = cands_ac[0]
+						for c_h in cands_ac:
+							if c_h.get_effective_cost(st) > best_hi.get_effective_cost(st):
+								best_hi = c_h
+						targets_ac = [best_hi]
+				for tc in targets_ac:
+					if set_to_c >= 0:
+						var cur_base_tc: int = (tc.confused_cost_override if tc.confused_cost_override >= 0 else tc.get_base_cost(st)) + tc.combat_cost_modifier
+						tc.temp_cost_modifier = set_to_c - cur_base_tc
+					else:
+						tc.temp_cost_modifier += delta_c
+					events.append({"type": "card_cost_changed", "card_uid": tc.uid, "new_cost": tc.get_effective_cost(st)})
+
+		"detonate_trick_bomb":
+			var tb_mult: int = maxi(1, int(eff.get("mult", 1)))
+			if str(eff.get("target", "enemy")) == "all_enemies":
+				for te in st.enemies:
+					if te.is_alive():
+						controller.detonate_enemy_trick_bombs(te, events, tb_mult)
+			else:
+				var tt_one: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+				if tt_one != null:
+					controller.detonate_enemy_trick_bombs(tt_one, events, tb_mult)
+
+		"swap_junk_to_trick":
+			var trick_per_card: int = maxi(1, int(eff.get("trick_per_card", 2)))
+			var draw_per_card: int = int(eff.get("draw_per_card", 1))
+			var max_swap: int = maxi(1, int(eff.get("max_cards", 99)))
+			var junk_list: Array[CardInstance] = []
+			for hj in st.hand:
+				if junk_list.size() >= max_swap:
+					break
+				if hj.definition.type == "status" or hj.definition.rarity in ["curse", "status"] or hj.definition.unplayable:
+					junk_list.append(hj)
+			if junk_list.is_empty():
+				for hj2 in st.hand:
+					if junk_list.size() >= mini(1, max_swap):
+						break
+					if hj2.definition.rarity == "basic" or hj2.definition.id in ["strike", "defend"]:
+						junk_list.append(hj2)
+			if junk_list.is_empty() and not st.hand.is_empty() and bool(eff.get("fallback_leftmost", true)):
+				junk_list.append(st.hand[0])
+			var swapped_n: int = 0
+			var sj_tgt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+			for jc in junk_list:
+				if st.hand.has(jc):
+					controller.exhaust_card_from_hand(jc, "swap_junk", events)
+					swapped_n += 1
+					if sj_tgt != null and sj_tgt.is_alive():
+						controller.apply_status_to_unit(sj_tgt, "trick_bomb", trick_per_card, "swap_junk", events)
+			if swapped_n > 0 and draw_per_card > 0 and not st.is_combat_over():
+				controller.draw_cards(swapped_n * draw_per_card, events)
+
+		"purge_self_debuffs":
+			if st.player != null:
+				var purged_types: int = 0
+				var transfer_e: bool = bool(eff.get("transfer_to_enemy", false))
+				var ptgt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+				var snap_keys: Array = st.player.statuses.keys()
+				for sk_p in snap_keys:
+					var sid_p: String = str(sk_p)
+					var sv_p: int = int(st.player.statuses.get(sid_p, 0))
+					if sv_p == 0 or not StatusBadgeBar.is_debuff_status(sid_p, sv_p):
+						continue
+					purged_types += 1
+					if sid_p in ["strength", "dexterity", "focus"] and sv_p < 0:
+						st.player.set_status(sid_p, 0)
+						events.append({"type": "status_changed", "unit_id": st.player.id, "status": sid_p, "delta": -sv_p, "value": 0})
+					else:
+						st.player.set_status(sid_p, 0)
+						events.append({"type": "status_changed", "unit_id": st.player.id, "status": sid_p, "delta": -sv_p, "value": 0})
+						if transfer_e and ptgt != null and ptgt.is_alive() and sid_p in ["vulnerable", "weak", "poison", "burn_mark", "frost_mark", "stasis", "resonance", "trick_bomb"]:
+							controller.apply_status_to_unit(ptgt, sid_p, sv_p, "purge_transfer", events)
+						elif transfer_e and ptgt != null and ptgt.is_alive() and sid_p in ["deferred_dmg", "debt"]:
+							var tr_dmg: int = sv_p * (4 if sid_p == "debt" else 1)
+							controller.apply_attack_damage(st.player, ptgt, tr_dmg, events)
+				var blk_per_p: int = int(eff.get("block_per_debuff", 0))
+				if purged_types > 0 and blk_per_p > 0:
+					var pb_gain: int = DamageCalculator.calculate_block_gain(purged_types * blk_per_p, st.player)
+					st.player.block += pb_gain
+					events.append({"type": "block_gained", "unit_id": st.player.id, "amount": pb_gain, "total_block": st.player.block})
+
+		"plunder_enemy_strength":
+			var pl_tgt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+			if pl_tgt != null and pl_tgt.is_alive() and st.player != null:
+				var max_take: int = maxi(1, ValueResolver.resolve_int(eff.get("max_amount", 99), st, ctx))
+				var e_pos_str: int = maxi(0, pl_tgt.get_status("strength"))
+				var take_s: int = mini(max_take, maxi(int(eff.get("min_steal", 1)), e_pos_str))
+				controller.apply_status_to_unit(pl_tgt, "strength", -take_s, "plunder_strength", events)
+				controller.apply_status_to_unit(st.player, "strength", take_s, "plunder_strength", events)
+
+		"spend_block":
+			if st.player != null and st.player.block > 0:
+				var spend_all: bool = bool(eff.get("all", false))
+				var req_b: int = st.player.block if spend_all else maxi(1, ValueResolver.resolve_int(eff.get("amount", 6), st, ctx))
+				var require_full: bool = bool(eff.get("require_full", false))
+				if not require_full or st.player.block >= req_b:
+					var paid_b: int = mini(st.player.block, req_b)
+					if paid_b > 0:
+						st.player.block -= paid_b
+						events.append({"type": "block_gained", "unit_id": st.player.id, "amount": -paid_b, "total_block": st.player.block})
+						var sb_en: int = int(eff.get("gain_energy", 0))
+						if sb_en > 0:
+							st.energy += sb_en
+							events.append({"type": "energy_changed", "delta": sb_en, "energy": st.energy})
+						var sb_dr: int = int(eff.get("draw", 0))
+						if sb_dr > 0:
+							controller.draw_cards(sb_dr, events)
+						var bm_div: int = int(eff.get("burn_mark_divisor", 0))
+						if bm_div > 0:
+							var bm_add: int = maxi(1, int(paid_b / bm_div))
+							var sbt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+							if sbt != null:
+								controller.apply_status_to_unit(sbt, "burn_mark", bm_add, "spend_block", events)
+						var fm_div: int = int(eff.get("frost_mark_divisor", 0))
+						if fm_div > 0:
+							var fm_add: int = maxi(1, int(paid_b / fm_div))
+							var sft: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+							if sft != null:
+								controller.apply_status_to_unit(sft, "frost_mark", fm_add, "spend_block", events)
+						var dmg_mult_sb: float = float(eff.get("damage_mult", 0.0))
+						if dmg_mult_sb > 0.0:
+							var sb_dmg: int = maxi(1, int(round(float(paid_b) * dmg_mult_sb)))
+							var sdt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+							if sdt != null:
+								var f_sb_d: int = DamageCalculator.calculate_attack_damage(sb_dmg, st.player, sdt, card, st)
+								controller.apply_attack_damage(st.player, sdt, f_sb_d, events)
+						controller.dispatch_trigger("on_block_spent", {"amount": paid_b}, events)
+
+		"coat_hand_oil":
+			var oil_scope: String = str(eff.get("scope", "leftmost_attack")) # leftmost_attack | attacks | skills | leftmost | all
+			var candidates_oil: Array[CardInstance] = []
+			for ho in st.hand:
+				if ho.definition.unplayable:
+					continue
+				if oil_scope in ["leftmost_attack", "attacks"] and ho.definition.type != "attack":
+					continue
+				if oil_scope == "skills" and ho.definition.type != "skill":
+					continue
+				candidates_oil.append(ho)
+				if oil_scope in ["leftmost_attack", "leftmost"]:
+					break
+			if candidates_oil.is_empty() and oil_scope == "leftmost_attack":
+				for ho2 in st.hand:
+					if not ho2.definition.unplayable:
+						candidates_oil.append(ho2)
+						break
+			for oc in candidates_oil:
+				oc.bonus_damage += int(eff.get("bonus_damage", 0))
+				oc.bonus_block += int(eff.get("bonus_block", 0))
+				var o_cd: int = int(eff.get("cost_delta", 0))
+				if o_cd != 0:
+					oc.combat_cost_modifier += o_cd
+				oc.oil_burn_mark += int(eff.get("burn_mark", 0))
+				oc.oil_frost_mark += int(eff.get("frost_mark", 0))
+				oc.oil_block_on_play += int(eff.get("block_on_play", 0))
 
 	return false
 
