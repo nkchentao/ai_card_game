@@ -4779,16 +4779,16 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["common", "block", "alchemy", "meltdown"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡，对敌人施加 2 层霜印。",
+      "description_template": "获得 {block} 点格挡，对敌人施加 3 层霜印。",
       "effects": [
         {"type": "block", "amount": 4},
-        {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 2}
+        {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡，对敌人施加 3 层霜印。",
+        "description_template": "获得 {block} 点格挡，对敌人施加 4 层霜印。",
         "effects": [
           {"type": "block", "amount": 6},
-          {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
+          {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 4}
         ]
       }
     },
@@ -4837,10 +4837,10 @@
       "vfx_preset": "blood_rend",
       "mechanic_tags": ["common", "gambit", "vulnerable"],
       "keywords": ["vulnerable"],
-      "description_template": "造成 {damage} 点伤害，敌我同时获得 2 层易伤。",
+      "description_template": "造成 {damage} 点伤害，敌我同时获得 1 层易伤。",
       "effects": [
         {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
-        {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "enemy"}
+        {"type": "both_apply_status", "status": "vulnerable", "amount": 1, "enemy_target": "enemy"}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害，敌我同时获得 2 层易伤。",
@@ -4869,13 +4869,13 @@
       "keywords": ["weak"],
       "description_template": "获得 {block} 点格挡，你与所有敌人同获 1 层虚弱。",
       "effects": [
-        {"type": "block", "amount": 6},
+        {"type": "block", "amount": 4},
         {"type": "both_apply_status", "status": "weak", "amount": 1, "enemy_target": "all_enemies"}
       ],
       "upgrade": {
         "description_template": "获得 {block} 点格挡，你与所有敌人同获 2 层虚弱。",
         "effects": [
-          {"type": "block", "amount": 9},
+          {"type": "block", "amount": 6},
           {"type": "both_apply_status", "status": "weak", "amount": 2, "enemy_target": "all_enemies"}
         ]
       }
@@ -5280,11 +5280,11 @@
     {
       "id": "m2_a20_blizzard_spray",
       "name": "霜雾喷射",
-      "type": "skill",
+      "type": "attack",
       "rarity": "uncommon",
       "card_pool": "mode2_alchemy",
       "cost": 1,
-      "target": "enemy",
+      "target": "all_enemies",
       "exhaust_self": false,
       "retain": false,
       "innate": false,
@@ -5294,22 +5294,16 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["aoe", "alchemy", "meltdown"],
       "keywords": [],
-      "description_template": "若目标已有火印，对所有敌人施加 4 层霜印。",
+      "description_template": "主目标每层火印使伤害 +3，对全体造成 {damage} 点伤害并挂 2 霜印。",
       "effects": [
-        {
-          "type": "conditional",
-          "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
-          "then_actions": [{"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 4}]
-        }
+        {"type": "damage", "target": "all_enemies", "amount": {"source": "target_status", "status": "burn_mark", "base": 2, "mult": 3}, "hits": 1},
+        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "若目标已有火印，对所有敌人施加 6 层霜印。",
+        "description_template": "主目标每层火印使伤害 +5，对全体造成 {damage} 点伤害并挂 3 霜印。",
         "effects": [
-          {
-            "type": "conditional",
-            "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
-            "then_actions": [{"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 6}]
-          }
+          {"type": "damage", "target": "all_enemies", "amount": {"source": "target_status", "status": "burn_mark", "base": 3, "mult": 5}, "hits": 1},
+          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 3}
         ]
       }
     },
@@ -5330,16 +5324,16 @@
       "vfx_preset": "blood_rend",
       "mechanic_tags": ["gambit", "vulnerable"],
       "keywords": ["vulnerable"],
-      "description_template": "造成 {damage} 点伤害，敌我同时获得 2 层易伤。",
+      "description_template": "造成 {damage} 点伤害，敌我同时获得 1 层易伤。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
-        {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "enemy"}
+        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
+        {"type": "both_apply_status", "status": "vulnerable", "amount": 1, "enemy_target": "enemy"}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害，敌我同时获得 3 层易伤。",
+        "description_template": "造成 {damage} 点伤害，敌我同时获得 2 层易伤。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
-          {"type": "both_apply_status", "status": "vulnerable", "amount": 3, "enemy_target": "enemy"}
+          {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
+          {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "enemy"}
         ]
       }
     },
@@ -5711,23 +5705,17 @@
       "vfx_preset": "corruption_abyss",
       "mechanic_tags": ["meltdown", "detonate", "exhaust"],
       "keywords": ["exhaust"],
-      "description_template": "若目标已有火印，对其施加 6 层霜印。消耗。",
+      "description_template": "对目标施加 2 层霜印，再使其霜印层数翻倍。消耗。",
       "effects": [
-        {
-          "type": "conditional",
-          "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
-          "then_actions": [{"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 6}]
-        }
+        {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 2},
+        {"type": "multiply_status", "target": "enemy", "status": "frost_mark", "factor": 2}
       ],
       "upgrade": {
         "cost": 0,
-        "description_template": "若目标已有火印，对其施加 6 层霜印。消耗。",
+        "description_template": "对目标施加 3 层霜印，再使其霜印层数翻倍。消耗。",
         "effects": [
-          {
-            "type": "conditional",
-            "conditions": [{"type": "target_has_status", "status": "burn_mark", "min": 1}],
-            "then_actions": [{"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 6}]
-          }
+          {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3},
+          {"type": "multiply_status", "target": "enemy", "status": "frost_mark", "factor": 2}
         ]
       }
     },
@@ -5748,14 +5736,14 @@
       "vfx_preset": "corruption_abyss",
       "mechanic_tags": ["alchemy", "meltdown", "detonate"],
       "keywords": [],
-      "description_template": "融毁爆炸每层造成的穿甲伤害提高 5 点。",
+      "description_template": "融毁爆炸每层造成的穿甲伤害提高 6 点。",
       "effects": [
-        {"type": "apply_status", "target": "self", "status": "meltdown_amp", "amount": 5}
+        {"type": "apply_status", "target": "self", "status": "meltdown_amp", "amount": 6}
       ],
       "upgrade": {
-        "description_template": "融毁爆炸每层造成的穿甲伤害提高 7 点。",
+        "description_template": "融毁爆炸每层造成的穿甲伤害提高 8 点。",
         "effects": [
-          {"type": "apply_status", "target": "self", "status": "meltdown_amp", "amount": 7}
+          {"type": "apply_status", "target": "self", "status": "meltdown_amp", "amount": 8}
         ]
       }
     },
@@ -5864,9 +5852,9 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "golden_fortress",
-      "mechanic_tags": ["gambit", "block"],
+      "mechanic_tags": ["meltdown", "block"],
       "keywords": [],
-      "description_template": "回合末若自身有负面状态，获得 7 点格挡。",
+      "description_template": "每当触发融毁爆炸时，额外获得 4 点格挡。",
       "effects": [
         {
           "type": "register_rule",
@@ -5875,15 +5863,15 @@
           "display_name": "毒釜提纯",
           "status_icon": "meltdown_amp",
           "duration": "combat",
-          "trigger": "on_turn_end",
-          "conditions": [{"type": "self_has_any_debuff"}],
+          "trigger": "on_meltdown_triggered",
+          "conditions": [],
           "actions": [
-            {"type": "block", "amount": 7}
+            {"type": "block", "amount": 4}
           ]
         }
       ],
       "upgrade": {
-        "description_template": "回合末若自身有负面状态，获得 10 点格挡。",
+        "description_template": "每当触发融毁爆炸时，额外获得 6 点格挡。",
         "effects": [
           {
             "type": "register_rule",
@@ -5892,10 +5880,10 @@
             "display_name": "毒釜提纯+",
             "status_icon": "meltdown_amp",
             "duration": "combat",
-            "trigger": "on_turn_end",
-            "conditions": [{"type": "self_has_any_debuff"}],
+            "trigger": "on_meltdown_triggered",
+            "conditions": [],
             "actions": [
-              {"type": "block", "amount": 10}
+              {"type": "block", "amount": 6}
             ]
           }
         ]
