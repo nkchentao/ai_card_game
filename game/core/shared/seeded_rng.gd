@@ -35,3 +35,10 @@ func shuffle_array(items: Array) -> void:
 		var tmp: Variant = items[i]
 		items[i] = items[j]
 		items[j] = tmp
+
+
+func clone() -> SeededRNG:
+	var c := SeededRNG.new(0)
+	c._rng.seed = _rng.seed
+	c._rng.state = _rng.state
+	return c

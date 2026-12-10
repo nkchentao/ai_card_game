@@ -181,3 +181,20 @@ func upgrade_in_combat() -> void:
 		upgraded = true
 		if not definition.has_upgrade() and definition.type == "attack":
 			bonus_damage += 3
+
+
+func clone() -> CardInstance:
+	var c := CardInstance.new(uid, definition, upgraded)
+	c.bonus_damage = bonus_damage
+	c.bonus_block = bonus_block
+	c.temp_cost_modifier = temp_cost_modifier
+	c.combat_cost_modifier = combat_cost_modifier
+	c.free_this_turn = free_this_turn
+	c.retain_this_turn = retain_this_turn
+	c.retain_combat = retain_combat
+	c.ethereal_combat = ethereal_combat
+	c.sly_this_turn = sly_this_turn
+	c.sly_combat = sly_combat
+	c.replay_count = replay_count
+	c.played_count_this_turn = played_count_this_turn
+	return c

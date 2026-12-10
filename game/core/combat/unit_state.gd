@@ -129,3 +129,27 @@ func decrement_end_of_turn_statuses() -> Dictionary:
 			changed[one_turn] = 0
 
 	return changed
+
+
+func clone() -> UnitState:
+	var c := UnitState.new()
+	c.id = id
+	c.name = name
+	c.is_player = is_player
+	c.max_hp = max_hp
+	c.hp = hp
+	c.block = block
+	c.statuses = statuses.duplicate(true)
+	c.status_meta = status_meta.duplicate(true)
+	c.current_intent = current_intent.duplicate(true)
+	c.enemy_action_index = enemy_action_index
+	c.portrait_path = portrait_path
+	c.is_dormant = is_dormant
+	c.dormant_turns_left = dormant_turns_left
+	c.respawn_count = respawn_count
+	c.slow_plays_this_turn = slow_plays_this_turn
+	c.multi_claw_uses = multi_claw_uses
+	c.nemesis_turn_count = nemesis_turn_count
+	c.hp_scale = hp_scale
+	c.attack_scale = attack_scale
+	return c

@@ -194,3 +194,12 @@ func dispatch(trigger_name: String, event_payload: Dictionary, controller: Comba
 			idx -= 1
 
 	_current_depth -= 1
+
+
+func clone() -> RuleEngine:
+	var c := RuleEngine.new()
+	c._next_rule_uid = _next_rule_uid
+	c._current_depth = 0
+	for r in _rules:
+		c._rules.append(r.duplicate(true))
+	return c

@@ -247,3 +247,100 @@ func find_card_in_source(source: String, card_uid: int) -> CardInstance:
 
 func is_combat_over() -> bool:
 	return phase == Phase.VICTORY or phase == Phase.DEFEAT
+
+
+func clone() -> CombatState:
+	var c := CombatState.new()
+	c.phase = phase
+	c.turn_number = turn_number
+	c.max_energy = max_energy
+	c.energy = energy
+	c.base_turn_draw = base_turn_draw
+	c.player = player.clone() if player != null else null
+	for e in enemies:
+		c.enemies.append(e.clone())
+	for ci in draw_pile:
+		c.draw_pile.append(ci.clone())
+	for ci in hand:
+		c.hand.append(ci.clone())
+	for ci in discard_pile:
+		c.discard_pile.append(ci.clone())
+	for ci in exhaust_pile:
+		c.exhaust_pile.append(ci.clone())
+	c.active_powers = active_powers.duplicate()
+	for r in active_relics:
+		c.active_relics.append(r.duplicate(true))
+	c.allowed_card_pools = allowed_card_pools.duplicate()
+	c.post_combat_relics_applied = post_combat_relics_applied
+	c.encounter_tier = encounter_tier
+	c.relic_counters = relic_counters.duplicate(true)
+	c.hp_lost_this_turn_amount = hp_lost_this_turn_amount
+	c.took_damage_this_turn = took_damage_this_turn
+	c.took_damage_last_turn = took_damage_last_turn
+	c.extra_turn_queued = extra_turn_queued
+	c.next_turn_relic_energy = next_turn_relic_energy
+	c.next_turn_relic_draw = next_turn_relic_draw
+	c.attacks_played_combat = attacks_played_combat
+	c.skills_played_combat = skills_played_combat
+	c.exhaust_count_combat = exhaust_count_combat
+	c.pen_nib_double_ready = pen_nib_double_ready
+	c.low_hp_relic_str_applied = low_hp_relic_str_applied
+	c.orb_ui_unlocked = orb_ui_unlocked
+	c.orb_slots = orb_slots
+	for o in orbs:
+		c.orbs.append(o.duplicate(true))
+	c.channeled_orbs_combat = channeled_orbs_combat
+	c.lightning_channeled_combat = lightning_channeled_combat
+	c.claw_bonus_combat = claw_bonus_combat
+	c.stars_ui_unlocked = stars_ui_unlocked
+	c.stars = stars
+	c.stars_gained_this_turn = stars_gained_this_turn
+	c.stars_spent_this_turn = stars_spent_this_turn
+	c.stars_spent_this_combat = stars_spent_this_combat
+	c.sovereign_blade_bonus = sovereign_blade_bonus
+	c.forge_count_combat = forge_count_combat
+	c.cards_generated_combat = cards_generated_combat
+	c.energy_spent_this_turn = energy_spent_this_turn
+	c.energy_spent_orbit_acc = energy_spent_orbit_acc
+	c.enemy_hits_this_turn = enemy_hits_this_turn.duplicate(true)
+	c.free_plays_left_this_turn = free_plays_left_this_turn
+	c.retain_hand_this_turn = retain_hand_this_turn
+	c.bonus_gold_at_end = bonus_gold_at_end
+	c.next_turn_stars = next_turn_stars
+	c.next_turn_choose_draw = next_turn_choose_draw
+	c.osty_summoned = osty_summoned
+	c.osty_hp = osty_hp
+	c.osty_max_hp = osty_max_hp
+	c.osty_attacked_this_turn = osty_attacked_this_turn
+	c.osty_attacks_this_turn = osty_attacks_this_turn
+	c.doom_applied_this_turn = doom_applied_this_turn
+	c.ethereal_played_combat = ethereal_played_combat
+	c.any_death_combat = any_death_combat
+	c.next_turn_summon = next_turn_summon
+	c.hang_multipliers = hang_multipliers.duplicate(true)
+	c.hp_loss_count_turn = hp_loss_count_turn
+	c.hp_loss_count_combat = hp_loss_count_combat
+	c.exhaust_count_turn = exhaust_count_turn
+	c.cards_played_this_turn = cards_played_this_turn
+	c.zero_cost_played_this_turn = zero_cost_played_this_turn
+	c.attacks_played_this_turn = attacks_played_this_turn
+	c.skills_played_this_turn = skills_played_this_turn
+	c.powers_played_this_turn = powers_played_this_turn
+	c.discards_this_turn = discards_this_turn
+	c.shivs_played_this_turn = shivs_played_this_turn
+	c.cards_drawn_this_turn = cards_drawn_this_turn
+	c.cards_drawn_this_combat = cards_drawn_this_combat
+	c.status_drawn_this_turn = status_drawn_this_turn
+	c.shuffles_this_combat = shuffles_this_combat
+	c.debts_taken_combat = debts_taken_combat
+	c.alt_chain_this_turn = alt_chain_this_turn
+	c.last_played_type = last_played_type
+	c.last_played_cost = last_played_cost
+	c.last_played_was_edge = last_played_was_edge
+	c.last_played_hand_index = last_played_hand_index
+	c.feral_used_this_turn = feral_used_this_turn
+	c.first_card_block_used_this_turn = first_card_block_used_this_turn
+	for pc in next_turn_pending_cards:
+		c.next_turn_pending_cards.append(pc.duplicate(true))
+	c.pending_hand_choice = pending_hand_choice.duplicate(true)
+	return c

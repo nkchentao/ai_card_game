@@ -2683,3 +2683,16 @@ func _apply_combat_start_relics_pre_draw(events: Array[Dictionary]) -> void:
 
 func _apply_combat_start_relics_post_draw(events: Array[Dictionary]) -> void:
 	RelicEffectEngine.on_combat_start_post_draw(self, events)
+
+
+func clone_for_search() -> CombatController:
+	## 确定性无 UI 战斗快照克隆，专供离线评测器的单回合出牌序列束搜索（Turn Beam Search）使用。
+	var c := CombatController.new(card_db, enemy_db)
+	c.state = state.clone() if state != null else CombatState.new()
+	c.rule_engine = rule_engine.clone() if rule_engine != null else RuleEngine.new()
+	c.rng = rng.clone() if rng != null else SeededRNG.new(12345)
+	c._enemy_defs = _enemy_defs.duplicate()
+	c._synced_rule_status_keys = _synced_rule_status_keys.duplicate(true)
+	c._next_card_uid = _next_card_uid
+	c._is_initial_turn_draw = _is_initial_turn_draw
+	return c

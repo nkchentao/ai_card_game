@@ -1,0 +1,132 @@
+name: 分角色四维因果爽感评估器 (Causal Fun Evaluator v3)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "运行模式：sanity（STS2五角色基准 + 模式二 + 5道标尺验真题）或 benchmark（指定角色套牌对比）"
+        required: true
+        default: "sanity"
+      pools:
+        description: "benchmark 模式下待测角色池，逗号分隔（如 ironclad,silent,defect,regent,necrobinder,mode2）"
+        required: false
+        default: "ironclad,silent,defect,regent,necrobinder,mode2"
+      label:
+        description: "报告标签（如 v3_sanity_baseline / mode2_hero1_r1）"
+        required: true
+        default: "v3_sanity_baseline"
+      runs_per_worker:
+        description: "每个子进程每个情景跑的完整三幕局数（16 核 × 6 = 96 局三幕/角色）"
+        required: false
+        default: "6"
+      seed_base:
+        description: "随机种子基数"
+        required: false
+        default: "20263001"
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GODOT_VERSION: "4.3"
+  GODOT_RELEASE: "stable"
+
+jobs:
+  eval_v3_shards:
+    name: v3 因果沙盒 16 核分片 ${{ matrix.runner_idx }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: true
+      matrix:
+        runner_idx: [0, 1, 2, 3]
+    steps:
+      - name: 拉取代码仓库
+        uses: actions/checkout@v4
+
+      - name: 缓存 Godot 4.3 引擎
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: /tmp/godot-bin
+          key: godot-headless-${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE }}-v1
+
+      - name: 安装 Godot 4.3-stable 无头引擎
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot-bin
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64.zip" -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          chmod +x /tmp/godot-bin/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64
+
+      - name: Godot 4.3 导入与脚本校验
+        run: |
+          GODOT="/tmp/godot-bin/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64"
+          "$GODOT" --headless --path game --import --quit
+
+      - name: 4 核并行运行四维因果爽感沙盒
+        run: |
+          GODOT="/tmp/godot-bin/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64"
+          mkdir -p /tmp/funv3_shards
+          R_IDX="${{ matrix.runner_idx }}"
+          MODE="${{ github.event.inputs.mode }}"
+          POOLS="${{ github.event.inputs.pools }}"
+          RUNS="${{ github.event.inputs.runs_per_worker }}"
+          SEED_BASE="${{ github.event.inputs.seed_base }}"
+          PIDS=""
+          for W in 0 1 2 3; do
+            GID=$((R_IDX * 4 + W))
+            WSEED=$((SEED_BASE + GID * 100003))
+            "$GODOT" --headless --path game -s res://tools/eval_fun_v3.gd -- \
+              --mode="$MODE" --pools="$POOLS" --runs="$RUNS" --seed="$WSEED" \
+              --out="/tmp/funv3_shards/funv3_${GID}.json" &
+            PIDS="$PIDS $!"
+          done
+          FAIL=0
+          for PID in $PIDS; do
+            wait "$PID" || FAIL=1
+          done
+          ls -lh /tmp/funv3_shards
+          exit $FAIL
+
+      - name: 上传 v3 分片产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: funv3-shard-${{ matrix.runner_idx }}
+          path: /tmp/funv3_shards/*.json
+          retention-days: 3
+
+  merge_v3_report:
+    name: 聚合四维因果爽感报告与 5 道验真题
+    needs: [eval_v3_shards]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 拉取代码仓库
+        uses: actions/checkout@v4
+
+      - name: 下载 16 核分片产物
+        uses: actions/download-artifact@v4
+        with:
+          pattern: funv3-shard-*
+          path: /tmp/funv3_all
+          merge-multiple: true
+
+      - name: 聚合报告并执行 5 道标尺验真题
+        run: |
+          python3 tools/merge_fun_v3_report.py \
+            --shards-glob "/tmp/funv3_all/funv3_*.json" \
+            --label "${{ github.event.inputs.label }}" \
+            --out-dir docs/data_tables
+
+      - name: 自动提交报告至仓库
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main || true
+          git add docs/data_tables/fun_v3_${{ github.event.inputs.label }}.*
+          if ! git diff --cached --quiet; then
+            git commit -m "eval(fun-v3): 落盘分角色四维因果爽感报告 (${{ github.event.inputs.label }})"
+            git push origin main
+          fi
