@@ -66,6 +66,8 @@ static func register_all(cdb: CardDatabase) -> void:
 	for raw in all_specs:
 		var cdef: CardDefinition = CardDefinition.from_dict(raw)
 		cdb._cards_by_id[cdef.id] = cdef
+		if not cdb._card_order.has(cdef.id):
+			cdb._card_order.append(cdef.id)
 
 
 static func _c(
