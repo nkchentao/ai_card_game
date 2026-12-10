@@ -150,7 +150,7 @@ func _build_ui() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(spacer)
 
-	_retry_btn = _make_btn("重选", Vector2(78, 32), Color("#78350f"), Color("#fbbf24"))
+	_retry_btn = _make_btn("重开", Vector2(78, 32), Color("#78350f"), Color("#fbbf24"))
 	_retry_btn.pressed.connect(func() -> void: retry_rest_requested.emit())
 	top_bar.add_child(_retry_btn)
 

@@ -632,9 +632,9 @@ func _build_ui() -> void:
 	_relics_bar.add_theme_constant_override("separation", 5)
 	map_rel_scroll.add_child(_relics_bar)
 
-	_reenter_room_btn = _make_btn("返回商店", Vector2(106, 30), Color("#78350f"), Color("#fde047"))
+	_reenter_room_btn = _make_btn("重开", Vector2(96, 30), Color("#78350f"), Color("#fde047"))
 	_reenter_room_btn.add_theme_font_size_override("font_size", 13)
-	_reenter_room_btn.visible = false
+	_reenter_room_btn.visible = true
 	_reenter_room_btn.pressed.connect(func() -> void: reenter_last_room_requested.emit())
 	top_bar.add_child(_reenter_room_btn)
 
@@ -643,7 +643,7 @@ func _build_ui() -> void:
 	_deck_btn.pressed.connect(_open_deck_modal)
 	top_bar.add_child(_deck_btn)
 
-	_back_btn = _make_btn("返回", Vector2(68, 30), Color("#291a20"), Color("#94a3b8"))
+	_back_btn = _make_btn("放弃", Vector2(68, 30), Color("#451a24"), Color("#fca5a5"))
 	_back_btn.add_theme_font_size_override("font_size", 13)
 	_back_btn.pressed.connect(func() -> void:
 		if _peek_mode:
@@ -871,6 +871,24 @@ func _build_growth_overlay() -> void:
 	_growth_cards_box.add_theme_constant_override("separation", 20)
 	vb.add_child(_growth_cards_box)
 
+	# 右上角常驻【重开】按钮（位于顶栏高度，避开下方音频胶囊）：回滚并重开前一个 Boss 战房间！
+	var growth_retry_btn := _make_btn("重开", Vector2(92, 34), Color("#78350f"), Color("#fbbf24"))
+	growth_retry_btn.anchor_left = 1.0
+	growth_retry_btn.anchor_right = 1.0
+	growth_retry_btn.anchor_top = 0.0
+	growth_retry_btn.anchor_bottom = 0.0
+	growth_retry_btn.offset_left = -112.0
+	growth_retry_btn.offset_right = -20.0
+	growth_retry_btn.offset_top = 12.0
+	growth_retry_btn.offset_bottom = 46.0
+	growth_retry_btn.add_theme_font_size_override("font_size", 15)
+	growth_retry_btn.tooltip_text = "回滚并重新挑战刚才的首领战斗"
+	growth_retry_btn.pressed.connect(func() -> void:
+		_growth_overlay.visible = false
+		reenter_last_room_requested.emit()
+	)
+	_growth_overlay.add_child(growth_retry_btn)
+
 	# 全站统一右下角绿底【确认】按钮（选中祝福后再确认，防误触）
 	_growth_confirm_btn = _make_btn("确认", Vector2(180, 52), Color("#15803d"), Color("#86efac"))
 	_growth_confirm_btn.anchor_left = 1.0
@@ -927,18 +945,20 @@ func _build_treasure_overlay() -> void:
 	_treasure_body.add_theme_constant_override("separation", 14)
 	vb.add_child(_treasure_body)
 
-	var treasure_retry_btn := _make_btn("重选", Vector2(94, 38), Color("#78350f"), Color("#fbbf24"))
+	var treasure_retry_btn := _make_btn("重开", Vector2(92, 34), Color("#78350f"), Color("#fbbf24"))
 	treasure_retry_btn.anchor_left = 1.0
 	treasure_retry_btn.anchor_right = 1.0
 	treasure_retry_btn.anchor_top = 0.0
 	treasure_retry_btn.anchor_bottom = 0.0
-	treasure_retry_btn.offset_left = -122.0
-	treasure_retry_btn.offset_right = -28.0
-	treasure_retry_btn.offset_top = 20.0
-	treasure_retry_btn.offset_bottom = 58.0
+	treasure_retry_btn.offset_left = -112.0
+	treasure_retry_btn.offset_right = -20.0
+	treasure_retry_btn.offset_top = 12.0
+	treasure_retry_btn.offset_bottom = 46.0
 	treasure_retry_btn.add_theme_font_size_override("font_size", 15)
+	treasure_retry_btn.tooltip_text = "回滚并重新开启本宝箱"
 	treasure_retry_btn.pressed.connect(func() -> void:
-		open_treasure_overlay(_treasure_gold_bonus, _treasure_seed_cache)
+		_treasure_overlay.visible = false
+		reenter_last_room_requested.emit()
 	)
 	_treasure_overlay.add_child(treasure_retry_btn)
 
@@ -1000,17 +1020,21 @@ func _rebuild_branch_map() -> void:
 	_gold_label.text = "%dG" % _player_gold
 	_rebuild_map_relics_bar()
 	_deck_btn.text = "卡组(%d)" % _deck_ids.size()
-	_back_btn.text = "返回战斗" if _peek_mode else "返回"
+	_back_btn.text = "返回战斗" if _peek_mode else ("返回" if _is_run_victory else "放弃")
 	if _reenter_room_btn != null:
-		var can_reenter: bool = (not _peek_mode and not _is_run_victory and _reenterable_node_id >= 0 and _reenterable_kind in ["shop", "rest", "treasure"])
-		_reenter_room_btn.visible = can_reenter
-		if can_reenter:
-			if _reenterable_kind == "shop":
-				_reenter_room_btn.text = "返回商店"
-			elif _reenterable_kind == "rest":
-				_reenter_room_btn.text = "返回休息处"
-			else:
-				_reenter_room_btn.text = "返回宝箱"
+		# 标准模式开局后，在地图任何阶段均提供【重开】按钮：
+		# 偷看地图 -> 重开当前战斗；刚离开上一房间 -> 回滚并重开前一个房间；起跑点 -> 重开本局地图！
+		_reenter_room_btn.visible = not _is_run_victory
+		if _peek_mode:
+			_reenter_room_btn.text = "重开战斗"
+			_reenter_room_btn.tooltip_text = "放弃当前战局进度，重新挑战本场战斗"
+		elif _reenterable_node_id >= 0 and _reenterable_kind in ["combat", "shop", "rest", "treasure"]:
+			_reenter_room_btn.text = "重开上房"
+			var kind_cn: String = "上一场战斗" if _reenterable_kind == "combat" else ("上一个商店" if _reenterable_kind == "shop" else ("上一个休息处" if _reenterable_kind == "rest" else "上一个宝箱"))
+			_reenter_room_btn.tooltip_text = "回滚状态并重开进入地图前的%s" % kind_cn
+		else:
+			_reenter_room_btn.text = "重开本局"
+			_reenter_room_btn.tooltip_text = "以当前英雄重新开始本局第 1 幕冒险"
 
 	var total_floors: int = maxi(2, int(_graph.get("floors", _graph.get("cols", 16))))
 	var total_lanes: int = maxi(1, int(_graph.get("lanes", 7)))

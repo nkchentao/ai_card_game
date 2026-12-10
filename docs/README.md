@@ -15,7 +15,7 @@
 | 04 | 关卡与地图节点 | [04_level_and_map.md](./design/04_level_and_map.md) | Phase 1 定稿（远期待深化） | [04_level_and_map_impl.md](./implementation/04_level_and_map_impl.md) | Phase 5.6 定稿 | Phase 5.6 已同步（STS1:1纵向15层+Boss×7轨无交叉广域纯图标地图） |
 | 05 | 难度曲线与敌人 AI | [05_difficulty_scaling.md](./design/05_difficulty_scaling.md) | Phase 1 定稿（远期待深化） | [05_difficulty_scaling_impl.md](./implementation/05_difficulty_scaling_impl.md) | Phase 5.4 定稿 | Phase 5.4 已同步（三幕四版81场遭遇+全精英/Boss官方特性1:1精准对齐） |
 | 06 | 遗物、成长与存档 | [06_relics_and_progression.md](./design/06_relics_and_progression.md) | Phase 10.0 定稿 | [06_progression_and_save_impl.md](./implementation/06_progression_and_save_impl.md) | Phase 11.1 定稿 | Phase 11.1 已同步（STS2 298件官方宝物全渠道掉落 + 模式一 12 英雄轻量微调初始宝物反固化升级） |
-| 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | Phase 1.5 定稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | Phase 12.3 定稿 | Phase 12.3 已同步（首页四入口+1×3模式二立绘+高清晰粗体UI+《杀戮尖塔》暗黑管弦3首循环BGM与25种战斗打击防御受伤音效） |
+| 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | Phase 1.5 定稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | Phase 13.1 定稿 | Phase 13.1 已同步（首页四入口+1×3模式二立绘+杀戮尖塔3首BGM与25种音效+防误点放弃二次确认与全程全界面重开回上一房间） |
 | 08 | 局域网联机合作模式 | [08_lan_coop_multiplayer.md](./design/08_lan_coop_multiplayer.md) | Phase 8.0 定稿 | [08_lan_coop_multiplayer_impl.md](./implementation/08_lan_coop_multiplayer_impl.md) | Phase 8.1 定稿 | Phase 8.1 已同步（首页三模式+IP:Port局域网直连+2~4人STS2全规则+20联机专属卡+36项全绿验收） |
 
 ---

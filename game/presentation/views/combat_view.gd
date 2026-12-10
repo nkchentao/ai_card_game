@@ -444,7 +444,7 @@ func _build_ui() -> void:
 	retry_btn.pressed.connect(func() -> void: retry_battle_requested.emit())
 	top_hbox.add_child(retry_btn)
 
-	var back_btn := CombatHudWidgets.TopIconButton.new("draft", "选牌")
+	var back_btn := CombatHudWidgets.TopIconButton.new("draft", "放弃")
 	back_btn.pressed.connect(func() -> void: return_to_draft_requested.emit())
 	top_hbox.add_child(back_btn)
 
@@ -1126,6 +1126,33 @@ func _build_overlays() -> void:
 	_next_stage_btn.add_theme_stylebox_override("pressed", nxt_h)
 	_next_stage_btn.pressed.connect(func() -> void: proceed_to_map_requested.emit())
 	_result_overlay.add_child(_next_stage_btn)
+
+	# 战利品/选牌/结算全屏覆盖层右上角常驻【重开】按钮（位于顶栏高度，完美避开下方音频胶囊），随时可重打本关！
+	var res_top_retry_btn := Button.new()
+	res_top_retry_btn.text = "重开"
+	res_top_retry_btn.anchor_left = 1.0
+	res_top_retry_btn.anchor_right = 1.0
+	res_top_retry_btn.anchor_top = 0.0
+	res_top_retry_btn.anchor_bottom = 0.0
+	res_top_retry_btn.offset_left = -112.0
+	res_top_retry_btn.offset_right = -20.0
+	res_top_retry_btn.offset_top = 12.0
+	res_top_retry_btn.offset_bottom = 46.0
+	res_top_retry_btn.add_theme_font_size_override("font_size", 15)
+	res_top_retry_btn.add_theme_color_override("font_color", Color("#fef9c3"))
+	var rt_st := StyleBoxFlat.new()
+	rt_st.bg_color = Color("#78350f")
+	rt_st.border_color = Color("#fbbf24")
+	rt_st.set_border_width_all(2)
+	rt_st.set_corner_radius_all(8)
+	var rt_h := rt_st.duplicate() as StyleBoxFlat
+	rt_h.bg_color = Color("#92400e")
+	res_top_retry_btn.add_theme_stylebox_override("normal", rt_st)
+	res_top_retry_btn.add_theme_stylebox_override("hover", rt_h)
+	res_top_retry_btn.add_theme_stylebox_override("pressed", rt_h)
+	res_top_retry_btn.tooltip_text = "回滚本场战利品并重新挑战本场战斗"
+	res_top_retry_btn.pressed.connect(func() -> void: retry_battle_requested.emit())
+	_result_overlay.add_child(res_top_retry_btn)
 
 	# 关键：将 _pile_overlay 置于场景树最末尾（晚于 _result_overlay），
 	# 防止战利品/选牌期间查看卡组时，_result_overlay 吞掉 _pile_overlay 左下角【← 返回】按钮的点击输入！

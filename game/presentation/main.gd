@@ -39,6 +39,11 @@ var _is_run_victory: bool = false
 var _last_deck_ids: Array[String] = []
 var _last_hero_title: String = "无名旅者"
 var _difficulty_level: int = 3
+var _run_start_deck_ids: Array[String] = []
+var _run_start_hero_title: String = "无名旅者"
+var _run_start_difficulty: int = 3
+var _abandon_confirm_overlay: ColorRect = null
+var _abandon_confirm_desc: Label = null
 var _run_hp: int = 80
 var _run_max_hp: int = 80
 var _run_gold: int = RunMapService.STARTING_GOLD
@@ -181,6 +186,8 @@ func _ready() -> void:
 
 	# 全局精巧悬浮音频开关（置于所有页面顶栏下方右缘，不遮挡任何现有按钮）
 	_build_audio_control_dock()
+	# 全站统一「放弃本局冒险」二次确认弹窗（防误点退出整局）
+	_build_abandon_confirm_overlay()
 	SoundManager.bgm("spire_ambient", 0.9)
 
 
@@ -344,6 +351,9 @@ func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int =
 		_last_deck_ids.append(str(cid))
 	_last_hero_title = hero_title
 	_difficulty_level = clampi(difficulty_level, 1, 5)
+	_run_start_deck_ids = _last_deck_ids.duplicate()
+	_run_start_hero_title = _last_hero_title
+	_run_start_difficulty = _difficulty_level
 	_run_hp = 80
 	_run_max_hp = 80
 	_run_gold = RunMapService.STARTING_GOLD
@@ -371,16 +381,17 @@ func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int =
 	_show_run_map(false)
 
 
-func _init_act_graph(act_id: String) -> void:
+func _init_act_graph(act_id: String, preserve_last_room_snapshot: bool = false) -> void:
 	_current_act_id = act_id
 	_battle_seed_counter += 104729
 	_act_graph = RunMapService.generate_act_graph(act_id, _enemy_db, _battle_seed_counter)
 	_visited_node_ids.clear()
 	_last_cleared_node_id = -1
 	_active_node_id = -1
-	_room_entry_snapshot.clear()
-	_reenterable_node_id = -1
-	_reenterable_kind = ""
+	if not preserve_last_room_snapshot:
+		_room_entry_snapshot.clear()
+		_reenterable_node_id = -1
+		_reenterable_kind = ""
 
 
 func _on_switch_act1_variant(target_act_id: String) -> void:
@@ -436,7 +447,12 @@ func _capture_room_entry_snapshot(node_id: int, kind: String, room_seed: int, ti
 		"remove_cost": _card_remove_cost,
 		"bonuses": _run_bonuses.duplicate(true),
 		"seen_counts": _get_active_synergy_svc().get_run_seen_snapshot() if _get_active_synergy_svc() != null else {},
-		"room_seed": room_seed
+		"room_seed": room_seed,
+		"act_id": _current_act_id,
+		"act_graph": _act_graph.duplicate(true),
+		"visited_node_ids": _visited_node_ids.duplicate(),
+		"last_cleared_node_id": _last_cleared_node_id,
+		"is_run_victory": _is_run_victory
 	}
 
 
@@ -458,6 +474,20 @@ func _restore_room_entry_snapshot() -> void:
 		var s_snap: Variant = _room_entry_snapshot.get("seen_counts", {})
 		if s_snap is Dictionary:
 			active_syn_r.restore_run_seen_counts(s_snap as Dictionary)
+	var snap_act: String = str(_room_entry_snapshot.get("act_id", ""))
+	if not snap_act.is_empty():
+		_current_act_id = snap_act
+	var snap_graph: Variant = _room_entry_snapshot.get("act_graph", {})
+	if snap_graph is Dictionary and not (snap_graph as Dictionary).is_empty():
+		_act_graph = (snap_graph as Dictionary).duplicate(true)
+	var snap_vis: Variant = _room_entry_snapshot.get("visited_node_ids", null)
+	if snap_vis is Array:
+		_visited_node_ids.clear()
+		for vid in (snap_vis as Array):
+			_visited_node_ids.append(int(vid))
+	_last_cleared_node_id = int(_room_entry_snapshot.get("last_cleared_node_id", _last_cleared_node_id))
+	_active_node_id = int(_room_entry_snapshot.get("node_id", _active_node_id))
+	_is_run_victory = bool(_room_entry_snapshot.get("is_run_victory", false))
 	_refresh_hero_title()
 
 
@@ -601,21 +631,43 @@ func _on_treasure_resolved(gold_gain: int, heal_amount: int, max_hp_bonus: int, 
 
 
 func _on_reenter_last_room_requested() -> void:
-	## 离开商店/休息处/宝箱回到地图后，只要尚未选择下一关卡，随时可以返回该房间继续操作或点击【重选】！
-	if _reenterable_node_id < 0 or _reenterable_kind.is_empty():
+	## 地图/宝箱/Boss 过幕界面统一【重开】入口：
+	## 1) 若当前是在战斗中偷看地图，关闭偷看并直接重开当前战斗；
+	## 2) 若存在进入地图前的前一个房间快照（战斗/精英/Boss/商店/休息处/宝箱），无损回滚至进该房前并重新进入该房；
+	## 3) 若处于第 1 幕起跑点（尚未进入过任何房间），以当前英雄与配置重开全新第 1 幕地图！
+	SoundManager.sfx("ui_click")
+	if _combat_view.visible and _map_view.visible:
+		_map_view.visible = false
+		_combat_view.set_map_peek_open(false)
+		_on_retry_battle_requested()
 		return
-	if _reenterable_kind == "shop":
-		_hide_all_views()
-		_shop_view.visible = true
-		_shop_view.reopen_existing_state()
-	elif _reenterable_kind == "rest":
-		_hide_all_views()
-		_rest_view.visible = true
-		_rest_view.reopen_existing_state()
-	elif _reenterable_kind == "treasure":
-		_restore_room_entry_snapshot()
-		var t_seed: int = int(_room_entry_snapshot.get("room_seed", _battle_seed_counter * 31))
-		_map_view.open_treasure_overlay(55, t_seed)
+	if not _room_entry_snapshot.is_empty():
+		var snap_kind: String = str(_room_entry_snapshot.get("kind", ""))
+		if snap_kind == "combat":
+			_reenterable_node_id = -1
+			_reenterable_kind = ""
+			_on_retry_battle_requested()
+			return
+		elif snap_kind == "shop":
+			_reenterable_node_id = -1
+			_reenterable_kind = ""
+			_on_retry_shop_requested()
+			return
+		elif snap_kind == "rest":
+			_reenterable_node_id = -1
+			_reenterable_kind = ""
+			_on_retry_rest_requested()
+			return
+		elif snap_kind == "treasure":
+			_reenterable_node_id = -1
+			_reenterable_kind = ""
+			_restore_room_entry_snapshot()
+			var t_seed: int = int(_room_entry_snapshot.get("room_seed", _battle_seed_counter * 31))
+			_show_run_map(false)
+			_map_view.open_treasure_overlay(55, t_seed)
+			return
+	if not _run_start_deck_ids.is_empty():
+		_begin_new_run(_run_start_deck_ids, _run_start_hero_title, _run_start_difficulty)
 
 
 func _on_open_combat_peek_map() -> void:
@@ -734,6 +786,8 @@ func _on_proceed_to_map_requested() -> void:
 	var cleared_node: Dictionary = _get_graph_node(_active_node_id)
 	var tier: String = str(cleared_node.get("tier", "normal"))
 	_mark_active_node_cleared()
+	_reenterable_node_id = _active_node_id
+	_reenterable_kind = "combat"
 
 	if tier == "boss":
 		var next_act: String = RunMapService.get_next_act_id(_current_act_id)
@@ -799,7 +853,8 @@ func _on_growth_option_chosen(option: Dictionary, is_boss_transition: bool) -> v
 	if is_boss_transition:
 		var next_act: String = RunMapService.get_next_act_id(_current_act_id)
 		if not next_act.is_empty():
-			_init_act_graph(next_act)
+			# 保留刚刚打完的上一幕 Boss 房快照，进入新幕地图后在选第一个节点前点【重开】仍可退回上一幕 Boss 战重打！
+			_init_act_graph(next_act, true)
 	_show_run_map(false)
 
 
@@ -811,7 +866,18 @@ func _mark_active_node_cleared() -> void:
 
 
 func _on_return_to_draft_requested() -> void:
+	## 任何进行中的整局冒险（战斗/地图/商店/休息处，未三幕通关）点击退出/放弃必须弹出二次确认，彻底杜绝误点丢进度！
 	SoundManager.sfx("ui_click")
+	var in_active_run: bool = (_combat_view.visible or _map_view.visible or _shop_view.visible or _rest_view.visible)
+	if in_active_run and not _is_run_victory and _abandon_confirm_overlay != null:
+		_open_abandon_confirm_overlay()
+		return
+	_execute_abandon_to_draft()
+
+
+func _execute_abandon_to_draft() -> void:
+	if _abandon_confirm_overlay != null:
+		_abandon_confirm_overlay.visible = false
 	_hide_all_views()
 	if _launch_mode == "standard":
 		_draft_view.release_pool_cards()
@@ -823,6 +889,122 @@ func _on_return_to_draft_requested() -> void:
 		_draft_view.visible = true
 		_draft_view.ensure_pool_built()
 	SoundManager.bgm("spire_ambient", 0.75)
+
+
+func _build_abandon_confirm_overlay() -> void:
+	_abandon_confirm_overlay = ColorRect.new()
+	_abandon_confirm_overlay.name = "AbandonConfirmOverlay"
+	_abandon_confirm_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_abandon_confirm_overlay.color = Color(0.02, 0.03, 0.06, 0.84)
+	_abandon_confirm_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_abandon_confirm_overlay.visible = false
+	_abandon_confirm_overlay.z_index = 460
+	add_child(_abandon_confirm_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_abandon_confirm_overlay.add_child(center)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(460, 236)
+	var c_st := StyleBoxFlat.new()
+	c_st.bg_color = Color(0.09, 0.11, 0.16, 0.98)
+	c_st.border_color = Color("#f59e0b")
+	c_st.set_border_width_all(2)
+	c_st.set_corner_radius_all(14)
+	c_st.content_margin_left = 28
+	c_st.content_margin_right = 28
+	c_st.content_margin_top = 24
+	c_st.content_margin_bottom = 24
+	c_st.shadow_color = Color(0, 0, 0, 0.65)
+	c_st.shadow_size = 16
+	card.add_theme_stylebox_override("panel", c_st)
+	center.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 16)
+	card.add_child(vb)
+
+	var title := Label.new()
+	title.text = "确认放弃本局冒险？"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color("#fde047"))
+	vb.add_child(title)
+
+	_abandon_confirm_desc = Label.new()
+	_abandon_confirm_desc.text = "退出后将放弃当前整局进度与已构筑卡组，返回角色选择界面。\n若只想重新挑战当前或上一房间，可取消后点击【重开】。"
+	_abandon_confirm_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_abandon_confirm_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_abandon_confirm_desc.add_theme_font_size_override("font_size", 15)
+	_abandon_confirm_desc.add_theme_color_override("font_color", Color("#e2e8f0"))
+	vb.add_child(_abandon_confirm_desc)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 28)
+	vb.add_child(btn_row)
+
+	# 遵循全站规范：左取消（继续冒险），右确认（放弃本局）
+	var cancel_btn := Button.new()
+	cancel_btn.text = "取消"
+	cancel_btn.custom_minimum_size = Vector2(152, 46)
+	cancel_btn.add_theme_font_size_override("font_size", 17)
+	cancel_btn.add_theme_color_override("font_color", Color("#fef9c3"))
+	var ca_st := StyleBoxFlat.new()
+	ca_st.bg_color = Color("#166534")
+	ca_st.border_color = Color("#86efac")
+	ca_st.set_border_width_all(2)
+	ca_st.set_corner_radius_all(10)
+	var ca_h := ca_st.duplicate() as StyleBoxFlat
+	ca_h.bg_color = Color("#15803d")
+	cancel_btn.add_theme_stylebox_override("normal", ca_st)
+	cancel_btn.add_theme_stylebox_override("hover", ca_h)
+	cancel_btn.add_theme_stylebox_override("pressed", ca_h)
+	cancel_btn.pressed.connect(cancel_abandon_run)
+	btn_row.add_child(cancel_btn)
+
+	var confirm_btn := Button.new()
+	confirm_btn.text = "确认放弃"
+	confirm_btn.custom_minimum_size = Vector2(152, 46)
+	confirm_btn.add_theme_font_size_override("font_size", 17)
+	confirm_btn.add_theme_color_override("font_color", Color("#ffffff"))
+	var cf_st := StyleBoxFlat.new()
+	cf_st.bg_color = Color("#991b1b")
+	cf_st.border_color = Color("#fca5a5")
+	cf_st.set_border_width_all(2)
+	cf_st.set_corner_radius_all(10)
+	var cf_h := cf_st.duplicate() as StyleBoxFlat
+	cf_h.bg_color = Color("#b91c1c")
+	confirm_btn.add_theme_stylebox_override("normal", cf_st)
+	confirm_btn.add_theme_stylebox_override("hover", cf_h)
+	confirm_btn.add_theme_stylebox_override("pressed", cf_h)
+	confirm_btn.pressed.connect(confirm_abandon_run)
+	btn_row.add_child(confirm_btn)
+
+
+func _open_abandon_confirm_overlay() -> void:
+	if _abandon_confirm_overlay == null:
+		_execute_abandon_to_draft()
+		return
+	move_child(_abandon_confirm_overlay, get_child_count() - 1)
+	_abandon_confirm_overlay.visible = true
+
+
+func is_abandon_confirm_visible() -> bool:
+	return _abandon_confirm_overlay != null and _abandon_confirm_overlay.visible
+
+
+func cancel_abandon_run() -> void:
+	SoundManager.sfx("ui_click")
+	if _abandon_confirm_overlay != null:
+		_abandon_confirm_overlay.visible = false
+
+
+func confirm_abandon_run() -> void:
+	SoundManager.sfx("ui_click")
+	_execute_abandon_to_draft()
 
 
 func _refresh_hero_title() -> void:

@@ -49,6 +49,7 @@ func _init() -> void:
 	_run_test("38_标准模式二原创平衡牌10角色聚类物理隔离与全链路校验", _test_standard_mode2_500_cards_and_10_roles)
 	_run_test("39_STS2全量298宝物系统精英Boss宝物奖励与四档蓝金升级概率梯度校验", _test_sts2_full_relics_and_tiered_rewards)
 	_run_test("40_杀戮尖塔风格BGM与全套25种战斗音效合成与静音防崩校验", _test_sts_audio_bgm_and_sfx)
+	_run_test("41_退出放弃整局二次确认与全流程重开回上一房间闭环校验", _test_abandon_confirm_and_full_restart_flow)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -4481,3 +4482,114 @@ func _test_sts_audio_bgm_and_sfx() -> void:
 	sm.set_sfx_on(true)
 	_assert_true(sm._sfx_enabled, "开启音效开关后 _sfx_enabled 应为 true")
 	sm.free()
+
+
+func _test_abandon_confirm_and_full_restart_flow() -> void:
+	## 校验：1) 进行中整局退出/放弃必须弹二次确认（取消留在本局，确认才退出）；
+	## 2) 标准模式开局后任意界面（起跑地图/战斗/战利品/商店/休息处/战后地图）均提供【重开】；
+	## 3) 在地图点【重开】精准时光倒流回滚血量/金币/卡组/已通关节点并重开进入地图前的前一个房间！
+	var main_scene: PackedScene = load("res://presentation/main.tscn")
+	_assert_true(main_scene != null, "应成功加载 main.tscn")
+	if main_scene == null:
+		return
+	var main_node: Node = main_scene.instantiate()
+	root.add_child(main_node)
+
+	# 1. 从标准模式启动一局冒险（进入第 1 幕起跑点地图）
+	main_node._launch_mode = "standard"
+	main_node._active_role_id = "cinder_breaker"
+	var starter_deck: Array[String] = main_node._synergy_svc.get_role_starter_deck("cinder_breaker")
+	main_node._begin_new_run(starter_deck, "雷恩", 3)
+	_assert_true(main_node._map_view.visible, "开局应显示第 1 幕地图")
+	_assert_true(main_node._map_view._reenter_room_btn != null and main_node._map_view._reenter_room_btn.visible, "起跑点地图顶栏必须显示【重开】按钮")
+	_assert_eq(main_node._map_view._reenter_room_btn.text, "重开本局", "起跑点尚未进过房间时重开按钮文案应为重开本局")
+	_assert_eq(main_node._map_view._back_btn.text, "放弃", "地图顶栏退出按钮应清晰标注为放弃")
+
+	# 2. 在地图点【放弃】必须弹出二次确认，严禁直接退出！
+	main_node._on_return_to_draft_requested()
+	_assert_true(main_node.is_abandon_confirm_visible(), "地图点击放弃时必须弹出二次确认弹窗防误点")
+	_assert_true(main_node._map_view.visible and not main_node._char_select_view.visible, "未确认放弃前必须停留在当前地图")
+	main_node.cancel_abandon_run()
+	_assert_true(not main_node.is_abandon_confirm_visible() and main_node._map_view.visible, "点击取消后应关闭确认窗并继续停留在地图")
+
+	# 3. 找一个第 1 层战斗节点进入，验证战斗中点放弃同样弹二次确认
+	var combat_nid: int = -1
+	var shop_nid: int = -1
+	var rest_nid: int = -1
+	for raw_n in main_node._act_graph.get("nodes", []):
+		var nd: Dictionary = raw_n
+		var k: String = str(nd.get("kind", ""))
+		var nid: int = int(nd.get("id", -1))
+		if k == "combat" and combat_nid < 0:
+			combat_nid = nid
+		elif k == "shop" and shop_nid < 0:
+			shop_nid = nid
+		elif k == "rest" and rest_nid < 0:
+			rest_nid = nid
+	_assert_true(combat_nid >= 0, "第 1 幕地图应包含战斗节点")
+	var pre_deck_cnt: int = main_node._last_deck_ids.size()
+	var pre_gold: int = main_node._run_gold
+	var pre_hp: int = main_node._run_hp
+
+	main_node._on_enter_graph_node(combat_nid)
+	_assert_true(main_node._combat_view.visible, "进入战斗节点后应显示战斗界面")
+	main_node._on_return_to_draft_requested()
+	_assert_true(main_node.is_abandon_confirm_visible(), "战斗中点击放弃必须弹出二次确认弹窗")
+	main_node.cancel_abandon_run()
+	_assert_true(main_node._combat_view.visible, "取消放弃后应继续留在当前战斗")
+
+	# 4. 模拟战斗结束拿了金币与奖励牌后回到地图 -> 地图顶栏显示【重开上房】 -> 点击后时光倒流回滚并重开刚才那场战斗！
+	main_node._on_gold_reward_claimed(33)
+	main_node._on_reward_card_chosen("shrug_it_off")
+	main_node._combat_view._controller.state.player.hp = 52
+	main_node._on_proceed_to_map_requested()
+	_assert_true(main_node._map_view.visible, "战后推进应回到地图")
+	_assert_eq(main_node._last_deck_ids.size(), pre_deck_cnt + 1, "战后选牌应加入卡组")
+	_assert_eq(main_node._run_gold, pre_gold + 33, "战后金币应累加")
+	_assert_true(main_node._visited_node_ids.has(combat_nid), "战后地图应标记刚才的战斗节点已通关")
+	_assert_true(main_node._map_view._reenter_room_btn.visible, "战后地图必须持续显示重开按钮")
+	_assert_eq(main_node._map_view._reenter_room_btn.text, "重开上房", "战后地图重开按钮应明确提示重开上房")
+
+	# 核心验证：在地图点【重开上房】 -> 回到进入地图前的前一个战斗房间，且金币/卡组/血量/已通关节点 100% 时光倒流！
+	main_node._on_reenter_last_room_requested()
+	_assert_true(main_node._combat_view.visible and not main_node._map_view.visible, "地图点重开后必须立刻回到前一个战斗房间")
+	_assert_eq(main_node._last_deck_ids.size(), pre_deck_cnt, "地图重开前一个战斗房间后，卡组必须回滚至战前数量")
+	_assert_eq(main_node._run_gold, pre_gold, "地图重开前一个战斗房间后，金币必须回滚至战前数量")
+	_assert_eq(main_node._run_hp, pre_hp, "地图重开前一个战斗房间后，血量必须回滚至战前血量")
+	_assert_true(not main_node._visited_node_ids.has(combat_nid), "地图重开前一个战斗房间后，该节点通关标记必须同步回滚")
+
+	# 5. 验证商店回到地图后点【重开上房】同样回滚金币并重开前一个商店
+	if shop_nid >= 0:
+		main_node._on_enter_graph_node(shop_nid)
+		_assert_true(main_node._shop_view.visible, "应进入商店房间")
+		var gold_before_shop: int = main_node._run_gold
+		var shop_deck: Array[String] = main_node._last_deck_ids.duplicate()
+		shop_deck.append("pommel_strike")
+		main_node._on_shop_closed(maxi(0, gold_before_shop - 50), main_node._run_hp, shop_deck, false)
+		_assert_true(main_node._map_view.visible, "离开商店应回到地图")
+		_assert_eq(main_node._map_view._reenter_room_btn.text, "重开上房", "离店后地图应显示重开上房")
+		main_node._on_reenter_last_room_requested()
+		_assert_true(main_node._shop_view.visible, "离店回地图后点重开必须重新进入前一个商店")
+		_assert_eq(main_node._run_gold, gold_before_shop, "重开前一个商店必须完整回滚进店前金币")
+		_assert_eq(main_node._last_deck_ids.size(), pre_deck_cnt, "重开前一个商店必须完整回滚进店前卡组")
+
+	# 6. 验证休息处回地图后点【重开上房】同样回滚血量并重开前一个休息处
+	if rest_nid >= 0:
+		main_node._run_hp = 45
+		main_node._on_enter_graph_node(rest_nid)
+		_assert_true(main_node._rest_view.visible, "应进入营火休息处")
+		main_node._on_rest_completed(70, main_node._last_deck_ids.duplicate())
+		_assert_true(main_node._map_view.visible and main_node._run_hp == 70, "休息后应回血并返回地图")
+		main_node._on_reenter_last_room_requested()
+		_assert_true(main_node._rest_view.visible, "离营火回地图后点重开必须重新进入前一个休息处")
+		_assert_eq(main_node._run_hp, 45, "重开前一个休息处必须完整回滚进房前血量")
+
+	# 7. 验证点击【确认放弃】后真正安全退出回选角页
+	main_node._on_return_to_draft_requested()
+	_assert_true(main_node.is_abandon_confirm_visible(), "商店/休息处/战斗中放弃必须弹二次确认")
+	main_node.confirm_abandon_run()
+	_assert_true(not main_node.is_abandon_confirm_visible(), "确认放弃后确认窗应关闭")
+	_assert_true(main_node._char_select_view.visible and not main_node._rest_view.visible, "确认放弃后应正确返回标准模式角色选择界面")
+
+	root.remove_child(main_node)
+	main_node.free()
