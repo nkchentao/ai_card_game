@@ -54,11 +54,10 @@ jobs:
 
       - name: 准备中文字体子集工具并生成内嵌高清粗黑中文字体
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-wqy-microhei python3-fonttools
+          pip3 install --quiet fonttools || (sudo apt-get update && sudo apt-get install -y python3-fonttools fonts-wqy-microhei)
           mkdir -p game/assets/fonts /tmp/font_raw
           SRC_FONT=""
-          if curl -fSL --retry 2 "https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf" -o /tmp/font_raw/NotoSansSC.ttf; then
+          if curl -fSL --retry 3 "https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf" -o /tmp/font_raw/NotoSansSC.ttf; then
             SRC_FONT="/tmp/font_raw/NotoSansSC.ttf"
           elif [ -f /usr/share/fonts/truetype/wqy/wqy-microhei.ttc ]; then
             SRC_FONT="/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"
