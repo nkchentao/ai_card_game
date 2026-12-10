@@ -4713,13 +4713,13 @@
       "keywords": [],
       "description_template": "造成 {damage} 点伤害，施加 3 层火印。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 3, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
         {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 3}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害，施加 4 层火印。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
+          {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
           {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 4}
         ]
       }
@@ -4781,13 +4781,13 @@
       "keywords": [],
       "description_template": "获得 {block} 点格挡，对敌人施加 3 层霜印。",
       "effects": [
-        {"type": "block", "amount": 4},
+        {"type": "block", "amount": 5},
         {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
       ],
       "upgrade": {
         "description_template": "获得 {block} 点格挡，对敌人施加 4 层霜印。",
         "effects": [
-          {"type": "block", "amount": 6},
+          {"type": "block", "amount": 7},
           {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 4}
         ]
       }
@@ -4807,15 +4807,17 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "hellfire_eruption",
-      "mechanic_tags": ["meltdown", "alchemy"],
+      "mechanic_tags": ["meltdown", "block", "alchemy"],
       "keywords": [],
-      "description_template": "对目标敌人施加 3 层火印。",
+      "description_template": "获得 {block} 点格挡，对敌人施加 3 层火印。",
       "effects": [
+        {"type": "block", "amount": 4},
         {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 3}
       ],
       "upgrade": {
-        "description_template": "对目标敌人施加 4 层火印。",
+        "description_template": "获得 {block} 点格挡，对敌人施加 4 层火印。",
         "effects": [
+          {"type": "block", "amount": 6},
           {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 4}
         ]
       }
@@ -4839,14 +4841,14 @@
       "keywords": ["vulnerable"],
       "description_template": "造成 {damage} 点伤害，敌我同时获得 1 层易伤。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
         {"type": "both_apply_status", "status": "vulnerable", "amount": 1, "enemy_target": "enemy"}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害，敌我同时获得 2 层易伤。",
+        "description_template": "造成 {damage} 点伤害，敌我同时获得 1 层易伤。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 9, "hits": 1},
-          {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "enemy"}
+          {"type": "damage", "target": "enemy", "amount": 12, "hits": 1},
+          {"type": "both_apply_status", "status": "vulnerable", "amount": 1, "enemy_target": "enemy"}
         ]
       }
     },
@@ -4869,13 +4871,13 @@
       "keywords": ["weak"],
       "description_template": "获得 {block} 点格挡，你与所有敌人同获 1 层虚弱。",
       "effects": [
-        {"type": "block", "amount": 4},
+        {"type": "block", "amount": 6},
         {"type": "both_apply_status", "status": "weak", "amount": 1, "enemy_target": "all_enemies"}
       ],
       "upgrade": {
         "description_template": "获得 {block} 点格挡，你与所有敌人同获 2 层虚弱。",
         "effects": [
-          {"type": "block", "amount": 6},
+          {"type": "block", "amount": 8},
           {"type": "both_apply_status", "status": "weak", "amount": 2, "enemy_target": "all_enemies"}
         ]
       }
@@ -4927,16 +4929,16 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["meltdown", "block", "aoe"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡，对所有敌人施加 1 层霜印。",
+      "description_template": "获得 {block} 点格挡，对所有敌人施加 2 层霜印。",
       "effects": [
         {"type": "block", "amount": 5},
-        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 1}
+        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡，对所有敌人施加 2 层霜印。",
+        "description_template": "获得 {block} 点格挡，对所有敌人施加 3 层霜印。",
         "effects": [
           {"type": "block", "amount": 7},
-          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 2}
+          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 3}
         ]
       }
     },
@@ -4985,14 +4987,15 @@
       "vfx_preset": "hellfire_eruption",
       "mechanic_tags": ["block", "alchemy", "meltdown"],
       "keywords": [],
-      "description_template": "消耗 5 点格挡，对目标敌人施加 5 层火印。",
+      "description_template": "施加 2 层火印；消耗 5 点格挡以再施加 5 层火印。",
       "effects": [
+        {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 2},
         {"type": "spend_block", "target": "enemy", "amount": 5, "all": false, "require_full": true, "gain_energy": 0, "draw": 0, "burn_mark_divisor": 1, "frost_mark_divisor": 0, "damage_mult": 0.0}
       ],
       "upgrade": {
-        "cost": 0,
-        "description_template": "消耗 5 点格挡，对目标敌人施加 5 层火印。",
+        "description_template": "施加 3 层火印；消耗 5 点格挡以再施加 5 层火印。",
         "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 3},
           {"type": "spend_block", "target": "enemy", "amount": 5, "all": false, "require_full": true, "gain_energy": 0, "draw": 0, "burn_mark_divisor": 1, "frost_mark_divisor": 0, "damage_mult": 0.0}
         ]
       }
@@ -5106,13 +5109,13 @@
       "keywords": [],
       "description_template": "获得 {block} 点格挡，使最左侧手牌永久打出时获 2 点格挡。",
       "effects": [
-        {"type": "block", "amount": 4},
+        {"type": "block", "amount": 5},
         {"type": "coat_hand_oil", "scope": "leftmost", "bonus_damage": 0, "bonus_block": 0, "cost_delta": 0, "burn_mark": 0, "frost_mark": 0, "block_on_play": 2}
       ],
       "upgrade": {
         "description_template": "获得 {block} 点格挡，使最左侧手牌永久打出时获 3 点格挡。",
         "effects": [
-          {"type": "block", "amount": 6},
+          {"type": "block", "amount": 7},
           {"type": "coat_hand_oil", "scope": "leftmost", "bonus_damage": 0, "bonus_block": 0, "cost_delta": 0, "burn_mark": 0, "frost_mark": 0, "block_on_play": 3}
         ]
       }
@@ -5154,7 +5157,7 @@
       "rarity": "common",
       "card_pool": "mode2_alchemy",
       "cost": 0,
-      "target": "enemy",
+      "target": "all_enemies",
       "exhaust_self": true,
       "retain": false,
       "innate": false,
@@ -5162,16 +5165,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "hellfire_eruption",
-      "mechanic_tags": ["meltdown", "zero_cost", "exhaust"],
+      "mechanic_tags": ["meltdown", "aoe", "zero_cost", "exhaust"],
       "keywords": ["exhaust"],
-      "description_template": "对目标敌人施加 2 层火印。消耗。",
+      "description_template": "对所有敌人施加 2 层火印。消耗。",
       "effects": [
-        {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 2}
+        {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 2}
       ],
       "upgrade": {
-        "description_template": "对目标敌人施加 3 层火印。消耗。",
+        "description_template": "对所有敌人施加 3 层火印。消耗。",
         "effects": [
-          {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 3}
+          {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 3}
         ]
       }
     },
@@ -5264,16 +5267,14 @@
       "vfx_preset": "hellfire_eruption",
       "mechanic_tags": ["meltdown", "alchemy"],
       "keywords": [],
-      "description_template": "目标每层霜印使伤害 +5，造成 {damage} 点伤害并挂 3 火印。",
+      "description_template": "目标每层火印使伤害 +4，造成 {damage} 点伤害。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": {"source": "target_status", "status": "frost_mark", "base": 2, "mult": 5}, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 3}
+        {"type": "damage", "target": "enemy", "amount": {"source": "target_status", "status": "burn_mark", "base": 5, "mult": 4}, "hits": 1}
       ],
       "upgrade": {
-        "description_template": "目标每层霜印使伤害 +7，造成 {damage} 点伤害并挂 4 火印。",
+        "description_template": "目标每层火印使伤害 +5，造成 {damage} 点伤害。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": {"source": "target_status", "status": "frost_mark", "base": 4, "mult": 7}, "hits": 1},
-          {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 4}
+          {"type": "damage", "target": "enemy", "amount": {"source": "target_status", "status": "burn_mark", "base": 7, "mult": 5}, "hits": 1}
         ]
       }
     },
@@ -5294,16 +5295,16 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["aoe", "alchemy", "meltdown"],
       "keywords": [],
-      "description_template": "主目标每层火印使伤害 +3，对全体造成 {damage} 点伤害并挂 2 霜印。",
+      "description_template": "对所有敌人造成 {damage} 点伤害，并施加 3 层霜印。",
       "effects": [
-        {"type": "damage", "target": "all_enemies", "amount": {"source": "target_status", "status": "burn_mark", "base": 2, "mult": 3}, "hits": 1},
-        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 2}
+        {"type": "damage", "target": "all_enemies", "amount": 4, "hits": 1},
+        {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 3}
       ],
       "upgrade": {
-        "description_template": "主目标每层火印使伤害 +5，对全体造成 {damage} 点伤害并挂 3 霜印。",
+        "description_template": "对所有敌人造成 {damage} 点伤害，并施加 4 层霜印。",
         "effects": [
-          {"type": "damage", "target": "all_enemies", "amount": {"source": "target_status", "status": "burn_mark", "base": 3, "mult": 5}, "hits": 1},
-          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 3}
+          {"type": "damage", "target": "all_enemies", "amount": 6, "hits": 1},
+          {"type": "apply_status", "target": "all_enemies", "status": "frost_mark", "amount": 4}
         ]
       }
     },
@@ -5322,18 +5323,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "blood_rend",
-      "mechanic_tags": ["gambit", "vulnerable"],
-      "keywords": ["vulnerable"],
-      "description_template": "造成 {damage} 点伤害，敌我同时获得 1 层易伤。",
+      "mechanic_tags": ["gambit", "edge"],
+      "keywords": [],
+      "description_template": "自身每种负面状态使伤害 +7，造成 {damage} 点伤害。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
-        {"type": "both_apply_status", "status": "vulnerable", "amount": 1, "enemy_target": "enemy"}
+        {"type": "damage", "target": "enemy", "amount": {"source": "self_debuff_count", "base": 6, "mult": 7}, "hits": 1}
       ],
       "upgrade": {
-        "description_template": "造成 {damage} 点伤害，敌我同时获得 2 层易伤。",
+        "description_template": "自身每种负面状态使伤害 +9，造成 {damage} 点伤害。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 11, "hits": 1},
-          {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "enemy"}
+          {"type": "damage", "target": "enemy", "amount": {"source": "self_debuff_count", "base": 8, "mult": 9}, "hits": 1}
         ]
       }
     },
@@ -5344,7 +5343,7 @@
       "rarity": "uncommon",
       "card_pool": "mode2_alchemy",
       "cost": 1,
-      "target": "enemy",
+      "target": "all_enemies",
       "exhaust_self": false,
       "retain": false,
       "innate": false,
@@ -5352,18 +5351,18 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "thunder_judgment",
-      "mechanic_tags": ["gambit", "weak", "meltdown"],
+      "mechanic_tags": ["gambit", "weak", "aoe", "meltdown"],
       "keywords": ["weak"],
-      "description_template": "自身获得 1 层虚弱，对目标敌人施加 4 层火印。",
+      "description_template": "自身获得 1 层虚弱，对所有敌人施加 4 层火印。",
       "effects": [
         {"type": "apply_status", "target": "self", "status": "weak", "amount": 1},
-        {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 4}
+        {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 4}
       ],
       "upgrade": {
-        "description_template": "自身获得 1 层虚弱，对目标敌人施加 5 层火印。",
+        "description_template": "自身获得 1 层虚弱，对所有敌人施加 6 层火印。",
         "effects": [
           {"type": "apply_status", "target": "self", "status": "weak", "amount": 1},
-          {"type": "apply_status", "target": "enemy", "status": "burn_mark", "amount": 5}
+          {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 6}
         ]
       }
     },
@@ -5386,13 +5385,13 @@
       "keywords": [],
       "description_template": "造成 {damage} 点伤害；消耗 5 点格挡并对目标施加 5 层火印。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
         {"type": "spend_block", "target": "enemy", "amount": 5, "all": false, "require_full": true, "gain_energy": 0, "draw": 0, "burn_mark_divisor": 1, "frost_mark_divisor": 0, "damage_mult": 0.0}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害；消耗 5 点格挡并对目标施加 5 层火印。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
+          {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
           {"type": "spend_block", "target": "enemy", "amount": 5, "all": false, "require_full": true, "gain_energy": 0, "draw": 0, "burn_mark_divisor": 1, "frost_mark_divisor": 0, "damage_mult": 0.0}
         ]
       }
@@ -5416,13 +5415,13 @@
       "keywords": [],
       "description_template": "造成 {damage} 点伤害；消耗 5 点格挡并对目标施加 5 层霜印。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
         {"type": "spend_block", "target": "enemy", "amount": 5, "all": false, "require_full": true, "gain_energy": 0, "draw": 0, "burn_mark_divisor": 0, "frost_mark_divisor": 1, "damage_mult": 0.0}
       ],
       "upgrade": {
         "description_template": "造成 {damage} 点伤害；消耗 5 点格挡并对目标施加 5 层霜印。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
+          {"type": "damage", "target": "enemy", "amount": 8, "hits": 1},
           {"type": "spend_block", "target": "enemy", "amount": 5, "all": false, "require_full": true, "gain_energy": 0, "draw": 0, "burn_mark_divisor": 0, "frost_mark_divisor": 1, "damage_mult": 0.0}
         ]
       }
@@ -5444,15 +5443,15 @@
       "vfx_preset": "savage_flurry",
       "mechanic_tags": ["multi_hit", "draw", "alchemy"],
       "keywords": [],
-      "description_template": "对目标造成 {damage} 点伤害 2 次，并抽 1 张牌。",
+      "description_template": "对目标造成 {damage} 点伤害 3 次，并抽 1 张牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 5, "hits": 2},
+        {"type": "damage", "target": "enemy", "amount": 4, "hits": 3},
         {"type": "draw", "amount": 1}
       ],
       "upgrade": {
-        "description_template": "对目标造成 {damage} 点伤害 2 次，并抽 2 张牌。",
+        "description_template": "对目标造成 {damage} 点伤害 3 次，并抽 2 张牌。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": 7, "hits": 2},
+          {"type": "damage", "target": "enemy", "amount": 5, "hits": 3},
           {"type": "draw", "amount": 2}
         ]
       }
@@ -5474,22 +5473,50 @@
       "vfx_preset": "whirlwind_cyclone",
       "mechanic_tags": ["alchemy", "meltdown"],
       "keywords": [],
-      "description_template": "目标每层火印使伤害 +5，造成 {damage} 点伤害并挂 3 霜印。",
+      "description_template": "目标每层霜印使伤害 +4，造成 {damage} 点伤害。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": {"source": "target_status", "status": "burn_mark", "base": 2, "mult": 5}, "hits": 1},
-        {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 3}
+        {"type": "damage", "target": "enemy", "amount": {"source": "target_status", "status": "frost_mark", "base": 5, "mult": 4}, "hits": 1}
       ],
       "upgrade": {
-        "description_template": "目标每层火印使伤害 +7，造成 {damage} 点伤害并挂 4 霜印。",
+        "description_template": "目标每层霜印使伤害 +5，造成 {damage} 点伤害。",
         "effects": [
-          {"type": "damage", "target": "enemy", "amount": {"source": "target_status", "status": "burn_mark", "base": 4, "mult": 7}, "hits": 1},
-          {"type": "apply_status", "target": "enemy", "status": "frost_mark", "amount": 4}
+          {"type": "damage", "target": "enemy", "amount": {"source": "target_status", "status": "frost_mark", "base": 7, "mult": 5}, "hits": 1}
         ]
       }
     },
     {
       "id": "m2_a27_forbidden_pact",
       "name": "狂炼契约",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "mode2_alchemy",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "blood_rend",
+      "mechanic_tags": ["zero_cost", "edge", "strength", "weak", "exhaust"],
+      "keywords": ["weak", "exhaust"],
+      "description_template": "自身获得 1 层虚弱，获得 2 点力量。消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "weak", "amount": 1},
+        {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "自身获得 1 层虚弱，获得 3 点力量。消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "weak", "amount": 1},
+          {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "m2_a28_venom_transference",
+      "name": "厄运嫁接",
       "type": "skill",
       "rarity": "uncommon",
       "card_pool": "mode2_alchemy",
@@ -5501,46 +5528,17 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "blood_rend",
-      "mechanic_tags": ["zero_cost", "edge", "strength", "exhaust"],
-      "keywords": ["exhaust"],
-      "description_template": "你与目标敌人同时获得 2 点力量。消耗。",
-      "effects": [
-        {"type": "both_apply_status", "status": "strength", "amount": 2, "enemy_target": "enemy"}
-      ],
-      "upgrade": {
-        "description_template": "你与目标敌人同时获得 3 点力量。消耗。",
-        "effects": [
-          {"type": "both_apply_status", "status": "strength", "amount": 3, "enemy_target": "enemy"}
-        ]
-      }
-    },
-    {
-      "id": "m2_a28_venom_transference",
-      "name": "厄运嫁接",
-      "type": "skill",
-      "rarity": "uncommon",
-      "card_pool": "mode2_alchemy",
-      "cost": 1,
-      "target": "enemy",
-      "exhaust_self": true,
-      "retain": false,
-      "innate": false,
-      "ethereal": false,
-      "sly": false,
-      "art_path": "",
       "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["edge", "block", "exhaust"],
+      "mechanic_tags": ["zero_cost", "edge", "block", "exhaust"],
       "keywords": ["exhaust"],
       "description_template": "将自身所有负面状态转移给敌人，每种获 7 点格挡。消耗。",
       "effects": [
         {"type": "purge_self_debuffs", "block_per_debuff": 7, "transfer_to_enemy": true}
       ],
       "upgrade": {
-        "cost": 0,
-        "description_template": "将自身所有负面状态转移给敌人，每种获 9 点格挡。消耗。",
+        "description_template": "将自身所有负面状态转移给敌人，每种获 10 点格挡。消耗。",
         "effects": [
-          {"type": "purge_self_debuffs", "block_per_debuff": 9, "transfer_to_enemy": true}
+          {"type": "purge_self_debuffs", "block_per_debuff": 10, "transfer_to_enemy": true}
         ]
       }
     },
@@ -5566,6 +5564,7 @@
         {"type": "plunder_enemy_strength", "max_amount": 2, "min_steal": 1}
       ],
       "upgrade": {
+        "cost": 0,
         "description_template": "掠夺敌人至多 3 点力量（至少偷取 1 点）。消耗。",
         "effects": [
           {"type": "plunder_enemy_strength", "max_amount": 3, "min_steal": 1}
@@ -5589,14 +5588,14 @@
       "vfx_preset": "corruption_abyss",
       "mechanic_tags": ["zero_cost", "block", "energy", "draw", "exhaust"],
       "keywords": ["exhaust"],
-      "description_template": "消耗 8 点格挡，获得 2 点能量并抽 1 张牌。消耗。",
+      "description_template": "消耗 5 点格挡，获得 2 点能量并抽 1 张牌。消耗。",
       "effects": [
-        {"type": "spend_block", "amount": 8, "all": false, "require_full": true, "gain_energy": 2, "draw": 1, "burn_mark_divisor": 0, "frost_mark_divisor": 0, "damage_mult": 0.0}
+        {"type": "spend_block", "amount": 5, "all": false, "require_full": true, "gain_energy": 2, "draw": 1, "burn_mark_divisor": 0, "frost_mark_divisor": 0, "damage_mult": 0.0}
       ],
       "upgrade": {
-        "description_template": "消耗 6 点格挡，获得 2 点能量并抽 1 张牌。消耗。",
+        "description_template": "消耗 5 点格挡，获得 2 点能量并抽 2 张牌。消耗。",
         "effects": [
-          {"type": "spend_block", "amount": 6, "all": false, "require_full": true, "gain_energy": 2, "draw": 1, "burn_mark_divisor": 0, "frost_mark_divisor": 0, "damage_mult": 0.0}
+          {"type": "spend_block", "amount": 5, "all": false, "require_full": true, "gain_energy": 2, "draw": 2, "burn_mark_divisor": 0, "frost_mark_divisor": 0, "damage_mult": 0.0}
         ]
       }
     },
@@ -5617,16 +5616,16 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["block", "alchemy", "evolve"],
       "keywords": [],
-      "description_template": "获得 {block} 点格挡，使最左侧手牌本场永久格挡 +2。",
+      "description_template": "获得 {block} 点格挡，使最左侧手牌本场永久格挡 +3。",
       "effects": [
-        {"type": "block", "amount": 9},
-        {"type": "coat_hand_oil", "scope": "leftmost", "bonus_damage": 0, "bonus_block": 2, "cost_delta": 0, "burn_mark": 0, "frost_mark": 0, "block_on_play": 0}
+        {"type": "block", "amount": 10},
+        {"type": "coat_hand_oil", "scope": "leftmost", "bonus_damage": 0, "bonus_block": 3, "cost_delta": 0, "burn_mark": 0, "frost_mark": 0, "block_on_play": 0}
       ],
       "upgrade": {
-        "description_template": "获得 {block} 点格挡，使最左侧手牌本场永久格挡 +3。",
+        "description_template": "获得 {block} 点格挡，使最左侧手牌本场永久格挡 +4。",
         "effects": [
-          {"type": "block", "amount": 12},
-          {"type": "coat_hand_oil", "scope": "leftmost", "bonus_damage": 0, "bonus_block": 3, "cost_delta": 0, "burn_mark": 0, "frost_mark": 0, "block_on_play": 0}
+          {"type": "block", "amount": 13},
+          {"type": "coat_hand_oil", "scope": "leftmost", "bonus_damage": 0, "bonus_block": 4, "cost_delta": 0, "burn_mark": 0, "frost_mark": 0, "block_on_play": 0}
         ]
       }
     },
@@ -5636,7 +5635,7 @@
       "type": "skill",
       "rarity": "uncommon",
       "card_pool": "mode2_alchemy",
-      "cost": 1,
+      "cost": 0,
       "target": "self",
       "exhaust_self": true,
       "retain": false,
@@ -5645,16 +5644,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["alchemy", "evolve", "meltdown", "exhaust"],
+      "mechanic_tags": ["zero_cost", "alchemy", "evolve", "meltdown", "exhaust"],
       "keywords": ["exhaust"],
-      "description_template": "使手牌中所有攻击牌永久伤害 +2 并附带 1 层火印。消耗。",
+      "description_template": "使手牌中所有攻击牌永久伤害 +2 并附带 2 层火印。消耗。",
       "effects": [
-        {"type": "coat_hand_oil", "scope": "attacks", "bonus_damage": 2, "bonus_block": 0, "cost_delta": 0, "burn_mark": 1, "frost_mark": 0, "block_on_play": 0}
+        {"type": "coat_hand_oil", "scope": "attacks", "bonus_damage": 2, "bonus_block": 0, "cost_delta": 0, "burn_mark": 2, "frost_mark": 0, "block_on_play": 0}
       ],
       "upgrade": {
-        "description_template": "使手牌中所有攻击牌永久伤害 +3 并附带 2 层火印。消耗。",
+        "description_template": "使手牌中所有攻击牌永久伤害 +3 并附带 3 层火印。消耗。",
         "effects": [
-          {"type": "coat_hand_oil", "scope": "attacks", "bonus_damage": 3, "bonus_block": 0, "cost_delta": 0, "burn_mark": 2, "frost_mark": 0, "block_on_play": 0}
+          {"type": "coat_hand_oil", "scope": "attacks", "bonus_damage": 3, "bonus_block": 0, "cost_delta": 0, "burn_mark": 3, "frost_mark": 0, "block_on_play": 0}
         ]
       }
     },
@@ -5802,7 +5801,7 @@
       "vfx_preset": "hellfire_eruption",
       "mechanic_tags": ["detonate", "aoe"],
       "keywords": [],
-      "description_template": "每当你消耗格挡时，对所有敌人造成 5 点伤害。",
+      "description_template": "每当你消耗格挡时，对所有敌人造成 6 点伤害。",
       "effects": [
         {
           "type": "register_rule",
@@ -5814,12 +5813,12 @@
           "trigger": "on_block_spent",
           "conditions": [],
           "actions": [
-            {"type": "damage", "target": "all_enemies", "amount": 5, "hits": 1}
+            {"type": "damage", "target": "all_enemies", "amount": 6, "hits": 1}
           ]
         }
       ],
       "upgrade": {
-        "description_template": "每当你消耗格挡时，对所有敌人造成 8 点伤害。",
+        "description_template": "每当你消耗格挡时，对所有敌人造成 9 点伤害。",
         "effects": [
           {
             "type": "register_rule",
@@ -5831,7 +5830,7 @@
             "trigger": "on_block_spent",
             "conditions": [],
             "actions": [
-              {"type": "damage", "target": "all_enemies", "amount": 8, "hits": 1}
+              {"type": "damage", "target": "all_enemies", "amount": 9, "hits": 1}
             ]
           }
         ]
@@ -5854,7 +5853,7 @@
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["meltdown", "block"],
       "keywords": [],
-      "description_template": "每当触发融毁爆炸时，额外获得 4 点格挡。",
+      "description_template": "每当触发融毁爆炸时，额外获得 5 点格挡。",
       "effects": [
         {
           "type": "register_rule",
@@ -5866,12 +5865,12 @@
           "trigger": "on_meltdown_triggered",
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 4}
+            {"type": "block", "amount": 5}
           ]
         }
       ],
       "upgrade": {
-        "description_template": "每当触发融毁爆炸时，额外获得 6 点格挡。",
+        "description_template": "每当触发融毁爆炸时，额外获得 7 点格挡。",
         "effects": [
           {
             "type": "register_rule",
@@ -5883,7 +5882,7 @@
             "trigger": "on_meltdown_triggered",
             "conditions": [],
             "actions": [
-              {"type": "block", "amount": 6}
+              {"type": "block", "amount": 7}
             ]
           }
         ]
@@ -6021,7 +6020,7 @@
       "type": "skill",
       "rarity": "rare",
       "card_pool": "mode2_alchemy",
-      "cost": 1,
+      "cost": 0,
       "target": "self",
       "exhaust_self": true,
       "retain": false,
@@ -6030,17 +6029,16 @@
       "sly": false,
       "art_path": "",
       "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["evolve", "meltdown", "exhaust"],
+      "mechanic_tags": ["zero_cost", "evolve", "meltdown", "exhaust"],
       "keywords": ["exhaust"],
-      "description_template": "最左侧手牌永久耗能 -1、伤害 +3 并附带 3 层火印。消耗。",
+      "description_template": "最左侧手牌永久耗能 -1、伤害 +4 并附带 3 层火印。消耗。",
       "effects": [
-        {"type": "coat_hand_oil", "scope": "leftmost", "bonus_damage": 3, "cost_delta": -1, "burn_mark": 3, "frost_mark": 0}
+        {"type": "coat_hand_oil", "scope": "leftmost", "bonus_damage": 4, "cost_delta": -1, "burn_mark": 3, "frost_mark": 0}
       ],
       "upgrade": {
-        "cost": 0,
-        "description_template": "最左侧手牌永久耗能 -1、伤害 +4 并附带 3 层火印。消耗。",
+        "description_template": "最左侧手牌永久耗能 -1、伤害 +6 并附带 4 层火印。消耗。",
         "effects": [
-          {"type": "coat_hand_oil", "scope": "leftmost", "bonus_damage": 4, "cost_delta": -1, "burn_mark": 3, "frost_mark": 0}
+          {"type": "coat_hand_oil", "scope": "leftmost", "bonus_damage": 6, "cost_delta": -1, "burn_mark": 4, "frost_mark": 0}
         ]
       }
     },
@@ -6061,16 +6059,16 @@
       "vfx_preset": "blood_rend",
       "mechanic_tags": ["zero_cost", "edge", "strength", "vulnerable", "aoe", "exhaust"],
       "keywords": ["vulnerable", "exhaust"],
-      "description_template": "你与所有敌人同时获得 3 点力量与 2 层易伤。消耗。",
+      "description_template": "敌我全体同获 2 层易伤，你获得 3 点力量。消耗。",
       "effects": [
-        {"type": "both_apply_status", "status": "strength", "amount": 3, "enemy_target": "all_enemies"},
-        {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "all_enemies"}
+        {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "all_enemies"},
+        {"type": "apply_status", "target": "self", "status": "strength", "amount": 3}
       ],
       "upgrade": {
-        "description_template": "你与所有敌人同时获得 4 点力量与 2 层易伤。消耗。",
+        "description_template": "敌我全体同获 2 层易伤，你获得 4 点力量。消耗。",
         "effects": [
-          {"type": "both_apply_status", "status": "strength", "amount": 4, "enemy_target": "all_enemies"},
-          {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "all_enemies"}
+          {"type": "both_apply_status", "status": "vulnerable", "amount": 2, "enemy_target": "all_enemies"},
+          {"type": "apply_status", "target": "self", "status": "strength", "amount": 4}
         ]
       }
     },
@@ -6111,7 +6109,7 @@
       "type": "skill",
       "rarity": "rare",
       "card_pool": "mode2_alchemy",
-      "cost": 2,
+      "cost": 1,
       "target": "self",
       "exhaust_self": true,
       "retain": false,
@@ -6127,7 +6125,6 @@
         {"type": "coat_hand_oil", "scope": "all", "bonus_damage": 3, "bonus_block": 3, "cost_delta": 0, "burn_mark": 0, "frost_mark": 0, "block_on_play": 2}
       ],
       "upgrade": {
-        "cost": 1,
         "description_template": "使所有手牌本场永久伤害 +4、格挡 +4，打出获 3 甲。消耗。",
         "effects": [
           {"type": "coat_hand_oil", "scope": "all", "bonus_damage": 4, "bonus_block": 4, "cost_delta": 0, "burn_mark": 0, "frost_mark": 0, "block_on_play": 3}
@@ -6140,7 +6137,7 @@
       "type": "power",
       "rarity": "rare",
       "card_pool": "mode2_alchemy",
-      "cost": 2,
+      "cost": 1,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -6167,8 +6164,7 @@
         }
       ],
       "upgrade": {
-        "cost": 1,
-        "description_template": "每当触发融毁爆炸时，获得 1 点能量。",
+        "description_template": "每当触发融毁爆炸时，获得 1 点能量并抽 1 张牌。",
         "effects": [
           {
             "type": "register_rule",
@@ -6178,7 +6174,8 @@
             "trigger": "on_meltdown_triggered",
             "conditions": [],
             "actions": [
-              {"type": "gain_energy", "amount": 1}
+              {"type": "gain_energy", "amount": 1},
+              {"type": "draw", "amount": 1}
             ],
             "duration": "combat"
           }
@@ -6191,7 +6188,7 @@
       "type": "power",
       "rarity": "rare",
       "card_pool": "mode2_alchemy",
-      "cost": 2,
+      "cost": 1,
       "target": "self",
       "exhaust_self": false,
       "retain": false,
@@ -6202,7 +6199,7 @@
       "vfx_preset": "hellfire_eruption",
       "mechanic_tags": ["detonate", "meltdown", "aoe"],
       "keywords": [],
-      "description_template": "每当你消耗格挡时，对所有敌人施加 2 层火印。",
+      "description_template": "每当你消耗格挡时，对所有敌人施加 3 层火印。",
       "effects": [
         {
           "type": "register_rule",
@@ -6214,18 +6211,86 @@
           "trigger": "on_block_spent",
           "conditions": [],
           "actions": [
-            {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 2}
+            {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 3}
           ]
         }
       ],
       "upgrade": {
-        "cost": 1,
-        "description_template": "每当你消耗格挡时，对所有敌人施加 2 层火印。"
+        "description_template": "每当你消耗格挡时，对所有敌人施加 4 层火印。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_a48_blast_furnace",
+            "name": "高炉之心+",
+            "display_name": "高炉之心+",
+            "status_icon": "meltdown_amp",
+            "duration": "combat",
+            "trigger": "on_block_spent",
+            "conditions": [],
+            "actions": [
+              {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 4}
+            ]
+          }
+        ]
       }
     },
     {
       "id": "m2_a49_forbidden_transmutation",
       "name": "禁忌炼成阵",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "mode2_alchemy",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "retain": false,
+      "innate": false,
+      "ethereal": false,
+      "sly": false,
+      "art_path": "",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["meltdown", "aoe"],
+      "keywords": [],
+      "description_template": "回合初对所有敌人施加 2 层火印；融毁伤害 +4。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "meltdown_amp", "amount": 4},
+        {
+          "type": "register_rule",
+          "rule_id": "m2_a49_forbidden_transmutation",
+          "name": "禁忌炼成阵",
+          "display_name": "禁忌炼成阵",
+          "status_icon": "meltdown_amp",
+          "duration": "combat",
+          "trigger": "on_turn_start",
+          "conditions": [],
+          "actions": [
+            {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 2}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "回合初对所有敌人施加 3 层火印；融毁伤害 +6。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "meltdown_amp", "amount": 6},
+          {
+            "type": "register_rule",
+            "rule_id": "m2_a49_forbidden_transmutation",
+            "name": "禁忌炼成阵+",
+            "display_name": "禁忌炼成阵+",
+            "status_icon": "meltdown_amp",
+            "duration": "combat",
+            "trigger": "on_turn_start",
+            "conditions": [],
+            "actions": [
+              {"type": "apply_status", "target": "all_enemies", "status": "burn_mark", "amount": 3}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "m2_a50_philosopher_form",
+      "name": "贤者之石形态",
       "type": "power",
       "rarity": "rare",
       "card_pool": "mode2_alchemy",
@@ -6237,38 +6302,10 @@
       "ethereal": false,
       "sly": false,
       "art_path": "",
-      "vfx_preset": "corruption_abyss",
-      "mechanic_tags": ["meltdown"],
-      "keywords": [],
-      "description_template": "融毁爆炸每层造成的穿甲伤害提高 5 点。",
-      "effects": [
-        {"type": "apply_status", "target": "self", "status": "meltdown_amp", "amount": 5}
-      ],
-      "upgrade": {
-        "description_template": "融毁爆炸每层造成的穿甲伤害提高 8 点。",
-        "effects": [
-          {"type": "apply_status", "target": "self", "status": "meltdown_amp", "amount": 8}
-        ]
-      }
-    },
-    {
-      "id": "m2_a50_philosopher_form",
-      "name": "贤者之石形态",
-      "type": "power",
-      "rarity": "rare",
-      "card_pool": "mode2_alchemy",
-      "cost": 3,
-      "target": "self",
-      "exhaust_self": false,
-      "retain": false,
-      "innate": false,
-      "ethereal": false,
-      "sly": false,
-      "art_path": "",
       "vfx_preset": "golden_fortress",
       "mechanic_tags": ["block", "evolve"],
       "keywords": [],
-      "description_template": "每当你打出 1 张牌时，获得 1 点格挡。",
+      "description_template": "每当你打出 1 张牌时，获得 2 点格挡。",
       "effects": [
         {
           "type": "register_rule",
@@ -6280,12 +6317,12 @@
           "trigger": "on_card_played",
           "conditions": [],
           "actions": [
-            {"type": "block", "amount": 1}
+            {"type": "block", "amount": 2}
           ]
         }
       ],
       "upgrade": {
-        "cost": 2,
+        "cost": 1,
         "description_template": "每当你打出 1 张牌时，获得 2 点格挡。",
         "effects": [
           {
