@@ -65,3 +65,4 @@
 | :--- | :--- |
 | 2026-12-06 | Phase 8.0 实现设计文档定稿：定义 `cards_coop.json`、多英雄同步战斗引擎、大局仲裁器、ENet 局域网 IP:Port 房主权威通信层及全套测试验收标准 |
 | 2026-12-07 | 按当前阶段要求，先将 20 张多人联机专属卡牌从全游戏所有卡牌奖励、商店、宝箱与战斗内自动生牌范畴中彻底剔除（`CardSynergyService.is_eligible_offer_card()`、`COOP_ALLOWED_POOLS` 与 `CombatController.pick_random_card_def()` 全部无条件拦截 `multiplayer_only / coop`），联机卡牌数据资产保留供后续按需开启 |
+| 2026-12-10 | Phase 16.1 根治 Android APK 移动端联机大厅无法输入 IP:端口加入房间问题 + 新增局域网 UDP 房间自动发现：① 重构 `CoopLobbyView` 顶部连接区为高对比独立双卡片（左琥珀框【创建房间】、右亮天蓝发光框【房主 IP / 端口 / `✎ 输入IP:端口` / `加入房间 →`】），彻底消除单行挤占隐形问题；② 新增内置全触屏大按钮「输入房主局域网 IP 地址与端口」数字小键盘覆盖层（`_ip_keypad_overlay`，`z_index=220`），零依赖安卓横屏系统输入法，支持点击双焦点槽自由编辑 IP 与端口、一键粘贴识别剪贴板 `IP:端口`、一键填入本机 Wi-Fi 网段前缀（`192.168.x.`）及常见内网段快捷键；③ `LanNetworkService` 新增 `DISCOVERY_PORT = 24790` 局域网 UDP 自动广播与扫描发现（`export_presets.cfg` 同步开启 `change_wifi_multicast_state`），同一 Wi-Fi / 热点下大厅自动浮现附近房间一键直连按钮 |

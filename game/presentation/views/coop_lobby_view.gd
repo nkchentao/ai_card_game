@@ -1,10 +1,10 @@
 class_name CoopLobbyView
 extends Control
 
-## Phase 8.1 局域网联机大厅（仅支持标准模式 12 角色开局，1:1 对齐《杀戮尖塔 2》2~4 人联机房）：
-## - 创建房间：立即开启局域网房主监听并醒目反馈本机局域网 IP + 端口（支持一键复制）；
-## - 加入房间：输入房主提供的 IP 与端口即可直连进房；
-## - 浏览器端兜底：支持一键开启 2/3/4 人 AI 队友演练房，手机浏览器零门槛体验全部《杀戮尖塔 2》联机规则；
+## Phase 8.1 & 16.1 局域网联机大厅（仅支持标准模式 12 角色开局，1:1 对齐《杀戮尖塔 2》2~4 人联机房）：
+## - 创建房间：立即开启局域网房主监听 + UDP 局域网房间自动广播，醒目反馈本机局域网 IP + 端口（支持一键复制）；
+## - 加入房间：高对比双栏独立分区 + 内置全触屏大按键「IP : 端口 数字小键盘」（零依赖安卓系统输入法，支持一键粘贴剪贴板、一键填入本机网段前缀与常见内网段）+ 局域网自动发现房间一键直连；
+## - 浏览器端兜底：支持一键开启 2/3/4 人 AI 队友演练房；
 ## - 房内所有玩家从 12 位涌现角色中选择角色（允许重复选角）、切换准备态，房主选定难度后发车！
 
 signal back_to_home_requested()
@@ -17,11 +17,13 @@ var _roles: Array[Dictionary] = []
 
 var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
+var _discovery_active: bool = false
 
 var _name_input: LineEdit = null
 var _host_port_input: LineEdit = null
 var _join_ip_input: LineEdit = null
 var _join_port_input: LineEdit = null
+var _edit_ip_btn: Button = null
 var _host_btn: Button = null
 var _join_btn: Button = null
 var _sim_2p_btn: Button = null
@@ -30,6 +32,7 @@ var _sim_4p_btn: Button = null
 var _copy_addr_btn: Button = null
 var _leave_room_btn: Button = null
 
+var _discovered_box: HBoxContainer = null
 var _endpoint_banner: PanelContainer = null
 var _endpoint_label: Label = null
 var _status_label: Label = null
@@ -43,6 +46,17 @@ var _diff_val_lbl: Label = null
 var _diff_next_btn: Button = null
 var _ready_btn: Button = null
 var _start_btn: Button = null
+
+# 内置全触屏 IP:端口 数字小键盘覆盖层（解决 Android 横屏沉浸模式下系统软键盘不弹出/遮挡问题）
+var _ip_keypad_overlay: Control = null
+var _keypad_title_lbl: Label = null
+var _keypad_ip_slot_btn: Button = null
+var _keypad_port_slot_btn: Button = null
+var _keypad_hint_lbl: Label = null
+var _keypad_connect_btn: Button = null
+var _keypad_target_field: String = "join_ip" # "join_ip" | "join_port" | "host_port"
+var _keypad_ip_buf: String = ""
+var _keypad_port_buf: String = str(LanNetworkService.DEFAULT_PORT)
 
 var _local_selected_role_id: String = "cinder_breaker"
 var _local_ready: bool = false
@@ -61,14 +75,22 @@ func setup(card_db: CardDatabase, synergy_svc: CardSynergyService, net_svc: LanN
 		_net.connection_status_changed.connect(_on_net_status_changed)
 		_net.roster_updated.connect(_on_roster_updated)
 		_net.message_received.connect(_on_net_message_received)
+		_net.lan_rooms_discovered.connect(_on_lan_rooms_discovered)
 	_refresh_lobby_state()
 
 
 func _process(delta: float) -> void:
 	if not visible:
+		if _discovery_active and _net != null:
+			_net.stop_lan_discovery()
+			_discovery_active = false
 		FullscreenHelper.sync_web_button_hotspot("coop_lobby", _fullscreen_btn, false)
 		return
-	FullscreenHelper.sync_web_button_hotspot("coop_lobby", _fullscreen_btn, true)
+	if not _discovery_active and _net != null and _net.mode == LanNetworkService.Mode.NONE:
+		_net.start_lan_discovery()
+		_discovery_active = true
+	var has_keypad: bool = (_ip_keypad_overlay != null and _ip_keypad_overlay.visible)
+	FullscreenHelper.sync_web_button_hotspot("coop_lobby", _fullscreen_btn, not has_keypad)
 	_fs_poll_accum += delta
 	if _fs_poll_accum >= 0.20:
 		_fs_poll_accum = 0.0
@@ -85,14 +107,14 @@ func _build_ui() -> void:
 
 	var root_margin := MarginContainer.new()
 	root_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_margin.add_theme_constant_override("margin_left", 18)
-	root_margin.add_theme_constant_override("margin_right", 18)
-	root_margin.add_theme_constant_override("margin_top", 12)
-	root_margin.add_theme_constant_override("margin_bottom", 12)
+	root_margin.add_theme_constant_override("margin_left", 16)
+	root_margin.add_theme_constant_override("margin_right", 16)
+	root_margin.add_theme_constant_override("margin_top", 10)
+	root_margin.add_theme_constant_override("margin_bottom", 10)
 	add_child(root_margin)
 
 	var main_vbox := VBoxContainer.new()
-	main_vbox.add_theme_constant_override("separation", 10)
+	main_vbox.add_theme_constant_override("separation", 8)
 	root_margin.add_child(main_vbox)
 
 	# 1. 顶部标题与返回/全屏栏
@@ -103,6 +125,8 @@ func _build_ui() -> void:
 	var back_btn := _make_btn("← 返回首页", Vector2(106, 36), Color("#1e293b"), Color("#94a3b8"))
 	back_btn.pressed.connect(func() -> void:
 		if _net != null:
+			_net.stop_lan_discovery()
+			_discovery_active = false
 			_net.close_room()
 		_refresh_lobby_state()
 		back_to_home_requested.emit()
@@ -113,89 +137,155 @@ func _build_ui() -> void:
 	title.text = "局域网联机大厅（2~4 人标准模式 · 《杀戮尖塔 2》合作规则）"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color("#fef3c7"))
 	top_bar.add_child(title)
+
+	_leave_room_btn = _make_btn("解散 / 离开房间", Vector2(124, 34), Color("#7f1d1d"), Color("#fca5a5"))
+	_leave_room_btn.visible = false
+	_leave_room_btn.pressed.connect(func() -> void:
+		if _net != null:
+			_net.close_room()
+			_net.start_lan_discovery()
+			_discovery_active = true
+		_local_ready = false
+		_refresh_lobby_state()
+	)
+	top_bar.add_child(_leave_room_btn)
 
 	_fullscreen_btn = _make_btn("全屏", Vector2(76, 34), Color("#1e293b"), Color("#94a3b8"))
 	_fullscreen_btn.button_down.connect(_on_fullscreen_pressed)
 	top_bar.add_child(_fullscreen_btn)
 
-	# 2. 局域网 IP + 端口直连控制区
+	# 2. 双栏高对比「创建房间」与「输入 IP:端口 加入房间」控制区
 	var conn_panel := PanelContainer.new()
 	var cp_st := StyleBoxFlat.new()
 	cp_st.bg_color = Color("#0f172a")
 	cp_st.border_color = Color("#334155")
 	cp_st.set_border_width_all(1)
 	cp_st.set_corner_radius_all(8)
-	cp_st.content_margin_left = 12
-	cp_st.content_margin_right = 12
+	cp_st.content_margin_left = 10
+	cp_st.content_margin_right = 10
 	cp_st.content_margin_top = 8
 	cp_st.content_margin_bottom = 8
 	conn_panel.add_theme_stylebox_override("panel", cp_st)
 	main_vbox.add_child(conn_panel)
 
 	var conn_vbox := VBoxContainer.new()
-	conn_vbox.add_theme_constant_override("separation", 8)
+	conn_vbox.add_theme_constant_override("separation", 6)
 	conn_panel.add_child(conn_vbox)
 
-	var row1 := HBoxContainer.new()
-	row1.add_theme_constant_override("separation", 8)
-	conn_vbox.add_child(row1)
+	var dual_row := HBoxContainer.new()
+	dual_row.add_theme_constant_override("separation", 10)
+	conn_vbox.add_child(dual_row)
+
+	# --- 左卡片：创建房间（房主） ---
+	var host_box := PanelContainer.new()
+	var hb_st := StyleBoxFlat.new()
+	hb_st.bg_color = Color("#131c2e")
+	hb_st.border_color = Color("#b45309")
+	hb_st.set_border_width_all(2)
+	hb_st.set_corner_radius_all(6)
+	hb_st.content_margin_left = 10
+	hb_st.content_margin_right = 10
+	hb_st.content_margin_top = 6
+	hb_st.content_margin_bottom = 6
+	host_box.add_theme_stylebox_override("panel", hb_st)
+	dual_row.add_child(host_box)
+
+	var host_row := HBoxContainer.new()
+	host_row.add_theme_constant_override("separation", 6)
+	host_box.add_child(host_row)
 
 	var n_lbl := Label.new()
 	n_lbl.text = "昵称:"
-	row1.add_child(n_lbl)
-	_name_input = LineEdit.new()
-	_name_input.text = "旅者"
-	_name_input.custom_minimum_size = Vector2(90, 32)
-	row1.add_child(_name_input)
+	n_lbl.add_theme_font_size_override("font_size", 14)
+	n_lbl.add_theme_color_override("font_color", Color("#cbd5e1"))
+	host_row.add_child(n_lbl)
+
+	_name_input = _make_styled_line_edit("旅者", "输入昵称", Vector2(78, 36), Color("#f59e0b"))
+	host_row.add_child(_name_input)
 
 	var hp_lbl := Label.new()
-	hp_lbl.text = "  开房端口:"
-	row1.add_child(hp_lbl)
-	_host_port_input = LineEdit.new()
-	_host_port_input.text = str(LanNetworkService.DEFAULT_PORT)
-	_host_port_input.custom_minimum_size = Vector2(76, 32)
-	row1.add_child(_host_port_input)
+	hp_lbl.text = "端口:"
+	hp_lbl.add_theme_font_size_override("font_size", 14)
+	hp_lbl.add_theme_color_override("font_color", Color("#cbd5e1"))
+	host_row.add_child(hp_lbl)
 
-	_host_btn = _make_btn("创建房间", Vector2(100, 34), Color("#b45309"), Color("#fde047"))
+	_host_port_input = _make_styled_line_edit(str(LanNetworkService.DEFAULT_PORT), "24789", Vector2(78, 36), Color("#f59e0b"))
+	_host_port_input.gui_input.connect(func(ev: InputEvent) -> void:
+		if _is_tap_press(ev):
+			open_ip_keypad("host_port")
+	)
+	host_row.add_child(_host_port_input)
+
+	_host_btn = _make_btn("创建房间", Vector2(96, 36), Color("#b45309"), Color("#fde047"))
 	_host_btn.pressed.connect(_on_host_pressed)
-	row1.add_child(_host_btn)
+	host_row.add_child(_host_btn)
 
-	var sep_lbl := Label.new()
-	sep_lbl.text = "   |   房主 IP:"
-	row1.add_child(sep_lbl)
-	_join_ip_input = LineEdit.new()
-	_join_ip_input.placeholder_text = "例如 192.168.1.25"
-	_join_ip_input.custom_minimum_size = Vector2(150, 32)
-	row1.add_child(_join_ip_input)
+	# --- 右卡片：输入房主 IP + 端口 加入房间 ---
+	var join_box := PanelContainer.new()
+	join_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var jb_st := StyleBoxFlat.new()
+	jb_st.bg_color = Color("#0b192c")
+	jb_st.border_color = Color("#38bdf8")
+	jb_st.set_border_width_all(2)
+	jb_st.set_corner_radius_all(6)
+	jb_st.content_margin_left = 10
+	jb_st.content_margin_right = 10
+	jb_st.content_margin_top = 6
+	jb_st.content_margin_bottom = 6
+	join_box.add_theme_stylebox_override("panel", jb_st)
+	dual_row.add_child(join_box)
+
+	var join_row := HBoxContainer.new()
+	join_row.add_theme_constant_override("separation", 6)
+	join_box.add_child(join_row)
+
+	var j_lbl := Label.new()
+	j_lbl.text = "房主IP:"
+	j_lbl.add_theme_font_size_override("font_size", 14)
+	j_lbl.add_theme_color_override("font_color", Color("#7dd3fc"))
+	join_row.add_child(j_lbl)
+
+	_join_ip_input = _make_styled_line_edit("", "点击输入房主 IP", Vector2(168, 36), Color("#38bdf8"))
+	_join_ip_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_join_ip_input.gui_input.connect(func(ev: InputEvent) -> void:
+		if _is_tap_press(ev):
+			open_ip_keypad("join_ip")
+	)
+	join_row.add_child(_join_ip_input)
 
 	var jp_lbl := Label.new()
 	jp_lbl.text = "端口:"
-	row1.add_child(jp_lbl)
-	_join_port_input = LineEdit.new()
-	_join_port_input.text = str(LanNetworkService.DEFAULT_PORT)
-	_join_port_input.custom_minimum_size = Vector2(72, 32)
-	row1.add_child(_join_port_input)
+	jp_lbl.add_theme_font_size_override("font_size", 14)
+	jp_lbl.add_theme_color_override("font_color", Color("#7dd3fc"))
+	join_row.add_child(jp_lbl)
 
-	_join_btn = _make_btn("加入房间", Vector2(96, 34), Color("#1d4ed8"), Color("#93c5fd"))
-	_join_btn.pressed.connect(_on_join_pressed)
-	row1.add_child(_join_btn)
-
-	_leave_room_btn = _make_btn("解散/离开", Vector2(88, 34), Color("#7f1d1d"), Color("#fca5a5"))
-	_leave_room_btn.visible = false
-	_leave_room_btn.pressed.connect(func() -> void:
-		if _net != null:
-			_net.close_room()
-		_local_ready = false
-		_refresh_lobby_state()
+	_join_port_input = _make_styled_line_edit(str(LanNetworkService.DEFAULT_PORT), "24789", Vector2(78, 36), Color("#38bdf8"))
+	_join_port_input.gui_input.connect(func(ev: InputEvent) -> void:
+		if _is_tap_press(ev):
+			open_ip_keypad("join_port")
 	)
-	row1.add_child(_leave_room_btn)
+	join_row.add_child(_join_port_input)
+
+	_edit_ip_btn = _make_btn("✎ 输入IP:端口", Vector2(118, 36), Color("#0369a1"), Color("#7dd3fc"))
+	_edit_ip_btn.pressed.connect(func() -> void: open_ip_keypad("join_ip"))
+	join_row.add_child(_edit_ip_btn)
+
+	_join_btn = _make_btn("加入房间 →", Vector2(106, 36), Color("#1d4ed8"), Color("#93c5fd"))
+	_join_btn.pressed.connect(_on_join_pressed)
+	join_row.add_child(_join_btn)
+
+	# 局域网自动发现房间一键加入栏（发现房间时自动显现）
+	_discovered_box = HBoxContainer.new()
+	_discovered_box.add_theme_constant_override("separation", 8)
+	_discovered_box.visible = false
+	conn_vbox.add_child(_discovered_box)
 
 	# 房主 IP:端口反馈横幅 + 浏览器 AI 队友演练快捷入口
 	var row2 := HBoxContainer.new()
-	row2.add_theme_constant_override("separation", 10)
+	row2.add_theme_constant_override("separation", 8)
 	conn_vbox.add_child(row2)
 
 	_endpoint_banner = PanelContainer.new()
@@ -217,9 +307,9 @@ func _build_ui() -> void:
 	_endpoint_banner.add_child(ep_hbox)
 
 	_endpoint_label = Label.new()
-	_endpoint_label.text = "点击「创建房间」获取本机局域网 IP 与端口，或输入好友的 IP + 端口加入。"
+	_endpoint_label.text = "房主点左侧「创建房间」获取本机 IP:端口；队员点右侧蓝色框或「✎ 输入IP:端口」即可输入加入。"
 	_endpoint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_endpoint_label.add_theme_font_size_override("font_size", 15)
+	_endpoint_label.add_theme_font_size_override("font_size", 14)
 	_endpoint_label.add_theme_color_override("font_color", Color("#fef08a"))
 	ep_hbox.add_child(_endpoint_label)
 
@@ -228,11 +318,10 @@ func _build_ui() -> void:
 	_copy_addr_btn.pressed.connect(func() -> void:
 		if _net != null:
 			DisplayServer.clipboard_set(_net.get_endpoint_display())
-			_status_label.text = "已复制房间地址到剪贴板：%s" % _net.get_endpoint_display()
+			_status_label.text = "已复制房间地址到剪贴板：%s（好友可在输入面板点「粘贴剪贴板」一键填入）" % _net.get_endpoint_display()
 	)
 	ep_hbox.add_child(_copy_addr_btn)
 
-	# 快捷演练按钮（手机浏览器/单机立即可测 2/3/4 人全套《杀戮尖塔 2》联机规则）
 	_sim_2p_btn = _make_btn("2人演练(AI)", Vector2(96, 30), Color("#065f46"), Color("#6ee7b7"))
 	_sim_2p_btn.pressed.connect(func() -> void: _start_sim_room(1))
 	row2.add_child(_sim_2p_btn)
@@ -244,7 +333,7 @@ func _build_ui() -> void:
 	row2.add_child(_sim_4p_btn)
 
 	_status_label = Label.new()
-	_status_label.text = "状态：未加入房间（支持 2~4 人标准模式合作爬塔，允许重复选择角色）"
+	_status_label.text = "状态：未加入房间（同一 Wi-Fi / 手机热点下可自动发现房间，也可点击「✎ 输入IP:端口」手动直连）"
 	_status_label.add_theme_font_size_override("font_size", 13)
 	_status_label.add_theme_color_override("font_color", Color("#94a3b8"))
 	conn_vbox.add_child(_status_label)
@@ -252,7 +341,7 @@ func _build_ui() -> void:
 	# 3. 队伍 4 席位实时展示栏
 	_roster_box = HBoxContainer.new()
 	_roster_box.add_theme_constant_override("separation", 10)
-	_roster_box.custom_minimum_size = Vector2(0, 74)
+	_roster_box.custom_minimum_size = Vector2(0, 68)
 	main_vbox.add_child(_roster_box)
 
 	# 4. 12 位涌现角色 2×6 选择网格（允许重复选角）
@@ -357,6 +446,338 @@ func _build_ui() -> void:
 	_start_btn.pressed.connect(_on_start_coop_pressed)
 	bottom_bar.add_child(_start_btn)
 
+	# 6. 内置全触屏大按钮「IP : 端口 数字小键盘」覆盖层
+	_build_ip_keypad_overlay()
+
+
+func _build_ip_keypad_overlay() -> void:
+	_ip_keypad_overlay = Control.new()
+	_ip_keypad_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ip_keypad_overlay.z_index = 220
+	_ip_keypad_overlay.visible = false
+	add_child(_ip_keypad_overlay)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.04, 0.08, 0.92)
+	_ip_keypad_overlay.add_child(dim)
+
+	var center_vbox := VBoxContainer.new()
+	center_vbox.anchor_left = 0.5
+	center_vbox.anchor_right = 0.5
+	center_vbox.anchor_top = 0.5
+	center_vbox.anchor_bottom = 0.5
+	center_vbox.offset_left = -360.0
+	center_vbox.offset_right = 360.0
+	center_vbox.offset_top = -275.0
+	center_vbox.offset_bottom = 245.0
+	center_vbox.add_theme_constant_override("separation", 12)
+	_ip_keypad_overlay.add_child(center_vbox)
+
+	_keypad_title_lbl = Label.new()
+	_keypad_title_lbl.text = "输入房主局域网 IP 地址与端口"
+	_keypad_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_keypad_title_lbl.add_theme_font_size_override("font_size", 24)
+	_keypad_title_lbl.add_theme_color_override("font_color", Color("#fef3c7"))
+	center_vbox.add_child(_keypad_title_lbl)
+
+	# 顶部双焦点显示槽（点击切换输入 IP 或 端口）
+	var slot_row := HBoxContainer.new()
+	slot_row.add_theme_constant_override("separation", 12)
+	center_vbox.add_child(slot_row)
+
+	_keypad_ip_slot_btn = _make_btn("房主 IP：", Vector2(440, 56), Color("#0f172a"), Color("#38bdf8"))
+	_keypad_ip_slot_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_keypad_ip_slot_btn.add_theme_font_size_override("font_size", 22)
+	_keypad_ip_slot_btn.pressed.connect(func() -> void:
+		if _keypad_target_field != "host_port":
+			_keypad_target_field = "join_ip"
+			_refresh_keypad_display()
+	)
+	slot_row.add_child(_keypad_ip_slot_btn)
+
+	_keypad_port_slot_btn = _make_btn("端口：24789", Vector2(240, 56), Color("#0f172a"), Color("#38bdf8"))
+	_keypad_port_slot_btn.add_theme_font_size_override("font_size", 22)
+	_keypad_port_slot_btn.pressed.connect(func() -> void:
+		if _keypad_target_field != "host_port":
+			_keypad_target_field = "join_port"
+		_refresh_keypad_display()
+	)
+	slot_row.add_child(_keypad_port_slot_btn)
+
+	# 快捷工具排（粘贴剪贴板 / 填入本机同网段 / 默认端口 / 清空）
+	var tool_row := HBoxContainer.new()
+	tool_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	tool_row.add_theme_constant_override("separation", 10)
+	center_vbox.add_child(tool_row)
+
+	var paste_btn := _make_btn("📋 粘贴剪贴板 IP:端口", Vector2(188, 40), Color("#1e3a8a"), Color("#93c5fd"))
+	paste_btn.pressed.connect(_on_keypad_paste_clipboard)
+	tool_row.add_child(paste_btn)
+
+	var subnet_prefix: String = LanNetworkService.get_lan_subnet_prefix()
+	var subnet_btn := _make_btn("⚡ 本机网段 %s" % subnet_prefix, Vector2(196, 40), Color("#065f46"), Color("#6ee7b7"))
+	subnet_btn.pressed.connect(func() -> void:
+		if _keypad_target_field != "host_port":
+			_keypad_target_field = "join_ip"
+			_keypad_ip_buf = LanNetworkService.get_lan_subnet_prefix()
+			_refresh_keypad_display()
+	)
+	tool_row.add_child(subnet_btn)
+
+	var def_port_btn := _make_btn("默认端口 %d" % LanNetworkService.DEFAULT_PORT, Vector2(150, 40), Color("#334155"), Color("#cbd5e1"))
+	def_port_btn.pressed.connect(func() -> void:
+		_keypad_port_buf = str(LanNetworkService.DEFAULT_PORT)
+		_refresh_keypad_display()
+	)
+	tool_row.add_child(def_port_btn)
+
+	var clr_btn := _make_btn("清空当前框", Vector2(120, 40), Color("#7f1d1d"), Color("#fca5a5"))
+	clr_btn.pressed.connect(func() -> void:
+		if _keypad_target_field == "join_ip":
+			_keypad_ip_buf = ""
+		else:
+			_keypad_port_buf = ""
+		_refresh_keypad_display()
+	)
+	tool_row.add_child(clr_btn)
+
+	# 4×4 大号触屏数字键盘网格
+	var pad_grid := GridContainer.new()
+	pad_grid.columns = 4
+	pad_grid.add_theme_constant_override("h_separation", 10)
+	pad_grid.add_theme_constant_override("v_separation", 10)
+	center_vbox.add_child(pad_grid)
+
+	var keys: Array[Dictionary] = [
+		{"label": "1", "tok": "1", "bg": "#1e293b", "bd": "#64748b"},
+		{"label": "2", "tok": "2", "bg": "#1e293b", "bd": "#64748b"},
+		{"label": "3", "tok": "3", "bg": "#1e293b", "bd": "#64748b"},
+		{"label": "⌫ 退格", "tok": "BACK", "bg": "#7c2d12", "bd": "#fdba74"},
+		{"label": "4", "tok": "4", "bg": "#1e293b", "bd": "#64748b"},
+		{"label": "5", "tok": "5", "bg": "#1e293b", "bd": "#64748b"},
+		{"label": "6", "tok": "6", "bg": "#1e293b", "bd": "#64748b"},
+		{"label": ". 点号", "tok": ".", "bg": "#0f766e", "bd": "#5eead4"},
+		{"label": "7", "tok": "7", "bg": "#1e293b", "bd": "#64748b"},
+		{"label": "8", "tok": "8", "bg": "#1e293b", "bd": "#64748b"},
+		{"label": "9", "tok": "9", "bg": "#1e293b", "bd": "#64748b"},
+		{"label": ": 切到端口", "tok": "PORT_FOCUS", "bg": "#1d4ed8", "bd": "#93c5fd"},
+		{"label": "192.168.", "tok": "192.168.", "bg": "#312e81", "bd": "#a5b4fc"},
+		{"label": "0", "tok": "0", "bg": "#1e293b", "bd": "#64748b"},
+		{"label": "10.", "tok": "10.", "bg": "#312e81", "bd": "#a5b4fc"},
+		{"label": "172.", "tok": "172.", "bg": "#312e81", "bd": "#a5b4fc"}
+	]
+	for kd in keys:
+		var kb := _make_btn(str(kd["label"]), Vector2(168, 56), Color(str(kd["bg"])), Color(str(kd["bd"])))
+		kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		kb.add_theme_font_size_override("font_size", 22)
+		var cap_tok: String = str(kd["tok"])
+		kb.pressed.connect(func() -> void: keypad_press_token(cap_tok))
+		pad_grid.add_child(kb)
+
+	_keypad_hint_lbl = Label.new()
+	_keypad_hint_lbl.text = "提示：输入房主屏幕上显示的局域网 IP（如 192.168.1.25）与端口（默认 24789），点击右下角即可加入！"
+	_keypad_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_keypad_hint_lbl.add_theme_font_size_override("font_size", 14)
+	_keypad_hint_lbl.add_theme_color_override("font_color", Color("#94a3b8"))
+	center_vbox.add_child(_keypad_hint_lbl)
+
+	# 底部左右标准操作按钮（左下取消，右下保存/立即连接加入）
+	var cancel_btn := _make_btn("← 取消", Vector2(136, 48), Color("#7f1d1d"), Color("#fca5a5"))
+	cancel_btn.anchor_left = 0.0
+	cancel_btn.anchor_right = 0.0
+	cancel_btn.anchor_top = 1.0
+	cancel_btn.anchor_bottom = 1.0
+	cancel_btn.offset_left = 24.0
+	cancel_btn.offset_right = 160.0
+	cancel_btn.offset_top = -66.0
+	cancel_btn.offset_bottom = -18.0
+	cancel_btn.add_theme_font_size_override("font_size", 18)
+	cancel_btn.pressed.connect(func() -> void: _ip_keypad_overlay.visible = false)
+	_ip_keypad_overlay.add_child(cancel_btn)
+
+	var save_only_btn := _make_btn("保存地址", Vector2(136, 48), Color("#1e293b"), Color("#94a3b8"))
+	save_only_btn.anchor_left = 1.0
+	save_only_btn.anchor_right = 1.0
+	save_only_btn.anchor_top = 1.0
+	save_only_btn.anchor_bottom = 1.0
+	save_only_btn.offset_left = -384.0
+	save_only_btn.offset_right = -248.0
+	save_only_btn.offset_top = -66.0
+	save_only_btn.offset_bottom = -18.0
+	save_only_btn.add_theme_font_size_override("font_size", 18)
+	save_only_btn.pressed.connect(func() -> void:
+		_commit_keypad_buffers(false)
+	)
+	_ip_keypad_overlay.add_child(save_only_btn)
+
+	_keypad_connect_btn = _make_btn("确认并加入房间 →", Vector2(212, 48), Color("#059669"), Color("#fde047"))
+	_keypad_connect_btn.anchor_left = 1.0
+	_keypad_connect_btn.anchor_right = 1.0
+	_keypad_connect_btn.anchor_top = 1.0
+	_keypad_connect_btn.anchor_bottom = 1.0
+	_keypad_connect_btn.offset_left = -236.0
+	_keypad_connect_btn.offset_right = -24.0
+	_keypad_connect_btn.offset_top = -66.0
+	_keypad_connect_btn.offset_bottom = -18.0
+	_keypad_connect_btn.add_theme_font_size_override("font_size", 18)
+	_keypad_connect_btn.pressed.connect(func() -> void:
+		_commit_keypad_buffers(true)
+	)
+	_ip_keypad_overlay.add_child(_keypad_connect_btn)
+
+
+func open_ip_keypad(target_field: String = "join_ip") -> void:
+	if _ip_keypad_overlay == null:
+		return
+	_keypad_target_field = target_field
+	if target_field == "host_port":
+		_keypad_ip_buf = LanNetworkService.get_preferred_lan_ip()
+		_keypad_port_buf = _host_port_input.text.strip_edges() if _host_port_input != null else str(LanNetworkService.DEFAULT_PORT)
+	else:
+		_keypad_ip_buf = _join_ip_input.text.strip_edges() if _join_ip_input != null else ""
+		_keypad_port_buf = _join_port_input.text.strip_edges() if _join_port_input != null else str(LanNetworkService.DEFAULT_PORT)
+	if _keypad_port_buf.is_empty():
+		_keypad_port_buf = str(LanNetworkService.DEFAULT_PORT)
+	_ip_keypad_overlay.visible = true
+	move_child(_ip_keypad_overlay, get_child_count() - 1)
+	_refresh_keypad_display()
+
+
+func keypad_press_token(tok: String) -> void:
+	var editing_ip: bool = (_keypad_target_field == "join_ip")
+	match tok:
+		"BACK":
+			if editing_ip:
+				if not _keypad_ip_buf.is_empty():
+					_keypad_ip_buf = _keypad_ip_buf.substr(0, _keypad_ip_buf.length() - 1)
+			else:
+				if not _keypad_port_buf.is_empty():
+					_keypad_port_buf = _keypad_port_buf.substr(0, _keypad_port_buf.length() - 1)
+		"PORT_FOCUS":
+			if _keypad_target_field == "join_ip":
+				_keypad_target_field = "join_port"
+		".":
+			if editing_ip and _keypad_ip_buf.count(".") < 3 and not _keypad_ip_buf.ends_with(".") and not _keypad_ip_buf.is_empty():
+				_keypad_ip_buf += "."
+		"192.168.", "10.", "172.":
+			if _keypad_target_field != "host_port":
+				_keypad_target_field = "join_ip"
+				_keypad_ip_buf = tok
+		_:
+			if editing_ip:
+				if _keypad_ip_buf.length() < 15:
+					_keypad_ip_buf += tok
+			else:
+				if tok.is_valid_int() and _keypad_port_buf.length() < 5:
+					_keypad_port_buf += tok
+	_refresh_keypad_display()
+
+
+func _on_keypad_paste_clipboard() -> void:
+	var clip: String = DisplayServer.clipboard_get()
+	var parsed: Dictionary = LanNetworkService.parse_endpoint_text(clip)
+	if bool(parsed.get("ok", false)):
+		if _keypad_target_field != "host_port":
+			_keypad_ip_buf = str(parsed["ip"])
+		_keypad_port_buf = str(parsed["port"])
+		if _keypad_hint_lbl != null:
+			_keypad_hint_lbl.text = "已从剪贴板识别填入：%s : %s" % [_keypad_ip_buf, _keypad_port_buf]
+	else:
+		if _keypad_hint_lbl != null:
+			_keypad_hint_lbl.text = "剪贴板中未检测到有效 IPv4 地址（当前内容：%s）" % clip.substr(0, 32)
+	_refresh_keypad_display()
+
+
+func _commit_keypad_buffers(auto_action: bool) -> void:
+	var clean_port: int = int(_keypad_port_buf.strip_edges())
+	if clean_port < 1024 or clean_port > 65535:
+		clean_port = LanNetworkService.DEFAULT_PORT
+	if _keypad_target_field == "host_port":
+		if _host_port_input != null:
+			_host_port_input.text = str(clean_port)
+		_ip_keypad_overlay.visible = false
+		if auto_action:
+			_on_host_pressed()
+		return
+
+	if _join_ip_input != null:
+		_join_ip_input.text = _keypad_ip_buf.strip_edges()
+	if _join_port_input != null:
+		_join_port_input.text = str(clean_port)
+	if auto_action and _keypad_ip_buf.strip_edges().is_empty():
+		if _keypad_hint_lbl != null:
+			_keypad_hint_lbl.text = "请先输入房主的局域网 IP 地址（例如 192.168.1.25）再点击加入！"
+		return
+	_ip_keypad_overlay.visible = false
+	if auto_action:
+		_on_join_pressed()
+
+
+func _refresh_keypad_display() -> void:
+	if _ip_keypad_overlay == null:
+		return
+	var is_host_mode: bool = (_keypad_target_field == "host_port")
+	var ip_active: bool = (_keypad_target_field == "join_ip")
+	var port_active: bool = (_keypad_target_field == "join_port" or _keypad_target_field == "host_port")
+
+	if _keypad_title_lbl != null:
+		_keypad_title_lbl.text = "设置开房监听端口" if is_host_mode else "输入房主局域网 IP 地址与端口"
+	if _keypad_ip_slot_btn != null:
+		_keypad_ip_slot_btn.visible = not is_host_mode
+		var ip_disp: String = _keypad_ip_buf if not _keypad_ip_buf.is_empty() else "（未输入）"
+		_keypad_ip_slot_btn.text = "房主 IP：%s%s" % [ip_disp, ("_" if ip_active else "")]
+		_apply_slot_focus_style(_keypad_ip_slot_btn, ip_active)
+	if _keypad_port_slot_btn != null:
+		var p_disp: String = _keypad_port_buf if not _keypad_port_buf.is_empty() else "（默认24789）"
+		_keypad_port_slot_btn.text = "端口：%s%s" % [p_disp, ("_" if port_active else "")]
+		_apply_slot_focus_style(_keypad_port_slot_btn, port_active)
+	if _keypad_connect_btn != null:
+		_keypad_connect_btn.text = "确认并创建房间 →" if is_host_mode else "确认并加入房间 →"
+
+
+func _apply_slot_focus_style(btn: Button, active: bool) -> void:
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("#172554") if active else Color("#0f172a")
+	st.border_color = Color("#fde047") if active else Color("#334155")
+	st.set_border_width_all(3 if active else 2)
+	st.set_corner_radius_all(8)
+	btn.add_theme_stylebox_override("normal", st)
+	btn.add_theme_stylebox_override("hover", st)
+	btn.add_theme_color_override("font_color", Color("#fef08a") if active else Color("#cbd5e1"))
+
+
+func _on_lan_rooms_discovered(rooms: Array[Dictionary]) -> void:
+	if _discovered_box == null:
+		return
+	for ch in _discovered_box.get_children():
+		ch.queue_free()
+	var in_room: bool = (_net != null and _net.mode != LanNetworkService.Mode.NONE)
+	if rooms.is_empty() or in_room:
+		_discovered_box.visible = false
+		return
+	_discovered_box.visible = true
+	var tag_lbl := Label.new()
+	tag_lbl.text = "📡 发现附近房间："
+	tag_lbl.add_theme_font_size_override("font_size", 14)
+	tag_lbl.add_theme_color_override("font_color", Color("#4ade80"))
+	_discovered_box.add_child(tag_lbl)
+
+	for rm in rooms:
+		var r_ip: String = str(rm.get("ip", ""))
+		var r_port: int = int(rm.get("port", LanNetworkService.DEFAULT_PORT))
+		var h_nm: String = str(rm.get("host_name", "房主"))
+		var p_cnt: int = int(rm.get("players", 1))
+		var p_max: int = int(rm.get("max_players", 4))
+		var b_txt: String = "%s 的房间 (%s:%d · %d/%d人) 点击一键加入 →" % [h_nm, r_ip, r_port, p_cnt, p_max]
+		var r_btn := _make_btn(b_txt, Vector2(320, 34), Color("#065f46"), Color("#4ade80"))
+		r_btn.pressed.connect(func() -> void:
+			_join_ip_input.text = r_ip
+			_join_port_input.text = str(r_port)
+			_on_join_pressed()
+		)
+		_discovered_box.add_child(r_btn)
+
 
 func _on_host_pressed() -> void:
 	if _net == null:
@@ -382,6 +803,17 @@ func _on_join_pressed() -> void:
 	if _net == null:
 		return
 	var ip: String = _join_ip_input.text.strip_edges()
+	if ip.is_empty():
+		# 若尚未填写房主 IP，直接弹出内置全触屏 IP:端口 数字小键盘引导玩家输入！
+		open_ip_keypad("join_ip")
+		return
+	# 支持玩家在 IP 框里直接粘入 "192.168.1.25:24789"
+	if ip.contains(":"):
+		var parsed: Dictionary = LanNetworkService.parse_endpoint_text(ip)
+		if bool(parsed.get("ok", false)):
+			ip = str(parsed["ip"])
+			_join_ip_input.text = ip
+			_join_port_input.text = str(parsed["port"])
 	var port: int = int(_join_port_input.text.strip_edges())
 	if port < 1024 or port > 65535:
 		port = LanNetworkService.DEFAULT_PORT
@@ -458,6 +890,8 @@ func _refresh_lobby_state() -> void:
 	var is_host_v: bool = (_net != null and _net.is_host())
 	if _leave_room_btn != null:
 		_leave_room_btn.visible = in_room
+	if in_room and _discovered_box != null:
+		_discovered_box.visible = false
 	if _diff_val_lbl != null:
 		_diff_val_lbl.text = "难度 %d" % _selected_difficulty
 	if _diff_prev_btn != null:
@@ -557,7 +991,43 @@ func _on_fullscreen_pressed() -> void:
 func _refresh_fullscreen_btn_text() -> void:
 	if _fullscreen_btn != null:
 		_fullscreen_btn.text = FullscreenHelper.get_button_text()
-	FullscreenHelper.sync_web_button_hotspot("coop_lobby", _fullscreen_btn, visible)
+	var has_keypad: bool = (_ip_keypad_overlay != null and _ip_keypad_overlay.visible)
+	FullscreenHelper.sync_web_button_hotspot("coop_lobby", _fullscreen_btn, visible and not has_keypad)
+
+
+static func _is_tap_press(ev: InputEvent) -> bool:
+	if ev is InputEventMouseButton:
+		var mb: InputEventMouseButton = ev
+		return mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	if ev is InputEventScreenTouch:
+		var st: InputEventScreenTouch = ev
+		return st.pressed
+	return false
+
+
+func _make_styled_line_edit(init_txt: String, placeholder: String, min_sz: Vector2, border_col: Color) -> LineEdit:
+	var le := LineEdit.new()
+	le.text = init_txt
+	le.placeholder_text = placeholder
+	le.custom_minimum_size = min_sz
+	le.add_theme_font_size_override("font_size", 16)
+	le.add_theme_color_override("font_color", Color("#f8fafc"))
+	le.add_theme_color_override("font_placeholder_color", Color("#7dd3fc") if border_col.b > 0.7 else Color("#cbd5e1"))
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("#020617")
+	st.border_color = border_col
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(6)
+	st.content_margin_left = 8
+	st.content_margin_right = 8
+	st.content_margin_top = 4
+	st.content_margin_bottom = 4
+	le.add_theme_stylebox_override("normal", st)
+	var foc := st.duplicate()
+	foc.border_color = Color("#fde047")
+	foc.set_border_width_all(3)
+	le.add_theme_stylebox_override("focus", foc)
+	return le
 
 
 func _make_btn(txt: String, min_sz: Vector2, bg_col: Color, border_col: Color) -> Button:

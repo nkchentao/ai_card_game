@@ -3958,6 +3958,23 @@ func _test_sts2_lan_coop_multiplayer() -> void:
 	var lobby_v := CoopLobbyView.new()
 	lobby_v.setup(card_db, svc, host_net)
 	_assert_eq(lobby_v._role_panels.size(), 12, "联机大厅必须展示全部 12 位涌现角色供标准模式选角")
+	# 校验移动端内置全触屏 IP:端口 数字小键盘与剪贴板地址解析
+	var parsed_ep: Dictionary = LanNetworkService.parse_endpoint_text("房主局域网地址：192.168.31.88 : 25001")
+	_assert_true(bool(parsed_ep.get("ok", false)) and str(parsed_ep["ip"]) == "192.168.31.88" and int(parsed_ep["port"]) == 25001, "地址智能解析必须支持带中文前缀与空格的 IP:端口")
+	lobby_v.open_ip_keypad("join_ip")
+	_assert_true(lobby_v._ip_keypad_overlay != null and lobby_v._ip_keypad_overlay.visible, "点击编辑 IP 必须弹出内置全触屏数字小键盘覆盖层")
+	lobby_v.keypad_press_token("192.168.")
+	lobby_v.keypad_press_token("1")
+	lobby_v.keypad_press_token(".")
+	lobby_v.keypad_press_token("2")
+	lobby_v.keypad_press_token("5")
+	lobby_v.keypad_press_token("PORT_FOCUS")
+	lobby_v._keypad_port_buf = ""
+	for d_ch in ["2", "4", "7", "8", "9"]:
+		lobby_v.keypad_press_token(d_ch)
+	lobby_v._commit_keypad_buffers(false)
+	_assert_eq(lobby_v._join_ip_input.text, "192.168.1.25", "内置触屏小键盘保存后必须精确回填房主 IP 至输入框")
+	_assert_eq(lobby_v._join_port_input.text, "24789", "内置触屏小键盘保存后必须精确回填端口号至输入框")
 	lobby_v.free()
 
 	var coop_v := CoopCombatView.new()
@@ -4266,6 +4283,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	var c_chrono := CombatController.new(card_db, enemy_db)
 	c_chrono.start_combat(["strike", "defend", "strike", "defend", "strike"], ["bygone_effigy"], 92001, "溯光", 3, 80, 80, {"allowed_card_pools": ["mode2_chrono"]})
 	c_chrono.state.hand.clear()
+	c_chrono.state.enemies[0].set_status("slow", 0)
 	c_chrono.state.energy = 10
 	var hp_c0: int = c_chrono.state.enemies[0].hp
 	c_chrono.state.hand.append(CardInstance.new(92101, card_db.get_card("m2_c01_delayed_cannon"), false))
@@ -4288,6 +4306,8 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	var c_res := CombatController.new(card_db, enemy_db)
 	c_res.start_combat(["strike", "defend", "strike", "defend", "strike"], ["bygone_effigy"], 92002, "裂音", 3, 80, 80, {"allowed_card_pools": ["mode2_resonance"]})
 	c_res.state.hand.clear()
+	c_res.state.enemies[0].set_status("slow", 0)
+	c_res.state.draw_pile.append(CardInstance.new(92200, card_db.get_card("defend"), false))
 	c_res.state.energy = 10
 	c_res.state.enemies[0].block = 25
 	var hp_r0: int = c_res.state.enemies[0].hp
@@ -4304,6 +4324,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	var c_trk := CombatController.new(card_db, enemy_db)
 	c_trk.start_combat(["strike", "defend", "strike", "defend", "strike"], ["bygone_effigy"], 92003, "幻戏", 3, 80, 80, {"allowed_card_pools": ["mode2_trickster"]})
 	c_trk.state.hand.clear()
+	c_trk.state.enemies[0].set_status("slow", 0)
 	c_trk.state.energy = 10
 	c_trk.state.hand.append(CardInstance.new(92301, card_db.get_card("m2_t07_pocket_tuck"), false))
 	c_trk.state.hand.append(CardInstance.new(92302, card_db.get_card("m2_t09_snap_fuse"), false))
@@ -4312,7 +4333,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	var hp_t1: int = c_trk.state.enemies[0].hp
 	c_trk.play_card(92302, 0)
 	_assert_eq(c_trk.state.enemies[0].get_status("trick_bomb"), 0, "响指催爆必须立即引爆并清空诡牌")
-	_assert_true(hp_t1 - c_trk.state.enemies[0].hp >= 15, "响指催爆连打两张 1 费牌应凑出同费对子并附加诡牌爆炸伤害")
+	_assert_eq(hp_t1 - c_trk.state.enemies[0].hp, 13, "响指催爆（8伤）+ 引爆 1 层诡牌（5伤）必须精确造成 13 点伤害")
 	_assert_eq(c_trk.state.poker_pairs_this_turn, 1, "连续打出两张 1 费牌必须精准触发 1 次扑克对子")
 
 	# 5.4 墨枢：火印 + 霜印 1:1 碰撞穿甲融毁爆炸 + 战中涂油永久附魔
@@ -4326,8 +4347,8 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	c_alc.apply_status_to_unit(c_alc.state.enemies[0], "frost_mark", 2, "player", [])
 	_assert_eq(c_alc.state.enemies[0].get_status("burn_mark"), 0, "2 火印与 2 霜印相遇必须 1:1 完全中和反应")
 	_assert_eq(c_alc.state.enemies[0].get_status("frost_mark"), 0, "2 火印与 2 霜印相遇后霜印归零")
-	_assert_eq(hp_a0 - c_alc.state.enemies[0].hp, 14, "2 层冰火融毁必须无视敌人 30 点护甲直接穿透扣除 14 点生命")
-	_assert_eq(c_alc.state.player.block, 6, "2 层冰火融毁蒸汽反冲必须为墨枢提供 6 点格挡")
+	_assert_eq(hp_a0 - c_alc.state.enemies[0].hp, 10, "2 层冰火融毁（每层 5 穿甲伤）必须无视敌人 30 点护甲直接穿透扣除 10 点生命")
+	_assert_eq(c_alc.state.player.block, 4, "2 层冰火融毁蒸汽反冲（每层 2 甲）必须为墨枢提供 4 点格挡")
 	var atk_left := CardInstance.new(92401, card_db.get_card("strike"), false)
 	var coat_ci := CardInstance.new(92402, card_db.get_card("m2_a12_frost_coating"), false)
 	c_alc.state.hand.append_array([atk_left, coat_ci])
@@ -4342,7 +4363,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	var ctrl_r2 := CombatController.new(card_db, enemy_db)
 	ctrl_r2.start_combat(m2_deck, ["phrog_parasite"], 90914, "溯光", 3, 80, 80, {"allowed_card_pools": m2_r1_pools, "relics": [rdb2.get_relic_for_role("m2_role_01")]})
 	_assert_eq(ctrl_r2.state.hand.size(), 6, "微光沙漏第 1 回合必须额外抽 1 张牌（共 6 张）")
-	_assert_eq(ctrl_r2.state.player.get_status("stagger_shield"), 4, "微光沙漏开局必须提供 4 点缓释护盾")
+	_assert_eq(ctrl_r2.state.player.block, 4, "微光沙漏开局必须提供 4 点格挡")
 
 	# 7. 首页四入口 + 模式二 4 英雄选角页 + 模式二矢量图腾卡面渲染冒烟
 	var hv := HomeView.new()

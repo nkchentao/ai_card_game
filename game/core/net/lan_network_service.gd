@@ -10,8 +10,11 @@ extends RefCounted
 signal connection_status_changed(status: String, detail: String)
 signal roster_updated(roster: Array[Dictionary])
 signal message_received(sender_peer_id: int, msg: Dictionary)
+signal lan_rooms_discovered(rooms: Array[Dictionary])
 
 const DEFAULT_PORT: int = 24789
+const DISCOVERY_PORT: int = 24790
+const DISCOVERY_MAGIC: String = "aicard_coop_v1"
 const MAX_PLAYERS: int = 4
 
 enum Mode {
@@ -37,6 +40,12 @@ var _pending_join_role: String = "plague_alchemist"
 # 纯内存环回通道（自动化集成测试用，零端口占用验证完整双端协议）
 var _loopback_peers: Array = [] # Array[LanNetworkService]
 var _loopback_inbox: Array[Dictionary] = []
+
+# 局域网 UDP 广播与自动房间发现（辅助移动端免输 IP 一键进房）
+var _udp_broadcaster: PacketPeerUDP = null
+var _udp_listener: PacketPeerUDP = null
+var _broadcast_accum: float = 0.0
+var _discovered_rooms: Dictionary = {} # "ip:port" -> {ip, port, host_name, players, max_players, last_seen_ms}
 
 
 static func is_web_platform() -> bool:
@@ -73,6 +82,32 @@ static func get_all_lan_ipv4s() -> Array[String]:
 static func get_preferred_lan_ip() -> String:
 	var all_ips: Array[String] = get_all_lan_ipv4s()
 	return all_ips[0] if not all_ips.is_empty() else "127.0.0.1"
+
+
+static func get_lan_subnet_prefix() -> String:
+	var ip: String = get_preferred_lan_ip()
+	var parts: PackedStringArray = ip.split(".")
+	if parts.size() == 4 and ip != "127.0.0.1":
+		return "%s.%s.%s." % [parts[0], parts[1], parts[2]]
+	return "192.168.1."
+
+
+static func parse_endpoint_text(raw: String) -> Dictionary:
+	## 从剪贴板或用户输入文本中智能提取 IPv4 与可选端口（如 "房主地址：192.168.1.25 : 24789" 或 "192.168.31.8:25000"）
+	var txt: String = raw.strip_edges().replace("：", ":").replace(" ", "")
+	var rx := RegEx.new()
+	rx.compile("(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})(?::(\\d{2,5}))?")
+	var m: RegExMatch = rx.search(txt)
+	if m == null:
+		return {"ok": false, "ip": "", "port": DEFAULT_PORT}
+	var found_ip: String = m.get_string(1)
+	var found_port: int = DEFAULT_PORT
+	var port_s: String = m.get_string(2)
+	if not port_s.is_empty():
+		var pv: int = int(port_s)
+		if pv >= 1024 and pv <= 65535:
+			found_port = pv
+	return {"ok": true, "ip": found_ip, "port": found_port}
 
 
 func get_endpoint_display() -> String:
@@ -123,6 +158,7 @@ func host_room(port: int = DEFAULT_PORT, host_name: String = "房主", default_r
 	}]
 	connection_status_changed.emit("hosting", "房间已创建，请把 %s:%d 发给局域网好友加入" % [host_ip, host_port])
 	roster_updated.emit(roster.duplicate(true))
+	_start_host_udp_broadcaster()
 	return {
 		"ok": true,
 		"ip": host_ip,
@@ -214,6 +250,7 @@ func link_loopback_peer(client_svc: LanNetworkService, host_name: String = "房�
 
 
 func close_room() -> void:
+	_stop_host_udp_broadcaster()
 	if _enet != null:
 		_enet.close()
 		_enet = null
@@ -225,8 +262,105 @@ func close_room() -> void:
 	roster.clear()
 
 
+func start_lan_discovery() -> void:
+	if is_web_platform() or _udp_listener != null:
+		return
+	var u := PacketPeerUDP.new()
+	if u.bind(DISCOVERY_PORT) == OK:
+		_udp_listener = u
+
+
+func stop_lan_discovery() -> void:
+	if _udp_listener != null:
+		_udp_listener.close()
+		_udp_listener = null
+	_discovered_rooms.clear()
+
+
+func get_discovered_rooms() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for k in _discovered_rooms.keys():
+		out.append((_discovered_rooms[k] as Dictionary).duplicate(true))
+	return out
+
+
+func _start_host_udp_broadcaster() -> void:
+	_stop_host_udp_broadcaster()
+	if is_web_platform():
+		return
+	var u := PacketPeerUDP.new()
+	u.set_broadcast_enabled(true)
+	_udp_broadcaster = u
+	_broadcast_accum = 1.0
+
+
+func _stop_host_udp_broadcaster() -> void:
+	if _udp_broadcaster != null:
+		_udp_broadcaster.close()
+		_udp_broadcaster = null
+
+
+func _poll_udp_discovery(delta_sec: float = 0.016) -> void:
+	if mode == Mode.HOST and _udp_broadcaster != null and is_connected:
+		_broadcast_accum += delta_sec
+		if _broadcast_accum >= 1.0:
+			_broadcast_accum = 0.0
+			var host_nm: String = str(roster[0].get("name", "房主")) if not roster.is_empty() else "房主"
+			var pkt: PackedByteArray = JSON.stringify({
+				"magic": DISCOVERY_MAGIC,
+				"ip": host_ip,
+				"port": host_port,
+				"host_name": host_nm,
+				"players": roster.size(),
+				"max_players": MAX_PLAYERS
+			}).to_utf8_buffer()
+			_udp_broadcaster.set_dest_address("255.255.255.255", DISCOVERY_PORT)
+			_udp_broadcaster.put_packet(pkt)
+			var prefix: String = get_lan_subnet_prefix()
+			if not prefix.is_empty():
+				_udp_broadcaster.set_dest_address(prefix + "255", DISCOVERY_PORT)
+				_udp_broadcaster.put_packet(pkt)
+
+	if _udp_listener != null:
+		var changed: bool = false
+		var now_ms: int = Time.get_ticks_msec()
+		while _udp_listener.get_available_packet_count() > 0:
+			var raw: PackedByteArray = _udp_listener.get_packet()
+			var sender_ip: String = _udp_listener.get_packet_ip()
+			var parsed: Variant = JSON.parse_string(raw.get_string_from_utf8())
+			if parsed is Dictionary and str((parsed as Dictionary).get("magic", "")) == DISCOVERY_MAGIC:
+				var pd: Dictionary = parsed as Dictionary
+				var real_ip: String = sender_ip if (not sender_ip.is_empty() and not sender_ip.begins_with("0.")) else str(pd.get("ip", ""))
+				var r_port: int = int(pd.get("port", DEFAULT_PORT))
+				if real_ip.is_empty() or (mode == Mode.HOST and real_ip == host_ip and r_port == host_port):
+					continue
+				var key: String = "%s:%d" % [real_ip, r_port]
+				var prev: Dictionary = _discovered_rooms.get(key, {})
+				var entry: Dictionary = {
+					"ip": real_ip,
+					"port": r_port,
+					"host_name": str(pd.get("host_name", "房主")),
+					"players": int(pd.get("players", 1)),
+					"max_players": int(pd.get("max_players", MAX_PLAYERS)),
+					"last_seen_ms": now_ms
+				}
+				if prev.is_empty() or int(prev.get("players", 0)) != int(entry["players"]) or str(prev.get("host_name", "")) != str(entry["host_name"]):
+					changed = true
+				_discovered_rooms[key] = entry
+		var expired: Array[String] = []
+		for k in _discovered_rooms.keys():
+			if now_ms - int((_discovered_rooms[k] as Dictionary).get("last_seen_ms", 0)) > 5500:
+				expired.append(str(k))
+		for ek in expired:
+			_discovered_rooms.erase(ek)
+			changed = true
+		if changed:
+			lan_rooms_discovered.emit(get_discovered_rooms())
+
+
 func poll() -> void:
-	## 每帧调用，驱动 ENet 与环回收包分发
+	## 每帧调用，驱动 ENet、UDP 房间发现与环回收包分发
+	_poll_udp_discovery()
 	if not _loopback_inbox.is_empty():
 		var batch: Array[Dictionary] = _loopback_inbox.duplicate(true)
 		_loopback_inbox.clear()

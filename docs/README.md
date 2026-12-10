@@ -16,7 +16,7 @@
 | 05 | 难度曲线与敌人 AI | [05_difficulty_scaling.md](./design/05_difficulty_scaling.md) | Phase 1 定稿（远期待深化） | [05_difficulty_scaling_impl.md](./implementation/05_difficulty_scaling_impl.md) | Phase 5.4 定稿 | Phase 5.4 已同步（三幕四版81场遭遇+全精英/Boss官方特性1:1精准对齐） |
 | 06 | 遗物、成长与存档 | [06_relics_and_progression.md](./design/06_relics_and_progression.md) | Phase 10.0 定稿 | [06_progression_and_save_impl.md](./implementation/06_progression_and_save_impl.md) | Phase 16.0 定稿 | Phase 16.0 已同步（全库 314 件宝物 = 298 STS2 + 12 模式一 + 4 模式二新角色专属初始宝物 100% 生效审计 + 营火举重 + 商店打折升级闭环） |
 | 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | Phase 1.5 定稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | Phase 16.0 定稿 | Phase 16.0 已同步（模式二 4 英雄 2×2 首页与全屏选角 + 18 个新机制状态高清纯矢量图标 + Android APK 云端自动签名打包与 GitHub Releases 永久直链发布） |
-| 08 | 局域网联机合作模式 | [08_lan_coop_multiplayer.md](./design/08_lan_coop_multiplayer.md) | Phase 8.0 定稿 | [08_lan_coop_multiplayer_impl.md](./implementation/08_lan_coop_multiplayer_impl.md) | Phase 8.1 定稿 | Phase 8.1 已同步（首页三模式+IP:Port局域网直连+2~4人STS2全规则+20联机专属卡+36项全绿验收） |
+| 08 | 局域网联机合作模式 | [08_lan_coop_multiplayer.md](./design/08_lan_coop_multiplayer.md) | Phase 8.0 定稿 | [08_lan_coop_multiplayer_impl.md](./implementation/08_lan_coop_multiplayer_impl.md) | Phase 16.1 定稿 | Phase 16.1 已同步（高对比双栏联机大厅 + 内置全触屏大按钮 IP:端口数字小键盘 + 剪贴板智能粘贴 + 局域网 UDP 房间自动发现一键直连 + 2~4人STS2全规则） |
 
 ---
 
