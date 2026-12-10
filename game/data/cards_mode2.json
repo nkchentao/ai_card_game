@@ -2103,28 +2103,28 @@
     "vfx_preset": "ash_incineration",
     "mechanic_tags": ["exhaust", "poison"],
     "keywords": ["exhaust", "poison"],
-    "description_template": "造成 {damage} 点伤害，消耗 1 张手牌，施加 3 层中毒；若消耗堆至少有 2 张牌，再施加 3 层中毒。",
+    "description_template": "造成 {damage} 点伤害，消耗 1 张手牌，施加 2 层中毒；若消耗堆至少有 3 张牌，再施加 3 层中毒。",
     "effects": [
       {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
       {"type": "exhaust_hand", "mode": "choose", "count": 1},
-      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3},
+      {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 2},
       {
         "type": "conditional",
-        "conditions": [{"type": "exhaust_pile_gte", "min": 2}],
+        "conditions": [{"type": "exhaust_pile_gte", "min": 3}],
         "then_actions": [
           {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3}
         ]
       }
     ],
     "upgrade": {
-      "description_template": "造成 {damage} 点伤害，消耗 1 张手牌，施加 4 层中毒；若消耗堆至少有 2 张牌，再施加 4 层中毒。",
+      "description_template": "造成 {damage} 点伤害，消耗 1 张手牌，施加 3 层中毒；若消耗堆至少有 3 张牌，再施加 4 层中毒。",
       "effects": [
         {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
         {"type": "exhaust_hand", "mode": "choose", "count": 1},
-        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 4},
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3},
         {
           "type": "conditional",
-          "conditions": [{"type": "exhaust_pile_gte", "min": 2}],
+          "conditions": [{"type": "exhaust_pile_gte", "min": 3}],
           "then_actions": [
             {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 4}
           ]
@@ -2140,7 +2140,7 @@
     "card_pool": "mode2",
     "cost": 1,
     "target": "self",
-    "exhaust_self": false,
+    "exhaust_self": true,
     "retain": false,
     "innate": false,
     "ethereal": false,
@@ -2149,14 +2149,14 @@
     "vfx_preset": "titan_surge",
     "mechanic_tags": ["exhaust", "strength"],
     "keywords": ["exhaust"],
-    "description_template": "将 1 张【火种】置入手牌，获得 1 点力量，将 1 张【灰烬】置入弃牌堆。",
+    "description_template": "将 1 张【火种】置入手牌，获得 1 点力量，将 1 张【灰烬】置入弃牌堆。消耗。",
     "effects": [
       {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 1},
       {"type": "apply_status", "target": "self", "status": "strength", "amount": 1},
       {"type": "add_card_to_pile", "card_id": "m2_tok_slag", "pile": "discard", "count": 1}
     ],
     "upgrade": {
-      "description_template": "将 2 张【火种】置入手牌，获得 2 点力量，将 1 张【灰烬】置入弃牌堆。",
+      "description_template": "将 2 张【火种】置入手牌，获得 2 点力量，将 1 张【灰烬】置入弃牌堆。消耗。",
       "effects": [
         {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 2},
         {"type": "apply_status", "target": "self", "status": "strength", "amount": 2},
@@ -2324,15 +2324,14 @@
     "vfx_preset": "earthquake_stomp",
     "mechanic_tags": ["block", "exhaust"],
     "keywords": ["exhaust"],
-    "description_template": "获得 {block} 点格挡，然后引爆全部格挡对全体敌人造成 1.5 倍伤害。消耗。",
+    "description_template": "引爆当前全部格挡，对全体敌人造成 1.5 倍伤害。消耗。",
     "effects": [
-      {"type": "block", "amount": 10},
       {"type": "detonate_block", "target": "all_enemies", "mult": 1.5}
     ],
     "upgrade": {
-      "description_template": "获得 {block} 点格挡，然后引爆全部格挡对全体敌人造成 2.0 倍伤害。消耗。",
+      "cost": 1,
+      "description_template": "引爆当前全部格挡，对全体敌人造成 2.0 倍伤害。消耗。",
       "effects": [
-        {"type": "block", "amount": 14},
         {"type": "detonate_block", "target": "all_enemies", "mult": 2.0}
       ]
     }
@@ -2354,18 +2353,18 @@
     "vfx_preset": "demon_ascension",
     "mechanic_tags": ["exhaust", "strength"],
     "keywords": ["exhaust", "debt"],
-    "description_template": "将 2 张【火种】置入手牌，获得 2 点力量，借取 1 点能量并透支 1 点。消耗。",
+    "description_template": "将 2 张【火种】置入手牌，获得 1 点力量，借取 1 点能量并透支 2 点。消耗。",
     "effects": [
       {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 2},
-      {"type": "apply_status", "target": "self", "status": "strength", "amount": 2},
-      {"type": "borrow_energy", "amount": 1, "debt": 1}
+      {"type": "apply_status", "target": "self", "status": "strength", "amount": 1},
+      {"type": "borrow_energy", "amount": 1, "debt": 2}
     ],
     "upgrade": {
-      "description_template": "将 3 张【火种】置入手牌，获得 3 点力量，借取 1 点能量并透支 1 点。消耗。",
+      "description_template": "将 3 张【火种】置入手牌，获得 2 点力量，借取 1 点能量并透支 2 点。消耗。",
       "effects": [
         {"type": "add_card_to_pile", "card_id": "m2_tok_spark", "pile": "hand", "count": 3},
-        {"type": "apply_status", "target": "self", "status": "strength", "amount": 3},
-        {"type": "borrow_energy", "amount": 1, "debt": 1}
+        {"type": "apply_status", "target": "self", "status": "strength", "amount": 2},
+        {"type": "borrow_energy", "amount": 1, "debt": 2}
       ]
     }
   },
@@ -2638,7 +2637,7 @@
     "keywords": ["poison"],
     "description_template": "造成 {damage} 点伤害，施加 2 层中毒，丢弃 1 张手牌并抽 1 张牌。",
     "effects": [
-      {"type": "damage", "target": "enemy", "amount": 5, "hits": 1},
+      {"type": "damage", "target": "enemy", "amount": 4, "hits": 1},
       {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 2},
       {"type": "discard_hand", "mode": "choose", "count": 1},
       {"type": "draw", "amount": 1}
@@ -2646,7 +2645,7 @@
     "upgrade": {
       "description_template": "造成 {damage} 点伤害，施加 3 层中毒，丢弃 1 张手牌并抽 1 张牌。",
       "effects": [
-        {"type": "damage", "target": "enemy", "amount": 7, "hits": 1},
+        {"type": "damage", "target": "enemy", "amount": 6, "hits": 1},
         {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3},
         {"type": "discard_hand", "mode": "choose", "count": 1},
         {"type": "draw", "amount": 1}
@@ -3208,7 +3207,7 @@
     "type": "power",
     "rarity": "uncommon",
     "card_pool": "mode2",
-    "cost": 1,
+    "cost": 2,
     "target": "self",
     "exhaust_self": false,
     "retain": false,
@@ -3235,6 +3234,7 @@
       }
     ],
     "upgrade": {
+      "cost": 1,
       "description_template": "每回合开始时，对全体敌人施加 3 层中毒。",
       "effects": [
         {
@@ -3297,16 +3297,15 @@
     "vfx_preset": "corruption_abyss",
     "mechanic_tags": ["poison"],
     "keywords": ["exhaust", "poison"],
-    "description_template": "对全体敌人施加 4 层中毒，使目标中毒翻倍并触发一次全体中毒。消耗。",
+    "description_template": "使目标的中毒层数翻倍，然后触发一次全体敌人的中毒结算。消耗。",
     "effects": [
-      {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 4},
       {"type": "multiply_status", "target": "enemy", "status": "poison", "factor": 2},
       {"type": "trigger_poison", "target": "all_enemies"}
     ],
     "upgrade": {
-      "description_template": "对全体敌人施加 6 层中毒，使目标中毒翻倍并触发两次全体中毒。消耗。",
+      "cost": 1,
+      "description_template": "使目标的中毒层数翻倍，然后触发两次全体敌人的中毒结算。消耗。",
       "effects": [
-        {"type": "apply_status", "target": "all_enemies", "status": "poison", "amount": 6},
         {"type": "multiply_status", "target": "enemy", "status": "poison", "factor": 2},
         {"type": "trigger_poison", "target": "all_enemies"},
         {"type": "trigger_poison", "target": "all_enemies"}
