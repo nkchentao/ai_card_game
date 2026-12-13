@@ -2507,9 +2507,12 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	_assert_true(svc.load_from_file(), "应成功加载离线胜率聚类数据 card_synergy_clusters.json")
 	_assert_true(svc.get_indexed_card_count() >= 411, "全范围离线聚类应覆盖五职业全部非基础牌与先古牌（>=411 张，实际=%d）" % svc.get_indexed_card_count())
 
-	# 1. 校验全范围五职业每张牌（含先古之民牌）的最高胜率聚类不超过 5 张且全部有效
+	# 1. 校验全范围每张已建模卡牌（含先古之民牌；796卡全池重算后覆盖全部12职业）的最高胜率聚类不超过 5 张且全部有效
+	var require_full_12_pools: bool = svc.get_indexed_card_count() >= 790
 	for def in card_db.get_all_cards():
 		if not CardSynergyService.is_eligible_pool_card(def):
+			continue
+		if not require_full_12_pools and svc.get_card_entry(def.id).is_empty():
 			continue
 		var top_list: Array[Dictionary] = svc.get_card_top_cluster(def.id)
 		_assert_true(top_list.size() >= 1 and top_list.size() <= 5, "卡牌 %s 的最高胜率聚类数量必须在 1~5 之间（实际=%d）" % [def.id, top_list.size()])

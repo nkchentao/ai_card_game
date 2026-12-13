@@ -1268,6 +1268,20 @@ func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigge
 	if (status_id == "burn_mark" or status_id == "frost_mark") and delta > 0 and not unit.is_player and unit.is_alive():
 		_check_and_trigger_elemental_meltdown(unit, events)
 
+	# 先知预言天罚（prophecy）：叠满 10 层当场自动降下终命神罚（每层 4 点全体伤害）并赐予 1 张《启示》！
+	if status_id == "prophecy" and delta > 0 and unit.is_player and unit.get_status("prophecy") >= 10:
+		var pr_now: int = unit.get_status("prophecy")
+		unit.set_status("prophecy", 0)
+		events.append({"type": "status_changed", "unit_id": unit.id, "status": "prophecy", "delta": -pr_now, "value": 0, "trigger": "prophecy_judgment"})
+		var judge_d: int = pr_now * 4
+		for ep_j in state.enemies:
+			if ep_j.is_alive():
+				apply_attack_damage(state.player, ep_j, judge_d, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "prophecy"})
+		if card_db != null:
+			var rev_d: CardDefinition = card_db.get_card("prophet_revelation")
+			if rev_d != null:
+				create_card_into_pile(rev_d, "hand", false, events, false)
+
 	# 血肉戏法（Sleight of Flesh）：每当你给予敌人负面状态时，使其受到非攻击直接伤害（受格挡吸收，不吃力量/易伤/荆棘/涂毒递归！）
 	_trigger_sleight_of_flesh(unit, status_id, delta, events)
 
