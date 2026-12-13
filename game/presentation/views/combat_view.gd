@@ -1700,7 +1700,8 @@ func _on_targeting_started(card_uid: int, origin_global: Vector2) -> void:
 	if inst != null and inst.definition != null:
 		is_bow_card = inst.definition.is_arrow_shot_card(inst.is_effectively_upgraded(_controller.state))
 	_targeting_arrow.set_bow_mode(is_bow_card)
-	_targeting_arrow.start_arrow(origin_global, get_viewport().get_mouse_position())
+	var tip_pos: Vector2 = get_viewport().get_mouse_position() if get_viewport() != null else origin_global
+	_targeting_arrow.start_arrow(origin_global, tip_pos)
 	_refresh_target_reticle(true, false)
 	if inst != null:
 		_hand_arc.update_card_description(card_uid, _controller.preview_card_description(inst, -1))

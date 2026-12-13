@@ -1353,7 +1353,7 @@ func _confirm_cultist_sacrifice() -> void:
 	var victim_name: String = (def.name + ("+" if is_upg else "")) if def != null else raw_id
 
 	_deck_ids.remove_at(_selected_sacrifice_deck_idx)
-	if _card_db != null and _card_db.has_card("feather_gold"):
+	if _card_db != null and _card_db.get_card("feather_gold") != null:
 		_deck_ids.append("feather_gold+")
 
 	var prev_max: int = _max_hp
