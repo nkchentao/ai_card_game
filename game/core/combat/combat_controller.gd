@@ -3568,6 +3568,8 @@ func advance_gambler_contracts(cond: String, delta: int, events: Array[Dictionar
 			for ehe in state.enemies:
 				if ehe.is_alive():
 					apply_attack_damage(state.player, ehe, he_v, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "house_edge"})
+		if not state.is_combat_over():
+			dispatch_trigger("on_contract_fulfilled", {"reward_kind": rk, "amount": ramt}, events)
 
 
 func _process_card_poker_suit(card: CardInstance, target_enemy: UnitState, events: Array[Dictionary]) -> void:
@@ -3619,8 +3621,6 @@ func _process_card_poker_suit(card: CardInstance, target_enemy: UnitState, event
 		events.append({"type": "energy_changed", "delta": 1, "energy": state.energy})
 		draw_cards(2, events)
 		events.append({"type": "poker_suit_bonus", "kind": "royal_four", "suit": "all", "label": "♠♥♣♦四花大满贯！+1费+5赌金+抽2牌"})
-		if not state.is_combat_over():
-			dispatch_trigger("on_contract_fulfilled", {"reward_kind": rk, "amount": ramt}, events)
 
 
 func perform_prophet_foresight(amount: int, events: Array[Dictionary]) -> int:

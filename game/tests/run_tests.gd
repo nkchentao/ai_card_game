@@ -5531,10 +5531,12 @@ func _test_phase18_1_role_product_ui_and_campfire_sacrifice() -> void:
 	var valid_suits: Array[String] = ["spade", "heart", "club", "diamond"]
 	var gamb_suit_cnt: int = 0
 	for def in card_db.get_all_cards():
-		if def.card_pool == "gambler" or def.id == "gambler_tool":
+		if def.card_pool == "gambler":
 			gamb_suit_cnt += 1
 			_assert_true(valid_suits.has(def.get_suit(false)), "赌徒卡牌 %s 必须配置合法扑克花色（实际=%s）" % [def.id, def.get_suit(false)])
-	_assert_eq(gamb_suit_cnt, 58, "57 张赌徒卡包牌 + 1 张《诡巧工具》共 58 张卡必须 100% 具备花色")
+	_assert_eq(gamb_suit_cnt, 57, "57 张赌徒卡包构筑牌必须 100% 具备花色")
+	var tool_def: CardDefinition = card_db.get_card("gambler_tool")
+	_assert_true(tool_def != null and tool_def.get_suit(false) == "club", "衍生牌《诡巧工具》必须具备梅花(club)花色")
 
 	var cv_suit := CardView.new()
 	root.add_child(cv_suit)
@@ -5575,10 +5577,10 @@ func _test_phase18_1_role_product_ui_and_campfire_sacrifice() -> void:
 	_assert_eq(300 - c_poker.state.enemies[0].hp, 6 * 3 + 8, "3 张 6 伤黑桃打击 + 黑桃同花 8 点彩金伤害应精确造成 26 点伤害")
 	c_poker.play_card(ht1.uid, -1)
 	c_poker.play_card(cl1.uid, 0)
-	var gold_before_royal: int = c_poker.state.player.get_status("gambler_gold")
+	var gold_before_royal: int = c_poker.state.player.get_status("combat_gold")
 	c_poker.play_card(dm1.uid, 0)
 	_assert_true(c_poker.state.royal_suits_triggered_turn, "单回合集齐 ♠♥♣♦ 四种花色必须触发【四花大满贯】")
-	_assert_true(c_poker.state.player.get_status("gambler_gold") >= gold_before_royal + 5, "四花大满贯必须至少发放 +5 赌金彩金")
+	_assert_true(c_poker.state.player.get_status("combat_gold") >= gold_before_royal + 5, "四花大满贯必须至少发放 +5 赌金彩金")
 	var saw_flush_ev: bool = false
 	var saw_royal_ev: bool = false
 	for pev in poker_Events:
