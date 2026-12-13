@@ -683,7 +683,9 @@ func _evaluate_card_play(
 					est_single_dmg += maxi(0, base_a) * hits
 			"block", "gain_block":
 				var b_amt: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, eval_ctx)) + card.bonus_block
-				est_block += DamageCalculator.calculate_block_gain(b_amt, p, card) * (x_mult if def.is_x_cost else 1)
+				if card.enhance_stacks > 0:
+					b_amt = int(round(float(b_amt) * (1.0 + 0.5 * float(card.enhance_stacks))))
+				est_block += DamageCalculator.calculate_block_gain(b_amt, p) * (x_mult if def.is_x_cost else 1)
 			"draw", "draw_cards", "draw_and_retain", "draw_until_non_attack", "draw_and_if_type", "scrape_draw":
 				est_draw += maxi(1, int(ValueResolver.resolve_int(act.get("amount", act.get("count", 2)), st, eval_ctx)))
 			"gain_energy":
