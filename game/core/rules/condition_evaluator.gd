@@ -172,6 +172,37 @@ static func evaluate_one(cond: Dictionary, state: CombatState, ctx: Dictionary =
 			if state == null:
 				return false
 			return (state.draw_pile.size() + state.hand.size() + state.discard_pile.size()) <= int(cond.get("max", 12))
+		"has_arrow":
+			return state != null and state.arrows_available >= int(cond.get("min", 1))
+		"target_is_impaled":
+			return target != null and target.get_status("impaled_arrows") >= int(cond.get("min", 1))
+		"active_melodies_gte":
+			return state != null and state.get_active_melodies_count() >= int(cond.get("min", 1))
+		"has_material":
+			var inc_st: bool = bool(cond.get("allow_stock", true))
+			return state != null and state.count_materials(inc_st) >= int(cond.get("min", 1))
+		"card_is_charged":
+			var ci_ch: CardInstance = ctx.get("card", null)
+			if ci_ch == null:
+				return false
+			var req_ch: int = int(cond.get("min", maxi(1, ci_ch.get_charge_max(state))))
+			return ci_ch.charge_current >= req_ch
+		"has_active_rune":
+			return state != null and state.runes.size() >= int(cond.get("min", 1))
+		"has_elements_for":
+			if state == null or state.player == null:
+				return false
+			return (
+				state.player.get_status("elem_ignis") >= int(cond.get("ignis", 0))
+				and state.player.get_status("elem_terra") >= int(cond.get("terra", 0))
+				and state.player.get_status("elem_aqua") >= int(cond.get("aqua", 0))
+			)
+		"combat_gold_gte":
+			return state != null and state.player != null and state.player.get_status("combat_gold") >= int(cond.get("min", 1))
+		"foresight_this_turn_gte":
+			return state != null and state.foresight_count_this_turn >= int(cond.get("min", 1))
+		"self_crust_gte":
+			return state != null and state.player != null and state.player.get_status("crust") >= int(cond.get("min", 1))
 		"always":
 			return true
 		_:

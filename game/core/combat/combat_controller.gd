@@ -128,6 +128,7 @@ func start_combat(
 	# 注意：奥斯提（Osty）骷髅手严格遵循“首次打出召唤牌后才显现”，进战绝不提前开启！
 	var innate_cards: Array[CardInstance] = []
 	var normal_cards: Array[CardInstance] = []
+	var has_gambler_card: bool = false
 	for raw_cid in deck_ids:
 		var is_upg: bool = raw_cid.ends_with("+")
 		var clean_cid: String = raw_cid.substr(0, raw_cid.length() - 1) if is_upg else raw_cid
@@ -139,12 +140,20 @@ func start_combat(
 				state.orb_ui_unlocked = true
 				if state.orb_slots <= 0:
 					state.orb_slots = CombatState.DEFAULT_ORB_SLOTS
+			if cdef.requires_arrow or cdef.has_tag("arrow"):
+				state.arrows_ui_unlocked = true
+			if cdef.get_card_pool() == "gambler" or cdef.has_tag("gold_bet") or cdef.has_tag("contract"):
+				has_gambler_card = true
 			var inst := CardInstance.new(_next_card_uid, cdef, is_upg)
 			_next_card_uid += 1
 			if inst.is_innate():
 				innate_cards.append(inst)
 			else:
 				normal_cards.append(inst)
+	if state.arrows_ui_unlocked:
+		_sync_arrows_badge(events)
+	if has_gambler_card and state.player != null:
+		state.player.add_status("combat_gold", 6)
 	rng.shuffle_array(normal_cards)
 	state.draw_pile.append_array(normal_cards)
 	state.draw_pile.append_array(innate_cards)
@@ -184,9 +193,16 @@ func get_unplayable_reason(card_uid: int) -> String:
 	# 懒惰（Sloth，知识恶魔诅咒特性）：每回合最多只能打出 3 张牌！
 	if state.player.get_status("sloth") > 0 and state.cards_played_this_turn >= 3:
 		return "懒惰：本回合限打3牌"
+	if card.requires_arrow(state) and state.arrows_available <= 0:
+		return "没有可用箭矢"
 	var eff_cost: int = card.get_effective_cost(state)
 	if not card.definition.is_x_cost and eff_cost > state.energy:
-		return "能量不足"
+		if card.is_blood_stained(state):
+			var missing_hp_cost: int = eff_cost - state.energy
+			if state.player == null or state.player.max_hp <= missing_hp_cost:
+				return "最大生命不足以血染"
+		else:
+			return "能量不足"
 	var eff_star: int = card.get_effective_star_cost(state)
 	if not card.definition.is_x_star_cost and eff_star > state.stars:
 		return "星星不足"
@@ -239,7 +255,12 @@ func play_card(card_uid: int, target_enemy_index: int = 0) -> Array[Dictionary]:
 				state.player.add_status("next_power_free", -1)
 			elif card.is_ethereal(state) and not card.free_this_turn and state.player.get_status("next_ethereal_free") > 0:
 				state.player.add_status("next_ethereal_free", -1)
-		state.energy = maxi(0, state.energy - cost)
+		if cost > state.energy and card.is_blood_stained(state) and not used_void_free:
+			var blood_missing: int = cost - state.energy
+			state.energy = 0
+			pay_blood_stained_max_hp(blood_missing, events)
+		else:
+			state.energy = maxi(0, state.energy - cost)
 
 	if cost > 0:
 		state.energy_spent_this_turn += cost
@@ -569,7 +590,17 @@ func end_player_turn() -> Array[Dictionary]:
 		if p_doom > 0 and state.player.is_alive() and p_doom >= state.player.hp:
 			apply_direct_hp_loss(state.player, state.player.hp, false, events)
 
-	# 2. 覆甲（Plating）与金属化（Metallicize）在回合结束时提供护甲
+	# 2. 覆甲（Plating）、金属化（Metallicize）、地壳（Crust）、星界姿态（Astral Stance）与符文铁匠符文在回合结束时结算
+	if not state.runes.is_empty() and not state.is_combat_over():
+		_trigger_end_of_turn_runes(events)
+	var p_crust_blk: int = state.player.get_status("crust")
+	if p_crust_blk > 0 and not state.is_combat_over():
+		state.player.block += p_crust_blk
+		events.append({"type": "block_gained", "unit_id": state.player.id, "amount": p_crust_blk, "total_block": state.player.block})
+	var p_astral: int = state.player.get_status("astral_stance")
+	if p_astral > 0 and not state.is_combat_over():
+		state.player.block += p_astral
+		events.append({"type": "block_gained", "unit_id": state.player.id, "amount": p_astral, "total_block": state.player.block})
 	var plating: int = state.player.get_status("plating")
 	if plating > 0 and not state.is_combat_over():
 		state.player.block += plating
@@ -613,8 +644,8 @@ func end_player_turn() -> Array[Dictionary]:
 		events_emitted.emit(events)
 		return events
 
-	# 4. 剩余手牌处理（灼伤回合末扣血、虚无/恶咒牌消耗、保留/汇流/计划妥当留手，其余进弃牌堆）
-	var keep_all: bool = (state.player.get_status("well_laid_plans") > 0 or state.retain_hand_this_turn)
+	# 4. 剩余手牌处理（灼伤回合末扣血、虚无/恶咒牌消耗、保留/汇流/计划妥当/星界姿态留手，其余进弃牌堆）
+	var keep_all: bool = (state.player.get_status("well_laid_plans") > 0 or state.retain_hand_this_turn or state.player.get_status("astral_stance") > 0)
 	var retained_hand: Array[CardInstance] = []
 	while not state.hand.is_empty():
 		var c: CardInstance = state.hand.pop_back()
@@ -684,8 +715,10 @@ func is_card_bonus_ready(card: CardInstance, target_enemy_index: int = -1) -> bo
 	if not can_play_card(card.uid):
 		return false
 
-	# 0. 若卡牌带有特殊出牌前置条件（如华丽收场：抽牌堆为空）且当前已满足可打出，亮金黄边框提示最佳时机
+	# 0. 若卡牌带有特殊出牌前置条件（如华丽收场：抽牌堆为空）且当前已满足可打出，或已蓄满充能/已被强化，亮金黄边框提示最佳时机
 	if not card.definition.play_conditions.is_empty():
+		return true
+	if card.is_charged(state) or card.enhance_stacks > 0:
 		return true
 
 	# 1. 扫描卡牌自身 ECA conditional 条件（如邪眼：本回合消耗过牌；怨恨：本回合失血；契约终结：消耗堆>=3；拆卸：目标有易伤）
@@ -889,11 +922,27 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 				"is_player_turn": state.phase == CombatState.Phase.PLAYER_TURN
 			}, events)
 			RelicEffectEngine.on_player_hp_lost(self, hp_damage, events)
-		# 触发玩家受击规则（如火焰屏障反伤）与荆棘反伤
+		# 触发玩家受击规则（如火焰屏障反伤）、荆棘反伤、棘刺符文反伤与地壳剥落反震
 		if attacker != null and not attacker.is_player:
 			var thorns: int = defender.get_status("thorns")
 			if thorns > 0 and attacker.is_alive():
 				apply_attack_damage(defender, attacker, thorns, events)
+			for rn_sp in state.runes:
+				if str(rn_sp.get("type", "")) == "spiculum" and attacker.is_alive():
+					var sp_pot: int = maxi(1, int(rn_sp.get("potency", 3)))
+					apply_attack_damage(defender, attacker, sp_pot, events)
+			if amount >= 8 and defender.get_status("crust") > 0:
+				var next_cr: int = defender.add_status("crust", -1)
+				state.crust_consumed_combat += 1
+				events.append({"type": "status_changed", "unit_id": defender.id, "status": "crust", "delta": -1, "value": next_cr, "trigger": "crust_shed"})
+				if attacker.is_alive():
+					apply_attack_damage(defender, attacker, 4, events)
+				var sc_v: int = defender.get_status("seismic_core")
+				if sc_v > 0:
+					for ec_s in state.enemies:
+						if ec_s.is_alive():
+							apply_attack_damage(defender, ec_s, sc_v, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "seismic_core"})
+				dispatch_trigger("on_crust_consumed", {"amount": 1}, events)
 			dispatch_trigger("on_attacked", {
 				"attacker_id": attacker.id,
 				"raw_amount": amount,
@@ -939,6 +988,14 @@ func apply_attack_damage(attacker: UnitState, defender: UnitState, amount: int, 
 		# 敌人血量归 0：触发千足虫接续休眠 / Boss 三形态进化重生 / 瀑布巨兽蒸汽亡语自爆 / 骑士光环解除
 		if defender.hp <= 0:
 			_handle_enemy_zero_hp(defender, events)
+		# 愚者插箭三击自动震落（3-hit Dislodge）：攻击插有箭矢的存活敌人累计每满 3 次自动震落归还 1 支箭！
+		elif attacker != null and attacker.is_player and eff_amount > 0 and defender.get_status("impaled_arrows") > 0:
+			var imp_hits: int = int(state.enemy_impaled_hit_counter.get(defender.id, 0)) + 1
+			if imp_hits >= 3:
+				state.enemy_impaled_hit_counter[defender.id] = 0
+				dislodge_arrows_from_enemy(defender, 1, events, "three_hits")
+			else:
+				state.enemy_impaled_hit_counter[defender.id] = imp_hits
 		# 磁极力场（magnetized）：命中磁化敌人时吸取 2 点护甲并对其余磁化敌人传导 50% 溅射伤害！
 		if attacker != null and attacker.is_player and eff_amount > 0 and defender.get_status("magnetized") > 0 and not bool(extra_event_meta.get("is_magnetic_splash", false)):
 			var drain_b: int = 2
@@ -972,6 +1029,7 @@ func discard_card_from_hand(card: CardInstance, events: Array[Dictionary]) -> vo
 		"card_uid": card.uid,
 		"card_type": card.definition.type
 	}, events)
+	advance_gambler_contracts("discards", 1, events)
 	if state.phase == CombatState.Phase.PLAYER_TURN:
 		RelicEffectEngine.on_card_discarded(self, events)
 	if trigger_sly and not state.is_combat_over():
@@ -1056,7 +1114,8 @@ static func _is_negative_status(status_id: String, delta: int) -> bool:
 		"sic_em", "oblivion",
 		"ringing", "sloth", "mind_rot", "disintegration", "sandpit",
 		"dampen", "hex", "slow",
-		"stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark", "deferred_dmg"
+		"stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark", "deferred_dmg",
+		"impaled_arrows", "oil", "tremor"
 	]
 
 
@@ -1559,6 +1618,15 @@ func _execute_card_play_pipeline(
 				state.player.block += pb2
 				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": pb2, "total_block": state.player.block})
 
+	# 符文铁匠强化消耗与滞留锁：打出后若有滞留锁则消耗锁保留强化，否则消耗强化层数
+	if card.enhance_stacks > 0:
+		if card.stasis_locked:
+			card.stasis_locked = false
+		else:
+			card.enhance_stacks = 0
+	# 蛇教赌徒出牌契约推进
+	advance_gambler_contracts("cards_played", 1, events)
+
 	# 记录本张已打出的卡牌类型与费用，供后续节奏连段与倒带牌查询
 	state.last_played_type = card.definition.type
 	state.last_played_cost = cost
@@ -2037,6 +2105,8 @@ func _pop_top_draw_card(events: Array[Dictionary]) -> CardInstance:
 
 func _handle_enemy_zero_hp(enemy: UnitState, events: Array[Dictionary]) -> void:
 	state.any_death_combat += 1
+	if enemy.get_status("impaled_arrows") > 0:
+		dislodge_arrows_from_enemy(enemy, 99, events, "kill")
 	RelicEffectEngine.on_enemy_killed(self, events)
 	# 1. 魔法骑士 / 幽灵骑士阵亡时，立即解除其施加给玩家的「抑制」或「恶咒」光环
 	if enemy.get_status("dampen_aura") > 0:
@@ -2450,6 +2520,8 @@ func _check_combat_end(events: Array[Dictionary]) -> bool:
 		state.pending_hand_choice.clear()
 		if state.player != null and state.player.get_status("royalties") > 0:
 			state.bonus_gold_at_end += state.player.get_status("royalties")
+		if state.player != null and state.player.get_status("combat_gold") > 0:
+			state.bonus_gold_at_end += mini(25, int(state.player.get_status("combat_gold") / 2))
 		# 战后胜利宝物统一结算（燃烧之血/黑暗之血/带骨肉/天选芝士等，幂等仅结算一次）
 		if not state.post_combat_relics_applied and state.player != null and state.player.is_alive():
 			state.post_combat_relics_applied = true
@@ -2544,6 +2616,31 @@ func _execute_orb_evoke_effect(orb: Dictionary, events: Array[Dictionary]) -> vo
 				for e in state.enemies:
 					if e.is_alive():
 						apply_attack_damage(state.player, e, gl_dmg, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "glass_orb"})
+		"miner_orb":
+			produce_engineer_material(2, "hand", events)
+			var m_blk: int = maxi(0, 3 + focus)
+			if m_blk > 0:
+				state.player.block += m_blk
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": m_blk, "total_block": state.player.block})
+		"turret":
+			var t_mod: int = state.player.get_status("auto_turret_mod") if state.player != null else 0
+			var t_dmg: int = maxi(1, 9 + focus + t_mod)
+			for _ti in range(2):
+				if state.is_combat_over():
+					break
+				var ttgt: UnitState = _pick_random_alive_enemy()
+				if ttgt != null:
+					apply_attack_damage(state.player, ttgt, t_dmg, events)
+		"land_mine":
+			var lm_mod: int = state.player.get_status("auto_turret_mod") if state.player != null else 0
+			var lm_blk: int = maxi(0, 7 + focus + lm_mod)
+			if lm_blk > 0:
+				state.player.block += lm_blk
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": lm_blk, "total_block": state.player.block})
+			var lm_oil: int = maxi(2, 2 + state.materials_consumed_combat + focus)
+			for e_lm in state.enemies:
+				if e_lm.is_alive():
+					apply_status_to_unit(e_lm, "oil", lm_oil, "land_mine", events)
 	events.append({"type": "orb_evoked", "orb_type": ot})
 
 
@@ -2597,23 +2694,42 @@ func _execute_orb_passive_effect(orb: Dictionary, preferred_enemy: UnitState, ev
 					if e.is_alive():
 						apply_attack_damage(state.player, e, gd, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "glass_orb"})
 			orb["charge"] = maxi(0, gd - 1)
+		"miner_orb":
+			var m_cnt: int = 2 if focus >= 3 else 1
+			produce_engineer_material(m_cnt, "hand", events)
+		"turret":
+			var t_mod2: int = state.player.get_status("auto_turret_mod") if state.player != null else 0
+			var consumed_m: int = consume_engineer_materials(1, true, events)
+			var tp_dmg: int = maxi(1, (9 if consumed_m > 0 else 4) + focus + t_mod2)
+			var tpt: UnitState = preferred_enemy if (preferred_enemy != null and preferred_enemy.is_alive()) else _pick_random_alive_enemy()
+			if tpt != null:
+				apply_attack_damage(state.player, tpt, tp_dmg, events)
+		"land_mine":
+			var lm_p_blk: int = maxi(0, 2 + focus)
+			if lm_p_blk > 0:
+				state.player.block += lm_p_blk
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": lm_p_blk, "total_block": state.player.block})
 
 
 func _trigger_end_of_turn_orbs(events: Array[Dictionary]) -> void:
+	var any_enemy_attacking: bool = _any_alive_enemy_intends_attack()
 	var i: int = 0
 	while i < state.orbs.size():
 		if state.is_combat_over():
 			break
 		var orb: Dictionary = state.orbs[i]
 		var ot: String = str(orb.get("type", ""))
+		if ot == "land_mine" and any_enemy_attacking:
+			state.orbs.remove_at(i)
+			_execute_orb_evoke_effect(orb, events)
+			continue
 		if ot != "plasma":
 			_execute_orb_passive_effect(orb, null, events)
 			if ot == "glass" and int(orb.get("charge", 0)) <= 0:
 				state.orbs.remove_at(i)
 				continue
 		i += 1
-	if not state.orbs.is_empty():
-		events.append({"type": "orbs_changed", "orb_slots": state.orb_slots, "orbs": state.orbs.duplicate(true)})
+	events.append({"type": "orbs_changed", "orb_slots": state.orb_slots, "orbs": state.orbs.duplicate(true)})
 
 
 func _pick_lowest_hp_enemy() -> UnitState:
@@ -2893,6 +3009,8 @@ func _run_start_of_turn_class_passives(events: Array[Dictionary]) -> void:
 		if sg_def != null:
 			for _smi in range(smode_v):
 				create_card_into_pile(sg_def, "hand", false, events)
+	# Phase 18.0 《愚者》与六大经典角色 Mod 回合初被动结算
+	_run_phase18_start_of_turn_passives(events)
 
 
 func _apply_combat_start_relics_pre_draw(events: Array[Dictionary]) -> void:
@@ -3072,6 +3190,482 @@ func _apply_card_oil_infusions(card: CardInstance, target_enemy: UnitState, even
 			apply_status_to_unit(etgt, "burn_mark", card.oil_burn_mark, "oil_infusion", events)
 		if etgt.is_alive() and card.oil_frost_mark > 0:
 			apply_status_to_unit(etgt, "frost_mark", card.oil_frost_mark, "oil_infusion", events)
+
+
+## ==================== Phase 18.0 《愚者》与六大经典角色 Mod 内核方法 ====================
+
+func _sync_arrows_badge(events: Array[Dictionary]) -> void:
+	if state == null or state.player == null:
+		return
+	if not state.arrows_ui_unlocked:
+		return
+	var cur_a: int = state.arrows_available
+	var prev_a: int = state.player.get_status("arrows_available")
+	if cur_a != prev_a:
+		state.player.set_status("arrows_available", cur_a)
+		events.append({"type": "status_changed", "unit_id": state.player.id, "status": "arrows_available", "delta": cur_a - prev_a, "value": cur_a})
+
+
+func dislodge_arrows_from_enemy(enemy: UnitState, max_count: int, events: Array[Dictionary], reason: String = "card") -> int:
+	if enemy == null or state == null:
+		return 0
+	var cur_imp: int = enemy.get_status("impaled_arrows")
+	if cur_imp <= 0:
+		return 0
+	state.arrows_ui_unlocked = true
+	var pulled: int = mini(cur_imp, maxi(1, max_count))
+	var left_imp: int = enemy.add_status("impaled_arrows", -pulled)
+	if left_imp <= 0:
+		state.enemy_impaled_hit_counter.erase(enemy.id)
+	events.append({"type": "status_changed", "unit_id": enemy.id, "status": "impaled_arrows", "delta": -pulled, "value": left_imp, "trigger": "dislodge_" + reason})
+	state.arrows_available = mini(state.max_arrows, state.arrows_available + pulled)
+	state.arrows_dislodged_this_turn += pulled
+	state.arrows_dislodged_combat += pulled
+	_sync_arrows_badge(events)
+	if state.player != null and state.player.is_alive():
+		var je_v: int = state.player.get_status("joyful_echo")
+		if je_v > 0:
+			var je_blk: int = je_v * pulled
+			state.player.block += je_blk
+			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": je_blk, "total_block": state.player.block})
+	if not state.is_combat_over():
+		dispatch_trigger("on_arrow_dislodged", {"enemy_id": enemy.id, "count": pulled, "reason": reason}, events)
+	return pulled
+
+
+func pay_blood_stained_max_hp(amount: int, events: Array[Dictionary]) -> void:
+	if state == null or state.player == null or amount <= 0:
+		return
+	var actual_loss: int = mini(amount, maxi(0, state.player.max_hp - 1))
+	if actual_loss <= 0:
+		return
+	state.player.max_hp -= actual_loss
+	if state.player.hp > state.player.max_hp:
+		state.player.hp = state.player.max_hp
+	state.blood_stained_paid_combat += actual_loss
+	events.append({
+		"type": "max_hp_lost",
+		"unit_id": state.player.id,
+		"amount": actual_loss,
+		"max_hp": state.player.max_hp,
+		"unit_hp": state.player.hp
+	})
+	var ba_v: int = state.player.get_status("blood_altar")
+	if ba_v > 0 and state.player.is_alive():
+		for e_ba in state.enemies:
+			if e_ba.is_alive():
+				apply_attack_damage(state.player, e_ba, ba_v, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "blood_altar"})
+		draw_cards(1, events)
+	if not state.is_combat_over():
+		dispatch_trigger("on_blood_stained_paid", {"amount": actual_loss, "total": state.blood_stained_paid_combat}, events)
+
+
+func produce_engineer_material(count: int, pile: String, events: Array[Dictionary]) -> void:
+	if count <= 0 or card_db == null:
+		return
+	var m_def: CardDefinition = card_db.get_card("eng_material")
+	if m_def == null:
+		return
+	for _mi in range(count):
+		create_card_into_pile(m_def, pile, false, events)
+
+
+func consume_engineer_materials(max_count: int, allow_stock: bool, events: Array[Dictionary]) -> int:
+	if state == null or max_count <= 0:
+		return 0
+	var consumed: int = 0
+	var piles: Array = [state.hand, state.discard_pile, state.draw_pile] if allow_stock else [state.hand]
+	for p_idx in range(piles.size()):
+		if consumed >= max_count:
+			break
+		var p_arr: Array[CardInstance] = piles[p_idx]
+		var found_m: Array[CardInstance] = []
+		for ci_m in p_arr:
+			if ci_m.definition.id == "eng_material":
+				found_m.append(ci_m)
+				if consumed + found_m.size() >= max_count:
+					break
+		for rm_m in found_m:
+			p_arr.erase(rm_m)
+			_move_card_to_exhaust(rm_m, "consume_material", events)
+			consumed += 1
+	if consumed > 0:
+		state.materials_consumed_this_turn += consumed
+		state.materials_consumed_combat += consumed
+		for p_ch in [state.hand, state.draw_pile, state.discard_pile]:
+			for ci_ch in p_ch:
+				var c_inst: CardInstance = ci_ch
+				if c_inst.get_charge_max(state) > 0:
+					c_inst.charge_current += consumed
+		if state.player != null and state.player.is_alive():
+			var oc_v: int = state.player.get_status("overcharge_core")
+			if oc_v > 0:
+				var oc_blk: int = oc_v * consumed
+				state.player.block += oc_blk
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": oc_blk, "total_block": state.player.block})
+				for _oci in range(consumed):
+					var oc_tgt: UnitState = _pick_random_alive_enemy()
+					if oc_tgt != null:
+						apply_attack_damage(state.player, oc_tgt, oc_v, events)
+		if not state.is_combat_over():
+			dispatch_trigger("on_material_consumed", {"count": consumed, "total": state.materials_consumed_combat}, events)
+	return consumed
+
+
+func _any_alive_enemy_intends_attack() -> bool:
+	for e in state.enemies:
+		if not e.is_alive():
+			continue
+		var acts: Variant = e.current_intent.get("actions", [])
+		if acts is Array:
+			for act in acts:
+				if act is Dictionary and str((act as Dictionary).get("type", "")) == "damage":
+					return true
+	return false
+
+
+func _sync_runes_badge(events: Array[Dictionary]) -> void:
+	if state == null or state.player == null:
+		return
+	var cnt: int = state.runes.size()
+	var prev: int = state.player.get_status("active_runes")
+	if cnt != prev:
+		state.player.set_status("active_runes", cnt)
+		events.append({"type": "status_changed", "unit_id": state.player.id, "status": "active_runes", "delta": cnt - prev, "value": cnt})
+
+
+func craft_runesmith_rune(
+		rune_type: String,
+		base_potency: int,
+		ignis_cost: int,
+		terra_cost: int,
+		aqua_cost: int,
+		fb_ignis: int,
+		fb_terra: int,
+		fb_aqua: int,
+		source_card: CardInstance,
+		events: Array[Dictionary]
+	) -> bool:
+	if state == null or state.player == null:
+		return false
+	var cur_i: int = state.player.get_status("elem_ignis")
+	var cur_t: int = state.player.get_status("elem_terra")
+	var cur_a: int = state.player.get_status("elem_aqua")
+	var has_elems: bool = (cur_i >= ignis_cost and cur_t >= terra_cost and cur_a >= aqua_cost)
+	var has_slot: bool = (state.runes.size() < CombatState.MAX_RUNE_SLOTS)
+	if has_elems and has_slot:
+		if ignis_cost > 0:
+			apply_status_to_unit(state.player, "elem_ignis", -ignis_cost, "craft_rune", events)
+		if terra_cost > 0:
+			apply_status_to_unit(state.player, "elem_terra", -terra_cost, "craft_rune", events)
+		if aqua_cost > 0:
+			apply_status_to_unit(state.player, "elem_aqua", -aqua_cost, "craft_rune", events)
+		var pot: int = maxi(1, base_potency + state.player.get_status("potency"))
+		if source_card != null and source_card.enhance_stacks > 0:
+			pot = int(round(float(pot) * (1.0 + 0.5 * float(source_card.enhance_stacks))))
+		state.runes.append({"type": rune_type, "potency": pot})
+		_sync_runes_badge(events)
+		_trigger_master_anvil(events)
+		if not state.is_combat_over():
+			dispatch_trigger("on_rune_crafted", {"rune_type": rune_type, "potency": pot}, events)
+		return true
+	else:
+		# 永不卡手配方铁律：元素不足或符文槽满时直接反向获得对应元素！
+		var gi: int = fb_ignis if fb_ignis > 0 else ignis_cost
+		var gt: int = fb_terra if fb_terra > 0 else terra_cost
+		var ga: int = fb_aqua if fb_aqua > 0 else aqua_cost
+		if gi == 0 and gt == 0 and ga == 0:
+			gi = 1
+		if gi > 0:
+			apply_status_to_unit(state.player, "elem_ignis", gi, "craft_fallback", events)
+		if gt > 0:
+			apply_status_to_unit(state.player, "elem_terra", gt, "craft_fallback", events)
+		if ga > 0:
+			apply_status_to_unit(state.player, "elem_aqua", ga, "craft_fallback", events)
+		return false
+
+
+func break_runesmith_runes(mode: String, count: int, mult: int, preferred_enemy: UnitState, events: Array[Dictionary]) -> int:
+	if state == null or state.runes.is_empty():
+		return 0
+	var eff_mult: int = maxi(1, mult)
+	var broken: int = 0
+	var max_b: int = state.runes.size() if mode == "all" else maxi(1, count)
+	while not state.runes.is_empty() and broken < max_b and not state.is_combat_over():
+		var idx: int = (state.runes.size() - 1) if mode == "back" else 0
+		var rn: Dictionary = state.runes[idx]
+		state.runes.remove_at(idx)
+		broken += 1
+		state.runes_broken_combat += 1
+		var rtype: String = str(rn.get("type", "firestone"))
+		var pot: int = maxi(1, int(rn.get("potency", 4))) * eff_mult
+		match rtype:
+			"firestone":
+				var ftgt: UnitState = preferred_enemy if (preferred_enemy != null and preferred_enemy.is_alive()) else _pick_random_alive_enemy()
+				if ftgt != null:
+					apply_attack_damage(state.player, ftgt, pot, events)
+			"protectio":
+				state.player.block += pot
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": pot, "total_block": state.player.block})
+			"spiculum":
+				for es in state.enemies:
+					if es.is_alive():
+						apply_attack_damage(state.player, es, pot, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "rune_spiculum"})
+						if es.is_alive():
+							apply_status_to_unit(es, "vulnerable", 2, "rune_spiculum", events)
+			"industria":
+				var en_gain: int = maxi(1, eff_mult)
+				state.energy += en_gain
+				events.append({"type": "energy_changed", "delta": en_gain, "energy": state.energy})
+				draw_cards(eff_mult, events)
+			"medicina":
+				var heal_v: int = maxi(3, int(pot / 2))
+				var before_h: int = state.player.hp
+				state.player.hp = mini(state.player.max_hp, state.player.hp + heal_v)
+				if state.player.hp > before_h:
+					events.append({"type": "hp_healed", "unit_id": state.player.id, "amount": state.player.hp - before_h, "unit_hp": state.player.hp})
+				state.player.block += pot
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": pot, "total_block": state.player.block})
+		_trigger_master_anvil(events)
+		if not state.is_combat_over():
+			dispatch_trigger("on_rune_broken", {"rune_type": rtype, "potency": pot}, events)
+	_sync_runes_badge(events)
+	return broken
+
+
+func _trigger_master_anvil(events: Array[Dictionary]) -> void:
+	if state.player == null or not state.player.is_alive():
+		return
+	var ma_v: int = state.player.get_status("master_anvil")
+	if ma_v <= 0:
+		return
+	state.player.block += ma_v
+	events.append({"type": "block_gained", "unit_id": state.player.id, "amount": ma_v, "total_block": state.player.block})
+	var enh_cands: Array[CardInstance] = []
+	for hc in state.hand:
+		if not hc.definition.unplayable:
+			enh_cands.append(hc)
+	if not enh_cands.is_empty():
+		var pick_c: CardInstance = enh_cands[rng.randi_range(0, enh_cands.size() - 1)]
+		pick_c.enhance_stacks += 1
+
+
+func _trigger_end_of_turn_runes(events: Array[Dictionary]) -> void:
+	for rn in state.runes:
+		if state.is_combat_over():
+			break
+		var rtype: String = str(rn.get("type", "firestone"))
+		var pot: int = maxi(1, int(rn.get("potency", 4)))
+		match rtype:
+			"firestone":
+				var ft: UnitState = _pick_random_alive_enemy()
+				if ft != null:
+					apply_attack_damage(state.player, ft, pot, events)
+			"protectio":
+				state.player.block += pot
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": pot, "total_block": state.player.block})
+			"medicina":
+				var mb: int = maxi(2, pot)
+				state.player.block += mb
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": mb, "total_block": state.player.block})
+
+
+func _sync_contracts_badge(events: Array[Dictionary]) -> void:
+	if state == null or state.player == null:
+		return
+	var cnt: int = state.contracts.size()
+	var prev: int = state.player.get_status("active_contracts")
+	if cnt != prev:
+		state.player.set_status("active_contracts", cnt)
+		events.append({"type": "status_changed", "unit_id": state.player.id, "status": "active_contracts", "delta": cnt - prev, "value": cnt})
+
+
+func sign_gambler_contract(cond: String, target_val: int, reward_kind: String, reward_amt: int, events: Array[Dictionary]) -> void:
+	state.contracts.append({
+		"cond": cond,
+		"target_val": maxi(1, target_val),
+		"progress": 0,
+		"reward_kind": reward_kind,
+		"reward_amt": maxi(1, reward_amt)
+	})
+	_sync_contracts_badge(events)
+
+
+func advance_gambler_contracts(cond: String, delta: int, events: Array[Dictionary]) -> void:
+	if state == null or state.contracts.is_empty() or delta <= 0:
+		return
+	var remaining: Array[Dictionary] = []
+	var fulfilled: Array[Dictionary] = []
+	for ct_raw in state.contracts:
+		var ct: Dictionary = ct_raw
+		if str(ct.get("cond", "")) == cond:
+			ct["progress"] = int(ct.get("progress", 0)) + delta
+			if int(ct["progress"]) >= int(ct.get("target_val", 1)):
+				fulfilled.append(ct)
+			else:
+				remaining.append(ct)
+		else:
+			remaining.append(ct)
+	if fulfilled.is_empty():
+		return
+	state.contracts = remaining
+	_sync_contracts_badge(events)
+	for fct in fulfilled:
+		if state.is_combat_over():
+			break
+		state.contracts_fulfilled_combat += 1
+		var rk: String = str(fct.get("reward_kind", "damage_all"))
+		var ramt: int = maxi(1, int(fct.get("reward_amt", 12)))
+		match rk:
+			"damage_all":
+				for ec in state.enemies:
+					if ec.is_alive():
+						apply_attack_damage(state.player, ec, ramt, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "contract"})
+			"block_draw":
+				state.player.block += ramt
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": ramt, "total_block": state.player.block})
+				draw_cards(2, events)
+			"gold_energy":
+				apply_status_to_unit(state.player, "combat_gold", ramt, "contract", events)
+				state.energy += 2
+				events.append({"type": "energy_changed", "delta": 2, "energy": state.energy})
+		var he_v: int = state.player.get_status("house_edge")
+		if he_v > 0:
+			for ehe in state.enemies:
+				if ehe.is_alive():
+					apply_attack_damage(state.player, ehe, he_v, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "house_edge"})
+		if not state.is_combat_over():
+			dispatch_trigger("on_contract_fulfilled", {"reward_kind": rk, "amount": ramt}, events)
+
+
+func perform_prophet_foresight(amount: int, events: Array[Dictionary]) -> int:
+	if state == null or amount <= 0:
+		return 0
+	var extra_scry: int = 1 if (state.player != null and state.player.get_status("astral_stance") > 0) else 0
+	var look_n: int = mini(state.draw_pile.size(), amount + extra_scry)
+	state.foresight_count_this_turn += 1
+	state.foresight_count_combat += 1
+	var discarded_n: int = 0
+	if look_n > 0:
+		var top_slice: Array[CardInstance] = []
+		for _li in range(look_n):
+			top_slice.append(state.draw_pile.pop_back())
+		var keep_stack: Array[CardInstance] = []
+		for sc_c in top_slice:
+			var want_discard: bool = false
+			if sc_c.definition.type == "status" or sc_c.definition.unplayable or sc_c.is_sly(state):
+				want_discard = true
+			else:
+				for pr in sc_c.get_active_passive_rules(state):
+					if str(pr.get("trigger", "")) == "on_foresight_discarded":
+						want_discard = true
+						break
+				if not want_discard and (sc_c.definition.rarity in ["starter", "basic"] or CardSynergyService.is_basic_excluded_card(sc_c.definition.id)) and state.draw_pile.size() + keep_stack.size() >= 2:
+					want_discard = true
+			if want_discard:
+				discarded_n += 1
+				state.foresight_discarded_this_turn += 1
+				var sly_on: bool = sc_c.is_sly(state)
+				if sly_on and not state.is_combat_over():
+					_execute_card_play_pipeline(sc_c, _pick_random_alive_enemy(), 0, 0, false, events)
+				else:
+					state.discard_pile.append(sc_c)
+				for pr2 in sc_c.get_active_passive_rules(state):
+					if str(pr2.get("trigger", "")) == "on_foresight_discarded":
+						var fctx: Dictionary = {"card": sc_c, "target_enemy": state.get_primary_enemy()}
+						ActionExecutor.execute_actions(pr2.get("actions", []), self, fctx, events)
+				if state.player != null and state.player.get_status("divine_scale") > 0:
+					var ds_cap: int = state.player.get_status("divine_scale")
+					if state.divine_scale_procs_this_turn < ds_cap:
+						state.divine_scale_procs_this_turn += 1
+						state.energy += 1
+						events.append({"type": "energy_changed", "delta": 1, "energy": state.energy})
+						draw_cards(1, events)
+			else:
+				keep_stack.append(sc_c)
+		keep_stack.reverse()
+		for kc in keep_stack:
+			state.draw_pile.append(kc)
+	if state.player != null and state.player.is_alive():
+		var kf_v: int = state.player.get_status("know_fate")
+		if kf_v > 0:
+			state.player.block += kf_v
+			events.append({"type": "block_gained", "unit_id": state.player.id, "amount": kf_v, "total_block": state.player.block})
+			var kft: UnitState = _pick_random_alive_enemy()
+			if kft != null:
+				apply_attack_damage(state.player, kft, kf_v, events)
+	if not state.is_combat_over():
+		dispatch_trigger("on_foresight", {"looked": look_n, "discarded": discarded_n}, events)
+	return discarded_n
+
+
+func _run_phase18_start_of_turn_passives(events: Array[Dictionary]) -> void:
+	if state.player == null or not state.player.is_alive():
+		return
+	# 1. 愚者：神话形态（随机生成塔罗衍生牌）
+	var mf_v: int = state.player.get_status("mythic_form")
+	if mf_v > 0:
+		var tarots: Array[String] = ["tarot_chariot", "tarot_tower", "tarot_star", "tarot_judgement"]
+		for _mfi in range(mf_v):
+			var t_def: CardDefinition = card_db.get_card(tarots[rng.randi_range(0, tarots.size() - 1)])
+			if t_def != null:
+				create_card_into_pile(t_def, "hand", false, events)
+	# 2. 邪教徒：暗黑咏唱（加仪式）+ 羽翼风暴（随机三色羽毛）
+	var dc_v: int = state.player.get_status("dark_chant")
+	if dc_v > 0:
+		apply_status_to_unit(state.player, "ritual", dc_v, "dark_chant", events)
+	var fs_v: int = state.player.get_status("feather_storm")
+	if fs_v > 0:
+		var f_ids: Array[String] = ["feather_black", "feather_blue", "feather_gold"]
+		for _fsi in range(fs_v):
+			var f_def: CardDefinition = card_db.get_card(f_ids[rng.randi_range(0, f_ids.size() - 1)])
+			if f_def != null:
+				create_card_into_pile(f_def, "hand", false, events)
+	# 3. 工程师：流水线（生产材料）
+	var al_v: int = state.player.get_status("assembly_line")
+	if al_v > 0:
+		produce_engineer_material(al_v, "hand", events)
+	# 4. 符文铁匠：勤勉符文（industria）抽牌/产费 + 元素熔炉（各加三元素）
+	for rn_i in state.runes:
+		if str(rn_i.get("type", "")) == "industria":
+			var ipot: int = int(rn_i.get("potency", 1))
+			if ipot >= 3:
+				state.energy += 1
+				events.append({"type": "energy_changed", "delta": 1, "energy": state.energy})
+			draw_cards(1, events)
+	var ef_v: int = state.player.get_status("elemental_furnace")
+	if ef_v > 0:
+		apply_status_to_unit(state.player, "elem_ignis", ef_v, "elemental_furnace", events)
+		apply_status_to_unit(state.player, "elem_terra", ef_v, "elemental_furnace", events)
+		apply_status_to_unit(state.player, "elem_aqua", ef_v, "elemental_furnace", events)
+	# 5. 蛇教赌徒：无伤契约跨回合结算 + 灌铅骰子（筹码+抽牌）
+	if not state.contracts.is_empty():
+		if not state.took_damage_last_turn and state.turn_number > 1:
+			advance_gambler_contracts("no_damage_turn", 1, events)
+		else:
+			var kept_ct: Array[Dictionary] = []
+			for c_chk in state.contracts:
+				if str((c_chk as Dictionary).get("cond", "")) != "no_damage_turn" or state.turn_number <= 1:
+					kept_ct.append(c_chk)
+			state.contracts = kept_ct
+			_sync_contracts_badge(events)
+	var ld_v: int = state.player.get_status("loaded_dice")
+	if ld_v > 0:
+		apply_status_to_unit(state.player, "combat_gold", ld_v, "loaded_dice", events)
+		draw_cards(1, events)
+	# 6. 先知：预言自然蓄满 10 层时自动降下终命神罚（每层 4 点全体伤害）
+	var pr_v: int = state.player.get_status("prophecy")
+	if pr_v >= 10:
+		state.player.set_status("prophecy", 0)
+		events.append({"type": "status_changed", "unit_id": state.player.id, "status": "prophecy", "delta": -pr_v, "value": 0, "trigger": "prophecy_judgment"})
+		var judge_dmg: int = pr_v * 4
+		for ep in state.enemies:
+			if ep.is_alive():
+				apply_attack_damage(state.player, ep, judge_dmg, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "prophecy"})
+	# 7. 地壳行者：板块构造（回合初获地壳）
+	var tp_v: int = state.player.get_status("tectonic_plate")
+	if tp_v > 0:
+		apply_status_to_unit(state.player, "crust", tp_v, "tectonic_plate", events)
 
 
 func clone_for_search() -> CombatController:

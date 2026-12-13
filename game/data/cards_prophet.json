@@ -1,0 +1,1734 @@
+{
+  "schema_version": "3.0",
+  "pack_id": "core_prophet",
+  "name": "先知卡包（The Prophet）",
+  "version": "18.0.0",
+  "author": "core",
+  "source": "builtin",
+  "pool_name": "prophet_complete",
+  "description": "经典角色 Mod《先知（观者第二形态）》完整 57 张独立卡包：围绕高频预见控顶与预见弃置白嫖、知命攻防共鸣、预言蓄力与终命引爆天罚、星界姿态留牌及先古卡神之天平构筑。",
+  "cards": [
+    {
+      "id": "strike_prophet",
+      "name": "打击",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_strike_prophet.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["common", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "defend_prophet",
+      "name": "防御",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_defend_prophet.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["common", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "prop_star_gaze_strike",
+      "name": "观星击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_star_gaze_strike.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["foresight"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，预见 2。\n被预见弃置时：造成 6 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "foresight_scry", "amount": 2}
+      ],
+      "passive_rules": [
+        {
+          "trigger": "on_foresight_discarded",
+          "conditions": [],
+          "actions": [{"type": "damage", "amount": 6}]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，预见 3。\n被预见弃置时：造成 9 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "foresight_scry", "amount": 3}
+        ],
+        "passive_rules": [
+          {
+            "trigger": "on_foresight_discarded",
+            "conditions": [],
+            "actions": [{"type": "damage", "amount": 9}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prop_fate_guard",
+      "name": "观命防御",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_fate_guard.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["foresight", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，预见 2。\n被预见弃置时：获得 5 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "foresight_scry", "amount": 2}
+      ],
+      "passive_rules": [
+        {
+          "trigger": "on_foresight_discarded",
+          "conditions": [],
+          "actions": [{"type": "block", "amount": 5}]
+        }
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，预见 3。\n被预见弃置时：获得 8 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "foresight_scry", "amount": 3}
+        ],
+        "passive_rules": [
+          {
+            "trigger": "on_foresight_discarded",
+            "conditions": [],
+            "actions": [{"type": "block", "amount": 8}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prop_omen_slash",
+      "name": "征兆斩",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_omen_slash.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["prophecy"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，获得 2 层预言。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，获得 3 层预言。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "prop_foresight_jab",
+      "name": "窥命刺",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_foresight_jab.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["foresight", "zero_cost"],
+      "keywords": [],
+      "description_template": "预见 2，造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 2},
+        {"type": "damage", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "预见 3，造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 3},
+          {"type": "damage", "amount": 7}
+        ]
+      }
+    },
+    {
+      "id": "prop_karmic_bolt",
+      "name": "宿命星弹",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_karmic_bolt.svg",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["foresight", "know_fate"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害（本回合每预见 1 次额外 +4）。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "foresight_this_turn", "base": 7, "mult": 4}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害（本回合每预见 1 次额外 +5）。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "foresight_this_turn", "base": 10, "mult": 5}}
+        ]
+      }
+    },
+    {
+      "id": "prop_nebula_sweep",
+      "name": "星云横扫",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_nebula_sweep.svg",
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["foresight", "aoe"],
+      "keywords": [],
+      "description_template": "预见 2，对所有敌人造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 2},
+        {"type": "damage", "target": "all_enemies", "amount": 7}
+      ],
+      "upgrade": {
+        "description_template": "预见 3，对所有敌人造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 3},
+          {"type": "damage", "target": "all_enemies", "amount": 10}
+        ]
+      }
+    },
+    {
+      "id": "prop_patient_strike",
+      "name": "蓄命击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_patient_strike.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["retain", "prophecy"],
+      "keywords": ["retain"],
+      "description_template": "保留。\n造成 {damage} 点伤害，获得 1 层预言。",
+      "effects": [
+        {"type": "damage", "amount": 9},
+        {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "保留。\n造成 {damage} 点伤害，获得 2 层预言。",
+        "effects": [
+          {"type": "damage", "amount": 13},
+          {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "prop_astral_hidden_stream",
+      "name": "星轨暗涌",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_astral_hidden_stream.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["foresight", "energy", "prophecy"],
+      "keywords": [],
+      "description_template": "造成 {damage} 伤，抽 1 牌。预见弃置：获 1 能量与 2 预言。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "draw", "amount": 1}
+      ],
+      "passive_rules": [
+        {
+          "trigger": "on_foresight_discarded",
+          "conditions": [],
+          "actions": [
+            {"type": "gain_energy", "amount": 1},
+            {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 2}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 伤，抽 1 牌。预见弃置：获 1 能量与 3 预言。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "draw", "amount": 1}
+        ],
+        "passive_rules": [
+          {
+            "trigger": "on_foresight_discarded",
+            "conditions": [],
+            "actions": [
+              {"type": "gain_energy", "amount": 1},
+              {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 3}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prop_oracle_beam",
+      "name": "神谕射线",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_oracle_beam.svg",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["foresight", "vulnerable"],
+      "keywords": ["vulnerable"],
+      "description_template": "造成 {damage} 点伤害，给予 2 层易伤，预见 3。",
+      "effects": [
+        {"type": "damage", "amount": 13},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2},
+        {"type": "foresight_scry", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，给予 2 层易伤，预见 4。",
+        "effects": [
+          {"type": "damage", "amount": 17},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2},
+          {"type": "foresight_scry", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "prop_twin_moons",
+      "name": "双月连斩",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_twin_moons.svg",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["multi_hit", "foresight", "prophecy"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害 2 次；若本回合已预见，获得 2 层预言。",
+      "effects": [
+        {"type": "damage", "amount": 4, "hits": 2},
+        {"type": "conditional", "conditions": [{"type": "foresight_this_turn_gte", "min": 1}], "then_actions": [{"type": "apply_status", "target": "self", "status": "prophecy", "amount": 2}]}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害 2 次；若本回合已预见，获得 3 层预言。",
+        "effects": [
+          {"type": "damage", "amount": 6, "hits": 2},
+          {"type": "conditional", "conditions": [{"type": "foresight_this_turn_gte", "min": 1}], "then_actions": [{"type": "apply_status", "target": "self", "status": "prophecy", "amount": 3}]}
+        ]
+      }
+    },
+    {
+      "id": "prop_destiny_hammer",
+      "name": "命轮重击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_destiny_hammer.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["foresight", "zero_cost"],
+      "keywords": [],
+      "cost_modifiers": [
+        {"source": "foresight_this_turn", "per_unit": -1}
+      ],
+      "description_template": "本回合每预见 1 次耗能 -1。\n造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 13}
+      ],
+      "upgrade": {
+        "description_template": "本回合每预见 1 次耗能 -1。\n造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 17}
+        ]
+      }
+    },
+    {
+      "id": "prop_star_reading",
+      "name": "占星术",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_star_reading.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["foresight", "draw"],
+      "keywords": [],
+      "description_template": "预见 3，抽 2 张牌。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 3},
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "预见 4，抽 3 张牌。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 4},
+          {"type": "draw", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "prop_prophetic_veil",
+      "name": "预言纱幕",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_prophetic_veil.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "prophecy"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，获得 2 层预言。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，获得 3 层预言。",
+        "effects": [
+          {"type": "block", "amount": 10},
+          {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "prop_glimpse_future",
+      "name": "一瞥天机",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_glimpse_future.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["foresight", "prophecy", "zero_cost"],
+      "keywords": [],
+      "description_template": "预见 2，获得 1 层预言。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "预见 3，获得 2 层预言。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "prop_starlight_echo",
+      "name": "星辉回响",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_starlight_echo.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["foresight", "prophecy", "draw"],
+      "keywords": [],
+      "description_template": "抽 1 张牌，加 1 张《启示》。被预见弃置：加 1 张《启示》。",
+      "effects": [
+        {"type": "draw", "amount": 1},
+        {"type": "add_named_card_to_hand", "card_id": "prophet_revelation", "count": 1, "upgraded": false}
+      ],
+      "passive_rules": [
+        {
+          "trigger": "on_foresight_discarded",
+          "conditions": [],
+          "actions": [
+            {"type": "add_named_card_to_hand", "card_id": "prophet_revelation", "count": 1, "upgraded": false}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "抽 2 张牌，加 1 张《启示》。被预见弃置：加 1 张《启示+》。",
+        "effects": [
+          {"type": "draw", "amount": 2},
+          {"type": "add_named_card_to_hand", "card_id": "prophet_revelation", "count": 1, "upgraded": false}
+        ],
+        "passive_rules": [
+          {
+            "trigger": "on_foresight_discarded",
+            "conditions": [],
+            "actions": [
+              {"type": "add_named_card_to_hand", "card_id": "prophet_revelation", "count": 1, "upgraded": true}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prop_calm_vigil",
+      "name": "静谧守望",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_calm_vigil.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["retain", "block", "foresight"],
+      "keywords": ["retain", "block"],
+      "description_template": "保留。\n获得 {block} 点格挡，预见 2。",
+      "effects": [
+        {"type": "block", "amount": 9},
+        {"type": "foresight_scry", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "保留。\n获得 {block} 点格挡，预见 3。",
+        "effects": [
+          {"type": "block", "amount": 12},
+          {"type": "foresight_scry", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "prop_know_thy_enemy",
+      "name": "洞悉天命",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_know_thy_enemy.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "weak", "foresight"],
+      "keywords": ["block", "weak"],
+      "description_template": "获得 {block} 点格挡，给予 1 层虚弱，预见 2。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
+        {"type": "foresight_scry", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，给予 2 层虚弱，预见 3。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2},
+          {"type": "foresight_scry", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "prop_minor_finality",
+      "name": "小终命咒",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_minor_finality.svg",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["prophecy"],
+      "keywords": [],
+      "description_template": "获 2 层预言；若预言达 4 层则引爆，每层对目标造成 4 点伤害。",
+      "effects": [
+        {"type": "trigger_prophecy", "gain": 2, "threshold": 4, "consume": true, "dmg_per_stack": 4, "target": "enemy"}
+      ],
+      "upgrade": {
+        "description_template": "获 3 层预言；若预言达 4 层则引爆，每层对目标造成 5 点伤害。",
+        "effects": [
+          {"type": "trigger_prophecy", "gain": 3, "threshold": 4, "consume": true, "dmg_per_stack": 5, "target": "enemy"}
+        ]
+      }
+    },
+    {
+      "id": "prop_fated_insight",
+      "name": "宿命灵光",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_fated_insight.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "draw", "retain"],
+      "keywords": ["block", "retain"],
+      "description_template": "获得 {block} 点格挡，将 1 张《洞见》加入手牌。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "add_named_card_to_hand", "card_id": "insight", "count": 1, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，将 1 张《洞见+》加入手牌。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "add_named_card_to_hand", "card_id": "insight", "count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "prop_falling_star_sigil",
+      "name": "陨星印记",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_falling_star_sigil.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["foresight", "aoe", "draw"],
+      "keywords": [],
+      "description_template": "预见 3，抽 1 张牌。被预见弃置时：对所有敌人造成 7 点伤害。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 3},
+        {"type": "draw", "amount": 1}
+      ],
+      "passive_rules": [
+        {
+          "trigger": "on_foresight_discarded",
+          "conditions": [],
+          "actions": [{"type": "damage", "target": "all_enemies", "amount": 7}]
+        }
+      ],
+      "upgrade": {
+        "description_template": "预见 4，抽 1 张牌。被预见弃置时：对所有敌人造成 11 点伤害。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 4},
+          {"type": "draw", "amount": 1}
+        ],
+        "passive_rules": [
+          {
+            "trigger": "on_foresight_discarded",
+            "conditions": [],
+            "actions": [{"type": "damage", "target": "all_enemies", "amount": 11}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prop_finality_cleave",
+      "name": "终命裂空斩",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_finality_cleave.svg",
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["prophecy", "aoe"],
+      "keywords": [],
+      "description_template": "对全体造成 {damage} 点伤害；获 1 预言并引爆，每层对全体造 3 伤。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 10},
+        {"type": "trigger_prophecy", "gain": 1, "threshold": 1, "consume": true, "dmg_per_stack": 3, "target": "all_enemies"}
+      ],
+      "upgrade": {
+        "description_template": "对全体造成 {damage} 点伤害；获 1 预言并引爆，每层对全体造 4 伤。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 13},
+          {"type": "trigger_prophecy", "gain": 1, "threshold": 1, "consume": true, "dmg_per_stack": 4, "target": "all_enemies"}
+        ]
+      }
+    },
+    {
+      "id": "prop_all_seeing_strike",
+      "name": "全视神击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_all_seeing_strike.svg",
+      "vfx_preset": "titan_surge",
+      "mechanic_tags": ["foresight", "know_fate"],
+      "keywords": [],
+      "description_template": "预见 3，造成 {damage} 点伤害（本场每预见 1 次额外 +2）。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 3},
+        {"type": "damage", "amount": {"source": "foresight_combat", "base": 10, "mult": 2}}
+      ],
+      "upgrade": {
+        "description_template": "预见 3，造成 {damage} 点伤害（本场每预见 1 次额外 +3）。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 3},
+          {"type": "damage", "amount": {"source": "foresight_combat", "base": 13, "mult": 3}}
+        ]
+      }
+    },
+    {
+      "id": "prop_comet_lance",
+      "name": "彗星穿刺",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "sly": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_comet_lance.svg",
+      "vfx_preset": "blood_rend",
+      "mechanic_tags": ["foresight", "sly", "vulnerable"],
+      "keywords": ["sly", "vulnerable"],
+      "description_template": "奇巧（被预见检视时自动免费打出）。造成 {damage} 点伤害与 1 层易伤。",
+      "effects": [
+        {"type": "damage", "amount": 9},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "奇巧（被预见检视时自动免费打出）。造成 {damage} 点伤害与 2 层易伤。",
+        "effects": [
+          {"type": "damage", "amount": 13},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "prop_revelation_slash",
+      "name": "启示圣斩",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_revelation_slash.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["prophecy", "foresight", "retain"],
+      "keywords": ["retain"],
+      "description_template": "造成 {damage} 点伤害，将 1 张《启示》加入手牌。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "add_named_card_to_hand", "card_id": "prophet_revelation", "count": 1, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，将 1 张《启示+》加入手牌。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "add_named_card_to_hand", "card_id": "prophet_revelation", "count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "prop_astral_barrage",
+      "name": "星界连弹",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_astral_barrage.svg",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["multi_hit", "foresight", "draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害 2 次；若本回合预见达 2 次，抽 2 张牌。",
+      "effects": [
+        {"type": "damage", "amount": 5, "hits": 2},
+        {"type": "conditional", "conditions": [{"type": "foresight_this_turn_gte", "min": 2}], "then_actions": [{"type": "draw", "amount": 2}]}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害 2 次；若本回合预见达 2 次，抽 3 张牌。",
+        "effects": [
+          {"type": "damage", "amount": 7, "hits": 2},
+          {"type": "conditional", "conditions": [{"type": "foresight_this_turn_gte", "min": 2}], "then_actions": [{"type": "draw", "amount": 3}]}
+        ]
+      }
+    },
+    {
+      "id": "prop_doomsday_bell",
+      "name": "终焉钟鸣",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 2,
+      "target": "enemy",
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_doomsday_bell.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["retain", "prophecy"],
+      "keywords": ["retain"],
+      "description_template": "保留。\n造成 {damage} 点伤害，获得 3 层预言。",
+      "effects": [
+        {"type": "damage", "amount": 14},
+        {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "保留。\n造成 {damage} 点伤害，获得 4 层预言。",
+        "effects": [
+          {"type": "damage", "amount": 18},
+          {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "prop_karmic_retribution",
+      "name": "因果裁决",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_karmic_retribution.svg",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["prophecy"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害（每层预言额外 +3，不消耗预言）。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "self_status", "status": "prophecy", "base": 6, "mult": 3}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害（每层预言额外 +4，不消耗预言）。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "self_status", "status": "prophecy", "base": 9, "mult": 4}}
+        ]
+      }
+    },
+    {
+      "id": "prop_eclipse_ray",
+      "name": "日蚀死光",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_eclipse_ray.svg",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["foresight", "aoe", "weak", "prophecy"],
+      "keywords": ["weak"],
+      "description_template": "全体造 {damage} 伤与 1 虚弱。预见弃置：全体 8 伤与 2 预言。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 8},
+        {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 1}
+      ],
+      "passive_rules": [
+        {
+          "trigger": "on_foresight_discarded",
+          "conditions": [],
+          "actions": [
+            {"type": "damage", "target": "all_enemies", "amount": 8},
+            {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 2}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "全体造 {damage} 伤与 2 虚弱。预见弃置：全体 11 伤与 3 预言。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 11},
+          {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2}
+        ],
+        "passive_rules": [
+          {
+            "trigger": "on_foresight_discarded",
+            "conditions": [],
+            "actions": [
+              {"type": "damage", "target": "all_enemies", "amount": 11},
+              {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 3}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prop_awaken_fate",
+      "name": "知命初醒",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_awaken_fate.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["know_fate", "foresight", "block"],
+      "keywords": [],
+      "description_template": "获得 2 层知命，预见 3。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "know_fate", "amount": 2},
+        {"type": "foresight_scry", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 层知命，预见 4。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "know_fate", "amount": 3},
+          {"type": "foresight_scry", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "prop_celestial_chart",
+      "name": "璇玑星图",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_celestial_chart.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["foresight", "draw", "energy"],
+      "keywords": [],
+      "description_template": "预见 4，抽 2 张牌；若本回合预见达 2 次，获得 1 点能量。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 4},
+        {"type": "draw", "amount": 2},
+        {"type": "conditional", "conditions": [{"type": "foresight_this_turn_gte", "min": 2}], "then_actions": [{"type": "gain_energy", "amount": 1}]}
+      ],
+      "upgrade": {
+        "description_template": "预见 5，抽 3 张牌；若本回合预见达 2 次，获得 1 点能量。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 5},
+          {"type": "draw", "amount": 3},
+          {"type": "conditional", "conditions": [{"type": "foresight_this_turn_gte", "min": 2}], "then_actions": [{"type": "gain_energy", "amount": 1}]}
+        ]
+      }
+    },
+    {
+      "id": "prop_prophecy_shield",
+      "name": "终命圣盾",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_prophecy_shield.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["prophecy", "block"],
+      "keywords": ["block"],
+      "description_template": "获 {block} 格挡；获 2 预言，满 3 层引爆每层获 3 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "trigger_prophecy", "gain": 2, "threshold": 3, "consume": true, "dmg_per_stack": 0, "block_per_stack": 3}
+      ],
+      "upgrade": {
+        "description_template": "获 {block} 格挡；获 2 预言，满 3 层引爆每层获 4 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "trigger_prophecy", "gain": 2, "threshold": 3, "consume": true, "dmg_per_stack": 0, "block_per_stack": 4}
+        ]
+      }
+    },
+    {
+      "id": "prop_divine_miracle",
+      "name": "天启神迹",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_prop_divine_miracle.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["foresight", "prophecy", "energy", "retain", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "预见 3，将 1 张《神迹》与 1 张《启示》加入手牌。\n消耗。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 3},
+        {"type": "add_named_card_to_hand", "card_id": "miracle", "count": 1, "upgraded": false},
+        {"type": "add_named_card_to_hand", "card_id": "prophet_revelation", "count": 1, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "预见 4，将 1 张《神迹+》与 1 张《启示+》加入手牌。\n消耗。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 4},
+          {"type": "add_named_card_to_hand", "card_id": "miracle", "count": 1, "upgraded": true},
+          {"type": "add_named_card_to_hand", "card_id": "prophet_revelation", "count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "prop_time_rewind_eye",
+      "name": "逆命回眸",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_time_rewind_eye.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["foresight", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，从弃牌堆选 1 张牌放回抽牌堆顶，预见 1。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "move_discard_to_top_draw"},
+        {"type": "foresight_scry", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，从弃牌堆选 1 张牌放回抽牌堆顶，预见 2。",
+        "effects": [
+          {"type": "block", "amount": 10},
+          {"type": "move_discard_to_top_draw"},
+          {"type": "foresight_scry", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "prop_oracle_scroll",
+      "name": "神谕长卷",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_oracle_scroll.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["prophecy", "draw"],
+      "keywords": [],
+      "description_template": "获得 3 层预言，抽 2 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 3},
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 4 层预言，抽 2 张牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 4},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "prop_constellation_guard",
+      "name": "星宿结界",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_constellation_guard.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["foresight", "block", "draw", "zero_cost"],
+      "keywords": ["block"],
+      "cost_modifiers": [
+        {"source": "foresight_this_turn", "per_unit": -1}
+      ],
+      "description_template": "本回合每预见 1 次耗能 -1。获得 {block} 点格挡，抽 1 张牌。",
+      "effects": [
+        {"type": "block", "amount": 12},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "本回合每预见 1 次耗能 -1。获得 {block} 点格挡，抽 2 张牌。",
+        "effects": [
+          {"type": "block", "amount": 15},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "prop_hidden_destiny",
+      "name": "潜藏天命",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_hidden_destiny.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["foresight", "energy", "draw", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。被预见弃置时：获 2 点能量并抽 1 张牌。",
+      "effects": [
+        {"type": "block", "amount": 8}
+      ],
+      "passive_rules": [
+        {
+          "trigger": "on_foresight_discarded",
+          "conditions": [],
+          "actions": [
+            {"type": "gain_energy", "amount": 2},
+            {"type": "draw", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。被预见弃置时：获 2 点能量并抽 2 张牌。",
+        "effects": [
+          {"type": "block", "amount": 11}
+        ],
+        "passive_rules": [
+          {
+            "trigger": "on_foresight_discarded",
+            "conditions": [],
+            "actions": [
+              {"type": "gain_energy", "amount": 2},
+              {"type": "draw", "amount": 2}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prop_meditate_stars",
+      "name": "观星冥想",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_meditate_stars.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["retain", "draw", "prophecy"],
+      "keywords": ["retain"],
+      "description_template": "抽 2 张牌并在本回合保留它们，获得 2 层预言。",
+      "effects": [
+        {"type": "draw_and_retain", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "抽 3 张牌并在本回合保留它们，获得 3 层预言。",
+        "effects": [
+          {"type": "draw_and_retain", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "prop_fate_weave",
+      "name": "织命之丝",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_fate_weave.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["foresight", "zero_cost", "energy"],
+      "keywords": [],
+      "description_template": "预见 2，使手牌中耗能最高的 1 张牌本回合耗能 -1。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 2},
+        {"type": "discount_highest_cost_in_hand", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "预见 3，使手牌中耗能最高的 1 张牌本回合耗能 -2。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 3},
+          {"type": "discount_highest_cost_in_hand", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "prop_know_fate_power",
+      "name": "知命通神",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_know_fate_power.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["know_fate", "foresight", "block"],
+      "keywords": ["power", "block"],
+      "description_template": "获得 3 层知命（每次预见自动获 3 格挡并对随机敌人造 3 伤）。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "know_fate", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "获得 5 层知命（每次预见自动获 5 格挡并对随机敌人造 5 伤）。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "know_fate", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "prop_astral_stance_power",
+      "name": "星界姿态",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_astral_stance_power.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["foresight", "retain", "block"],
+      "keywords": ["power", "retain", "block"],
+      "description_template": "获得 4 层星界姿态（预见 +1，回合末保留手牌并获 4 格挡）。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "astral_stance", "amount": 4}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "获得 6 层星界姿态（预见 +1，回合末保留手牌并获 6 格挡）。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "astral_stance", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "prop_endless_prophecy",
+      "name": "宿命回响",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_endless_prophecy.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["foresight", "prophecy"],
+      "keywords": ["power"],
+      "description_template": "回合开始时，预见 2 并获得 1 层预言。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_prop_endless_prophecy",
+          "name": "宿命回响",
+          "display_name": "宿命回响",
+          "status_icon": "prophecy",
+          "icon_template": "prophecy",
+          "status_value": 1,
+          "duration": "combat",
+          "trigger": "on_turn_start",
+          "conditions": [],
+          "actions": [
+            {"type": "foresight_scry", "amount": 2},
+            {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "回合开始时，预见 3 并获得 2 层预言。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_prop_endless_prophecy",
+            "name": "宿命回响+",
+            "display_name": "宿命回响+",
+            "status_icon": "prophecy",
+            "icon_template": "prophecy",
+            "status_value": 2,
+            "duration": "combat",
+            "trigger": "on_turn_start",
+            "conditions": [],
+            "actions": [
+              {"type": "foresight_scry", "amount": 3},
+              {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 2}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prop_star_conduit",
+      "name": "星轨共鸣",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_star_conduit.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["foresight", "prophecy"],
+      "keywords": ["power"],
+      "description_template": "每当你执行预见时，获得 1 层预言。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_prop_star_conduit",
+          "name": "星轨共鸣",
+          "display_name": "星轨共鸣",
+          "status_icon": "know_fate",
+          "icon_template": "know_fate",
+          "status_value": 1,
+          "duration": "combat",
+          "trigger": "on_foresight",
+          "conditions": [],
+          "actions": [
+            {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "每当你执行预见时，获得 2 层预言。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_prop_star_conduit",
+            "name": "星轨共鸣+",
+            "display_name": "星轨共鸣+",
+            "status_icon": "know_fate",
+            "icon_template": "know_fate",
+            "status_value": 2,
+            "duration": "combat",
+            "trigger": "on_foresight",
+            "conditions": [],
+            "actions": [
+              {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 2}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prop_final_judgment",
+      "name": "终命·诸神天罚",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "prophet",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_final_judgment.svg",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["prophecy", "aoe"],
+      "keywords": [],
+      "description_template": "获得 2 层预言并引爆全部预言，每层对所有敌人造成 6 点伤害。",
+      "effects": [
+        {"type": "trigger_prophecy", "gain": 2, "threshold": 1, "consume": true, "dmg_per_stack": 6, "target": "all_enemies"}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 层预言并引爆全部预言，每层对所有敌人造成 8 点伤害。",
+        "effects": [
+          {"type": "trigger_prophecy", "gain": 3, "threshold": 1, "consume": true, "dmg_per_stack": 8, "target": "all_enemies"}
+        ]
+      }
+    },
+    {
+      "id": "prop_supernova_vision",
+      "name": "破界星陨",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "prophet",
+      "cost": 3,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_supernova_vision.svg",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["foresight", "aoe", "zero_cost"],
+      "keywords": [],
+      "cost_modifiers": [
+        {"source": "foresight_this_turn", "per_unit": -1}
+      ],
+      "description_template": "本回合每预见 1 次耗能 -1。对全体造成 {damage} 点伤害，预见 4。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 20},
+        {"type": "foresight_scry", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "本回合每预见 1 次耗能 -1。对全体造成 {damage} 点伤害，预见 5。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 26},
+          {"type": "foresight_scry", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "prop_inevitable_end",
+      "name": "命定终局",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "prophet",
+      "cost": 2,
+      "target": "enemy",
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_inevitable_end.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["prophecy", "retain", "block"],
+      "keywords": ["retain", "block"],
+      "description_template": "保留。造 {damage} 伤；获 1 预言并引爆，每层造 5 伤与 3 格挡。",
+      "effects": [
+        {"type": "damage", "amount": 15},
+        {"type": "trigger_prophecy", "gain": 1, "threshold": 1, "consume": true, "dmg_per_stack": 5, "block_per_stack": 3, "target": "enemy"}
+      ],
+      "upgrade": {
+        "description_template": "保留。造 {damage} 伤；获 2 预言并引爆，每层造 7 伤与 4 格挡。",
+        "effects": [
+          {"type": "damage", "amount": 20},
+          {"type": "trigger_prophecy", "gain": 2, "threshold": 1, "consume": true, "dmg_per_stack": 7, "block_per_stack": 4, "target": "enemy"}
+        ]
+      }
+    },
+    {
+      "id": "prop_avatar_of_stars",
+      "name": "群星化身斩",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_avatar_of_stars.svg",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["know_fate", "foresight", "multi_hit"],
+      "keywords": [],
+      "description_template": "预见 3，造成 {damage} 点伤害 2 次（每层知命额外 +1）。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 3},
+        {"type": "damage", "amount": {"source": "self_status", "status": "know_fate", "base": 6, "mult": 1}, "hits": 2}
+      ],
+      "upgrade": {
+        "description_template": "预见 4，造成 {damage} 点伤害 2 次（每层知命额外 +2）。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 4},
+          {"type": "damage", "amount": {"source": "self_status", "status": "know_fate", "base": 8, "mult": 2}, "hits": 2}
+        ]
+      }
+    },
+    {
+      "id": "prop_apocalypse_omen",
+      "name": "末日神谕",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_prop_apocalypse_omen.svg",
+      "vfx_preset": "demon_ascension",
+      "mechanic_tags": ["prophecy", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "先获得 2 层预言，再使自身预言层数翻倍。\n消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 2},
+        {"type": "multiply_status", "target": "self", "status": "prophecy", "factor": 2}
+      ],
+      "upgrade": {
+        "description_template": "先获得 3 层预言，再使自身预言层数翻倍。\n消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 3},
+          {"type": "multiply_status", "target": "self", "status": "prophecy", "factor": 2}
+        ]
+      }
+    },
+    {
+      "id": "prop_omniscience_gaze",
+      "name": "全知凝视",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_prop_omniscience_gaze.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["foresight", "energy", "draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "预见 5，获得 2 点能量，抽 2 张牌。\n消耗。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 5},
+        {"type": "gain_energy", "amount": 2},
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "预见 7，获得 2 点能量，抽 3 张牌。\n消耗。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 7},
+          {"type": "gain_energy", "amount": 2},
+          {"type": "draw", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "prop_celestial_revelation",
+      "name": "天河启示录",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_prop_celestial_revelation.svg",
+      "vfx_preset": "titan_surge",
+      "mechanic_tags": ["prophecy", "foresight", "energy", "retain", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "将 2 张《启示+》与 1 张《神迹》加入手牌。\n消耗。",
+      "effects": [
+        {"type": "add_named_card_to_hand", "card_id": "prophet_revelation", "count": 2, "upgraded": true},
+        {"type": "add_named_card_to_hand", "card_id": "miracle", "count": 1, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "将 3 张《启示+》与 1 张《神迹+》加入手牌。\n消耗。",
+        "effects": [
+          {"type": "add_named_card_to_hand", "card_id": "prophet_revelation", "count": 3, "upgraded": true},
+          {"type": "add_named_card_to_hand", "card_id": "miracle", "count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "prop_rewritten_fate",
+      "name": "改写天命",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "prophet",
+      "cost": 0,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_prop_rewritten_fate.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["know_fate", "foresight", "retain", "zero_cost", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留，消耗。\n预见 4，获 3 层知命与 1 张《洞见》。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 4},
+        {"type": "apply_status", "target": "self", "status": "know_fate", "amount": 3},
+        {"type": "add_named_card_to_hand", "card_id": "insight", "count": 1, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "保留，消耗。\n预见 5，获 4 层知命与 1 张《洞见+》。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 5},
+          {"type": "apply_status", "target": "self", "status": "know_fate", "amount": 4},
+          {"type": "add_named_card_to_hand", "card_id": "insight", "count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "prop_eternal_sanctuary",
+      "name": "星穹庇护所",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "prophet",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_eternal_sanctuary.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "retain", "prophecy", "foresight"],
+      "keywords": ["block", "retain"],
+      "description_template": "获得 {block} 点格挡、3 层星界姿态与 3 层预言。",
+      "effects": [
+        {"type": "block", "amount": 14},
+        {"type": "apply_status", "target": "self", "status": "astral_stance", "amount": 3},
+        {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡、4 层星界姿态与 4 层预言。",
+        "effects": [
+          {"type": "block", "amount": 18},
+          {"type": "apply_status", "target": "self", "status": "astral_stance", "amount": 4},
+          {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "prop_oracle_form",
+      "name": "先知神圣形态",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "prophet",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_oracle_form.svg",
+      "vfx_preset": "demon_ascension",
+      "mechanic_tags": ["know_fate", "foresight", "retain", "block"],
+      "keywords": ["power", "retain", "block"],
+      "description_template": "获得 4 层知命与 4 层星界姿态。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "know_fate", "amount": 4},
+        {"type": "apply_status", "target": "self", "status": "astral_stance", "amount": 4}
+      ],
+      "upgrade": {
+        "cost": 2,
+        "description_template": "获得 6 层知命与 6 层星界姿态。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "know_fate", "amount": 6},
+          {"type": "apply_status", "target": "self", "status": "astral_stance", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "prop_wheel_of_destiny",
+      "name": "命运之轮",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "prophet",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_wheel_of_destiny.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["foresight", "prophecy", "retain"],
+      "keywords": ["power", "retain"],
+      "description_template": "回合开始时，将 1 张《启示》加入手牌。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_prop_wheel_of_destiny",
+          "name": "命运之轮",
+          "display_name": "命运之轮",
+          "status_icon": "astral_stance",
+          "icon_template": "astral_stance",
+          "status_value": 1,
+          "duration": "combat",
+          "trigger": "on_turn_start",
+          "conditions": [],
+          "actions": [
+            {"type": "add_named_card_to_hand", "card_id": "prophet_revelation", "count": 1, "upgraded": false}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "回合开始时，将 1 张《启示+》加入手牌。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_prop_wheel_of_destiny",
+            "name": "命运之轮+",
+            "display_name": "命运之轮+",
+            "status_icon": "astral_stance",
+            "icon_template": "astral_stance",
+            "status_value": 1,
+            "duration": "combat",
+            "trigger": "on_turn_start",
+            "conditions": [],
+            "actions": [
+              {"type": "add_named_card_to_hand", "card_id": "prophet_revelation", "count": 1, "upgraded": true}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prop_heavenly_choir",
+      "name": "天命圣咏",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "prophet",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_heavenly_choir.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["foresight", "draw"],
+      "keywords": ["power"],
+      "description_template": "每回合前 2 次执行预见时，抽 1 张牌。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_prop_heavenly_choir",
+          "name": "天命圣咏",
+          "display_name": "天命圣咏",
+          "status_icon": "divine_scale",
+          "icon_template": "divine_scale",
+          "status_value": 2,
+          "duration": "combat",
+          "trigger": "on_foresight",
+          "max_triggers_per_turn": 2,
+          "conditions": [],
+          "actions": [
+            {"type": "draw", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "每回合前 3 次执行预见时，抽 1 张牌。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_prop_heavenly_choir",
+            "name": "天命圣咏+",
+            "display_name": "天命圣咏+",
+            "status_icon": "divine_scale",
+            "icon_template": "divine_scale",
+            "status_value": 3,
+            "duration": "combat",
+            "trigger": "on_foresight",
+            "max_triggers_per_turn": 3,
+            "conditions": [],
+            "actions": [
+              {"type": "draw", "amount": 1}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prop_divine_scale",
+      "name": "神之天平",
+      "type": "power",
+      "rarity": "ancient",
+      "card_pool": "prophet",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_prop_divine_scale.svg",
+      "vfx_preset": "titan_surge",
+      "mechanic_tags": ["foresight", "energy", "draw"],
+      "keywords": ["power"],
+      "description_template": "每回合前 2 次通过预见弃置卡牌时，获得 1 点能量并抽 1 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "divine_scale", "amount": 2}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "每回合前 3 次通过预见弃置卡牌时，获得 1 点能量并抽 1 张牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "divine_scale", "amount": 3}
+        ]
+      }
+    }
+  ]
+}

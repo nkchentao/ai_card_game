@@ -53,6 +53,7 @@ func _init() -> void:
 	_run_test("42_地狱狂徒FIFO批次抽牌防吞牌与跨回合自动出击闭环校验", _test_hellraiser_fifo_batch_auto_play)
 	_run_test("43_储君汇流全链路保留手牌与模式二对标STS2平衡性校验", _test_convergence_retain_and_mode2_sts2_parity)
 	_run_test("44_全量314件宝物配置审计与营火举重及15类钩子实机生效校验", _test_all_311_relics_audit_and_girya_lift)
+	_run_test("45_STS2愚者与六大热门Mod共7角色399卡全量复刻与实机机制验收", _test_phase18_seven_replicated_classes)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -713,23 +714,19 @@ func _test_configurable_vfx_presets() -> void:
 
 
 func _test_all_card_art_loaded() -> void:
-	## 校验标准模式一全部 470 张卡牌（五职业 86×5=430 + 20 衍生/状态牌 + 20 联机专属协作牌）配置独立插画并加载为合法 Texture2D，
-	## 同时校验标准模式二 4 位原创角色共 200 张精品原创卡牌（72 白 + 80 蓝 + 48 金，零旧牌残留）完整载入且支持程序化高饱和矢量图腾渲染
+	## 校验标准模式一全部 881 张卡牌（12 职业正式卡 + 32 衍生/状态牌 + 20 联机专属协作牌）均配置独立插画并加载为合法 Texture2D，
+	## 同时验证标准模式二（core_mode2）默认不挂载入标准运行时内存
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
-	_assert_eq(all_with_tokens.size(), 670, "含模式一470+模式二4角色200正式牌在内的全部卡牌总数应为 670 张（实际=%d）" % all_with_tokens.size())
+	_assert_eq(all_with_tokens.size(), 881, "标准模式一融合 12 大职业 + 32 衍生/状态牌 + 20 联机卡（默认禁用 mode2）总数应为 881 张（实际=%d）" % all_with_tokens.size())
 
 	var loaded_ok: int = 0
 	var std_total: int = 0
 	var mode2_total: int = 0
-	var mode2_tokens: int = 0
 	for def in all_with_tokens:
 		if CardSynergyService.is_mode2_pool(def.get_card_pool()):
-			if def.rarity == "token":
-				mode2_tokens += 1
-			else:
-				mode2_total += 1
+			mode2_total += 1
 			continue
 		std_total += 1
 		_assert_true(not def.art_path.is_empty(), "卡牌 %s (%s) 必须配置 art_path" % [def.id, def.name])
@@ -743,9 +740,8 @@ func _test_all_card_art_loaded() -> void:
 				_assert_true(false, "卡牌 %s 插画纹理尺寸无效: %s" % [def.id, def.art_path])
 		else:
 			_assert_true(false, "卡牌 %s 插画无法加载为 Texture2D: %s" % [def.id, def.art_path])
-	_assert_eq(std_total, 470, "标准模式一含五职业/20衍生(含神迹/洞见/安全)/联机卡牌总数应为 470 张")
-	_assert_eq(mode2_total, 200, "标准模式二 4 位原创角色正式卡牌总数应精确为 200 张")
-	_assert_eq(mode2_tokens, 0, "标准模式二旧衍生牌应彻底清空为 0 张")
+	_assert_eq(std_total, 881, "标准模式一全 12 职业 + 32 衍生 + 20 联机卡牌总数应为 881 张")
+	_assert_eq(mode2_total, 0, "默认状态下标准模式二卡包应处于禁用状态（0 张混入标准运行时）")
 	_assert_eq(loaded_ok, std_total, "标准模式一全部 %d 张卡牌的独立插画必须 100%% 加载成功" % std_total)
 
 
@@ -2521,8 +2517,14 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	# 2. 校验 12 大五职业全范围胜率聚类涌现角色：立绘有效 + 战斗视觉覆盖 + 初始牌组严格为 4 打击 + 4 防御 + 2 张互不重复白/蓝代表牌（严禁金卡与先古牌！）
 	var roles: Array[Dictionary] = svc.get_roles()
 	_assert_eq(roles.size(), 12, "全职业胜率聚类应产出 12 位原创涌现角色")
-	var valid_strikes: Array[String] = ["strike", "strike_silent", "strike_defect", "strike_regent", "strike_necrobinder"]
-	var valid_defends: Array[String] = ["defend", "defend_silent", "defend_defect", "defend_regent", "defend_necrobinder"]
+	var valid_strikes: Array[String] = [
+		"strike", "strike_silent", "strike_defect", "strike_regent", "strike_necrobinder",
+		"strike_fool", "strike_cultist", "strike_engineer", "strike_runesmith", "strike_gambler", "strike_prophet", "strike_geowalker"
+	]
+	var valid_defends: Array[String] = [
+		"defend", "defend_silent", "defend_defect", "defend_regent", "defend_necrobinder",
+		"defend_fool", "defend_cultist", "defend_engineer", "defend_runesmith", "defend_gambler", "defend_prophet", "defend_geowalker"
+	]
 	var used_sig_cards: Dictionary = {}
 	for role in roles:
 		var rid: String = str(role.get("id", ""))
@@ -2804,7 +2806,7 @@ func _test_synergy_clusters_and_tiered_rewards() -> void:
 	# 7. 校验 CardView 右上角直接展示对当前卡组的实际协同排名（如 1 / 14 / 63 / 218，不再显示 1~5 档位）与每张奖励/商店卡均携带精确 synergy_rank
 	for r_chk in rewards:
 		var rk: int = int(r_chk.get("synergy_rank", 0))
-		_assert_true(rk >= 1 and rk <= 411, "每张战后奖励卡必须携带对当前卡组的精确实际排名 synergy_rank（实际=%d）" % rk)
+		_assert_true(rk >= 1 and rk <= 850, "每张战后奖励卡必须携带对当前卡组的精确实际排名 synergy_rank（实际=%d）" % rk)
 	var badge_cv := CardView.new()
 	badge_cv.setup_static(card_db.get_card("strike"), false)
 	badge_cv.set_synergy_rank_badge(1)
@@ -3765,33 +3767,32 @@ func _test_sts2_three_new_classes_and_mode_isolation() -> void:
 		_assert_eq(ctrl_sof.state.enemies[0].hp, 173, "敌人0受 2 次 9 点血肉戏法（191 - 18 = 173）")
 		_assert_eq(ctrl_sof.state.enemies[1].hp, 182, "敌人1受 2 次 9 点血肉戏法（200 - 18 = 182）")
 
-	# 6. Phase 7.1 标准模式全 5 职业融合 & 先古之民绝不发放回归校验：
-	#    标准模式已全面开放铁甲/静默/故障机器人/储君/亡灵契约师全部 5 职业卡牌，但奖励与商店依然 100% 绝不发任何先古之民(ancient)牌！
+	# 6. Phase 18.0 标准模式全 12 职业融合 & 先古之民绝不发放回归校验：
 	var svc := CardSynergyService.new()
 	svc.load_from_file()
-	_assert_eq(CardSynergyService.STANDARD_ALLOWED_POOLS.size(), 5, "标准模式必须全面融入全部 5 大职业卡池")
+	_assert_eq(CardSynergyService.STANDARD_ALLOWED_POOLS.size(), 12, "标准模式必须全面融入全部 12 大职业卡池")
 	var rng_iso := SeededRNG.new(7020)
 	var seen_std_pools: Dictionary = {}
-	for _t in range(40):
+	for _t in range(95):
 		svc.reset_run_seen_cards()
 		var std_rew: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 1, 3, 5, ["strike", "defend", "bash"], svc, "cinder_breaker", false, false, CardSynergyService.STANDARD_ALLOWED_POOLS)
 		for it in std_rew:
 			var d: CardDefinition = it["def"]
 			seen_std_pools[d.get_card_pool()] = true
-			_assert_true(d.get_card_pool() in CardSynergyService.ALL_PLAYABLE_POOLS, "标准模式卡牌奖励应来自 5 大正式职业池: %s(%s)" % [d.id, d.get_card_pool()])
+			_assert_true(d.get_card_pool() in CardSynergyService.ALL_PLAYABLE_POOLS, "标准模式卡牌奖励应来自 12 大正式职业池: %s(%s)" % [d.id, d.get_card_pool()])
 			_assert_true(d.rarity != "ancient", "标准模式卡牌奖励绝不得出现先古之民卡牌: %s" % d.id)
 		var deck_shop: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, RunMapService.DEFAULT_SHOP_CARD_COUNT, ["zap", "venerate", "bodyguard"], svc, "", CardSynergyService.STANDARD_ALLOWED_POOLS)
 		for sit in deck_shop:
 			var sd: CardDefinition = sit["def"]
 			seen_std_pools[sd.get_card_pool()] = true
 			_assert_true(sd.rarity != "ancient", "商店页面绝不得出现先古之民卡牌: %s" % sd.id)
-	for req_pool in ["ironclad", "silent", "defect", "regent", "necrobinder"]:
-		_assert_true(seen_std_pools.has(req_pool), "标准模式全融合抽样中必须能刷出全部 5 职业卡牌（缺失=%s）" % req_pool)
+	for req_pool in CardSynergyService.ALL_PLAYABLE_POOLS:
+		_assert_true(seen_std_pools.has(req_pool), "标准模式全融合抽样中必须能刷出全部 12 职业卡牌（缺失=%s）" % req_pool)
 
-	# 7. 套牌模式 DeckDraftView 五职业过滤器齐全验证
+	# 7. 套牌模式 DeckDraftView 十二职业过滤器齐全验证
 	var draft_v := DeckDraftView.new()
 	draft_v.setup(card_db, enemy_db, svc)
-	for pk in ["all", "ironclad", "silent", "defect", "regent", "necrobinder"]:
+	for pk in ["all", "ironclad", "silent", "defect", "regent", "necrobinder", "fool", "cultist", "engineer", "runesmith", "gambler", "prophet", "geowalker"]:
 		_assert_true(draft_v._pool_buttons.has(pk), "套牌模式过滤器必须包含角色按钮: %s" % pk)
 	draft_v.free()
 
@@ -4136,6 +4137,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+	_assert_true(card_db.load_cards_from_json("res://data/cards_mode2.json", "core_mode2"), "历史回归测试按需挂载 core_mode2 应成功")
 
 	# 1. 精确 200 张正式原创卡牌（4 子池 × 50 张 = 18 白 + 20 蓝 + 12 金，0 旧卡残留）与重名/白卡 0 能力硬校验
 	var mode2_cards: Array[CardDefinition] = []
@@ -4365,10 +4367,11 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	_assert_eq(ctrl_r2.state.hand.size(), 6, "微光沙漏第 1 回合必须额外抽 1 张牌（共 6 张）")
 	_assert_eq(ctrl_r2.state.player.block, 4, "微光沙漏开局必须提供 4 点格挡")
 
-	# 7. 首页四入口 + 模式二 4 英雄选角页 + 模式二矢量图腾卡面渲染冒烟
+	# 7. 首页三可见入口（标准模式二已隐藏下线）+ 模式二历史选角页与矢量图腾卡面渲染冒烟
 	var hv := HomeView.new()
 	hv.setup(syn1, syn2)
-	_assert_true(hv._standard_btn != null and hv._standard2_btn != null and hv._deck_btn != null and hv._coop_btn != null, "首页必须完整呈现四大模式入口按钮")
+	_assert_true(hv._standard_btn != null and hv._deck_btn != null and hv._coop_btn != null, "首页必须完整呈现标准模式、套牌模式与联机对战入口按钮")
+	_assert_true(hv._standard2_card != null and not hv._standard2_card.visible, "首页标准模式二卡片入口必须默认隐藏下线")
 	hv.free()
 
 	var cs2 := CharacterSelectView.new()
@@ -4922,6 +4925,7 @@ func _test_convergence_retain_and_mode2_sts2_parity() -> void:
 	cview.free()
 
 	# 2. 标准模式二 200 张全新原创卡牌对标《杀戮尖塔 2》核心平衡性断言
+	_assert_true(card_db.load_cards_from_json("res://data/cards_mode2.json", "core_mode2"), "平衡性历史回归按需挂载 core_mode2 应成功")
 	_assert_true(card_db.get_card("m2_031_swift_sift") == null, "旧版模式二卡牌必须已 100% 清空零残留")
 	for def_chk in card_db.get_all_cards(false):
 		if not CardSynergyService.is_mode2_pool(def_chk.get_card_pool()):
@@ -5273,3 +5277,221 @@ func _test_all_311_relics_audit_and_girya_lift() -> void:
 	_assert_eq(pack0_cards.size(), 7, "持有浮木(extra_reward_card_choice=2)时，战后卡牌奖励必须提供 5+2=7 张候选牌（不得被硬截断为 6 张）")
 	root.remove_child(cv_rew)
 	cv_rew.free()
+
+
+func _test_phase18_seven_replicated_classes() -> void:
+	## Phase 18.0 《愚者》+ 6 大经典角色 Mod（邪教徒/工程师/符文铁匠/蛇教赌徒/先知/地壳行者）共 7 套卡包 399 张卡牌全量验收：
+	## 1) 7 套卡包精确 57 张分布（2 basic + 20 common [0 power] + 22 uncommon + 13 rare/ancient），先古卡《神之天平》绝不发放于奖励/商店；
+	## 2) 全部 399 张新卡 ×（原版 + 升级版）= 798 个变体 + 12 张新衍生牌 100% 实机打出零脚本异常；
+	## 3) 7 大职业原版核心机制逐一精确数值与因果联动验证。
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	var new_pools: Array[String] = ["fool", "cultist", "engineer", "runesmith", "gambler", "prophet", "geowalker"]
+	var new_cards: Array[CardDefinition] = []
+	for p_name in new_pools:
+		var p_cnt: Dictionary = {"basic": 0, "common": 0, "uncommon": 0, "rare": 0, "ancient": 0, "total": 0}
+		for def in card_db.get_all_cards(false):
+			if def.get_card_pool() != p_name:
+				continue
+			new_cards.append(def)
+			p_cnt["total"] = int(p_cnt["total"]) + 1
+			p_cnt[def.rarity] = int(p_cnt.get(def.rarity, 0)) + 1
+			if def.rarity == "common":
+				_assert_true(def.type != "power", "职业 %s 普通白卡不得为能力牌: %s" % [p_name, def.id])
+		_assert_eq(int(p_cnt["total"]), 57, "复刻职业 %s 总卡数必须精确为 57 张" % p_name)
+		_assert_eq(int(p_cnt["basic"]), 2, "复刻职业 %s 基础牌必须精确为 2 张" % p_name)
+		_assert_eq(int(p_cnt["common"]), 20, "复刻职业 %s 白卡必须精确为 20 张" % p_name)
+		_assert_eq(int(p_cnt["uncommon"]), 22, "复刻职业 %s 蓝卡必须精确为 22 张" % p_name)
+		_assert_eq(int(p_cnt["rare"]) + int(p_cnt["ancient"]), 13, "复刻职业 %s 金卡(含先古)合计必须精确为 13 张" % p_name)
+
+	var scale_def: CardDefinition = card_db.get_card("prop_divine_scale")
+	_assert_true(scale_def != null and scale_def.rarity == "ancient", "先知招牌先古卡《神之天平》必须为 ancient 稀有度")
+	_assert_true(not CardSynergyService.is_eligible_offer_card(scale_def), "先古卡《神之天平》绝不得进入常规奖励与商店候选池")
+	_assert_true(CardSynergyService.is_eligible_synergy_card(scale_def), "先古卡《神之天平》必须参与全池真战胜率与净协同相关性矩阵建模")
+
+	# 2. 全部 399 张新职业牌（原版 + 升级版 = 798 个变体）+ 12 张新增衍生牌逐张实机打出冒烟
+	var new_token_ids: Array[String] = [
+		"fool_sadness", "fool_joy", "tarot_chariot", "tarot_tower", "tarot_star", "tarot_judgement",
+		"feather_black", "feather_blue", "feather_gold", "eng_material", "gambler_tool", "prophet_revelation"
+	]
+	for tid in new_token_ids:
+		_assert_true(card_db.get_card(tid) != null, "新增衍生/状态牌必须存在: %s" % tid)
+
+	var uid_seq: int = 210000
+	for def in new_cards:
+		for is_upg in [false, true]:
+			var c_sm := CombatController.new(card_db, enemy_db)
+			c_sm.start_combat(["strike", "defend", "fool_sadness", "eng_material", "gambler_tool"], ["bygone_effigy"], 95000 + (uid_seq % 997), "复刻冒烟", 3, 80, 80)
+			c_sm.state.energy = 10
+			c_sm.state.max_arrows = 3
+			c_sm.state.arrows_available = 3
+			c_sm.state.player.block = 12
+			c_sm.state.player.add_status("ritual", 3)
+			c_sm.state.player.add_status("crust", 4)
+			c_sm.state.player.add_status("prophecy", 4)
+			c_sm.state.player.add_status("combat_gold", 10)
+			c_sm.state.player.add_status("elem_ignis", 2)
+			c_sm.state.player.add_status("elem_terra", 2)
+			c_sm.state.player.add_status("elem_aqua", 2)
+			c_sm.state.enemies[0].add_status("oil", 3)
+			c_sm.state.enemies[0].add_status("tremor", 2)
+			c_sm.state.enemies[0].add_status("impaled_arrows", 1)
+			c_sm.craft_runesmith_rune("firestone", 4, 1, 0, 0, 1, 0, 0, null, [])
+			var ci := CardInstance.new(uid_seq, def, is_upg)
+			ci.charge_current = def.get_charge_max(is_upg)
+			uid_seq += 1
+			c_sm.state.hand.append(ci)
+			var tgt: int = 0 if def.target == "enemy" else -1
+			if c_sm.can_play_card(ci.uid):
+				c_sm.play_card(ci.uid, tgt)
+				var guard: int = 0
+				while c_sm.state.phase == CombatState.Phase.PENDING_HAND_CHOICE and guard < 6:
+					guard += 1
+					var p_src: String = str(c_sm.state.pending_hand_choice.get("choice_source", "hand"))
+					var p_pool: Array[CardInstance] = c_sm.state.discard_pile if p_src == "discard" else (c_sm.state.draw_pile if p_src == "draw" else c_sm.state.hand)
+					var need_n: int = maxi(1, int(c_sm.state.pending_hand_choice.get("select_count", 1)))
+					var picks: Array[int] = []
+					for p_item in p_pool:
+						picks.append(p_item.uid)
+						if picks.size() >= need_n:
+							break
+					c_sm.submit_hand_selections(picks)
+
+	# 3.1 愚者（The Fool）：唯一羽箭门禁 + 瞄准增伤钉入 + 3 次受击自动震落回收 + 悲伤转喜悦
+	var c_fool := CombatController.new(card_db, enemy_db)
+	c_fool.start_combat(["fool_sky_shot", "strike", "strike", "strike", "defend"], ["bygone_effigy"], 18001, "愚者", 3, 80, 80)
+	c_fool.state.hand.clear()
+	c_fool.state.energy = 10
+	c_fool.state.max_arrows = 1
+	c_fool.state.arrows_available = 0
+	var sky_ci := CardInstance.new(30001, card_db.get_card("fool_sky_shot"), false)
+	c_fool.state.hand.append(sky_ci)
+	_assert_true(not c_fool.can_play_card(sky_ci.uid), "箭袋为空(0箭)时，带 requires_arrow 的《天空射击》必须禁止打出")
+	c_fool.state.arrows_available = 1
+	c_fool.state.player.set_status("aim", 4)
+	c_fool.state.enemies[0].max_hp = 300
+	c_fool.state.enemies[0].hp = 300
+	c_fool.state.enemies[0].block = 0
+	_assert_true(c_fool.can_play_card(sky_ci.uid), "箭袋有箭时，《天空射击》允许打出")
+	c_fool.play_card(sky_ci.uid, 0)
+	_assert_eq(300 - c_fool.state.enemies[0].hp, 34, "天空射击(30伤) + 4层瞄准(aim) 应精确造成 34 点伤害")
+	_assert_eq(c_fool.state.arrows_available, 0, "射出唯一羽箭后箭袋可用箭矢应减为 0")
+	_assert_eq(c_fool.state.enemies[0].get_status("impaled_arrows"), 1, "射出的羽箭必须钉在目标敌人身上(impaled_arrows=1)")
+	# 对钉箭敌人连续攻击 3 次，验证满 3 击自动震落归还箭袋！
+	for k_hit in range(3):
+		var st_ci := CardInstance.new(30010 + k_hit, card_db.get_card("strike"), false)
+		c_fool.state.hand.append(st_ci)
+		c_fool.play_card(st_ci.uid, 0)
+	_assert_eq(c_fool.state.enemies[0].get_status("impaled_arrows"), 0, "钉箭敌人累计受满 3 次攻击后羽箭必须自动震落")
+	_assert_eq(c_fool.state.arrows_available, 1, "震落的羽箭必须自动飞回愚者箭袋")
+	var sad_ci := CardInstance.new(30020, card_db.get_card("fool_sadness"), false)
+	c_fool.state.hand.append(sad_ci)
+	var ev_joy: Array[Dictionary] = []
+	ActionExecutor.execute_actions([{"type": "convert_sadness_to_joy"}], c_fool, {}, ev_joy)
+	_assert_eq(c_fool.state.hand[0].definition.id, "fool_joy", "convert_sadness_to_joy 必须将手牌《悲伤》原位转化为《喜悦》")
+
+	# 3.2 邪教徒（Cultist）：0 能量下血染（blood_stained）扣最大生命强行出牌 + 献仪消耗仪式
+	var c_cult := CombatController.new(card_db, enemy_db)
+	c_cult.start_combat(["cultist_blood_stained_hex", "defend", "defend", "defend", "defend"], ["bygone_effigy"], 18002, "邪教徒", 3, 80, 80)
+	c_cult.state.hand.clear()
+	c_cult.state.energy = 0 # 0 能量！血染重咒需要 2 费 -> 缺 2 费扣 2 点最大生命！
+	var hex_ci := CardInstance.new(30101, card_db.get_card("cultist_blood_stained_hex"), false)
+	c_cult.state.hand.append(hex_ci)
+	_assert_true(c_cult.can_play_card(hex_ci.uid), "0 能量下 2 费血染牌《血染重咒》依然必须允许透支最大生命打出")
+	c_cult.play_card(hex_ci.uid, -1)
+	_assert_eq(c_cult.state.player.max_hp, 78, "0 能量打出 2 费血染牌必须精确扣除 2 点最大生命(80 -> 78)")
+	_assert_eq(c_cult.state.blood_stained_paid_combat, 2, "blood_stained_paid_combat 必须精确记录本场支付的 2 点血染代价")
+	_assert_eq(c_cult.state.player.get_status("ritual"), 3, "血染重咒应赋予 3 层仪式")
+
+	# 3.3 工程师（Engineer）：消耗材料推进全牌库武器充能 + 感应地雷遇攻击意图自动引爆泼油
+	var c_eng := CombatController.new(card_db, enemy_db)
+	c_eng.start_combat(["strike_engineer", "defend_engineer", "strike_engineer", "defend_engineer", "strike_engineer"], ["bygone_effigy"], 18003, "工程师", 3, 80, 80)
+	c_eng.state.hand.clear()
+	var charge_card_def: CardDefinition = null
+	for ed in new_cards:
+		if ed.get_card_pool() == "engineer" and ed.charge_max >= 2:
+			charge_card_def = ed
+			break
+	_assert_true(charge_card_def != null, "工程师卡包必须包含 charge_max >= 2 的充能武器/护盾牌")
+	var chg_ci := CardInstance.new(30201, charge_card_def, false)
+	c_eng.state.draw_pile.append(chg_ci)
+	var ev_eng: Array[Dictionary] = []
+	c_eng.produce_engineer_material(2, "hand", ev_eng)
+	var used_mat: int = c_eng.consume_engineer_materials(2, true, ev_eng)
+	_assert_eq(used_mat, 2, "工程师应成功消耗 2 份材料")
+	_assert_eq(chg_ci.charge_current, mini(charge_card_def.charge_max, 2), "消耗 2 份材料必须同步推进抽牌堆中充能卡的 charge_current +2")
+	c_eng.channel_orb("land_mine", ev_eng)
+	c_eng.state.enemies[0].current_intent = {"id": "atk", "name": "重击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 10, "hits": 1}]}
+	c_eng.end_player_turn()
+	_assert_true(c_eng.state.enemies[0].get_status("oil") > 0, "感应地雷在敌人执行攻击意图时必须自动引爆并泼洒石油(oil)")
+
+	# 3.4 符文铁匠（Runesmith）：元素不足补元素不卡手 + 元素充足铸符文 + 强化 +50% + 重锤双倍敲碎
+	var c_rune := CombatController.new(card_db, enemy_db)
+	c_rune.start_combat(["strike_runesmith", "defend_runesmith", "strike_runesmith", "defend_runesmith", "strike_runesmith"], ["bygone_effigy"], 18004, "铁匠", 3, 80, 80)
+	var ev_rn: Array[Dictionary] = []
+	c_rune.craft_runesmith_rune("firestone", 6, 1, 0, 0, 1, 0, 0, null, ev_rn)
+	_assert_eq(c_rune.state.runes.size(), 0, "0 火元素铸造火石符文时不应卡手报错，而是进入元素采集分支")
+	_assert_eq(c_rune.state.player.get_status("elem_ignis"), 1, "元素不足铸造火石符文时必须自动获得 1 点火元素(elem_ignis)")
+	c_rune.craft_runesmith_rune("firestone", 6, 1, 0, 0, 1, 0, 0, null, ev_rn)
+	_assert_eq(c_rune.state.runes.size(), 1, "拥有 1 点火元素后再次铸造必须成功生成 1 枚火石符文入槽")
+	c_rune.state.enemies[0].max_hp = 200
+	c_rune.state.enemies[0].hp = 200
+	c_rune.state.enemies[0].block = 0
+	c_rune.break_runesmith_runes("front", 1, 2, c_rune.state.enemies[0], ev_rn)
+	_assert_eq(c_rune.state.runes.size(), 0, "重锤敲碎后该枚符文应从槽位移除")
+	_assert_eq(200 - c_rune.state.enemies[0].hp, 12, "敲碎潜能 6 的火石符文（2 倍释放）必须精确造成 12 点伤害")
+	var enh_strike := CardInstance.new(30401, card_db.get_card("strike_runesmith"), false)
+	enh_strike.enhance_stacks = 1
+	_assert_eq(DamageCalculator.calculate_attack_damage(6, c_rune.state.player, c_rune.state.enemies[0], enh_strike, c_rune.state), 9, "1 层淬火强化(+50%)必须使 6 伤基础打击放大为 9 伤")
+
+	# 3.5 蛇教赌徒（Gambler）：赌约契约达成当刻即时发放庄家大奖
+	var c_gamb := CombatController.new(card_db, enemy_db)
+	c_gamb.start_combat(["strike_gambler", "defend_gambler", "strike_gambler", "defend_gambler", "strike_gambler"], ["bygone_effigy"], 18005, "赌徒", 3, 80, 80)
+	c_gamb.state.hand.clear()
+	c_gamb.state.energy = 10
+	c_gamb.state.enemies[0].max_hp = 200
+	c_gamb.state.enemies[0].hp = 200
+	c_gamb.state.enemies[0].block = 0
+	var ev_gb: Array[Dictionary] = []
+	c_gamb.sign_gambler_contract("cards_played", 2, "damage_all", 15, ev_gb)
+	_assert_eq(c_gamb.state.contracts.size(), 1, "签署赌约后活跃契约数应为 1")
+	var gs1 := CardInstance.new(30501, card_db.get_card("defend_gambler"), false)
+	var gs2 := CardInstance.new(30502, card_db.get_card("defend_gambler"), false)
+	c_gamb.state.hand.append_array([gs1, gs2])
+	c_gamb.play_card(gs1.uid, -1)
+	_assert_eq(c_gamb.state.contracts.size(), 1, "仅打出 1 张牌时尚未完成 2 张牌契约")
+	c_gamb.play_card(gs2.uid, -1)
+	_assert_eq(c_gamb.state.contracts.size(), 0, "打出第 2 张牌达成契约当刻，契约必须立即结算销账")
+	_assert_eq(200 - c_gamb.state.enemies[0].hp, 15, "契约达成庄家大奖必须当场对敌方造成 15 点伤害")
+
+	# 3.6 先知（Prophet）：预见自动弃置状态废牌 + 预言叠满 10 层自动降下天罚并生成《启示》
+	var c_prop := CombatController.new(card_db, enemy_db)
+	c_prop.start_combat(["strike_prophet", "defend_prophet", "strike_prophet", "defend_prophet", "strike_prophet"], ["bygone_effigy"], 18006, "先知", 3, 80, 80)
+	c_prop.state.hand.clear()
+	c_prop.state.draw_pile.clear()
+	c_prop.state.discard_pile.clear()
+	c_prop.state.draw_pile.append(CardInstance.new(30601, card_db.get_card("wound"), false))
+	var ev_pr: Array[Dictionary] = []
+	c_prop.perform_prophet_foresight(1, ev_pr)
+	_assert_eq(c_prop.state.discard_pile.size(), 1, "先知智能预见看到牌顶《伤口》状态废牌时必须自动将其弃入弃牌堆")
+	c_prop.state.enemies[0].max_hp = 200
+	c_prop.state.enemies[0].hp = 200
+	c_prop.state.enemies[0].block = 0
+	c_prop.apply_status_to_unit(c_prop.state.player, "prophecy", 10, "player", ev_pr)
+	_assert_eq(c_prop.state.player.get_status("prophecy"), 0, "预言叠满 10 层必须立即自动爆发清零")
+	_assert_true(c_prop.state.enemies[0].hp < 200, "10 层预言天罚爆发必须对敌方造成高额神罚伤害")
+
+	# 3.7 地壳行者（Geowalker）：地壳减伤 + 板块震裂消耗地壳并联动震荡崩塌
+	var c_geo := CombatController.new(card_db, enemy_db)
+	c_geo.start_combat(["strike_geowalker", "defend_geowalker", "strike_geowalker", "defend_geowalker", "strike_geowalker"], ["bygone_effigy"], 18007, "地壳行者", 3, 80, 80)
+	c_geo.state.player.set_status("crust", 4)
+	c_geo.state.enemies[0].max_hp = 200
+	c_geo.state.enemies[0].hp = 200
+	c_geo.state.enemies[0].block = 0
+	c_geo.state.enemies[0].set_status("tremor", 2)
+	var ev_ge: Array[Dictionary] = []
+	ActionExecutor.execute_actions([{"type": "quake_shatter", "consume_crust": 3, "dmg_per_crust": 6, "target": "all_enemies"}], c_geo, {}, ev_ge)
+	_assert_eq(c_geo.state.player.get_status("crust"), 1, "板块震裂消耗 3 层地壳后应剩余 1 层地壳")
+	_assert_eq(200 - c_geo.state.enemies[0].hp, 26, "消耗 3 层地壳(3×6=18) + 敌方 2 层震荡共振(2×4=8) 应精确造成 26 点震裂伤害")

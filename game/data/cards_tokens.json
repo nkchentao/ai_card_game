@@ -431,6 +431,297 @@
           {"type": "block", "amount": 16}
         ]
       }
+    },
+    {
+      "id": "fool_sadness",
+      "name": "悲伤",
+      "type": "status",
+      "rarity": "token",
+      "card_pool": "token",
+      "cost": 0,
+      "target": "self",
+      "unplayable": true,
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_fool_sadness.svg",
+      "mechanic_tags": ["emotion", "retain"],
+      "keywords": ["retain"],
+      "description_template": "无法打出，保留。",
+      "effects": []
+    },
+    {
+      "id": "fool_joy",
+      "name": "喜悦",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "fool",
+      "cost": 0,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_fool_joy.svg",
+      "mechanic_tags": ["emotion", "retain", "draw", "energy"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留，消耗。\n获得 1 点能量，抽 1 张牌。",
+      "effects": [
+        {"type": "gain_energy", "amount": 1},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "保留，消耗。\n获得 1 点能量，抽 2 张牌。",
+        "effects": [
+          {"type": "gain_energy", "amount": 1},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "tarot_chariot",
+      "name": "塔罗·战车",
+      "type": "attack",
+      "rarity": "token",
+      "card_pool": "fool",
+      "cost": 0,
+      "target": "enemy",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_tarot_chariot.svg",
+      "mechanic_tags": ["tarot", "arrow", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留，消耗。\n造成 {damage} 点伤害，获得 2 层瞄准。",
+      "effects": [
+        {"type": "damage", "amount": 10},
+        {"type": "apply_status", "target": "self", "status": "aim", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "保留，消耗。\n造成 {damage} 点伤害，获得 3 层瞄准。",
+        "effects": [
+          {"type": "damage", "amount": 14},
+          {"type": "apply_status", "target": "self", "status": "aim", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "tarot_tower",
+      "name": "塔罗·高塔",
+      "type": "attack",
+      "rarity": "token",
+      "card_pool": "fool",
+      "cost": 0,
+      "target": "all_enemies",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_tarot_tower.svg",
+      "mechanic_tags": ["tarot", "aoe", "vulnerable"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留，消耗。\n对所有敌人造成 {damage} 点伤害，给予 2 层易伤。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 9},
+        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "保留，消耗。\n对所有敌人造成 {damage} 点伤害，给予 3 层易伤。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 13},
+          {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "tarot_star",
+      "name": "塔罗·星星",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "fool",
+      "cost": 0,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_tarot_star.svg",
+      "mechanic_tags": ["tarot", "block", "draw"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留，消耗。\n获得 {block} 点格挡，抽 2 张牌。",
+      "effects": [
+        {"type": "block", "amount": 8},
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "保留，消耗。\n获得 {block} 点格挡，抽 3 张牌。",
+        "effects": [
+          {"type": "block", "amount": 11},
+          {"type": "draw", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "tarot_judgement",
+      "name": "塔罗·审判",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "fool",
+      "cost": 0,
+      "target": "all_enemies",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_tarot_judgement.svg",
+      "mechanic_tags": ["tarot", "arrow", "emotion"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留，消耗。\n拔回所有箭矢，每支造成 8 点伤害；将手牌悲伤转化为喜悦。",
+      "effects": [
+        {"type": "dislodge_arrows", "target": "all_enemies", "count": 99, "damage_per_arrow": 8},
+        {"type": "convert_sadness_to_joy"}
+      ],
+      "upgrade": {
+        "description_template": "保留，消耗。\n拔回所有箭矢，每支造成 12 点伤害；将手牌悲伤转化为喜悦+。",
+        "effects": [
+          {"type": "dislodge_arrows", "target": "all_enemies", "count": 99, "damage_per_arrow": 12},
+          {"type": "convert_sadness_to_joy", "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "feather_black",
+      "name": "黑羽",
+      "type": "attack",
+      "rarity": "token",
+      "card_pool": "cultist",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_feather_black.svg",
+      "mechanic_tags": ["feather", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "造成 {damage} 点伤害。\n消耗。",
+      "effects": [
+        {"type": "damage", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n消耗。",
+        "effects": [
+          {"type": "damage", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "feather_blue",
+      "name": "蓝羽",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "cultist",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_feather_blue.svg",
+      "mechanic_tags": ["feather", "block", "draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "获得 {block} 点格挡，抽 1 张牌。\n消耗。",
+      "effects": [
+        {"type": "block", "amount": 4},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，抽 1 张牌。\n消耗。",
+        "effects": [
+          {"type": "block", "amount": 7},
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "feather_gold",
+      "name": "金羽",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "cultist",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_feather_gold.svg",
+      "mechanic_tags": ["feather", "ritual", "energy", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "获得 1 层仪式与 1 点能量。\n消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "ritual", "amount": 1},
+        {"type": "gain_energy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 2 层仪式与 1 点能量。\n消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "ritual", "amount": 2},
+          {"type": "gain_energy", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_material",
+      "name": "材料",
+      "type": "status",
+      "rarity": "token",
+      "card_pool": "token",
+      "cost": 0,
+      "target": "self",
+      "unplayable": true,
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_material.svg",
+      "mechanic_tags": ["material", "retain"],
+      "keywords": ["retain"],
+      "description_template": "无法打出，保留。\n供工程师卡牌与炮塔消耗并为武器充能。",
+      "effects": []
+    },
+    {
+      "id": "gambler_tool",
+      "name": "诡巧工具",
+      "type": "attack",
+      "rarity": "token",
+      "card_pool": "gambler",
+      "cost": 0,
+      "target": "enemy",
+      "sly": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_gambler_tool.svg",
+      "mechanic_tags": ["tool", "sly", "gold_bet", "exhaust"],
+      "keywords": ["sly", "exhaust"],
+      "description_template": "奇巧，消耗。\n造成 {damage} 点伤害，获得 2 枚赌金。",
+      "effects": [
+        {"type": "damage", "amount": 5},
+        {"type": "gain_combat_gold", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "奇巧，消耗。\n造成 {damage} 点伤害，获得 4 枚赌金。",
+        "effects": [
+          {"type": "damage", "amount": 8},
+          {"type": "gain_combat_gold", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "prophet_revelation",
+      "name": "启示",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "prophet",
+      "cost": 0,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_prophet_revelation.svg",
+      "mechanic_tags": ["foresight", "prophecy", "draw", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留，消耗。\n预见 2，获得 2 层预言，抽 1 张牌。",
+      "effects": [
+        {"type": "foresight_scry", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 2},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "保留，消耗。\n预见 3，获得 3 层预言，抽 1 张牌。",
+        "effects": [
+          {"type": "foresight_scry", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "prophecy", "amount": 3},
+          {"type": "draw", "amount": 1}
+        ]
+      }
     }
   ]
 }

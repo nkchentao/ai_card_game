@@ -1,0 +1,1506 @@
+{
+  "schema_version": "3.0",
+  "pack_id": "core_cultist",
+  "name": "邪教徒卡包（Mod）",
+  "version": "18.0.0",
+  "author": "core",
+  "source": "builtin",
+  "pool_name": "cultist",
+  "description": "热门角色 Mod《邪教徒 The Cultist》57 张完整独立卡包，忠实涵盖仪式长线叠力与献仪燃烧爆发、祭祀与仪式器具、血染扣上限强行出牌、三色羽毛高频消耗四大核心体系。",
+  "cards": [
+    {
+      "id": "strike_cultist",
+      "name": "打击",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "enemy",
+      "art_path": "res://assets/cards/card_strike_cultist.svg",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "defend_cultist",
+      "name": "防御",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_defend_cultist.svg",
+      "mechanic_tags": ["block"],
+      "keywords": [],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "cultist_rite_ward",
+      "name": "献仪护身",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_rite_ward.svg",
+      "mechanic_tags": ["ritual", "block"],
+      "keywords": [],
+      "description_template": "获得 {block} 点格挡与 1 层仪式。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "apply_status", "target": "self", "status": "ritual", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡与 2 层仪式。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "apply_status", "target": "self", "status": "ritual", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_caw_strike",
+      "name": "鸦鸣打击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "enemy",
+      "art_path": "res://assets/cards/card_cultist_caw_strike.svg",
+      "mechanic_tags": ["ritual", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，获得 1 层仪式。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "apply_status", "target": "self", "status": "ritual", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，获得 1 层仪式。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "apply_status", "target": "self", "status": "ritual", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "cultist_zealous_burn",
+      "name": "狂热献仪",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "enemy",
+      "art_path": "res://assets/cards/card_cultist_zealous_burn.svg",
+      "mechanic_tags": ["ritual"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；献仪：消耗至多 2 层仪式，每层额外造成 7 伤。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "consume_ritual", "target": "enemy", "max_consume": 2, "damage_per_stack": 7}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；献仪：消耗至多 2 层仪式，每层额外造成 10 伤。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "consume_ritual", "target": "enemy", "max_consume": 2, "damage_per_stack": 10}
+        ]
+      }
+    },
+    {
+      "id": "cultist_ash_shield",
+      "name": "灰烬护盾",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_ash_shield.svg",
+      "mechanic_tags": ["ritual", "block", "draw"],
+      "keywords": [],
+      "description_template": "获得 {block} 点格挡；献仪：消耗至多 2 层仪式，每层得 6 甲并抽 1 牌。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "consume_ritual", "max_consume": 2, "block_per_stack": 6, "draw_per_stack": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡；献仪：消耗至多 2 层仪式，每层得 8 甲并抽 1 牌。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "consume_ritual", "max_consume": 2, "block_per_stack": 8, "draw_per_stack": 1}
+        ]
+      }
+    },
+    {
+      "id": "cultist_blood_hymn",
+      "name": "血脉圣咏",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 0,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_blood_hymn.svg",
+      "mechanic_tags": ["ritual", "self_damage", "draw", "zero_cost"],
+      "keywords": [],
+      "description_template": "失去 2 点生命，获得 1 层仪式，抽 1 张牌。",
+      "effects": [
+        {"type": "lose_hp", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "ritual", "amount": 1},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "失去 2 点生命，获得 2 层仪式，抽 1 张牌。",
+        "effects": [
+          {"type": "lose_hp", "amount": 2},
+          {"type": "apply_status", "target": "self", "status": "ritual", "amount": 2},
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "cultist_rite_spark",
+      "name": "燃仪化能",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 0,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_rite_spark.svg",
+      "mechanic_tags": ["ritual", "energy", "draw", "zero_cost"],
+      "keywords": [],
+      "description_template": "献仪：消耗至多 2 层仪式，每层获得 1 点能量；抽 1 张牌。",
+      "effects": [
+        {"type": "consume_ritual", "max_consume": 2, "energy_per_stack": 1},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "献仪：消耗至多 2 层仪式，每层获得 1 点能量；抽 2 张牌。",
+        "effects": [
+          {"type": "consume_ritual", "max_consume": 2, "energy_per_stack": 1},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_offering_dagger",
+      "name": "仪式匕首",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "enemy",
+      "art_path": "res://assets/cards/card_cultist_offering_dagger.svg",
+      "mechanic_tags": ["sacrifice"],
+      "keywords": [],
+      "description_template": "仪式器具：造成 {damage} 点伤害，每层【祭祀】使伤害 +3。",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": {"source": "self_status", "status": "sacrifice_rite", "base": 8, "mult": 3}
+        }
+      ],
+      "upgrade": {
+        "description_template": "仪式器具：造成 {damage} 点伤害，每层【祭祀】使伤害 +4。",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": {"source": "self_status", "status": "sacrifice_rite", "base": 10, "mult": 4}
+          }
+        ]
+      }
+    },
+    {
+      "id": "cultist_ritual_chalice",
+      "name": "仪式圣杯",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_ritual_chalice.svg",
+      "mechanic_tags": ["sacrifice", "block"],
+      "keywords": [],
+      "description_template": "仪式器具：获得 {block} 点格挡，每层【祭祀】使格挡 +3。",
+      "effects": [
+        {
+          "type": "block",
+          "amount": {"source": "self_status", "status": "sacrifice_rite", "base": 7, "mult": 3}
+        }
+      ],
+      "upgrade": {
+        "description_template": "仪式器具：获得 {block} 点格挡，每层【祭祀】使格挡 +4。",
+        "effects": [
+          {
+            "type": "block",
+            "amount": {"source": "self_status", "status": "sacrifice_rite", "base": 9, "mult": 4}
+          }
+        ]
+      }
+    },
+    {
+      "id": "cultist_minor_offering",
+      "name": "微末祭品",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_minor_offering.svg",
+      "mechanic_tags": ["sacrifice", "block"],
+      "keywords": [],
+      "description_template": "获得 {block} 点格挡，献上 1 层【祭祀】。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "perform_sacrifice", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，献上 2 层【祭祀】。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "perform_sacrifice", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_sacrificial_cut",
+      "name": "割礼献祭",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "enemy",
+      "art_path": "res://assets/cards/card_cultist_sacrificial_cut.svg",
+      "mechanic_tags": ["sacrifice"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，献上 1 层【祭祀】。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "perform_sacrifice", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，献上 2 层【祭祀】。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "perform_sacrifice", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_censer_swing",
+      "name": "香炉挥击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "all_enemies",
+      "art_path": "res://assets/cards/card_cultist_censer_swing.svg",
+      "mechanic_tags": ["sacrifice", "aoe", "weak"],
+      "keywords": [],
+      "description_template": "仪式器具：全体造成 {damage} 点伤害（每层祭祀 +2），给 1 层虚弱。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "all_enemies",
+          "amount": {"source": "self_status", "status": "sacrifice_rite", "base": 6, "mult": 2}
+        },
+        {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "仪式器具：全体造成 {damage} 点伤害（每层祭祀 +3），给 2 层虚弱。",
+        "effects": [
+          {
+            "type": "damage",
+            "target": "all_enemies",
+            "amount": {"source": "self_status", "status": "sacrifice_rite", "base": 8, "mult": 3}
+          },
+          {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_blood_curse",
+      "name": "血染咒击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "enemy",
+      "blood_stained": true,
+      "art_path": "res://assets/cards/card_cultist_blood_curse.svg",
+      "mechanic_tags": ["blood_stained", "vulnerable"],
+      "keywords": [],
+      "description_template": "血染。\n造成 {damage} 点伤害，给予 1 层易伤。",
+      "effects": [
+        {"type": "damage", "amount": 9},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "血染。\n造成 {damage} 点伤害，给予 2 层易伤。",
+        "effects": [
+          {"type": "damage", "amount": 12},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_crimson_shroud",
+      "name": "血染裹尸布",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "blood_stained": true,
+      "art_path": "res://assets/cards/card_cultist_crimson_shroud.svg",
+      "mechanic_tags": ["blood_stained", "block"],
+      "keywords": [],
+      "description_template": "血染。\n获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 9}
+      ],
+      "upgrade": {
+        "description_template": "血染。\n获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 12}
+        ]
+      }
+    },
+    {
+      "id": "cultist_martyr_lash",
+      "name": "殉道鞭笞",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "enemy",
+      "blood_stained": true,
+      "art_path": "res://assets/cards/card_cultist_martyr_lash.svg",
+      "mechanic_tags": ["blood_stained"],
+      "keywords": [],
+      "description_template": "血染。造成 {damage} 点伤害；每支付过 1 点血染代价，伤害 +3。",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": {"source": "blood_stained_paid_combat", "base": 14, "mult": 3}
+        }
+      ],
+      "upgrade": {
+        "description_template": "血染。造成 {damage} 点伤害；每支付过 1 点血染代价，伤害 +4。",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": {"source": "blood_stained_paid_combat", "base": 18, "mult": 4}
+          }
+        ]
+      }
+    },
+    {
+      "id": "cultist_vein_tap",
+      "name": "剖脉祈祷",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "blood_stained": true,
+      "art_path": "res://assets/cards/card_cultist_vein_tap.svg",
+      "mechanic_tags": ["blood_stained", "ritual", "draw"],
+      "keywords": [],
+      "description_template": "血染。\n抽 2 张牌，获得 1 层仪式。",
+      "effects": [
+        {"type": "draw", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "ritual", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "血染。\n抽 3 张牌，获得 1 层仪式。",
+        "effects": [
+          {"type": "draw", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "ritual", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "cultist_pluck_feathers",
+      "name": "拔羽",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_pluck_feathers.svg",
+      "mechanic_tags": ["feather", "block", "exhaust"],
+      "keywords": [],
+      "description_template": "获得 {block} 点格挡，随机将 1 张【羽毛】加入手牌。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "add_feathers", "mode": "random", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，随机将 2 张【羽毛】加入手牌。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "add_feathers", "mode": "random", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_raven_peck",
+      "name": "渡鸦啄击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "enemy",
+      "art_path": "res://assets/cards/card_cultist_raven_peck.svg",
+      "mechanic_tags": ["feather", "exhaust"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，将 1 张【黑羽】加入手牌。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "add_feathers", "mode": "black", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，将 1 张【黑羽+】加入手牌。",
+        "effects": [
+          {"type": "damage", "amount": 9},
+          {"type": "add_feathers", "mode": "black", "count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "cultist_azure_plume",
+      "name": "苍羽拂拭",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_azure_plume.svg",
+      "mechanic_tags": ["feather", "block", "draw", "exhaust"],
+      "keywords": [],
+      "description_template": "获得 {block} 点格挡，将 1 张【蓝羽】加入手牌。",
+      "effects": [
+        {"type": "block", "amount": 5},
+        {"type": "add_feathers", "mode": "blue", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，将 1 张【蓝羽+】加入手牌。",
+        "effects": [
+          {"type": "block", "amount": 7},
+          {"type": "add_feathers", "mode": "blue", "count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "cultist_blood_plume",
+      "name": "泣血拔羽",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "enemy",
+      "blood_stained": true,
+      "art_path": "res://assets/cards/card_cultist_blood_plume.svg",
+      "mechanic_tags": ["blood_stained", "feather", "exhaust"],
+      "keywords": [],
+      "description_template": "血染。\n造成 {damage} 点伤害，随机生成 1 张【羽毛】。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "add_feathers", "mode": "random", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "血染。\n造成 {damage} 点伤害，随机生成 2 张【羽毛】。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "add_feathers", "mode": "random", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_feathered_idol",
+      "name": "羽饰神像",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_feathered_idol.svg",
+      "mechanic_tags": ["sacrifice", "feather", "exhaust"],
+      "keywords": [],
+      "description_template": "献上 1 层【祭祀】，将 1 张【蓝羽】与 1 张【黑羽】加入手牌。",
+      "effects": [
+        {"type": "perform_sacrifice", "amount": 1},
+        {"type": "add_feathers", "mode": "blue", "count": 1},
+        {"type": "add_feathers", "mode": "black", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "献上 2 层【祭祀】，将 1 张【蓝羽+】与 1 张【黑羽+】加入手牌。",
+        "effects": [
+          {"type": "perform_sacrifice", "amount": 2},
+          {"type": "add_feathers", "mode": "blue", "count": 1, "upgraded": true},
+          {"type": "add_feathers", "mode": "black", "count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "cultist_dark_chant_power",
+      "name": "暗黑咏唱",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_dark_chant_power.svg",
+      "mechanic_tags": ["ritual", "strength"],
+      "keywords": [],
+      "description_template": "回合开始时，获得 1 层仪式。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "dark_chant", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "回合开始时，获得 2 层仪式。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "dark_chant", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_rite_explosion",
+      "name": "献仪爆裂",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "all_enemies",
+      "vfx_preset": "hellfire_eruption",
+      "art_path": "res://assets/cards/card_cultist_rite_explosion.svg",
+      "mechanic_tags": ["ritual", "aoe"],
+      "keywords": [],
+      "description_template": "全体造成 {damage} 点伤害；献仪：消耗所有仪式，每层全体再受 6 伤。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 10},
+        {"type": "consume_ritual", "target": "all_enemies", "max_consume": 99, "damage_per_stack": 6}
+      ],
+      "upgrade": {
+        "description_template": "全体造成 {damage} 点伤害；献仪：消耗所有仪式，每层全体再受 9 伤。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 13},
+          {"type": "consume_ritual", "target": "all_enemies", "max_consume": 99, "damage_per_stack": 9}
+        ]
+      }
+    },
+    {
+      "id": "cultist_rite_transmute",
+      "name": "献仪灌注",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_rite_transmute.svg",
+      "mechanic_tags": ["ritual", "strength", "block"],
+      "keywords": [],
+      "description_template": "献仪：消耗至多 3 层仪式，每层立即获得 2 点力量与 4 点格挡。",
+      "effects": [
+        {"type": "consume_ritual", "max_consume": 3, "str_per_stack": 2, "block_per_stack": 4}
+      ],
+      "upgrade": {
+        "description_template": "献仪：消耗至多 3 层仪式，每层立即获得 3 点力量与 5 点格挡。",
+        "effects": [
+          {"type": "consume_ritual", "max_consume": 3, "str_per_stack": 3, "block_per_stack": 5}
+        ]
+      }
+    },
+    {
+      "id": "cultist_fanatic_frenzy",
+      "name": "狂信连斩",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "enemy",
+      "art_path": "res://assets/cards/card_cultist_fanatic_frenzy.svg",
+      "mechanic_tags": ["ritual", "strength", "multi_hit"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害 3 次。",
+      "effects": [
+        {"type": "damage", "amount": 3, "hits": 3}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害 3 次。",
+        "effects": [
+          {"type": "damage", "amount": 4, "hits": 3}
+        ]
+      }
+    },
+    {
+      "id": "cultist_burnt_scripture",
+      "name": "焚经灰烬",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "enemy",
+      "art_path": "res://assets/cards/card_cultist_burnt_scripture.svg",
+      "mechanic_tags": ["ritual"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；本场每消耗过 1 层仪式，伤害 +4。",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": {"source": "ritual_consumed_combat", "base": 9, "mult": 4}
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；本场每消耗过 1 层仪式，伤害 +6。",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": {"source": "ritual_consumed_combat", "base": 11, "mult": 6}
+          }
+        ]
+      }
+    },
+    {
+      "id": "cultist_chant_of_feathers",
+      "name": "金羽圣歌",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_cultist_chant_of_feathers.svg",
+      "mechanic_tags": ["ritual", "feather", "energy", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "获得 2 层仪式，将 1 张【金羽】加入手牌。消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "ritual", "amount": 2},
+        {"type": "add_feathers", "mode": "gold", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 2 层仪式，将 2 张【金羽】加入手牌。消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "ritual", "amount": 2},
+          {"type": "add_feathers", "mode": "gold", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_ceremonial_scythe",
+      "name": "祭礼镰刀",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "enemy",
+      "art_path": "res://assets/cards/card_cultist_ceremonial_scythe.svg",
+      "mechanic_tags": ["sacrifice", "multi_hit"],
+      "keywords": [],
+      "description_template": "仪式器具：造成 {damage} 点伤害 2 次，每层【祭祀】使每段 +2。",
+      "effects": [
+        {
+          "type": "damage",
+          "hits": 2,
+          "amount": {"source": "self_status", "status": "sacrifice_rite", "base": 7, "mult": 2}
+        }
+      ],
+      "upgrade": {
+        "description_template": "仪式器具：造成 {damage} 点伤害 2 次，每层【祭祀】使每段 +3。",
+        "effects": [
+          {
+            "type": "damage",
+            "hits": 2,
+            "amount": {"source": "self_status", "status": "sacrifice_rite", "base": 9, "mult": 3}
+          }
+        ]
+      }
+    },
+    {
+      "id": "cultist_obsidian_tome",
+      "name": "黑曜祭典",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_obsidian_tome.svg",
+      "mechanic_tags": ["sacrifice", "block", "draw"],
+      "keywords": [],
+      "description_template": "献上 1 层【祭祀】；仪式器具：得 {block} 点格挡（每层祭祀 +3），抽 1 牌。",
+      "effects": [
+        {"type": "perform_sacrifice", "amount": 1},
+        {
+          "type": "block",
+          "amount": {"source": "self_status", "status": "sacrifice_rite", "base": 6, "mult": 3}
+        },
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "献上 2 层【祭祀】；仪式器具：得 {block} 点格挡（每层祭祀 +4），抽 1 牌。",
+        "effects": [
+          {"type": "perform_sacrifice", "amount": 2},
+          {
+            "type": "block",
+            "amount": {"source": "self_status", "status": "sacrifice_rite", "base": 8, "mult": 4}
+          },
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "cultist_flesh_tribute",
+      "name": "血肉贡品",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_cultist_flesh_tribute.svg",
+      "mechanic_tags": ["sacrifice", "exhaust", "energy", "zero_cost"],
+      "keywords": ["exhaust"],
+      "description_template": "消耗 1 张手牌，献上 2 层【祭祀】并获得 1 点能量。消耗。",
+      "effects": [
+        {"type": "exhaust_hand", "mode": "choose", "count": 1},
+        {"type": "perform_sacrifice", "amount": 2},
+        {"type": "gain_energy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "消耗 1 张手牌，献上 3 层【祭祀】并获得 1 点能量。消耗。",
+        "effects": [
+          {"type": "exhaust_hand", "mode": "choose", "count": 1},
+          {"type": "perform_sacrifice", "amount": 3},
+          {"type": "gain_energy", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "cultist_bone_bell",
+      "name": "白骨祭铃",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "all_enemies",
+      "art_path": "res://assets/cards/card_cultist_bone_bell.svg",
+      "mechanic_tags": ["sacrifice", "vulnerable", "weak"],
+      "keywords": [],
+      "description_template": "献上 1 层【祭祀】，给予所有敌人 2 层易伤与 1 层虚弱。",
+      "effects": [
+        {"type": "perform_sacrifice", "amount": 1},
+        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2},
+        {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "献上 2 层【祭祀】，给予所有敌人 2 层易伤与 2 层虚弱。",
+        "effects": [
+          {"type": "perform_sacrifice", "amount": 2},
+          {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2},
+          {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_sacred_vessel",
+      "name": "圣血器皿",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_sacred_vessel.svg",
+      "mechanic_tags": ["sacrifice", "block"],
+      "keywords": [],
+      "description_template": "获得 4 层覆甲，献上 2 层【祭祀】。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "plating", "amount": 4},
+        {"type": "perform_sacrifice", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 6 层覆甲，献上 3 层【祭祀】。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "plating", "amount": 6},
+          {"type": "perform_sacrifice", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "cultist_blood_stained_hex",
+      "name": "血染重咒",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "self",
+      "blood_stained": true,
+      "art_path": "res://assets/cards/card_cultist_blood_stained_hex.svg",
+      "mechanic_tags": ["blood_stained", "ritual", "block"],
+      "keywords": [],
+      "description_template": "血染。\n获得 {block} 点格挡与 3 层仪式。",
+      "effects": [
+        {"type": "block", "amount": 10},
+        {"type": "apply_status", "target": "self", "status": "ritual", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "血染。\n获得 {block} 点格挡与 4 层仪式。",
+        "effects": [
+          {"type": "block", "amount": 14},
+          {"type": "apply_status", "target": "self", "status": "ritual", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "cultist_blood_altar_power",
+      "name": "鲜血祭坛",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_blood_altar_power.svg",
+      "mechanic_tags": ["blood_stained", "ritual", "aoe", "draw"],
+      "keywords": [],
+      "description_template": "每当触发【血染】或执行【献仪】时，全体造成 6 伤并抽 1 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "blood_altar", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "每当触发【血染】或执行【献仪】时，全体造成 9 伤并抽 1 张牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "blood_altar", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "cultist_crimson_cleave",
+      "name": "猩红断头台",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 3,
+      "target": "all_enemies",
+      "blood_stained": true,
+      "vfx_preset": "blood_rend",
+      "art_path": "res://assets/cards/card_cultist_crimson_cleave.svg",
+      "mechanic_tags": ["blood_stained", "aoe", "vulnerable"],
+      "keywords": [],
+      "description_template": "血染。\n对所有敌人造成 {damage} 点伤害，给予 2 层易伤。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 21},
+        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "血染。\n对所有敌人造成 {damage} 点伤害，给予 3 层易伤。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 27},
+          {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "cultist_blood_pact",
+      "name": "嗜血盟约",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "self",
+      "blood_stained": true,
+      "art_path": "res://assets/cards/card_cultist_blood_pact.svg",
+      "mechanic_tags": ["blood_stained", "sacrifice", "draw"],
+      "keywords": [],
+      "description_template": "血染。\n抽 3 张牌，献上 2 层【祭祀】。",
+      "effects": [
+        {"type": "draw", "amount": 3},
+        {"type": "perform_sacrifice", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "血染。\n抽 4 张牌，献上 3 层【祭祀】。",
+        "effects": [
+          {"type": "draw", "amount": 4},
+          {"type": "perform_sacrifice", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "cultist_sanguine_feast",
+      "name": "血飨穿刺",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "enemy",
+      "blood_stained": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_cultist_sanguine_feast.svg",
+      "mechanic_tags": ["blood_stained", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "血染，消耗。\n造成 {damage} 点伤害，恢复 4 点生命。",
+      "effects": [
+        {"type": "damage", "amount": 14},
+        {"type": "heal_hp", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "血染，消耗。\n造成 {damage} 点伤害，恢复 6 点生命。",
+        "effects": [
+          {"type": "damage", "amount": 18},
+          {"type": "heal_hp", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "cultist_scarlet_wings",
+      "name": "绯红双翼",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "self",
+      "blood_stained": true,
+      "art_path": "res://assets/cards/card_cultist_scarlet_wings.svg",
+      "mechanic_tags": ["blood_stained", "feather", "block", "exhaust"],
+      "keywords": [],
+      "description_template": "血染。\n获得 {block} 点格挡，将三色【羽毛】各 1 张加入手牌。",
+      "effects": [
+        {"type": "block", "amount": 10},
+        {"type": "add_feathers", "mode": "all_three"}
+      ],
+      "upgrade": {
+        "description_template": "血染。\n获得 {block} 点格挡，将三色【羽毛+】各 1 张加入手牌。",
+        "effects": [
+          {"type": "block", "amount": 14},
+          {"type": "add_feathers", "mode": "all_three", "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "cultist_tricolor_plumage",
+      "name": "三色羽冠",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_cultist_tricolor_plumage.svg",
+      "mechanic_tags": ["feather", "energy", "draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "将【黑羽】、【蓝羽】与【金羽】各 1 张加入手牌。消耗。",
+      "effects": [
+        {"type": "add_feathers", "mode": "all_three"}
+      ],
+      "upgrade": {
+        "description_template": "将【黑羽+】、【蓝羽+】与【金羽+】各 1 张加入手牌。消耗。",
+        "effects": [
+          {"type": "add_feathers", "mode": "all_three", "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "cultist_feather_storm_power",
+      "name": "羽翼风暴",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_feather_storm_power.svg",
+      "mechanic_tags": ["feather", "exhaust"],
+      "keywords": [],
+      "description_template": "回合开始时，随机将 1 张【羽毛】加入手牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "feather_storm", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "回合开始时，随机将 2 张【羽毛】加入手牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "feather_storm", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_molting_armor",
+      "name": "蜕羽成甲",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_molting_armor.svg",
+      "mechanic_tags": ["feather", "block", "exhaust"],
+      "keywords": [],
+      "description_template": "每当消耗 1 张牌时获得 3 点格挡；立即生成 1 张【蓝羽】。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "feel_no_pain", "amount": 3},
+        {"type": "add_feathers", "mode": "blue", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "每当消耗 1 张牌时获得 4 点格挡；立即生成 1 张【蓝羽+】。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "feel_no_pain", "amount": 4},
+          {"type": "add_feathers", "mode": "blue", "count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "cultist_quill_barrage",
+      "name": "羽箭齐发",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "enemy",
+      "art_path": "res://assets/cards/card_cultist_quill_barrage.svg",
+      "mechanic_tags": ["feather", "exhaust"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；消耗堆每有 1 张牌，伤害 +2。",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": {"source": "exhaust_pile_count", "base": 7, "mult": 2}
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；消耗堆每有 1 张牌，伤害 +3。",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": {"source": "exhaust_pile_count", "base": 9, "mult": 3}
+          }
+        ]
+      }
+    },
+    {
+      "id": "cultist_raven_shroud",
+      "name": "鸦羽披风",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "art_path": "res://assets/cards/card_cultist_raven_shroud.svg",
+      "mechanic_tags": ["feather", "ritual", "block", "exhaust"],
+      "keywords": [],
+      "description_template": "获得 {block} 点格挡；本回合若消耗过牌，得 1 层仪式并抽 1 张牌。",
+      "effects": [
+        {"type": "block", "amount": 8},
+        {
+          "type": "conditional",
+          "conditions": [{"type": "exhausted_this_turn"}],
+          "then_actions": [
+            {"type": "apply_status", "target": "self", "status": "ritual", "amount": 1},
+            {"type": "draw", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡；本回合若消耗过牌，得 2 层仪式并抽 1 张牌。",
+        "effects": [
+          {"type": "block", "amount": 11},
+          {
+            "type": "conditional",
+            "conditions": [{"type": "exhausted_this_turn"}],
+            "then_actions": [
+              {"type": "apply_status", "target": "self", "status": "ritual", "amount": 2},
+              {"type": "draw", "amount": 1}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cultist_avian_avatar",
+      "name": "鸦神降世",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 3,
+      "target": "self",
+      "vfx_preset": "demon_ascension",
+      "art_path": "res://assets/cards/card_cultist_avian_avatar.svg",
+      "mechanic_tags": ["ritual", "feather", "strength"],
+      "keywords": [],
+      "description_template": "获得 2 层暗黑咏唱与 2 层羽翼风暴。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "dark_chant", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "feather_storm", "amount": 2}
+      ],
+      "upgrade": {
+        "cost": 2,
+        "description_template": "获得 2 层暗黑咏唱与 2 层羽翼风暴。"
+      }
+    },
+    {
+      "id": "cultist_grand_sacrifice",
+      "name": "终极大祭典",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "all_enemies",
+      "vfx_preset": "crimson_sacrifice",
+      "art_path": "res://assets/cards/card_cultist_grand_sacrifice.svg",
+      "mechanic_tags": ["sacrifice", "aoe", "block"],
+      "keywords": [],
+      "description_template": "全体造成 {damage} 点伤害；消耗所有祭祀，每层全体 10 伤并得 4 甲。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 8},
+        {"type": "perform_sacrifice", "consume": true, "target": "all_enemies", "damage_per_stack": 10, "block_per_stack": 4}
+      ],
+      "upgrade": {
+        "description_template": "全体造成 {damage} 点伤害；消耗所有祭祀，每层全体 14 伤并得 6 甲。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 11},
+          {"type": "perform_sacrifice", "consume": true, "target": "all_enemies", "damage_per_stack": 14, "block_per_stack": 6}
+        ]
+      }
+    },
+    {
+      "id": "cultist_apocalyptic_rite",
+      "name": "末日献仪",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "enemy",
+      "vfx_preset": "ash_incineration",
+      "art_path": "res://assets/cards/card_cultist_apocalyptic_rite.svg",
+      "mechanic_tags": ["ritual", "energy"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；献仪：消耗所有仪式，每层造成 14 伤并回 1 费。",
+      "effects": [
+        {"type": "damage", "amount": 12},
+        {"type": "consume_ritual", "target": "enemy", "max_consume": 99, "damage_per_stack": 14, "energy_per_stack": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；献仪：消耗所有仪式，每层造成 19 伤并回 1 费。",
+        "effects": [
+          {"type": "damage", "amount": 16},
+          {"type": "consume_ritual", "target": "enemy", "max_consume": 99, "damage_per_stack": 19, "energy_per_stack": 1}
+        ]
+      }
+    },
+    {
+      "id": "cultist_blood_god_covenant",
+      "name": "血神契约",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 4,
+      "target": "self",
+      "blood_stained": true,
+      "exhaust_self": true,
+      "vfx_preset": "crimson_sacrifice",
+      "art_path": "res://assets/cards/card_cultist_blood_god_covenant.svg",
+      "mechanic_tags": ["blood_stained", "ritual", "sacrifice", "draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "血染，消耗。\n获得 4 层仪式，献上 3 层【祭祀】，抽 3 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "ritual", "amount": 4},
+        {"type": "perform_sacrifice", "amount": 3},
+        {"type": "draw", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "血染，消耗。\n获得 5 层仪式，献上 4 层【祭祀】，抽 3 张牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "ritual", "amount": 5},
+          {"type": "perform_sacrifice", "amount": 4},
+          {"type": "draw", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "cultist_golden_plumage",
+      "name": "金羽神恩",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "vfx_preset": "golden_fortress",
+      "art_path": "res://assets/cards/card_cultist_golden_plumage.svg",
+      "mechanic_tags": ["feather", "ritual", "energy", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "将 3 张升级过的【金羽+】加入手牌。消耗。",
+      "effects": [
+        {"type": "add_feathers", "mode": "gold", "count": 3, "upgraded": true}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "将 3 张升级过的【金羽+】加入手牌。消耗。"
+      }
+    },
+    {
+      "id": "cultist_martyrdom",
+      "name": "血祭殉道",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 3,
+      "target": "enemy",
+      "blood_stained": true,
+      "vfx_preset": "meteor_bludgeon",
+      "art_path": "res://assets/cards/card_cultist_martyrdom.svg",
+      "mechanic_tags": ["blood_stained"],
+      "keywords": [],
+      "description_template": "血染。造成 {damage} 点伤害；每支付过 1 点血染代价，伤害 +8。",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": {"source": "blood_stained_paid_combat", "base": 20, "mult": 8}
+        }
+      ],
+      "upgrade": {
+        "description_template": "血染。造成 {damage} 点伤害；每支付过 1 点血染代价，伤害 +11。",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": {"source": "blood_stained_paid_combat", "base": 26, "mult": 11}
+          }
+        ]
+      }
+    },
+    {
+      "id": "cultist_idol_of_ruin",
+      "name": "毁灭神像",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "all_enemies",
+      "vfx_preset": "earthquake_stomp",
+      "art_path": "res://assets/cards/card_cultist_idol_of_ruin.svg",
+      "mechanic_tags": ["sacrifice", "aoe"],
+      "keywords": [],
+      "description_template": "仪式器具：全体造成 {damage} 点伤害（每层祭祀 +6），献上 2 层祭祀。",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "all_enemies",
+          "amount": {"source": "self_status", "status": "sacrifice_rite", "base": 14, "mult": 6}
+        },
+        {"type": "perform_sacrifice", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "仪式器具：全体造成 {damage} 点伤害（每层祭祀 +9），献上 2 层祭祀。",
+        "effects": [
+          {
+            "type": "damage",
+            "target": "all_enemies",
+            "amount": {"source": "self_status", "status": "sacrifice_rite", "base": 18, "mult": 9}
+          },
+          {"type": "perform_sacrifice", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_crimson_sanctuary",
+      "name": "猩红圣所",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "self",
+      "vfx_preset": "flame_barrier_ring",
+      "art_path": "res://assets/cards/card_cultist_crimson_sanctuary.svg",
+      "mechanic_tags": ["blood_stained", "ritual", "aoe"],
+      "keywords": [],
+      "description_template": "得 8 层鲜血祭坛；每当支付血染代价时，额外获得 1 层仪式。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "blood_altar", "amount": 8},
+        {
+          "type": "register_rule",
+          "rule_id": "m2_cult_sanctuary",
+          "name": "猩红圣所",
+          "display_name": "猩红圣所",
+          "status_icon": "ritual",
+          "icon_template": "ritual",
+          "status_value": 1,
+          "duration": "combat",
+          "trigger": "on_blood_stained_paid",
+          "conditions": [],
+          "actions": [{"type": "apply_status", "target": "self", "status": "ritual", "amount": 1}]
+        }
+      ],
+      "upgrade": {
+        "description_template": "得 12 层鲜血祭坛；每当支付血染代价时，额外获得 1 层仪式。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "blood_altar", "amount": 12},
+          {
+            "type": "register_rule",
+            "rule_id": "m2_cult_sanctuary",
+            "name": "猩红圣所+",
+            "display_name": "猩红圣所+",
+            "status_icon": "ritual",
+            "icon_template": "ritual",
+            "status_value": 1,
+            "duration": "combat",
+            "trigger": "on_blood_stained_paid",
+            "conditions": [],
+            "actions": [{"type": "apply_status", "target": "self", "status": "ritual", "amount": 1}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cultist_black_wings_embrace",
+      "name": "黑翼之拥",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "self",
+      "vfx_preset": "corruption_abyss",
+      "art_path": "res://assets/cards/card_cultist_black_wings_embrace.svg",
+      "mechanic_tags": ["feather", "draw", "exhaust"],
+      "keywords": [],
+      "description_template": "每当消耗 1 张牌时抽 1 张牌；立即将三色【羽毛】各 1 张加入手牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "dark_embrace", "amount": 1},
+        {"type": "add_feathers", "mode": "all_three"}
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "每当消耗 1 张牌时抽 1 张牌；立即将三色【羽毛】各 1 张加入手牌。"
+      }
+    },
+    {
+      "id": "cultist_eclipsed_liturgy",
+      "name": "蚀日礼拜",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_cultist_eclipsed_liturgy.svg",
+      "mechanic_tags": ["ritual", "sacrifice", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "使你当前的【仪式】与【祭祀】层数翻倍。消耗。",
+      "effects": [
+        {"type": "multiply_status", "target": "self", "status": "ritual", "factor": 2},
+        {"type": "multiply_status", "target": "self", "status": "sacrifice_rite", "factor": 2}
+      ],
+      "upgrade": {
+        "description_template": "先获得 1 层仪式与 1 层祭祀，再使两者层数翻倍。消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "ritual", "amount": 1},
+          {"type": "perform_sacrifice", "amount": 1},
+          {"type": "multiply_status", "target": "self", "status": "ritual", "factor": 2},
+          {"type": "multiply_status", "target": "self", "status": "sacrifice_rite", "factor": 2}
+        ]
+      }
+    },
+    {
+      "id": "cultist_feather_apocalypse",
+      "name": "万羽葬礼",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "all_enemies",
+      "vfx_preset": "whirlwind_cyclone",
+      "art_path": "res://assets/cards/card_cultist_feather_apocalypse.svg",
+      "mechanic_tags": ["feather", "aoe", "exhaust"],
+      "keywords": [],
+      "description_template": "生成 2 张【羽毛】；全体造成 {damage} 点伤害（消耗堆每张牌 +3）。",
+      "effects": [
+        {"type": "add_feathers", "mode": "random", "count": 2},
+        {
+          "type": "damage",
+          "target": "all_enemies",
+          "amount": {"source": "exhaust_pile_count", "base": 12, "mult": 3}
+        }
+      ],
+      "upgrade": {
+        "description_template": "生成 3 张【羽毛】；全体造成 {damage} 点伤害（消耗堆每张牌 +4）。",
+        "effects": [
+          {"type": "add_feathers", "mode": "random", "count": 3},
+          {
+            "type": "damage",
+            "target": "all_enemies",
+            "amount": {"source": "exhaust_pile_count", "base": 15, "mult": 4}
+          }
+        ]
+      }
+    },
+    {
+      "id": "cultist_immortal_zeal",
+      "name": "不朽狂热",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 3,
+      "target": "self",
+      "blood_stained": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_cultist_immortal_zeal.svg",
+      "mechanic_tags": ["blood_stained", "block", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "血染，消耗。\n得 {block} 点格挡，获得 2 点加已付血染代价的最大生命。",
+      "effects": [
+        {"type": "block", "amount": 18},
+        {
+          "type": "gain_max_hp",
+          "amount": {"source": "blood_stained_paid_combat", "base": 2, "mult": 1}
+        }
+      ],
+      "upgrade": {
+        "description_template": "血染，消耗。\n得 {block} 点格挡，获得 4 点加已付血染代价的最大生命。",
+        "effects": [
+          {"type": "block", "amount": 24},
+          {
+            "type": "gain_max_hp",
+            "amount": {"source": "blood_stained_paid_combat", "base": 4, "mult": 1}
+          }
+        ]
+      }
+    },
+    {
+      "id": "cultist_heretic_ascension",
+      "name": "异端飞升",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "cultist",
+      "cost": 2,
+      "target": "self",
+      "vfx_preset": "titan_surge",
+      "art_path": "res://assets/cards/card_cultist_heretic_ascension.svg",
+      "mechanic_tags": ["ritual", "sacrifice", "feather"],
+      "keywords": [],
+      "description_template": "获得 2 层仪式、2 层祭祀与 1 层羽翼风暴。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "ritual", "amount": 2},
+        {"type": "perform_sacrifice", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "feather_storm", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 层仪式、3 层祭祀与 2 层羽翼风暴。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "ritual", "amount": 3},
+          {"type": "perform_sacrifice", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "feather_storm", "amount": 2}
+        ]
+      }
+    }
+  ]
+}

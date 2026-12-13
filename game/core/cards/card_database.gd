@@ -140,7 +140,33 @@ const VALID_EFFECT_TYPES: Array[String] = [
 	"purge_self_debuffs",
 	"plunder_enemy_strength",
 	"spend_block",
-	"coat_hand_oil"
+	"coat_hand_oil",
+	# Phase 18.0 《愚者》与六大经典角色 Mod 忠实复刻原子动作
+	"shoot_arrow",
+	"dislodge_arrows",
+	"gain_quiver",
+	"convert_sadness_to_joy",
+	"melody_strike",
+	"generate_tarot_card",
+	"consume_ritual",
+	"perform_sacrifice",
+	"add_feathers",
+	"produce_material",
+	"consume_material",
+	"consume_card_charge",
+	"detonate_oil",
+	"gain_elements",
+	"craft_rune",
+	"break_rune",
+	"enhance_hand",
+	"downgrade_hand",
+	"gain_combat_gold",
+	"spend_combat_gold",
+	"sign_contract",
+	"animate_tools",
+	"foresight_scry",
+	"trigger_prophecy",
+	"quake_shatter"
 ]
 
 var _packs_by_id: Dictionary = {}        # pack_id -> CardPack
@@ -497,10 +523,10 @@ func _validate_action_list(cid: String, actions: Variant, errors: Array[String])
 			errors.append("卡牌 %s 包含不支持的原子动作: %s" % [cid, etype])
 		if etype == "register_rule":
 			_validate_action_list(cid, eff.get("actions", []), errors)
-		elif etype == "conditional":
+		elif etype in ["conditional", "consume_material", "consume_card_charge", "spend_combat_gold"]:
 			_validate_action_list(cid, eff.get("then_actions", []), errors)
 			_validate_action_list(cid, eff.get("else_actions", []), errors)
-		elif etype == "damage":
+		elif etype in ["damage", "shoot_arrow", "melody_strike"]:
 			_validate_action_list(cid, eff.get("on_kill_actions", []), errors)
 
 

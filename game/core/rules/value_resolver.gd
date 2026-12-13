@@ -202,6 +202,56 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 					var sv_d: int = int(state.player.statuses[sk_d])
 					if sv_d != 0 and StatusBadgeBar.is_debuff_status(str(sk_d), sv_d):
 						dynamic_count += 1
+		"arrows_available":
+			dynamic_count = state.arrows_available if state != null else 0
+		"max_arrows":
+			dynamic_count = state.max_arrows if state != null else 1
+		"target_impaled_arrows":
+			dynamic_count = target.get_status("impaled_arrows") if target != null else 0
+		"all_impaled_arrows_sum":
+			if state != null:
+				for e_ia in state.enemies:
+					if e_ia.is_alive():
+						dynamic_count += e_ia.get_status("impaled_arrows")
+		"active_melodies_count":
+			dynamic_count = state.get_active_melodies_count() if state != null else 0
+		"arrows_dislodged_combat":
+			dynamic_count = state.arrows_dislodged_combat if state != null else 0
+		"ritual_consumed_combat":
+			dynamic_count = state.ritual_consumed_combat if state != null else 0
+		"blood_stained_paid_combat":
+			dynamic_count = state.blood_stained_paid_combat if state != null else 0
+		"hand_materials_count":
+			dynamic_count = state.count_materials(false) if state != null else 0
+		"stock_materials_count":
+			dynamic_count = state.count_materials(true) if state != null else 0
+		"materials_consumed_this_turn":
+			dynamic_count = state.materials_consumed_this_turn if state != null else 0
+		"materials_consumed_combat":
+			dynamic_count = state.materials_consumed_combat if state != null else 0
+		"card_charge":
+			dynamic_count = card.charge_current if card != null else 0
+		"active_runes_count":
+			dynamic_count = state.runes.size() if state != null else 0
+		"total_elements_sum":
+			if state != null and state.player != null:
+				dynamic_count = state.player.get_status("elem_ignis") + state.player.get_status("elem_terra") + state.player.get_status("elem_aqua")
+		"runes_broken_combat":
+			dynamic_count = state.runes_broken_combat if state != null else 0
+		"combat_gold":
+			dynamic_count = state.player.get_status("combat_gold") if (state != null and state.player != null) else 0
+		"gold_spent_this_turn":
+			dynamic_count = state.gold_spent_this_turn if state != null else 0
+		"contracts_fulfilled_combat":
+			dynamic_count = state.contracts_fulfilled_combat if state != null else 0
+		"tools_in_deck_count":
+			dynamic_count = _count_cards_by_id(state, "gambler_tool")
+		"foresight_this_turn":
+			dynamic_count = state.foresight_count_this_turn if state != null else 0
+		"foresight_combat":
+			dynamic_count = state.foresight_count_combat if state != null else 0
+		"crust_consumed_combat":
+			dynamic_count = state.crust_consumed_combat if state != null else 0
 		"event_value":
 			var key: String = str(d.get("key", "amount"))
 			var ev: Dictionary = ctx.get("event", {})
@@ -249,5 +299,17 @@ static func _count_osty_attack_cards(state: CombatState) -> int:
 		for item in pile:
 			var ci: CardInstance = item
 			if ci.definition.is_osty_attack:
+				total += 1
+	return total
+
+
+static func _count_cards_by_id(state: CombatState, target_id: String) -> int:
+	if state == null or target_id.is_empty():
+		return 0
+	var total: int = 0
+	for pile in [state.draw_pile, state.hand, state.discard_pile]:
+		for item in pile:
+			var ci: CardInstance = item
+			if ci.definition.id == target_id:
 				total += 1
 	return total

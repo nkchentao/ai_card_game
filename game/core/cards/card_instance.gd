@@ -21,6 +21,9 @@ var played_count_this_turn: int = 0
 var oil_burn_mark: int = 0
 var oil_frost_mark: int = 0
 var oil_block_on_play: int = 0
+var enhance_stacks: int = 0
+var stasis_locked: bool = false
+var charge_current: int = 0
 
 
 func _init(p_uid: int, p_definition: CardDefinition, p_upgraded: bool = false) -> void:
@@ -96,6 +99,23 @@ func is_retain(state: CombatState = null) -> bool:
 
 func is_sly(state: CombatState = null) -> bool:
 	return sly_this_turn or sly_combat or definition.is_sly(is_effectively_upgraded(state))
+
+
+func is_blood_stained(state: CombatState = null) -> bool:
+	return definition.is_blood_stained(is_effectively_upgraded(state))
+
+
+func requires_arrow(state: CombatState = null) -> bool:
+	return definition.requires_arrow_to_play(is_effectively_upgraded(state))
+
+
+func get_charge_max(state: CombatState = null) -> int:
+	return definition.get_charge_max(is_effectively_upgraded(state))
+
+
+func is_charged(state: CombatState = null) -> bool:
+	var cm: int = get_charge_max(state)
+	return cm > 0 and charge_current >= cm
 
 
 func get_effective_target(state: CombatState = null) -> String:
@@ -183,6 +203,19 @@ func get_effective_cost(state: CombatState = null) -> int:
 					cost_val += state.cards_played_this_turn * per_unit
 				"debts_taken_combat":
 					cost_val += state.debts_taken_combat * per_unit
+				"crust_stacks":
+					if state.player != null:
+						cost_val += state.player.get_status("crust") * per_unit
+				"materials_consumed_combat":
+					cost_val += state.materials_consumed_combat * per_unit
+				"foresight_this_turn":
+					cost_val += state.foresight_count_this_turn * per_unit
+				"impaled_arrows_target":
+					var pe_a: UnitState = state.get_primary_enemy()
+					if pe_a != null:
+						cost_val += pe_a.get_status("impaled_arrows") * per_unit
+				"active_runes_count":
+					cost_val += state.runes.size() * per_unit
 	return maxi(0, cost_val)
 
 
@@ -211,4 +244,7 @@ func clone() -> CardInstance:
 	c.oil_burn_mark = oil_burn_mark
 	c.oil_frost_mark = oil_frost_mark
 	c.oil_block_on_play = oil_block_on_play
+	c.enhance_stacks = enhance_stacks
+	c.stasis_locked = stasis_locked
+	c.charge_current = charge_current
 	return c

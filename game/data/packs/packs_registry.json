@@ -53,6 +53,76 @@
       "description": "《杀戮尖塔 2》单人 86 张亡灵契约师完整卡牌包（奥斯提骷髅手召唤/灾厄斩杀/灵魂虚无，先于套牌模式启用）"
     },
     {
+      "pack_id": "core_fool",
+      "name": "愚者卡包（STS2 第6官方职业）",
+      "version": "18.0.0",
+      "author": "core",
+      "source": "builtin",
+      "enabled": true,
+      "cards_file": "res://data/cards_fool.json",
+      "description": "《杀戮尖塔 2》第 6 官方角色《愚者》57 张完整复刻卡牌包（唯一羽箭穿刺与拔箭/悲伤转喜悦/三音旋律/大阿卡纳塔罗）"
+    },
+    {
+      "pack_id": "core_cultist",
+      "name": "邪教徒卡包（经典 Mod 复刻）",
+      "version": "18.0.0",
+      "author": "core",
+      "source": "builtin",
+      "enabled": true,
+      "cards_file": "res://data/cards_cultist.json",
+      "description": "热门角色 Mod《邪教徒》57 张完整复刻卡牌包（仪式与献仪转化/祭祀献祭/缺费血染扣最大生命出牌/三色神羽）"
+    },
+    {
+      "pack_id": "core_engineer",
+      "name": "工程师卡包（经典 Mod 复刻）",
+      "version": "18.0.0",
+      "author": "core",
+      "source": "builtin",
+      "enabled": true,
+      "cards_file": "res://data/cards_engineer.json",
+      "description": "热门角色 Mod《工程师》57 张完整复刻卡牌包（材料库存生产消耗/武器充能条/采掘机自动炮台感应地雷/石油爆燃）"
+    },
+    {
+      "pack_id": "core_runesmith",
+      "name": "符文铁匠卡包（经典 Mod 复刻）",
+      "version": "18.0.0",
+      "author": "core",
+      "source": "builtin",
+      "enabled": true,
+      "cards_file": "res://data/cards_runesmith.json",
+      "description": "热门角色 Mod《符文铁匠 2》57 张完整复刻卡牌包（永不卡手三元素铸造5大符文/重锤多倍敲碎/淬火强化+50%与滞留锁/超模降级）"
+    },
+    {
+      "pack_id": "core_gambler",
+      "name": "蛇教赌徒卡包（经典 Mod 复刻）",
+      "version": "18.0.0",
+      "author": "core",
+      "source": "builtin",
+      "enabled": true,
+      "cards_file": "res://data/cards_gambler.json",
+      "description": "热门角色 Mod《蛇教赌徒》57 张完整复刻卡牌包（战中赌金获取与梭哈/四类条件赌约契约即时大奖/诡巧工具集体活化齐射）"
+    },
+    {
+      "pack_id": "core_prophet",
+      "name": "先知卡包（经典 Mod 复刻）",
+      "version": "18.0.0",
+      "author": "core",
+      "source": "builtin",
+      "enabled": true,
+      "cards_file": "res://data/cards_prophet.json",
+      "description": "热门角色 Mod《先知》57 张完整复刻卡牌包（预见控顶与观星弃置白嫖/知命攻防共鸣/预言满10层天罚与终命引爆/星界姿态）"
+    },
+    {
+      "pack_id": "core_geowalker",
+      "name": "地壳行者卡包（经典 Mod 复刻）",
+      "version": "18.0.0",
+      "author": "core",
+      "source": "builtin",
+      "enabled": true,
+      "cards_file": "res://data/cards_geowalker.json",
+      "description": "热门角色 Mod《地壳行者》57 张完整复刻卡牌包（地壳减伤生甲与受击反震/板块震裂与震荡降攻崩塌/地壳重锤减费与巨石采掘）"
+    },
+    {
       "pack_id": "core_tokens",
       "name": "衍生与状态卡包",
       "version": "3.0.0",
@@ -78,9 +148,9 @@
       "version": "16.0.0",
       "author": "mode2_design",
       "source": "builtin",
-      "enabled": true,
+      "enabled": false,
       "cards_file": "res://data/cards_mode2.json",
-      "description": "标准模式二专属 4 位原创英雄 × 50 张 = 200 张全新原创平衡卡牌包（72白+80蓝+48金，物理隔离于标准模式一与套牌模式）"
+      "description": "标准模式二历史归档卡包（默认禁用下线，不载入标准模式与套牌模式运行时内存）"
     }
   ]
 }

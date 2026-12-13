@@ -27,11 +27,24 @@ const BASIC_EXCLUDED_IDS: Array[String] = [
 	"strike_silent", "defend_silent",
 	"strike_defect", "defend_defect",
 	"strike_regent", "defend_regent",
-	"strike_necrobinder", "defend_necrobinder"
+	"strike_necrobinder", "defend_necrobinder",
+	"strike_fool", "defend_fool",
+	"strike_cultist", "defend_cultist",
+	"strike_engineer", "defend_engineer",
+	"strike_runesmith", "defend_runesmith",
+	"strike_gambler", "defend_gambler",
+	"strike_prophet", "defend_prophet",
+	"strike_geowalker", "defend_geowalker"
 ]
-const ALL_PLAYABLE_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
-# Phase 7.1：标准模式一全面融合全部 12 位涌现角色与全部 5 大职业卡牌（先古之民 ancient 牌依然严禁在奖励与商店出现！）
-const STANDARD_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
+const ALL_PLAYABLE_POOLS: Array[String] = [
+	"ironclad", "silent", "defect", "regent", "necrobinder",
+	"fool", "cultist", "engineer", "runesmith", "gambler", "prophet", "geowalker"
+]
+# Phase 18.0：标准模式一全面融合全部 12 大职业卡牌与 12 位跨职业涌现角色（先古之民 ancient 牌依然严禁在奖励与商店出现！）
+const STANDARD_ALLOWED_POOLS: Array[String] = [
+	"ironclad", "silent", "defect", "regent", "necrobinder",
+	"fool", "cultist", "engineer", "runesmith", "gambler", "prophet", "geowalker"
+]
 # Phase 9.0 & 16.0：标准模式二（4 位独立原创角色 × 50 张专属套牌 = 200 张原创平衡牌，与标准模式一 100% 物理隔离！）
 const MODE2_ALLOWED_POOLS: Array[String] = ["mode2", "mode2_chrono", "mode2_resonance", "mode2_trickster", "mode2_alchemy"]
 const MODE2_ROLE_POOL_MAP: Dictionary = {
@@ -54,7 +67,10 @@ static func get_allowed_pools_for_mode2_role(role_id: String) -> Array[String]:
 		return out_p
 	return MODE2_ALLOWED_POOLS.duplicate()
 # 当前策略：先将全部 20 张多人联机专属协作卡牌从所有奖励、商店与自动生牌范畴中彻底剔除（仅保留资产以便后续按需启用）
-const COOP_ALLOWED_POOLS: Array[String] = ["ironclad", "silent", "defect", "regent", "necrobinder"]
+const COOP_ALLOWED_POOLS: Array[String] = [
+	"ironclad", "silent", "defect", "regent", "necrobinder",
+	"fool", "cultist", "engineer", "runesmith", "gambler", "prophet", "geowalker"
+]
 
 const MIN_SMALL_CLUSTER_SIZE: int = 10
 const SMALL_CLUSTER_SIZE: int = 10    # 第 1 档：Top 10
@@ -1093,15 +1109,35 @@ func _extract_card_mechanic_roles(def: CardDefinition) -> Dictionary:
 			continue
 		var d: Dictionary = cur
 		flat.append(d)
-		for sub_k in ["actions", "then_actions", "else_actions", "then_effects", "else_effects"]:
+		for sub_k in ["actions", "then_actions", "else_actions", "then_effects", "else_effects", "on_kill_actions"]:
 			var sub_v: Variant = d.get(sub_k, null)
 			if sub_v is Array:
 				for ch in sub_v:
 					queue.append(ch)
 
-	# 1. 卡牌顶层静态属性（含虚无、奥斯提、星星、消耗、奇巧不可打出、高费虚无减费依赖）
+	var has_unconditional_base_output: bool = false
+	for top_eff in def.effects:
+		if not (top_eff is Dictionary):
+			continue
+		var td: Dictionary = top_eff
+		var t_conds: Variant = td.get("conditions", null)
+		if t_conds is Array and not (t_conds as Array).is_empty():
+			continue
+		var tet: String = str(td.get("type", ""))
+		if tet in ["deal_damage", "gain_block", "draw_cards", "gain_energy", "melody_strike"]:
+			var tamt: Variant = td.get("amount", 1)
+			if tamt is int or tamt is float:
+				if float(tamt) > 0.0:
+					has_unconditional_base_output = true
+			elif tamt is Dictionary:
+				if int((tamt as Dictionary).get("base", 0)) > 0:
+					has_unconditional_base_output = true
+
+	# 1. 卡牌顶层静态属性（含虚无、奥斯提、星星、消耗、奇巧不可打出、射箭硬门禁、高费虚无减费依赖）
 	if def.is_osty_attack:
 		requires["osty"] = true
+	if def.requires_arrow:
+		requires["arrow"] = true
 	if def.star_cost > 0 or def.is_x_star_cost or cid == "radiate":
 		requires["stars"] = true
 	if def.exhaust_self or def.ethereal:
@@ -1256,6 +1292,65 @@ func _extract_card_mechanic_roles(def: CardDefinition) -> Dictionary:
 			provides["discard"] = true
 		elif et == "apply_status" and st_id == "tools_of_the_trade":
 			provides["discard"] = true
+
+		# --- Phase 18.0：7 大复刻职业核心机制产出与纯消费依赖 ---
+		# 1) 愚者：箭矢 & 悲喜
+		if et in ["gain_arrows", "gain_quiver"] or (et == "apply_status" and not amt_is_neg and st_id in ["quiver_mastery", "arrow_forge"]):
+			provides["arrow"] = true
+		elif et in ["pull_arrows", "dislodge_arrows"] and not has_unconditional_base_output:
+			requires["arrow"] = true
+		elif et == "apply_status" and not amt_is_neg and st_id == "aim":
+			requires["arrow"] = true
+		if et in ["add_named_card_to_hand", "add_card_to_hand", "add_card_to_discard", "add_card_to_draw", "create_card", "add_card_to_pile"]:
+			var g_cid: String = str(eff.get("card_id", ""))
+			if g_cid == "fool_sadness":
+				provides["sadness"] = true
+			elif g_cid == "eng_material":
+				provides["material"] = true
+		if et == "convert_sadness_to_joy" and not has_unconditional_base_output:
+			requires["sadness"] = true
+
+		# 2) 邪教徒：祭祀
+		if et == "apply_status" and not amt_is_neg and st_id in ["ritual", "dark_evangel"]:
+			provides["ritual"] = true
+		elif et == "consume_ritual" and not has_unconditional_base_output:
+			requires["ritual"] = true
+
+		# 3) 工程师：材料 / 充能 / 石油
+		if et in ["gain_material_stock", "produce_material"]:
+			provides["material"] = true
+		elif et == "channel_orb" and str(eff.get("orb_type", "")) == "miner_orb":
+			provides["material"] = true
+		elif et == "channel_orb" and str(eff.get("orb_type", "")) == "land_mine":
+			provides["oil"] = true
+		elif et == "apply_status" and not amt_is_neg and st_id in ["material_factory", "auto_loader", "assembly_line"]:
+			provides["material"] = true
+		elif et == "apply_status" and not amt_is_neg and st_id == "oil":
+			provides["oil"] = true
+		elif et in ["consume_material", "consume_card_charge"] and not has_unconditional_base_output:
+			var else_a: Variant = eff.get("else_actions", null)
+			if not (else_a is Array) or (else_a as Array).is_empty():
+				requires["material"] = true
+		elif et == "detonate_oil" and not has_unconditional_base_output:
+			requires["oil"] = true
+
+		# 4) 符文铁匠：符文锻造 / 敲碎
+		if et in ["craft_rune", "gain_elements"] or (et == "apply_status" and not amt_is_neg and st_id in ["earth_element", "fire_element", "ice_element", "rune_mastery"]):
+			provides["rune"] = true
+		elif et in ["smash_runes", "break_rune"] and not has_unconditional_base_output:
+			requires["rune"] = true
+
+		# 5) 先知：预见 / 观星弃置触发
+		if et in ["foresight", "foresight_scry"] or (et == "apply_status" and not amt_is_neg and st_id in ["foresight_aura", "astral_form"]):
+			provides["foresight"] = true
+		elif def.unplayable and et == "register_rule" and trig == "on_foresight_discarded":
+			requires["foresight"] = true
+
+		# 6) 地壳行者：地壳 / 震裂
+		if et == "apply_status" and not amt_is_neg and st_id in ["crust", "tectonic_plate", "mantle_core", "seismic_core"]:
+			provides["crust"] = true
+		elif et in ["shatter_crust", "quake_shatter"] and not has_unconditional_base_output:
+			requires["crust"] = true
 
 		# --- 动态数值源纯 0 收益前置依赖（严守零误杀：仅拦截无前置时完全 0 伤害/0 格挡/0 效果的牌） ---
 		for val_spec in [raw_amt, raw_hits]:

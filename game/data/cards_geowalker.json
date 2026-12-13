@@ -1,0 +1,1576 @@
+{
+  "schema_version": "3.0",
+  "pack_id": "core_geowalker",
+  "name": "地壳行者卡包（STS2 Mod）",
+  "version": "18.0.0",
+  "author": "core",
+  "source": "builtin",
+  "pool_name": "geowalker_mod_complete",
+  "description": "热门社区角色 Mod《地壳行者（Geowalker）》57 张完整角色卡牌包：围绕地壳披覆与岩层壁垒、板块震裂与震荡崩塌、重型地质共鸣减费、巨石采掘与拆甲熔岩四大核心地质轴构建。",
+  "cards": [
+    {
+      "id": "strike_geowalker",
+      "name": "打击",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_strike_geowalker.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "defend_geowalker",
+      "name": "防御",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_defend_geowalker.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["common", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "geo_basalt_bash",
+      "name": "玄武岩击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_basalt_bash.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["crust", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n获得 2 层地壳。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 7},
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n获得 3 层地壳。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 10},
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "geo_fault_strike",
+      "name": "断层猛击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_fault_strike.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["quake", "weak"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n给予 2 层震荡。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 8},
+        {"type": "apply_status", "target": "enemy", "status": "tremor", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n给予 3 层震荡。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 11},
+          {"type": "apply_status", "target": "enemy", "status": "tremor", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "geo_tremor_sweep",
+      "name": "震波横扫",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_tremor_sweep.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["aoe", "quake"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害并给予 1 层震荡。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 6},
+        {"type": "apply_status", "target": "all_enemies", "status": "tremor", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害并给予 2 层震荡。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 9},
+          {"type": "apply_status", "target": "all_enemies", "status": "tremor", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "geo_crust_slam",
+      "name": "岩壳重砸",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_crust_slam.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["crust"],
+      "keywords": [],
+      "description_template": "每层地壳使伤害 +2，造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": {"source": "self_status", "status": "crust", "base": 6, "mult": 2}}
+      ],
+      "upgrade": {
+        "description_template": "每层地壳使伤害 +3，造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": {"source": "self_status", "status": "crust", "base": 8, "mult": 3}}
+        ]
+      }
+    },
+    {
+      "id": "geo_fissure_burst",
+      "name": "裂隙震爆",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_fissure_burst.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["quake", "crust", "aoe", "detonate"],
+      "keywords": [],
+      "description_template": "消耗最多2层地壳，对所有敌人造成 5+6/层震裂伤害。",
+      "effects": [
+        {"type": "quake_shatter", "consume_crust": 2, "all": false, "include_block_div": 0, "base_damage": 5, "dmg_per_crust": 6, "apply_tremor": 0, "target": "all_enemies"}
+      ],
+      "upgrade": {
+        "description_template": "消耗最多2层地壳，对所有敌人造成 8+8/层震裂伤害。",
+        "effects": [
+          {"type": "quake_shatter", "consume_crust": 2, "all": false, "include_block_div": 0, "base_damage": 8, "dmg_per_crust": 8, "apply_tremor": 0, "target": "all_enemies"}
+        ]
+      }
+    },
+    {
+      "id": "geo_quarry_pick",
+      "name": "采石镐击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_quarry_pick.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["common", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n将 1 张《巨石》放入弃牌堆。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 6},
+        {"type": "add_card_to_pile", "card_id": "giant_rock", "pile": "discard", "count": 1, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n将 1 张《巨石+》放入弃牌堆。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 8},
+          {"type": "add_card_to_pile", "card_id": "giant_rock", "pile": "discard", "count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "geo_boulder_heave",
+      "name": "磐石重锤",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 3,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_boulder_heave.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["crust"],
+      "keywords": [],
+      "cost_modifiers": [
+        {"source": "crust_stacks", "per_unit": -1}
+      ],
+      "description_template": "每层地壳使耗能 -1。\n造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 18}
+      ],
+      "upgrade": {
+        "description_template": "每层地壳使耗能 -1。\n造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 24}
+        ]
+      }
+    },
+    {
+      "id": "geo_shale_barrage",
+      "name": "页岩连击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_shale_barrage.svg",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["multi_hit", "crust", "draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害2次。\n若有2层地壳，抽1张牌。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 4, "hits": 2},
+        {"type": "conditional", "conditions": [{"type": "self_crust_gte", "min": 2}], "then_actions": [{"type": "draw", "amount": 1}]}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害2次。\n若有2层地壳，抽1张牌。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 6, "hits": 2},
+          {"type": "conditional", "conditions": [{"type": "self_crust_gte", "min": 2}], "then_actions": [{"type": "draw", "amount": 1}]}
+        ]
+      }
+    },
+    {
+      "id": "geo_crag_crush",
+      "name": "峭壁碎击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_crag_crush.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["vulnerable", "quake"],
+      "keywords": ["vulnerable"],
+      "description_template": "造成 {damage} 点伤害。\n给予 2 层易伤与 2 层震荡。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 12},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2},
+        {"type": "apply_status", "target": "enemy", "status": "tremor", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n给予 3 层易伤与 2 层震荡。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 16},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 3},
+          {"type": "apply_status", "target": "enemy", "status": "tremor", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "geo_shield_ram",
+      "name": "岩盾冲撞",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_shield_ram.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 格挡。\n造成等同格挡的 {damage} 点伤害。",
+      "effects": [
+        {"type": "block", "amount": 5},
+        {"type": "damage", "target": "enemy", "amount": {"source": "self_block", "base": 0, "mult": 1}}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 格挡。\n造成等同格挡的 {damage} 点伤害。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "damage", "target": "enemy", "amount": {"source": "self_block", "base": 0, "mult": 1}}
+        ]
+      }
+    },
+    {
+      "id": "geo_aftershock_jab",
+      "name": "余震冲击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_aftershock_jab.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["quake", "crust"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。\n若目标有震荡，获得 2 层地壳。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 4},
+        {"type": "conditional", "conditions": [{"type": "target_has_status", "status": "tremor", "min": 1}], "then_actions": [{"type": "apply_status", "target": "self", "status": "crust", "amount": 2}]}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。\n若目标有震荡，获得 3 层地壳。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 6},
+          {"type": "conditional", "conditions": [{"type": "target_has_status", "status": "tremor", "min": 1}], "then_actions": [{"type": "apply_status", "target": "self", "status": "crust", "amount": 3}]}
+        ]
+      }
+    },
+    {
+      "id": "geo_stone_skin",
+      "name": "岩石披覆",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_stone_skin.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "crust"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n获得 2 层地壳。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n获得 3 层地壳。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "geo_strata_wall",
+      "name": "岩层叠嶂",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_strata_wall.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "crust"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。\n获得 3 层地壳。",
+      "effects": [
+        {"type": "block", "amount": 12},
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n获得 4 层地壳。",
+        "effects": [
+          {"type": "block", "amount": 16},
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "geo_seismic_pulse",
+      "name": "地震脉冲",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_seismic_pulse.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["quake", "aoe", "draw"],
+      "keywords": [],
+      "description_template": "给予所有敌人 2 层震荡。\n抽 1 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "all_enemies", "status": "tremor", "amount": 2},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "给予所有敌人 3 层震荡。\n抽 2 张牌。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "tremor", "amount": 3},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "geo_open_pit_mine",
+      "name": "露天采掘",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_geo_open_pit_mine.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["crust", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "获得 2 层地壳，将 1 张《巨石》加入手牌。消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 2},
+        {"type": "add_named_card_to_hand", "card_id": "giant_rock", "count": 1, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 层地壳，将 1 张《巨石+》加入手牌。消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 3},
+          {"type": "add_named_card_to_hand", "card_id": "giant_rock", "count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "geo_molten_vent",
+      "name": "熔岩泄压",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_molten_vent.svg",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["block", "energy", "draw", "detonate"],
+      "keywords": [],
+      "description_template": "消耗 6 点格挡：获得 1 点能量并抽 1 张牌。",
+      "effects": [
+        {"type": "spend_block", "amount": 6, "require_full": true, "gain_energy": 1, "draw": 1}
+      ],
+      "upgrade": {
+        "description_template": "消耗 6 点格挡：获得 2 点能量并抽 1 张牌。",
+        "effects": [
+          {"type": "spend_block", "amount": 6, "require_full": true, "gain_energy": 2, "draw": 1}
+        ]
+      }
+    },
+    {
+      "id": "geo_calcify_shell",
+      "name": "钙化硬壳",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 0,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_geo_calcify_shell.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["crust", "block", "retain", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留，消耗。\n获得 2 层地壳与 2 层覆甲。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "plating", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "保留，消耗。\n获得 3 层地壳与 3 层覆甲。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "plating", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "geo_core_sample",
+      "name": "岩芯勘探",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_core_sample.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["block", "draw", "crust"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，抽 1 张牌；若有地壳再抽 1 张。",
+      "effects": [
+        {"type": "block", "amount": 5},
+        {"type": "draw", "amount": 1},
+        {"type": "conditional", "conditions": [{"type": "self_crust_gte", "min": 1}], "then_actions": [{"type": "draw", "amount": 1}]}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，抽 1 张牌；若有地壳再抽 1 张。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "draw", "amount": 1},
+          {"type": "conditional", "conditions": [{"type": "self_crust_gte", "min": 1}], "then_actions": [{"type": "draw", "amount": 1}]}
+        ]
+      }
+    },
+    {
+      "id": "geo_dust_cloud",
+      "name": "岩尘障目",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_dust_cloud.svg",
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["block", "weak", "aoe"],
+      "keywords": ["block", "weak"],
+      "description_template": "获得 {block} 点格挡。\n给予所有敌人 1 层虚弱。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n给予所有敌人 2 层虚弱。",
+        "effects": [
+          {"type": "block", "amount": 10},
+          {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "geo_crust_temper",
+      "name": "地壳淬炼",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_crust_temper.svg",
+      "vfx_preset": "titan_surge",
+      "mechanic_tags": ["crust", "strength"],
+      "keywords": [],
+      "description_template": "获得 2 层地壳与 4 点活力。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "vigor", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 层地壳与 6 点活力。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "vigor", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "geo_tectonic_rift",
+      "name": "板块撕裂",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_tectonic_rift.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["quake", "crust", "aoe", "detonate"],
+      "keywords": [],
+      "description_template": "消耗最多3层地壳，对全体造成 8+7/层伤害并给予2层震荡。",
+      "effects": [
+        {"type": "quake_shatter", "consume_crust": 3, "all": false, "include_block_div": 0, "base_damage": 8, "dmg_per_crust": 7, "apply_tremor": 2, "target": "all_enemies"}
+      ],
+      "upgrade": {
+        "description_template": "消耗最多4层地壳，对全体造成 10+8/层伤害并给予2层震荡。",
+        "effects": [
+          {"type": "quake_shatter", "consume_crust": 4, "all": false, "include_block_div": 0, "base_damage": 10, "dmg_per_crust": 8, "apply_tremor": 2, "target": "all_enemies"}
+        ]
+      }
+    },
+    {
+      "id": "geo_monolith_drop",
+      "name": "巨碑天降",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 4,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_monolith_drop.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["crust", "vulnerable"],
+      "keywords": ["vulnerable"],
+      "cost_modifiers": [
+        {"source": "crust_stacks", "per_unit": -1}
+      ],
+      "description_template": "每层地壳耗能-1。\n造成 {damage} 点伤害，给予2层易伤。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 24},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "每层地壳耗能-1。\n造成 {damage} 点伤害，给予3层易伤。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 30},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "geo_magma_breaker",
+      "name": "熔脉破城锤",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_magma_breaker.svg",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["block", "detonate"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；消耗所有格挡并追加等量伤害。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 9},
+        {"type": "spend_block", "all": true, "damage_mult": 1.0}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；消耗所有格挡追加1.5倍伤害。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 12},
+          {"type": "spend_block", "all": true, "damage_mult": 1.5}
+        ]
+      }
+    },
+    {
+      "id": "geo_resonance_hammer",
+      "name": "共振重锤",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_resonance_hammer.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["quake"],
+      "keywords": [],
+      "description_template": "目标每层震荡使伤害 +5，造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": {"source": "target_status", "status": "tremor", "base": 12, "mult": 5}}
+      ],
+      "upgrade": {
+        "description_template": "目标每层震荡使伤害 +7，造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": {"source": "target_status", "status": "tremor", "base": 15, "mult": 7}}
+        ]
+      }
+    },
+    {
+      "id": "geo_ore_crusher",
+      "name": "碎矿重击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_ore_crusher.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，将1张本回合0费的《巨石》加入手牌。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 13},
+        {"type": "add_named_card_to_hand", "card_id": "giant_rock", "count": 1, "free_this_turn": true, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，将1张本回合0费的《巨石+》加入手牌。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 16},
+          {"type": "add_named_card_to_hand", "card_id": "giant_rock", "count": 1, "free_this_turn": true, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "geo_subduction_slam",
+      "name": "俯冲带碾压",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 3,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_subduction_slam.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["crust", "quake", "aoe"],
+      "keywords": [],
+      "cost_modifiers": [
+        {"source": "crust_stacks", "per_unit": -1}
+      ],
+      "description_template": "每层地壳使耗能-1。对全体造成 {damage} 点伤害与2层震荡。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 15},
+        {"type": "apply_status", "target": "all_enemies", "status": "tremor", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "每层地壳使耗能-1。对全体造成 {damage} 点伤害与3层震荡。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 20},
+          {"type": "apply_status", "target": "all_enemies", "status": "tremor", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "geo_fault_collapse",
+      "name": "断层坍塌",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_fault_collapse.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["quake", "crust", "detonate"],
+      "keywords": [],
+      "description_template": "消耗最多2层地壳，对目标造成 7+8/层地壳点震裂伤害。",
+      "effects": [
+        {"type": "quake_shatter", "consume_crust": 2, "all": false, "include_block_div": 0, "base_damage": 7, "dmg_per_crust": 8, "apply_tremor": 0, "target": "enemy"}
+      ],
+      "upgrade": {
+        "description_template": "消耗最多3层地壳，对目标造成 9+9/层地壳点震裂伤害。",
+        "effects": [
+          {"type": "quake_shatter", "consume_crust": 3, "all": false, "include_block_div": 0, "base_damage": 9, "dmg_per_crust": 9, "apply_tremor": 0, "target": "enemy"}
+        ]
+      }
+    },
+    {
+      "id": "geo_sediment_avalanche",
+      "name": "沉积岩崩",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_sediment_avalanche.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["crust", "quake"],
+      "keywords": [],
+      "description_template": "本场每消耗过1层地壳伤害+3，造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": {"source": "crust_consumed_combat", "base": 8, "mult": 3}}
+      ],
+      "upgrade": {
+        "description_template": "本场每消耗过1层地壳伤害+4，造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": {"source": "crust_consumed_combat", "base": 10, "mult": 4}}
+        ]
+      }
+    },
+    {
+      "id": "geo_granite_pummel",
+      "name": "花岗岩乱锤",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "random_enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_granite_pummel.svg",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["multi_hit", "crust"],
+      "keywords": [],
+      "description_template": "随机造成 {damage} 点伤害 3 次。\n获得 3 层地壳。",
+      "effects": [
+        {"type": "damage", "target": "random_enemy", "amount": 5, "hits": 3},
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "随机造成 {damage} 点伤害 3 次。\n获得 4 层地壳。",
+        "effects": [
+          {"type": "damage", "target": "random_enemy", "amount": 7, "hits": 3},
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "geo_mantle_shield",
+      "name": "地幔壁垒",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_mantle_shield.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "crust"],
+      "keywords": ["block"],
+      "description_template": "每层地壳使格挡+3，获得 {block} 点格挡，再获2层地壳。",
+      "effects": [
+        {"type": "block", "amount": {"source": "self_status", "status": "crust", "base": 10, "mult": 3}},
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "每层地壳使格挡+4，获得 {block} 点格挡，再获2层地壳。",
+        "effects": [
+          {"type": "block", "amount": {"source": "self_status", "status": "crust", "base": 12, "mult": 4}},
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "geo_armor_shatter",
+      "name": "爆甲震击",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_armor_shatter.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["block", "detonate", "aoe"],
+      "keywords": [],
+      "description_template": "消耗所有格挡，对所有敌人造成所耗格挡 1.5 倍伤害。",
+      "effects": [
+        {"type": "detonate_block", "mult": 1.5, "target": "all_enemies"}
+      ],
+      "upgrade": {
+        "description_template": "消耗所有格挡，对所有敌人造成所耗格挡 2 倍伤害。",
+        "effects": [
+          {"type": "detonate_block", "mult": 2.0, "target": "all_enemies"}
+        ]
+      }
+    },
+    {
+      "id": "geo_deep_drilling",
+      "name": "深层钻探",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_deep_drilling.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["draw", "crust", "energy", "block"],
+      "keywords": [],
+      "description_template": "抽 2 张牌，获 2 层地壳；若有至少10格挡获1点能量。",
+      "effects": [
+        {"type": "draw", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 2},
+        {"type": "conditional", "conditions": [{"type": "self_block_gte", "min": 10}], "then_actions": [{"type": "gain_energy", "amount": 1}]}
+      ],
+      "upgrade": {
+        "description_template": "抽 3 张牌，获 2 层地壳；若有至少10格挡获1点能量。",
+        "effects": [
+          {"type": "draw", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 2},
+          {"type": "conditional", "conditions": [{"type": "self_block_gte", "min": 10}], "then_actions": [{"type": "gain_energy", "amount": 1}]}
+        ]
+      }
+    },
+    {
+      "id": "geo_magma_forge",
+      "name": "岩浆熔铸",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_magma_forge.svg",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["block", "energy", "crust", "detonate"],
+      "keywords": [],
+      "description_template": "消耗 8 点格挡：获得 2 点能量与 3 层地壳。",
+      "effects": [
+        {"type": "conditional", "conditions": [{"type": "self_block_gte", "min": 8}], "then_actions": [{"type": "spend_block", "amount": 8, "require_full": true, "gain_energy": 2}, {"type": "apply_status", "target": "self", "status": "crust", "amount": 3}]}
+      ],
+      "upgrade": {
+        "description_template": "消耗 6 点格挡：获得 2 点能量与 4 层地壳。",
+        "effects": [
+          {"type": "conditional", "conditions": [{"type": "self_block_gte", "min": 6}], "then_actions": [{"type": "spend_block", "amount": 6, "require_full": true, "gain_energy": 2}, {"type": "apply_status", "target": "self", "status": "crust", "amount": 4}]}
+        ]
+      }
+    },
+    {
+      "id": "geo_petrify_gaze",
+      "name": "石化震慑",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_petrify_gaze.svg",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["block", "quake", "vulnerable"],
+      "keywords": ["block", "vulnerable"],
+      "description_template": "获得 {block} 点格挡。\n给予目标 3 层震荡与 1 层易伤。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "apply_status", "target": "enemy", "status": "tremor", "amount": 3},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。\n给予目标 4 层震荡与 2 层易伤。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "apply_status", "target": "enemy", "status": "tremor", "amount": 4},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "geo_vein_excavation",
+      "name": "矿脉发掘",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_vein_excavation.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["exhaust", "crust"],
+      "keywords": ["exhaust"],
+      "description_template": "消耗1张手牌，将1张《巨石》加入手牌并获2层地壳。",
+      "effects": [
+        {"type": "exhaust_hand", "mode": "choose", "count": 1},
+        {"type": "add_named_card_to_hand", "card_id": "giant_rock", "count": 1, "upgraded": false},
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "消耗1张手牌，将2张《巨石》加入手牌并获2层地壳。",
+        "effects": [
+          {"type": "exhaust_hand", "mode": "choose", "count": 1},
+          {"type": "add_named_card_to_hand", "card_id": "giant_rock", "count": 2, "upgraded": false},
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "geo_lithic_hardening",
+      "name": "岩化固结",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_geo_lithic_hardening.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["crust", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "使你的地壳层数翻倍。\n消耗。",
+      "effects": [
+        {"type": "multiply_status", "target": "self", "status": "crust", "factor": 2}
+      ],
+      "upgrade": {
+        "description_template": "先获得 1 层地壳，再使地壳层数翻倍。消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 1},
+          {"type": "multiply_status", "target": "self", "status": "crust", "factor": 2}
+        ]
+      }
+    },
+    {
+      "id": "geo_seismic_shelter",
+      "name": "震源掩体",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_seismic_shelter.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["crust", "block"],
+      "keywords": ["block"],
+      "cost_modifiers": [
+        {"source": "crust_stacks", "per_unit": -1}
+      ],
+      "description_template": "每层地壳使耗能-1。获得 {block} 点格挡，下回合获6格挡。",
+      "effects": [
+        {"type": "block", "amount": 13},
+        {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "每层地壳使耗能-1。获得 {block} 点格挡，下回合获8格挡。",
+        "effects": [
+          {"type": "block", "amount": 17},
+          {"type": "apply_status", "target": "self", "status": "next_turn_block", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "geo_shockwave_ripple",
+      "name": "震荡涟漪",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 0,
+      "target": "all_enemies",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_geo_shockwave_ripple.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["quake", "aoe", "energy", "retain", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留，消耗。给予全体2层震荡，下回合获1点能量。",
+      "effects": [
+        {"type": "apply_status", "target": "all_enemies", "status": "tremor", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "保留，消耗。给予全体3层震荡，下回合获1点能量。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "tremor", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "next_turn_energy", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "geo_tectonic_drift",
+      "name": "板块构造",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_tectonic_drift.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["crust"],
+      "keywords": ["power"],
+      "description_template": "回合开始时，获得 2 层地壳。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "tectonic_plate", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "回合开始时，获得 3 层地壳。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "tectonic_plate", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "geo_seismic_core_power",
+      "name": "震源核心",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_seismic_core_power.svg",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["quake", "crust", "aoe"],
+      "keywords": ["power"],
+      "description_template": "每当你消耗或剥落1层地壳时，对所有敌人造成3点伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "seismic_core", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "每当你消耗或剥落1层地壳时，对所有敌人造成5点伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "seismic_core", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "geo_crystalline_lattice",
+      "name": "晶格护甲",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_crystalline_lattice.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block"],
+      "keywords": ["power", "block"],
+      "description_template": "获得 4 层金属化与 2 点荆棘。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "metallicize", "amount": 4},
+        {"type": "apply_status", "target": "self", "status": "thorns", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 6 层金属化与 3 点荆棘。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "metallicize", "amount": 6},
+          {"type": "apply_status", "target": "self", "status": "thorns", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "geo_crustal_rebound",
+      "name": "地壳回响",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_crustal_rebound.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["crust", "draw", "block"],
+      "keywords": ["power"],
+      "description_template": "每当你消耗或剥落地壳时，抽1张牌并获得3点格挡。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_geo_crustal_rebound",
+          "display_name": "地壳回响",
+          "status_icon": "tectonic_plate",
+          "icon_template": "tectonic_plate",
+          "status_value": 3,
+          "duration": "combat",
+          "trigger": "on_crust_consumed",
+          "conditions": [],
+          "actions": [
+            {"type": "draw", "amount": 1},
+            {"type": "block", "amount": 3}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "每当你消耗或剥落地壳时，抽1张牌并获得5点格挡。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_geo_crustal_rebound",
+            "display_name": "地壳回响+",
+            "status_icon": "tectonic_plate",
+            "icon_template": "tectonic_plate",
+            "status_value": 5,
+            "duration": "combat",
+            "trigger": "on_crust_consumed",
+            "conditions": [],
+            "actions": [
+              {"type": "draw", "amount": 1},
+              {"type": "block", "amount": 5}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "geo_cataclysm_quake",
+      "name": "大灾变震裂",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_cataclysm_quake.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["quake", "crust", "block", "aoe", "detonate"],
+      "keywords": [],
+      "description_template": "消耗全部地壳与格挡(每3甲算1层)，对全体造成6+8/层伤与3震荡。",
+      "effects": [
+        {"type": "quake_shatter", "all": true, "include_block_div": 3, "base_damage": 6, "dmg_per_crust": 8, "apply_tremor": 3, "target": "all_enemies"}
+      ],
+      "upgrade": {
+        "description_template": "消耗全部地壳与格挡(每3甲算1层)，对全体造成9+11/层伤与3震荡。",
+        "effects": [
+          {"type": "quake_shatter", "all": true, "include_block_div": 3, "base_damage": 9, "dmg_per_crust": 11, "apply_tremor": 3, "target": "all_enemies"}
+        ]
+      }
+    },
+    {
+      "id": "geo_continental_collide",
+      "name": "大陆冲撞",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 5,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_continental_collide.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["crust", "aoe", "vulnerable", "weak"],
+      "keywords": ["vulnerable", "weak"],
+      "cost_modifiers": [
+        {"source": "crust_stacks", "per_unit": -1}
+      ],
+      "description_template": "每层地壳耗能-1。对全体造成 {damage} 伤害并给2层易伤虚弱。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 28},
+        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2},
+        {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "每层地壳耗能-1。对全体造成 {damage} 伤害并给3层易伤虚弱。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 36},
+          {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 3},
+          {"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "geo_worldbreaker_maul",
+      "name": "碎界巨锤",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_worldbreaker_maul.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["crust", "quake"],
+      "keywords": [],
+      "description_template": "本场每消耗过1层地壳伤害+5，造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": {"source": "crust_consumed_combat", "base": 14, "mult": 5}}
+      ],
+      "upgrade": {
+        "description_template": "本场每消耗过1层地壳伤害+7，造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": {"source": "crust_consumed_combat", "base": 18, "mult": 7}}
+        ]
+      }
+    },
+    {
+      "id": "geo_meteor_quarry",
+      "name": "陨星矿脉",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_geo_meteor_quarry.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["exhaust", "strength"],
+      "keywords": ["exhaust"],
+      "description_template": "造成 {damage} 点伤害，将手牌所有攻击牌变为《巨石》。消耗。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 16},
+        {"type": "transform_hand_cards", "match_type": "attack", "into_card_id": "giant_rock", "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，将手牌所有攻击牌变为《巨石+》。消耗。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 20},
+          {"type": "transform_hand_cards", "match_type": "attack", "into_card_id": "giant_rock", "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "geo_core_meltdown",
+      "name": "地核熔毁",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_geo_core_meltdown.svg",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["block", "detonate", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "造成 {damage} 点伤害；消耗所有格挡追加2倍伤害。消耗。",
+      "effects": [
+        {"type": "damage", "target": "enemy", "amount": 10},
+        {"type": "detonate_block", "mult": 2.0, "target": "enemy"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；消耗所有格挡追加2.5倍伤害。消耗。",
+        "effects": [
+          {"type": "damage", "target": "enemy", "amount": 14},
+          {"type": "detonate_block", "mult": 2.5, "target": "enemy"}
+        ]
+      }
+    },
+    {
+      "id": "geo_planetary_crust",
+      "name": "行星地壳",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_geo_planetary_crust.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "crust", "exhaust"],
+      "keywords": ["block", "exhaust"],
+      "description_template": "获得 {block} 点格挡、5 层地壳与 1 层人工制品。消耗。",
+      "effects": [
+        {"type": "block", "amount": 16},
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 5},
+        {"type": "apply_status", "target": "self", "status": "artifact", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡、7 层地壳与 1 层人工制品。消耗。",
+        "effects": [
+          {"type": "block", "amount": 22},
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 7},
+          {"type": "apply_status", "target": "self", "status": "artifact", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "geo_tectonic_awakening",
+      "name": "地脉觉醒",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_geo_tectonic_awakening.svg",
+      "vfx_preset": "titan_surge",
+      "mechanic_tags": ["energy", "draw", "crust", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "获得 2 点能量，抽 2 张牌，获得 2 层地壳。消耗。",
+      "effects": [
+        {"type": "gain_energy", "amount": 2},
+        {"type": "draw", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 2 点能量，抽 3 张牌，获得 3 层地壳。消耗。",
+        "effects": [
+          {"type": "gain_energy", "amount": 2},
+          {"type": "draw", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "geo_bedrock_citadel",
+      "name": "基岩孤堡",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_geo_bedrock_citadel.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "crust", "exhaust"],
+      "keywords": ["block", "exhaust"],
+      "cost_modifiers": [
+        {"source": "crust_stacks", "per_unit": -1}
+      ],
+      "description_template": "地壳耗能-1。获当前甲+8的 {block} 格挡与3覆甲。消耗。",
+      "effects": [
+        {"type": "block", "amount": {"source": "self_block", "base": 8, "mult": 1}},
+        {"type": "apply_status", "target": "self", "status": "plating", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "地壳耗能-1。获当前甲+12的 {block} 格挡与4覆甲。消耗。",
+        "effects": [
+          {"type": "block", "amount": {"source": "self_block", "base": 12, "mult": 1}},
+          {"type": "apply_status", "target": "self", "status": "plating", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "geo_motherlode_blast",
+      "name": "母矿爆破",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_geo_motherlode_blast.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["crust", "energy", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "将2张本回合0费的《巨石》加入手牌，获得2层地壳。消耗。",
+      "effects": [
+        {"type": "add_named_card_to_hand", "card_id": "giant_rock", "count": 2, "free_this_turn": true, "upgraded": false},
+        {"type": "apply_status", "target": "self", "status": "crust", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "将3张本回合0费的《巨石》加入手牌，获得3层地壳。消耗。",
+        "effects": [
+          {"type": "add_named_card_to_hand", "card_id": "giant_rock", "count": 3, "free_this_turn": true, "upgraded": false},
+          {"type": "apply_status", "target": "self", "status": "crust", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "geo_immortal_bedrock",
+      "name": "不灭基岩",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_immortal_bedrock.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "crust"],
+      "keywords": ["power", "block"],
+      "description_template": "格挡在回合开始时不消失。\n获得 2 层板块构造。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "barricade", "amount": 1},
+        {"type": "apply_status", "target": "self", "status": "tectonic_plate", "amount": 2}
+      ],
+      "upgrade": {
+        "cost": 2,
+        "description_template": "格挡在回合开始时不消失。\n获得 2 层板块构造。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "barricade", "amount": 1},
+          {"type": "apply_status", "target": "self", "status": "tectonic_plate", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "geo_earthshaker_form",
+      "name": "撼地形态",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_earthshaker_form.svg",
+      "vfx_preset": "demon_ascension",
+      "mechanic_tags": ["quake", "crust", "aoe"],
+      "keywords": ["power"],
+      "description_template": "获得 4 层震源核心与 2 层板块构造。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "seismic_core", "amount": 4},
+        {"type": "apply_status", "target": "self", "status": "tectonic_plate", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 6 层震源核心与 3 层板块构造。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "seismic_core", "amount": 6},
+          {"type": "apply_status", "target": "self", "status": "tectonic_plate", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "geo_living_mountain",
+      "name": "活体山脉",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_living_mountain.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["block"],
+      "keywords": ["power", "block"],
+      "description_template": "每回合首次卡牌格挡翻倍；每获格挡随机造成5点伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "unmovable", "amount": 1},
+        {
+          "type": "register_rule",
+          "rule_id": "m2_geo_living_mountain",
+          "display_name": "活体山脉",
+          "status_icon": "juggernaut",
+          "icon_template": "juggernaut",
+          "status_value": 5,
+          "duration": "combat",
+          "trigger": "on_block_gained",
+          "conditions": [],
+          "actions": [
+            {"type": "damage", "target": "random_enemy", "amount": 5}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "每回合首次卡牌格挡翻倍；每获格挡随机造成8点伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "unmovable", "amount": 1},
+          {
+            "type": "register_rule",
+            "rule_id": "m2_geo_living_mountain",
+            "display_name": "活体山脉+",
+            "status_icon": "juggernaut",
+            "icon_template": "juggernaut",
+            "status_value": 8,
+            "duration": "combat",
+            "trigger": "on_block_gained",
+            "conditions": [],
+            "actions": [
+              {"type": "damage", "target": "random_enemy", "amount": 8}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "geo_magma_mantle",
+      "name": "熔岩地幔",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "geowalker",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_geo_magma_mantle.svg",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["crust", "strength", "quake", "aoe"],
+      "keywords": ["power", "strength"],
+      "description_template": "每当你消耗或剥落地壳时，获2点力量并给予全体1层震荡。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_geo_magma_mantle",
+          "display_name": "熔岩地幔",
+          "status_icon": "seismic_core",
+          "icon_template": "seismic_core",
+          "status_value": 2,
+          "duration": "combat",
+          "trigger": "on_crust_consumed",
+          "conditions": [],
+          "actions": [
+            {"type": "apply_status", "target": "self", "status": "strength", "amount": 2},
+            {"type": "apply_status", "target": "all_enemies", "status": "tremor", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "每当你消耗或剥落地壳时，获3点力量并给予全体2层震荡。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_geo_magma_mantle",
+            "display_name": "熔岩地幔+",
+            "status_icon": "seismic_core",
+            "icon_template": "seismic_core",
+            "status_value": 3,
+            "duration": "combat",
+            "trigger": "on_crust_consumed",
+            "conditions": [],
+            "actions": [
+              {"type": "apply_status", "target": "self", "status": "strength", "amount": 3},
+              {"type": "apply_status", "target": "all_enemies", "status": "tremor", "amount": 2}
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

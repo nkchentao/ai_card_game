@@ -1,0 +1,1608 @@
+{
+  "schema_version": "3.0",
+  "pack_id": "core_engineer",
+  "name": "工程师卡包（The Engineer）",
+  "version": "18.0.0",
+  "author": "core",
+  "source": "builtin",
+  "pool_name": "engineer",
+  "description": "热门角色 Mod《工程师 The Engineer》57 张完整构筑卡包，涵盖材料生产与库存消耗、武器护盾充能条、采矿机/炮塔/感应地雷三大工业充能球及石油爆燃连锁。",
+  "cards": [
+    {
+      "id": "strike_engineer",
+      "name": "打击",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_strike_engineer.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "defend_engineer",
+      "name": "防御",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_defend_engineer.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "eng_wrench_smash",
+      "name": "扳手猛击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_wrench_smash.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["material", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，生产 1 张材料加入手牌。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "produce_material", "count": 1, "pile": "hand"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，生产 1 张材料加入手牌。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "produce_material", "count": 1, "pile": "hand"}
+        ]
+      }
+    },
+    {
+      "id": "eng_scrap_shield",
+      "name": "废铁护板",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_scrap_shield.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "material"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，生产 1 张材料加入手牌。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "produce_material", "count": 1, "pile": "hand"}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，生产 1 张材料加入手牌。",
+        "effects": [
+          {"type": "block", "amount": 10},
+          {"type": "produce_material", "count": 1, "pile": "hand"}
+        ]
+      }
+    },
+    {
+      "id": "eng_surface_mining",
+      "name": "露天开采",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_surface_mining.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["material", "draw", "zero_cost"],
+      "keywords": [],
+      "description_template": "生产 2 张材料加入弃牌堆，抽 1 张牌。",
+      "effects": [
+        {"type": "produce_material", "count": 2, "pile": "discard"},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "生产 3 张材料加入弃牌堆，抽 1 张牌。",
+        "effects": [
+          {"type": "produce_material", "count": 3, "pile": "discard"},
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_rivet_gun",
+      "name": "铆钉射钉枪",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_rivet_gun.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["material", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；消耗 1 张库存材料，再造成 6 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "consume_material", "count": 1, "allow_stock": true, "require_full": false, "target": "enemy", "damage_per_mat": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；消耗 1 张库存材料，再造成 8 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "consume_material", "count": 1, "allow_stock": true, "require_full": false, "target": "enemy", "damage_per_mat": 8}
+        ]
+      }
+    },
+    {
+      "id": "eng_reinforced_plating",
+      "name": "加固钢板",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_reinforced_plating.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "material"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡；消耗至多 2 张库存材料，每张获 4 格挡。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "consume_material", "count": 2, "allow_stock": true, "require_full": false, "block_per_mat": 4}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡；消耗至多 2 张库存材料，每张获 5 格挡。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "consume_material", "count": 2, "allow_stock": true, "require_full": false, "block_per_mat": 5}
+        ]
+      }
+    },
+    {
+      "id": "eng_charged_blaster",
+      "name": "蓄能爆能枪",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "charge_max": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_charged_blaster.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["material", "vulnerable"],
+      "keywords": ["vulnerable"],
+      "description_template": "造成 {damage} 点伤害。充能满(2)：再造成 8 伤害并施 1 层易伤。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {
+          "type": "consume_card_charge",
+          "then_actions": [
+            {"type": "damage", "amount": 8},
+            {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。充能满(2)：再造成 11 伤害并施 2 层易伤。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {
+            "type": "consume_card_charge",
+            "then_actions": [
+              {"type": "damage", "amount": 11},
+              {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "eng_capacitor_buckler",
+      "name": "电容圆盾",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "charge_max": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_capacitor_buckler.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "draw", "material"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。充能满(2)：再获 6 格挡并抽 1 张牌。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {
+          "type": "consume_card_charge",
+          "then_actions": [
+            {"type": "block", "amount": 6},
+            {"type": "draw", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。充能满(2)：再获 8 格挡并抽 2 张牌。",
+        "effects": [
+          {"type": "block", "amount": 10},
+          {
+            "type": "consume_card_charge",
+            "then_actions": [
+              {"type": "block", "amount": 8},
+              {"type": "draw", "amount": 2}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "eng_deploy_miner",
+      "name": "架设采矿机",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_deploy_miner.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["orb", "material", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，生成 1 个采矿机充能球。",
+      "effects": [
+        {"type": "block", "amount": 5},
+        {"type": "channel_orb", "orb_type": "miner_orb", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，生成 1 个采矿机充能球。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "channel_orb", "orb_type": "miner_orb", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_deploy_turret",
+      "name": "架设哨戒炮",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_deploy_turret.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["orb", "turret", "material"],
+      "keywords": [],
+      "description_template": "生产 1 张材料加入弃牌堆，生成 1 个炮塔充能球。",
+      "effects": [
+        {"type": "produce_material", "count": 1, "pile": "discard"},
+        {"type": "channel_orb", "orb_type": "turret", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "生产 2 张材料加入弃牌堆，生成 1 个炮塔充能球。",
+        "effects": [
+          {"type": "produce_material", "count": 2, "pile": "discard"},
+          {"type": "channel_orb", "orb_type": "turret", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_bury_mine",
+      "name": "埋设感应雷",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_bury_mine.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["orb", "oil", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，生成 1 个感应地雷充能球。",
+      "effects": [
+        {"type": "block", "amount": 5},
+        {"type": "channel_orb", "orb_type": "land_mine", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，生成 1 个感应地雷充能球。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "channel_orb", "orb_type": "land_mine", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_oil_canister",
+      "name": "掷油罐",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_oil_canister.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["oil", "weak"],
+      "keywords": ["weak"],
+      "description_template": "对目标施加 4 层石油与 1 层虚弱。",
+      "effects": [
+        {"type": "apply_status", "target": "enemy", "status": "oil", "amount": 4},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "对目标施加 6 层石油与 2 层虚弱。",
+        "effects": [
+          {"type": "apply_status", "target": "enemy", "status": "oil", "amount": 6},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "eng_spark_plug",
+      "name": "火花塞点射",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_spark_plug.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["oil"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，引爆目标石油（每层 3 伤，留半数）。",
+      "effects": [
+        {"type": "damage", "amount": 6},
+        {"type": "detonate_oil", "target": "enemy", "dmg_per_oil": 3, "keep_half": true}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，引爆目标石油（每层 4 伤，留半数）。",
+        "effects": [
+          {"type": "damage", "amount": 9},
+          {"type": "detonate_oil", "target": "enemy", "dmg_per_oil": 4, "keep_half": true}
+        ]
+      }
+    },
+    {
+      "id": "eng_oil_slick_sweep",
+      "name": "滑油横扫",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_oil_slick_sweep.svg",
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["oil", "aoe"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害并施加 2 层石油。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 6},
+        {"type": "apply_status", "target": "all_enemies", "status": "oil", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害并施加 3 层石油。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 9},
+          {"type": "apply_status", "target": "all_enemies", "status": "oil", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "eng_recycle_bin",
+      "name": "废料回收",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_recycle_bin.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["material", "draw", "block", "zero_cost"],
+      "keywords": [],
+      "description_template": "消耗至多 2 张库存材料，每张获得 3 点格挡并抽 1 张牌。",
+      "effects": [
+        {"type": "consume_material", "count": 2, "allow_stock": true, "require_full": false, "block_per_mat": 3, "draw_per_mat": 1}
+      ],
+      "upgrade": {
+        "description_template": "消耗至多 2 张库存材料，每张获得 5 点格挡并抽 1 张牌。",
+        "effects": [
+          {"type": "consume_material", "count": 2, "allow_stock": true, "require_full": false, "block_per_mat": 5, "draw_per_mat": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_arc_welder",
+      "name": "电弧焊枪",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "charge_max": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_arc_welder.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["oil", "material"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，施 2 层石油。充能满(2)：引爆石油(4伤/层)。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "apply_status", "target": "enemy", "status": "oil", "amount": 2},
+        {
+          "type": "consume_card_charge",
+          "then_actions": [
+            {"type": "detonate_oil", "target": "enemy", "dmg_per_oil": 4, "keep_half": false}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，施 3 层石油。充能满(2)：引爆石油(5伤/层)。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "apply_status", "target": "enemy", "status": "oil", "amount": 3},
+          {
+            "type": "consume_card_charge",
+            "then_actions": [
+              {"type": "detonate_oil", "target": "enemy", "dmg_per_oil": 5, "keep_half": false}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "eng_calibration_shot",
+      "name": "校准射击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_calibration_shot.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["orb", "turret"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，触发最前方充能球被动 1 次。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "trigger_orb_passives", "filter": "front", "times": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，触发最前方充能球被动 2 次。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "trigger_orb_passives", "filter": "front", "times": 2}
+        ]
+      }
+    },
+    {
+      "id": "eng_grease_barrier",
+      "name": "防锈油膜",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_grease_barrier.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "oil", "aoe"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，对所有敌人施加 2 层石油。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "apply_status", "target": "all_enemies", "status": "oil", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，对所有敌人施加 3 层石油。",
+        "effects": [
+          {"type": "block", "amount": 10},
+          {"type": "apply_status", "target": "all_enemies", "status": "oil", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "eng_pneumatic_drill",
+      "name": "气动钻头",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_pneumatic_drill.svg",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["multi_hit", "material"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害 2 次，生产 2 张材料加入弃牌堆。",
+      "effects": [
+        {"type": "damage", "amount": 7, "hits": 2},
+        {"type": "produce_material", "count": 2, "pile": "discard"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害 2 次，生产 3 张材料加入弃牌堆。",
+        "effects": [
+          {"type": "damage", "amount": 9, "hits": 2},
+          {"type": "produce_material", "count": 3, "pile": "discard"}
+        ]
+      }
+    },
+    {
+      "id": "eng_manual_crank",
+      "name": "手摇发电",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_manual_crank.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["orb", "material"],
+      "keywords": [],
+      "description_template": "生产 1 张材料加入手牌，触发所有充能球被动 1 次。",
+      "effects": [
+        {"type": "produce_material", "count": 1, "pile": "hand"},
+        {"type": "trigger_orb_passives", "filter": "all", "times": 1}
+      ],
+      "upgrade": {
+        "description_template": "生产 2 张材料加入手牌，触发所有充能球被动 1 次。",
+        "effects": [
+          {"type": "produce_material", "count": 2, "pile": "hand"},
+          {"type": "trigger_orb_passives", "filter": "all", "times": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_shrapnel_blast",
+      "name": "破片霰弹",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_shrapnel_blast.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["aoe", "material"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害；耗至多 2 张材料，每张群伤 4。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 5},
+        {"type": "consume_material", "count": 2, "allow_stock": true, "require_full": false, "target": "all_enemies", "damage_per_mat": 4}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害；耗至多 2 张材料，每张群伤 5。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 8},
+          {"type": "consume_material", "count": 2, "allow_stock": true, "require_full": false, "target": "all_enemies", "damage_per_mat": 5}
+        ]
+      }
+    },
+    {
+      "id": "eng_assembly_line",
+      "name": "自动化流水线",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_assembly_line.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["material"],
+      "keywords": ["power"],
+      "description_template": "回合开始时，生产 1 张材料加入手牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "assembly_line", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "回合开始时，生产 2 张材料加入手牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "assembly_line", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "eng_overcharge_core",
+      "name": "超载反应炉",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_overcharge_core.svg",
+      "vfx_preset": "flame_barrier_ring",
+      "mechanic_tags": ["material", "block"],
+      "keywords": ["power"],
+      "description_template": "每消耗 1 张材料，获得 3 点格挡并对随机敌人造成 3 点伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "overcharge_core", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "每消耗 1 张材料，获得 5 点格挡并对随机敌人造成 5 点伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "overcharge_core", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "eng_turret_modification",
+      "name": "火控改装",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_turret_modification.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["turret", "orb"],
+      "keywords": ["power"],
+      "description_template": "炮塔射击伤害与感应地雷激发格挡提升 4 点。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "auto_turret_mod", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "炮塔射击伤害与感应地雷激发格挡提升 6 点。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "auto_turret_mod", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "eng_precision_optics",
+      "name": "精密伺服",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_precision_optics.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["focus", "orb"],
+      "keywords": ["power", "focus"],
+      "description_template": "增加 1 个充能球栏位，获得 2 点集中。",
+      "effects": [
+        {"type": "add_orb_slots", "amount": 1},
+        {"type": "apply_status", "target": "self", "status": "focus", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "增加 1 个充能球栏位，获得 3 点集中。",
+        "effects": [
+          {"type": "add_orb_slots", "amount": 1},
+          {"type": "apply_status", "target": "self", "status": "focus", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "eng_furnace_feed",
+      "name": "熔炉投料",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_eng_furnace_feed.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["material", "energy", "zero_cost", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "消耗至多 2 张库存材料，每张获得 1 点能量。消耗。",
+      "effects": [
+        {"type": "consume_material", "count": 2, "allow_stock": true, "require_full": false, "energy_per_mat": 1}
+      ],
+      "upgrade": {
+        "description_template": "消耗至多 3 张库存材料，每张获得 1 点能量。消耗。",
+        "effects": [
+          {"type": "consume_material", "count": 3, "allow_stock": true, "require_full": false, "energy_per_mat": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_emergency_shutdown",
+      "name": "借用停机",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_eng_emergency_shutdown.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["orb", "draw", "energy", "zero_cost", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "激发最前方充能球 1 次，获得 1 点能量并抽 2 张牌。消耗。",
+      "effects": [
+        {"type": "evoke_orb", "times": 1},
+        {"type": "gain_energy", "amount": 1},
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "激发最前方充能球 1 次，获得 1 点能量并抽 3 张牌。消耗。",
+        "effects": [
+          {"type": "evoke_orb", "times": 1},
+          {"type": "gain_energy", "amount": 1},
+          {"type": "draw", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "eng_railgun_slug",
+      "name": "电磁轨道炮",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 2,
+      "charge_max": 3,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_railgun_slug.svg",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["material"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。充能满(3)：额外造成 16 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 14},
+        {
+          "type": "consume_card_charge",
+          "then_actions": [
+            {"type": "damage", "amount": 16}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。充能满(3)：额外造成 22 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 18},
+          {
+            "type": "consume_card_charge",
+            "then_actions": [
+              {"type": "damage", "amount": 22}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "eng_reactive_aegis",
+      "name": "反应装甲",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 2,
+      "charge_max": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_reactive_aegis.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "material"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。充能满(2)：获得 4 层覆甲。",
+      "effects": [
+        {"type": "block", "amount": 13},
+        {
+          "type": "consume_card_charge",
+          "then_actions": [
+            {"type": "apply_status", "target": "self", "status": "plating", "amount": 4}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。充能满(2)：获得 6 层覆甲。",
+        "effects": [
+          {"type": "block", "amount": 17},
+          {
+            "type": "consume_card_charge",
+            "then_actions": [
+              {"type": "apply_status", "target": "self", "status": "plating", "amount": 6}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "eng_gatling_turret",
+      "name": "双联炮塔",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_gatling_turret.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["orb", "turret", "material"],
+      "keywords": [],
+      "description_template": "生成 2 个炮塔充能球，生产 2 张材料加入弃牌堆。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "turret", "count": 2},
+        {"type": "produce_material", "count": 2, "pile": "discard"}
+      ],
+      "upgrade": {
+        "description_template": "生成 2 个炮塔充能球，生产 3 张材料加入弃牌堆。",
+        "effects": [
+          {"type": "channel_orb", "orb_type": "turret", "count": 2},
+          {"type": "produce_material", "count": 3, "pile": "discard"}
+        ]
+      }
+    },
+    {
+      "id": "eng_minefield_matrix",
+      "name": "雷区阵列",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_minefield_matrix.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["orb", "oil", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，生成 2 个感应地雷充能球。",
+      "effects": [
+        {"type": "block", "amount": 8},
+        {"type": "channel_orb", "orb_type": "land_mine", "count": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，生成 2 个感应地雷充能球。",
+        "effects": [
+          {"type": "block", "amount": 11},
+          {"type": "channel_orb", "orb_type": "land_mine", "count": 2}
+        ]
+      }
+    },
+    {
+      "id": "eng_napalm_spray",
+      "name": "凝固汽油弹",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_napalm_spray.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["oil", "material", "aoe"],
+      "keywords": [],
+      "description_template": "对全体施 4 层石油；耗至多 3 张库存材料，每张再施 2 层石油。",
+      "effects": [
+        {"type": "apply_status", "target": "all_enemies", "status": "oil", "amount": 4},
+        {"type": "consume_material", "count": 3, "allow_stock": true, "require_full": false, "target": "all_enemies", "oil_per_mat": 2}
+      ],
+      "upgrade": {
+        "description_template": "对全体施 6 层石油；耗至多 3 张库存材料，每张再施 3 层石油。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "oil", "amount": 6},
+          {"type": "consume_material", "count": 3, "allow_stock": true, "require_full": false, "target": "all_enemies", "oil_per_mat": 3}
+        ]
+      }
+    },
+    {
+      "id": "eng_flare_detonation",
+      "name": "照明弹爆燃",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_flare_detonation.svg",
+      "vfx_preset": "ash_incineration",
+      "mechanic_tags": ["oil"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，引爆目标全部石油（每层 5 点伤害）。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "detonate_oil", "target": "enemy", "dmg_per_oil": 5, "keep_half": false}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，引爆目标全部石油（每层 6 点伤害）。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "detonate_oil", "target": "enemy", "dmg_per_oil": 6, "keep_half": false}
+        ]
+      }
+    },
+    {
+      "id": "eng_chain_combustion",
+      "name": "连环爆燃",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_chain_combustion.svg",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["oil", "aoe"],
+      "keywords": [],
+      "description_template": "对全体施 3 层石油，引爆全体石油（每层 4 伤，保留半数）。",
+      "effects": [
+        {"type": "apply_status", "target": "all_enemies", "status": "oil", "amount": 3},
+        {"type": "detonate_oil", "target": "all_enemies", "dmg_per_oil": 4, "keep_half": true}
+      ],
+      "upgrade": {
+        "description_template": "对全体施 5 层石油，引爆全体石油（每层 5 伤，保留半数）。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "oil", "amount": 5},
+          {"type": "detonate_oil", "target": "all_enemies", "dmg_per_oil": 5, "keep_half": true}
+        ]
+      }
+    },
+    {
+      "id": "eng_stockpile_burst",
+      "name": "清仓倾泻",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_stockpile_burst.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["material"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害（每张库存材料使伤害 +3）。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "stock_materials_count", "base": 6, "mult": 3}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害（每张库存材料使伤害 +4）。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "stock_materials_count", "base": 9, "mult": 4}}
+        ]
+      }
+    },
+    {
+      "id": "eng_industrial_press",
+      "name": "重型冲压",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_industrial_press.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["material", "block"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；耗至多 3 张材料，每张造成 5 伤并获 4 甲。",
+      "effects": [
+        {"type": "damage", "amount": 12},
+        {"type": "consume_material", "count": 3, "allow_stock": true, "require_full": false, "target": "enemy", "damage_per_mat": 5, "block_per_mat": 4}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；耗至多 3 张材料，每张造成 6 伤并获 5 甲。",
+        "effects": [
+          {"type": "damage", "amount": 16},
+          {"type": "consume_material", "count": 3, "allow_stock": true, "require_full": false, "target": "enemy", "damage_per_mat": 6, "block_per_mat": 5}
+        ]
+      }
+    },
+    {
+      "id": "eng_servo_overdrive",
+      "name": "伺服超频",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_servo_overdrive.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["orb", "turret", "material"],
+      "keywords": [],
+      "description_template": "生产 1 张材料加入手牌，触发所有充能球被动 1 次并抽 1 张牌。",
+      "effects": [
+        {"type": "produce_material", "count": 1, "pile": "hand"},
+        {"type": "trigger_orb_passives", "filter": "all", "times": 1},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "生产 1 张材料加入手牌，触发所有充能球被动 2 次并抽 1 张牌。",
+        "effects": [
+          {"type": "produce_material", "count": 1, "pile": "hand"},
+          {"type": "trigger_orb_passives", "filter": "all", "times": 2},
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_coolant_flush",
+      "name": "冷却液冲洗",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_coolant_flush.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "material", "draw"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡（本回合每耗 1 材料 +3），抽 1 张牌。",
+      "effects": [
+        {"type": "block", "amount": {"source": "materials_consumed_this_turn", "base": 8, "mult": 3}},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡（本回合每耗 1 材料 +4），抽 1 张牌。",
+        "effects": [
+          {"type": "block", "amount": {"source": "materials_consumed_this_turn", "base": 11, "mult": 4}},
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_oil_drum_ram",
+      "name": "油桶冲撞",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_oil_drum_ram.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["oil"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害（目标每有 1 层石油，伤害 +2）。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "target_status", "status": "oil", "base": 9, "mult": 2}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害（目标每有 1 层石油，伤害 +3）。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "target_status", "status": "oil", "base": 12, "mult": 3}}
+        ]
+      }
+    },
+    {
+      "id": "eng_rapid_fabrication",
+      "name": "快速成型",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "charge_max": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_rapid_fabrication.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["draw", "energy", "material"],
+      "keywords": [],
+      "description_template": "抽 2 张牌，产 1 材料入弃牌堆。充能满(2)：获得 2 点能量。",
+      "effects": [
+        {"type": "draw", "amount": 2},
+        {"type": "produce_material", "count": 1, "pile": "discard"},
+        {
+          "type": "consume_card_charge",
+          "then_actions": [
+            {"type": "gain_energy", "amount": 2}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "抽 3 张牌，产 1 材料入弃牌堆。充能满(2)：获得 2 点能量。",
+        "effects": [
+          {"type": "draw", "amount": 3},
+          {"type": "produce_material", "count": 1, "pile": "discard"},
+          {
+            "type": "consume_card_charge",
+            "then_actions": [
+              {"type": "gain_energy", "amount": 2}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "eng_remote_detonator",
+      "name": "遥控起爆器",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_remote_detonator.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["orb", "oil"],
+      "keywords": [],
+      "description_template": "生成 1 个感应地雷充能球，激发最前方充能球 1 次。",
+      "effects": [
+        {"type": "channel_orb", "orb_type": "land_mine", "count": 1},
+        {"type": "evoke_orb", "times": 1}
+      ],
+      "upgrade": {
+        "description_template": "生成 1 个感应地雷充能球，激发最前方充能球 2 次。",
+        "effects": [
+          {"type": "channel_orb", "orb_type": "land_mine", "count": 1},
+          {"type": "evoke_orb", "times": 2}
+        ]
+      }
+    },
+    {
+      "id": "eng_magnetic_collector",
+      "name": "磁力集料器",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_magnetic_collector.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["material", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，生产 3 张材料加入弃牌堆。",
+      "effects": [
+        {"type": "block", "amount": 8},
+        {"type": "produce_material", "count": 3, "pile": "discard"}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，生产 4 张材料加入弃牌堆。",
+        "effects": [
+          {"type": "block", "amount": 11},
+          {"type": "produce_material", "count": 4, "pile": "discard"}
+        ]
+      }
+    },
+    {
+      "id": "eng_shock_wrench",
+      "name": "电击扳手",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "engineer",
+      "cost": 1,
+      "charge_max": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_shock_wrench.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["turret", "orb", "weak", "material"],
+      "keywords": ["weak"],
+      "description_template": "造成 {damage} 点伤害，施 1 层虚弱。充能满(2)：生成 1 个炮塔球。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
+        {
+          "type": "consume_card_charge",
+          "then_actions": [
+            {"type": "channel_orb", "orb_type": "turret", "count": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，施 2 层虚弱。充能满(2)：生成 1 个炮塔球。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2},
+          {
+            "type": "consume_card_charge",
+            "then_actions": [
+              {"type": "channel_orb", "orb_type": "turret", "count": 1}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "eng_mega_factory",
+      "name": "巨型兵工厂",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_mega_factory.svg",
+      "vfx_preset": "titan_surge",
+      "mechanic_tags": ["material", "block"],
+      "keywords": ["power"],
+      "description_template": "获得 2 层自动化流水线与 3 层超载反应炉。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "assembly_line", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "overcharge_core", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 层自动化流水线与 4 层超载反应炉。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "assembly_line", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "overcharge_core", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "eng_aegis_fortress",
+      "name": "钢铁防线",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_aegis_fortress.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["orb", "focus", "turret"],
+      "keywords": ["power", "focus"],
+      "description_template": "增加 2 个充能球栏位，获得 2 点集中与 4 层火控改装。",
+      "effects": [
+        {"type": "add_orb_slots", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "focus", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "auto_turret_mod", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "增加 2 个充能球栏位，获得 3 点集中与 6 层火控改装。",
+        "effects": [
+          {"type": "add_orb_slots", "amount": 2},
+          {"type": "apply_status", "target": "self", "status": "focus", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "auto_turret_mod", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "eng_hellfire_igniter",
+      "name": "炼狱点火器",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_hellfire_igniter.svg",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["oil", "aoe"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害，引爆全体石油（每层 7 点伤害）。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 10},
+        {"type": "detonate_oil", "target": "all_enemies", "dmg_per_oil": 7, "keep_half": false}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害，引爆全体石油（每层 9 点伤害）。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 14},
+          {"type": "detonate_oil", "target": "all_enemies", "dmg_per_oil": 9, "keep_half": false}
+        ]
+      }
+    },
+    {
+      "id": "eng_omega_buster",
+      "name": "欧米茄重炮",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 2,
+      "charge_max": 3,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_omega_buster.svg",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["material", "aoe", "orb"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。充能满(3)：对全体造成 22 伤并激发所有球。",
+      "effects": [
+        {"type": "damage", "amount": 18},
+        {
+          "type": "consume_card_charge",
+          "then_actions": [
+            {"type": "damage", "target": "all_enemies", "amount": 22},
+            {"type": "evoke_all_orbs", "times": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。充能满(3)：对全体造成 30 伤并激发所有球。",
+        "effects": [
+          {"type": "damage", "amount": 24},
+          {
+            "type": "consume_card_charge",
+            "then_actions": [
+              {"type": "damage", "target": "all_enemies", "amount": 30},
+              {"type": "evoke_all_orbs", "times": 1}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "eng_fortress_deployment",
+      "name": "全面布防",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_eng_fortress_deployment.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["orb", "turret", "oil", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "加 1 球位，依次生成采矿机、炮塔、感应地雷球各 1 个。消耗。",
+      "effects": [
+        {"type": "add_orb_slots", "amount": 1},
+        {"type": "channel_orb", "orb_type": "miner_orb", "count": 1},
+        {"type": "channel_orb", "orb_type": "turret", "count": 1},
+        {"type": "channel_orb", "orb_type": "land_mine", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "加 2 球位，依次生成采矿机、炮塔、感应地雷球各 1 个。消耗。",
+        "effects": [
+          {"type": "add_orb_slots", "amount": 2},
+          {"type": "channel_orb", "orb_type": "miner_orb", "count": 1},
+          {"type": "channel_orb", "orb_type": "turret", "count": 1},
+          {"type": "channel_orb", "orb_type": "land_mine", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_mass_recycle",
+      "name": "全库熔炼",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_eng_mass_recycle.svg",
+      "vfx_preset": "flame_barrier_ring",
+      "mechanic_tags": ["material", "energy", "draw", "block", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "耗至多 5 张库存材料，每张获 5 格挡、1 能量并抽 1 张牌。消耗。",
+      "effects": [
+        {"type": "consume_material", "count": 5, "allow_stock": true, "require_full": false, "block_per_mat": 5, "energy_per_mat": 1, "draw_per_mat": 1}
+      ],
+      "upgrade": {
+        "description_template": "耗至多 7 张库存材料，每张获 6 格挡、1 能量并抽 1 张牌。消耗。",
+        "effects": [
+          {"type": "consume_material", "count": 7, "allow_stock": true, "require_full": false, "block_per_mat": 6, "energy_per_mat": 1, "draw_per_mat": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_full_salvo",
+      "name": "全弹齐射",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_full_salvo.svg",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["orb", "turret"],
+      "keywords": [],
+      "description_template": "触发所有充能球的被动效果 2 次。",
+      "effects": [
+        {"type": "trigger_orb_passives", "filter": "all", "times": 2}
+      ],
+      "upgrade": {
+        "description_template": "触发所有充能球的被动效果 3 次。",
+        "effects": [
+          {"type": "trigger_orb_passives", "filter": "all", "times": 3}
+        ]
+      }
+    },
+    {
+      "id": "eng_black_gold_flood",
+      "name": "黑金洪流",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_eng_black_gold_flood.svg",
+      "vfx_preset": "corruption_abyss",
+      "mechanic_tags": ["oil", "vulnerable", "orb", "aoe", "exhaust"],
+      "keywords": ["vulnerable", "exhaust"],
+      "description_template": "对全体施 8 层石油与 2 层易伤，生成 1 个感应地雷球。消耗。",
+      "effects": [
+        {"type": "apply_status", "target": "all_enemies", "status": "oil", "amount": 8},
+        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2},
+        {"type": "channel_orb", "orb_type": "land_mine", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "对全体施 11 层石油与 3 层易伤，生成 1 个感应地雷球。消耗。",
+        "effects": [
+          {"type": "apply_status", "target": "all_enemies", "status": "oil", "amount": 11},
+          {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 3},
+          {"type": "channel_orb", "orb_type": "land_mine", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "eng_scrap_titan_strike",
+      "name": "废钢巨锤",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_scrap_titan_strike.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["material"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害（本场每已消耗 1 张材料，伤害 +3）。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "materials_consumed_combat", "base": 14, "mult": 3}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害（本场每已消耗 1 张材料，伤害 +4）。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "materials_consumed_combat", "base": 18, "mult": 4}}
+        ]
+      }
+    },
+    {
+      "id": "eng_hyper_capacitor",
+      "name": "超导蓄电池",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 0,
+      "charge_max": 2,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_hyper_capacitor.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["energy", "draw", "retain", "zero_cost", "material"],
+      "keywords": ["retain"],
+      "description_template": "保留。获 1 能量，抽 1 牌。充能满(2)：再获 2 能量并抽 2 牌。",
+      "effects": [
+        {"type": "gain_energy", "amount": 1},
+        {"type": "draw", "amount": 1},
+        {
+          "type": "consume_card_charge",
+          "then_actions": [
+            {"type": "gain_energy", "amount": 2},
+            {"type": "draw", "amount": 2}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "保留。获 1 能量，抽 1 牌。充能满(2)：再获 2 能量并抽 3 牌。",
+        "effects": [
+          {"type": "gain_energy", "amount": 1},
+          {"type": "draw", "amount": 1},
+          {
+            "type": "consume_card_charge",
+            "then_actions": [
+              {"type": "gain_energy", "amount": 2},
+              {"type": "draw", "amount": 3}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "eng_chain_turret_protocol",
+      "name": "哨戒联动协议",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_chain_turret_protocol.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["orb", "turret", "material"],
+      "keywords": ["power"],
+      "description_template": "每当你消耗材料时，触发最前方充能球的被动效果 1 次。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_eng_turret_protocol",
+          "name": "哨戒联动",
+          "display_name": "哨戒联动",
+          "status_icon": "auto_turret_mod",
+          "icon_template": "auto_turret_mod",
+          "duration": "combat",
+          "trigger": "on_material_consumed",
+          "conditions": [],
+          "actions": [
+            {"type": "trigger_orb_passives", "filter": "front", "times": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "innate": true,
+        "keywords": ["power", "innate"],
+        "description_template": "固有。每当你消耗材料时，触发最前方充能球的被动效果 1 次。"
+      }
+    },
+    {
+      "id": "eng_quantum_disassembly",
+      "name": "量子拆解",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_eng_quantum_disassembly.svg",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["orb", "material", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "造成 {damage} 点伤害，激发所有充能球 1 次，产 2 材料入手牌。消耗。",
+      "effects": [
+        {"type": "damage", "amount": 12},
+        {"type": "evoke_all_orbs", "times": 1},
+        {"type": "produce_material", "count": 2, "pile": "hand"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，激发所有充能球 2 次，产 2 材料入手牌。消耗。",
+        "effects": [
+          {"type": "damage", "amount": 16},
+          {"type": "evoke_all_orbs", "times": 2},
+          {"type": "produce_material", "count": 2, "pile": "hand"}
+        ]
+      }
+    },
+    {
+      "id": "eng_perpetual_engine",
+      "name": "永动核心",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "engineer",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_eng_perpetual_engine.svg",
+      "vfx_preset": "titan_surge",
+      "mechanic_tags": ["focus", "material", "orb"],
+      "keywords": ["power", "focus"],
+      "description_template": "获得 1 层人工制品、2 点集中与 2 层自动化流水线。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "artifact", "amount": 1},
+        {"type": "apply_status", "target": "self", "status": "focus", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "assembly_line", "amount": 2}
+      ],
+      "upgrade": {
+        "cost": 2,
+        "description_template": "获得 1 层人工制品、2 点集中与 2 层自动化流水线。"
+      }
+    }
+  ]
+}

@@ -197,6 +197,186 @@
       "name": "冰火融毁",
       "color": "#10b981",
       "description": "火印与霜印相遇立即 1:1 碰撞发生高额穿甲融毁爆炸"
+    },
+    {
+      "id": "shiv",
+      "name": "飞刀连射",
+      "color": "#14b8a6",
+      "description": "高频零费小刀衍生、精准增幅与消耗爆发"
+    },
+    {
+      "id": "orb",
+      "name": "充能球阵",
+      "color": "#38bdf8",
+      "description": "生成、循环与激发各类充能球获取攻防能量收益"
+    },
+    {
+      "id": "focus",
+      "name": "集中增幅",
+      "color": "#0ea5e9",
+      "description": "提升所有充能球的被动与激发数值"
+    },
+    {
+      "id": "stars",
+      "name": "星能运转",
+      "color": "#facc15",
+      "description": "积攒与消耗星能驱动强力星界卡牌与联动"
+    },
+    {
+      "id": "forge",
+      "name": "王剑铸造",
+      "color": "#f59e0b",
+      "description": "持续锻造强化君王之剑并围绕王剑多次挥斩"
+    },
+    {
+      "id": "summon",
+      "name": "亡灵召唤",
+      "color": "#c084fc",
+      "description": "召唤并强化奥斯提护卫协同承伤与夹击"
+    },
+    {
+      "id": "soul",
+      "name": "灵魂抽取",
+      "color": "#a855f7",
+      "description": "衍生零费灵魂高速过牌并触发亡灵被动"
+    },
+    {
+      "id": "doom",
+      "name": "灾厄斩杀",
+      "color": "#9333ea",
+      "description": "叠加灾厄印记并在灾厄不低于敌人生命时直接处决"
+    },
+    {
+      "id": "arrow",
+      "name": "箭矢穿拔",
+      "color": "#f97316",
+      "description": "瞄准射箭钉入敌身，通过连击震落、击杀或拔箭牌回收箭矢循环爆发"
+    },
+    {
+      "id": "melody",
+      "name": "三音旋律",
+      "color": "#ec4899",
+      "description": "演奏哇、啾、叽三音符激活多重连段与交响终曲"
+    },
+    {
+      "id": "emotion",
+      "name": "悲喜转化",
+      "color": "#f43f5e",
+      "description": "以保留状态牌悲伤为代价换取超模收益，并将其点化为喜悦爆发"
+    },
+    {
+      "id": "tarot",
+      "name": "神话塔罗",
+      "color": "#eab308",
+      "description": "抽取战车、高塔、星星、审判等神话塔罗衍生牌扭转战局"
+    },
+    {
+      "id": "ritual",
+      "name": "仪式献仪",
+      "color": "#dc2626",
+      "description": "积累仪式持续增长力量，或主动献仪消耗仪式换取瞬时巨额爆发"
+    },
+    {
+      "id": "sacrifice",
+      "name": "祭祀器具",
+      "color": "#b91c1c",
+      "description": "献上祭品累加祭祀层数，驱动邪教仪式器具不断升级威能"
+    },
+    {
+      "id": "blood_stained",
+      "name": "血染禁术",
+      "color": "#e11d48",
+      "description": "能量不足时可燃烧最大生命值强行透支打出并触发血坛反哺"
+    },
+    {
+      "id": "feather",
+      "name": "三色羽翼",
+      "color": "#8b5cf6",
+      "description": "生成零费消耗的黑羽、蓝羽、金羽实现高频连携与消耗提纯"
+    },
+    {
+      "id": "material",
+      "name": "材料充能",
+      "color": "#d97706",
+      "description": "生产并消耗工业材料，同步为全牌组充能武器蓄满超载槽"
+    },
+    {
+      "id": "turret",
+      "name": "工业机球",
+      "color": "#0284c7",
+      "description": "架设采矿机、自动炮塔与感应地雷充能球构筑自动化火力防线"
+    },
+    {
+      "id": "oil",
+      "name": "石油爆燃",
+      "color": "#ca8a04",
+      "description": "向敌阵泼洒高粘石油并引爆造成毁灭性火焰连锁"
+    },
+    {
+      "id": "element",
+      "name": "三元配方",
+      "color": "#06b6d4",
+      "description": "调配火、地、水三元素，元素不足自动补元、元素齐备铸造符文"
+    },
+    {
+      "id": "rune",
+      "name": "符文锻碎",
+      "color": "#f59e0b",
+      "description": "在七槽铁砧上锻造带潜能快照的符文，并用重锤敲碎触发双倍神威"
+    },
+    {
+      "id": "enhance",
+      "name": "强化降级",
+      "color": "#10b981",
+      "description": "强化手牌令下次攻防与铸造威能倍增，或以降级为代价打出超模铁匠技"
+    },
+    {
+      "id": "gold_bet",
+      "name": "赌金挥霍",
+      "color": "#eab308",
+      "description": "在战中攫取与豪掷赌金筹码倾泻火力，并将剩余筹码折算为真金白银"
+    },
+    {
+      "id": "contract",
+      "name": "赌约契约",
+      "color": "#a855f7",
+      "description": "签立连击、弃牌、挥金与无伤赌约，达成条件即刻兑现高倍庄家红利"
+    },
+    {
+      "id": "tool",
+      "name": "灵动工具",
+      "color": "#2dd4bf",
+      "description": "组装并活化全牌组赌徒暗器工具协同齐射"
+    },
+    {
+      "id": "foresight",
+      "name": "预见观星",
+      "color": "#6366f1",
+      "description": "检视抽牌堆顶滤除废牌与暗藏奇袭牌，精准掌控每一抽命运"
+    },
+    {
+      "id": "know_fate",
+      "name": "知命联动",
+      "color": "#818cf8",
+      "description": "在每次预见检视与控顶弃置时自动触发知命攻防、回手与回费链"
+    },
+    {
+      "id": "prophecy",
+      "name": "预言终命",
+      "color": "#c084fc",
+      "description": "积蓄预言层数并在终命时刻降下神罚清场"
+    },
+    {
+      "id": "crust",
+      "name": "地壳岩层",
+      "color": "#78716c",
+      "description": "披覆减伤生甲的厚重地壳层，并为高费地质巨锤提供共鸣减费"
+    },
+    {
+      "id": "quake",
+      "name": "板块震裂",
+      "color": "#ea580c",
+      "description": "引爆自身地壳与护甲掀起全屏地震，重创并震荡削弱敌军"
     }
   ],
   "compatibility": {

@@ -15,6 +15,9 @@ var is_x_cost: bool = false
 var star_cost: int = 0
 var is_x_star_cost: bool = false
 var is_osty_attack: bool = false
+var blood_stained: bool = false
+var requires_arrow: bool = false
+var charge_max: int = 0
 var target: String = "enemy" # enemy | all_enemies | random_enemy | self
 var exhaust_self: bool = false
 var ethereal: bool = false
@@ -52,6 +55,9 @@ static func from_dict(raw: Dictionary) -> CardDefinition:
 	def.star_cost = int(raw.get("star_cost", 0))
 	def.is_x_star_cost = bool(raw.get("is_x_star_cost", false))
 	def.is_osty_attack = bool(raw.get("is_osty_attack", false))
+	def.blood_stained = bool(raw.get("blood_stained", false))
+	def.requires_arrow = bool(raw.get("requires_arrow", false))
+	def.charge_max = maxi(0, int(raw.get("charge_max", 0)))
 	def.target = str(raw.get("target", "enemy"))
 	def.exhaust_self = bool(raw.get("exhaust_self", false))
 	def.ethereal = bool(raw.get("ethereal", false))
@@ -137,6 +143,24 @@ func is_sly(upgraded: bool = false) -> bool:
 	return sly
 
 
+func is_blood_stained(upgraded: bool = false) -> bool:
+	if upgraded and upgrade.has("blood_stained"):
+		return bool(upgrade["blood_stained"])
+	return blood_stained
+
+
+func requires_arrow_to_play(upgraded: bool = false) -> bool:
+	if upgraded and upgrade.has("requires_arrow"):
+		return bool(upgrade["requires_arrow"])
+	return requires_arrow
+
+
+func get_charge_max(upgraded: bool = false) -> int:
+	if upgraded and upgrade.has("charge_max"):
+		return maxi(0, int(upgrade["charge_max"]))
+	return charge_max
+
+
 func uses_stars() -> bool:
 	if star_cost > 0 or is_x_star_cost or has_tag("stars"):
 		return true
@@ -156,7 +180,7 @@ func uses_stars() -> bool:
 
 
 func uses_orbs() -> bool:
-	if has_tag("orb") or has_tag("focus"):
+	if has_tag("orb") or has_tag("focus") or has_tag("turret"):
 		return true
 	for eff in effects:
 		var et: String = str(eff.get("type", ""))
@@ -188,6 +212,9 @@ func get_card_pool() -> String:
 		return "regent"
 	if pack_id.contains("necrobinder"):
 		return "necrobinder"
+	for extra_p in ["fool", "cultist", "engineer", "runesmith", "gambler", "prophet", "geowalker"]:
+		if pack_id.contains(extra_p):
+			return extra_p
 	if pack_id.contains("ironclad"):
 		return "ironclad"
 	if rarity == "token" or rarity == "status":
@@ -224,11 +251,11 @@ func get_passive_rules(upgraded: bool = false) -> Array[Dictionary]:
 func get_first_damage_spec(upgraded: bool = false) -> Variant:
 	for eff in get_effects(upgraded):
 		var et: String = str(eff.get("type", ""))
-		if et == "damage" or et == "osty_damage":
+		if et in ["damage", "osty_damage", "shoot_arrow", "melody_strike"]:
 			return eff.get("amount", 0)
-		if et == "conditional":
+		if et in ["conditional", "consume_card_charge", "consume_material", "spend_combat_gold"]:
 			for sub in eff.get("then_actions", []):
-				if sub is Dictionary and str(sub.get("type", "")) in ["damage", "osty_damage"]:
+				if sub is Dictionary and str(sub.get("type", "")) in ["damage", "osty_damage", "shoot_arrow", "melody_strike"]:
 					return sub.get("amount", 0)
 	return 0
 

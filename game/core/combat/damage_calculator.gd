@@ -8,6 +8,9 @@ extends RefCounted
 
 static func calculate_attack_damage(base_damage: int, attacker: UnitState, defender: UnitState, card_inst: CardInstance = null, state: CombatState = null) -> int:
 	var eff_base: int = base_damage
+	# 符文铁匠【强化（Enhance）】：每层强化使卡牌基础伤害提升 +50%
+	if attacker != null and attacker.is_player and card_inst != null and card_inst.enhance_stacks > 0:
+		eff_base = int(round(float(eff_base) * (1.0 + 0.5 * float(card_inst.enhance_stacks))))
 	# 敌人难度攻击倍率（与意图显示 & 战斗结算 100% 同源）
 	if attacker != null and not attacker.is_player and eff_base > 0 and not is_equal_approx(attacker.attack_scale, 1.0):
 		eff_base = maxi(1, int(round(float(eff_base) * attacker.attack_scale)))
@@ -16,6 +19,9 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 	var strength: int = attacker.get_status("strength") if (attacker != null and not is_osty) else 0
 	var osty_bonus: int = attacker.get_status("calcify") if (attacker != null and attacker.is_player and is_osty) else 0
 	var vigor_bonus: int = attacker.get_status("vigor") if (attacker != null and attacker.is_player and not is_osty) else 0
+	var aim_bonus: int = 0
+	if attacker != null and attacker.is_player and card_inst != null and _card_uses_arrow_aim(card_inst, state):
+		aim_bonus = attacker.get_status("aim")
 	var shiv_bonus: int = 0
 	if attacker != null and attacker.is_player and card_inst != null and card_inst.definition.name.contains("小刀"):
 		shiv_bonus += attacker.get_status("accuracy")
@@ -36,11 +42,12 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 		if card_inst.get_effective_cost(state) == 0 and not card_inst.definition.is_x_cost and card_inst.definition.type == "attack":
 			relic_flat_bonus += state.get_relic_effect_int("zero_cost_bonus_damage")
 
-	var raw_damage: float = float(eff_base + strength + osty_bonus + vigor_bonus + shiv_bonus + claw_bonus + blade_bonus + relic_flat_bonus)
+	var raw_damage: float = float(eff_base + strength + osty_bonus + vigor_bonus + aim_bonus + shiv_bonus + claw_bonus + blade_bonus + relic_flat_bonus)
 	if attacker != null and not attacker.is_player:
 		var stasis_red: int = attacker.get_status("stasis") * 3
 		var frost_red: int = int(ceil(float(attacker.get_status("frost_mark")) * 0.5))
-		raw_damage -= float(stasis_red + frost_red)
+		var tremor_red: int = attacker.get_status("tremor") * 2
+		raw_damage -= float(stasis_red + frost_red + tremor_red)
 	if raw_damage < 0.0:
 		raw_damage = 0.0
 
@@ -95,9 +102,12 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 	if attacker != null and attacker.is_player and attacker.get_status("tracking") > 0 and defender != null and defender.get_status("weak") > 0:
 		raw_damage *= 1.5
 
-	# 防御者肉盾状态
+	# 防御者肉盾状态 & 地壳行者【地壳（crust）】减伤（最多减免 50%）
 	if defender != null and defender.is_player and defender.get_status("tank_vuln") > 0:
 		raw_damage *= 1.5
+	if attacker != null and not attacker.is_player and defender != null and defender.is_player and defender.get_status("crust") > 0 and raw_damage > 0.0:
+		var crust_v: float = float(defender.get_status("crust"))
+		raw_damage = maxf(ceil(raw_damage * 0.5), raw_damage - crust_v)
 
 	var final_dmg: int = maxi(0, int(floor(raw_damage)))
 	# 防御者无实体（天罚三头蜥蜴 / 幽魂形态特性）：所有大于 1 的伤害降为 1
@@ -182,6 +192,8 @@ static func format_card_description(
 		var base_blk: int = ValueResolver.resolve_int(bspec, state, ctx) if state != null else base_static_blk
 		if card_inst != null and not (bspec is Dictionary and str((bspec as Dictionary).get("source", "")) == "card_bonus_block"):
 			base_blk += card_inst.bonus_block
+		if card_inst != null and card_inst.enhance_stacks > 0:
+			base_blk = int(round(float(base_blk) * (1.0 + 0.5 * float(card_inst.enhance_stacks))))
 		var final_blk: int = calculate_block_gain(base_blk, attacker)
 		if state != null and state.player != null and state.player.get_status("unmovable") > 0 and not state.first_card_block_used_this_turn:
 			final_blk *= 2
@@ -230,6 +242,15 @@ static func _format_dynamic_runtime_hint(
 	var actual_energy_cost: int = 0 if (is_free_play or def.is_x_cost) else maxi(0, eff_cost)
 
 	var hints: Array[Dictionary] = [] # 每项: {"text": String, "active": bool}
+	if card_inst != null:
+		var ch_max: int = card_inst.get_charge_max(state)
+		if ch_max > 0:
+			var ch_cur: int = card_inst.charge_current
+			hints.append({"text": "充能 %d/%d" % [ch_cur, ch_max], "active": ch_cur >= ch_max})
+		if card_inst.enhance_stacks > 0:
+			hints.append({"text": "强化 +%d%%" % (card_inst.enhance_stacks * 50), "active": true})
+		if card_inst.is_blood_stained(state) and actual_energy_cost > state.energy:
+			hints.append({"text": "血染：付 %d 最大生命" % (actual_energy_cost - state.energy), "active": true})
 
 	# 0. 出牌前置条件（如华丽收场：抽牌堆为空才可打出）
 	for pcond in def.play_conditions:
@@ -1005,5 +1026,34 @@ static func _status_cn_name(status_id: String) -> String:
 			return "透支债务"
 		"next_card_double":
 			return "双发回响"
+		"aim":
+			return "瞄准"
+		"impaled_arrows":
+			return "穿刺箭矢"
+		"oil":
+			return "石油"
+		"potency":
+			return "潜能"
+		"combat_gold":
+			return "赌金"
+		"know_fate":
+			return "知命"
+		"prophecy":
+			return "预言"
+		"crust":
+			return "地壳"
+		"tremor":
+			return "震荡"
 		_:
 			return status_id
+
+
+static func _card_uses_arrow_aim(card_inst: CardInstance, state: CombatState) -> bool:
+	if card_inst == null or card_inst.definition == null:
+		return false
+	if card_inst.requires_arrow(state):
+		return true
+	for eff in card_inst.get_active_effects(state):
+		if eff is Dictionary and str((eff as Dictionary).get("type", "")) == "shoot_arrow":
+			return true
+	return false

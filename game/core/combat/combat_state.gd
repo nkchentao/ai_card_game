@@ -15,6 +15,7 @@ const MAX_HAND_SIZE: int = 10
 const DEFAULT_HAND_DRAW: int = 5
 const DEFAULT_ORB_SLOTS: int = 1
 const MAX_ORB_SLOTS: int = 10
+const MAX_RUNE_SLOTS: int = 7
 
 var phase: Phase = Phase.NOT_STARTED
 var turn_number: int = 0
@@ -122,6 +123,35 @@ var last_play_was_pair: bool = false
 var last_play_was_straight: bool = false
 var time_loop_used_this_turn: bool = false
 
+## === Phase 18.0 《愚者》与六大经典角色 Mod 权威状态字段 ===
+var max_arrows: int = 1
+var arrows_available: int = 1
+var arrows_ui_unlocked: bool = false
+var enemy_impaled_hit_counter: Dictionary = {} # enemy_id -> int (累计受击每满 3 次自动震落归还 1 支箭)
+var arrows_dislodged_this_turn: int = 0
+var arrows_dislodged_combat: int = 0
+
+var ritual_consumed_combat: int = 0
+var blood_stained_paid_combat: int = 0
+
+var materials_consumed_this_turn: int = 0
+var materials_consumed_combat: int = 0
+
+var runes: Array[Dictionary] = [] # [{type: "firestone"|"protectio"|"spiculum"|"industria"|"medicina", potency: int}]
+var runes_broken_combat: int = 0
+
+var contracts: Array[Dictionary] = [] # [{cond, target_val, progress, reward_kind, reward_amt}]
+var gold_spent_this_turn: int = 0
+var gold_spent_combat: int = 0
+var contracts_fulfilled_combat: int = 0
+
+var foresight_count_this_turn: int = 0
+var foresight_count_combat: int = 0
+var foresight_discarded_this_turn: int = 0
+var divine_scale_procs_this_turn: int = 0
+
+var crust_consumed_combat: int = 0
+
 ## 挂起的手牌选择上下文（通用：支持消耗 / 升级 / 弃牌 / 夜魇复制 / 赋予奇巧等交互）
 var pending_hand_choice: Dictionary = {}
 
@@ -162,6 +192,12 @@ func reset_turn_counters() -> void:
 	osty_attacked_this_turn = false
 	osty_attacks_this_turn = 0
 	doom_applied_this_turn = false
+	arrows_dislodged_this_turn = 0
+	materials_consumed_this_turn = 0
+	gold_spent_this_turn = 0
+	foresight_count_this_turn = 0
+	foresight_discarded_this_turn = 0
+	divine_scale_procs_this_turn = 0
 	for pile in [draw_pile, hand, discard_pile, exhaust_pile]:
 		for item in pile:
 			var ci: CardInstance = item
@@ -218,6 +254,34 @@ func has_orb_type(orb_type: String) -> bool:
 		if str(orb.get("type", "")) == orb_type:
 			return true
 	return false
+
+
+func get_active_melodies_count() -> int:
+	if player == null:
+		return 0
+	var cnt: int = 0
+	if player.get_status("melody_wah") > 0:
+		cnt += 1
+	if player.get_status("melody_cho") > 0:
+		cnt += 1
+	if player.get_status("melody_ki") > 0:
+		cnt += 1
+	return cnt
+
+
+func count_materials(include_stock: bool = true) -> int:
+	var cnt: int = 0
+	for hc in hand:
+		if hc.definition.id == "eng_material":
+			cnt += 1
+	if include_stock:
+		for dc in discard_pile:
+			if dc.definition.id == "eng_material":
+				cnt += 1
+		for drc in draw_pile:
+			if drc.definition.id == "eng_material":
+				cnt += 1
+	return cnt
 
 
 func get_primary_enemy() -> UnitState:
@@ -371,5 +435,28 @@ func clone() -> CombatState:
 	c.last_play_was_pair = last_play_was_pair
 	c.last_play_was_straight = last_play_was_straight
 	c.time_loop_used_this_turn = time_loop_used_this_turn
+	c.max_arrows = max_arrows
+	c.arrows_available = arrows_available
+	c.arrows_ui_unlocked = arrows_ui_unlocked
+	c.enemy_impaled_hit_counter = enemy_impaled_hit_counter.duplicate(true)
+	c.arrows_dislodged_this_turn = arrows_dislodged_this_turn
+	c.arrows_dislodged_combat = arrows_dislodged_combat
+	c.ritual_consumed_combat = ritual_consumed_combat
+	c.blood_stained_paid_combat = blood_stained_paid_combat
+	c.materials_consumed_this_turn = materials_consumed_this_turn
+	c.materials_consumed_combat = materials_consumed_combat
+	for rn in runes:
+		c.runes.append(rn.duplicate(true))
+	c.runes_broken_combat = runes_broken_combat
+	for ct in contracts:
+		c.contracts.append(ct.duplicate(true))
+	c.gold_spent_this_turn = gold_spent_this_turn
+	c.gold_spent_combat = gold_spent_combat
+	c.contracts_fulfilled_combat = contracts_fulfilled_combat
+	c.foresight_count_this_turn = foresight_count_this_turn
+	c.foresight_count_combat = foresight_count_combat
+	c.foresight_discarded_this_turn = foresight_discarded_this_turn
+	c.divine_scale_procs_this_turn = divine_scale_procs_this_turn
+	c.crust_consumed_combat = crust_consumed_combat
 	c.pending_hand_choice = pending_hand_choice.duplicate(true)
 	return c

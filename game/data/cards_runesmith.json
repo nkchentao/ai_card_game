@@ -1,0 +1,1505 @@
+{
+  "schema_version": "3.0",
+  "pack_id": "core_runesmith",
+  "name": "符文铁匠卡包（The Runesmith 2）",
+  "version": "18.0.0",
+  "author": "core",
+  "source": "builtin",
+  "pool_name": "runesmith",
+  "description": "殿堂级角色 Mod《符文铁匠 The Runesmith 2》57 张完整构筑卡包，忠实复刻火地水三元素永不卡手配方铸造、重锤敲碎双倍释放、手牌淬火强化与滞留锁降级体系。",
+  "cards": [
+    {
+      "id": "strike_runesmith",
+      "name": "打击",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_strike_runesmith.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "defend_runesmith",
+      "name": "防御",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_defend_runesmith.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "rune_chisel_strike",
+      "name": "凿击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_chisel_strike.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["element", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，获得 1 点火元素。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "gain_elements", "ignis": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，获得 2 点火元素。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "gain_elements", "ignis": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_earthen_guard",
+      "name": "岩土护盾",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_earthen_guard.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "element"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，获得 1 点地元素。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "gain_elements", "terra": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，获得 2 点地元素。",
+        "effects": [
+          {"type": "block", "amount": 10},
+          {"type": "gain_elements", "terra": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_quenching_splash",
+      "name": "淬水泼洒",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_quenching_splash.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["element", "draw", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，获得 1 点水元素并抽 1 张牌。",
+      "effects": [
+        {"type": "block", "amount": 5},
+        {"type": "gain_elements", "aqua": 1},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，获得 1 点水元素并抽 2 张牌。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "gain_elements", "aqua": 1},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_mining_pick",
+      "name": "采矿镐",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_mining_pick.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["element", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，随机获得 2 点元素。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "gain_elements", "random": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，随机获得 3 点元素。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "gain_elements", "random": 3}
+        ]
+      }
+    },
+    {
+      "id": "rune_craft_firestone",
+      "name": "铸造：火石",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_craft_firestone.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["rune", "element"],
+      "keywords": [],
+      "description_template": "配方(2火)：铸造威能 5 的火石符文；元素不足时获 2 火元素。",
+      "effects": [
+        {"type": "craft_rune", "rune_type": "firestone", "potency": 5, "ignis_cost": 2}
+      ],
+      "upgrade": {
+        "description_template": "配方(2火)：铸造威能 7 的火石符文；元素不足时获 2 火元素。",
+        "effects": [
+          {"type": "craft_rune", "rune_type": "firestone", "potency": 7, "ignis_cost": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_craft_protectio",
+      "name": "铸造：护佑",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_craft_protectio.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["rune", "block", "element"],
+      "keywords": [],
+      "description_template": "配方(2地)：铸造威能 5 的护佑符文；元素不足时获 2 地元素。",
+      "effects": [
+        {"type": "craft_rune", "rune_type": "protectio", "potency": 5, "terra_cost": 2}
+      ],
+      "upgrade": {
+        "description_template": "配方(2地)：铸造威能 7 的护佑符文；元素不足时获 2 地元素。",
+        "effects": [
+          {"type": "craft_rune", "rune_type": "protectio", "potency": 7, "terra_cost": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_craft_spiculum",
+      "name": "铸造：锋芒",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_craft_spiculum.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["rune", "vulnerable", "element"],
+      "keywords": [],
+      "description_template": "配方(1火1地)：铸造威能 6 的锋芒符文；不足时获 1 火 1 地。",
+      "effects": [
+        {"type": "craft_rune", "rune_type": "spiculum", "potency": 6, "ignis_cost": 1, "terra_cost": 1}
+      ],
+      "upgrade": {
+        "description_template": "配方(1火1地)：铸造威能 9 的锋芒符文；不足时获 1 火 1 地。",
+        "effects": [
+          {"type": "craft_rune", "rune_type": "spiculum", "potency": 9, "ignis_cost": 1, "terra_cost": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_heavy_hammer",
+      "name": "重锤",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_heavy_hammer.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["rune"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，敲碎最前方 1 个符文释放双倍效果。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "break_rune", "mode": "front", "count": 1, "mult": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，敲碎最前方 1 个符文释放双倍效果。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "break_rune", "mode": "front", "count": 1, "mult": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_grindstone",
+      "name": "研磨",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_grindstone.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["enhance", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，强化最左侧 1 张手牌 1 层。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "enhance_hand", "mode": "leftmost", "count": 1, "stacks": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，强化最左侧 2 张手牌 1 层。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "enhance_hand", "mode": "leftmost", "count": 2, "stacks": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_tempering_blow",
+      "name": "淬火猛击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_tempering_blow.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["enhance"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，随机强化 1 张手牌 1 层。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "enhance_hand", "mode": "random", "count": 1, "stacks": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，随机强化 2 张手牌 1 层。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "enhance_hand", "mode": "random", "count": 2, "stacks": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_overworked_strike",
+      "name": "粗锻重击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_overworked_strike.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["enhance", "common"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，降级 1 张手牌。",
+      "effects": [
+        {"type": "damage", "amount": 13},
+        {"type": "downgrade_hand", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，降级 1 张手牌。",
+        "effects": [
+          {"type": "damage", "amount": 17},
+          {"type": "downgrade_hand", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_scrap_shielding",
+      "name": "急锻铁盾",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_scrap_shielding.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "enhance"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，降级 1 张手牌。",
+      "effects": [
+        {"type": "block", "amount": 12},
+        {"type": "downgrade_hand", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，降级 1 张手牌。",
+        "effects": [
+          {"type": "block", "amount": 16},
+          {"type": "downgrade_hand", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_bellows_breath",
+      "name": "风箱鼓风",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_bellows_breath.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["element", "zero_cost"],
+      "keywords": [],
+      "description_template": "获得 1 点火元素与 1 点地元素。",
+      "effects": [
+        {"type": "gain_elements", "ignis": 1, "terra": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得火、地、水元素各 1 点。",
+        "effects": [
+          {"type": "gain_elements", "ignis": 1, "terra": 1, "aqua": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_hammer_sweep",
+      "name": "铁锤横扫",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_hammer_sweep.svg",
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["aoe", "element"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害，获得 1 火与 1 地元素。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 6},
+        {"type": "gain_elements", "ignis": 1, "terra": 1}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害，获得火、地、水各 1 点。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 9},
+          {"type": "gain_elements", "ignis": 1, "terra": 1, "aqua": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_shatter_guard",
+      "name": "碎符格挡",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_shatter_guard.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["rune", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，敲碎最后方 1 个符文释放双倍效果。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "break_rune", "mode": "back", "count": 1, "mult": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，敲碎最后方 1 个符文释放双倍效果。",
+        "effects": [
+          {"type": "block", "amount": 10},
+          {"type": "break_rune", "mode": "back", "count": 1, "mult": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_flux_infusion",
+      "name": "助熔剂",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_flux_infusion.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["enhance", "draw", "zero_cost"],
+      "keywords": [],
+      "description_template": "随机强化 1 张手牌 1 层，抽 1 张牌。",
+      "effects": [
+        {"type": "enhance_hand", "mode": "random", "count": 1, "stacks": 1},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "随机强化 1 张手牌 2 层，抽 1 张牌。",
+        "effects": [
+          {"type": "enhance_hand", "mode": "random", "count": 1, "stacks": 2},
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_slag_toss",
+      "name": "熔渣投掷",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_slag_toss.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["weak", "element"],
+      "keywords": ["weak"],
+      "description_template": "造成 {damage} 点伤害，施加 1 层虚弱，获得 1 点地元素。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 1},
+        {"type": "gain_elements", "terra": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，施加 2 层虚弱，获得 2 点地元素。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "apply_status", "target": "enemy", "status": "weak", "amount": 2},
+          {"type": "gain_elements", "terra": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_ember_etch",
+      "name": "余烬刻痕",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_ember_etch.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["rune", "element"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；配方(1火)：铸造威能 4 的火石符文。",
+      "effects": [
+        {"type": "damage", "amount": 6},
+        {"type": "craft_rune", "rune_type": "firestone", "potency": 4, "ignis_cost": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；配方(1火)：铸造威能 6 的火石符文。",
+        "effects": [
+          {"type": "damage", "amount": 8},
+          {"type": "craft_rune", "rune_type": "firestone", "potency": 6, "ignis_cost": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_stasis_coat",
+      "name": "滞留镀层",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_stasis_coat.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["enhance", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，强化最左 1 张手牌 1 层并赋予滞留锁。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "enhance_hand", "mode": "leftmost", "count": 1, "stacks": 1, "grant_stasis": true}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，强化最左 2 张手牌 1 层并赋予滞留锁。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "enhance_hand", "mode": "leftmost", "count": 2, "stacks": 1, "grant_stasis": true}
+        ]
+      }
+    },
+    {
+      "id": "rune_anvil_clang",
+      "name": "砧鸣震击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_anvil_clang.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["rune"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害（每有 1 个在场符文，伤害 +3）。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "active_runes_count", "base": 6, "mult": 3}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害（每有 1 个在场符文，伤害 +4）。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "active_runes_count", "base": 9, "mult": 4}}
+        ]
+      }
+    },
+    {
+      "id": "rune_potentia_forge",
+      "name": "潜能铭刻",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_potentia_forge.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["rune"],
+      "keywords": ["power"],
+      "description_template": "获得 2 点潜能（你铸造的所有符文基础威能提升 2 点）。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "potency", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 点潜能（你铸造的所有符文基础威能提升 3 点）。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "potency", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "rune_elemental_furnace",
+      "name": "元素熔炉",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_elemental_furnace.svg",
+      "vfx_preset": "flame_barrier_ring",
+      "mechanic_tags": ["element"],
+      "keywords": ["power"],
+      "description_template": "回合开始时，获得火、地、水元素各 1 点。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "elemental_furnace", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "回合开始时，获得火、地、水元素各 2 点。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "elemental_furnace", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_master_anvil",
+      "name": "大师铁砧",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_master_anvil.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["rune", "enhance", "block"],
+      "keywords": ["power"],
+      "description_template": "每次铸造或敲碎符文时，获 3 点格挡并随机强化 1 张手牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "master_anvil", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "每次铸造或敲碎符文时，获 5 点格挡并随机强化 1 张手牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "master_anvil", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "rune_craft_industria",
+      "name": "铸造：勤勉",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_craft_industria.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["rune", "draw", "energy", "element"],
+      "keywords": [],
+      "description_template": "配方(1火1水)：铸造威能 3 的勤勉符文；不足时获 1 火 1 水。",
+      "effects": [
+        {"type": "craft_rune", "rune_type": "industria", "potency": 3, "ignis_cost": 1, "aqua_cost": 1}
+      ],
+      "upgrade": {
+        "description_template": "配方(1火1水)：铸造威能 4 的勤勉符文并抽 1 张牌。",
+        "effects": [
+          {"type": "craft_rune", "rune_type": "industria", "potency": 4, "ignis_cost": 1, "aqua_cost": 1},
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_craft_medicina",
+      "name": "铸造：生机",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_craft_medicina.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["rune", "block", "element"],
+      "keywords": [],
+      "description_template": "配方(1地1水)：铸造威能 5 的生机符文；不足时获 1 地 1 水。",
+      "effects": [
+        {"type": "craft_rune", "rune_type": "medicina", "potency": 5, "terra_cost": 1, "aqua_cost": 1}
+      ],
+      "upgrade": {
+        "description_template": "配方(1地1水)：铸造威能 7 的生机符文；不足时获 1 地 1 水。",
+        "effects": [
+          {"type": "craft_rune", "rune_type": "medicina", "potency": 7, "terra_cost": 1, "aqua_cost": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_shatter_shock",
+      "name": "碎符冲击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_shatter_shock.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["rune"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，敲碎最前方 1 个符文释放双倍效果。",
+      "effects": [
+        {"type": "damage", "amount": 14},
+        {"type": "break_rune", "mode": "front", "count": 1, "mult": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，敲碎最前方 2 个符文释放双倍效果。",
+        "effects": [
+          {"type": "damage", "amount": 18},
+          {"type": "break_rune", "mode": "front", "count": 2, "mult": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_double_quench",
+      "name": "双重淬火",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_double_quench.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["enhance"],
+      "keywords": [],
+      "description_template": "强化手牌中所有攻击牌 1 层。",
+      "effects": [
+        {"type": "enhance_hand", "mode": "attacks", "stacks": 1}
+      ],
+      "upgrade": {
+        "description_template": "强化手牌中所有攻击牌 2 层。",
+        "effects": [
+          {"type": "enhance_hand", "mode": "attacks", "stacks": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_artisan_polish",
+      "name": "匠心打磨",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_artisan_polish.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["enhance", "draw"],
+      "keywords": [],
+      "description_template": "强化手牌中所有技能牌 1 层并赋予滞留锁。",
+      "effects": [
+        {"type": "enhance_hand", "mode": "skills", "stacks": 1, "grant_stasis": true}
+      ],
+      "upgrade": {
+        "description_template": "强化手牌中所有技能牌 1 层并赋予滞留锁，抽 1 张牌。",
+        "effects": [
+          {"type": "enhance_hand", "mode": "skills", "stacks": 1, "grant_stasis": true},
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_reckless_forging",
+      "name": "狂热锻打",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_reckless_forging.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["energy", "draw", "enhance", "zero_cost"],
+      "keywords": [],
+      "description_template": "降级 1 张手牌；若成功降级，获得 2 点能量并抽 1 张牌。",
+      "effects": [
+        {"type": "downgrade_hand", "count": 1, "bonus_on_downgrade": true, "bonus_energy": 2, "bonus_draw": 1}
+      ],
+      "upgrade": {
+        "description_template": "降级 1 张手牌；若成功降级，获得 2 点能量并抽 2 张牌。",
+        "effects": [
+          {"type": "downgrade_hand", "count": 1, "bonus_on_downgrade": true, "bonus_energy": 2, "bonus_draw": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_brittle_cleave",
+      "name": "脆铁顺劈",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_brittle_cleave.svg",
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["aoe", "enhance"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害，降级 1 张手牌。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 13},
+        {"type": "downgrade_hand", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害，降级 1 张手牌。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 17},
+          {"type": "downgrade_hand", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_elemental_surge",
+      "name": "元素奔涌",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_elemental_surge.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["element"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害（你每拥有 1 点元素，伤害 +2）。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "total_elements_sum", "base": 7, "mult": 2}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害（你每拥有 1 点元素，伤害 +3）。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "total_elements_sum", "base": 10, "mult": 3}}
+        ]
+      }
+    },
+    {
+      "id": "rune_twin_chisels",
+      "name": "双凿连击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_twin_chisels.svg",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["multi_hit", "element"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害 2 次，获得火、地、水元素各 1 点。",
+      "effects": [
+        {"type": "damage", "amount": 5, "hits": 2},
+        {"type": "gain_elements", "ignis": 1, "terra": 1, "aqua": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害 2 次，获得火、地、水元素各 1 点。",
+        "effects": [
+          {"type": "damage", "amount": 7, "hits": 2},
+          {"type": "gain_elements", "ignis": 1, "terra": 1, "aqua": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_prism_catalyst",
+      "name": "棱镜催化",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_rune_prism_catalyst.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["element", "zero_cost", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "获得火、地、水元素各 2 点。消耗。",
+      "effects": [
+        {"type": "gain_elements", "ignis": 2, "terra": 2, "aqua": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得火、地、水元素各 3 点。消耗。",
+        "effects": [
+          {"type": "gain_elements", "ignis": 3, "terra": 3, "aqua": 3}
+        ]
+      }
+    },
+    {
+      "id": "rune_molten_armor",
+      "name": "熔岩覆甲",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_molten_armor.svg",
+      "vfx_preset": "flame_barrier_ring",
+      "mechanic_tags": ["block", "rune", "element"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡；配方(1火1地)：铸造威能 5 的护佑符文。",
+      "effects": [
+        {"type": "block", "amount": 11},
+        {"type": "craft_rune", "rune_type": "protectio", "potency": 5, "ignis_cost": 1, "terra_cost": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡；配方(1火1地)：铸造威能 7 的护佑符文。",
+        "effects": [
+          {"type": "block", "amount": 14},
+          {"type": "craft_rune", "rune_type": "protectio", "potency": 7, "ignis_cost": 1, "terra_cost": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_rune_resonance",
+      "name": "符文共鸣",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_rune_resonance.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["rune", "block", "draw"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡（每个在场符文 +3），抽 1 张牌。",
+      "effects": [
+        {"type": "block", "amount": {"source": "active_runes_count", "base": 6, "mult": 3}},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡（每个在场符文 +4），抽 2 张牌。",
+        "effects": [
+          {"type": "block", "amount": {"source": "active_runes_count", "base": 8, "mult": 4}},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_searing_brand",
+      "name": "灼印重击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_searing_brand.svg",
+      "vfx_preset": "ash_incineration",
+      "mechanic_tags": ["vulnerable", "enhance"],
+      "keywords": ["vulnerable"],
+      "description_template": "造成 {damage} 点伤害，施 2 层易伤，强化最左 1 张手牌 1 层。",
+      "effects": [
+        {"type": "damage", "amount": 14},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2},
+        {"type": "enhance_hand", "mode": "leftmost", "count": 1, "stacks": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，施 3 层易伤，强化最左 1 张手牌 2 层。",
+        "effects": [
+          {"type": "damage", "amount": 18},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 3},
+          {"type": "enhance_hand", "mode": "leftmost", "count": 1, "stacks": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_aqua_veil",
+      "name": "水纹帷幕",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_aqua_veil.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "element"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡（每有 1 点水元素 +2），获 1 水元素。",
+      "effects": [
+        {"type": "gain_elements", "aqua": 1},
+        {"type": "block", "amount": {"source": "self_status", "status": "elem_aqua", "base": 7, "mult": 2}}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡（每有 1 点水元素 +3），获 1 水元素。",
+        "effects": [
+          {"type": "gain_elements", "aqua": 1},
+          {"type": "block", "amount": {"source": "self_status", "status": "elem_aqua", "base": 10, "mult": 3}}
+        ]
+      }
+    },
+    {
+      "id": "rune_ignis_burst",
+      "name": "烈焰喷发",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_ignis_burst.svg",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["aoe", "element"],
+      "keywords": [],
+      "description_template": "获得 1 火元素，对全体造成 {damage} 点伤害（每点火元素 +2）。",
+      "effects": [
+        {"type": "gain_elements", "ignis": 1},
+        {"type": "damage", "target": "all_enemies", "amount": {"source": "self_status", "status": "elem_ignis", "base": 6, "mult": 2}}
+      ],
+      "upgrade": {
+        "description_template": "获得 1 火元素，对全体造成 {damage} 点伤害（每点火元素 +3）。",
+        "effects": [
+          {"type": "gain_elements", "ignis": 1},
+          {"type": "damage", "target": "all_enemies", "amount": {"source": "self_status", "status": "elem_ignis", "base": 8, "mult": 3}}
+        ]
+      }
+    },
+    {
+      "id": "rune_terra_bastion",
+      "name": "大地壁垒",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_terra_bastion.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "element"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，获得 2 点地元素与 2 层覆甲。",
+      "effects": [
+        {"type": "block", "amount": 12},
+        {"type": "gain_elements", "terra": 2},
+        {"type": "apply_status", "target": "self", "status": "plating", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，获得 2 点地元素与 3 层覆甲。",
+        "effects": [
+          {"type": "block", "amount": 16},
+          {"type": "gain_elements", "terra": 2},
+          {"type": "apply_status", "target": "self", "status": "plating", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "rune_recycling_tongs",
+      "name": "回炉火钳",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_recycling_tongs.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["rune", "element", "draw"],
+      "keywords": [],
+      "description_template": "敲碎最前方 1 个符文释放双倍效果，随机获 2 元素并抽 1 张牌。",
+      "effects": [
+        {"type": "break_rune", "mode": "front", "count": 1, "mult": 2},
+        {"type": "gain_elements", "random": 2},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "敲碎最前方 1 个符文释放双倍效果，随机获 3 元素并抽 2 张牌。",
+        "effects": [
+          {"type": "break_rune", "mode": "front", "count": 1, "mult": 2},
+          {"type": "gain_elements", "random": 3},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_reforge_edge",
+      "name": "重铸锋刃",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_reforge_edge.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["draw", "energy", "enhance"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；降级 1 张手牌，若降级则获 1 能量抽 2 牌。",
+      "effects": [
+        {"type": "damage", "amount": 10},
+        {"type": "downgrade_hand", "count": 1, "bonus_on_downgrade": true, "bonus_energy": 1, "bonus_draw": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；降级 1 张手牌，若降级则获 1 能量抽 2 牌。",
+        "effects": [
+          {"type": "damage", "amount": 14},
+          {"type": "downgrade_hand", "count": 1, "bonus_on_downgrade": true, "bonus_energy": 1, "bonus_draw": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_eternal_etching",
+      "name": "永恒铭刻",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_rune_eternal_etching.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["enhance", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "强化最左侧 1 张手牌 2 层并赋予滞留锁。消耗。",
+      "effects": [
+        {"type": "enhance_hand", "mode": "leftmost", "count": 1, "stacks": 2, "grant_stasis": true}
+      ],
+      "upgrade": {
+        "description_template": "强化最左侧 2 张手牌 2 层并赋予滞留锁。消耗。",
+        "effects": [
+          {"type": "enhance_hand", "mode": "leftmost", "count": 2, "stacks": 2, "grant_stasis": true}
+        ]
+      }
+    },
+    {
+      "id": "rune_cataclysm_shatter",
+      "name": "万符俱裂",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_cataclysm_shatter.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["rune", "aoe"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害，敲碎所有符文释放双倍效果！",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 12},
+        {"type": "break_rune", "mode": "all", "mult": 2}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害，敲碎所有符文释放 3 倍效果！",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 16},
+          {"type": "break_rune", "mode": "all", "mult": 3}
+        ]
+      }
+    },
+    {
+      "id": "rune_colossus_maul",
+      "name": "泰坦碎符锤",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_colossus_maul.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["rune"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，敲碎最前方 1 个符文释放 3 倍效果！",
+      "effects": [
+        {"type": "damage", "amount": 16},
+        {"type": "break_rune", "mode": "front", "count": 1, "mult": 3}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，敲碎最前方 1 个符文释放 3 倍效果！",
+        "effects": [
+          {"type": "damage", "amount": 22},
+          {"type": "break_rune", "mode": "front", "count": 1, "mult": 3}
+        ]
+      }
+    },
+    {
+      "id": "rune_grand_forge_form",
+      "name": "神匠形态",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_grand_forge_form.svg",
+      "vfx_preset": "titan_surge",
+      "mechanic_tags": ["rune", "element", "enhance"],
+      "keywords": ["power"],
+      "description_template": "获得 2 点潜能、1 层元素熔炉与 3 层大师铁砧。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "potency", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "elemental_furnace", "amount": 1},
+        {"type": "apply_status", "target": "self", "status": "master_anvil", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "获得 3 点潜能、2 层元素熔炉与 4 层大师铁砧。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "potency", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "elemental_furnace", "amount": 2},
+          {"type": "apply_status", "target": "self", "status": "master_anvil", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "rune_masterwork_temper",
+      "name": "神兵百炼",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_rune_masterwork_temper.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["enhance", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "强化所有手牌 1 层并赋予滞留锁。消耗。",
+      "effects": [
+        {"type": "enhance_hand", "mode": "all", "stacks": 1, "grant_stasis": true}
+      ],
+      "upgrade": {
+        "description_template": "强化所有手牌 2 层并赋予滞留锁。消耗。",
+        "effects": [
+          {"type": "enhance_hand", "mode": "all", "stacks": 2, "grant_stasis": true}
+        ]
+      }
+    },
+    {
+      "id": "rune_philosopher_stone",
+      "name": "贤者之石",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_rune_philosopher_stone.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["element", "rune", "draw", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "获得火、地、水元素各 3 点，获得 1 点潜能并抽 2 张牌。消耗。",
+      "effects": [
+        {"type": "gain_elements", "ignis": 3, "terra": 3, "aqua": 3},
+        {"type": "apply_status", "target": "self", "status": "potency", "amount": 1},
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得火、地、水元素各 4 点，获得 2 点潜能并抽 2 张牌。消耗。",
+        "effects": [
+          {"type": "gain_elements", "ignis": 4, "terra": 4, "aqua": 4},
+          {"type": "apply_status", "target": "self", "status": "potency", "amount": 2},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_tri_rune_array",
+      "name": "三才符阵",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_rune_tri_rune_array.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["rune", "element", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "依次按配方铸造威能 6 的火石(1火)、护佑(1地)、勤勉(1水)。消耗。",
+      "effects": [
+        {"type": "craft_rune", "rune_type": "firestone", "potency": 6, "ignis_cost": 1},
+        {"type": "craft_rune", "rune_type": "protectio", "potency": 6, "terra_cost": 1},
+        {"type": "craft_rune", "rune_type": "industria", "potency": 6, "aqua_cost": 1}
+      ],
+      "upgrade": {
+        "description_template": "依次按配方铸造威能 8 的火石(1火)、护佑(1地)、勤勉(1水)。消耗。",
+        "effects": [
+          {"type": "craft_rune", "rune_type": "firestone", "potency": 8, "ignis_cost": 1},
+          {"type": "craft_rune", "rune_type": "protectio", "potency": 8, "terra_cost": 1},
+          {"type": "craft_rune", "rune_type": "industria", "potency": 8, "aqua_cost": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_shatter_avalanche",
+      "name": "碎符雪崩",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_shatter_avalanche.svg",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["rune"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害（本场每已敲碎 1 个符文，伤害 +5）。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "runes_broken_combat", "base": 14, "mult": 5}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害（本场每已敲碎 1 个符文，伤害 +7）。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "runes_broken_combat", "base": 18, "mult": 7}}
+        ]
+      }
+    },
+    {
+      "id": "rune_arcane_bellows",
+      "name": "奥术鼓风机",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_arcane_bellows.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["rune", "draw", "element"],
+      "keywords": ["power"],
+      "description_template": "每当你敲碎符文时，抽 1 张牌并随机获得 1 点元素。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_rune_arcane_bellows",
+          "name": "奥术鼓风",
+          "display_name": "奥术鼓风",
+          "status_icon": "elemental_furnace",
+          "icon_template": "elemental_furnace",
+          "duration": "combat",
+          "trigger": "on_rune_broken",
+          "conditions": [],
+          "actions": [
+            {"type": "draw", "amount": 1},
+            {"type": "gain_elements", "random": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "每当你敲碎符文时，抽 1 张牌并随机获得 2 点元素。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_rune_arcane_bellows",
+            "name": "奥术鼓风+",
+            "display_name": "奥术鼓风+",
+            "status_icon": "elemental_furnace",
+            "icon_template": "elemental_furnace",
+            "duration": "combat",
+            "trigger": "on_rune_broken",
+            "conditions": [],
+            "actions": [
+              {"type": "draw", "amount": 1},
+              {"type": "gain_elements", "random": 2}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "rune_unbreakable_aegis",
+      "name": "不灭符甲",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_unbreakable_aegis.svg",
+      "vfx_preset": "flame_barrier_ring",
+      "mechanic_tags": ["block", "rune", "element"],
+      "keywords": ["block"],
+      "description_template": "获 {block} 格挡与 1 人工制品；配方(2地1水)：铸威能 8 生机符文。",
+      "effects": [
+        {"type": "block", "amount": 16},
+        {"type": "apply_status", "target": "self", "status": "artifact", "amount": 1},
+        {"type": "craft_rune", "rune_type": "medicina", "potency": 8, "terra_cost": 2, "aqua_cost": 1}
+      ],
+      "upgrade": {
+        "description_template": "获 {block} 格挡与 1 人工制品；配方(2地1水)：铸威能 11 生机符文。",
+        "effects": [
+          {"type": "block", "amount": 22},
+          {"type": "apply_status", "target": "self", "status": "artifact", "amount": 1},
+          {"type": "craft_rune", "rune_type": "medicina", "potency": 11, "terra_cost": 2, "aqua_cost": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_overclock_anvil",
+      "name": "超限锻造",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_rune_overclock_anvil.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["energy", "draw", "rune", "zero_cost", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "降级 2 张手牌，获得 2 点能量、2 点潜能并抽 2 张牌。消耗。",
+      "effects": [
+        {"type": "downgrade_hand", "count": 2},
+        {"type": "gain_energy", "amount": 2},
+        {"type": "apply_status", "target": "self", "status": "potency", "amount": 2},
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "降级 2 张手牌，获得 3 点能量、2 点潜能并抽 3 张牌。消耗。",
+        "effects": [
+          {"type": "downgrade_hand", "count": 2},
+          {"type": "gain_energy", "amount": 3},
+          {"type": "apply_status", "target": "self", "status": "potency", "amount": 2},
+          {"type": "draw", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "rune_spiculum_storm",
+      "name": "锋芒风暴",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_spiculum_storm.svg",
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["rune", "aoe", "vulnerable", "element"],
+      "keywords": [],
+      "description_template": "获 2 火 2 地元素，铸造 2 个威能 6 的锋芒符文(各耗1火1地)。",
+      "effects": [
+        {"type": "gain_elements", "ignis": 2, "terra": 2},
+        {"type": "craft_rune", "rune_type": "spiculum", "potency": 6, "ignis_cost": 1, "terra_cost": 1},
+        {"type": "craft_rune", "rune_type": "spiculum", "potency": 6, "ignis_cost": 1, "terra_cost": 1}
+      ],
+      "upgrade": {
+        "description_template": "获 2 火 2 地元素，铸造 2 个威能 9 的锋芒符文(各耗1火1地)。",
+        "effects": [
+          {"type": "gain_elements", "ignis": 2, "terra": 2},
+          {"type": "craft_rune", "rune_type": "spiculum", "potency": 9, "ignis_cost": 1, "terra_cost": 1},
+          {"type": "craft_rune", "rune_type": "spiculum", "potency": 9, "ignis_cost": 1, "terra_cost": 1}
+        ]
+      }
+    },
+    {
+      "id": "rune_forgemaster_strike",
+      "name": "铸魂一击",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_rune_forgemaster_strike.svg",
+      "vfx_preset": "ash_incineration",
+      "mechanic_tags": ["enhance"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，强化所有手牌 1 层。",
+      "effects": [
+        {"type": "damage", "amount": 12},
+        {"type": "enhance_hand", "mode": "all", "stacks": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，强化所有手牌 2 层。",
+        "effects": [
+          {"type": "damage", "amount": 16},
+          {"type": "enhance_hand", "mode": "all", "stacks": 2}
+        ]
+      }
+    },
+    {
+      "id": "rune_runic_singularity",
+      "name": "符文奇点",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "runesmith",
+      "cost": 1,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_rune_runic_singularity.svg",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["rune", "retain", "draw", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留。敲碎最前与最后方符文各 1 个释放 3 倍效果，抽 2 牌。消耗。",
+      "effects": [
+        {"type": "break_rune", "mode": "front", "count": 1, "mult": 3},
+        {"type": "break_rune", "mode": "back", "count": 1, "mult": 3},
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "保留。敲碎最前与最后方符文各 1 个释放 3 倍效果，抽 2 牌。消耗。"
+      }
+    }
+  ]
+}

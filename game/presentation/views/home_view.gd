@@ -17,6 +17,7 @@ var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
 var _standard_btn: Button = null
 var _standard2_btn: Button = null
+var _standard2_card: PanelContainer = null
 var _deck_btn: Button = null
 var _coop_btn: Button = null
 
@@ -106,8 +107,9 @@ func _build_ui() -> void:
 	var standard_card: PanelContainer = _build_standard_mode_card()
 	cards_row.add_child(standard_card)
 
-	var standard2_card: PanelContainer = _build_standard_mode2_card()
-	cards_row.add_child(standard2_card)
+	_standard2_card = _build_standard_mode2_card()
+	_standard2_card.visible = false
+	cards_row.add_child(_standard2_card)
 
 	var deck_card: PanelContainer = _build_deck_mode_card()
 	cards_row.add_child(deck_card)
@@ -131,7 +133,7 @@ func _build_standard_mode_card() -> PanelContainer:
 	panel.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "标准模式一"
+	title.text = "标准模式"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color("#fffbeb"))
@@ -170,7 +172,7 @@ func _build_standard_mode_card() -> PanelContainer:
 		frame.add_child(tex)
 		portrait_grid.add_child(frame)
 
-	_standard_btn = _make_styled_button("经典 12 英雄", Vector2(0, 48), Color("#b91c1c"), Color("#fde047"))
+	_standard_btn = _make_styled_button("12 职业融合 · 12 英雄", Vector2(0, 48), Color("#b91c1c"), Color("#fde047"))
 	_standard_btn.add_theme_font_size_override("font_size", 17)
 	_standard_btn.pressed.connect(func() -> void: standard_mode_requested.emit())
 	vbox.add_child(_standard_btn)
@@ -273,7 +275,7 @@ func _build_deck_mode_card() -> PanelContainer:
 	vbox.add_child(spacer)
 
 	var sub := Label.new()
-	sub.text = "全 5 职业 430+ 卡牌\n自由构筑"
+	sub.text = "全 12 职业 820+ 卡牌\n自由构筑"
 	sub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

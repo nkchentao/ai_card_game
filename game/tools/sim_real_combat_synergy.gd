@@ -15,7 +15,14 @@ const BASIC_IDS: Array[String] = [
 	"strike_silent", "defend_silent",
 	"strike_defect", "defend_defect",
 	"strike_regent", "defend_regent",
-	"strike_necrobinder", "defend_necrobinder"
+	"strike_necrobinder", "defend_necrobinder",
+	"strike_fool", "defend_fool",
+	"strike_cultist", "defend_cultist",
+	"strike_engineer", "defend_engineer",
+	"strike_runesmith", "defend_runesmith",
+	"strike_gambler", "defend_gambler",
+	"strike_prophet", "defend_prophet",
+	"strike_geowalker", "defend_geowalker"
 ]
 const UNIQUE_NON_STACK_POWERS: Array[String] = [
 	"barricade", "corruption", "well_laid_plans", "unmovable",
@@ -585,6 +592,10 @@ func _evaluate_card_play(
 	if cid in UNIQUE_NON_STACK_POWERS and p.get_status(cid) > 0:
 		return {"score": -10.0, "target": best_target}
 
+	if def.is_blood_stained(is_upg) and st.energy < cost and not def.is_x_cost:
+		var deficit_e: int = cost - st.energy
+		est_self_hp_loss += deficit_e * 2
+
 	# 预扫动作效果估算数值（先按实时条件展平 conditional.then_actions / else_actions，并全量走 ValueResolver 杜绝 int(dict) 异常！）
 	var x_mult: int = maxi(1, st.energy) if def.is_x_cost else 1
 	var est_other_hand: int = maxi(0, st.hand.size() - 1)
@@ -616,20 +627,50 @@ func _evaluate_card_play(
 		if not (item_e is Dictionary):
 			continue
 		var d_e: Dictionary = item_e
-		if str(d_e.get("type", "")) == "conditional":
+		var de_t: String = str(d_e.get("type", ""))
+		if de_t == "conditional":
 			var conds_v: Variant = d_e.get("conditions", [])
 			var cond_ok: bool = ConditionEvaluator.evaluate_all(conds_v if conds_v is Array else [], st, eval_ctx)
 			var branch: Variant = d_e.get("then_actions", d_e.get("then_effects", [])) if cond_ok else d_e.get("else_actions", d_e.get("else_effects", []))
 			if branch is Array:
 				for sub_a in (branch as Array):
 					eff_q.append(sub_a)
+		elif de_t == "consume_material":
+			var need_m: int = maxi(1, int(ValueResolver.resolve_int(d_e.get("amount", 1), st, eval_ctx)))
+			var mat_ok: bool = st.count_materials(true) >= need_m
+			if mat_ok:
+				est_utility_bonus += 6.0 * float(need_m)
+			var branch_m: Variant = d_e.get("then_actions", []) if mat_ok else d_e.get("else_actions", [])
+			if branch_m is Array:
+				for sub_m in (branch_m as Array):
+					eff_q.append(sub_m)
+		elif de_t == "consume_card_charge":
+			var req_c: int = int(d_e.get("amount", def.get_charge_max(is_upg)))
+			if req_c <= 0:
+				req_c = maxi(1, def.get_charge_max(is_upg))
+			var chg_ok: bool = card.charge_current >= req_c
+			var branch_c: Variant = d_e.get("then_actions", []) if chg_ok else d_e.get("else_actions", [])
+			if not chg_ok and (not (branch_c is Array) or (branch_c as Array).is_empty()):
+				est_utility_bonus -= 22.0
+			if branch_c is Array:
+				for sub_c in (branch_c as Array):
+					eff_q.append(sub_c)
+		elif de_t == "spend_combat_gold":
+			var need_g: int = maxi(1, int(ValueResolver.resolve_int(d_e.get("amount", 2), st, eval_ctx)))
+			var gold_ok: bool = p.get_status("combat_gold") >= need_g
+			var branch_g: Variant = d_e.get("then_actions", []) if gold_ok else d_e.get("else_actions", [])
+			if not gold_ok and (not (branch_g is Array) or (branch_g as Array).is_empty()):
+				est_utility_bonus -= 18.0
+			if branch_g is Array:
+				for sub_g in (branch_g as Array):
+					eff_q.append(sub_g)
 		else:
 			flat_effects.append(d_e)
 
 	for act in flat_effects:
 		var atype: String = str(act.get("type", ""))
 		match atype:
-			"damage", "damage_all", "damage_random", "osty_damage":
+			"damage", "deal_damage", "damage_all", "damage_random", "osty_damage":
 				if atype == "osty_damage" and not st.is_osty_alive():
 					continue
 				var base_a: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, eval_ctx))
@@ -640,10 +681,10 @@ func _evaluate_card_play(
 					est_aoe_dmg += maxi(0, base_a) * hits
 				else:
 					est_single_dmg += maxi(0, base_a) * hits
-			"block":
+			"block", "gain_block":
 				var b_amt: int = int(ValueResolver.resolve_int(act.get("amount", 0), st, eval_ctx)) + card.bonus_block
-				est_block += DamageCalculator.calculate_block_gain(b_amt, p) * (x_mult if def.is_x_cost else 1)
-			"draw", "draw_and_retain", "draw_until_non_attack", "draw_and_if_type", "scrape_draw":
+				est_block += DamageCalculator.calculate_block_gain(b_amt, p, card) * (x_mult if def.is_x_cost else 1)
+			"draw", "draw_cards", "draw_and_retain", "draw_until_non_attack", "draw_and_if_type", "scrape_draw":
 				est_draw += maxi(1, int(ValueResolver.resolve_int(act.get("amount", act.get("count", 2)), st, eval_ctx)))
 			"gain_energy":
 				est_energy += maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx)))
@@ -710,6 +751,28 @@ func _evaluate_card_play(
 					est_utility_bonus += float(st_amt) * 2.4 + float(react_f) * 6.5
 				elif st_id in ["time_compound", "delayed_echo", "time_buffer", "time_loop", "aftershock", "resonance_amp", "kinetic_recycle", "trick_amp", "meltdown_amp"]:
 					est_utility_bonus += 24.0
+				elif st_id == "crust":
+					est_block += maxi(0, st_amt)
+					est_utility_bonus += float(maxi(0, st_amt)) * 1.4
+				elif st_id == "tremor":
+					var tr_mult: int = alive_indices.size() if str(act.get("target", "")) == "all_enemies" else 1
+					est_enemy_str_down += maxi(0, st_amt) * 2 * tr_mult
+				elif st_id == "oil":
+					var oil_mult: int = alive_indices.size() if str(act.get("target", "")) == "all_enemies" else 1
+					est_utility_bonus += float(maxi(0, st_amt) * oil_mult) * 4.5
+				elif st_id == "prophecy":
+					var cur_pr: int = p.get_status("prophecy")
+					est_utility_bonus += float(maxi(0, st_amt)) * 4.2 + (28.0 if cur_pr + st_amt >= 10 else 0.0)
+				elif st_id == "ritual":
+					est_utility_bonus += float(maxi(0, st_amt)) * 14.0
+				elif st_id == "aim":
+					est_utility_bonus += float(maxi(0, st_amt)) * 8.0
+				elif st_id in ["earth_element", "fire_element", "ice_element"]:
+					est_utility_bonus += float(maxi(0, st_amt)) * 7.5
+				elif st_id in ["combat_gold"]:
+					est_utility_bonus += float(maxi(0, st_amt)) * 4.5
+				elif st_id in ["quiver_mastery", "melody_harmony", "emotion_surge", "dark_evangel", "blood_altar", "material_factory", "auto_loader", "rune_mastery", "gambler_luck", "foresight_aura", "astral_form", "tectonic_plate", "mantle_core", "seismic_echo"]:
+					est_utility_bonus += 26.0
 			"multiply_status":
 				if str(act.get("status", "")) == "poison":
 					multiplies_poison = true
@@ -813,6 +876,119 @@ func _evaluate_card_play(
 					est_utility_bonus += 12.0
 			"coat_hand_oil":
 				est_utility_bonus += 16.0 if st.hand.size() >= 2 else 4.0
+			"shoot_arrow":
+				var arr_base: int = int(ValueResolver.resolve_int(act.get("amount", 6), st, eval_ctx)) + p.get_status("aim")
+				var arr_hits: int = maxi(1, int(ValueResolver.resolve_int(act.get("hits", 1), st, eval_ctx)))
+				if str(act.get("target", def.target)) == "all_enemies":
+					est_aoe_dmg += maxi(0, arr_base) * arr_hits
+				else:
+					est_single_dmg += maxi(0, arr_base) * arr_hits
+				est_utility_bonus += 6.0 * float(arr_hits)
+			"gain_arrows", "gain_quiver":
+				est_utility_bonus += 11.0 * float(maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx))))
+			"pull_arrows", "dislodge_arrows":
+				var tot_imp: int = 0
+				for ei_p in alive_indices:
+					tot_imp += st.enemies[ei_p].get_status("impaled_arrows")
+				if tot_imp <= 0:
+					est_utility_bonus -= 18.0
+				else:
+					var per_arr_d: int = int(ValueResolver.resolve_int(act.get("damage_per_arrow", act.get("amount", 5)), st, eval_ctx))
+					est_single_dmg += tot_imp * per_arr_d
+					est_utility_bonus += float(tot_imp) * 9.0
+			"convert_sadness_to_joy":
+				var sad_cnt: int = 0
+				for hc_sad in st.hand:
+					if hc_sad.definition.id == "fool_sadness":
+						sad_cnt += 1
+				est_utility_bonus += float(sad_cnt) * 18.0 if sad_cnt > 0 else -10.0
+			"melody_strike":
+				var mel_d: int = int(ValueResolver.resolve_int(act.get("amount", 6), st, eval_ctx))
+				var mel_h: int = maxi(1, int(ValueResolver.resolve_int(act.get("hits", 1), st, eval_ctx)))
+				if str(act.get("target", def.target)) == "all_enemies":
+					est_aoe_dmg += maxi(0, mel_d) * mel_h
+				else:
+					est_single_dmg += maxi(0, mel_d) * mel_h
+				est_utility_bonus += 14.0
+			"draw_tarot", "generate_tarot_card", "add_feathers":
+				est_gen_cards += maxi(1, int(ValueResolver.resolve_int(act.get("amount", act.get("count", 1)), st, eval_ctx)))
+				est_utility_bonus += 12.0
+			"sacrifice_hand_or_minion", "perform_sacrifice":
+				if st.is_osty_alive() or int(ctx_info["junk_in_hand"]) > 0 or st.hand.size() >= 3:
+					est_utility_bonus += 18.0
+				else:
+					est_utility_bonus -= 10.0
+			"consume_ritual":
+				var cur_rit: int = p.get_status("ritual")
+				if cur_rit <= 0:
+					est_utility_bonus -= 18.0
+				else:
+					var use_rit: int = cur_rit if bool(act.get("all", false)) else mini(cur_rit, maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx))))
+					est_utility_bonus += float(use_rit) * 18.0
+			"gain_material_stock", "produce_material":
+				est_utility_bonus += 12.0 * float(maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx))))
+			"charge_all_cards":
+				est_utility_bonus += 16.0 * float(maxi(1, int(ValueResolver.resolve_int(act.get("amount", 1), st, eval_ctx))))
+			"detonate_oil":
+				var max_oil: int = 0
+				for ei_o in alive_indices:
+					max_oil = maxi(max_oil, st.enemies[ei_o].get_status("oil"))
+				if max_oil <= 0:
+					est_utility_bonus -= 18.0
+				else:
+					var oil_m: int = maxi(1, int(ValueResolver.resolve_int(act.get("mult", act.get("damage_per_oil", 3)), st, eval_ctx)))
+					est_single_dmg += max_oil * oil_m
+					est_utility_bonus += 10.0
+			"gain_elements":
+				est_utility_bonus += 16.0
+			"craft_rune":
+				if st.runes.size() < CombatState.MAX_RUNE_SLOTS:
+					est_utility_bonus += 22.0 + float(p.get_status("enhance_next_rune")) * 8.0
+				else:
+					est_utility_bonus += 4.0
+			"smash_runes", "break_rune":
+				if st.runes.is_empty():
+					est_utility_bonus -= 20.0
+				else:
+					var sm_cnt: int = st.runes.size() if bool(act.get("all", false)) else mini(st.runes.size(), maxi(1, int(ValueResolver.resolve_int(act.get("count", act.get("amount", 1)), st, eval_ctx))))
+					est_utility_bonus += float(sm_cnt) * 24.0
+			"enhance_hand":
+				est_utility_bonus += 15.0 if st.hand.size() >= 2 else 3.0
+			"downgrade_hand":
+				est_utility_bonus -= 4.0
+			"gain_combat_gold":
+				est_utility_bonus += 4.5 * float(maxi(1, int(ValueResolver.resolve_int(act.get("amount", 2), st, eval_ctx))))
+			"register_contract", "sign_contract":
+				est_utility_bonus += 22.0
+			"activate_tools", "animate_tools":
+				est_utility_bonus += 18.0
+			"foresight", "foresight_scry":
+				var fs_n: int = maxi(1, int(ValueResolver.resolve_int(act.get("amount", 2), st, eval_ctx)))
+				est_utility_bonus += float(fs_n) * 7.5
+				if bool(act.get("know_fate", false)):
+					est_draw += 1
+					est_utility_bonus += 12.0
+			"know_fate", "trigger_prophecy":
+				est_draw += 1
+				est_utility_bonus += 16.0
+			"shatter_crust", "quake_shatter":
+				var cur_cr: int = p.get_status("crust")
+				if cur_cr <= 0:
+					est_utility_bonus -= 18.0
+				else:
+					var sh_n: int = cur_cr if bool(act.get("all", false)) else mini(cur_cr, maxi(1, int(ValueResolver.resolve_int(act.get("amount", 2), st, eval_ctx))))
+					var sh_dmg_per: int = int(ValueResolver.resolve_int(act.get("damage_per_stack", 5), st, eval_ctx))
+					est_aoe_dmg += sh_n * sh_dmg_per
+					est_utility_bonus += 8.0
+			"tremor_burst":
+				var tot_tr: int = 0
+				for ei_tr in alive_indices:
+					tot_tr += st.enemies[ei_tr].get_status("tremor")
+				if tot_tr <= 0:
+					est_utility_bonus -= 16.0
+				else:
+					var tr_d: int = int(ValueResolver.resolve_int(act.get("damage_per_stack", act.get("amount", 5)), st, eval_ctx))
+					est_aoe_dmg += tot_tr * tr_d
 
 	# 若是单体攻击/单体技能，挑出真实最优目标
 	if def.needs_enemy_target():

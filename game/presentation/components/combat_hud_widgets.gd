@@ -802,6 +802,21 @@ class OrbSlotsWidget extends Control:
 						core_c = Color("#ffffff")
 						glow_c = Color(0.88, 0.94, 1.0, 0.30)
 						val_txt = str(int(orb.get("charge", 4)))
+					"miner_orb":
+						fill_c = Color("#d97706")
+						core_c = Color("#fef3c7")
+						glow_c = Color(0.96, 0.65, 0.14, 0.32)
+						val_txt = "材"
+					"turret":
+						fill_c = Color("#dc2626")
+						core_c = Color("#fecaca")
+						glow_c = Color(0.95, 0.24, 0.24, 0.34)
+						val_txt = str(maxi(1, 9 + _focus))
+					"land_mine":
+						fill_c = Color("#ea580c")
+						core_c = Color("#fde047")
+						glow_c = Color(0.98, 0.52, 0.12, 0.34)
+						val_txt = "雷"
 				draw_circle(pos, r + 6.5, glow_c)
 				draw_circle(pos, r - 1.2, fill_c)
 				draw_circle(pos + Vector2(-3.5, -3.5), r * 0.42, core_c)

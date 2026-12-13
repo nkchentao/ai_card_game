@@ -172,10 +172,22 @@ func _build_ui() -> void:
 	left_vbox.add_theme_constant_override("separation", 5)
 	left_panel.add_child(left_vbox)
 
-	# 筛选行 1：角色筛选（全部 / 铁甲战士 / 静默猎手 / 故障机器人 / 储君 / 亡灵契约师）+ 数量 + 升级版(+)预览开关
+	# 筛选行 1：角色筛选（全部 12 职业横向丝滑滑动）+ 数量 + 升级版(+)预览开关
 	var filter_row_1 := HBoxContainer.new()
 	filter_row_1.add_theme_constant_override("separation", 4)
 	left_vbox.add_child(filter_row_1)
+
+	var pool_scroll := TouchScrollContainer.new()
+	pool_scroll.enable_vertical_drag = false
+	pool_scroll.enable_horizontal_drag = true
+	pool_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pool_scroll.custom_minimum_size = Vector2(0, 32)
+	pool_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	filter_row_1.add_child(pool_scroll)
+
+	var pool_btn_row := HBoxContainer.new()
+	pool_btn_row.add_theme_constant_override("separation", 4)
+	pool_scroll.add_child(pool_btn_row)
 
 	for rpair in [
 		["all", "全部", Color("#1e293b"), Color("#94a3b8")],
@@ -183,7 +195,14 @@ func _build_ui() -> void:
 		["silent", "静默猎手", Color("#11382c"), Color("#34d399")],
 		["defect", "故障机器人", Color("#102c42"), Color("#38bdf8")],
 		["regent", "储君", Color("#3b2a10"), Color("#fbbf24")],
-		["necrobinder", "亡灵契约师", Color("#2d163b"), Color("#c084fc")]
+		["necrobinder", "亡灵契约师", Color("#2d163b"), Color("#c084fc")],
+		["fool", "愚者", Color("#361626"), Color("#fb7185")],
+		["cultist", "邪教徒", Color("#330d1d"), Color("#f43f5e")],
+		["engineer", "工程师", Color("#301e0c"), Color("#f59e0b")],
+		["runesmith", "符文铁匠", Color("#0f2a36"), Color("#22d3ee")],
+		["gambler", "蛇教赌徒", Color("#2e220c"), Color("#eab308")],
+		["prophet", "先知", Color("#1b153b"), Color("#818cf8")],
+		["geowalker", "地壳行者", Color("#2c1d14"), Color("#fb923c")]
 	]:
 		var pid: String = rpair[0]
 		var btn_w: float = 54.0 if pid == "all" else (86.0 if str(rpair[1]).length() >= 5 else (74.0 if str(rpair[1]).length() >= 4 else 58.0))
@@ -194,12 +213,12 @@ func _build_ui() -> void:
 			_rebuild_card_pool()
 			_refresh_all()
 		)
-		filter_row_1.add_child(rbtn)
+		pool_btn_row.add_child(rbtn)
 		_pool_buttons[pid] = rbtn
 
 	_pool_title_label = Label.new()
 	_pool_title_label.text = "卡牌池"
-	_pool_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pool_title_label.custom_minimum_size = Vector2(88, 0)
 	_pool_title_label.clip_text = true
 	_pool_title_label.add_theme_font_size_override("font_size", 12)
 	_pool_title_label.add_theme_color_override("font_color", Color("#fef3c7"))

@@ -89,6 +89,8 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				var bspec: Variant = eff.get("amount", 0)
 				if not (bspec is Dictionary and str((bspec as Dictionary).get("source", "")) == "card_bonus_block"):
 					base_blk += card.bonus_block
+			if from_card and card.enhance_stacks > 0:
+				base_blk = int(round(float(base_blk) * (1.0 + 0.5 * float(card.enhance_stacks))))
 			# 《杀戮尖塔》核心规则：只有从打出的卡牌自身获得的格挡才受敏捷(Dexterity)/脆弱(Frail)/双倍格挡加成；
 			# 能力与被动规则触发的格挡（如余像、无惧疼痛、狂怒、绯红披风等，from_card == false）不受敏捷与脆弱影响，精确获得原始数值！
 			var final_blk: int = DamageCalculator.calculate_block_gain(base_blk, st.player) if from_card else maxi(0, base_blk)
@@ -1602,6 +1604,562 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				oc.oil_burn_mark += int(eff.get("burn_mark", 0))
 				oc.oil_frost_mark += int(eff.get("frost_mark", 0))
 				oc.oil_block_on_play += int(eff.get("block_on_play", 0))
+
+		# === Phase 18.0 《愚者》与六大经典角色 Mod 忠实复刻原子动作 ===
+		"shoot_arrow":
+			st.arrows_ui_unlocked = true
+			var free_arr: bool = bool(eff.get("free_arrow", false))
+			var arr_cost: int = 0 if free_arr else maxi(1, int(eff.get("arrow_cost", 1)))
+			if not free_arr and st.arrows_available < arr_cost:
+				controller._sync_arrows_badge(events)
+				return false
+			if arr_cost > 0:
+				st.arrows_available = maxi(0, st.arrows_available - arr_cost)
+				controller._sync_arrows_badge(events)
+			var arr_base: int = ValueResolver.resolve_int(eff.get("amount", 8), st, ctx)
+			if card != null:
+				arr_base += card.bonus_damage
+			var arr_hits: int = maxi(1, ValueResolver.resolve_int(eff.get("hits", 1), st, ctx))
+			var arr_tgt_mode: String = str(eff.get("target", "enemy"))
+			var arr_impaled_placed: bool = false
+			var arr_on_kill: Array = eff.get("on_kill_actions", [])
+			for _ah in range(arr_hits):
+				if st.is_combat_over():
+					break
+				var avics: Array[UnitState] = _resolve_damage_targets(arr_tgt_mode, target_enemy, controller, ctx)
+				for av in avics:
+					if not av.is_alive():
+						continue
+					var f_admg: int = DamageCalculator.calculate_attack_damage(arr_base, st.player, av, card, st)
+					controller.apply_attack_damage(st.player, av, f_admg, events, {"is_aoe": arr_tgt_mode == "all_enemies", "aoe_wave": _ah, "aoe_card_id": card.definition.id if card != null else "shoot_arrow"})
+					if not free_arr and not arr_impaled_placed and av.is_alive() and arr_cost > 0:
+						arr_impaled_placed = true
+						controller.apply_status_to_unit(av, "impaled_arrows", arr_cost, "shoot_arrow", events)
+					elif not free_arr and not arr_impaled_placed and not av.is_alive() and arr_cost > 0:
+						# 射箭直接一击毙命时立即回收该支箭矢！
+						arr_impaled_placed = true
+						st.arrows_available = mini(st.max_arrows, st.arrows_available + arr_cost)
+						controller._sync_arrows_badge(events)
+					if not av.is_alive():
+						if not arr_on_kill.is_empty():
+							execute_actions(arr_on_kill, controller, ctx, events)
+						controller.dispatch_trigger("on_enemy_killed", {"enemy_id": av.id, "card_uid": card.uid if card != null else -1}, events)
+
+		"dislodge_arrows":
+			var d_tgt_mode: String = str(eff.get("target", "enemy"))
+			var d_max_cnt: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 99), st, ctx))
+			var dmg_per_a: int = int(eff.get("damage_per_arrow", 0))
+			var blk_per_a: int = int(eff.get("block_per_arrow", 0))
+			var drw_per_a: int = int(eff.get("draw_per_arrow", 0))
+			var vul_per_a: int = int(eff.get("vuln_per_arrow", 0))
+			var total_pulled: int = 0
+			var targets_d: Array[UnitState] = _resolve_damage_targets(d_tgt_mode, target_enemy, controller, ctx)
+			for dt in targets_d:
+				if dt == null or not dt.is_alive():
+					continue
+				var pulled_i: int = controller.dislodge_arrows_from_enemy(dt, d_max_cnt, events, "card")
+				if pulled_i > 0:
+					total_pulled += pulled_i
+					if dmg_per_a > 0 and dt.is_alive():
+						var f_pdmg: int = DamageCalculator.calculate_attack_damage(pulled_i * dmg_per_a, st.player, dt, card, st)
+						controller.apply_attack_damage(st.player, dt, f_pdmg, events)
+					if vul_per_a > 0 and dt.is_alive():
+						controller.apply_status_to_unit(dt, "vulnerable", pulled_i * vul_per_a, "dislodge", events)
+			if total_pulled > 0 and st.player != null and st.player.is_alive():
+				if blk_per_a > 0:
+					var f_pblk: int = DamageCalculator.calculate_block_gain(total_pulled * blk_per_a, st.player)
+					st.player.block += f_pblk
+					events.append({"type": "block_gained", "unit_id": st.player.id, "amount": f_pblk, "total_block": st.player.block})
+				if drw_per_a > 0:
+					controller.draw_cards(total_pulled * drw_per_a, events)
+
+		"gain_quiver":
+			var q_inc: int = maxi(1, ValueResolver.resolve_int(eff.get("amount", 1), st, ctx))
+			st.arrows_ui_unlocked = true
+			st.max_arrows += q_inc
+			st.arrows_available = mini(st.max_arrows, st.arrows_available + q_inc)
+			if st.player != null:
+				controller.apply_status_to_unit(st.player, "quiver_max", q_inc, "quiver", events)
+			controller._sync_arrows_badge(events)
+
+		"convert_sadness_to_joy":
+			var joy_def: CardDefinition = controller.card_db.get_card("fool_joy")
+			var joy_upg: bool = bool(eff.get("upgraded", false))
+			var inc_disc: bool = bool(eff.get("include_discard", false))
+			var converted_n: int = 0
+			if joy_def != null:
+				for i_s in range(st.hand.size()):
+					var hc_s: CardInstance = st.hand[i_s]
+					if hc_s.definition.id == "fool_sadness" or (bool(eff.get("any_status", false)) and hc_s.definition.type == "status"):
+						var old_sn: String = hc_s.get_display_name()
+						var new_joy := CardInstance.new(hc_s.uid, joy_def, joy_upg)
+						st.hand[i_s] = new_joy
+						converted_n += 1
+						events.append({"type": "card_transformed", "card_uid": hc_s.uid, "from_card_name": old_sn, "into_card_id": "fool_joy", "into_card_name": new_joy.get_display_name()})
+						controller.on_card_generated_in_combat(joy_def, events)
+				if inc_disc:
+					for j_s in range(st.discard_pile.size()):
+						if st.discard_pile[j_s].definition.id == "fool_sadness":
+							st.discard_pile[j_s] = CardInstance.new(st.discard_pile[j_s].uid, joy_def, joy_upg)
+							converted_n += 1
+			if converted_n > 0 and st.player != null and st.player.is_alive():
+				var je_s: int = st.player.get_status("joyful_echo")
+				if je_s > 0:
+					st.player.block += je_s * converted_n
+					events.append({"type": "block_gained", "unit_id": st.player.id, "amount": je_s * converted_n, "total_block": st.player.block})
+				var dmg_per_s: int = int(eff.get("damage_per_converted", 0))
+				if dmg_per_s > 0:
+					var stgt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+					if stgt != null:
+						var f_sd: int = DamageCalculator.calculate_attack_damage(converted_n * dmg_per_s, st.player, stgt, card, st)
+						controller.apply_attack_damage(st.player, stgt, f_sd, events)
+				var blk_per_s: int = int(eff.get("block_per_converted", 0))
+				if blk_per_s > 0:
+					var f_sb2: int = DamageCalculator.calculate_block_gain(converted_n * blk_per_s, st.player)
+					st.player.block += f_sb2
+					events.append({"type": "block_gained", "unit_id": st.player.id, "amount": f_sb2, "total_block": st.player.block})
+
+		"melody_strike":
+			var mel_cnt: int = st.get_active_melodies_count()
+			var m_base: int = ValueResolver.resolve_int(eff.get("amount", 6), st, ctx)
+			if card != null:
+				m_base += card.bonus_damage
+			var base_h: int = maxi(1, int(eff.get("base_hits", 1)))
+			var per_m_h: int = int(eff.get("hits_per_melody", 1))
+			var total_mh: int = maxi(1, base_h + mel_cnt * per_m_h)
+			var m_tgt_mode: String = str(eff.get("target", "enemy"))
+			for _mh in range(total_mh):
+				if st.is_combat_over():
+					break
+				var mvics: Array[UnitState] = _resolve_damage_targets(m_tgt_mode, target_enemy, controller, ctx)
+				for mv in mvics:
+					if mv.is_alive():
+						var f_md: int = DamageCalculator.calculate_attack_damage(m_base, st.player, mv, card, st)
+						controller.apply_attack_damage(st.player, mv, f_md, events, {"is_aoe": m_tgt_mode == "all_enemies", "aoe_wave": _mh, "aoe_card_id": card.definition.id if card != null else "melody_strike"})
+			if mel_cnt >= 3 and bool(eff.get("consume_full_chord", false)) and st.player != null:
+				st.player.set_status("melody_wah", 0)
+				st.player.set_status("melody_cho", 0)
+				st.player.set_status("melody_ki", 0)
+				var chord_en: int = int(eff.get("chord_energy", 2))
+				if chord_en > 0:
+					st.energy += chord_en
+					events.append({"type": "energy_changed", "delta": chord_en, "energy": st.energy})
+				var chord_dr: int = int(eff.get("chord_draw", 2))
+				if chord_dr > 0:
+					controller.draw_cards(chord_dr, events)
+
+		"generate_tarot_card":
+			var t_cnt: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
+			var t_upg: bool = bool(eff.get("upgraded", false))
+			var t_free: bool = bool(eff.get("free_this_turn", false))
+			var tarot_pool: Array[String] = ["tarot_chariot", "tarot_tower", "tarot_star", "tarot_judgement"]
+			for _ti in range(t_cnt):
+				var t_id: String = tarot_pool[controller.rng.randi_range(0, tarot_pool.size() - 1)]
+				var tdef: CardDefinition = controller.card_db.get_card(t_id)
+				if tdef != null:
+					controller.create_card_into_pile(tdef, "hand", t_free, events, t_upg)
+
+		"consume_ritual":
+			if st.player != null:
+				var cur_rit: int = st.player.get_status("ritual")
+				if cur_rit > 0:
+					var max_c_r: int = maxi(1, ValueResolver.resolve_int(eff.get("max_consume", 99), st, ctx))
+					var used_r: int = mini(cur_rit, max_c_r)
+					controller.apply_status_to_unit(st.player, "ritual", -used_r, "consume_ritual", events)
+					st.ritual_consumed_combat += used_r
+					var r_dmg: int = int(eff.get("damage_per_stack", 0))
+					if r_dmg > 0:
+						var rt_mode: String = str(eff.get("target", "enemy"))
+						var rvics: Array[UnitState] = _resolve_damage_targets(rt_mode, target_enemy, controller, ctx)
+						for rv_u in rvics:
+							if rv_u.is_alive():
+								var f_rd: int = DamageCalculator.calculate_attack_damage(used_r * r_dmg, st.player, rv_u, card, st)
+								controller.apply_attack_damage(st.player, rv_u, f_rd, events, {"is_aoe": rt_mode == "all_enemies", "aoe_wave": 0, "aoe_card_id": card.definition.id if card != null else "consume_ritual"})
+					var r_blk: int = int(eff.get("block_per_stack", 0))
+					if r_blk > 0:
+						var f_rb: int = DamageCalculator.calculate_block_gain(used_r * r_blk, st.player)
+						st.player.block += f_rb
+						events.append({"type": "block_gained", "unit_id": st.player.id, "amount": f_rb, "total_block": st.player.block})
+					var r_en: int = int(eff.get("energy_per_stack", 0))
+					if r_en > 0:
+						st.energy += used_r * r_en
+						events.append({"type": "energy_changed", "delta": used_r * r_en, "energy": st.energy})
+					var r_dr: int = int(eff.get("draw_per_stack", 0))
+					if r_dr > 0:
+						controller.draw_cards(used_r * r_dr, events)
+					var r_str: int = int(eff.get("str_per_stack", 0))
+					if r_str > 0:
+						controller.apply_status_to_unit(st.player, "strength", used_r * r_str, "consume_ritual", events)
+					var ba_r: int = st.player.get_status("blood_altar")
+					if ba_r > 0:
+						for e_bar in st.enemies:
+							if e_bar.is_alive():
+								controller.apply_attack_damage(st.player, e_bar, ba_r, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "blood_altar"})
+
+		"perform_sacrifice":
+			if st.player != null:
+				if bool(eff.get("consume", false)):
+					var cur_sac: int = st.player.get_status("sacrifice_rite")
+					if cur_sac > 0:
+						controller.apply_status_to_unit(st.player, "sacrifice_rite", -cur_sac, "consume_sacrifice", events)
+						var s_dmg: int = int(eff.get("damage_per_stack", 0))
+						if s_dmg > 0:
+							var st_mode: String = str(eff.get("target", "all_enemies"))
+							for sv_u in _resolve_damage_targets(st_mode, target_enemy, controller, ctx):
+								if sv_u.is_alive():
+									var f_sac_d: int = DamageCalculator.calculate_attack_damage(cur_sac * s_dmg, st.player, sv_u, card, st)
+									controller.apply_attack_damage(st.player, sv_u, f_sac_d, events, {"is_aoe": st_mode == "all_enemies", "aoe_wave": 0, "aoe_card_id": "sacrifice"})
+						var s_blk: int = int(eff.get("block_per_stack", 0))
+						if s_blk > 0:
+							var f_sac_b: int = DamageCalculator.calculate_block_gain(cur_sac * s_blk, st.player)
+							st.player.block += f_sac_b
+							events.append({"type": "block_gained", "unit_id": st.player.id, "amount": f_sac_b, "total_block": st.player.block})
+				else:
+					var add_sac: int = maxi(1, ValueResolver.resolve_int(eff.get("amount", 1), st, ctx))
+					controller.apply_status_to_unit(st.player, "sacrifice_rite", add_sac, "sacrifice", events)
+
+		"add_feathers":
+			var f_mode: String = str(eff.get("mode", "random"))
+			var f_cnt: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
+			var f_upg: bool = bool(eff.get("upgraded", false))
+			var f_pool: Array[String] = ["feather_black", "feather_blue", "feather_gold"]
+			if f_mode == "all_three":
+				for fid in f_pool:
+					var fd_a: CardDefinition = controller.card_db.get_card(fid)
+					if fd_a != null:
+						controller.create_card_into_pile(fd_a, "hand", false, events, f_upg)
+			else:
+				for _fi in range(f_cnt):
+					var pick_fid: String = "feather_" + f_mode if ("feather_" + f_mode) in f_pool else f_pool[controller.rng.randi_range(0, f_pool.size() - 1)]
+					var fd_p: CardDefinition = controller.card_db.get_card(pick_fid)
+					if fd_p != null:
+						controller.create_card_into_pile(fd_p, "hand", false, events, f_upg)
+
+		"produce_material":
+			var pm_cnt: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
+			var pm_pile: String = str(eff.get("pile", "hand"))
+			controller.produce_engineer_material(pm_cnt, pm_pile, events)
+
+		"consume_material":
+			var cm_max: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
+			var cm_stock: bool = bool(eff.get("allow_stock", true))
+			var req_full_m: bool = bool(eff.get("require_full", false))
+			if req_full_m and st.count_materials(cm_stock) < cm_max:
+				var else_m: Array = eff.get("else_actions", [])
+				if not else_m.is_empty():
+					return execute_actions(else_m, controller, ctx, events)
+				return false
+			var used_m: int = controller.consume_engineer_materials(cm_max, cm_stock, events)
+			if used_m > 0:
+				var dm_per: int = int(eff.get("damage_per_mat", 0))
+				if dm_per > 0:
+					var mt_mode: String = str(eff.get("target", "enemy"))
+					for mv_m in _resolve_damage_targets(mt_mode, target_enemy, controller, ctx):
+						if mv_m.is_alive():
+							var f_md2: int = DamageCalculator.calculate_attack_damage(used_m * dm_per, st.player, mv_m, card, st)
+							controller.apply_attack_damage(st.player, mv_m, f_md2, events, {"is_aoe": mt_mode == "all_enemies", "aoe_wave": 0, "aoe_card_id": card.definition.id if card != null else "consume_mat"})
+				var bm_per: int = int(eff.get("block_per_mat", 0))
+				if bm_per > 0 and st.player != null:
+					var f_mb: int = DamageCalculator.calculate_block_gain(used_m * bm_per, st.player)
+					st.player.block += f_mb
+					events.append({"type": "block_gained", "unit_id": st.player.id, "amount": f_mb, "total_block": st.player.block})
+				var em_per: int = int(eff.get("energy_per_mat", 0))
+				if em_per > 0:
+					st.energy += used_m * em_per
+					events.append({"type": "energy_changed", "delta": used_m * em_per, "energy": st.energy})
+				var drm_per: int = int(eff.get("draw_per_mat", 0))
+				if drm_per > 0:
+					controller.draw_cards(used_m * drm_per, events)
+				var oil_per: int = int(eff.get("oil_per_mat", 0))
+				if oil_per > 0:
+					var ot_mode: String = str(eff.get("target", "enemy"))
+					for ov_m in _resolve_damage_targets(ot_mode, target_enemy, controller, ctx):
+						if ov_m.is_alive():
+							controller.apply_status_to_unit(ov_m, "oil", used_m * oil_per, "consume_mat", events)
+				var then_m: Array = eff.get("then_actions", [])
+				if not then_m.is_empty():
+					return execute_actions(then_m, controller, ctx, events)
+			else:
+				var else_m2: Array = eff.get("else_actions", [])
+				if not else_m2.is_empty():
+					return execute_actions(else_m2, controller, ctx, events)
+
+		"consume_card_charge":
+			if card != null:
+				var req_ch_c: int = maxi(1, int(eff.get("min", maxi(1, card.get_charge_max(st)))))
+				if card.charge_current >= req_ch_c:
+					if bool(eff.get("spend_all", false)):
+						card.charge_current = 0
+					else:
+						card.charge_current = maxi(0, card.charge_current - req_ch_c)
+					var then_ch: Array = eff.get("then_actions", [])
+					if not then_ch.is_empty():
+						return execute_actions(then_ch, controller, ctx, events)
+				else:
+					var else_ch: Array = eff.get("else_actions", [])
+					if not else_ch.is_empty():
+						return execute_actions(else_ch, controller, ctx, events)
+
+		"detonate_oil":
+			var oil_tgt_mode: String = str(eff.get("target", "enemy"))
+			var dmg_per_o: int = maxi(1, int(eff.get("dmg_per_oil", 4)))
+			var keep_half: bool = bool(eff.get("keep_half", false))
+			for ov_o in _resolve_damage_targets(oil_tgt_mode, target_enemy, controller, ctx):
+				if ov_o == null or not ov_o.is_alive():
+					continue
+				var cur_oil: int = ov_o.get_status("oil")
+				if cur_oil <= 0:
+					continue
+				var next_oil: int = int(cur_oil / 2) if keep_half else 0
+				ov_o.set_status("oil", next_oil)
+				events.append({"type": "status_changed", "unit_id": ov_o.id, "status": "oil", "delta": next_oil - cur_oil, "value": next_oil, "trigger": "oil_detonate"})
+				var f_od: int = DamageCalculator.calculate_attack_damage(cur_oil * dmg_per_o, st.player, ov_o, card, st)
+				controller.apply_attack_damage(st.player, ov_o, f_od, events, {"is_aoe": oil_tgt_mode == "all_enemies", "aoe_wave": 0, "aoe_card_id": card.definition.id if card != null else "detonate_oil"})
+
+		"gain_elements":
+			if st.player != null:
+				var gi_e: int = int(eff.get("ignis", 0))
+				var gt_e: int = int(eff.get("terra", 0))
+				var ga_e: int = int(eff.get("aqua", 0))
+				var gr_e: int = int(eff.get("random", 0))
+				if gi_e != 0:
+					controller.apply_status_to_unit(st.player, "elem_ignis", gi_e, "elements", events)
+				if gt_e != 0:
+					controller.apply_status_to_unit(st.player, "elem_terra", gt_e, "elements", events)
+				if ga_e != 0:
+					controller.apply_status_to_unit(st.player, "elem_aqua", ga_e, "elements", events)
+				var e_ids: Array[String] = ["elem_ignis", "elem_terra", "elem_aqua"]
+				for _ri in range(gr_e):
+					var r_eid: String = e_ids[controller.rng.randi_range(0, 2)]
+					controller.apply_status_to_unit(st.player, r_eid, 1, "elements", events)
+
+		"craft_rune":
+			var r_type: String = str(eff.get("rune_type", "firestone"))
+			var r_pot: int = maxi(1, ValueResolver.resolve_int(eff.get("potency", 4), st, ctx))
+			var ic_r: int = maxi(0, int(eff.get("ignis_cost", 0)))
+			var tc_r: int = maxi(0, int(eff.get("terra_cost", 0)))
+			var ac_r: int = maxi(0, int(eff.get("aqua_cost", 0)))
+			var fbi_r: int = maxi(0, int(eff.get("fallback_ignis", ic_r)))
+			var fbt_r: int = maxi(0, int(eff.get("fallback_terra", tc_r)))
+			var fba_r: int = maxi(0, int(eff.get("fallback_aqua", ac_r)))
+			controller.craft_runesmith_rune(r_type, r_pot, ic_r, tc_r, ac_r, fbi_r, fbt_r, fba_r, card, events)
+
+		"break_rune":
+			var br_mode: String = str(eff.get("mode", "front")) # front | back | all
+			var br_cnt: int = maxi(1, ValueResolver.resolve_int(eff.get("count", 1), st, ctx))
+			var br_mult: int = maxi(1, int(eff.get("mult", 2)))
+			controller.break_runesmith_runes(br_mode, br_cnt, br_mult, target_enemy, events)
+
+		"enhance_hand":
+			var eh_mode: String = str(eff.get("mode", "leftmost")) # leftmost | random | all | attacks | skills
+			var eh_cnt: int = maxi(1, int(eff.get("count", 1)))
+			var eh_stacks: int = maxi(1, int(eff.get("stacks", 1)))
+			var eh_stasis: bool = bool(eff.get("grant_stasis", false))
+			var eh_cands: Array[CardInstance] = []
+			for hc_e in st.hand:
+				if hc_e.definition.unplayable:
+					continue
+				if eh_mode == "attacks" and hc_e.definition.type != "attack":
+					continue
+				if eh_mode == "skills" and hc_e.definition.type != "skill":
+					continue
+				eh_cands.append(hc_e)
+			if eh_mode in ["all", "attacks", "skills"]:
+				for ec_i in eh_cands:
+					ec_i.enhance_stacks += eh_stacks
+					if eh_stasis:
+						ec_i.stasis_locked = true
+			elif eh_mode == "leftmost":
+				for k_e in range(mini(eh_cnt, eh_cands.size())):
+					eh_cands[k_e].enhance_stacks += eh_stacks
+					if eh_stasis:
+						eh_cands[k_e].stasis_locked = true
+			else:
+				for _re in range(mini(eh_cnt, eh_cands.size())):
+					var r_idx: int = controller.rng.randi_range(0, eh_cands.size() - 1)
+					eh_cands[r_idx].enhance_stacks += eh_stacks
+					if eh_stasis:
+						eh_cands[r_idx].stasis_locked = true
+					eh_cands.remove_at(r_idx)
+
+		"downgrade_hand":
+			var dg_cnt: int = maxi(1, int(eff.get("count", 1)))
+			var downgraded_n: int = 0
+			for _dgi in range(dg_cnt):
+				var pick_dg: CardInstance = null
+				for hc_dg in st.hand:
+					if hc_dg.stasis_locked:
+						pick_dg = hc_dg
+						break
+				if pick_dg == null:
+					for hc_dg2 in st.hand:
+						if hc_dg2.enhance_stacks > 0:
+							pick_dg = hc_dg2
+							break
+				if pick_dg == null:
+					for hc_dg3 in st.hand:
+						if hc_dg3.upgraded:
+							pick_dg = hc_dg3
+							break
+				if pick_dg != null:
+					downgraded_n += 1
+					if pick_dg.stasis_locked:
+						pick_dg.stasis_locked = false
+					elif pick_dg.enhance_stacks > 0:
+						pick_dg.enhance_stacks = maxi(0, pick_dg.enhance_stacks - 1)
+					elif pick_dg.upgraded:
+						pick_dg.upgraded = false
+			if downgraded_n > 0 and bool(eff.get("bonus_on_downgrade", false)):
+				var dg_en: int = int(eff.get("bonus_energy", 0))
+				if dg_en > 0:
+					st.energy += dg_en
+					events.append({"type": "energy_changed", "delta": dg_en, "energy": st.energy})
+				var dg_dr: int = int(eff.get("bonus_draw", 0))
+				if dg_dr > 0:
+					controller.draw_cards(dg_dr, events)
+
+		"gain_combat_gold":
+			var g_gold: int = maxi(1, ValueResolver.resolve_int(eff.get("amount", 4), st, ctx))
+			if st.player != null:
+				controller.apply_status_to_unit(st.player, "combat_gold", g_gold, "gambler", events)
+
+		"spend_combat_gold":
+			if st.player != null:
+				var cur_gold: int = st.player.get_status("combat_gold")
+				var spend_all_g: bool = bool(eff.get("all", false))
+				var req_g: int = cur_gold if spend_all_g else maxi(1, ValueResolver.resolve_int(eff.get("cost", 4), st, ctx))
+				var req_full_g: bool = bool(eff.get("require_full", true))
+				if cur_gold <= 0 or (req_full_g and not spend_all_g and cur_gold < req_g):
+					var else_g: Array = eff.get("else_actions", [])
+					if not else_g.is_empty():
+						return execute_actions(else_g, controller, ctx, events)
+					return false
+				var paid_g: int = mini(cur_gold, req_g)
+				controller.apply_status_to_unit(st.player, "combat_gold", -paid_g, "spend_gold", events)
+				st.gold_spent_this_turn += paid_g
+				st.gold_spent_combat += paid_g
+				var he_g: int = st.player.get_status("house_edge")
+				if he_g > 0:
+					for ehe2 in st.enemies:
+						if ehe2.is_alive():
+							controller.apply_attack_damage(st.player, ehe2, he_g, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "house_edge"})
+				controller.advance_gambler_contracts("gold_spent", paid_g, events)
+				var dmg_pg: int = int(eff.get("damage_per_gold", 0))
+				if dmg_pg > 0:
+					var gt_mode: String = str(eff.get("target", "enemy"))
+					for gv_g in _resolve_damage_targets(gt_mode, target_enemy, controller, ctx):
+						if gv_g.is_alive():
+							var f_gd: int = DamageCalculator.calculate_attack_damage(paid_g * dmg_pg, st.player, gv_g, card, st)
+							controller.apply_attack_damage(st.player, gv_g, f_gd, events, {"is_aoe": gt_mode == "all_enemies", "aoe_wave": 0, "aoe_card_id": card.definition.id if card != null else "spend_gold"})
+				var blk_pg: int = int(eff.get("block_per_gold", 0))
+				if blk_pg > 0:
+					var f_gb: int = DamageCalculator.calculate_block_gain(paid_g * blk_pg, st.player)
+					st.player.block += f_gb
+					events.append({"type": "block_gained", "unit_id": st.player.id, "amount": f_gb, "total_block": st.player.block})
+				var then_g: Array = eff.get("then_actions", [])
+				if not then_g.is_empty():
+					return execute_actions(then_g, controller, ctx, events)
+
+		"sign_contract":
+			var ct_cond: String = str(eff.get("cond", "cards_played"))
+			var ct_val: int = maxi(1, int(eff.get("target_val", 3)))
+			var ct_rk: String = str(eff.get("reward_kind", "damage_all"))
+			var ct_amt: int = maxi(1, ValueResolver.resolve_int(eff.get("reward_amt", 14), st, ctx))
+			controller.sign_gambler_contract(ct_cond, ct_val, ct_rk, ct_amt, events)
+
+		"animate_tools":
+			var sp_tools: int = int(eff.get("spawn_count", 0))
+			var tool_upg: bool = bool(eff.get("upgraded", false))
+			var buff_t: int = int(eff.get("buff_damage", 0))
+			var fire_all: bool = bool(eff.get("auto_fire", false))
+			var tool_def: CardDefinition = controller.card_db.get_card("gambler_tool")
+			if tool_def != null and sp_tools > 0:
+				for _sti in range(sp_tools):
+					controller.create_card_into_pile(tool_def, "hand", false, events, tool_upg)
+			if buff_t > 0:
+				for p_tl in [st.hand, st.draw_pile, st.discard_pile]:
+					for ct_l in p_tl:
+						if (ct_l as CardInstance).definition.id == "gambler_tool":
+							(ct_l as CardInstance).bonus_damage += buff_t
+			if fire_all:
+				var all_tools: Array[CardInstance] = []
+				for ht_l in st.hand:
+					if ht_l.definition.id == "gambler_tool":
+						all_tools.append(ht_l)
+				for dt_l in st.discard_pile:
+					if dt_l.definition.id == "gambler_tool":
+						all_tools.append(dt_l)
+				for tl_inst in all_tools:
+					if st.is_combat_over():
+						break
+					var ttgt_a: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else controller._pick_random_alive_enemy()
+					if ttgt_a != null:
+						var t_ctx: Dictionary = {"card": tl_inst, "target_enemy": ttgt_a, "x_paid": 0, "is_repeat": true}
+						execute_actions(tl_inst.get_active_effects(st), controller, t_ctx, events)
+
+		"foresight_scry":
+			var scry_amt: int = maxi(1, ValueResolver.resolve_int(eff.get("amount", 3), st, ctx))
+			controller.perform_prophet_foresight(scry_amt, events)
+
+		"trigger_prophecy":
+			if st.player != null:
+				var pr_gain: int = int(eff.get("gain", 0))
+				if pr_gain > 0:
+					controller.apply_status_to_unit(st.player, "prophecy", pr_gain, "prophecy", events)
+				var cur_pr: int = st.player.get_status("prophecy")
+				var thresh_pr: int = maxi(1, int(eff.get("threshold", 1)))
+				if cur_pr >= thresh_pr and bool(eff.get("consume", true)):
+					st.player.set_status("prophecy", 0)
+					events.append({"type": "status_changed", "unit_id": st.player.id, "status": "prophecy", "delta": -cur_pr, "value": 0, "trigger": "finality"})
+					var pr_dmg: int = int(eff.get("dmg_per_stack", 5))
+					if pr_dmg > 0:
+						var pt_mode: String = str(eff.get("target", "all_enemies"))
+						for pv_p in _resolve_damage_targets(pt_mode, target_enemy, controller, ctx):
+							if pv_p.is_alive():
+								var f_prd: int = DamageCalculator.calculate_attack_damage(cur_pr * pr_dmg, st.player, pv_p, card, st)
+								controller.apply_attack_damage(st.player, pv_p, f_prd, events, {"is_aoe": pt_mode == "all_enemies", "aoe_wave": 0, "aoe_card_id": card.definition.id if card != null else "finality"})
+					var pr_blk: int = int(eff.get("block_per_stack", 0))
+					if pr_blk > 0:
+						var f_prb: int = DamageCalculator.calculate_block_gain(cur_pr * pr_blk, st.player)
+						st.player.block += f_prb
+						events.append({"type": "block_gained", "unit_id": st.player.id, "amount": f_prb, "total_block": st.player.block})
+
+		"quake_shatter":
+			if st.player != null:
+				var cur_cr: int = st.player.get_status("crust")
+				var spend_all_cr: bool = bool(eff.get("all", false))
+				var req_cr: int = cur_cr if spend_all_cr else mini(cur_cr, maxi(0, ValueResolver.resolve_int(eff.get("consume_crust", 2), st, ctx)))
+				var blk_div: int = int(eff.get("include_block_div", 0))
+				var extra_waves_from_blk: int = 0
+				if blk_div > 0 and st.player.block >= blk_div:
+					extra_waves_from_blk = int(st.player.block / blk_div)
+					st.player.block = 0
+					events.append({"type": "block_gained", "unit_id": st.player.id, "amount": 0, "total_block": 0})
+				if req_cr > 0:
+					controller.apply_status_to_unit(st.player, "crust", -req_cr, "quake_shatter", events)
+					st.crust_consumed_combat += req_cr
+					var sc_q: int = st.player.get_status("seismic_core")
+					if sc_q > 0:
+						for esq in st.enemies:
+							if esq.is_alive():
+								controller.apply_attack_damage(st.player, esq, sc_q * req_cr, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "seismic_core"})
+					controller.dispatch_trigger("on_crust_consumed", {"amount": req_cr}, events)
+				var total_q_stacks: int = req_cr + extra_waves_from_blk
+				var base_q_dmg: int = int(eff.get("base_damage", 0))
+				var per_cr_dmg: int = int(eff.get("dmg_per_crust", 6))
+				var raw_qd: int = base_q_dmg + total_q_stacks * per_cr_dmg
+				var add_trem: int = int(eff.get("apply_tremor", 0))
+				var qt_mode: String = str(eff.get("target", "all_enemies"))
+				if raw_qd > 0 or add_trem > 0:
+					for qv in _resolve_damage_targets(qt_mode, target_enemy, controller, ctx):
+						if not qv.is_alive():
+							continue
+						var trem_bonus: int = qv.get_status("tremor") * 4 if total_q_stacks > 0 else 0
+						if raw_qd + trem_bonus > 0:
+							var f_qd: int = DamageCalculator.calculate_attack_damage(raw_qd + trem_bonus, st.player, qv, card, st)
+							controller.apply_attack_damage(st.player, qv, f_qd, events, {"is_aoe": qt_mode == "all_enemies", "aoe_wave": 0, "aoe_card_id": card.definition.id if card != null else "quake"})
+						if add_trem > 0 and qv.is_alive():
+							controller.apply_status_to_unit(qv, "tremor", add_trem, "quake", events)
 
 	return false
 

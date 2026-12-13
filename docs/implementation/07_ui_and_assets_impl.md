@@ -1,6 +1,6 @@
 # 07 - UI 表现层、三端适配与美术管线实现设计
 
-- **文档状态**：`Phase 5.5 已定稿（严格对标《杀戮尖塔 2》极简无框 UI 与原版交互：无框流式状态浮标 + 纯图全屏选角 + 纯图标爬塔地图 + 奖励选中确认）`
+- **文档状态**：`Phase 18.0 已定稿（首页聚焦标准模式/套牌模式/联机对战三入口并下线模式二 + 7 大新角色机制全套高清纯矢量状态图标与程序化卡画）`
 - **对应产品文档**：[07_art_and_ui.md](../design/07_art_and_ui.md)
 
 ---
@@ -140,3 +140,4 @@
 | 2026-12-10 | Phase 15.2 修复储君【汇流】结束回合误飞弃牌堆视觉 Bug 与状态图标缺失：`CombatView._on_end_turn_pressed` 补齐 `st_now.retain_hand_this_turn` 与 `retain_hand_turn` 判定，确保打出【汇流】后点击结束回合时手牌稳稳停留在扇面原位绝不飞向弃牌堆或被清空重抽；`StatusBadgeBar` 新增 `retain_hand_turn`（「保留手牌」）青色双叠卡矢量图标与点击浮窗说明 |
 | 2026-12-10 | Phase 15.3 营火休息处【举重】可视化 UI、全场景顶栏宝物栏与混乱状态矢量图标：① `RestSiteView` 新增营火【举重】大按钮（`_RestIconCanvas` 纯矢量壶铃/杠铃绘制，`antialiased=false`）与两步防误触确认层，顶栏新增已拥有宝物徽章栏（点击壶铃显示 `X/3` 已举进度）与 `永久力量 +X` 胶囊；② `ShopView` 顶栏同步新增已拥有宝物徽章栏与点击说明气泡；③ `StatusBadgeBar` 新增 `confused`（「混乱」）异蛇竖瞳旋涡矢量图标；④ `CombatView` 战后选牌网格自适应 6~9 张候选卡牌缩放排版，并修复宝物 `hp_lost` 缺 `unit_hp` 误播英雄死亡动画与 `block_gained` 护盾数字闪跳问题；新增 `card_miracle.svg`、`card_insight.svg`、`card_safety.svg` 3 张衍生牌 SVG 卡画 |
 | 2026-12-10 | Phase 16.0 标准模式二 4 英雄 UI 矩阵、18 个新机制状态高清纯矢量徽标与 Android APK 自动签名发布流水线落地：① `HomeView` 标准模式二入口更新为 `原创 200 精品 · 4 英雄` 与 `2×2` 立绘缩略框，`CharacterSelectView` 自动适配 4 英雄并排全屏选角与底部 4 件专属初始宝物胶囊，`CombatView.ROLE_BATTLE_VISUALS` 精准绑定 `m2_role_01~04` 的选角/战斗立绘与差异化攻击动作；② `StatusBadgeBar` 全量新增 18 个模式二新状态与核心法则能力的专属纯矢量图标（全程 `antialiased=false` 严格兼容移动 WebGL2）；③ `game/export_presets.cfg` 新增 `[preset.1]` Android 导出预设（`arm64-v8a` + `armeabi-v7a`、横屏沉浸式全屏 `immersive_mode=true`、局域网联机网络权限），新建 `.github/workflows/build_apk.yml` 实现 Godot 4.3 Android APK 云端自动签名构建、`apksigner` 验签并持续更新发布至 GitHub Releases `latest-apk` 固定永久直链 |
+| 2026-12-13 | Phase 18.0 首页下线标准模式二入口并补齐 7 大新复刻职业全量视觉支持：① `HomeView` 下线/隐藏实验性的“标准模式二”入口卡片，聚焦呈现【标准模式（12 职业融合 · 12 英雄）】、【套牌模式（12 职业筛选）】与【联机对战】三大核心入口；② `DeckDraftView` 套牌模式筛选器自动支持全部 12 职业卡池筛选，`CardView._ProceduralCardArt` 扩展支持 7 大新增职业卡牌与衍生牌按职业主题色板+ID哈希绘制高辨识度程序化矢量图腾（`antialiased=false`）；③ `OrbSlotsWidget` 补充工程师 `miner_orb`（采矿机金齿轮球）、`turret`（炮塔赤钢准星球）、`land_mine`（地雷警示球）专属矢量球体渲染，`StatusBadgeBar` 全量新增愚者/邪教徒/工程师/符文铁匠/蛇教赌徒/先知/地壳行者全部可见状态与能力的中文名、动态描述与纯矢量无抗锯齿图标 |

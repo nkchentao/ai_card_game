@@ -72,7 +72,16 @@ func add_status(status_id: String, delta: int) -> int:
 		"delayed_count", "stagger_shield", "deferred_dmg", "stasis", "resonance", "magnetized",
 		"trick_bomb", "burn_mark", "frost_mark",
 		"time_compound", "delayed_echo", "time_buffer", "time_loop",
-		"aftershock", "resonance_amp", "kinetic_recycle", "trick_amp", "meltdown_amp"
+		"aftershock", "resonance_amp", "kinetic_recycle", "trick_amp", "meltdown_amp",
+		# Phase 18.0 愚者 + 六大经典角色 Mod 非负状态
+		"aim", "quiver_max", "arrows_available", "impaled_arrows",
+		"melody_wah", "melody_cho", "melody_ki", "mythic_form", "joyful_echo",
+		"sacrifice_rite", "blood_altar", "feather_storm", "dark_chant",
+		"oil", "assembly_line", "overcharge_core", "auto_turret_mod",
+		"elem_ignis", "elem_terra", "elem_aqua", "potency", "active_runes", "master_anvil", "elemental_furnace",
+		"combat_gold", "active_contracts", "house_edge", "loaded_dice",
+		"know_fate", "prophecy", "astral_stance", "divine_scale",
+		"crust", "tremor", "tectonic_plate", "seismic_core"
 	]:
 		new_val = maxi(0, new_val)
 	if new_val == 0:
@@ -93,8 +102,8 @@ func set_status(status_id: String, value: int) -> int:
 func decrement_end_of_turn_statuses() -> Dictionary:
 	var changed: Dictionary = {}
 
-	# 易伤 / 虚弱 / 脆弱 / 无实体 / 鸣响 / 摧残 / 凝滞 每回合 -1
-	for sid in ["vulnerable", "weak", "frail", "intangible", "ringing", "debilitate", "stasis"]:
+	# 易伤 / 虚弱 / 脆弱 / 无实体 / 鸣响 / 摧残 / 凝滞 / 震荡 每回合 -1
+	for sid in ["vulnerable", "weak", "frail", "intangible", "ringing", "debilitate", "stasis", "tremor"]:
 		if get_status(sid) > 0:
 			changed[sid] = add_status(sid, -1)
 

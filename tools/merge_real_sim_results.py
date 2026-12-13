@@ -43,6 +43,95 @@ TYPE_CN = {
 }
 
 
+ALL_12_POOLS = (
+    "ironclad", "silent", "defect", "regent", "necrobinder",
+    "fool", "cultist", "engineer", "runesmith", "gambler", "prophet", "geowalker",
+)
+
+
+def _flatten_card_effects(c_raw: dict) -> list[dict]:
+    out: list[dict] = []
+    queue = list(c_raw.get("effects", []))
+    while queue:
+        item = queue.pop(0)
+        if not isinstance(item, dict):
+            continue
+        out.append(item)
+        for sub_k in ("actions", "then_actions", "else_actions", "then_effects", "else_effects", "on_kill_actions"):
+            sub_v = item.get(sub_k)
+            if isinstance(sub_v, list):
+                queue.extend(sub_v)
+    return out
+
+
+def _is_self_sufficient_starter_common(c_raw: dict) -> bool:
+    """
+    严格遵守标准模式一 12 角色反固化轻开局与闭环自洽铁律（与 run_tests.gd 100% 对齐）：
+    1) rarity == 'common'，type in ('attack', 'skill')，0 <= cost <= 1；
+    2) 不得为 unplayable / sly / is_osty_attack / requires_arrow / star_cost > 0 / is_x_cost / is_x_star_cost；
+    3) 不得扣减充能球槽位（add_orb_slots < 0），避免与充能球牌搭档冲突；
+    4) 不得为纯 0 前置废牌（如纯拔箭/纯悲转喜/纯烧仪式/纯爆石油/纯敲碎符文/纯震裂地壳/纯依奥斯提存活/纯依灾厄/纯依自伤/纯依消耗等）。
+    """
+    if str(c_raw.get("rarity", "")) != "common":
+        return False
+    if str(c_raw.get("type", "")) not in ("attack", "skill"):
+        return False
+    cost = int(c_raw.get("cost", 1))
+    if cost < 0 or cost > 1:
+        return False
+    if any(bool(c_raw.get(k, False)) for k in ("unplayable", "sly", "is_osty_attack", "requires_arrow", "is_x_cost", "is_x_star_cost")):
+        return False
+    if int(c_raw.get("star_cost", 0)) > 0:
+        return False
+    if str(c_raw.get("id", "")) == "radiate":
+        return False
+
+    flat = _flatten_card_effects(c_raw)
+    has_base_out = False
+    for top_e in c_raw.get("effects", []):
+        if not isinstance(top_e, dict) or top_e.get("conditions"):
+            continue
+        et = str(top_e.get("type", ""))
+        if et in ("damage", "deal_damage", "damage_all", "damage_random", "block", "gain_block", "draw", "draw_cards", "gain_energy", "melody_strike", "craft_rune", "gain_elements", "foresight", "foresight_scry", "know_fate", "gain_arrows", "gain_quiver", "gain_material_stock", "produce_material", "gain_combat_gold"):
+            amt = top_e.get("amount", 1)
+            if isinstance(amt, (int, float)) and amt > 0:
+                has_base_out = True
+            elif isinstance(amt, dict) and int(amt.get("base", 0)) > 0:
+                has_base_out = True
+
+    forbidden_statuses = {
+        "calcify", "rupture", "feel_no_pain", "dark_embrace",
+        "loop", "hailstorm", "parry", "phantom_blades", "accuracy", "accelerant",
+    }
+    pure_consumer_effects = {
+        "pull_arrows", "dislodge_arrows", "convert_sadness_to_joy", "consume_ritual",
+        "detonate_oil", "smash_runes", "break_rune", "shatter_crust", "quake_shatter", "tremor_burst",
+        "osty_damage", "kill_osty", "heal_osty", "evoke_orb", "evoke_all_orbs",
+        "trigger_poison", "double_poison", "trigger_doom_execute",
+    }
+    for d in flat:
+        et = str(d.get("type", ""))
+        if et == "add_orb_slots":
+            amt = d.get("amount", 0)
+            if isinstance(amt, (int, float)) and amt < 0:
+                return False
+        if et == "register_rule" and str(d.get("trigger", "")) in ("on_hp_lost", "on_card_exhausted", "on_foresight_discarded"):
+            return False
+        if et == "apply_status" and str(d.get("status", "")) in forbidden_statuses:
+            return False
+        if et in ("consume_material", "consume_card_charge", "spend_combat_gold") and not has_base_out:
+            if not d.get("else_actions"):
+                return False
+        if et in pure_consumer_effects and not has_base_out:
+            return False
+        conds = d.get("conditions")
+        if isinstance(conds, list):
+            for c in conds:
+                if isinstance(c, dict) and str(c.get("type", "")) in ("osty_alive", "doom_applied_this_turn"):
+                    return False
+    return True
+
+
 def load_card_meta(repo_root: Path) -> dict[str, dict]:
     meta: dict[str, dict] = {}
     pack_specs = [
@@ -51,6 +140,13 @@ def load_card_meta(repo_root: Path) -> dict[str, dict]:
         ("cards_defect.json", "故障机器人", "defect"),
         ("cards_regent.json", "储君", "regent"),
         ("cards_necrobinder.json", "亡灵契约师", "necrobinder"),
+        ("cards_fool.json", "愚者", "fool"),
+        ("cards_cultist.json", "邪教徒", "cultist"),
+        ("cards_engineer.json", "工程师", "engineer"),
+        ("cards_runesmith.json", "符文铁匠", "runesmith"),
+        ("cards_gambler.json", "蛇教赌徒", "gambler"),
+        ("cards_prophet.json", "先知", "prophet"),
+        ("cards_geowalker.json", "地壳行者", "geowalker"),
     ]
     for fname, pool_cn, pool_id in pack_specs:
         fpath = repo_root / "game/data" / fname
@@ -72,6 +168,7 @@ def load_card_meta(repo_root: Path) -> dict[str, dict]:
                 "rarity_cn": RAR_CN.get(str(c.get("rarity", "common")), str(c.get("rarity", ""))),
                 "cost": int(c.get("cost", 1)),
                 "tags": list(c.get("mechanic_tags", [])),
+                "starter_ok": _is_self_sufficient_starter_common(c),
             }
     return meta
 
@@ -179,13 +276,13 @@ def rebuild_roles_from_winning_decks(
     - 从每个簇中按 TF-IDF 辨识度 × 胜率挑选 2 张互不重复的代表性初始牌（允许 common 白卡或 uncommon 蓝卡，严禁金卡！）；
     - 为 6 位英雄固定 3 近战 + 3 远程的差异化战斗风格 combat_style，供战斗界面呈现截然不同的造型与攻防特效。
     """
-    k = len(existing_roles) if existing_roles else 6
+    k = len(existing_roles) if existing_roles else 12
     if len(winning_decks) < k * 3 or not embeddings:
         print(f"[roles] 获胜卡组数量不足 ({len(winning_decks)})，保留现有角色配置")
         return existing_roles
 
-    # 按实战分与胜场降序，取顶尖 3200 套高胜率获胜卡组
-    top_decks = sorted(winning_decks, key=lambda d: (-int(d["wins"]), -float(d["score"])))[:3200]
+    # 按实战分与胜场降序，取顶尖 6400 套全 12 职业高胜率获胜卡组
+    top_decks = sorted(winning_decks, key=lambda d: (-int(d["wins"]), -float(d["score"])))[:6400]
     dim = len(next(iter(embeddings.values())))
 
     deck_vecs: list[list[float]] = []
@@ -283,18 +380,18 @@ def rebuild_roles_from_winning_decks(
         "shadow_blade": "melee_slash",
     }
     tag_affinity_by_role = {
-        "cinder_breaker": {"vulnerable", "strength", "attack", "star"},
-        "plague_alchemist": {"poison"},
-        "serpent_reaper": {"shiv", "sly"},
-        "aegis_phantom": {"discard", "draw", "sly"},
-        "inferno_warden": {"exhaust", "self_damage", "soul"},
-        "demon_blademaster": {"orb", "focus", "energy"},
-        "sovereign_smith": {"forge", "block", "attack"},
-        "frost_automaton": {"orb", "frost", "focus", "block"},
-        "doom_harbinger": {"doom", "debuff", "weak"},
-        "astral_conjurer": {"star", "create", "draw"},
-        "star_nomad": {"star", "attack", "energy"},
-        "ashen_lich": {"summon", "soul", "block"},
+        "cinder_breaker": {"vulnerable", "strength", "crust", "quake"},
+        "plague_alchemist": {"poison", "oil", "material"},
+        "serpent_reaper": {"shiv", "arrow", "melody"},
+        "aegis_phantom": {"discard", "sly", "foresight", "know_fate"},
+        "inferno_warden": {"self_damage", "blood_stained", "sacrifice", "exhaust"},
+        "demon_blademaster": {"zero_cost", "gold_bet", "contract", "tool"},
+        "sovereign_smith": {"forge", "rune", "element", "enhance"},
+        "frost_automaton": {"orb", "focus", "turret", "material"},
+        "doom_harbinger": {"doom", "prophecy", "debuff"},
+        "astral_conjurer": {"foresight", "tarot", "know_fate", "create"},
+        "star_nomad": {"stars", "star", "emotion", "arrow"},
+        "ashen_lich": {"summon", "soul", "ritual", "feather"},
     }
 
     # 计算每个簇的高频套路画像与与各英雄立绘的契合度，做最优 1:1 匹配
@@ -331,12 +428,22 @@ def rebuild_roles_from_winning_decks(
     # 贪心 1:1 匹配 6 个获胜卡组簇到 6 位英雄模板
     used_clusters: set[int] = set()
     used_sigs: set[str] = set()
+    used_sig_pools: dict[str, int] = {}
     updated_roles: list[dict] = []
 
     tag_cn_map = {
         "poison": "剧毒", "shiv": "小刀", "discard": "弃牌", "block": "厚甲",
         "exhaust": "消耗", "strength": "力量", "vulnerable": "易伤", "weak": "虚弱",
         "self_damage": "自伤", "draw": "过牌", "energy": "产费", "sly": "奇巧", "retain": "保留",
+        "orb": "充能球", "focus": "集中", "stars": "星辉", "star": "星辉", "forge": "铸剑",
+        "summon": "召唤", "soul": "灵魂", "doom": "灾厄", "zero_cost": "零费", "create": "造牌",
+        "arrow": "射箭", "melody": "旋律", "emotion": "悲喜", "tarot": "塔罗",
+        "ritual": "祭祀", "sacrifice": "献仪", "blood_stained": "血染", "feather": "神羽",
+        "material": "材料", "turret": "炮台", "oil": "石油",
+        "element": "元素", "rune": "符文", "enhance": "强化",
+        "gold_bet": "赌金", "contract": "契约", "tool": "诡器",
+        "foresight": "预见", "know_fate": "知命", "prophecy": "预言",
+        "crust": "地壳", "quake": "震裂",
     }
 
     for role_orig in existing_roles:
@@ -356,16 +463,28 @@ def rebuild_roles_from_winning_decks(
             best_info = next(inf for inf in cluster_infos if inf["ci"] not in used_clusters)
         used_clusters.add(best_info["ci"])
 
-        # Phase 7.1：标准模式全面开放 5 大职业融合，12 位角色代表牌允许全部 5 职业白/蓝牌（严禁金卡与先古牌！）
+        # Phase 18.0：标准模式全面融合 12 大职业，初始双卡严格遵守反固化轻开局铁律（0~1 费、common 白卡、非能力、100% 独立闭环自洽）
         cand_list: list[tuple[float, str]] = []
         for rep, _tf, cid in best_info["scored_cards"]:
             cm_i = card_meta.get(cid, {})
-            rar = cm_i.get("rarity", "")
             pid_i = cm_i.get("pool_id", "")
-            if pid_i in ("ironclad", "silent", "defect", "regent", "necrobinder") and rar in ("common", "uncommon") and cid not in used_sigs:
+            if pid_i in ALL_12_POOLS and cm_i.get("starter_ok", False) and cid not in used_sigs:
                 cand_list.append((rep, cid))
-                if len(cand_list) >= 14:
+                if len(cand_list) >= 22:
                     break
+        if len(cand_list) < 6:
+            # 补充与该簇质心余弦相似度最高的合法 0~1 费白卡
+            cent_v = best_info["centroid"]
+            extra_cands = []
+            for cid_e, cm_e in card_meta.items():
+                if cid_e in used_sigs or any(cid_e == x[1] for x in cand_list):
+                    continue
+                if cm_e.get("pool_id") in ALL_12_POOLS and cm_e.get("starter_ok", False):
+                    ev_e = embeddings.get(cid_e, [])
+                    sim_e = sum(ev_e[d] * cent_v[d] for d in range(min(len(ev_e), len(cent_v)))) if ev_e else 0.0
+                    extra_cands.append((max(0.01, sim_e * 0.25), cid_e))
+            extra_cands.sort(key=lambda x: (-x[0], x[1]))
+            cand_list.extend(extra_cands[: max(0, 12 - len(cand_list))])
 
         picked_sigs: list[str] = []
         if len(cand_list) >= 2:
@@ -375,35 +494,47 @@ def rebuild_roles_from_winning_decks(
             best_pair = (cand_list[0][1], cand_list[1][1])
             for a_i in range(len(cand_list)):
                 rep_a, cid_a = cand_list[a_i]
+                cm_a = card_meta.get(cid_a, {})
+                pool_a = str(cm_a.get("pool_id", ""))
                 for b_i in range(a_i + 1, len(cand_list)):
                     rep_b, cid_b = cand_list[b_i]
+                    cm_b = card_meta.get(cid_b, {})
+                    pool_b = str(cm_b.get("pool_id", ""))
                     co_cnt = sum(1 for d in c_decks if (cid_a in d["cards"] and cid_b in d["cards"]))
                     co_rate = co_cnt / float(c_tot)
                     syn_ab = 0.0
                     if syn_matrix is not None and id_to_pos is not None and cid_a in id_to_pos and cid_b in id_to_pos:
                         syn_ab = syn_matrix[id_to_pos[cid_a]][id_to_pos[cid_b]]
-                    # 同一簇里既有各自高辨识度，又在获胜卡组中强共现且具备正净协同！
-                    p_sc = (rep_a + rep_b) * 1.4 + co_rate * 2.2 + syn_ab * 0.9
+                    # 鼓励 1 攻 + 1 技攻防兼备，且鼓励覆盖尚未亮相的新老职业与跨职业混合火花
+                    atk_skl_bonus = 0.28 if cm_a.get("type") != cm_b.get("type") else 0.0
+                    div_a = 0.30 if used_sig_pools.get(pool_a, 0) == 0 else (0.10 if used_sig_pools.get(pool_a, 0) == 1 else -0.15)
+                    div_b = 0.30 if used_sig_pools.get(pool_b, 0) == 0 else (0.10 if used_sig_pools.get(pool_b, 0) == 1 else -0.15)
+                    cross_pool_bonus = 0.18 if pool_a != pool_b else 0.0
+                    p_sc = (rep_a + rep_b) * 1.35 + co_rate * 2.0 + syn_ab * 0.95 + atk_skl_bonus + div_a + div_b + cross_pool_bonus
                     if p_sc > best_pair_score:
                         best_pair_score = p_sc
                         best_pair = (cid_a, cid_b)
             picked_sigs = [best_pair[0], best_pair[1]]
-            used_sigs.add(best_pair[0])
-            used_sigs.add(best_pair[1])
+            for ps in picked_sigs:
+                used_sigs.add(ps)
+                p_id = str(card_meta.get(ps, {}).get("pool_id", ""))
+                used_sig_pools[p_id] = used_sig_pools.get(p_id, 0) + 1
         else:
             for _rep, cid in cand_list:
                 picked_sigs.append(cid)
                 used_sigs.add(cid)
-        # 兜底：若极端情况不足 2 张则允许跨簇全 5 职业非金非先古卡补足
+                p_id = str(card_meta.get(cid, {}).get("pool_id", ""))
+                used_sig_pools[p_id] = used_sig_pools.get(p_id, 0) + 1
+        # 兜底：若极端情况不足 2 张则从全 12 职业合法 0~1 费白卡补足
         if len(picked_sigs) < 2:
             for cid, cm in sorted(card_meta.items()):
-                if cm.get("pool_id") in ("ironclad", "silent", "defect", "regent", "necrobinder") and cm.get("rarity") in ("common", "uncommon") and cid not in used_sigs:
+                if cm.get("pool_id") in ALL_12_POOLS and cm.get("starter_ok", False) and cid not in used_sigs:
                     picked_sigs.append(cid)
                     used_sigs.add(cid)
                     if len(picked_sigs) >= 2:
                         break
 
-        # 依据两张代表卡池属性决定基础打击/防御贴合度（全面支持 5 职业基础牌）
+        # 依据两张代表卡池属性决定基础打击/防御贴合度（全面支持 12 职业基础牌）
         pool_votes: dict[str, int] = {}
         for s in picked_sigs:
             pid_s = str(card_meta.get(s, {}).get("pool_id", "ironclad"))
@@ -415,13 +546,24 @@ def rebuild_roles_from_winning_decks(
             "defect": ("strike_defect", "defend_defect"),
             "regent": ("strike_regent", "defend_regent"),
             "necrobinder": ("strike_necrobinder", "defend_necrobinder"),
+            "fool": ("strike_fool", "defend_fool"),
+            "cultist": ("strike_cultist", "defend_cultist"),
+            "engineer": ("strike_engineer", "defend_engineer"),
+            "runesmith": ("strike_runesmith", "defend_runesmith"),
+            "gambler": ("strike_gambler", "defend_gambler"),
+            "prophet": ("strike_prophet", "defend_prophet"),
+            "geowalker": ("strike_geowalker", "defend_geowalker"),
         }
         base_s, base_d = base_pair_map.get(dom_pool, ("strike", "defend"))
 
-        top_tag_keys = sorted(best_info["top_tags"].items(), key=lambda kv: -kv[1])[:2]
-        tag_desc = " · ".join(tag_cn_map.get(k, k) for k, _v in top_tag_keys) if top_tag_keys else "综合构筑"
+        top_tag_keys = [
+            (k_tg, v_tg)
+            for k_tg, v_tg in sorted(best_info["top_tags"].items(), key=lambda kv: -kv[1])
+            if k_tg not in ("attack", "skill", "power")
+        ][:2]
+        tag_desc = " · ".join(tag_cn_map.get(k, k) for k, _v in top_tag_keys) if top_tag_keys else "跨界混搭"
         sig_names = [
-            f"{card_meta.get(s, {}).get('name', s)}({RAR_CN.get(card_meta.get(s, {}).get('rarity', 'common'), '白')[:1]})"
+            f"{card_meta.get(s, {}).get('name', s)}[{card_meta.get(s, {}).get('pool', '')}·白]"
             for s in picked_sigs
         ]
         top6_names = [card_meta.get(cid, {}).get("name", cid) for _r, _t, cid in best_info["scored_cards"][:6]]
@@ -429,10 +571,10 @@ def rebuild_roles_from_winning_decks(
         role["combat_style"] = combat_styles.get(rid, "melee_slash")
         role["signature_cards"] = picked_sigs
         role["starter_deck"] = [base_s, base_s, base_s, base_s, base_d, base_d, base_d, base_d, picked_sigs[0], picked_sigs[1]]
-        role["playstyle"] = f"{tag_desc} · 获胜卡组簇"
+        role["playstyle"] = f"{tag_desc} · 自由演进"
         role["description"] = (
-            f"源自 {best_info['deck_count']} 套高胜率通关卡组聚类（均分 {best_info['avg_score']}）："
-            f"携带 {' + '.join(sig_names)} 出发，核心高胜率套路涵盖 {' / '.join(top6_names[:4])}。"
+            f"全 12 职业真战聚类流派（{best_info['deck_count']} 套获胜卡组，均分 {best_info['avg_score']}）："
+            f"反固化轻开局携 {' + '.join(sig_names)} 出发，核心跨界联动涵盖 {' / '.join(top6_names[:4])}。"
         )
         role["cluster_stats"] = {
             "winning_deck_count": best_info["deck_count"],
@@ -990,7 +1132,7 @@ def main() -> int:
     for r in roles:
         r.pop("_centroid", None)
 
-    # 硬校验 6 位角色初始代表牌：必须严格为 common 白卡或 uncommon 蓝卡，严禁 rare/ancient 金卡！
+    # 硬校验 12 位角色初始代表牌：必须严格为 0~1 费 common 白卡（非能力）、24 张互不重复且闭环自洽！
     seen_sigs: set[str] = set()
     for role in roles:
         sigs = role.get("signature_cards", [])
@@ -998,9 +1140,15 @@ def main() -> int:
             print(f"[FATAL] 角色 {role['id']} 代表牌数量不是 2 张: {sigs}", file=sys.stderr)
             return 1
         for sid in sigs:
-            rar = card_meta.get(sid, {}).get("rarity", "")
-            if rar not in ("common", "uncommon"):
-                print(f"[FATAL] 角色 {role['id']} 代表牌 {sid} 稀有度为 {rar}（必须为 common 白卡或 uncommon 蓝卡，严禁金卡！）", file=sys.stderr)
+            cm_s = card_meta.get(sid, {})
+            rar = cm_s.get("rarity", "")
+            tp_s = cm_s.get("type", "")
+            cst_s = int(cm_s.get("cost", 99))
+            if rar != "common" or tp_s not in ("attack", "skill") or cst_s > 1 or sid in seen_sigs:
+                print(
+                    f"[FATAL] 角色 {role['id']} 代表牌 {sid} 不符合反固化 0~1费唯一白卡约束: rar={rar}, type={tp_s}, cost={cst_s}, dup={sid in seen_sigs}",
+                    file=sys.stderr,
+                )
                 return 1
             seen_sigs.add(sid)
 
@@ -1267,12 +1415,12 @@ tr:hover td{{background:#162238;}}
 <div class="note"><b>Phase 6.0 整体卡组相关性算法：</b>共实打 <b>{meta['simulated_decks']} 套 16 张跨职业卡组（含全部升级版+，标准每回合抽 {meta['base_turn_draw']} 张）× {len(active_benches)} 场黄金梯度标杆战 = {meta['simulated_matches']} 场真战</b>。采用<b>超加性经验贝叶斯净交互提升（剥离单卡主效应 + 置信收缩消除胜者诅咒）</b>融合<b>高胜率胜利卡组 PPMI + 12 维谱嵌入</b>，运行时将玩家当前整套卡组作为整体动态排序，逐层嵌套划分 <b>小聚类(前10) / 中聚类(前20) / 大聚类(前50)</b>，100% 跨职业开放！</div>
 <h2>一、黄金梯度标杆战全局基准表现</h2>
 <div class="bgrid">{''.join(bcards_html)}</div>
-<h2>二、以「高胜率获胜卡组」为单位聚类的 6 大角色（初始 2 张白/蓝代表牌）</h2>
+<h2>二、以「全 12 职业高胜率获胜卡组」为单位聚类的 12 大涌现角色（反固化 0~1 费双白卡）</h2>
 <div class="bgrid">{''.join(role_cards_html)}</div>
-<h2>三、全牌库纯升级版(+)真战净协同总表</h2>
+<h2>三、全 12 职业纯升级版(+)真战净协同总表</h2>
 <div class="bar">
   <input id="q" placeholder="搜索卡牌名 / 协同伙伴名..." oninput="render()">
-  <select id="fPool" onchange="render()"><option value="">全部职业</option><option value="铁甲战士">铁甲战士</option><option value="静默猎手">静默猎手</option><option value="故障机器人">故障机器人</option><option value="储君">储君</option><option value="亡灵契约师">亡灵契约师</option></select>
+  <select id="fPool" onchange="render()"><option value="">全部 12 职业</option><option value="铁甲战士">铁甲战士</option><option value="静默猎手">静默猎手</option><option value="故障机器人">故障机器人</option><option value="储君">储君</option><option value="亡灵契约师">亡灵契约师</option><option value="愚者">愚者</option><option value="邪教徒">邪教徒</option><option value="工程师">工程师</option><option value="符文铁匠">符文铁匠</option><option value="蛇教赌徒">蛇教赌徒</option><option value="先知">先知</option><option value="地壳行者">地壳行者</option></select>
   <select id="fRar" onchange="render()"><option value="">全部稀有度</option><option value="common">白卡</option><option value="uncommon">蓝卡</option><option value="rare">金卡</option></select>
   <button class="blue" onclick="copyTableForDocs()">一键复制（粘贴进 Google Doc）</button>
   <button class="primary" onclick="downloadCSV()">下载 CSV</button>

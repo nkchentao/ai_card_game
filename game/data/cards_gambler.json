@@ -1,0 +1,1625 @@
+{
+  "schema_version": "3.0",
+  "pack_id": "core_gambler",
+  "name": "蛇教赌徒卡包（Cult Gambler）",
+  "version": "18.0.0",
+  "author": "core",
+  "source": "builtin",
+  "pool_name": "gambler_complete",
+  "description": "经典角色 Mod《蛇教赌徒》完整 57 张独立卡包：围绕战中赌金筹码赚取与豪掷梭哈、四类条件赌约契约即刻兑现、诡巧工具组装活化齐射以及赌桌弃牌洗牌联动构筑。",
+  "cards": [
+    {
+      "id": "strike_gambler",
+      "name": "打击",
+      "type": "attack",
+      "rarity": "basic",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_strike_gambler.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["common", "strength"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 6}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 9}
+        ]
+      }
+    },
+    {
+      "id": "defend_gambler",
+      "name": "防御",
+      "type": "skill",
+      "rarity": "basic",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_defend_gambler.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["common", "block"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "gamb_coin_toss",
+      "name": "弹币飞击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_coin_toss.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["gold_bet"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，获得 3 枚赌金。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "gain_combat_gold", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，获得 5 枚赌金。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "gain_combat_gold", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "gamb_chip_slash",
+      "name": "筹码削击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_chip_slash.svg",
+      "vfx_preset": "blood_rend",
+      "mechanic_tags": ["gold_bet"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；花费 3 枚赌金，额外造成 6 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "spend_combat_gold", "cost": 3, "require_full": true, "then_actions": [{"type": "damage", "amount": 6}]}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；花费 3 枚赌金，额外造成 9 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 9},
+          {"type": "spend_combat_gold", "cost": 3, "require_full": true, "then_actions": [{"type": "damage", "amount": 9}]}
+        ]
+      }
+    },
+    {
+      "id": "gamb_hidden_sleeve",
+      "name": "袖里藏刀",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_hidden_sleeve.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["tool", "sly"],
+      "keywords": ["sly"],
+      "description_template": "造成 {damage} 点伤害，将 1 张《诡巧工具》加入手牌。",
+      "effects": [
+        {"type": "damage", "amount": 6},
+        {"type": "animate_tools", "spawn_count": 1, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，将 1 张《诡巧工具+》加入手牌。",
+        "effects": [
+          {"type": "damage", "amount": 9},
+          {"type": "animate_tools", "spawn_count": 1, "upgraded": true}
+        ]
+      }
+    },
+    {
+      "id": "gamb_sly_flick",
+      "name": "千术飞牌",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "sly": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_sly_flick.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["sly", "discard", "gold_bet"],
+      "keywords": ["sly"],
+      "description_template": "奇巧。\n造成 {damage} 点伤害，获得 3 枚赌金。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "gain_combat_gold", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。\n造成 {damage} 点伤害，获得 5 枚赌金。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "gain_combat_gold", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "gamb_cut_deck_strike",
+      "name": "切牌猛击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_cut_deck_strike.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["draw", "discard"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，抽 2 张牌，丢弃 1 张牌。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "draw", "amount": 2},
+        {"type": "discard_hand", "mode": "choose", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，抽 2 张牌，丢弃 1 张牌。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "draw", "amount": 2},
+          {"type": "discard_hand", "mode": "choose", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "gamb_extort_blow",
+      "name": "勒索重击",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_extort_blow.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["gold_bet", "vulnerable"],
+      "keywords": ["vulnerable"],
+      "description_template": "造成 {damage} 点伤害，给予 2 层易伤，获得 4 枚赌金。",
+      "effects": [
+        {"type": "damage", "amount": 13},
+        {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2},
+        {"type": "gain_combat_gold", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，给予 2 层易伤，获得 6 枚赌金。",
+        "effects": [
+          {"type": "damage", "amount": 17},
+          {"type": "apply_status", "target": "enemy", "status": "vulnerable", "amount": 2},
+          {"type": "gain_combat_gold", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "gamb_scatter_coins",
+      "name": "撒币横扫",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_scatter_coins.svg",
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["aoe", "gold_bet", "weak"],
+      "keywords": ["weak"],
+      "description_template": "对所有敌人造成 {damage} 点伤害；花 3 赌金给予全体 1 层虚弱。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 7},
+        {"type": "spend_combat_gold", "cost": 3, "require_full": true, "then_actions": [{"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 1}]}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害；花 3 赌金给予全体 2 层虚弱。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 10},
+          {"type": "spend_combat_gold", "cost": 3, "require_full": true, "then_actions": [{"type": "apply_status", "target": "all_enemies", "status": "weak", "amount": 2}]}
+        ]
+      }
+    },
+    {
+      "id": "gamb_quick_draw_bet",
+      "name": "快手押注",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 0,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_quick_draw_bet.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["zero_cost", "contract", "aoe"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；赌约：打 3 张牌后对全体造成 9 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 4},
+        {"type": "sign_contract", "cond": "cards_played", "target_val": 3, "reward_kind": "damage_all", "reward_amt": 9}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；赌约：打 3 张牌后对全体造成 13 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 6},
+          {"type": "sign_contract", "cond": "cards_played", "target_val": 3, "reward_kind": "damage_all", "reward_amt": 13}
+        ]
+      }
+    },
+    {
+      "id": "gamb_double_dice",
+      "name": "双骰连掷",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_double_dice.svg",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["multi_hit", "gold_bet", "draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害 2 次；若持有至少 8 枚赌金，抽 1 张牌。",
+      "effects": [
+        {"type": "damage", "amount": 4, "hits": 2},
+        {"type": "conditional", "conditions": [{"type": "combat_gold_gte", "min": 8}], "then_actions": [{"type": "draw", "amount": 1}]}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害 2 次；若持有至少 8 枚赌金，抽 2 张牌。",
+        "effects": [
+          {"type": "damage", "amount": 6, "hits": 2},
+          {"type": "conditional", "conditions": [{"type": "combat_gold_gte", "min": 8}], "then_actions": [{"type": "draw", "amount": 2}]}
+        ]
+      }
+    },
+    {
+      "id": "gamb_serpent_fang",
+      "name": "蛇吻暗算",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_serpent_fang.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["poison", "gold_bet"],
+      "keywords": ["poison"],
+      "description_template": "造成 {damage} 点伤害，给予 3 层中毒，获得 2 枚赌金。",
+      "effects": [
+        {"type": "damage", "amount": 6},
+        {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 3},
+        {"type": "gain_combat_gold", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，给予 5 层中毒，获得 3 枚赌金。",
+        "effects": [
+          {"type": "damage", "amount": 8},
+          {"type": "apply_status", "target": "enemy", "status": "poison", "amount": 5},
+          {"type": "gain_combat_gold", "amount": 3}
+        ]
+      }
+    },
+    {
+      "id": "gamb_pocket_wrench",
+      "name": "暗袋扳手",
+      "type": "attack",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_pocket_wrench.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["tool"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，所有《诡巧工具》本场伤害 +2。",
+      "effects": [
+        {"type": "damage", "amount": 7},
+        {"type": "animate_tools", "buff_damage": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，所有《诡巧工具》本场伤害 +3。",
+        "effects": [
+          {"type": "damage", "amount": 10},
+          {"type": "animate_tools", "buff_damage": 3}
+        ]
+      }
+    },
+    {
+      "id": "gamb_ante_up",
+      "name": "底注筹码",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_ante_up.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "gold_bet"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，获得 4 枚赌金。",
+      "effects": [
+        {"type": "block", "amount": 7},
+        {"type": "gain_combat_gold", "amount": 4}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，获得 6 枚赌金。",
+        "effects": [
+          {"type": "block", "amount": 10},
+          {"type": "gain_combat_gold", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "gamb_marked_cards",
+      "name": "记号洗牌",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_marked_cards.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "draw", "discard"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡，抽 2 张牌，丢弃 1 张牌。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "draw", "amount": 2},
+        {"type": "discard_hand", "mode": "choose", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，抽 2 张牌，丢弃 1 张牌。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "draw", "amount": 2},
+          {"type": "discard_hand", "mode": "choose", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "gamb_bribe_guard",
+      "name": "买通护卫",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_bribe_guard.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "gold_bet", "draw"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡；花 4 赌金额外获 6 点格挡并抽 1 张牌。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "spend_combat_gold", "cost": 4, "require_full": true, "block_per_gold": 0, "then_actions": [{"type": "block", "amount": 6}, {"type": "draw", "amount": 1}]}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡；花 4 赌金额外获 9 点格挡并抽 1 张牌。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "spend_combat_gold", "cost": 4, "require_full": true, "block_per_gold": 0, "then_actions": [{"type": "block", "amount": 9}, {"type": "draw", "amount": 1}]}
+        ]
+      }
+    },
+    {
+      "id": "gamb_tool_pouch",
+      "name": "暗器腰包",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_tool_pouch.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "tool", "sly"],
+      "keywords": ["block", "sly"],
+      "description_template": "获得 {block} 点格挡，将 1 张《诡巧工具》加入手牌。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "animate_tools", "spawn_count": 1, "upgraded": false}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡，将 2 张《诡巧工具》加入手牌。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "animate_tools", "spawn_count": 2, "upgraded": false}
+        ]
+      }
+    },
+    {
+      "id": "gamb_combo_wager",
+      "name": "连庄赌约",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_combo_wager.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["block", "contract", "draw"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡；赌约：打 3 张牌获 9 格挡并抽 2 张牌。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "sign_contract", "cond": "cards_played", "target_val": 3, "reward_kind": "block_draw", "reward_amt": 9}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡；赌约：打 3 张牌获 13 格挡并抽 2 张牌。",
+        "effects": [
+          {"type": "block", "amount": 9},
+          {"type": "sign_contract", "cond": "cards_played", "target_val": 3, "reward_kind": "block_draw", "reward_amt": 13}
+        ]
+      }
+    },
+    {
+      "id": "gamb_discard_wager",
+      "name": "换牌赌约",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_discard_wager.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["contract", "discard", "draw", "aoe"],
+      "keywords": [],
+      "description_template": "抽 2 弃 1；赌约：弃 2 张牌对全体造成 12 点伤害。",
+      "effects": [
+        {"type": "sign_contract", "cond": "discards", "target_val": 2, "reward_kind": "damage_all", "reward_amt": 12},
+        {"type": "draw", "amount": 2},
+        {"type": "discard_hand", "mode": "choose", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "抽 3 弃 1；赌约：弃 2 张牌对全体造成 16 点伤害。",
+        "effects": [
+          {"type": "sign_contract", "cond": "discards", "target_val": 2, "reward_kind": "damage_all", "reward_amt": 16},
+          {"type": "draw", "amount": 3},
+          {"type": "discard_hand", "mode": "choose", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "gamb_up_the_sleeve",
+      "name": "偷梁换柱",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 0,
+      "target": "self",
+      "sly": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_up_the_sleeve.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["sly", "zero_cost", "gold_bet", "draw"],
+      "keywords": ["sly"],
+      "description_template": "奇巧。\n获得 3 枚赌金，抽 1 张牌。",
+      "effects": [
+        {"type": "gain_combat_gold", "amount": 3},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。\n获得 5 枚赌金，抽 1 张牌。",
+        "effects": [
+          {"type": "gain_combat_gold", "amount": 5},
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "gamb_cautious_bet",
+      "name": "稳庄押注",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_cautious_bet.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "contract", "gold_bet", "energy"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡；赌约：无伤至下回合获 6 赌金与 2 能量。",
+      "effects": [
+        {"type": "block", "amount": 8},
+        {"type": "sign_contract", "cond": "no_damage_turn", "target_val": 1, "reward_kind": "gold_energy", "reward_amt": 6}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡；赌约：无伤至下回合获 9 赌金与 2 能量。",
+        "effects": [
+          {"type": "block", "amount": 11},
+          {"type": "sign_contract", "cond": "no_damage_turn", "target_val": 1, "reward_kind": "gold_energy", "reward_amt": 9}
+        ]
+      }
+    },
+    {
+      "id": "gamb_false_shuffle",
+      "name": "假洗回抽",
+      "type": "skill",
+      "rarity": "common",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_false_shuffle.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["shuffle", "draw", "gold_bet"],
+      "keywords": [],
+      "description_template": "将弃牌堆洗入抽牌堆，抽 2 张牌，获得 3 枚赌金。",
+      "effects": [
+        {"type": "force_shuffle"},
+        {"type": "draw", "amount": 2},
+        {"type": "gain_combat_gold", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "将弃牌堆洗入抽牌堆，抽 3 张牌，获得 4 枚赌金。",
+        "effects": [
+          {"type": "force_shuffle"},
+          {"type": "draw", "amount": 3},
+          {"type": "gain_combat_gold", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "gamb_high_roller",
+      "name": "豪客一掷",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_high_roller.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["gold_bet"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；最多花 6 枚赌金，每枚额外造成 2 点伤害。",
+      "effects": [
+        {"type": "damage", "amount": 12},
+        {"type": "spend_combat_gold", "cost": 6, "require_full": false, "damage_per_gold": 2, "target": "enemy"}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；最多花 6 枚赌金，每枚额外造成 3 点伤害。",
+        "effects": [
+          {"type": "damage", "amount": 15},
+          {"type": "spend_combat_gold", "cost": 6, "require_full": false, "damage_per_gold": 3, "target": "enemy"}
+        ]
+      }
+    },
+    {
+      "id": "gamb_automated_volley",
+      "name": "机关齐射",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_automated_volley.svg",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["tool", "multi_hit"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，加 1 张《诡巧工具》并令所有工具开火。",
+      "effects": [
+        {"type": "damage", "amount": 6},
+        {"type": "animate_tools", "spawn_count": 1, "upgraded": false, "auto_fire": true}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，加 1 张《诡巧工具+》并令所有工具开火。",
+        "effects": [
+          {"type": "damage", "amount": 9},
+          {"type": "animate_tools", "spawn_count": 1, "upgraded": true, "auto_fire": true}
+        ]
+      }
+    },
+    {
+      "id": "gamb_contract_killer",
+      "name": "契约刺客",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_contract_killer.svg",
+      "vfx_preset": "blood_rend",
+      "mechanic_tags": ["contract"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害（本场每达成 1 份赌约额外 +5）。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "contracts_fulfilled_combat", "base": 8, "mult": 5}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害（本场每达成 1 份赌约额外 +7）。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "contracts_fulfilled_combat", "base": 11, "mult": 7}}
+        ]
+      }
+    },
+    {
+      "id": "gamb_gold_fever_strike",
+      "name": "拜金狂击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_gold_fever_strike.svg",
+      "vfx_preset": "titan_surge",
+      "mechanic_tags": ["gold_bet"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害（每持有 1 枚赌金额外 +1）。",
+      "effects": [
+        {"type": "damage", "amount": {"source": "combat_gold", "base": 5, "mult": 1}}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害（每持有 1 枚赌金额外 +1）。",
+        "effects": [
+          {"type": "damage", "amount": {"source": "combat_gold", "base": 9, "mult": 1}}
+        ]
+      }
+    },
+    {
+      "id": "gamb_rake_sweep",
+      "name": "庄家抽水",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_rake_sweep.svg",
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["aoe", "gold_bet", "discard"],
+      "keywords": [],
+      "description_template": "对所有敌人造成 {damage} 点伤害，获得 4 枚赌金，丢弃 1 张牌。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 9},
+        {"type": "gain_combat_gold", "amount": 4},
+        {"type": "discard_hand", "mode": "choose", "count": 1}
+      ],
+      "upgrade": {
+        "description_template": "对所有敌人造成 {damage} 点伤害，获得 6 枚赌金，丢弃 1 张牌。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 12},
+          {"type": "gain_combat_gold", "amount": 6},
+          {"type": "discard_hand", "mode": "choose", "count": 1}
+        ]
+      }
+    },
+    {
+      "id": "gamb_blind_bet_smash",
+      "name": "盲注豪击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_blind_bet_smash.svg",
+      "vfx_preset": "earthquake_stomp",
+      "mechanic_tags": ["shuffle", "zero_cost"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害，将所有手牌本回合耗能随机变为 0 至 2。",
+      "effects": [
+        {"type": "damage", "amount": 15},
+        {"type": "randomize_hand_costs", "min_cost": 0, "max_cost": 2}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害，将所有手牌本回合耗能随机变为 0 至 1。",
+        "effects": [
+          {"type": "damage", "amount": 19},
+          {"type": "randomize_hand_costs", "min_cost": 0, "max_cost": 1}
+        ]
+      }
+    },
+    {
+      "id": "gamb_sly_ambush",
+      "name": "赌桌伏击",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 2,
+      "target": "all_enemies",
+      "sly": true,
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_sly_ambush.svg",
+      "vfx_preset": "whirlwind_cyclone",
+      "mechanic_tags": ["sly", "discard", "aoe", "vulnerable"],
+      "keywords": ["sly", "vulnerable"],
+      "description_template": "奇巧。\n对所有敌人造成 {damage} 点伤害，给予 1 层易伤。",
+      "effects": [
+        {"type": "damage", "target": "all_enemies", "amount": 13},
+        {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "奇巧。\n对所有敌人造成 {damage} 点伤害，给予 2 层易伤。",
+        "effects": [
+          {"type": "damage", "target": "all_enemies", "amount": 17},
+          {"type": "apply_status", "target": "all_enemies", "status": "vulnerable", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "gamb_tip_the_dealer",
+      "name": "打赏荷官",
+      "type": "attack",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_tip_the_dealer.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["gold_bet", "energy", "draw"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；花 4 赌金获得 1 点能量并抽 2 张牌。",
+      "effects": [
+        {"type": "damage", "amount": 8},
+        {"type": "spend_combat_gold", "cost": 4, "require_full": true, "then_actions": [{"type": "gain_energy", "amount": 1}, {"type": "draw", "amount": 2}]}
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；花 4 赌金获得 1 点能量并抽 3 张牌。",
+        "effects": [
+          {"type": "damage", "amount": 11},
+          {"type": "spend_combat_gold", "cost": 4, "require_full": true, "then_actions": [{"type": "gain_energy", "amount": 1}, {"type": "draw", "amount": 3}]}
+        ]
+      }
+    },
+    {
+      "id": "gamb_spendthrift_pact",
+      "name": "挥金契约",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_spendthrift_pact.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["contract", "gold_bet", "aoe"],
+      "keywords": [],
+      "description_template": "获 4 枚赌金；赌约：花费 6 枚赌金后对全体造成 18 点伤害。",
+      "effects": [
+        {"type": "gain_combat_gold", "amount": 4},
+        {"type": "sign_contract", "cond": "gold_spent", "target_val": 6, "reward_kind": "damage_all", "reward_amt": 18}
+      ],
+      "upgrade": {
+        "description_template": "获 6 枚赌金；赌约：花费 6 枚赌金后对全体造成 24 点伤害。",
+        "effects": [
+          {"type": "gain_combat_gold", "amount": 6},
+          {"type": "sign_contract", "cond": "gold_spent", "target_val": 6, "reward_kind": "damage_all", "reward_amt": 24}
+        ]
+      }
+    },
+    {
+      "id": "gamb_high_stakes_pact",
+      "name": "豪赌血契",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_high_stakes_pact.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["contract", "zero_cost", "energy", "gold_bet", "draw"],
+      "keywords": [],
+      "description_template": "抽 1 张牌；赌约：打 4 张牌后获 8 枚赌金与 2 点能量。",
+      "effects": [
+        {"type": "sign_contract", "cond": "cards_played", "target_val": 4, "reward_kind": "gold_energy", "reward_amt": 8},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "抽 2 张牌；赌约：打 4 张牌后获 11 枚赌金与 2 点能量。",
+        "effects": [
+          {"type": "sign_contract", "cond": "cards_played", "target_val": 4, "reward_kind": "gold_energy", "reward_amt": 11},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "gamb_shuffle_the_table",
+      "name": "掀桌换牌",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_gamb_shuffle_the_table.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["discard", "draw", "sly", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "丢弃所有手牌，抽 4 张牌。\n消耗。",
+      "effects": [
+        {"type": "discard_hand", "mode": "all"},
+        {"type": "draw", "amount": 4}
+      ],
+      "upgrade": {
+        "exhaust_self": false,
+        "description_template": "丢弃所有手牌，抽 4 张牌。",
+        "effects": [
+          {"type": "discard_hand", "mode": "all"},
+          {"type": "draw", "amount": 4}
+        ]
+      }
+    },
+    {
+      "id": "gamb_gilded_aegis",
+      "name": "镀金护盾",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_gilded_aegis.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "gold_bet"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡；最多花 5 枚赌金，每枚获 2 点格挡。",
+      "effects": [
+        {"type": "block", "amount": 6},
+        {"type": "spend_combat_gold", "cost": 5, "require_full": false, "block_per_gold": 2}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡；最多花 5 枚赌金，每枚获 3 点格挡。",
+        "effects": [
+          {"type": "block", "amount": 8},
+          {"type": "spend_combat_gold", "cost": 5, "require_full": false, "block_per_gold": 3}
+        ]
+      }
+    },
+    {
+      "id": "gamb_tinker_workshop",
+      "name": "暗器改装",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_tinker_workshop.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["tool", "sly"],
+      "keywords": ["sly"],
+      "description_template": "将 2 张《诡巧工具》加入手牌，所有工具本场伤害 +2。",
+      "effects": [
+        {"type": "animate_tools", "spawn_count": 2, "upgraded": false, "buff_damage": 2}
+      ],
+      "upgrade": {
+        "description_template": "将 2 张《诡巧工具+》加入手牌，所有工具本场伤害 +3。",
+        "effects": [
+          {"type": "animate_tools", "spawn_count": 2, "upgraded": true, "buff_damage": 3}
+        ]
+      }
+    },
+    {
+      "id": "gamb_hedge_bet",
+      "name": "对冲保单",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_hedge_bet.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["block", "contract", "draw"],
+      "keywords": ["block"],
+      "description_template": "获得 {block} 点格挡；赌约：无伤至下回合获 14 格挡并抽 2 张牌。",
+      "effects": [
+        {"type": "block", "amount": 9},
+        {"type": "sign_contract", "cond": "no_damage_turn", "target_val": 1, "reward_kind": "block_draw", "reward_amt": 14}
+      ],
+      "upgrade": {
+        "description_template": "获得 {block} 点格挡；赌约：无伤至下回合获 18 格挡并抽 2 张牌。",
+        "effects": [
+          {"type": "block", "amount": 12},
+          {"type": "sign_contract", "cond": "no_damage_turn", "target_val": 1, "reward_kind": "block_draw", "reward_amt": 18}
+        ]
+      }
+    },
+    {
+      "id": "gamb_loan_shark",
+      "name": "地下钱庄",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_gamb_loan_shark.svg",
+      "vfx_preset": "crimson_sacrifice",
+      "mechanic_tags": ["zero_cost", "gold_bet", "energy", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "失去 3 点生命，获得 10 枚赌金与 1 点能量。\n消耗。",
+      "effects": [
+        {"type": "lose_hp", "amount": 3},
+        {"type": "gain_combat_gold", "amount": 10},
+        {"type": "gain_energy", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "失去 2 点生命，获得 13 枚赌金与 1 点能量。\n消耗。",
+        "effects": [
+          {"type": "lose_hp", "amount": 2},
+          {"type": "gain_combat_gold", "amount": 13},
+          {"type": "gain_energy", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "gamb_sleight_mastery",
+      "name": "妙手点巧",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_sleight_mastery.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["sly", "draw", "gold_bet"],
+      "keywords": ["sly"],
+      "description_template": "抽 2 张牌，获 3 枚赌金，赋予 1 张技能手牌本回合奇巧。",
+      "effects": [
+        {"type": "draw", "amount": 2},
+        {"type": "gain_combat_gold", "amount": 3},
+        {"type": "grant_hand_sly", "card_type": "skill"}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "抽 2 张牌，获 3 枚赌金，赋予 1 张技能手牌本回合奇巧。",
+        "effects": [
+          {"type": "draw", "amount": 2},
+          {"type": "gain_combat_gold", "amount": 3},
+          {"type": "grant_hand_sly", "card_type": "skill"}
+        ]
+      }
+    },
+    {
+      "id": "gamb_lucky_seven",
+      "name": "幸运七点",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_lucky_seven.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["gold_bet", "draw", "energy", "block"],
+      "keywords": ["block"],
+      "description_template": "抽 2 张牌；若持有至少 7 枚赌金，获 1 点能量与 6 点格挡。",
+      "effects": [
+        {"type": "draw", "amount": 2},
+        {"type": "conditional", "conditions": [{"type": "combat_gold_gte", "min": 7}], "then_actions": [{"type": "gain_energy", "amount": 1}, {"type": "block", "amount": 6}]}
+      ],
+      "upgrade": {
+        "description_template": "抽 3 张牌；若持有至少 7 枚赌金，获 1 点能量与 8 点格挡。",
+        "effects": [
+          {"type": "draw", "amount": 3},
+          {"type": "conditional", "conditions": [{"type": "combat_gold_gte", "min": 7}], "then_actions": [{"type": "gain_energy", "amount": 1}, {"type": "block", "amount": 8}]}
+        ]
+      }
+    },
+    {
+      "id": "gamb_rigged_wheel",
+      "name": "暗箱轮盘",
+      "type": "skill",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_rigged_wheel.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["gold_bet", "zero_cost", "energy"],
+      "keywords": [],
+      "description_template": "获得 4 枚赌金，使手牌中耗能最高的 1 张牌本回合耗能变为 0。",
+      "effects": [
+        {"type": "gain_combat_gold", "amount": 4},
+        {"type": "discount_highest_cost_in_hand", "set_zero": true}
+      ],
+      "upgrade": {
+        "description_template": "获得 7 枚赌金，使手牌中耗能最高的 1 张牌本回合耗能变为 0。",
+        "effects": [
+          {"type": "gain_combat_gold", "amount": 7},
+          {"type": "discount_highest_cost_in_hand", "set_zero": true}
+        ]
+      }
+    },
+    {
+      "id": "gamb_loaded_dice",
+      "name": "灌铅骰子",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_loaded_dice.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["gold_bet", "draw"],
+      "keywords": ["power"],
+      "description_template": "回合开始时，获得 3 枚赌金并额外抽 1 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "loaded_dice", "amount": 3}
+      ],
+      "upgrade": {
+        "description_template": "回合开始时，获得 5 枚赌金并额外抽 1 张牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "loaded_dice", "amount": 5}
+        ]
+      }
+    },
+    {
+      "id": "gamb_house_edge",
+      "name": "庄家优势",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_house_edge.svg",
+      "vfx_preset": "flame_barrier_ring",
+      "mechanic_tags": ["gold_bet", "contract", "aoe"],
+      "keywords": ["power"],
+      "description_template": "每当你花费赌金或达成赌约时，对所有敌人造成 5 点伤害。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "house_edge", "amount": 5}
+      ],
+      "upgrade": {
+        "description_template": "每当你花费赌金或达成赌约时，对所有敌人造成 8 点伤害。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "house_edge", "amount": 8}
+        ]
+      }
+    },
+    {
+      "id": "gamb_hidden_mechanism",
+      "name": "袖底机括",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_hidden_mechanism.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["discard", "block"],
+      "keywords": ["power", "block"],
+      "description_template": "每当你丢弃卡牌时，获得 3 点格挡。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_gamb_hidden_mechanism",
+          "name": "袖底机括",
+          "display_name": "袖底机括",
+          "status_icon": "afterimage",
+          "icon_template": "afterimage",
+          "status_value": 3,
+          "duration": "combat",
+          "trigger": "on_card_discarded",
+          "conditions": [],
+          "actions": [{"type": "block", "amount": 3}]
+        }
+      ],
+      "upgrade": {
+        "description_template": "每当你丢弃卡牌时，获得 5 点格挡。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_gamb_hidden_mechanism",
+            "name": "袖底机括+",
+            "display_name": "袖底机括+",
+            "status_icon": "afterimage",
+            "icon_template": "afterimage",
+            "status_value": 5,
+            "duration": "combat",
+            "trigger": "on_card_discarded",
+            "conditions": [],
+            "actions": [{"type": "block", "amount": 5}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "gamb_serpent_broker",
+      "name": "蛇教掮客",
+      "type": "power",
+      "rarity": "uncommon",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_serpent_broker.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["contract", "draw", "gold_bet"],
+      "keywords": ["power"],
+      "description_template": "每当你达成赌约时，抽 1 张牌并获得 3 枚赌金。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_gamb_serpent_broker",
+          "name": "蛇教掮客",
+          "display_name": "蛇教掮客",
+          "status_icon": "loaded_dice",
+          "icon_template": "loaded_dice",
+          "status_value": 3,
+          "duration": "combat",
+          "trigger": "on_contract_fulfilled",
+          "conditions": [],
+          "actions": [{"type": "draw", "amount": 1}, {"type": "gain_combat_gold", "amount": 3}]
+        }
+      ],
+      "upgrade": {
+        "description_template": "每当你达成赌约时，抽 2 张牌并获得 4 枚赌金。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_gamb_serpent_broker",
+            "name": "蛇教掮客+",
+            "display_name": "蛇教掮客+",
+            "status_icon": "loaded_dice",
+            "icon_template": "loaded_dice",
+            "status_value": 4,
+            "duration": "combat",
+            "trigger": "on_contract_fulfilled",
+            "conditions": [],
+            "actions": [{"type": "draw", "amount": 2}, {"type": "gain_combat_gold", "amount": 4}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "gamb_all_in",
+      "name": "孤注一掷",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_gamb_all_in.svg",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["gold_bet", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "先获 2 枚赌金，再豪掷全部赌金，每枚造成 3 点伤害。\n消耗。",
+      "effects": [
+        {"type": "gain_combat_gold", "amount": 2},
+        {"type": "spend_combat_gold", "all": true, "damage_per_gold": 3, "target": "enemy"}
+      ],
+      "upgrade": {
+        "description_template": "先获 3 枚赌金，再豪掷全部赌金，每枚造成 4 点伤害。\n消耗。",
+        "effects": [
+          {"type": "gain_combat_gold", "amount": 3},
+          {"type": "spend_combat_gold", "all": true, "damage_per_gold": 4, "target": "enemy"}
+        ]
+      }
+    },
+    {
+      "id": "gamb_rain_of_gold",
+      "name": "金雨倾盆",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 2,
+      "target": "all_enemies",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_rain_of_gold.svg",
+      "vfx_preset": "hellfire_eruption",
+      "mechanic_tags": ["gold_bet", "aoe"],
+      "keywords": [],
+      "description_template": "先获 3 枚赌金，再豪掷全部赌金，每枚对全体造成 2 点伤害。",
+      "effects": [
+        {"type": "gain_combat_gold", "amount": 3},
+        {"type": "spend_combat_gold", "all": true, "damage_per_gold": 2, "target": "all_enemies"}
+      ],
+      "upgrade": {
+        "description_template": "先获 6 枚赌金，再豪掷全部赌金，每枚对全体造成 2 点伤害。",
+        "effects": [
+          {"type": "gain_combat_gold", "amount": 6},
+          {"type": "spend_combat_gold", "all": true, "damage_per_gold": 2, "target": "all_enemies"}
+        ]
+      }
+    },
+    {
+      "id": "gamb_grand_heist",
+      "name": "惊天劫案",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_grand_heist.svg",
+      "vfx_preset": "meteor_bludgeon",
+      "mechanic_tags": ["gold_bet", "energy"],
+      "keywords": [],
+      "description_template": "造成 {damage} 点伤害；若击杀目标，获 12 枚赌金与 2 点能量。",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 18,
+          "on_kill_actions": [
+            {"type": "gain_combat_gold", "amount": 12},
+            {"type": "gain_energy", "amount": 2}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "造成 {damage} 点伤害；若击杀目标，获 16 枚赌金与 2 点能量。",
+        "effects": [
+          {
+            "type": "damage",
+            "amount": 24,
+            "on_kill_actions": [
+              {"type": "gain_combat_gold", "amount": 16},
+              {"type": "gain_energy", "amount": 2}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "gamb_living_arsenal",
+      "name": "万械齐发",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 2,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_living_arsenal.svg",
+      "vfx_preset": "savage_flurry",
+      "mechanic_tags": ["tool", "multi_hit", "sly"],
+      "keywords": ["sly"],
+      "description_template": "加 2 张《诡巧工具+》，所有工具伤害 +2 并集体自动开火。",
+      "effects": [
+        {"type": "animate_tools", "spawn_count": 2, "upgraded": true, "buff_damage": 2, "auto_fire": true}
+      ],
+      "upgrade": {
+        "description_template": "加 3 张《诡巧工具+》，所有工具伤害 +3 并集体自动开火。",
+        "effects": [
+          {"type": "animate_tools", "spawn_count": 3, "upgraded": true, "buff_damage": 3, "auto_fire": true}
+        ]
+      }
+    },
+    {
+      "id": "gamb_snake_eyes_execution",
+      "name": "蛇眼绝杀",
+      "type": "attack",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 3,
+      "target": "enemy",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_snake_eyes_execution.svg",
+      "vfx_preset": "blood_rend",
+      "mechanic_tags": ["discard", "draw", "zero_cost"],
+      "keywords": [],
+      "cost_modifiers": [
+        {"source": "discards_this_turn", "per_unit": -1}
+      ],
+      "description_template": "本回合每弃 1 张牌耗能 -1。造成 {damage} 点伤害，抽 2 张牌。",
+      "effects": [
+        {"type": "damage", "amount": 22},
+        {"type": "draw", "amount": 2}
+      ],
+      "upgrade": {
+        "description_template": "本回合每弃 1 张牌耗能 -1。造成 {damage} 点伤害，抽 2 张牌。",
+        "effects": [
+          {"type": "damage", "amount": 28},
+          {"type": "draw", "amount": 2}
+        ]
+      }
+    },
+    {
+      "id": "gamb_royal_contract",
+      "name": "皇室大赌约",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_gamb_royal_contract.svg",
+      "vfx_preset": "thunder_judgment",
+      "mechanic_tags": ["contract", "aoe", "energy", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "同时签立连击、弃牌与挥金 3 份高额赌约。\n消耗。",
+      "effects": [
+        {"type": "sign_contract", "cond": "cards_played", "target_val": 4, "reward_kind": "damage_all", "reward_amt": 20},
+        {"type": "sign_contract", "cond": "discards", "target_val": 2, "reward_kind": "block_draw", "reward_amt": 14},
+        {"type": "sign_contract", "cond": "gold_spent", "target_val": 5, "reward_kind": "gold_energy", "reward_amt": 10}
+      ],
+      "upgrade": {
+        "description_template": "同时签立连击、弃牌与挥金 3 份巨额赌约。\n消耗。",
+        "effects": [
+          {"type": "sign_contract", "cond": "cards_played", "target_val": 4, "reward_kind": "damage_all", "reward_amt": 26},
+          {"type": "sign_contract", "cond": "discards", "target_val": 2, "reward_kind": "block_draw", "reward_amt": 18},
+          {"type": "sign_contract", "cond": "gold_spent", "target_val": 5, "reward_kind": "gold_energy", "reward_amt": 14}
+        ]
+      }
+    },
+    {
+      "id": "gamb_double_or_nothing",
+      "name": "翻倍豪赌",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_gamb_double_or_nothing.svg",
+      "vfx_preset": "titan_surge",
+      "mechanic_tags": ["gold_bet", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "先获得 2 枚赌金，再使当前赌金翻倍。\n消耗。",
+      "effects": [
+        {"type": "gain_combat_gold", "amount": 2},
+        {"type": "multiply_status", "target": "self", "status": "combat_gold", "factor": 2}
+      ],
+      "upgrade": {
+        "description_template": "先获得 5 枚赌金，再使当前赌金翻倍。\n消耗。",
+        "effects": [
+          {"type": "gain_combat_gold", "amount": 5},
+          {"type": "multiply_status", "target": "self", "status": "combat_gold", "factor": 2}
+        ]
+      }
+    },
+    {
+      "id": "gamb_golden_fortress",
+      "name": "金砖壁垒",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_golden_fortress.svg",
+      "vfx_preset": "golden_fortress",
+      "mechanic_tags": ["gold_bet", "block", "retain"],
+      "keywords": ["block", "retain"],
+      "description_template": "获 3 赌金再花费全部赌金，每枚获 2 格挡；本回合保留手牌。",
+      "effects": [
+        {"type": "gain_combat_gold", "amount": 3},
+        {"type": "spend_combat_gold", "all": true, "block_per_gold": 2},
+        {"type": "retain_hand_turn"}
+      ],
+      "upgrade": {
+        "description_template": "获 4 赌金再花费全部赌金，每枚获 3 格挡；本回合保留手牌。",
+        "effects": [
+          {"type": "gain_combat_gold", "amount": 4},
+          {"type": "spend_combat_gold", "all": true, "block_per_gold": 3},
+          {"type": "retain_hand_turn"}
+        ]
+      }
+    },
+    {
+      "id": "gamb_chaos_roulette",
+      "name": "命运大轮盘",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_gamb_chaos_roulette.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["draw", "shuffle", "zero_cost", "exhaust"],
+      "keywords": ["exhaust"],
+      "description_template": "抽 4 张牌，将所有手牌本回合耗能随机变为 0 至 1。\n消耗。",
+      "effects": [
+        {"type": "draw", "amount": 4},
+        {"type": "randomize_hand_costs", "min_cost": 0, "max_cost": 1}
+      ],
+      "upgrade": {
+        "cost": 0,
+        "description_template": "抽 4 张牌，将所有手牌本回合耗能随机变为 0 至 1。\n消耗。",
+        "effects": [
+          {"type": "draw", "amount": 4},
+          {"type": "randomize_hand_costs", "min_cost": 0, "max_cost": 1}
+        ]
+      }
+    },
+    {
+      "id": "gamb_black_market_box",
+      "name": "黑市百宝箱",
+      "type": "skill",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 0,
+      "target": "self",
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_gamb_black_market_box.svg",
+      "vfx_preset": "",
+      "mechanic_tags": ["zero_cost", "gold_bet", "tool", "draw", "exhaust"],
+      "keywords": ["sly", "exhaust"],
+      "description_template": "获 6 枚赌金，加 2 张《诡巧工具+》，抽 1 张牌。\n消耗。",
+      "effects": [
+        {"type": "gain_combat_gold", "amount": 6},
+        {"type": "animate_tools", "spawn_count": 2, "upgraded": true},
+        {"type": "draw", "amount": 1}
+      ],
+      "upgrade": {
+        "description_template": "获 9 枚赌金，加 3 张《诡巧工具+》，抽 1 张牌。\n消耗。",
+        "effects": [
+          {"type": "gain_combat_gold", "amount": 9},
+          {"type": "animate_tools", "spawn_count": 3, "upgraded": true},
+          {"type": "draw", "amount": 1}
+        ]
+      }
+    },
+    {
+      "id": "gamb_cult_casino_form",
+      "name": "蛇神赌场形态",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 3,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_cult_casino_form.svg",
+      "vfx_preset": "demon_ascension",
+      "mechanic_tags": ["gold_bet", "contract", "aoe"],
+      "keywords": ["power"],
+      "description_template": "获得 6 层庄家优势与 4 层灌铅骰子。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "house_edge", "amount": 6},
+        {"type": "apply_status", "target": "self", "status": "loaded_dice", "amount": 4}
+      ],
+      "upgrade": {
+        "cost": 2,
+        "description_template": "获得 8 层庄家优势与 6 层灌铅骰子。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "house_edge", "amount": 8},
+          {"type": "apply_status", "target": "self", "status": "loaded_dice", "amount": 6}
+        ]
+      }
+    },
+    {
+      "id": "gamb_master_croupier",
+      "name": "传奇荷官",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 2,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_master_croupier.svg",
+      "vfx_preset": "battle_focus",
+      "mechanic_tags": ["tool", "contract", "aoe"],
+      "keywords": ["power"],
+      "description_template": "回合初，加 1 张《诡巧工具》并签打 4 牌全体 14 伤赌约。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_gamb_master_croupier",
+          "name": "传奇荷官",
+          "display_name": "传奇荷官",
+          "status_icon": "active_contracts",
+          "icon_template": "active_contracts",
+          "status_value": 1,
+          "duration": "combat",
+          "trigger": "on_turn_start",
+          "conditions": [],
+          "actions": [
+            {"type": "animate_tools", "spawn_count": 1, "upgraded": false},
+            {"type": "sign_contract", "cond": "cards_played", "target_val": 4, "reward_kind": "damage_all", "reward_amt": 14}
+          ]
+        }
+      ],
+      "upgrade": {
+        "cost": 1,
+        "description_template": "回合初，加 1 张《诡巧工具+》并签打 4 牌全体 18 伤赌约。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_gamb_master_croupier",
+            "name": "传奇荷官+",
+            "display_name": "传奇荷官+",
+            "status_icon": "active_contracts",
+            "icon_template": "active_contracts",
+            "status_value": 1,
+            "duration": "combat",
+            "trigger": "on_turn_start",
+            "conditions": [],
+            "actions": [
+              {"type": "animate_tools", "spawn_count": 1, "upgraded": true},
+              {"type": "sign_contract", "cond": "cards_played", "target_val": 4, "reward_kind": "damage_all", "reward_amt": 18}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "gamb_serpent_treasury",
+      "name": "蛇神金库",
+      "type": "power",
+      "rarity": "rare",
+      "card_pool": "gambler",
+      "cost": 1,
+      "target": "self",
+      "exhaust_self": false,
+      "art_path": "res://assets/cards/card_gamb_serpent_treasury.svg",
+      "vfx_preset": "titan_surge",
+      "mechanic_tags": ["shuffle", "gold_bet", "tool"],
+      "keywords": ["power"],
+      "description_template": "每当洗牌时，获得 6 枚赌金并令所有《诡巧工具》开火。",
+      "effects": [
+        {
+          "type": "register_rule",
+          "rule_id": "m2_gamb_serpent_treasury",
+          "name": "蛇神金库",
+          "display_name": "蛇神金库",
+          "status_icon": "combat_gold",
+          "icon_template": "combat_gold",
+          "status_value": 6,
+          "duration": "combat",
+          "trigger": "on_deck_shuffled",
+          "conditions": [],
+          "actions": [
+            {"type": "gain_combat_gold", "amount": 6},
+            {"type": "animate_tools", "auto_fire": true}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "每当洗牌时，获得 9 枚赌金并令所有《诡巧工具》开火。",
+        "effects": [
+          {
+            "type": "register_rule",
+            "rule_id": "m2_gamb_serpent_treasury",
+            "name": "蛇神金库+",
+            "display_name": "蛇神金库+",
+            "status_icon": "combat_gold",
+            "icon_template": "combat_gold",
+            "status_value": 9,
+            "duration": "combat",
+            "trigger": "on_deck_shuffled",
+            "conditions": [],
+            "actions": [
+              {"type": "gain_combat_gold", "amount": 9},
+              {"type": "animate_tools", "auto_fire": true}
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

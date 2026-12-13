@@ -150,15 +150,11 @@ jobs:
           chmod +x /tmp/godot_bin/godot
           rm -f /tmp/godot.zip
 
-      - name: 合并 16 核真战统计并重算 411 卡高置信纯净净协同矩阵
+      - name: 合并 16 核真战统计并重算全 12 职业高置信纯净净协同矩阵与 12 角色
         run: |
           python3 tools/merge_real_sim_results.py "/tmp/all_shards/sim_shard_*.json"
-          # 保留最新 64 万场 411×411 净协同矩阵与 12 维谱嵌入，同时严格锁定 12 位开局闭环自洽角色零废牌！
-          awk -f tools/apply_12_emergent_roles.awk game/data/card_synergy_clusters.json > game/data/card_synergy_clusters.json.tmp
-          mv game/data/card_synergy_clusters.json.tmp game/data/card_synergy_clusters.json
-          python3 tools/merge_real_sim_results.py --refresh-reports
 
-      - name: 用全量 36 项自动化测试验收新生成的 64 万场纯净协同矩阵
+      - name: 用全量自动化测试验收新生成的全 12 职业纯净协同矩阵与 12 位角色
         run: |
           /tmp/godot_bin/godot --headless --path game --import --quit
           /tmp/godot_bin/godot --headless --path game -s res://tests/run_tests.gd
@@ -173,7 +169,7 @@ jobs:
             docs/data_tables/card_synergy_report.csv
             tools/synergy_report.html
 
-      - name: 自动回写最新 64 万场真战聚类与总表至 main 分支
+      - name: 自动回写最新全 12 职业真战聚类与总表至 main 分支
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -181,7 +177,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "无文件变化，跳过提交"
           else
-            git commit -m "data(synergy): 640,000场五职业真战重算411卡纯净协同矩阵（含对角线自协同/修15张动态段数崩溃与小刀条件AI/剔除20张联机卡）"
+            git commit -m "data(synergy): 全12职业真战重算标准模式纯净净协同矩阵并重聚更新12位跨职业涌现角色"
             git pull --rebase origin main
             git push origin HEAD:main
           fi

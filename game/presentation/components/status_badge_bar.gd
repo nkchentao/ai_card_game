@@ -39,6 +39,13 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 		"ritual", "metallicize", "artifact", "confused", "temp_strength_down",
 		"delayed_count", "stagger_shield", "deferred_dmg", "stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark",
 		"time_compound", "delayed_echo", "time_buffer", "time_loop", "aftershock", "resonance_amp", "kinetic_recycle", "trick_amp", "meltdown_amp",
+		"aim", "quiver_max", "arrows_available", "impaled_arrows", "melody_wah", "melody_cho", "melody_ki", "mythic_form", "joyful_echo",
+		"sacrifice_rite", "blood_altar", "feather_storm", "dark_chant",
+		"oil", "assembly_line", "overcharge_core", "auto_turret_mod",
+		"elem_ignis", "elem_terra", "elem_aqua", "potency", "active_runes", "master_anvil", "elemental_furnace",
+		"combat_gold", "active_contracts", "house_edge", "loaded_dice",
+		"know_fate", "prophecy", "astral_stance", "divine_scale",
+		"crust", "tremor", "tectonic_plate", "seismic_core",
 		"plow", "ringing", "slippery", "asleep", "steam_eruption", "withering_presence", "sandpit", "sloth", "mind_rot", "disintegration"
 	]
 	for sid in statuses.keys():
@@ -86,7 +93,8 @@ static func is_debuff_status(sid: String, val: int) -> bool:
 		"vulnerable", "weak", "frail", "poison", "doom", "debilitate", "strangle", "no_draw", "slow", "dampen", "hex", "wraith_form",
 		"ringing", "sloth", "mind_rot", "disintegration", "sandpit", "biased_cognition",
 		"borrowed_time_cost", "neurosurge", "oblivion", "temp_strength_down", "debt", "confused",
-		"deferred_dmg", "stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark"
+		"deferred_dmg", "stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark",
+		"impaled_arrows", "oil", "tremor"
 	]
 
 
@@ -117,6 +125,13 @@ static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dicti
 		"ritual", "artifact", "confused", "barricade", "corruption", "buffer", "vigor", "reflect",
 		"delayed_count", "stagger_shield", "deferred_dmg", "stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark",
 		"time_compound", "delayed_echo", "time_buffer", "time_loop", "aftershock", "resonance_amp", "kinetic_recycle", "trick_amp", "meltdown_amp",
+		"aim", "quiver_max", "arrows_available", "impaled_arrows", "melody_wah", "melody_cho", "melody_ki", "mythic_form", "joyful_echo",
+		"sacrifice_rite", "blood_altar", "feather_storm", "dark_chant",
+		"oil", "assembly_line", "overcharge_core", "auto_turret_mod",
+		"elem_ignis", "elem_terra", "elem_aqua", "potency", "active_runes", "master_anvil", "elemental_furnace",
+		"combat_gold", "active_contracts", "house_edge", "loaded_dice",
+		"know_fate", "prophecy", "astral_stance", "divine_scale",
+		"crust", "tremor", "tectonic_plate", "seismic_core",
 		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "retain_hand_turn", "tracking", "strangle",
 		"afterimage", "noxious_fumes", "infinite_blades", "tools_of_the_trade", "serpent_form", "speedster",
 		"corrosive_wave", "burst", "master_planner", "wraith_form",
@@ -590,6 +605,79 @@ class _StatusIconItem extends HBoxContainer:
 				return "诡诈增幅"
 			"meltdown_amp":
 				return "融毁催化"
+			# --- Phase 18.0 《愚者》与六大经典角色 Mod 状态中文名 ---
+			"aim":
+				return "瞄准"
+			"quiver_max":
+				return "箭袋扩容"
+			"arrows_available":
+				return "可用箭矢"
+			"impaled_arrows":
+				return "穿刺箭矢"
+			"melody_wah":
+				return "旋律·哇"
+			"melody_cho":
+				return "旋律·啾"
+			"melody_ki":
+				return "旋律·叽"
+			"mythic_form":
+				return "神话形态"
+			"joyful_echo":
+				return "欢愉回响"
+			"sacrifice_rite":
+				return "祭祀"
+			"blood_altar":
+				return "鲜血祭坛"
+			"feather_storm":
+				return "羽翼风暴"
+			"dark_chant":
+				return "暗黑咏唱"
+			"oil":
+				return "石油"
+			"assembly_line":
+				return "流水线"
+			"overcharge_core":
+				return "超载核心"
+			"auto_turret_mod":
+				return "火力校准"
+			"elem_ignis":
+				return "火元素"
+			"elem_terra":
+				return "地元素"
+			"elem_aqua":
+				return "水元素"
+			"potency":
+				return "潜能"
+			"active_runes":
+				return "在场符文"
+			"master_anvil":
+				return "大师铁砧"
+			"elemental_furnace":
+				return "元素熔炉"
+			"combat_gold":
+				return "赌金筹码"
+			"active_contracts":
+				return "生效契约"
+			"house_edge":
+				return "庄家优势"
+			"loaded_dice":
+				return "灌铅骰子"
+			"know_fate":
+				return "知命"
+			"prophecy":
+				return "预言"
+			"astral_stance":
+				return "星界姿态"
+			"divine_scale":
+				return "神之天平"
+			"crust":
+				return "地壳"
+			"tremor":
+				return "震荡"
+			"tectonic_plate":
+				return "板块构造"
+			"seismic_core":
+				return "震源核心"
 			_:
 				var dyn_name: String = str(meta.get("name", ""))
 				return dyn_name if not dyn_name.is_empty() else status_id
@@ -952,8 +1040,81 @@ class _StatusIconItem extends HBoxContainer:
 				return "敌人身上的每层【诡牌】爆炸时额外造成 +%d 点伤害。" % value
 			"meltdown_amp":
 				return "每 1 层【冰火融毁】碰撞爆炸额外造成 +%d 点穿甲伤害。" % value
+			# --- Phase 18.0 《愚者》与六大经典角色 Mod 状态详细说明 ---
+			"aim":
+				return "你的所有射箭攻击基础伤害提高 +%d 点。" % value
+			"quiver_max":
+				return "本场战斗你的箭矢持有上限额外提高了 +%d 支。" % value
+			"arrows_available":
+				return "当前箭袋中共有 %d 支可用箭矢，射出后钉在敌人身上，可通过连击3次、击杀或拔箭牌回收。" % value
+			"impaled_arrows":
+				return "身上插着 %d 支愚者箭矢：被累计攻击命中满 3 次自动震落归还 1 支，阵亡或被拔箭牌命中时全部拔出！" % value
+			"melody_wah":
+				return "已奏响【哇！】音符（强度 %d）：与啾、叽凑齐多重旋律可成倍提升旋律技连击段数。" % value
+			"melody_cho":
+				return "已奏响【啾！】音符（强度 %d）：与哇、叽凑齐多重旋律可成倍提升旋律技连击段数。" % value
+			"melody_ki":
+				return "已奏响【叽！】音符（强度 %d）：与哇、啾凑齐多重旋律可成倍提升旋律技连击段数。" % value
+			"mythic_form":
+				return "在你的回合开始时，随机将 %d 张保留0费【神话塔罗牌】加入你的手牌。" % value
+			"joyful_echo":
+				return "每当你拔回 1 支箭矢或将 1 张悲伤转化为喜悦时，自动获得 %d 点格挡。" % value
+			"sacrifice_rite":
+				return "已献上 %d 层祭祀：强化所有邪教仪式器具卡牌，并可被大祭司终技消耗爆发。" % value
+			"blood_altar":
+				return "每当你触发【血染】支付最大生命或执行【献仪】时，对所有敌人造成 %d 点伤害并抽 1 张牌。" % value
+			"feather_storm":
+				return "在你的回合开始时，随机将 %d 张零费消耗的三色羽毛加入你的手牌。" % value
+			"dark_chant":
+				return "在你的回合开始时，获得 %d 层【仪式】。" % value
+			"oil":
+				return "浑身浸透 %d 层高粘石油：被引爆时每层受到高额爆燃伤害！" % value
+			"assembly_line":
+				return "在你的回合开始时，自动向手牌生产 %d 张【材料】。" % value
+			"overcharge_core":
+				return "每当你消耗 1 张【材料】时，获得 %d 点格挡并对随机敌人造成 %d 点伤害。" % [value, value]
+			"auto_turret_mod":
+				return "你的所有【炮塔】与【地雷】充能球触发伤害与护甲额外提高 +%d 点。" % value
+			"elem_ignis":
+				return "持有 %d 点【火元素（Ignis）】，可用于锻造火石、棘刺等符文。" % value
+			"elem_terra":
+				return "持有 %d 点【地元素（Terra）】，可用于锻造护佑、棘刺、勤勉等符文。" % value
+			"elem_aqua":
+				return "持有 %d 点【水元素（Aqua）】，可用于锻造疗愈、护佑、勤勉等符文。" % value
+			"potency":
+				return "铁匠潜能：你铸造的所有新符文初始威能永久提高 +%d 点。" % value
+			"active_runes":
+				return "当前铁砧上共悬浮 %d / 7 枚激活符文，用重锤【敲碎】可立即触发双倍符文神威！" % value
+			"master_anvil":
+				return "每当你铸造或敲碎 1 枚符文时，获得 %d 点格挡并随机【强化】1 张手牌。" % value
+			"elemental_furnace":
+				return "在你的回合开始时，各获得 %d 点火、地、水元素。" % value
+			"combat_gold":
+				return "当前持有 %d 枚战中赌金筹码：可用于挥霍触发赌徒强力卡牌，战斗胜利后折算为额外金币。" % value
+			"active_contracts":
+				return "当前共有 %d 份待兑现的赌徒契约，达成条件瞬间立即结算高倍红利！" % value
+			"house_edge":
+				return "每当你花费赌金或达成 1 份契约时，对所有敌人造成 %d 点伤害。" % value
+			"loaded_dice":
+				return "在你的回合开始时，获得 %d 枚赌金筹码并额外抽 1 张牌。" % value
+			"know_fate":
+				return "知命觉醒：每当你执行【预见】时，自动获得 %d 点格挡并对随机敌人造成 %d 点伤害。" % [value, value]
+			"prophecy":
+				return "已凝聚 %d 层预言：蓄满 10 层或打出【终命】牌时消耗全部预言降下神罚清场！" % value
+			"astral_stance":
+				return "星界姿态：所有【预见】额外多看 1 张牌，回合结束保留手牌并获得 %d 点格挡。" % value
+			"divine_scale":
+				return "神之天平：每回合前 %d 次通过【预见】弃置卡牌时，获得 1 点能量并抽 1 张牌。" % value
+			"crust":
+				return "披覆 %d 层厚重地壳：受敌攻击减伤 %d 点（最多减半）、回合结束凝结 %d 点格挡，受重击剥落反震 4 伤。" % [value, value, value]
+			"tremor":
+				return "地质震荡（%d 层）：攻击伤害降低 %d 点，被【板块震裂】命中时额外承受 %d 点崩塌伤，回合末 -1。" % [value, value * 2, value * 4]
+			"tectonic_plate":
+				return "在你的回合开始时，自动获得 %d 层【地壳】。" % value
+			"seismic_core":
+				return "每当你消耗或剥落 1 层【地壳】时，对所有敌人造成 %d 点地震伤害。" % value
 			_:
-				return "持续生效的战斗能力（当前数值：%d）。" % value
+				return "「%s」持续生效中（当前强度 %d）。" % [_cn_name(), value]
 
 
 class _TransparentGlyph extends Control:
@@ -983,7 +1144,14 @@ class _TransparentGlyph extends Control:
 		"coop_concoct", "coop_hibernate", "coop_sneaky", "coop_soulbound", "coop_tank", "draw_card_next_turn",
 		"temp_strength_down", "debt", "next_card_double", "confused",
 		"delayed_count", "stagger_shield", "deferred_dmg", "stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark",
-		"time_compound", "delayed_echo", "time_buffer", "time_loop", "aftershock", "resonance_amp", "kinetic_recycle", "trick_amp", "meltdown_amp"
+		"time_compound", "delayed_echo", "time_buffer", "time_loop", "aftershock", "resonance_amp", "kinetic_recycle", "trick_amp", "meltdown_amp",
+		"aim", "quiver_max", "arrows_available", "impaled_arrows", "melody_wah", "melody_cho", "melody_ki", "mythic_form", "joyful_echo",
+		"sacrifice_rite", "blood_altar", "feather_storm", "dark_chant",
+		"oil", "assembly_line", "overcharge_core", "auto_turret_mod",
+		"elem_ignis", "elem_terra", "elem_aqua", "potency", "active_runes", "master_anvil", "elemental_furnace",
+		"combat_gold", "active_contracts", "house_edge", "loaded_dice",
+		"know_fate", "prophecy", "astral_stance", "divine_scale",
+		"crust", "tremor", "tectonic_plate", "seismic_core"
 	]
 
 	var status_id: String = ""
@@ -1808,6 +1976,82 @@ class _TransparentGlyph extends Control:
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(7, -3), c + Vector2(7, 3), c + Vector2(0, 10), c + Vector2(-7, 3), c + Vector2(-7, -3)]), Color("#38bdf8"))
 				draw_line(c + Vector2(-5, 0), c + Vector2(5, 0), Color("#ffffff"), 2.0, false)
 				draw_line(c + Vector2(0, -5), c + Vector2(0, 5), Color("#ffffff"), 2.0, false)
+			"aim":
+				# 瞄准橙金十字靶心
+				draw_arc(c, 8.2, 0.0, TAU, 16, Color("#f97316"), 2.2, false)
+				draw_circle(c, 2.8, Color("#fde047"))
+				draw_line(c + Vector2(-10, 0), c + Vector2(-5, 0), Color("#fef08a"), 2.0, false)
+				draw_line(c + Vector2(5, 0), c + Vector2(10, 0), Color("#fef08a"), 2.0, false)
+				draw_line(c + Vector2(0, -10), c + Vector2(0, -5), Color("#fef08a"), 2.0, false)
+				draw_line(c + Vector2(0, 5), c + Vector2(0, 10), Color("#fef08a"), 2.0, false)
+			"arrows_available", "quiver_max", "impaled_arrows":
+				# 箭矢与穿刺羽箭矢量徽标
+				var arr_c: Color = Color("#fb7185") if status_id == "impaled_arrows" else (Color("#fbbf24") if status_id == "quiver_max" else Color("#38bdf8"))
+				draw_line(c + Vector2(-7, 7), c + Vector2(7, -7), arr_c, 2.8, false)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(9, -9), c + Vector2(2, -7), c + Vector2(7, -2)]), Color("#fef08a"))
+				draw_line(c + Vector2(-9, 5), c + Vector2(-5, 9), Color("#e2e8f0"), 2.2, false)
+			"melody_wah", "melody_cho", "melody_ki", "joyful_echo":
+				# 三色音符与欢愉回响
+				var m_col: Color = Color("#f43f5e") if status_id == "melody_wah" else (Color("#38bdf8") if status_id == "melody_cho" else (Color("#facc15") if status_id == "melody_ki" else Color("#ec4899")))
+				draw_circle(c + Vector2(-3, 5), 4.2, m_col)
+				draw_line(c + Vector2(1, 5), c + Vector2(1, -8), m_col, 2.6, false)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(1, -8), c + Vector2(8, -5), c + Vector2(8, -1), c + Vector2(1, -4)]), Color("#fef08a"))
+			"mythic_form":
+				# 神话塔罗黄金星牌
+				draw_rect(Rect2(c + Vector2(-6.5, -9), Vector2(13, 18)), Color("#eab308"), true)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -5), c + Vector2(4, 0), c + Vector2(0, 5), c + Vector2(-4, 0)]), Color("#7c2d12"))
+			"sacrifice_rite", "blood_altar", "dark_chant":
+				# 邪教猩红祭杯与血坛
+				var cult_c: Color = Color("#dc2626") if status_id != "dark_chant" else Color("#9333ea")
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -7), c + Vector2(7, -7), c + Vector2(3, 1), c + Vector2(-3, 1)]), cult_c)
+				draw_rect(Rect2(c + Vector2(-1.8, 1), Vector2(3.6, 6)), Color("#fca5a5"), true)
+				draw_line(c + Vector2(-6, 8), c + Vector2(6, 8), Color("#fde047"), 2.4, false)
+				draw_circle(c + Vector2(0, -9), 2.4, Color("#fde047"))
+			"feather_storm":
+				# 三色灵羽
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-7, 8), c + Vector2(-1, -8), c + Vector2(6, -9), c + Vector2(2, 6)]), Color("#8b5cf6"))
+				draw_line(c + Vector2(-7, 8), c + Vector2(5, -7), Color("#fde047"), 2.0, false)
+			"oil":
+				# 黑金高粘石油滴
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(7, 1), c + Vector2(5, 8), c + Vector2(0, 10), c + Vector2(-5, 8), c + Vector2(-7, 1)]), Color("#854d0e"))
+				draw_circle(c + Vector2(-2, 3), 2.6, Color("#facc15"))
+			"assembly_line", "overcharge_core", "auto_turret_mod":
+				# 工程师机械金蓝齿轮核芯
+				var eng_c: Color = Color("#d97706") if status_id == "assembly_line" else (Color("#0284c7") if status_id == "overcharge_core" else Color("#ef4444"))
+				draw_arc(c, 7.8, 0.0, TAU, 8, eng_c, 3.2, false)
+				draw_circle(c, 3.4, Color("#fef08a"))
+			"elem_ignis", "elem_terra", "elem_aqua", "elemental_furnace":
+				# 符文铁匠火/地/水三元素晶石
+				var el_c: Color = Color("#ef4444") if status_id == "elem_ignis" else (Color("#84cc16") if status_id == "elem_terra" else (Color("#06b6d4") if status_id == "elem_aqua" else Color("#f59e0b")))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(8, 0), c + Vector2(0, 10), c + Vector2(-8, 0)]), el_c)
+				draw_circle(c, 3.0, Color("#ffffff"))
+			"potency", "active_runes", "master_anvil":
+				# 铁匠锻锤与发光符文石碑
+				var rs_c: Color = Color("#f59e0b") if status_id != "active_runes" else Color("#38bdf8")
+				draw_rect(Rect2(c + Vector2(-7, -7), Vector2(14, 7)), rs_c, true)
+				draw_rect(Rect2(c + Vector2(-2, 0), Vector2(4, 9)), Color("#cbd5e1"), true)
+				draw_line(c + Vector2(-4, -3.5), c + Vector2(4, -3.5), Color("#fef9c3"), 2.0, false)
+			"combat_gold", "house_edge", "loaded_dice", "active_contracts":
+				# 赌徒金筹码与紫金契约卷轴
+				if status_id == "active_contracts":
+					draw_rect(Rect2(c + Vector2(-6.5, -8.5), Vector2(13, 17)), Color("#a855f7"), true)
+					draw_line(c + Vector2(-4, -3), c + Vector2(4, -3), Color("#fef08a"), 2.0, false)
+					draw_line(c + Vector2(-4, 2), c + Vector2(4, 2), Color("#fef08a"), 2.0, false)
+				else:
+					draw_circle(c, 8.4, Color("#eab308"))
+					draw_arc(c, 6.2, 0.0, TAU, 12, Color("#7c2d12"), 1.8, false)
+					draw_circle(c, 2.6, Color("#fef9c3"))
+			"know_fate", "prophecy", "astral_stance", "divine_scale":
+				# 先知全视星眸与神之天平
+				var pr_col: Color = Color("#818cf8") if status_id != "divine_scale" else Color("#facc15")
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-10, 0), c + Vector2(0, -7), c + Vector2(10, 0), c + Vector2(0, 7)]), pr_col)
+				draw_circle(c, 3.2, Color("#1e1b4b"))
+				draw_circle(c, 1.4, Color("#fef08a"))
+			"crust", "tectonic_plate", "tremor", "seismic_core":
+				# 地壳岩层与地震裂波
+				var geo_c: Color = Color("#ea580c") if status_id in ["tremor", "seismic_core"] else Color("#a8a29e")
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-9, 7), c + Vector2(-5, -6), c + Vector2(0, -9), c + Vector2(6, -5), c + Vector2(9, 7)]), geo_c)
+				draw_polyline(PackedVector2Array([c + Vector2(-2, -7), c + Vector2(2, 0), c + Vector2(-1, 6)]), Color("#fde047"), 2.0, false)
 			_:
 				# 未来 AI 生成新能力牌默认透明金星徽记
 				draw_colored_polygon(PackedVector2Array([

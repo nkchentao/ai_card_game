@@ -950,7 +950,11 @@ class _ProceduralCardArt extends Control:
 		var w: float = size.x
 		var h: float = size.y
 		var c := Vector2(w * 0.5, h * 0.5)
-		if _card_id.begins_with("m2_"):
+		if _card_id.begins_with("m2_") or _primary_tag in [
+			"arrow", "melody", "emotion", "tarot", "ritual", "sacrifice", "blood_stained", "feather",
+			"material", "turret", "oil", "element", "rune", "enhance", "gold_bet", "contract", "tool",
+			"foresight", "know_fate", "prophecy", "crust", "quake"
+		]:
 			_draw_mode2_emblem(w, h, c)
 			return
 		match _card_id:
@@ -1182,6 +1186,20 @@ class _ProceduralCardArt extends Control:
 				return {"bg": Color("#261838"), "main": Color("#eab308"), "hi": Color("#fef9c3")}
 			"summon", "soul", "osty":
 				return {"bg": Color("#1d1433"), "main": Color("#c084fc"), "hi": Color("#fae8ff")}
+			"arrow", "melody", "emotion", "tarot":
+				return {"bg": Color("#2d1626"), "main": Color("#fb7185"), "hi": Color("#fef08a")}
+			"ritual", "sacrifice", "blood_stained", "feather":
+				return {"bg": Color("#2a0a18"), "main": Color("#e11d48"), "hi": Color("#ddd6fe")}
+			"material", "turret", "oil":
+				return {"bg": Color("#281a0b"), "main": Color("#f59e0b"), "hi": Color("#bae6fd")}
+			"element", "rune", "enhance":
+				return {"bg": Color("#0f2430"), "main": Color("#06b6d4"), "hi": Color("#fde047")}
+			"gold_bet", "contract", "tool":
+				return {"bg": Color("#261c0b"), "main": Color("#eab308"), "hi": Color("#e9d5ff")}
+			"foresight", "know_fate", "prophecy":
+				return {"bg": Color("#171338"), "main": Color("#818cf8"), "hi": Color("#fef9c3")}
+			"crust", "quake":
+				return {"bg": Color("#271b14"), "main": Color("#ea580c"), "hi": Color("#e7e5e4")}
 			_:
 				if ctype == "attack":
 					return {"bg": Color("#2c161c"), "main": Color("#ef4444"), "hi": Color("#fecaca")}
