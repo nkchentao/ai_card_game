@@ -675,6 +675,7 @@
       "type": "attack",
       "rarity": "token",
       "card_pool": "gambler",
+      "suit": "club",
       "cost": 0,
       "target": "enemy",
       "sly": true,

@@ -822,3 +822,363 @@ class OrbSlotsWidget extends Control:
 				draw_circle(pos + Vector2(-3.5, -3.5), r * 0.42, core_c)
 				if font != null and not val_txt.is_empty():
 					draw_string(font, pos + Vector2(-9.0, 5.0), val_txt, HORIZONTAL_ALIGNMENT_CENTER, 18.0, 12, Color("#0f172a"))
+
+
+class FoolQuiverWidget extends Control:
+	## 愚者（Fool）实体羽箭箭袋舞台挂件：
+	## - 平时隐藏；牌组含射箭体系或解锁 arrows_ui_unlocked 后显现于英雄身侧；
+	## - 直观展示每一支可用实体翠羽金箭（箭在袋中时插着发光羽箭上下微浮，射出钉在怪物身上时显示空箭位），射出/飞回均有脉冲反馈！
+	var _avail: int = 1
+	var _max_arrows: int = 1
+	var _time: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(68, 96)
+		size = Vector2(68, 96)
+		pivot_offset = Vector2(34, 48)
+		clip_contents = false
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func sync_quiver(unlocked: bool, avail: int, max_arrows: int) -> void:
+		var prev_avail: int = _avail
+		visible = unlocked and max_arrows > 0
+		_max_arrows = maxi(1, max_arrows)
+		_avail = clampi(avail, 0, _max_arrows)
+		if visible and _avail != prev_avail:
+			play_pulse()
+		queue_redraw()
+
+	func get_quiver_global_center() -> Vector2:
+		return global_position + Vector2(size.x * 0.5, 28.0)
+
+	func play_pulse() -> void:
+		if not is_inside_tree():
+			return
+		pivot_offset = size * 0.5
+		scale = Vector2(1.24, 1.24)
+		var tw: Tween = create_tween()
+		tw.tween_property(self, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_time += delta * 2.8
+		queue_redraw()
+
+	func _draw() -> void:
+		var cx: float = size.x * 0.5
+		var slot_n: int = mini(_max_arrows, 4)
+
+		# 1. 底部柔和阴影
+		draw_circle(Vector2(cx, 74.0), 21.0, Color(0.02, 0.04, 0.08, 0.46))
+
+		# 2. 箭位中的实体翠羽金箭（插在箭袋口上方，有箭时发光悬浮，无箭时显示暗虚槽位）
+		for i in range(slot_n):
+			var spread: float = (float(i) - float(slot_n - 1) * 0.5) * 11.0
+			var tilt: float = (float(i) - float(slot_n - 1) * 0.5) * 0.13 - 0.08
+			var has_arrow: bool = (i < _avail)
+			var bob: float = sin(_time + float(i) * 1.1) * 2.5 if has_arrow else 0.0
+			var base_pt := Vector2(cx + spread * 0.55, 50.0 + bob)
+			var dir := Vector2(sin(tilt), -cos(tilt)) # 向上斜指
+			var perp := Vector2(-dir.y, dir.x)
+			var top_pt: Vector2 = base_pt + dir * 38.0
+
+			if has_arrow:
+				# 箭杆与箭尾翠羽（箭头朝下插在筒内，翠绿尾羽与金尾扣露在箭筒上方，一目了然！）
+				draw_line(base_pt, top_pt, Color(0.04, 0.06, 0.10, 0.90), 5.0, false)
+				draw_line(base_pt, top_pt, Color("#fbbf24"), 2.6, false)
+				var f_low: Vector2 = top_pt - dir * 15.0
+				var fl1 := PackedVector2Array([f_low, top_pt + perp * 8.5 + dir * 2.0, top_pt + dir * 2.0])
+				var fl2 := PackedVector2Array([f_low, top_pt - perp * 8.5 + dir * 2.0, top_pt + dir * 2.0])
+				draw_colored_polygon(fl1, Color("#34d399"))
+				draw_colored_polygon(fl2, Color("#10b981"))
+				draw_circle(top_pt + dir * 3.0, 2.8, Color("#fef08a"))
+			else:
+				# 空箭槽暗影指示线（告诉玩家那支箭飞出去了！）
+				draw_line(base_pt, base_pt + dir * 28.0, Color(0.38, 0.46, 0.58, 0.42), 2.2, false)
+				draw_circle(base_pt + dir * 28.0, 3.0, Color(0.38, 0.46, 0.58, 0.42))
+
+		# 3. 精致皮质金箍箭筒主体（盖在箭杆下半段之上）
+		var quiver_poly := PackedVector2Array([
+			Vector2(cx - 16.0, 38.0),
+			Vector2(cx + 16.0, 36.0),
+			Vector2(cx + 12.0, 74.0),
+			Vector2(cx - 12.0, 74.0)
+		])
+		draw_colored_polygon(quiver_poly, Color("#451a03") if _avail > 0 else Color("#1e293b"))
+		var q_edge := PackedVector2Array(quiver_poly)
+		q_edge.append(quiver_poly[0])
+		var rim_col: Color = Color("#34d399") if _avail > 0 else Color("#64748b")
+		draw_polyline(q_edge, Color("#d97706") if _avail > 0 else Color("#475569"), 2.2, false)
+		# 箭筒口翡翠金镶边箍带
+		draw_line(Vector2(cx - 17.0, 39.0), Vector2(cx + 17.0, 37.0), rim_col, 3.6, false)
+
+		# 4. 底部羽箭计数铭牌（如 "箭 1/1" 或 "空 0/1"）
+		var pill := Rect2(4.0, 76.0, size.x - 8.0, 17.0)
+		draw_rect(pill, Color(0.05, 0.08, 0.14, 0.88), true)
+		draw_rect(pill, rim_col, false, 1.3)
+		var font: Font = ThemeDB.fallback_font
+		if font != null:
+			var txt: String = ("箭 %d/%d" % [_avail, _max_arrows]) if _avail > 0 else ("射出 0/%d" % _max_arrows)
+			var t_col: Color = Color("#a7f3d0") if _avail > 0 else Color("#fca5a5")
+			draw_string(font, Vector2(4.0, 89.0), txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8.0, 11, t_col)
+
+
+class FoolMelodyWidget extends Control:
+	## 愚者（Fool）专属「哇 · 啾 · 叽」三音符旋律可视化灯谱架：
+	## - 平时隐藏；牌组含旋律牌或任一音符 > 0 时显现于英雄头顶左上方；
+	## - 打出哪个音立即点亮对应彩色跳动音符（哇=绯红 #fb7185、啾=翠绿 #34d399、叽=天蓝 #38bdf8），三音全亮时绽放金色满和弦光环！
+	var _wah: int = 0
+	var _cho: int = 0
+	var _ki: int = 0
+	var _time: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(132, 42)
+		size = Vector2(132, 42)
+		pivot_offset = Vector2(66, 21)
+		clip_contents = false
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func sync_melody(unlocked: bool, wah: int, cho: int, ki: int) -> void:
+		var any_lit: bool = (wah > 0 or cho > 0 or ki > 0)
+		var changed: bool = (wah != _wah or cho != _cho or ki != _ki)
+		visible = unlocked or any_lit
+		_wah = maxi(0, wah)
+		_cho = maxi(0, cho)
+		_ki = maxi(0, ki)
+		if visible and changed and any_lit:
+			play_pulse()
+		queue_redraw()
+
+	func play_pulse() -> void:
+		if not is_inside_tree():
+			return
+		pivot_offset = size * 0.5
+		scale = Vector2(1.18, 1.18)
+		var tw: Tween = create_tween()
+		tw.tween_property(self, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		if _wah > 0 or _cho > 0 or _ki > 0:
+			_time += delta * 4.2
+			queue_redraw()
+
+	func _draw() -> void:
+		var full_chord: bool = (_wah > 0 and _cho > 0 and _ki > 0)
+		var bg_r := Rect2(2.0, 4.0, size.x - 4.0, size.y - 8.0)
+		if full_chord:
+			draw_rect(Rect2(0.0, 2.0, size.x, size.y - 4.0), Color(0.98, 0.80, 0.14, 0.26 + 0.10 * sin(_time)), true)
+		draw_rect(bg_r, Color(0.06, 0.09, 0.16, 0.88), true)
+		draw_rect(bg_r, Color("#fde047") if full_chord else Color("#475569"), false, 2.0 if full_chord else 1.4)
+
+		# 五线谱暗纹横线
+		for l in range(3):
+			var ly: float = 13.0 + float(l) * 8.0
+			draw_line(Vector2(8.0, ly), Vector2(size.x - 8.0, ly), Color(0.62, 0.72, 0.86, 0.18), 1.0, false)
+
+		var labels: Array[String] = ["哇", "啾", "叽"]
+		var vals: Array[int] = [_wah, _cho, _ki]
+		var cols: Array[Color] = [Color("#fb7185"), Color("#34d399"), Color("#38bdf8")]
+		var font: Font = ThemeDB.fallback_font
+
+		for i in range(3):
+			var lit: bool = (vals[i] > 0)
+			var bob: float = sin(_time + float(i) * 1.4) * 2.4 if lit else 0.0
+			var cx: float = 24.0 + float(i) * 42.0
+			var cy: float = 21.0 + bob
+			var c_col: Color = cols[i]
+
+			if lit:
+				draw_circle(Vector2(cx, cy), 15.5, Color(c_col.r, c_col.g, c_col.b, 0.28))
+			draw_circle(Vector2(cx, cy), 13.0, c_col.darkened(0.55) if lit else Color(0.12, 0.16, 0.24, 0.90))
+			draw_arc(Vector2(cx, cy), 13.0, 0.0, TAU, 20, Color("#fef08a") if full_chord else (c_col if lit else Color("#334155")), 2.0 if lit else 1.2, false)
+
+			# 左上迷你八分音符小锤头与符干
+			var n_pt := Vector2(cx - 8.5, cy - 5.5)
+			var n_col: Color = Color("#ffffff") if lit else Color("#64748b")
+			draw_circle(n_pt + Vector2(0, 4.0), 2.2, n_col)
+			draw_line(n_pt + Vector2(1.8, 4.0), n_pt + Vector2(1.8, -3.5), n_col, 1.4, false)
+			draw_line(n_pt + Vector2(1.8, -3.5), n_pt + Vector2(5.2, -1.5), n_col, 1.4, false)
+
+			if font != null:
+				var txt_col: Color = Color("#ffffff") if lit else Color("#64748b")
+				draw_string(font, Vector2(cx - 11.0, cy + 5.0), labels[i], HORIZONTAL_ALIGNMENT_CENTER, 24.0, 13, txt_col)
+
+
+class RunesmithRunesWidget extends Control:
+	## 符文铁匠（Runesmith）7 槽发光几何符文环 + 火/地/水三元素晶点舞台挂件：
+	## - 平时隐藏；牌组含符文体系或铸造符文后显现于英雄头顶弧线
+	var _runes: Array[Dictionary] = []
+	var _ignis: int = 0
+	var _terra: int = 0
+	var _aqua: int = 0
+	var _time: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(216, 48)
+		size = Vector2(216, 48)
+		clip_contents = false
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func sync_runes(unlocked: bool, runes_arr: Array[Dictionary], ignis: int, terra: int, aqua: int) -> void:
+		var has_any: bool = (not runes_arr.is_empty()) or ignis > 0 or terra > 0 or aqua > 0
+		visible = unlocked and has_any
+		_runes = runes_arr.duplicate(true)
+		_ignis = maxi(0, ignis)
+		_terra = maxi(0, terra)
+		_aqua = maxi(0, aqua)
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_time += delta * 2.6
+		queue_redraw()
+
+	func _draw() -> void:
+		var font: Font = ThemeDB.fallback_font
+		# 顶部 7 槽符文石弧列
+		for i in range(7):
+			var t: float = float(i) / 6.0
+			var sx: float = lerpf(20.0, size.x - 20.0, t)
+			var sy: float = 20.0 - sin(t * PI) * 8.0
+			var pos := Vector2(sx, sy)
+			if i < _runes.size():
+				var r_dict: Dictionary = _runes[i]
+				var r_type: String = str(r_dict.get("type", "firestone"))
+				var pot: int = int(r_dict.get("potency", 0))
+				var bob: float = sin(_time + float(i) * 0.9) * 2.0
+				var rp := pos + Vector2(0, bob)
+				var col := Color("#ef4444")
+				match r_type:
+					"firestone":
+						col = Color("#ef4444")
+					"protectio":
+						col = Color("#f59e0b")
+					"spiculum":
+						col = Color("#cbd5e1")
+					"industria":
+						col = Color("#10b981")
+					"medicina":
+						col = Color("#38bdf8")
+				# 棱角六边符文石
+				var stone := PackedVector2Array([
+					rp + Vector2(0, -12), rp + Vector2(10, -5), rp + Vector2(10, 5),
+					rp + Vector2(0, 12), rp + Vector2(-10, 5), rp + Vector2(-10, -5)
+				])
+				draw_colored_polygon(stone, col.darkened(0.35))
+				var s_edge := PackedVector2Array(stone)
+				s_edge.append(stone[0])
+				draw_polyline(s_edge, col.lightened(0.38), 1.8, false)
+				if font != null and pot > 0:
+					draw_string(font, rp + Vector2(-10.0, 4.5), str(pot), HORIZONTAL_ALIGNMENT_CENTER, 20.0, 11, Color("#ffffff"))
+			else:
+				draw_circle(pos, 5.5, Color(0.08, 0.12, 0.20, 0.62))
+				draw_arc(pos, 5.5, 0.0, TAU, 12, Color(0.38, 0.48, 0.62, 0.45), 1.2, false)
+
+		# 下方火/地/水三元素微型晶标（仅当有元素库存时绘出）
+		if (_ignis > 0 or _terra > 0 or _aqua > 0) and font != null:
+			var elem_txt: String = "火%d 地%d 水%d" % [_ignis, _terra, _aqua]
+			var er := Rect2(size.x * 0.5 - 52.0, 31.0, 104.0, 15.0)
+			draw_rect(er, Color(0.05, 0.08, 0.14, 0.84), true)
+			draw_rect(er, Color("#d97706"), false, 1.1)
+			draw_string(font, Vector2(er.position.x, 42.5), elem_txt, HORIZONTAL_ALIGNMENT_CENTER, er.size.x, 10, Color("#fde68a"))
+
+
+class GamblerTableWidget extends Control:
+	## 蛇教赌徒（Gambler）扑克四花色连击灯牌 & 活跃赌约进度条挂件：
+	## - 平时隐藏；牌组含四花色赌徒牌或签有赌约时显现于英雄上方；
+	## - 实时显示本回合已打出的 ♠ ♥ ♣ ♦ 张数（3 张同花点亮金边【同花】，4 花齐聚点亮【大满贯】），下方附带当前赌约进度！
+	var _suit_counts: Dictionary = {"spade": 0, "heart": 0, "club": 0, "diamond": 0}
+	var _royal_done: bool = false
+	var _contract_summary: String = ""
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(156, 52)
+		size = Vector2(156, 52)
+		clip_contents = false
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func sync_gambler_table(unlocked: bool, suits_played: Array[String], royal_done: bool, contracts: Array[Dictionary]) -> void:
+		visible = unlocked or (not suits_played.is_empty()) or (not contracts.is_empty())
+		_suit_counts = {"spade": 0, "heart": 0, "club": 0, "diamond": 0}
+		for s in suits_played:
+			if _suit_counts.has(s):
+				_suit_counts[s] = int(_suit_counts[s]) + 1
+		_royal_done = royal_done
+		if not contracts.is_empty():
+			var c0: Dictionary = contracts[0]
+			var cond_cn: String = "出牌"
+			match str(c0.get("cond", "")):
+				"play_cards":
+					cond_cn = "出牌"
+				"spend_gold":
+					cond_cn = "花金"
+				"draw_cards":
+					cond_cn = "抽牌"
+				"deal_hits":
+					cond_cn = "命中"
+			_contract_summary = "契约 %s %d/%d" % [cond_cn, int(c0.get("progress", 0)), int(c0.get("target_val", 1))]
+			if contracts.size() > 1:
+				_contract_summary += " (+%d)" % (contracts.size() - 1)
+		else:
+			_contract_summary = ""
+		queue_redraw()
+
+	func _draw() -> void:
+		var order: Array[String] = ["spade", "heart", "club", "diamond"]
+		var font: Font = ThemeDB.fallback_font
+		var bar_h: float = 30.0
+		var r := Rect2(2.0, 2.0, size.x - 4.0, bar_h)
+		draw_rect(r, Color(0.06, 0.08, 0.13, 0.90), true)
+		draw_rect(r, Color("#fde047") if _royal_done else Color("#64748b"), false, 2.0 if _royal_done else 1.3)
+
+		for i in range(4):
+			var st_key: String = order[i]
+			var cnt: int = int(_suit_counts.get(st_key, 0))
+			var flushed: bool = (cnt >= 3)
+			var card_r := Rect2(7.0 + float(i) * 36.5, 5.0, 33.0, 24.0)
+			var card_bg: Color = Color("#fef9c3") if flushed else (Color("#f8fafc") if cnt > 0 else Color(0.15, 0.20, 0.28, 0.88))
+			draw_rect(card_r, card_bg, true)
+			draw_rect(card_r, Color("#f59e0b") if flushed else (Color("#94a3b8") if cnt > 0 else Color("#334155")), false, 1.8 if flushed else 1.0)
+
+			var sym_c := card_r.position + Vector2(10.0, 12.0)
+			var is_red: bool = (st_key == "heart" or st_key == "diamond")
+			var sym_col: Color = (Color("#dc2626") if is_red else Color("#0f172a")) if cnt > 0 else (Color(0.86, 0.32, 0.36, 0.50) if is_red else Color(0.58, 0.66, 0.78, 0.50))
+			_draw_mini_suit_icon(st_key, sym_c, sym_col)
+
+			if font != null:
+				var num_col: Color = Color("#b45309") if flushed else (Color("#0f172a") if cnt > 0 else Color("#64748b"))
+				draw_string(font, card_r.position + Vector2(17.5, 16.5), str(cnt), HORIZONTAL_ALIGNMENT_CENTER, 14.0, 12, num_col)
+
+		if not _contract_summary.is_empty() and font != null:
+			var cr := Rect2(8.0, 34.0, size.x - 16.0, 16.0)
+			draw_rect(cr, Color(0.22, 0.12, 0.04, 0.90), true)
+			draw_rect(cr, Color("#f59e0b"), false, 1.2)
+			draw_string(font, Vector2(cr.position.x, 46.0), _contract_summary, HORIZONTAL_ALIGNMENT_CENTER, cr.size.x, 10, Color("#fef08a"))
+
+	func _draw_mini_suit_icon(st_key: String, c: Vector2, col: Color) -> void:
+		match st_key:
+			"diamond":
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -5.5), c + Vector2(4.5, 0), c + Vector2(0, 5.5), c + Vector2(-4.5, 0)]), col)
+			"heart":
+				draw_circle(c + Vector2(-2.2, -1.8), 2.5, col)
+				draw_circle(c + Vector2(2.2, -1.8), 2.5, col)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-4.6, -0.6), c + Vector2(4.6, -0.6), c + Vector2(0, 5.5)]), col)
+			"spade":
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -5.8), c + Vector2(4.6, 0.2), c + Vector2(-4.6, 0.2)]), col)
+				draw_circle(c + Vector2(-2.1, 1.0), 2.2, col)
+				draw_circle(c + Vector2(2.1, 1.0), 2.2, col)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, 1.5), c + Vector2(2.4, 5.5), c + Vector2(-2.4, 5.5)]), col)
+			"club":
+				draw_circle(c + Vector2(0, -2.6), 2.3, col)
+				draw_circle(c + Vector2(-2.4, 0.8), 2.3, col)
+				draw_circle(c + Vector2(2.4, 0.8), 2.3, col)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, 1.2), c + Vector2(2.2, 5.5), c + Vector2(-2.2, 5.5)]), col)

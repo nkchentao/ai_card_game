@@ -54,6 +54,7 @@ func _init() -> void:
 	_run_test("43_储君汇流全链路保留手牌与模式二对标STS2平衡性校验", _test_convergence_retain_and_mode2_sts2_parity)
 	_run_test("44_全量314件宝物配置审计与营火举重及15类钩子实机生效校验", _test_all_311_relics_audit_and_girya_lift)
 	_run_test("45_STS2愚者与六大热门Mod共7角色399卡全量复刻与实机机制验收", _test_phase18_seven_replicated_classes)
+	_run_test("46_复刻角色专属产品级UI标识、四花色彩金、实体羽箭谱架与营火献祭验收", _test_phase18_1_role_product_ui_and_campfire_sacrifice)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -5498,3 +5499,198 @@ func _test_phase18_seven_replicated_classes() -> void:
 	ActionExecutor.execute_actions([{"type": "quake_shatter", "consume_crust": 3, "dmg_per_crust": 6, "target": "all_enemies"}], c_geo, {}, ev_ge)
 	_assert_eq(c_geo.state.player.get_status("crust"), 1, "板块震裂消耗 3 层地壳后应剩余 1 层地壳")
 	_assert_eq(200 - c_geo.state.enemies[0].hp, 26, "消耗 3 层地壳(3×6=18) + 敌方 2 层震荡共振(2×4=8) 应精确造成 26 点震裂伤害")
+
+
+func _test_phase18_1_role_product_ui_and_campfire_sacrifice() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 卡面左上角费用下方三大专属产品徽章校验（邪教徒血染滴血、赌徒扑克四花色、工程师分格电芯条）
+	var cv_blood := CardView.new()
+	root.add_child(cv_blood)
+	var blood_def: CardDefinition = card_db.get_card("cultist_blood_curse")
+	_assert_true(blood_def != null and blood_def.is_blood_stained(false), "cultist_blood_curse 应具备血染属性")
+	cv_blood.setup_static(blood_def, false)
+	_assert_true(cv_blood._blood_stained_badge != null and cv_blood._blood_stained_badge.visible, "邪教徒血染牌在费用正下方必须显现滴血标志")
+	cv_blood.set_runtime_mechanics_meta(2, 0, 0)
+	_assert_eq(cv_blood._blood_stained_badge._deficit, 2, "能量不足时血染滴血徽章必须实时同步透支扣血数值")
+	root.remove_child(cv_blood)
+	cv_blood.free()
+
+	var cv_charge := CardView.new()
+	root.add_child(cv_charge)
+	var charge_def: CardDefinition = card_db.get_card("eng_charged_blaster")
+	_assert_true(charge_def != null and charge_def.charge_max > 0, "eng_charged_blaster 应具备充能上限")
+	cv_charge.setup_static(charge_def, false)
+	_assert_true(cv_charge._charge_bar_badge != null and cv_charge._charge_bar_badge.visible, "工程师充能牌在费用正下方必须显现分格电芯条")
+	root.remove_child(cv_charge)
+	cv_charge.free()
+
+	# 2. 蛇教赌徒全套 57 张卡 + 衍生牌《诡巧工具》100% 扑克四花色校验 + 单回合【同花】与【四花大满贯】彩金联动
+	var valid_suits: Array[String] = ["spade", "heart", "club", "diamond"]
+	var gamb_suit_cnt: int = 0
+	for def in card_db.get_all_cards():
+		if def.card_pool == "gambler" or def.id == "gambler_tool":
+			gamb_suit_cnt += 1
+			_assert_true(valid_suits.has(def.get_suit(false)), "赌徒卡牌 %s 必须配置合法扑克花色（实际=%s）" % [def.id, def.get_suit(false)])
+	_assert_eq(gamb_suit_cnt, 58, "57 张赌徒卡包牌 + 1 张《诡巧工具》共 58 张卡必须 100% 具备花色")
+
+	var cv_suit := CardView.new()
+	root.add_child(cv_suit)
+	cv_suit.setup_static(card_db.get_card("strike_gambler"), false)
+	_assert_true(cv_suit._poker_suit_badge != null and cv_suit._poker_suit_badge.visible, "赌徒卡牌费用下方必须显现扑克花色徽章")
+	root.remove_child(cv_suit)
+	cv_suit.free()
+
+	var c_poker := CombatController.new(card_db, enemy_db)
+	var poker_Events: Array = []
+	c_poker.events_emitted.connect(func(evs: Array) -> void: poker_Events.append_array(evs))
+	c_poker.start_combat(
+		["strike_gambler", "defend_gambler", "gamb_sly_flick", "gamb_coin_toss", "strike_gambler"],
+		["ceremonial_beast"],
+		18101,
+		"赌徒",
+		3,
+		80,
+		80
+	)
+	_assert_true(c_poker.state.gambler_ui_unlocked, "携带四花色赌徒牌进入战斗必须自动解锁赌桌花色 UI")
+	c_poker.state.hand.clear()
+	c_poker.state.energy = 20
+	c_poker.state.enemies[0].max_hp = 300
+	c_poker.state.enemies[0].hp = 300
+	c_poker.state.enemies[0].block = 0
+	var sp1 := CardInstance.new(40101, card_db.get_card("strike_gambler"), false) # spade, 6 dmg
+	var sp2 := CardInstance.new(40102, card_db.get_card("strike_gambler"), false) # spade, 6 dmg
+	var sp3 := CardInstance.new(40103, card_db.get_card("strike_gambler"), false) # spade, 6 dmg -> triggers ♠同花 (+8 dmg)
+	var ht1 := CardInstance.new(40104, card_db.get_card("defend_gambler"), false) # heart
+	var cl1 := CardInstance.new(40105, card_db.get_card("gambler_tool"), false)   # club
+	var dm1 := CardInstance.new(40106, card_db.get_card("gamb_coin_toss"), false) # diamond -> triggers ♠♥♣♦四花大满贯
+	c_poker.state.hand.append_array([sp1, sp2, sp3, ht1, cl1, dm1])
+	c_poker.play_card(sp1.uid, 0)
+	c_poker.play_card(sp2.uid, 0)
+	c_poker.play_card(sp3.uid, 0)
+	_assert_true(c_poker.state.flushed_suits_this_turn.has("spade"), "单回合打出 3 张黑桃牌必须触发【黑桃同花】")
+	_assert_eq(300 - c_poker.state.enemies[0].hp, 6 * 3 + 8, "3 张 6 伤黑桃打击 + 黑桃同花 8 点彩金伤害应精确造成 26 点伤害")
+	c_poker.play_card(ht1.uid, -1)
+	c_poker.play_card(cl1.uid, 0)
+	var gold_before_royal: int = c_poker.state.player.get_status("gambler_gold")
+	c_poker.play_card(dm1.uid, 0)
+	_assert_true(c_poker.state.royal_suits_triggered_turn, "单回合集齐 ♠♥♣♦ 四种花色必须触发【四花大满贯】")
+	_assert_true(c_poker.state.player.get_status("gambler_gold") >= gold_before_royal + 5, "四花大满贯必须至少发放 +5 赌金彩金")
+	var saw_flush_ev: bool = false
+	var saw_royal_ev: bool = false
+	for pev in poker_Events:
+		if pev is Dictionary and str((pev as Dictionary).get("type", "")) == "poker_suit_bonus":
+			if str((pev as Dictionary).get("kind", "")) == "flush":
+				saw_flush_ev = true
+			elif str((pev as Dictionary).get("kind", "")) == "royal_four":
+				saw_royal_ev = true
+	_assert_true(saw_flush_ev and saw_royal_ev, "同花与四花大满贯均应发出 poker_suit_bonus 表现事件")
+
+	# 3. 愚者战场实体羽箭箭袋、拉弓拉伸瞄准、怪物胸前钉箭、拔箭飞回与「哇·啾·叽」三音符旋律谱架实机校验
+	var cv_fool := CombatView.new()
+	root.add_child(cv_fool)
+	cv_fool.setup(card_db, enemy_db)
+	cv_fool.start_encounter(
+		["fool_quick_shot", "fool_recall", "fool_note_wah", "fool_note_cho", "fool_note_ki"],
+		["ceremonial_beast"],
+		18102,
+		"愚者",
+		"愚者产品UI验收战",
+		false,
+		"",
+		1,
+		0,
+		80,
+		80
+	)
+	_assert_true(cv_fool._fool_quiver_widget != null and cv_fool._fool_quiver_widget.visible, "携带射箭牌时战场必须显现愚者实体羽箭箭袋挂件")
+	_assert_true(cv_fool._fool_melody_widget != null and cv_fool._fool_melody_widget.visible, "携带旋律牌时战场必须显现愚者哇啾叽三音符谱架挂件")
+	cv_fool._controller.state.energy = 10
+	cv_fool._controller.state.enemies[0].max_hp = 300
+	cv_fool._controller.state.enemies[0].hp = 300
+	var shot_inst: CardInstance = _find_card_in_hand(cv_fool._controller, "fool_quick_shot")
+	_assert_true(shot_inst != null, "开局手牌应抽到 fool_quick_shot")
+
+	# 拖拽瞄准射箭牌必须激活拉弓拉伸瞄准模式
+	cv_fool._on_targeting_started(shot_inst.uid, Vector2(360.0, 520.0))
+	_assert_true(cv_fool._targeting_arrow._bow_mode, "拖拽瞄准射箭牌时 TargetingArrow 必须切换为拉弓拉伸模式(_bow_mode=true)")
+	cv_fool._on_targeting_ended()
+	_assert_true(not cv_fool._targeting_arrow._bow_mode, "松手结束瞄准后 TargetingArrow 应自动退出拉弓模式")
+
+	# 射出一箭 -> 箭袋变 0，怪物胸前钉入实体羽箭
+	var fool_evs: Array = []
+	cv_fool._controller.events_emitted.connect(func(evs: Array) -> void: fool_evs.append_array(evs))
+	cv_fool._controller.play_card(shot_inst.uid, 0)
+	cv_fool._sync_all_units_authoritative()
+	_assert_eq(cv_fool._fool_quiver_widget._avail, 0, "射出唯一羽箭后箭袋可用箭显示必须立即变为 0")
+	_assert_true(cv_fool._enemy_stages[0]._impaled_arrow_overlay != null and cv_fool._enemy_stages[0]._impaled_arrow_overlay.visible, "怪物被羽箭命中后躯干必须显现斜插实体羽箭覆盖层")
+
+	# 打出拔箭回收 -> 怪物胸前羽箭拔除，飞回玩家箭袋恢复为 1
+	var recall_inst: CardInstance = _find_card_in_hand(cv_fool._controller, "fool_recall")
+	_assert_true(recall_inst != null, "手牌中应有 fool_recall")
+	cv_fool._controller.play_card(recall_inst.uid, 0)
+	cv_fool._sync_all_units_authoritative()
+	_assert_eq(cv_fool._fool_quiver_widget._avail, 1, "拔箭回收后箭袋可用箭显示必须恢复为 1")
+	_assert_true(not cv_fool._enemy_stages[0]._impaled_arrow_overlay.visible, "拔箭后怪物躯干上的实体羽箭必须消失")
+	var saw_shot_ev: bool = false
+	var saw_ret_ev: bool = false
+	for fev in fool_evs:
+		if fev is Dictionary:
+			var ftype: String = str((fev as Dictionary).get("type", ""))
+			if ftype == "arrow_shot":
+				saw_shot_ev = true
+			elif ftype == "arrow_returned":
+				saw_ret_ev = true
+	_assert_true(saw_shot_ev and saw_ret_ev, "射箭与拔箭必须完整发出 arrow_shot 与 arrow_returned 事件驱动飞行动画")
+
+	# 依次打出哇、啾、叽三张旋律音符牌，验证谱架三盏彩灯全部点亮
+	for note_id in ["fool_note_wah", "fool_note_cho", "fool_note_ki"]:
+		var n_inst: CardInstance = _find_card_in_hand(cv_fool._controller, note_id)
+		if n_inst != null:
+			cv_fool._controller.play_card(n_inst.uid, 0 if n_inst.definition.target == "enemy" else -1)
+	cv_fool._sync_all_units_authoritative()
+	_assert_true(
+		cv_fool._fool_melody_widget._wah > 0 and cv_fool._fool_melody_widget._cho > 0 and cv_fool._fool_melody_widget._ki > 0,
+		"打出哇·啾·叽三音后，旋律灯谱架必须三音全亮共鸣"
+	)
+	root.remove_child(cv_fool)
+	cv_fool.free()
+
+	# 4. 营火休息处邪教徒【献祭】行动全链路校验（按需解锁、减 5 最大生命、删 1 牌、赠《金羽+》、整局每战开局 +1 仪式）
+	var rview := RestSiteView.new()
+	root.add_child(rview)
+	rview.setup(card_db)
+
+	# 普通非邪教徒牌组不应显示【献祭】按钮
+	rview.open_rest_site("普通营火", ["strike", "defend", "strike", "defend", "bash", "pommel_strike"], 70, 80, 99, 0, {})
+	_assert_true(rview._sacrifice_col != null and not rview._sacrifice_col.visible, "不含邪教徒/血染/仪式牌的普通卡组在休息处不应显示【献祭】")
+
+	# 含邪教徒体系卡牌的卡组自动解锁【献祭】
+	var cult_deck: Array[String] = ["strike_cultist", "defend_cultist", "cultist_blood_curse", "strike_cultist", "defend_cultist", "strike_cultist"]
+	rview.open_rest_site("血羽营火", cult_deck, 80, 80, 99, 0, {"start_ritual": 0})
+	_assert_true(rview._sacrifice_col.visible and not rview._sacrifice_btn.disabled, "含邪教徒牌的卡组在营火休息处必须解锁可点击的【献祭】按钮")
+
+	# 走完两步献祭确认：献祭移除第 0 张基础打击
+	rview._open_sacrifice_overlay()
+	_assert_true(rview._sacrifice_overlay.visible, "点击【献祭】应打开全屏选牌网格")
+	rview._show_sacrifice_preview(0)
+	_assert_true(rview._sacrifice_preview_overlay.visible, "点击待献祭卡牌应弹出献祭二次对比确认层")
+	rview._confirm_cultist_sacrifice()
+	_assert_eq(rview.get_last_action_kind(), "sacrifice", "确认献祭后动作类型应记录为 sacrifice")
+	_assert_eq(rview._max_hp, 75, "献祭后休息处最大生命应从 80 扣除 5 点变为 75")
+	_assert_eq(rview._hp, 75, "献祭后当前生命应自动夹紧至新最大生命 75")
+	_assert_eq(rview.get_pending_max_hp_delta(), -5, "get_pending_max_hp_delta() 应精确返回 -5")
+	_assert_eq(rview.get_pending_ritual_gain(), 1, "get_pending_ritual_gain() 应精确返回 +1 开局仪式")
+	_assert_eq(rview._deck_ids.size(), cult_deck.size(), "移除 1 张旧牌并获赠 1 张《金羽+》后牌组总张数应保持不变")
+	_assert_true(rview._deck_ids.has("feather_gold+"), "献祭完成后必须将升级版《金羽+》(feather_gold+)加入牌组")
+
+	# 验证永久开局仪式祝福在下一场战斗 start_combat 中 100% 生效
+	var c_cult_next := CombatController.new(card_db, enemy_db)
+	c_cult_next.start_combat(rview._deck_ids, ["bygone_effigy"], 18103, "邪教徒", 3, 75, 75, {"start_ritual": rview.get_pending_ritual_gain()})
+	_assert_eq(c_cult_next.state.player.get_status("ritual"), 1, "营火献祭获得的 start_ritual=1 必须在下一场战斗开局赋予英雄 1 层仪式")
+
+	root.remove_child(rview)
+	rview.free()

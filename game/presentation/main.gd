@@ -368,6 +368,7 @@ func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int =
 		"max_energy": 3,
 		"start_strength": 0,
 		"start_dexterity": 0,
+		"start_ritual": 0,
 		"bonus_draw": 0,
 		"relics": starter_relics
 	}
@@ -546,16 +547,22 @@ func _on_enter_graph_node(node_id: int) -> void:
 
 func _on_rest_completed(new_hp: int, new_deck_ids: Array[String]) -> void:
 	SoundManager.sfx("buff_gain")
-	_run_hp = clampi(new_hp, 1, _run_max_hp)
-	_last_deck_ids = new_deck_ids.duplicate()
-	# 营火【举重】（壶铃最多 3 次）与【微型帐篷】多重收益永久力量结算
+	# 营火【献祭】最大生命代价与永久开局仪式 +1、【举重】（壶铃最多 3 次）与【微型帐篷】多重收益永久力量结算
 	if _rest_view != null:
+		var max_hp_delta: int = _rest_view.get_pending_max_hp_delta()
+		if max_hp_delta != 0:
+			_run_max_hp = maxi(RestSiteView.SACRIFICE_MIN_MAX_HP, _run_max_hp + max_hp_delta)
+		var rit_gain: int = _rest_view.get_pending_ritual_gain()
+		if rit_gain > 0:
+			_run_bonuses["start_ritual"] = int(_run_bonuses.get("start_ritual", 0)) + rit_gain
 		var lift_delta: int = _rest_view.get_pending_girya_lift_delta()
 		var str_gain: int = _rest_view.get_pending_strength_gain()
 		if lift_delta > 0:
 			_run_bonuses["_girya_lifts"] = mini(RestSiteView.GIRYA_MAX_LIFTS, int(_run_bonuses.get("_girya_lifts", 0)) + lift_delta)
 		if str_gain > 0:
 			_run_bonuses["start_strength"] = int(_run_bonuses.get("start_strength", 0)) + str_gain
+	_run_hp = clampi(new_hp, 1, _run_max_hp)
+	_last_deck_ids = new_deck_ids.duplicate()
 	_refresh_hero_title()
 	_mark_active_node_cleared()
 	_reenterable_node_id = _active_node_id

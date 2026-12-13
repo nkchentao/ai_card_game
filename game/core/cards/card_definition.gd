@@ -18,6 +18,7 @@ var is_osty_attack: bool = false
 var blood_stained: bool = false
 var requires_arrow: bool = false
 var charge_max: int = 0
+var suit: String = "" # "" | "spade" | "heart" | "club" | "diamond"（蛇教赌徒扑克四花色）
 var target: String = "enemy" # enemy | all_enemies | random_enemy | self
 var exhaust_self: bool = false
 var ethereal: bool = false
@@ -58,6 +59,7 @@ static func from_dict(raw: Dictionary) -> CardDefinition:
 	def.blood_stained = bool(raw.get("blood_stained", false))
 	def.requires_arrow = bool(raw.get("requires_arrow", false))
 	def.charge_max = maxi(0, int(raw.get("charge_max", 0)))
+	def.suit = str(raw.get("suit", ""))
 	def.target = str(raw.get("target", "enemy"))
 	def.exhaust_self = bool(raw.get("exhaust_self", false))
 	def.ethereal = bool(raw.get("ethereal", false))
@@ -159,6 +161,42 @@ func get_charge_max(upgraded: bool = false) -> int:
 	if upgraded and upgrade.has("charge_max"):
 		return maxi(0, int(upgrade["charge_max"]))
 	return charge_max
+
+
+func get_suit(upgraded: bool = false) -> String:
+	if upgraded and upgrade.has("suit"):
+		return str(upgrade["suit"])
+	return suit
+
+
+func is_arrow_shot_card(upgraded: bool = false) -> bool:
+	if requires_arrow_to_play(upgraded):
+		return true
+	for eff in get_effects(upgraded):
+		if str(eff.get("type", "")) == "shoot_arrow":
+			return true
+	return false
+
+
+func uses_melody() -> bool:
+	if has_tag("melody"):
+		return true
+	for eff in effects:
+		var et: String = str(eff.get("type", ""))
+		if et == "melody_strike":
+			return true
+		if et == "apply_status" and str(eff.get("status", "")) in ["melody_wah", "melody_cho", "melody_ki"]:
+			return true
+	return false
+
+
+func uses_runes() -> bool:
+	if has_tag("rune") or has_tag("element"):
+		return true
+	for eff in effects:
+		if str(eff.get("type", "")) in ["craft_rune", "break_rune", "gain_elements"]:
+			return true
+	return false
 
 
 func uses_stars() -> bool:

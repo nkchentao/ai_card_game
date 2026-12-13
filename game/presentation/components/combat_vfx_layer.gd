@@ -308,6 +308,23 @@ func play_attack_projectile(from_global: Vector2, to_global: Vector2, style: Str
 	queue_redraw()
 
 
+func play_arrow_flight(from_global: Vector2, to_global: Vector2, is_return: bool = false, delay_sec: float = 0.0) -> void:
+	## 愚者实体翠金羽箭专属破空射出（is_return=false）与高抛弧线拔箭飞回箭袋（is_return=true）动画
+	var p_from: Vector2 = from_global - global_position
+	var p_to: Vector2 = to_global - global_position
+	_fx_list.append({
+		"kind": "arrow_flight",
+		"pos": p_to,
+		"from_pos": p_from,
+		"to_pos": p_to,
+		"is_return": is_return,
+		"delay": maxf(0.0, delay_sec),
+		"elapsed": 0.0,
+		"duration": 0.30 if is_return else 0.20
+	})
+	queue_redraw()
+
+
 func play_shield_gain(global_pos: Vector2) -> void:
 	var local_pos: Vector2 = global_pos - global_position
 	_fx_list.append({
@@ -589,6 +606,8 @@ func _draw() -> void:
 		match kind:
 			"attack_projectile":
 				_draw_attack_projectile(t, fx)
+			"arrow_flight":
+				_draw_arrow_flight(t, fx)
 			"aoe_sweep":
 				_draw_aoe_sweep(t, fx)
 			"slash":
@@ -1543,3 +1562,65 @@ static func _make_ellipse_points(center: Vector2, rx: float, ry: float, steps: i
 		var a: float = (TAU / float(steps)) * float(i)
 		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
 	return pts
+
+
+func _draw_arrow_flight(t: float, fx: Dictionary) -> void:
+	## 愚者实体翠金羽箭破空飞行（is_return=false）与高抛拔箭飞回箭袋（is_return=true）动画
+	var p0: Vector2 = fx["from_pos"]
+	var p2: Vector2 = fx["to_pos"]
+	var is_ret: bool = bool(fx.get("is_return", false))
+	var mid: Vector2 = (p0 + p2) * 0.5
+	var lift: float = 135.0 if is_ret else 34.0
+	var p1 := Vector2(mid.x, minf(p0.y, p2.y) - lift)
+
+	# 二次贝塞尔位置与切线方向
+	var u: float = 1.0 - t
+	var cur: Vector2 = (u * u) * p0 + (2.0 * u * t) * p1 + (t * t) * p2
+	var t_prev: float = maxf(0.0, t - 0.14)
+	var u_prev: float = 1.0 - t_prev
+	var prev: Vector2 = (u_prev * u_prev) * p0 + (2.0 * u_prev * t_prev) * p1 + (t_prev * t_prev) * p2
+	var dir: Vector2 = (cur - prev).normalized()
+	if dir.length_squared() < 0.001:
+		dir = (p2 - p0).normalized()
+	if dir.length_squared() < 0.001:
+		dir = Vector2.RIGHT
+	var perp := Vector2(-dir.y, dir.x)
+
+	# 1. 翠金破风流光尾迹
+	var trail_pts := PackedVector2Array()
+	var steps: int = 8
+	for s in range(steps + 1):
+		var ts: float = lerpf(maxf(0.0, t - 0.28), t, float(s) / float(steps))
+		var us: float = 1.0 - ts
+		trail_pts.append((us * us) * p0 + (2.0 * us * ts) * p1 + (ts * ts) * p2)
+	if trail_pts.size() >= 2:
+		draw_polyline(trail_pts, Color(0.20, 0.83, 0.60, 0.48), 8.0, false)
+		draw_polyline(trail_pts, Color(0.99, 0.94, 0.54, 0.85), 3.2, false)
+
+	# 2. 实体羽箭箭身、金箭簇与翠绿尾羽
+	var tip: Vector2 = cur + dir * 20.0
+	var tail: Vector2 = cur - dir * 32.0
+	draw_line(tail, tip, Color(0.04, 0.05, 0.08, 0.92), 6.2, false)
+	draw_line(tail, tip, Color("#fbbf24"), 3.4, false)
+
+	var head := PackedVector2Array([
+		tip + dir * 8.0,
+		tip - dir * 10.0 + perp * 7.5,
+		tip - dir * 6.0,
+		tip - dir * 10.0 - perp * 7.5
+	])
+	draw_colored_polygon(head, Color("#fef08a"))
+
+	var f_front: Vector2 = tail + dir * 14.0
+	var fletch1 := PackedVector2Array([f_front, tail + perp * 10.0 - dir * 3.0, tail - dir * 2.0])
+	var fletch2 := PackedVector2Array([f_front, tail - perp * 10.0 - dir * 3.0, tail - dir * 2.0])
+	draw_colored_polygon(fletch1, Color("#34d399"))
+	draw_colored_polygon(fletch2, Color("#059669"))
+
+	# 3. 抵达终点瞬间的命中星火 / 归袋翠金光环
+	if t >= 0.78:
+		var et: float = clampf((t - 0.78) / 0.22, 0.0, 1.0)
+		var ea: float = 1.0 - et
+		var ring_r: float = lerpf(10.0, 36.0, et)
+		var ring_col: Color = Color(0.20, 0.83, 0.60, ea * 0.88) if is_ret else Color(0.99, 0.88, 0.28, ea * 0.92)
+		draw_arc(p2, ring_r, 0.0, TAU, 20, ring_col, 3.0, false)

@@ -1634,10 +1634,13 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					controller.apply_attack_damage(st.player, av, f_admg, events, {"is_aoe": arr_tgt_mode == "all_enemies", "aoe_wave": _ah, "aoe_card_id": card.definition.id if card != null else "shoot_arrow"})
 					if not free_arr and not arr_impaled_placed and av.is_alive() and arr_cost > 0:
 						arr_impaled_placed = true
+						events.append({"type": "arrow_shot", "target_id": av.id, "returned_immediately": false})
 						controller.apply_status_to_unit(av, "impaled_arrows", arr_cost, "shoot_arrow", events)
 					elif not free_arr and not arr_impaled_placed and not av.is_alive() and arr_cost > 0:
 						# 射箭直接一击毙命时立即回收该支箭矢！
 						arr_impaled_placed = true
+						events.append({"type": "arrow_shot", "target_id": av.id, "returned_immediately": true})
+						events.append({"type": "arrow_returned", "from_enemy_id": av.id, "count": arr_cost, "reason": "kill"})
 						st.arrows_available = mini(st.max_arrows, st.arrows_available + arr_cost)
 						controller._sync_arrows_badge(events)
 					if not av.is_alive():

@@ -90,6 +90,9 @@ func start_combat(
 	var start_dex: int = int(run_bonuses.get("start_dexterity", 0))
 	if start_dex != 0:
 		hero.set_status("dexterity", start_dex)
+	var start_rit: int = int(run_bonuses.get("start_ritual", 0))
+	if start_rit > 0:
+		hero.set_status("ritual", start_rit)
 	state.player = hero
 
 	var same_kind_seen: Dictionary = {}
@@ -140,10 +143,15 @@ func start_combat(
 				state.orb_ui_unlocked = true
 				if state.orb_slots <= 0:
 					state.orb_slots = CombatState.DEFAULT_ORB_SLOTS
-			if cdef.requires_arrow or cdef.has_tag("arrow"):
+			if cdef.requires_arrow or cdef.has_tag("arrow") or cdef.is_arrow_shot_card():
 				state.arrows_ui_unlocked = true
-			if cdef.get_card_pool() == "gambler" or cdef.has_tag("gold_bet") or cdef.has_tag("contract"):
+			if cdef.uses_melody():
+				state.melody_ui_unlocked = true
+			if cdef.uses_runes():
+				state.runes_ui_unlocked = true
+			if cdef.get_card_pool() == "gambler" or not cdef.suit.is_empty() or cdef.has_tag("gold_bet") or cdef.has_tag("contract"):
 				has_gambler_card = true
+				state.gambler_ui_unlocked = true
 			var inst := CardInstance.new(_next_card_uid, cdef, is_upg)
 			_next_card_uid += 1
 			if inst.is_innate():
@@ -1268,6 +1276,13 @@ func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigge
 	if (status_id == "burn_mark" or status_id == "frost_mark") and delta > 0 and not unit.is_player and unit.is_alive():
 		_check_and_trigger_elemental_meltdown(unit, events)
 
+	if status_id in ["melody_wah", "melody_cho", "melody_ki"] and delta > 0 and unit.is_player:
+		state.melody_ui_unlocked = true
+	if status_id in ["elem_ignis", "elem_terra", "elem_aqua"] and delta > 0 and unit.is_player:
+		state.runes_ui_unlocked = true
+	if status_id in ["combat_gold", "active_contracts"] and delta > 0 and unit.is_player:
+		state.gambler_ui_unlocked = true
+
 	# 先知预言天罚（prophecy）：叠满 10 层当场自动降下终命神罚（每层 4 点全体伤害）并赐予 1 张《启示》！
 	if status_id == "prophecy" and delta > 0 and unit.is_player and unit.get_status("prophecy") >= 10:
 		var pr_now: int = unit.get_status("prophecy")
@@ -1600,6 +1615,7 @@ func _execute_card_play_pipeline(
 	}
 	var suspended: bool = ActionExecutor.execute_actions(card.get_active_effects(state), self, ctx, events)
 	_apply_card_oil_infusions(card, target_enemy, events)
+	_process_card_poker_suit(card, target_enemy, events)
 
 	# 招架（Parry）：打出君王之剑时获得格挡
 	if card.definition.id == "sovereign_blade" and state.player.get_status("parry") > 0:
@@ -3232,6 +3248,7 @@ func dislodge_arrows_from_enemy(enemy: UnitState, max_count: int, events: Array[
 	if left_imp <= 0:
 		state.enemy_impaled_hit_counter.erase(enemy.id)
 	events.append({"type": "status_changed", "unit_id": enemy.id, "status": "impaled_arrows", "delta": -pulled, "value": left_imp, "trigger": "dislodge_" + reason})
+	events.append({"type": "arrow_returned", "from_enemy_id": enemy.id, "count": pulled, "reason": reason})
 	state.arrows_available = mini(state.max_arrows, state.arrows_available + pulled)
 	state.arrows_dislodged_this_turn += pulled
 	state.arrows_dislodged_combat += pulled
@@ -3341,6 +3358,8 @@ func _any_alive_enemy_intends_attack() -> bool:
 func _sync_runes_badge(events: Array[Dictionary]) -> void:
 	if state == null or state.player == null:
 		return
+	if not state.runes.is_empty():
+		state.runes_ui_unlocked = true
 	var cnt: int = state.runes.size()
 	var prev: int = state.player.get_status("active_runes")
 	if cnt != prev:
@@ -3495,6 +3514,7 @@ func _sync_contracts_badge(events: Array[Dictionary]) -> void:
 
 
 func sign_gambler_contract(cond: String, target_val: int, reward_kind: String, reward_amt: int, events: Array[Dictionary]) -> void:
+	state.gambler_ui_unlocked = true
 	state.contracts.append({
 		"cond": cond,
 		"target_val": maxi(1, target_val),
@@ -3548,6 +3568,57 @@ func advance_gambler_contracts(cond: String, delta: int, events: Array[Dictionar
 			for ehe in state.enemies:
 				if ehe.is_alive():
 					apply_attack_damage(state.player, ehe, he_v, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "house_edge"})
+
+
+func _process_card_poker_suit(card: CardInstance, target_enemy: UnitState, events: Array[Dictionary]) -> void:
+	if card == null or state == null or state.player == null or state.is_combat_over():
+		return
+	var s: String = card.definition.get_suit(card.is_effectively_upgraded(state))
+	if s.is_empty():
+		return
+	state.gambler_ui_unlocked = true
+	state.suits_played_this_turn.append(s)
+
+	# 1. 同花三连（Flush）：本回合累计打出 3 张同一花色牌（每种花色每回合触发 1 次）
+	var same_cnt: int = 0
+	var distinct_suits: Dictionary = {}
+	for ps in state.suits_played_this_turn:
+		distinct_suits[ps] = true
+		if ps == s:
+			same_cnt += 1
+	if same_cnt >= 3 and not state.flushed_suits_this_turn.has(s):
+		state.flushed_suits_this_turn[s] = true
+		match s:
+			"spade":
+				var sp_tgt: UnitState = target_enemy if (target_enemy != null and target_enemy.is_alive()) else _pick_random_alive_enemy()
+				if sp_tgt != null:
+					apply_attack_damage(state.player, sp_tgt, 8, events)
+				events.append({"type": "poker_suit_bonus", "kind": "flush", "suit": "spade", "label": "♠黑桃同花！8点飞牌穿刺"})
+			"heart":
+				state.player.block += 7
+				events.append({"type": "block_gained", "unit_id": state.player.id, "amount": 7, "total_block": state.player.block})
+				events.append({"type": "poker_suit_bonus", "kind": "flush", "suit": "heart", "label": "♥红桃同花！+7格挡"})
+			"club":
+				for p_arr in [state.hand, state.draw_pile, state.discard_pile]:
+					for ci_t in p_arr:
+						if (ci_t as CardInstance).definition.id == "gambler_tool":
+							(ci_t as CardInstance).bonus_damage += 2
+				draw_cards(1, events)
+				events.append({"type": "poker_suit_bonus", "kind": "flush", "suit": "club", "label": "♣梅花同花！抽1牌&诡器+2伤"})
+			"diamond":
+				apply_status_to_unit(state.player, "combat_gold", 4, "diamond_flush", events)
+				state.energy += 1
+				events.append({"type": "energy_changed", "delta": 1, "energy": state.energy})
+				events.append({"type": "poker_suit_bonus", "kind": "flush", "suit": "diamond", "label": "♦方块同花！+4赌金&+1能量"})
+
+	# 2. 四花大满贯（Royal Four Suits）：单回合集齐 ♠ ♥ ♣ ♦ 全部四种花色（每回合限 1 次）
+	if not state.royal_suits_triggered_turn and distinct_suits.size() >= 4 and not state.is_combat_over():
+		state.royal_suits_triggered_turn = true
+		apply_status_to_unit(state.player, "combat_gold", 5, "royal_suits", events)
+		state.energy += 1
+		events.append({"type": "energy_changed", "delta": 1, "energy": state.energy})
+		draw_cards(2, events)
+		events.append({"type": "poker_suit_bonus", "kind": "royal_four", "suit": "all", "label": "♠♥♣♦四花大满贯！+1费+5赌金+抽2牌"})
 		if not state.is_combat_over():
 			dispatch_trigger("on_contract_fulfilled", {"reward_kind": rk, "amount": ramt}, events)
 

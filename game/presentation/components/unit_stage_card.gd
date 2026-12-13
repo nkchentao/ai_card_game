@@ -15,6 +15,8 @@ var _reticle_hint_label: Label = null
 var _stage_box: Control = null
 var _ground_shadow: _GroundShadow = null
 var _target_brackets: _TargetBrackets = null
+var _impaled_arrow_overlay: _ImpaledArrowOverlay = null
+var _impaled_hit_counter: int = 0
 var _visual_pivot: Control = null
 var _character_tex: TextureRect = null
 var _standee_mat: ShaderMaterial = null
@@ -162,6 +164,13 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false, crowd_count: i
 	_target_brackets.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage_box.add_child(_target_brackets)
 
+	# 愚者「钉入羽箭」实体箭矢覆盖层（仅怪物舞台挂载：箭射中怪物后真实斜插在怪物躯干上，带 3 击震落进度星！）
+	if not is_player_unit:
+		_impaled_arrow_overlay = _ImpaledArrowOverlay.new()
+		_impaled_arrow_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_impaled_arrow_overlay.z_index = 11
+		_stage_box.add_child(_impaled_arrow_overlay)
+
 	# 2. 单位名称不在战场常驻显示（保留隐藏节点兼容旧接口，改为点击英雄/怪物弹出《杀戮尖塔》详情卡查看）
 	_name_label = Label.new()
 	_name_label.visible = false
@@ -281,6 +290,19 @@ func sync_unit(unit: UnitState, opponent_for_intent: UnitState = null, defer_vit
 	apply_visual_vitals(unit.hp, unit.max_hp, unit.block, unit.is_dormant, opponent_for_intent, unit)
 	_status_bar.update_statuses(_visual_statuses, _visual_status_meta)
 	apply_visual_intent(unit, opponent_for_intent)
+	_sync_impaled_arrow_visual(unit.hp > 0)
+
+
+func set_impaled_hit_counter(hit_cnt: int) -> void:
+	_impaled_hit_counter = maxi(0, hit_cnt)
+	_sync_impaled_arrow_visual(_last_hp > 0)
+
+
+func _sync_impaled_arrow_visual(is_alive_vis: bool) -> void:
+	if _impaled_arrow_overlay == null:
+		return
+	var arrows_cnt: int = int(_visual_statuses.get("impaled_arrows", 0))
+	_impaled_arrow_overlay.set_impaled_state(arrows_cnt if is_alive_vis else 0, _impaled_hit_counter)
 
 
 func apply_visual_status_delta(status_id: String, new_value: int, meta: Dictionary = {}, opponent_for_intent: UnitState = null, unit_ref: UnitState = null) -> void:
@@ -296,6 +318,8 @@ func apply_visual_status_delta(status_id: String, new_value: int, meta: Dictiona
 			_visual_status_meta[status_id] = meta.duplicate(true)
 	if _status_bar != null:
 		_status_bar.update_statuses(_visual_statuses, _visual_status_meta)
+	if status_id == "impaled_arrows":
+		_sync_impaled_arrow_visual(_last_hp > 0)
 	if (status_id == "poison" or status_id == "doom") and unit_ref != null and _last_hp >= 0:
 		var p_ov: int = maxi(0, new_value) if status_id == "poison" else -1
 		var d_ov: int = maxi(0, new_value) if status_id == "doom" else -1
@@ -444,6 +468,7 @@ func apply_visual_vitals(
 	if safe_blk > _last_block and is_inside_tree():
 		_block_badge.pulse()
 	_last_block = safe_blk
+	_sync_impaled_arrow_visual(safe_hp > 0 and not is_dormant)
 
 
 static func calc_predicted_poison_damage(unit: UnitState, opponent_for_intent: UnitState = null) -> int:
@@ -979,3 +1004,81 @@ class _ShieldBlockBadge extends Control:
 		var outline := PackedVector2Array(poly)
 		outline.append(poly[0])
 		draw_polyline(outline, Color("#bae6fd"), 1.8, false)
+
+
+class _ImpaledArrowOverlay extends Control:
+	## 怪物躯干上真实斜插的愚者实体翠金羽箭 + 3 击自动震落刻度星
+	var _arrow_count: int = 0
+	var _hit_counter: int = 0
+	var _time: float = 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func set_impaled_state(arrow_count: int, hit_counter: int) -> void:
+		var prev: int = _arrow_count
+		_arrow_count = maxi(0, arrow_count)
+		_hit_counter = maxi(0, hit_counter)
+		visible = (_arrow_count > 0)
+		if visible and (_arrow_count != prev or true):
+			queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not visible or _arrow_count <= 0:
+			return
+		_time += delta * 3.4
+		queue_redraw()
+
+	func _draw() -> void:
+		if _arrow_count <= 0:
+			return
+		var center := Vector2(size.x * 0.44, size.y * 0.50)
+		var show_n: int = mini(_arrow_count, 3)
+		for i in range(show_n):
+			var y_off: float = (float(i) - float(show_n - 1) * 0.5) * 18.0
+			var x_off: float = float(i) * -5.0
+			var ang: float = -0.42 + float(i) * 0.11 + sin(_time + float(i)) * 0.025
+			var wound_pt: Vector2 = center + Vector2(x_off + 12.0, y_off + 4.0)
+			var dir := Vector2(cos(ang), sin(ang)) # 从左上斜向右下钉入怪物躯干
+			var perp := Vector2(-dir.y, dir.x)
+			var tail_pt: Vector2 = wound_pt - dir * 56.0
+
+			# 1. 伤口钉入处微红裂星光点
+			draw_circle(wound_pt, 6.5, Color(0.96, 0.24, 0.28, 0.42))
+			draw_circle(wound_pt, 3.2, Color("#fef08a"))
+
+			# 2. 金色箭杆 + 深色描边（确保在任何怪物立绘上都清晰醒目）
+			draw_line(tail_pt, wound_pt, Color(0.04, 0.05, 0.08, 0.92), 6.0, false)
+			draw_line(tail_pt, wound_pt, Color("#fbbf24"), 3.2, false)
+
+			# 3. 半没入躯干的锐利金箭簇倒刺
+			var barb_l: Vector2 = wound_pt - dir * 11.0 + perp * 6.5
+			var barb_r: Vector2 = wound_pt - dir * 11.0 - perp * 6.5
+			draw_colored_polygon(PackedVector2Array([wound_pt + dir * 4.0, barb_l, barb_r]), Color("#fef08a"))
+
+			# 4. 箭尾双侧翠绿尾羽（与愚者箭袋羽箭同款配色）
+			var f_front: Vector2 = tail_pt + dir * 15.0
+			var f_mid: Vector2 = tail_pt + dir * 3.0
+			var fletch_top := PackedVector2Array([f_front, tail_pt + perp * 10.5 - dir * 3.0, f_mid - dir * 4.0])
+			var fletch_bot := PackedVector2Array([f_front, tail_pt - perp * 10.5 - dir * 3.0, f_mid - dir * 4.0])
+			draw_colored_polygon(fletch_top, Color("#34d399"))
+			draw_colored_polygon(fletch_bot, Color("#059669"))
+			draw_line(f_front, tail_pt - dir * 3.0, Color("#ecfdf5"), 1.5, false)
+
+		# 5. 箭尾旁悬浮的「3 击震落」进度刻度（打满 3 下自动震落飞回箭袋！）
+		var hits_mod: int = _hit_counter % 3
+		var badge_origin: Vector2 = center + Vector2(-46.0, -34.0)
+		draw_rect(Rect2(badge_origin.x - 4.0, badge_origin.y - 8.0, 42.0, 16.0), Color(0.05, 0.08, 0.14, 0.84), true)
+		draw_rect(Rect2(badge_origin.x - 4.0, badge_origin.y - 8.0, 42.0, 16.0), Color("#34d399"), false, 1.2)
+		for k in range(3):
+			var sc := badge_origin + Vector2(6.5 + float(k) * 12.0, 0.0)
+			var lit: bool = (k < hits_mod)
+			var d_pts := PackedVector2Array([
+				sc + Vector2(0, -4.5), sc + Vector2(4.2, 0),
+				sc + Vector2(0, 4.5), sc + Vector2(-4.2, 0)
+			])
+			draw_colored_polygon(d_pts, Color("#fde047") if lit else Color(0.28, 0.36, 0.48, 0.85))
+		var font: Font = ThemeDB.fallback_font
+		if _arrow_count > 1 and font != null:
+			draw_string(font, badge_origin + Vector2(40.0, 5.0), "×%d" % _arrow_count, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#fef08a"))

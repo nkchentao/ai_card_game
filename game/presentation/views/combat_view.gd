@@ -137,6 +137,10 @@ var _center_col: VBoxContainer = null
 var _hero_stage: UnitStageCard = null
 var _osty_widget: CombatHudWidgets.OstyCompanionWidget = null
 var _orb_slots_widget: CombatHudWidgets.OrbSlotsWidget = null
+var _fool_quiver_widget: CombatHudWidgets.FoolQuiverWidget = null
+var _fool_melody_widget: CombatHudWidgets.FoolMelodyWidget = null
+var _runesmith_runes_widget: CombatHudWidgets.RunesmithRunesWidget = null
+var _gambler_table_widget: CombatHudWidgets.GamblerTableWidget = null
 var _star_counter: CombatHudWidgets.StarCounterWidget = null
 var _enemies_box: HBoxContainer = null
 var _enemy_stages: Array[UnitStageCard] = []
@@ -488,6 +492,34 @@ func _build_ui() -> void:
 	_osty_widget.size = Vector2(124.0, 176.0)
 	_osty_widget.z_index = 10
 	hero_anchor.add_child(_osty_widget)
+
+	# 愚者专属实体羽箭箭袋（位于英雄左侧腰肩旁，清晰展示当前箭在袋中还是已射出钉在怪物身上，平时隐藏）
+	_fool_quiver_widget = CombatHudWidgets.FoolQuiverWidget.new()
+	_fool_quiver_widget.position = Vector2(-34.0, 72.0)
+	_fool_quiver_widget.size = Vector2(68.0, 96.0)
+	_fool_quiver_widget.z_index = 9
+	hero_anchor.add_child(_fool_quiver_widget)
+
+	# 愚者专属「哇·啾·叽」三音符旋律灯谱架（位于英雄左上方，按需显现）
+	_fool_melody_widget = CombatHudWidgets.FoolMelodyWidget.new()
+	_fool_melody_widget.position = Vector2(-24.0, -18.0)
+	_fool_melody_widget.size = Vector2(132.0, 42.0)
+	_fool_melody_widget.z_index = 9
+	hero_anchor.add_child(_fool_melody_widget)
+
+	# 符文铁匠专属 7 槽发光几何符文环（位于英雄头顶弧线，按需显现）
+	_runesmith_runes_widget = CombatHudWidgets.RunesmithRunesWidget.new()
+	_runesmith_runes_widget.position = Vector2(24.0, -34.0)
+	_runesmith_runes_widget.size = Vector2(216.0, 48.0)
+	_runesmith_runes_widget.z_index = 9
+	hero_anchor.add_child(_runesmith_runes_widget)
+
+	# 蛇教赌徒专属扑克四花色赌桌进度槽（位于英雄右上方，按需显现）
+	_gambler_table_widget = CombatHudWidgets.GamblerTableWidget.new()
+	_gambler_table_widget.position = Vector2(114.0, -18.0)
+	_gambler_table_widget.size = Vector2(156.0, 52.0)
+	_gambler_table_widget.z_index = 9
+	hero_anchor.add_child(_gambler_table_widget)
 
 	# 中间：释放区动态光环提示 + 状态说明气泡
 	_center_col = VBoxContainer.new()
@@ -1663,9 +1695,13 @@ func _on_targeting_started(card_uid: int, origin_global: Vector2) -> void:
 	_targeting_card_uid = card_uid
 	_last_preview_enemy_idx = -2
 	_play_zone_panel.visible = false
+	var inst: CardInstance = _controller.state.find_hand_card(card_uid)
+	var is_bow_card: bool = false
+	if inst != null and inst.definition != null:
+		is_bow_card = inst.definition.is_arrow_shot_card(inst.is_effectively_upgraded(_controller.state))
+	_targeting_arrow.set_bow_mode(is_bow_card)
 	_targeting_arrow.start_arrow(origin_global, get_viewport().get_mouse_position())
 	_refresh_target_reticle(true, false)
-	var inst: CardInstance = _controller.state.find_hand_card(card_uid)
 	if inst != null:
 		_hand_arc.update_card_description(card_uid, _controller.preview_card_description(inst, -1))
 		_hand_arc.update_card_bonus_highlight(card_uid, _controller.is_card_bonus_ready(inst, -1))
@@ -2163,6 +2199,50 @@ func _on_combat_events(events: Array) -> void:
 			"orb_channeled":
 				var ot_cn: String = str(ev.get("orb_type", ""))
 				_push_log("生成充能球：%s" % ot_cn)
+			"arrow_shot":
+				var arr_tid: String = str(ev.get("target_id", ""))
+				var ret_imm: bool = bool(ev.get("returned_immediately", false))
+				var shot_delay: float = maxf(0.02, player_phase_base_t)
+				_schedule_fx(shot_delay, func() -> void:
+					SoundManager.sfx("slash_light", 1.32, -0.5)
+					var q_pos: Vector2 = _fool_quiver_widget.get_quiver_global_center() if (_fool_quiver_widget != null and _fool_quiver_widget.visible) else _hero_stage.get_vfx_center_global()
+					var t_stg: UnitStageCard = _get_stage_by_unit_id(arr_tid)
+					var t_pos: Vector2 = t_stg.get_vfx_center_global() if t_stg != null else (_enemies_box.global_position + _enemies_box.size * 0.5)
+					_vfx_layer.play_arrow_flight(q_pos, t_pos, false)
+					if not ret_imm and t_stg != null and _controller != null and _controller.state != null:
+						var hit_c: int = int(_controller.state.enemy_impaled_hit_counter.get(arr_tid, 0))
+						t_stg.set_impaled_hit_counter(hit_c)
+				)
+			"arrow_returned":
+				var from_eid: String = str(ev.get("from_enemy_id", ""))
+				var ret_cnt: int = maxi(1, int(ev.get("count", 1)))
+				var ret_reason: String = str(ev.get("reason", "pull"))
+				var ret_delay: float = maxf(last_player_impact_t + 0.10, 0.22)
+				max_vital_t = maxf(max_vital_t, ret_delay + 0.30)
+				_schedule_fx(ret_delay, func() -> void:
+					SoundManager.sfx("buff_gain", 1.24, -1.0)
+					var e_stg: UnitStageCard = _get_stage_by_unit_id(from_eid)
+					var e_pos: Vector2 = e_stg.get_vfx_center_global() if e_stg != null else (_enemies_box.global_position + _enemies_box.size * 0.5)
+					var q_pos: Vector2 = _fool_quiver_widget.get_quiver_global_center() if (_fool_quiver_widget != null and _fool_quiver_widget.visible) else _hero_stage.get_vfx_center_global()
+					_vfx_layer.play_arrow_flight(e_pos, q_pos, true)
+					if e_stg != null and _controller != null and _controller.state != null:
+						e_stg.set_impaled_hit_counter(int(_controller.state.enemy_impaled_hit_counter.get(from_eid, 0)))
+					if _fool_quiver_widget != null and _controller != null and _controller.state != null:
+						_fool_quiver_widget.sync_quiver(_controller.state.arrows_ui_unlocked, _controller.state.arrows_available, _controller.state.max_arrows)
+						_fool_quiver_widget.play_pulse()
+					var reason_tag: String = "震落归袋!" if ret_reason == "hit_shake" else ("击杀归袋!" if ret_reason.begins_with("kill") else "拔箭归袋!")
+					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(-42, -52), "↙ %s +%d箭" % [reason_tag, ret_cnt], Color("#34d399"), 23)
+				)
+			"poker_suit_bonus":
+				var pk_kind: String = str(ev.get("kind", "flush"))
+				var pk_lbl: String = str(ev.get("label", "同花彩金！"))
+				_push_log("【扑克花色】%s" % pk_lbl)
+				var pk_delay: float = maxf(0.10, last_player_impact_t if has_player_attack_dmg else player_phase_base_t + 0.08)
+				_schedule_fx(pk_delay, func() -> void:
+					SoundManager.sfx("relic_trigger" if pk_kind == "royal_four" else "energy_gain", 1.18, -0.5)
+					var p_col: Color = Color("#fde047") if pk_kind == "royal_four" else Color("#fbbf24")
+					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(18, -94), pk_lbl, p_col, 26 if pk_kind == "royal_four" else 23)
+				)
 			"relic_triggered":
 				var r_id: String = str(ev.get("relic_id", ""))
 				var r_name: String = str(ev.get("relic_name", "宝物"))
@@ -3143,6 +3223,7 @@ func _refresh_all() -> void:
 		_rebuild_enemy_stages()
 	for i in range(st.enemies.size()):
 		if i < _enemy_stages.size():
+			_enemy_stages[i].set_impaled_hit_counter(int(st.enemy_impaled_hit_counter.get(st.enemies[i].id, 0)))
 			_enemy_stages[i].sync_unit(st.enemies[i], hero, defer_now)
 
 	_energy_orb.set_energy(st.energy, st.max_energy)
@@ -3154,6 +3235,7 @@ func _refresh_all() -> void:
 		_osty_widget.sync_osty(st.osty_summoned, st.osty_hp, st.osty_max_hp)
 	if _orb_slots_widget != null:
 		_orb_slots_widget.sync_orbs(st.orb_ui_unlocked, st.orb_slots, st.orbs, hero.get_status("focus"))
+	_sync_role_stage_widgets(st, hero)
 	_end_turn_btn.set_turn_number(st.turn_number)
 	_end_turn_btn.set_disabled_state(st.phase != CombatState.Phase.PLAYER_TURN)
 	_draw_pile_btn.set_count(st.draw_pile.size())
@@ -3166,6 +3248,9 @@ func _refresh_all() -> void:
 		var eff_cost: int = card_inst.get_effective_cost(st)
 		var eff_upg: bool = card_inst.is_effectively_upgraded(st)
 		var sh_delay: float = float(_pending_showcase_hand_delays.get(card_inst.uid, 0.0))
+		var blood_def: int = 0
+		if card_inst.is_blood_stained(st) and not card_inst.definition.is_x_cost and st.free_plays_left_this_turn <= 0 and eff_cost > st.energy:
+			blood_def = eff_cost - st.energy
 		payloads.append({
 			"uid": card_inst.uid,
 			"def": card_inst.definition,
@@ -3177,7 +3262,10 @@ func _refresh_all() -> void:
 			"upgraded": eff_upg,
 			"bonus_highlighted": _controller.is_card_bonus_ready(card_inst, -1),
 			"cost_reduced": (not card_inst.definition.is_x_cost) and (eff_cost < card_inst.definition.cost),
-			"showcase_delay": sh_delay
+			"showcase_delay": sh_delay,
+			"blood_deficit": blood_def,
+			"charge_current": card_inst.charge_current,
+			"enhance_stacks": card_inst.enhance_stacks
 		})
 	_pending_showcase_hand_delays.clear()
 	_hand_arc.set_hand_cards(payloads, _card_db, _get_pile_center(_draw_pile_btn), _next_draw_delay)
@@ -3276,11 +3364,42 @@ func _sync_all_units_authoritative() -> void:
 	_hero_stage.sync_unit(hero, null, false)
 	for i in range(st.enemies.size()):
 		if i < _enemy_stages.size():
+			_enemy_stages[i].set_impaled_hit_counter(int(st.enemy_impaled_hit_counter.get(st.enemies[i].id, 0)))
 			_enemy_stages[i].sync_unit(st.enemies[i], hero, false)
 	if _osty_widget != null:
 		_osty_widget.sync_osty(st.osty_summoned, st.osty_hp, st.osty_max_hp)
 	if _orb_slots_widget != null:
 		_orb_slots_widget.sync_orbs(st.orb_ui_unlocked, st.orb_slots, st.orbs, hero.get_status("focus"))
+	_sync_role_stage_widgets(st, hero)
+
+
+func _sync_role_stage_widgets(st: CombatState, hero: UnitState) -> void:
+	if st == null or hero == null:
+		return
+	if _fool_quiver_widget != null:
+		_fool_quiver_widget.sync_quiver(st.arrows_ui_unlocked, st.arrows_available, st.max_arrows)
+	if _fool_melody_widget != null:
+		_fool_melody_widget.sync_melody(
+			st.melody_ui_unlocked,
+			hero.get_status("melody_wah"),
+			hero.get_status("melody_cho"),
+			hero.get_status("melody_ki")
+		)
+	if _runesmith_runes_widget != null:
+		_runesmith_runes_widget.sync_runes(
+			st.runes_ui_unlocked,
+			st.runes,
+			hero.get_status("ignis"),
+			hero.get_status("terra"),
+			hero.get_status("aqua")
+		)
+	if _gambler_table_widget != null:
+		_gambler_table_widget.sync_gambler_table(
+			st.gambler_ui_unlocked,
+			st.suits_played_this_turn,
+			st.royal_suits_triggered_turn,
+			st.contracts
+		)
 
 
 func _sync_hand_interaction_lock() -> void:

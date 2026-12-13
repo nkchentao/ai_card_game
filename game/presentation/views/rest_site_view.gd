@@ -9,6 +9,9 @@ signal rest_completed(new_hp: int, new_deck_ids: Array[String])
 signal retry_rest_requested()
 
 const GIRYA_MAX_LIFTS: int = 3
+const SACRIFICE_MAX_HP_COST: int = 5
+const SACRIFICE_MIN_MAX_HP: int = 10
+const SACRIFICE_MIN_DECK_SIZE: int = 5
 
 var _card_db: CardDatabase = null
 var _deck_ids: Array[String] = []
@@ -22,12 +25,17 @@ var _action_done: bool = false
 var _last_action_kind: String = ""
 var _pending_strength_gain: int = 0
 var _pending_girya_lift_delta: int = 0
+var _pending_max_hp_delta: int = 0
+var _pending_ritual_gain: int = 0
 var _selected_upgrade_deck_idx: int = -1
+var _selected_sacrifice_deck_idx: int = -1
 
 var _hp_label: Label = null
 var _gold_label: Label = null
 var _strength_pill_box: PanelContainer = null
 var _strength_label: Label = null
+var _ritual_pill_box: PanelContainer = null
+var _ritual_label: Label = null
 var _relics_bar: HBoxContainer = null
 var _relic_toast_panel: PanelContainer = null
 var _relic_toast_label: Label = null
@@ -45,6 +53,9 @@ var _smith_sub_label: Label = null
 var _lift_col: VBoxContainer = null
 var _lift_btn: Button = null
 var _lift_sub_label: Label = null
+var _sacrifice_col: VBoxContainer = null
+var _sacrifice_btn: Button = null
+var _sacrifice_sub_label: Label = null
 var _done_box: VBoxContainer = null
 var _done_label: Label = null
 var _proceed_btn: Button = null
@@ -67,6 +78,14 @@ var _smith_grid: GridContainer = null
 var _preview_overlay: ColorRect = null
 var _preview_before_holder: Control = null
 var _preview_after_holder: Control = null
+
+# 邪教徒营火【献祭】选牌网格与二次确认屏（移除 1 牌 → 获赠金羽+ & 永久开局仪式 +1）
+var _sacrifice_overlay: ColorRect = null
+var _sacrifice_grid: GridContainer = null
+var _sacrifice_preview_overlay: ColorRect = null
+var _sacrifice_detail_label: Label = null
+var _sacrifice_before_holder: Control = null
+var _sacrifice_after_holder: Control = null
 
 # 当前卡组只读查看层
 var _deck_overlay: ColorRect = null
@@ -98,10 +117,17 @@ func open_rest_site(
 	_last_action_kind = ""
 	_pending_strength_gain = 0
 	_pending_girya_lift_delta = 0
+	_pending_max_hp_delta = 0
+	_pending_ritual_gain = 0
 	_selected_upgrade_deck_idx = -1
+	_selected_sacrifice_deck_idx = -1
 	_rest_confirm_overlay.visible = false
 	if _lift_confirm_overlay != null:
 		_lift_confirm_overlay.visible = false
+	if _sacrifice_overlay != null:
+		_sacrifice_overlay.visible = false
+	if _sacrifice_preview_overlay != null:
+		_sacrifice_preview_overlay.visible = false
 	if _relic_toast_panel != null:
 		_relic_toast_panel.visible = false
 	_smith_overlay.visible = false
@@ -120,16 +146,29 @@ func get_pending_girya_lift_delta() -> int:
 	return _pending_girya_lift_delta
 
 
+func get_pending_max_hp_delta() -> int:
+	return _pending_max_hp_delta
+
+
+func get_pending_ritual_gain() -> int:
+	return _pending_ritual_gain
+
+
 func get_last_action_kind() -> String:
 	return _last_action_kind
 
 
 func reopen_existing_state() -> void:
-	## 从地图返回尚未进入下一关的休息处：展示当前状态，玩家可随时点击顶栏【重选】撤销刚才的休息/锻造/举重重新选择
+	## 从地图返回尚未进入下一关的休息处：展示当前状态，玩家可随时点击顶栏【重选】撤销刚才的休息/锻造/举重/献祭重新选择
 	_selected_upgrade_deck_idx = -1
+	_selected_sacrifice_deck_idx = -1
 	_rest_confirm_overlay.visible = false
 	if _lift_confirm_overlay != null:
 		_lift_confirm_overlay.visible = false
+	if _sacrifice_overlay != null:
+		_sacrifice_overlay.visible = false
+	if _sacrifice_preview_overlay != null:
+		_sacrifice_preview_overlay.visible = false
 	_smith_overlay.visible = false
 	_preview_overlay.visible = false
 	_deck_overlay.visible = false
@@ -200,6 +239,10 @@ func _build_ui() -> void:
 	_strength_label = _make_pill("永久力量 +0", Color(0.28, 0.09, 0.07, 0.94), Color("#ef4444"), Color("#fecaca"), top_bar)
 	_strength_pill_box = _strength_label.get_parent() as PanelContainer
 	_strength_pill_box.visible = false
+
+	_ritual_label = _make_pill("开局仪式 +0", Color(0.24, 0.08, 0.30, 0.94), Color("#e879f9"), Color("#f5d0fe"), top_bar)
+	_ritual_pill_box = _ritual_label.get_parent() as PanelContainer
+	_ritual_pill_box.visible = false
 
 	var relic_scroll := ScrollContainer.new()
 	relic_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -306,6 +349,24 @@ func _build_ui() -> void:
 	_lift_sub_label.add_theme_color_override("font_color", Color("#fecaca"))
 	_lift_col.add_child(_lift_sub_label)
 
+	# 选项 4：献祭（牌组含邪教徒 / 血染 / 仪式体系时解锁：消耗最大生命移除 1 牌，永久开局仪式 +1 并获赠《金羽+》！）
+	_sacrifice_col = VBoxContainer.new()
+	_sacrifice_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	_sacrifice_col.add_theme_constant_override("separation", 10)
+	_sacrifice_col.visible = false
+	_choices_row.add_child(_sacrifice_col)
+
+	_sacrifice_btn = _make_campfire_option_btn("sacrifice", "献祭", Color("#581c87"), Color("#e879f9"))
+	_sacrifice_btn.pressed.connect(_open_sacrifice_overlay)
+	_sacrifice_col.add_child(_sacrifice_btn)
+
+	_sacrifice_sub_label = Label.new()
+	_sacrifice_sub_label.text = "-5 最大生命 · 删 1 牌 · 开局仪式+1 & 金羽+"
+	_sacrifice_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sacrifice_sub_label.add_theme_font_size_override("font_size", 14)
+	_sacrifice_sub_label.add_theme_color_override("font_color", Color("#f5d0fe"))
+	_sacrifice_col.add_child(_sacrifice_sub_label)
+
 	# 完成态简短文字提示（保留 _done_box 兼容既有测试）
 	_done_box = VBoxContainer.new()
 	_done_box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -339,6 +400,7 @@ func _build_ui() -> void:
 	_build_lift_confirm_overlay()
 	_build_smith_overlay()
 	_build_preview_overlay()
+	_build_sacrifice_overlays()
 	_build_deck_overlay()
 	_build_relic_toast()
 
@@ -795,6 +857,12 @@ func _refresh_ui() -> void:
 		_strength_pill_box.visible = (cur_perm_str > 0 or _get_girya_strength_each() > 0 or _get_passive_tent_strength_bonus() > 0)
 		_strength_label.text = "永久力量 +%d" % cur_perm_str
 
+	var has_sac_opt: bool = _has_cultist_sacrifice_option()
+	var cur_perm_rit: int = int(_run_bonuses.get("start_ritual", 0)) + _pending_ritual_gain
+	if _ritual_pill_box != null and _ritual_label != null:
+		_ritual_pill_box.visible = (cur_perm_rit > 0 or has_sac_opt)
+		_ritual_label.text = "开局仪式 +%d" % cur_perm_rit
+
 	var tent_str: int = _get_passive_tent_strength_bonus()
 	var heal_amt: int = RunMapService.calc_rest_heal_amount(_max_hp) + _extra_heal_bonus
 	if tent_str > 0:
@@ -818,7 +886,6 @@ func _refresh_ui() -> void:
 	var has_lift_relic: bool = (girya_str > 0 or tent_str > 0)
 	if _lift_col != null:
 		_lift_col.visible = has_lift_relic
-		_choices_row.add_theme_constant_override("separation", 48 if has_lift_relic else 72)
 		if has_lift_relic:
 			var used_lifts: int = clampi(int(_run_bonuses.get("_girya_lifts", 0)) + _pending_girya_lift_delta, 0, GIRYA_MAX_LIFTS)
 			var girya_avail: bool = (girya_str > 0 and used_lifts < GIRYA_MAX_LIFTS)
@@ -833,6 +900,33 @@ func _refresh_ui() -> void:
 					_lift_sub_label.text = "举重次数已达上限 (%d/%d)" % [GIRYA_MAX_LIFTS, GIRYA_MAX_LIFTS]
 			else:
 				_lift_sub_label.text = "永久获得 +%d 力量" % lift_gain
+
+	# 选项 4：【献祭】（邪教徒专属营火行动）
+	if _sacrifice_col != null:
+		_sacrifice_col.visible = has_sac_opt
+		if has_sac_opt:
+			var can_pay_hp: bool = (_max_hp >= SACRIFICE_MIN_MAX_HP + SACRIFICE_MAX_HP_COST)
+			var can_trim_deck: bool = (_deck_ids.size() > SACRIFICE_MIN_DECK_SIZE)
+			_sacrifice_btn.disabled = not (can_pay_hp and can_trim_deck)
+			if not can_pay_hp:
+				_sacrifice_sub_label.text = "生命上限不足（需至少 %d）" % (SACRIFICE_MIN_MAX_HP + SACRIFICE_MAX_HP_COST)
+			elif not can_trim_deck:
+				_sacrifice_sub_label.text = "牌组过精简（需多于 %d 张）" % SACRIFICE_MIN_DECK_SIZE
+			else:
+				_sacrifice_sub_label.text = "-%d 最大生命 · 删1牌 · 开局仪式+1 & 金羽+" % SACRIFICE_MAX_HP_COST
+
+	# 根据可见选项数（2 / 3 / 4 个）自适应横排间距与按钮宽度，保证横屏完美居中不挤出边界
+	var vis_opts: int = 2 + (1 if has_lift_relic else 0) + (1 if has_sac_opt else 0)
+	if vis_opts >= 4:
+		_choices_row.add_theme_constant_override("separation", 26)
+	elif vis_opts == 3:
+		_choices_row.add_theme_constant_override("separation", 46)
+	else:
+		_choices_row.add_theme_constant_override("separation", 72)
+	var btn_min_w: float = 194.0 if vis_opts >= 4 else 210.0
+	for b in [_rest_btn, _smith_btn, _lift_btn, _sacrifice_btn]:
+		if b != null:
+			b.custom_minimum_size.x = btn_min_w
 
 	_prompt_label.visible = not _action_done
 	_choices_row.visible = not _action_done
@@ -1013,6 +1107,275 @@ func _confirm_smith_upgrade() -> void:
 	_refresh_ui()
 
 
+func _has_cultist_sacrifice_option() -> bool:
+	if int(_run_bonuses.get("start_ritual", 0)) > 0 or _pending_ritual_gain > 0:
+		return true
+	if _card_db == null:
+		return false
+	for raw_id in _deck_ids:
+		var is_upg: bool = raw_id.ends_with("+")
+		var clean_id: String = raw_id.substr(0, raw_id.length() - 1) if is_upg else raw_id
+		var def: CardDefinition = _card_db.get_card(clean_id)
+		if def == null:
+			continue
+		if def.card_pool == "cultist" or def.is_blood_stained(is_upg) or def.mechanic_tags.has("ritual"):
+			return true
+	return false
+
+
+func _build_sacrifice_overlays() -> void:
+	# 1. 献祭选牌全屏网格
+	_sacrifice_overlay = ColorRect.new()
+	_sacrifice_overlay.anchor_left = 0.0
+	_sacrifice_overlay.anchor_right = 1.0
+	_sacrifice_overlay.anchor_top = 0.0
+	_sacrifice_overlay.anchor_bottom = 1.0
+	_sacrifice_overlay.offset_top = 46.0
+	_sacrifice_overlay.color = Color(0.05, 0.02, 0.08, 0.93)
+	_sacrifice_overlay.visible = false
+	_sacrifice_overlay.z_index = 42
+	add_child(_sacrifice_overlay)
+
+	var m := MarginContainer.new()
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	m.add_theme_constant_override("margin_left", 24)
+	m.add_theme_constant_override("margin_right", 24)
+	m.add_theme_constant_override("margin_top", 16)
+	m.add_theme_constant_override("margin_bottom", 84)
+	_sacrifice_overlay.add_child(m)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	m.add_child(vb)
+
+	var tl := Label.new()
+	tl.text = "选择一张要献祭给血羽圣坛的卡牌（移除该牌 · 获赠《金羽+》 · 永久开局仪式 +1）"
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.add_theme_font_size_override("font_size", 23)
+	tl.add_theme_color_override("font_color", Color("#f5d0fe"))
+	vb.add_child(tl)
+
+	var scroll := TouchScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(scroll)
+
+	_sacrifice_grid = GridContainer.new()
+	_sacrifice_grid.columns = 5
+	_sacrifice_grid.add_theme_constant_override("h_separation", 16)
+	_sacrifice_grid.add_theme_constant_override("v_separation", 16)
+	scroll.add_child(_sacrifice_grid)
+
+	var cancel_grid_btn := _make_btn("取消", Vector2(154, 48), Color("#7f1d1d"), Color("#fca5a5"))
+	cancel_grid_btn.anchor_left = 0.0
+	cancel_grid_btn.anchor_right = 0.0
+	cancel_grid_btn.anchor_top = 1.0
+	cancel_grid_btn.anchor_bottom = 1.0
+	cancel_grid_btn.offset_left = 26.0
+	cancel_grid_btn.offset_right = 180.0
+	cancel_grid_btn.offset_top = -74.0
+	cancel_grid_btn.offset_bottom = -26.0
+	cancel_grid_btn.add_theme_font_size_override("font_size", 18)
+	cancel_grid_btn.pressed.connect(func() -> void: _sacrifice_overlay.visible = false)
+	_sacrifice_overlay.add_child(cancel_grid_btn)
+
+	# 2. 献祭对比二次确认屏（待献祭移除卡牌 → 获赠《金羽+》 + 永久仪式 +1）
+	_sacrifice_preview_overlay = ColorRect.new()
+	_sacrifice_preview_overlay.anchor_left = 0.0
+	_sacrifice_preview_overlay.anchor_right = 1.0
+	_sacrifice_preview_overlay.anchor_top = 0.0
+	_sacrifice_preview_overlay.anchor_bottom = 1.0
+	_sacrifice_preview_overlay.offset_top = 46.0
+	_sacrifice_preview_overlay.color = Color(0.03, 0.01, 0.06, 0.95)
+	_sacrifice_preview_overlay.visible = false
+	_sacrifice_preview_overlay.z_index = 94
+	add_child(_sacrifice_preview_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sacrifice_preview_overlay.add_child(center)
+
+	var p_vb := VBoxContainer.new()
+	p_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	p_vb.add_theme_constant_override("separation", 16)
+	center.add_child(p_vb)
+
+	var p_tl := Label.new()
+	p_tl.text = "确认向血羽祭坛献祭这张牌？"
+	p_tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p_tl.add_theme_font_size_override("font_size", 26)
+	p_tl.add_theme_color_override("font_color", Color("#f5d0fe"))
+	p_vb.add_child(p_tl)
+
+	_sacrifice_detail_label = Label.new()
+	_sacrifice_detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sacrifice_detail_label.add_theme_font_size_override("font_size", 17)
+	_sacrifice_detail_label.add_theme_color_override("font_color", Color("#fde047"))
+	p_vb.add_child(_sacrifice_detail_label)
+
+	var compare_row := HBoxContainer.new()
+	compare_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	compare_row.add_theme_constant_override("separation", 36)
+	p_vb.add_child(compare_row)
+
+	_sacrifice_before_holder = Control.new()
+	_sacrifice_before_holder.custom_minimum_size = Vector2(214, 340)
+	compare_row.add_child(_sacrifice_before_holder)
+
+	var arrow := Label.new()
+	arrow.text = "献祭\n→"
+	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	arrow.add_theme_font_size_override("font_size", 28)
+	arrow.add_theme_color_override("font_color", Color("#e879f9"))
+	compare_row.add_child(arrow)
+
+	_sacrifice_after_holder = Control.new()
+	_sacrifice_after_holder.custom_minimum_size = Vector2(214, 340)
+	compare_row.add_child(_sacrifice_after_holder)
+
+	var cancel_prev_btn := _make_btn("取消", Vector2(154, 50), Color("#7f1d1d"), Color("#fca5a5"))
+	cancel_prev_btn.anchor_left = 0.0
+	cancel_prev_btn.anchor_right = 0.0
+	cancel_prev_btn.anchor_top = 1.0
+	cancel_prev_btn.anchor_bottom = 1.0
+	cancel_prev_btn.offset_left = 26.0
+	cancel_prev_btn.offset_right = 180.0
+	cancel_prev_btn.offset_top = -76.0
+	cancel_prev_btn.offset_bottom = -26.0
+	cancel_prev_btn.add_theme_font_size_override("font_size", 18)
+	cancel_prev_btn.pressed.connect(func() -> void: _sacrifice_preview_overlay.visible = false)
+	_sacrifice_preview_overlay.add_child(cancel_prev_btn)
+
+	var confirm_sac_btn := _make_btn("确认献祭", Vector2(188, 52), Color("#6b21a8"), Color("#f0abfc"))
+	confirm_sac_btn.anchor_left = 1.0
+	confirm_sac_btn.anchor_right = 1.0
+	confirm_sac_btn.anchor_top = 1.0
+	confirm_sac_btn.anchor_bottom = 1.0
+	confirm_sac_btn.offset_left = -216.0
+	confirm_sac_btn.offset_right = -28.0
+	confirm_sac_btn.offset_top = -78.0
+	confirm_sac_btn.offset_bottom = -26.0
+	confirm_sac_btn.add_theme_font_size_override("font_size", 19)
+	confirm_sac_btn.pressed.connect(_confirm_cultist_sacrifice)
+	_sacrifice_preview_overlay.add_child(confirm_sac_btn)
+
+
+func _open_sacrifice_overlay() -> void:
+	if _action_done:
+		return
+	if _max_hp < SACRIFICE_MIN_MAX_HP + SACRIFICE_MAX_HP_COST or _deck_ids.size() <= SACRIFICE_MIN_DECK_SIZE:
+		return
+	for c in _sacrifice_grid.get_children():
+		c.queue_free()
+	var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1280.0
+	var avail_w: float = maxf(vp_w - 64.0, 960.0)
+	var h_sep: float = 8.0
+	var cols: int = clampi(int(floor((avail_w + h_sep) / (196.0 + h_sep))), 5, 8)
+	_sacrifice_grid.columns = cols
+	var slot_w: float = floor((avail_w - float(cols - 1) * h_sep) / float(cols))
+	var card_scale: float = clampf(slot_w / (CardView.DEFAULT_SIZE.x + 12.0), 0.98, 1.32)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * card_scale + 16.0)
+	var pad_x: float = floor((slot_w - CardView.DEFAULT_SIZE.x * card_scale) * 0.5)
+	for deck_idx in range(_deck_ids.size()):
+		var raw_id: String = _deck_ids[deck_idx]
+		var is_upg: bool = raw_id.ends_with("+")
+		var clean_id: String = raw_id.substr(0, raw_id.length() - 1) if is_upg else raw_id
+		var def: CardDefinition = _card_db.get_card(clean_id)
+		if def == null:
+			continue
+		var slot := Control.new()
+		slot.custom_minimum_size = Vector2(slot_w, slot_h)
+		slot.size = Vector2(slot_w, slot_h)
+		slot.mouse_filter = Control.MOUSE_FILTER_PASS
+		_sacrifice_grid.add_child(slot)
+
+		var cv := CardView.new()
+		cv.show_keyword_tooltip_on_select = false
+		cv.set_scroll_friendly(true)
+		cv.custom_minimum_size = CardView.DEFAULT_SIZE
+		cv.size = CardView.DEFAULT_SIZE
+		cv.pivot_offset = Vector2.ZERO
+		cv.scale = Vector2(card_scale, card_scale)
+		cv.position = Vector2(pad_x, 10.0)
+		cv.setup_static(def, is_upg)
+		var cap_idx: int = deck_idx
+		cv.card_clicked.connect(func(_v: CardView) -> void: _show_sacrifice_preview(cap_idx))
+		slot.add_child(cv)
+	move_child(_sacrifice_overlay, get_child_count() - 1)
+	_sacrifice_overlay.visible = true
+
+
+func _show_sacrifice_preview(deck_idx: int) -> void:
+	if deck_idx < 0 or deck_idx >= _deck_ids.size():
+		return
+	var raw_id: String = _deck_ids[deck_idx]
+	var is_upg: bool = raw_id.ends_with("+")
+	var clean_id: String = raw_id.substr(0, raw_id.length() - 1) if is_upg else raw_id
+	var def: CardDefinition = _card_db.get_card(clean_id)
+	if def == null:
+		return
+	_selected_sacrifice_deck_idx = deck_idx
+	for c in _sacrifice_before_holder.get_children():
+		c.queue_free()
+	for c in _sacrifice_after_holder.get_children():
+		c.queue_free()
+
+	var cv_victim := CardView.new()
+	cv_victim.setup_static(def, is_upg)
+	cv_victim.scale = Vector2(1.10, 1.10)
+	cv_victim.position = Vector2(4, 4)
+	_sacrifice_before_holder.add_child(cv_victim)
+
+	var feather_def: CardDefinition = _card_db.get_card("feather_gold")
+	if feather_def != null:
+		var cv_gift := CardView.new()
+		cv_gift.setup_static(feather_def, true)
+		cv_gift.scale = Vector2(1.10, 1.10)
+		cv_gift.position = Vector2(4, 4)
+		_sacrifice_after_holder.add_child(cv_gift)
+
+	var after_max: int = maxi(SACRIFICE_MIN_MAX_HP, _max_hp - SACRIFICE_MAX_HP_COST)
+	var cur_rit: int = int(_run_bonuses.get("start_ritual", 0))
+	_sacrifice_detail_label.text = "代价：最大生命 %d → %d（-%d）并移除【%s%s】\n恩赐：永久获得整局每战开局仪式 +1（%d → %d），并将 1 张《金羽+》加入牌组！" % [
+		_max_hp, after_max, _max_hp - after_max, def.name, ("+" if is_upg else ""), cur_rit, cur_rit + 1
+	]
+	move_child(_sacrifice_preview_overlay, get_child_count() - 1)
+	_sacrifice_preview_overlay.visible = true
+
+
+func _confirm_cultist_sacrifice() -> void:
+	if _selected_sacrifice_deck_idx < 0 or _selected_sacrifice_deck_idx >= _deck_ids.size():
+		return
+	var raw_id: String = _deck_ids[_selected_sacrifice_deck_idx]
+	var is_upg: bool = raw_id.ends_with("+")
+	var clean_id: String = raw_id.substr(0, raw_id.length() - 1) if is_upg else raw_id
+	var def: CardDefinition = _card_db.get_card(clean_id)
+	var victim_name: String = (def.name + ("+" if is_upg else "")) if def != null else raw_id
+
+	_deck_ids.remove_at(_selected_sacrifice_deck_idx)
+	if _card_db != null and _card_db.has_card("feather_gold"):
+		_deck_ids.append("feather_gold+")
+
+	var prev_max: int = _max_hp
+	_max_hp = maxi(SACRIFICE_MIN_MAX_HP, _max_hp - SACRIFICE_MAX_HP_COST)
+	_hp = clampi(_hp, 1, _max_hp)
+	_pending_max_hp_delta = _max_hp - prev_max
+	_pending_ritual_gain = 1
+	var tent_str: int = _get_passive_tent_strength_bonus()
+	_pending_strength_gain = tent_str
+	_pending_girya_lift_delta = 0
+	_last_action_kind = "sacrifice"
+	_action_done = true
+	_sacrifice_preview_overlay.visible = false
+	_sacrifice_overlay.visible = false
+	SoundManager.sfx("relic_trigger", 0.94, -0.5)
+	var total_rit: int = int(_run_bonuses.get("start_ritual", 0)) + _pending_ritual_gain
+	_done_label.text = "向血羽祭坛献祭了【%s】！最大生命 -%d，获赠《金羽+》，永久开局仪式 +%d！" % [
+		victim_name, prev_max - _max_hp, total_rit
+	]
+	_refresh_ui()
+
+
 func _open_deck_modal() -> void:
 	for c in _deck_grid.get_children():
 		c.queue_free()
@@ -1140,6 +1503,37 @@ class _RestIconCanvas extends Control:
 				c + Vector2(0, -3), c + Vector2(6, 5), c + Vector2(2.5, 5),
 				c + Vector2(2.5, 14), c + Vector2(-2.5, 14), c + Vector2(-2.5, 5), c + Vector2(-6, 5)
 			]), Color("#fef08a"))
+		elif _kind == "sacrifice":
+			# 邪教徒血羽圣杯祭坛矢量图标（WebGL2 兼容：严禁开启 antialiased）
+			# 1. 底部紫晶祭坛底座
+			draw_colored_polygon(PackedVector2Array([
+				c + Vector2(-20, 24), c + Vector2(20, 24),
+				c + Vector2(13, 15), c + Vector2(-13, 15)
+			]), Color("#6b21a8"))
+			draw_rect(Rect2(c + Vector2(-4, 4), Vector2(8, 12)), Color("#9333ea"), true)
+			# 2. 黄金血纹圣杯碗身
+			var chalice := PackedVector2Array([
+				c + Vector2(-22, -10), c + Vector2(22, -10),
+				c + Vector2(15, 4), c + Vector2(-15, 4)
+			])
+			draw_colored_polygon(chalice, Color("#c026d3"))
+			var ch_rim := PackedVector2Array(chalice)
+			ch_rim.append(chalice[0])
+			draw_polyline(ch_rim, Color("#fde047"), 2.2, false)
+			# 3. 圣杯上方悬浮的猩红献祭血滴与两侧金羽
+			var drop_c := c + Vector2(0, -24)
+			draw_circle(drop_c + Vector2(0, 4), 8.5, Color("#dc2626"))
+			draw_colored_polygon(PackedVector2Array([
+				drop_c + Vector2(0, -11), drop_c + Vector2(8.0, 2), drop_c + Vector2(-8.0, 2)
+			]), Color("#ef4444"))
+			draw_circle(drop_c + Vector2(-2.5, 2.5), 2.6, Color("#fecaca"))
+			# 左右两侧上扬金羽翼尖
+			draw_colored_polygon(PackedVector2Array([
+				c + Vector2(-14, -10), c + Vector2(-30, -26), c + Vector2(-22, -8)
+			]), Color("#fbbf24"))
+			draw_colored_polygon(PackedVector2Array([
+				c + Vector2(14, -10), c + Vector2(30, -26), c + Vector2(22, -8)
+			]), Color("#fbbf24"))
 		else:
 			# 铁砧与锻锤矢量图标
 			var anvil := PackedVector2Array([

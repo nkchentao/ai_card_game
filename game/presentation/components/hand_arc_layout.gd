@@ -181,6 +181,9 @@ func set_hand_cards(
 		var is_upg: bool = bool(p.get("upgraded", disp_name.ends_with("+")))
 		var is_cost_red: bool = bool(p.get("cost_reduced", false))
 		var is_bonus: bool = bool(p.get("bonus_highlighted", false))
+		var blood_def: int = int(p.get("blood_deficit", 0))
+		var charge_cur: int = int(p.get("charge_current", 0))
+		var enh_stacks: int = int(p.get("enhance_stacks", 0))
 
 		if existing_by_uid.has(uid):
 			var old_entry: Dictionary = existing_by_uid[uid]
@@ -189,6 +192,7 @@ func set_hand_cards(
 			var prev_upg: bool = bool(old_entry.get("upgraded", false))
 			var did_transform: bool = (prev_def != null and (prev_def.id != def.id or prev_upg != is_upg))
 			old_cv.setup(def, card_db, desc, uid, cost_val, disp_name, is_upg, is_cost_red)
+			old_cv.set_runtime_mechanics_meta(blood_def, charge_cur, enh_stacks)
 			old_entry["def"] = def
 			old_entry["desc"] = desc
 			old_entry["playable"] = playable
@@ -206,6 +210,7 @@ func set_hand_cards(
 			cv.size = CARD_SIZE
 			cv.pivot_offset = CARD_SIZE * 0.5
 			cv.setup(def, card_db, desc, uid, cost_val, disp_name, is_upg, is_cost_red)
+			cv.set_runtime_mechanics_meta(blood_def, charge_cur, enh_stacks)
 			cv.card_press_started.connect(_on_card_press_started)
 			add_child(cv)
 

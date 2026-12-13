@@ -127,6 +127,7 @@ var time_loop_used_this_turn: bool = false
 var max_arrows: int = 1
 var arrows_available: int = 1
 var arrows_ui_unlocked: bool = false
+var melody_ui_unlocked: bool = false
 var enemy_impaled_hit_counter: Dictionary = {} # enemy_id -> int (累计受击每满 3 次自动震落归还 1 支箭)
 var arrows_dislodged_this_turn: int = 0
 var arrows_dislodged_combat: int = 0
@@ -137,9 +138,14 @@ var blood_stained_paid_combat: int = 0
 var materials_consumed_this_turn: int = 0
 var materials_consumed_combat: int = 0
 
+var runes_ui_unlocked: bool = false
 var runes: Array[Dictionary] = [] # [{type: "firestone"|"protectio"|"spiculum"|"industria"|"medicina", potency: int}]
 var runes_broken_combat: int = 0
 
+var gambler_ui_unlocked: bool = false
+var suits_played_this_turn: Array[String] = [] # ["spade"|"heart"|"club"|"diamond"]
+var flushed_suits_this_turn: Dictionary = {} # suit -> true
+var royal_suits_triggered_turn: bool = false
 var contracts: Array[Dictionary] = [] # [{cond, target_val, progress, reward_kind, reward_amt}]
 var gold_spent_this_turn: int = 0
 var gold_spent_combat: int = 0
@@ -195,6 +201,9 @@ func reset_turn_counters() -> void:
 	arrows_dislodged_this_turn = 0
 	materials_consumed_this_turn = 0
 	gold_spent_this_turn = 0
+	suits_played_this_turn.clear()
+	flushed_suits_this_turn.clear()
+	royal_suits_triggered_turn = false
 	foresight_count_this_turn = 0
 	foresight_discarded_this_turn = 0
 	divine_scale_procs_this_turn = 0
@@ -438,6 +447,7 @@ func clone() -> CombatState:
 	c.max_arrows = max_arrows
 	c.arrows_available = arrows_available
 	c.arrows_ui_unlocked = arrows_ui_unlocked
+	c.melody_ui_unlocked = melody_ui_unlocked
 	c.enemy_impaled_hit_counter = enemy_impaled_hit_counter.duplicate(true)
 	c.arrows_dislodged_this_turn = arrows_dislodged_this_turn
 	c.arrows_dislodged_combat = arrows_dislodged_combat
@@ -445,9 +455,14 @@ func clone() -> CombatState:
 	c.blood_stained_paid_combat = blood_stained_paid_combat
 	c.materials_consumed_this_turn = materials_consumed_this_turn
 	c.materials_consumed_combat = materials_consumed_combat
+	c.runes_ui_unlocked = runes_ui_unlocked
 	for rn in runes:
 		c.runes.append(rn.duplicate(true))
 	c.runes_broken_combat = runes_broken_combat
+	c.gambler_ui_unlocked = gambler_ui_unlocked
+	c.suits_played_this_turn = suits_played_this_turn.duplicate()
+	c.flushed_suits_this_turn = flushed_suits_this_turn.duplicate(true)
+	c.royal_suits_triggered_turn = royal_suits_triggered_turn
 	for ct in contracts:
 		c.contracts.append(ct.duplicate(true))
 	c.gold_spent_this_turn = gold_spent_this_turn

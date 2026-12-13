@@ -42,6 +42,9 @@ var _hint_label: Label = null
 
 var _cost_badge: _CostGemBadge = null
 var _star_cost_badge: _StarCostBadge = null
+var _blood_stained_badge: _BloodStainedBadge = null
+var _poker_suit_badge: _PokerSuitBadge = null
+var _charge_bar_badge: _ChargeBarBadge = null
 var _upgrade_badge: _UpgradeStarBadge = null
 var _tier_badge_panel: PanelContainer = null
 var _tier_badge_label: Label = null
@@ -258,6 +261,24 @@ func _build_ui() -> void:
 	_star_cost_badge.visible = false
 	add_child(_star_cost_badge)
 
+	# 2.25 邪教徒【血染】专属猩红滴血徽章（紧贴费用徽章下方，表明可靠消耗生命打出）
+	_blood_stained_badge = _BloodStainedBadge.new()
+	_blood_stained_badge.position = Vector2(-8, 30)
+	_blood_stained_badge.visible = false
+	add_child(_blood_stained_badge)
+
+	# 2.3 蛇教赌徒【扑克四花色】牌角徽章（♠ / ♥ / ♣ / ♦）
+	_poker_suit_badge = _PokerSuitBadge.new()
+	_poker_suit_badge.position = Vector2(-7, 31)
+	_poker_suit_badge.visible = false
+	add_child(_poker_suit_badge)
+
+	# 2.35 工程师【武器充能条】分格电芯徽章
+	_charge_bar_badge = _ChargeBarBadge.new()
+	_charge_bar_badge.position = Vector2(-8, 32)
+	_charge_bar_badge.visible = false
+	add_child(_charge_bar_badge)
+
 	# 2.5 升级版专属右上角翡翠金星辉 "+" 徽章（一眼锁定升级牌）
 	_upgrade_badge = _UpgradeStarBadge.new()
 	_upgrade_badge.visible = false
@@ -377,6 +398,22 @@ func setup(
 			_star_cost_badge.visible = true
 		else:
 			_star_cost_badge.visible = false
+	if _blood_stained_badge != null:
+		var has_bs: bool = def.is_blood_stained(is_upgraded)
+		_blood_stained_badge.visible = has_bs
+		if has_bs:
+			_blood_stained_badge.set_deficit(0)
+	if _poker_suit_badge != null:
+		var suit_id: String = def.get_suit(is_upgraded)
+		_poker_suit_badge.visible = not suit_id.is_empty()
+		if not suit_id.is_empty():
+			_poker_suit_badge.set_suit(suit_id)
+	if _charge_bar_badge != null:
+		var ch_max: int = def.get_charge_max(is_upgraded)
+		_charge_bar_badge.visible = ch_max > 0
+		if ch_max > 0:
+			_charge_bar_badge.set_charge(0, ch_max)
+	_layout_left_sub_badges()
 	if not p_name_override.is_empty():
 		_name_label.text = p_name_override
 	else:
@@ -544,6 +581,25 @@ func set_card_state(selected: bool, playable: bool, hint_text: String = "", read
 	_hint_label.text = hint_text
 	_hint_label.visible = not hint_text.is_empty()
 	_refresh_visual_state()
+
+
+func set_runtime_mechanics_meta(blood_deficit: int = 0, charge_cur: int = 0, enhance_stacks: int = 0) -> void:
+	if card_def == null:
+		return
+	if _blood_stained_badge != null and _blood_stained_badge.visible:
+		_blood_stained_badge.set_deficit(maxi(0, blood_deficit))
+	if _charge_bar_badge != null and _charge_bar_badge.visible:
+		_charge_bar_badge.set_charge(maxi(0, charge_cur), card_def.get_charge_max(is_upgraded))
+	if enhance_stacks > 0 and _name_label != null and not _name_label.text.contains("★"):
+		_name_label.text = _name_label.text + (" ★×%d" % enhance_stacks if enhance_stacks > 1 else " ★")
+
+
+func _layout_left_sub_badges() -> void:
+	var cur_y: float = 30.0
+	for b in [_star_cost_badge, _blood_stained_badge, _poker_suit_badge, _charge_bar_badge]:
+		if b != null and b.visible:
+			b.position = Vector2(b.position.x, cur_y)
+			cur_y += b.size.y - 2.0
 
 
 func _process(delta: float) -> void:
@@ -749,6 +805,22 @@ func _build_keyword_text(def: CardDefinition) -> String:
 				lines.append("【失去生命】无视护甲直接扣血，可触发「撕裂」等自残联动。")
 			"block":
 				lines.append("【护甲】在下次回合开始前抵挡等量攻击伤害。")
+	if def.is_blood_stained(is_upgraded):
+		lines.append("【血染】能量不足时仍可打出：每缺少 1 点能量，消耗 1 点最大生命。")
+	if def.requires_arrow_to_play(is_upgraded):
+		lines.append("【需箭矢】需箭袋中有可用羽箭；射出后钉在敌人身上，攻击满 3 次或拔箭即可回收。")
+	var suit_kw: String = def.get_suit(is_upgraded)
+	if not suit_kw.is_empty():
+		var suit_desc_map: Dictionary = {
+			"spade": "【花色：♠黑桃】单回合打出 3 张黑桃触发同花（8点飞牌伤害）；集齐四花色获大满贯彩金！",
+			"heart": "【花色：♥红桃】单回合打出 3 张红桃触发同花（+7格挡）；集齐四花色获大满贯彩金！",
+			"club": "【花色：♣梅花】单回合打出 3 张梅花触发同花（抽1牌&诡器+2伤）；集齐四花色获大满贯彩金！",
+			"diamond": "【花色：♦方块】单回合打出 3 张方块触发同花（+4赌金&+1能量）；集齐四花色获大满贯彩金！"
+		}
+		if suit_desc_map.has(suit_kw):
+			lines.append(str(suit_desc_map[suit_kw]))
+	if def.get_charge_max(is_upgraded) > 0:
+		lines.append("【武器充能】每消耗 1 份材料，牌库所有充能卡进度 +1；蓄满即可激发超载效果。")
 	return "\n".join(lines)
 
 
@@ -1245,5 +1317,175 @@ class _StarCostBadge extends Control:
 		draw_colored_polygon(pts, Color("#f59e0b"))
 		var closed := PackedVector2Array(pts)
 		closed.append(pts[0])
-		draw_polyline(closed, Color("#fef08a"), 1.8, true)
+		draw_polyline(closed, Color("#fef08a"), 1.8, false)
 		draw_circle(c, 7.5, Color(0.16, 0.10, 0.34, 0.82))
+
+
+class _BloodStainedBadge extends Control:
+	## 邪教徒（Cultist）【血染】专属猩红滴血标志（紧贴左上角费用徽章正下方，缺费透支时高亮显示扣血点数）
+	var _deficit: int = 0
+	var _lbl: Label = null
+	var _pulse_t: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(32, 36)
+		size = Vector2(32, 36)
+		z_index = 4
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		_lbl = Label.new()
+		_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_lbl.offset_top = 7.0
+		_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_lbl.add_theme_font_size_override("font_size", 12)
+		_lbl.add_theme_color_override("font_color", Color("#fff1f2"))
+		_lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.01, 0.04, 1.0))
+		_lbl.add_theme_constant_override("outline_size", 3)
+		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lbl.visible = false
+		add_child(_lbl)
+
+	func set_deficit(v: int) -> void:
+		_deficit = maxi(0, v)
+		if _lbl != null:
+			_lbl.visible = _deficit > 0
+			_lbl.text = "-%d" % _deficit
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if visible and _deficit > 0:
+			_pulse_t += delta * 5.0
+			queue_redraw()
+
+	func _draw() -> void:
+		var cx: float = size.x * 0.5
+		# 正在靠血染透支生命上限时，外层浮现搏动猩红血晕
+		if _deficit > 0:
+			var g: float = 0.28 + 0.18 * (0.5 + 0.5 * sin(_pulse_t))
+			draw_circle(Vector2(cx, 21.0), 14.5, Color(0.96, 0.15, 0.28, g))
+		# 经典饱满水滴/血滴几何轮廓（上尖锥 + 下半圆弧）
+		var outer := PackedVector2Array([
+			Vector2(cx, 2.0),
+			Vector2(cx + 8.5, 13.5),
+			Vector2(cx + 11.5, 20.5),
+			Vector2(cx + 10.0, 27.5),
+			Vector2(cx + 5.2, 31.8),
+			Vector2(cx, 33.0),
+			Vector2(cx - 5.2, 31.8),
+			Vector2(cx - 10.0, 27.5),
+			Vector2(cx - 11.5, 20.5),
+			Vector2(cx - 8.5, 13.5)
+		])
+		draw_colored_polygon(outer, Color("#450a0a"))
+		var inner := PackedVector2Array()
+		for pt in outer:
+			inner.append(Vector2(cx, 20.0).lerp(pt, 0.84))
+		draw_colored_polygon(inner, Color("#ef4444") if _deficit > 0 else Color("#dc2626"))
+		var rim := PackedVector2Array(outer)
+		rim.append(outer[0])
+		draw_polyline(rim, Color("#fda4af") if _deficit > 0 else Color("#fca5a5"), 1.8, false)
+		# 立体月牙血滴高光（无数字时更显晶莹通透）
+		if _deficit <= 0:
+			draw_circle(Vector2(cx - 3.5, 19.5), 2.6, Color(1.0, 0.85, 0.88, 0.78))
+			draw_circle(Vector2(cx + 9.0, 32.5), 2.2, Color("#dc2626"))
+
+
+class _PokerSuitBadge extends Control:
+	## 蛇教赌徒（Gambler）扑克四花色牌角徽章（纯矢量几何绘制 ♠ ♥ ♣ ♦，零字体缺字风险）
+	var _suit: String = "spade"
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(30, 32)
+		size = Vector2(30, 32)
+		z_index = 4
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_suit(suit_id: String) -> void:
+		_suit = suit_id
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := Vector2(size.x * 0.5, size.y * 0.5)
+		var is_red: bool = (_suit == "heart" or _suit == "diamond")
+		# 扑克牌羊皮白金小牌角底座
+		var card_bg := Rect2(2.0, 2.0, size.x - 4.0, size.y - 4.0)
+		draw_rect(card_bg, Color("#fefce8") if is_red else Color("#f1f5f9"), true)
+		draw_rect(card_bg, Color("#eab308") if is_red else Color("#64748b"), false, 2.0)
+		match _suit:
+			"heart":
+				var hc := Color("#dc2626")
+				draw_circle(c + Vector2(-4.0, -3.0), 4.6, hc)
+				draw_circle(c + Vector2(4.0, -3.0), 4.6, hc)
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-8.4, -1.2),
+					c + Vector2(8.4, -1.2),
+					c + Vector2(0.0, 9.5)
+				]), hc)
+			"diamond":
+				var dc := Color("#e11d48")
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0.0, -9.5),
+					c + Vector2(7.8, 0.0),
+					c + Vector2(0.0, 9.5),
+					c + Vector2(-7.8, 0.0)
+				]), dc)
+			"club":
+				var cc := Color("#0f172a")
+				draw_circle(c + Vector2(0.0, -4.5), 4.1, cc)
+				draw_circle(c + Vector2(-4.4, 1.2), 4.1, cc)
+				draw_circle(c + Vector2(4.4, 1.2), 4.1, cc)
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-1.5, 2.0),
+					c + Vector2(1.5, 2.0),
+					c + Vector2(4.0, 9.2),
+					c + Vector2(-4.0, 9.2)
+				]), cc)
+			_: # "spade"
+				var sc := Color("#0f172a")
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(0.0, -9.6),
+					c + Vector2(8.2, -0.5),
+					c + Vector2(-8.2, -0.5)
+				]), sc)
+				draw_circle(c + Vector2(-3.8, 1.4), 4.2, sc)
+				draw_circle(c + Vector2(3.8, 1.4), 4.2, sc)
+				draw_colored_polygon(PackedVector2Array([
+					c + Vector2(-1.4, 3.0),
+					c + Vector2(1.4, 3.0),
+					c + Vector2(4.0, 9.4),
+					c + Vector2(-4.0, 9.4)
+				]), sc)
+
+
+class _ChargeBarBadge extends Control:
+	## 工程师（Engineer）武器/护盾分格充能电池条（紧贴左上角费用下方）
+	var _cur: int = 0
+	var _max: int = 3
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(32, 20)
+		size = Vector2(32, 20)
+		z_index = 4
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_charge(cur_v: int, max_v: int) -> void:
+		_max = maxi(1, max_v)
+		_cur = clampi(cur_v, 0, _max)
+		queue_redraw()
+
+	func _draw() -> void:
+		var full: bool = (_cur >= _max)
+		var box := Rect2(1.0, 2.0, 28.0, 16.0)
+		draw_rect(box, Color("#0f172a"), true)
+		draw_rect(box, Color("#fde047") if full else Color("#94a3b8"), false, 1.8)
+		# 电池正极凸起头
+		draw_rect(Rect2(29.0, 6.0, 2.5, 8.0), Color("#fde047") if full else Color("#94a3b8"), true)
+		var segs: int = mini(_max, 6)
+		var inner_w: float = 24.0
+		var gap: float = 1.5
+		var seg_w: float = (inner_w - gap * float(segs - 1)) / float(segs)
+		for i in range(segs):
+			var filled: bool = (float(i + 1) / float(segs)) <= (float(_cur) / float(_max) + 0.001) and _cur > 0
+			var r := Rect2(3.0 + float(i) * (seg_w + gap), 4.5, seg_w, 11.0)
+			draw_rect(r, Color("#fde047") if full else (Color("#38bdf8") if filled else Color("#1e293b")), true)
