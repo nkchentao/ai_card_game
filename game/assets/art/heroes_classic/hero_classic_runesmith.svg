@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <radialGradient id="bg_runesmith" cx="50%" cy="36%" r="70%">
+      <stop offset="0%" stop-color="#713f12"/>
+      <stop offset="58%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#030712"/>
+    </radialGradient>
+    <radialGradient id="halo_runesmith" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.75"/>
+      <stop offset="45%" stop-color="#facc15" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#facc15" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="768" fill="url(#bg_runesmith)"/>
+  <circle cx="256" cy="286" r="210" fill="url(#halo_runesmith)"/>
+  <circle cx="256" cy="286" r="156" fill="none" stroke="#facc15" stroke-width="2.5" opacity="0.35"/>
+  <path d="M104,768 L138,412 L256,368 L374,412 L408,768 Z" fill="#713f12" stroke="#09060a" stroke-width="6"/>
+  <polygon points="162,424 256,386 350,424 328,636 256,678 184,636" fill="#1e293b" stroke="#facc15" stroke-width="4"/>
+  <polygon points="256,442 284,492 256,546 228,492" fill="#fef08a" opacity="0.9"/>
+  <polygon points="112,446 184,396 196,464 126,496" fill="#334155" stroke="#facc15" stroke-width="3.5"/>
+  <polygon points="400,446 328,396 316,464 386,496" fill="#334155" stroke="#facc15" stroke-width="3.5"/>
+<rect x="189.4" y="223.1" width="133.2" height="133.2" rx="12" fill="#334155" stroke="#09060a" stroke-width="4"/>
+<rect x="211.6" y="274.9" width="88.8" height="14.8" fill="#fef08a"/>
+<line x1="230.1" y1="308.2" x2="230.1" y2="341.5" stroke="#94a3b8" stroke-width="3"/><line x1="281.9" y1="308.2" x2="281.9" y2="341.5" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="256.0,234.2 272.6,252.7 256.0,271.2 239.3,252.7" fill="#ef4444" stroke="#fef08a" stroke-width="2"/>
+<line x1="294.4" y1="536.6" x2="421.3" y2="382.7" stroke="#78350f" stroke-width="13.5" stroke-linecap="round"/>
+<rect x="378.1" y="336.8" width="97.2" height="62.1" rx="6" transform="rotate(-38 426.7 367.9)" fill="#334155" stroke="#facc15" stroke-width="3.5"/>
+  <rect width="512" height="768" fill="none" stroke="#facc15" stroke-width="10" opacity="0.42"/>
+</svg>

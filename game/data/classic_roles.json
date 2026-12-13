@@ -1,0 +1,362 @@
+{
+  "schema_version": "1.0",
+  "roles": [
+    {
+      "id": "classic_ironclad",
+      "name": "铁甲战士",
+      "title": "不屈血铠",
+      "card_pool": "ironclad",
+      "theme_color": "#ef4444",
+      "portrait_path": "res://assets/art/heroes_classic/hero_classic_ironclad.svg",
+      "battle_sprite_path": "res://assets/art/heroes_classic/battle_classic_ironclad.svg",
+      "combat_style": "melee_heavy",
+      "playstyle": "力量 · 放血 · 消耗重甲",
+      "description": "《杀戮尖塔 2》原版职业：铁甲军团最后的幸存者，专精痛击易伤、自损放血叠力、灰烬消耗与壁垒全身撞击。",
+      "signature_cards": ["bash"],
+      "starter_deck": [
+        "strike", "strike", "strike", "strike", "strike",
+        "defend", "defend", "defend", "defend",
+        "bash"
+      ]
+    },
+    {
+      "id": "classic_silent",
+      "name": "静默猎手",
+      "title": "雾林毒刃",
+      "card_pool": "silent",
+      "theme_color": "#22c55e",
+      "portrait_path": "res://assets/art/heroes_classic/hero_classic_silent.svg",
+      "battle_sprite_path": "res://assets/art/heroes_classic/battle_classic_silent.svg",
+      "combat_style": "ranged_dagger",
+      "playstyle": "剧毒 · 小刀 · 奇巧弃牌",
+      "description": "《杀戮尖塔 2》原版职业：来自迷雾沼泽的致命女猎手，擅长剧毒催化、零费小刀暴雨与高速弃牌奇巧连击。",
+      "signature_cards": ["neutralize", "survivor"],
+      "starter_deck": [
+        "strike_silent", "strike_silent", "strike_silent", "strike_silent", "strike_silent",
+        "defend_silent", "defend_silent", "defend_silent", "defend_silent", "defend_silent",
+        "neutralize", "survivor"
+      ]
+    },
+    {
+      "id": "classic_defect",
+      "name": "故障机器人",
+      "title": "觉醒机核",
+      "card_pool": "defect",
+      "theme_color": "#38bdf8",
+      "portrait_path": "res://assets/art/heroes_classic/hero_classic_defect.svg",
+      "battle_sprite_path": "res://assets/art/heroes_classic/battle_classic_defect.svg",
+      "combat_style": "ranged_arcane",
+      "playstyle": "充能球 · 集中 · 零费爪击",
+      "description": "《杀戮尖塔 2》原版职业：产生自我意识的古代战斗构装体，驾驭闪电、冰霜、黑暗、等离子与玻璃充能球矩阵。",
+      "signature_cards": ["zap", "dualcast"],
+      "starter_deck": [
+        "strike_defect", "strike_defect", "strike_defect", "strike_defect",
+        "defend_defect", "defend_defect", "defend_defect", "defend_defect",
+        "zap", "dualcast"
+      ]
+    },
+    {
+      "id": "classic_regent",
+      "name": "储君",
+      "title": "星冕王嗣",
+      "card_pool": "regent",
+      "theme_color": "#f59e0b",
+      "portrait_path": "res://assets/art/heroes_classic/hero_classic_regent.svg",
+      "battle_sprite_path": "res://assets/art/heroes_classic/battle_classic_regent.svg",
+      "combat_style": "melee_cleave",
+      "playstyle": "星星 · 铸造君王之剑 · 保留",
+      "description": "《杀戮尖塔 2》原版职业：统御星辉的年轻王储，汇聚群星资源并千锤百炼铸造保留在手的终极《君王之剑》。",
+      "signature_cards": ["venerate", "falling_star"],
+      "starter_deck": [
+        "strike_regent", "strike_regent", "strike_regent", "strike_regent",
+        "defend_regent", "defend_regent", "defend_regent", "defend_regent",
+        "venerate", "falling_star"
+      ]
+    },
+    {
+      "id": "classic_necrobinder",
+      "name": "亡灵契约师",
+      "title": "缚魂死灵",
+      "card_pool": "necrobinder",
+      "theme_color": "#a855f7",
+      "portrait_path": "res://assets/art/heroes_classic/hero_classic_necrobinder.svg",
+      "battle_sprite_path": "res://assets/art/heroes_classic/battle_classic_necrobinder.svg",
+      "combat_style": "ranged_arcane",
+      "playstyle": "奥斯提召唤 · 灾厄斩杀 · 灵魂",
+      "description": "《杀戮尖塔 2》原版职业：与巨型骨手伙伴【奥斯提】并肩作战，以前排承伤反扑与紫色【灾厄】斩杀线收割强敌。",
+      "signature_cards": ["bodyguard", "unleash"],
+      "starter_deck": [
+        "strike_necrobinder", "strike_necrobinder", "strike_necrobinder", "strike_necrobinder",
+        "defend_necrobinder", "defend_necrobinder", "defend_necrobinder", "defend_necrobinder",
+        "bodyguard", "unleash"
+      ]
+    },
+    {
+      "id": "classic_fool",
+      "name": "愚者",
+      "title": "翠羽弄臣",
+      "card_pool": "fool",
+      "theme_color": "#34d399",
+      "portrait_path": "res://assets/art/heroes_classic/hero_classic_fool.svg",
+      "battle_sprite_path": "res://assets/art/heroes_classic/battle_classic_fool.svg",
+      "combat_style": "ranged_dagger",
+      "playstyle": "实体羽箭 · 哇啾叽旋律 · 悲喜塔罗",
+      "description": "经典角色卡组：拉弓射出唯一实体羽箭钉入怪物躯干并拔箭/震落回收，奏响哇·啾·叽三音交响与悲喜塔罗轮转。",
+      "signature_cards": ["fool_quick_shot", "fool_recall"],
+      "starter_deck": [
+        "strike_fool", "strike_fool", "strike_fool", "strike_fool",
+        "defend_fool", "defend_fool", "defend_fool", "defend_fool",
+        "fool_quick_shot", "fool_recall"
+      ]
+    },
+    {
+      "id": "classic_cultist",
+      "name": "邪教徒",
+      "title": "血羽祭司",
+      "card_pool": "cultist",
+      "theme_color": "#e879f9",
+      "portrait_path": "res://assets/art/heroes_classic/hero_classic_cultist.svg",
+      "battle_sprite_path": "res://assets/art/heroes_classic/battle_classic_cultist.svg",
+      "combat_style": "melee_slash",
+      "playstyle": "血染透支 · 仪式成长 · 营火献祭",
+      "description": "经典 Mod 角色卡组：能量不足时可以生命透支打出【血染】禁术，叠加【仪式】与三色鸦羽，并可在营火休息处【献祭】删牌获赐金羽+。",
+      "signature_cards": ["cultist_rite_ward", "cultist_caw_strike"],
+      "starter_deck": [
+        "strike_cultist", "strike_cultist", "strike_cultist", "strike_cultist",
+        "defend_cultist", "defend_cultist", "defend_cultist", "defend_cultist",
+        "cultist_rite_ward", "cultist_caw_strike"
+      ]
+    },
+    {
+      "id": "classic_engineer",
+      "name": "工程师",
+      "title": "钢铁匠师",
+      "card_pool": "engineer",
+      "theme_color": "#fb923c",
+      "portrait_path": "res://assets/art/heroes_classic/hero_classic_engineer.svg",
+      "battle_sprite_path": "res://assets/art/heroes_classic/battle_classic_engineer.svg",
+      "combat_style": "melee_heavy",
+      "playstyle": "材料生产 · 武器充能 · 炮塔油爆",
+      "description": "经典 Mod 角色卡组：开采【材料】为手牌装备分格充能，架设采矿机、哨戒炮塔与感应地雷，泼洒石油引爆烈焰。",
+      "signature_cards": ["eng_wrench_smash", "eng_surface_mining"],
+      "starter_deck": [
+        "strike_engineer", "strike_engineer", "strike_engineer", "strike_engineer",
+        "defend_engineer", "defend_engineer", "defend_engineer", "defend_engineer",
+        "eng_wrench_smash", "eng_surface_mining"
+      ]
+    },
+    {
+      "id": "classic_runesmith",
+      "name": "符文铁匠",
+      "title": "三元锻主",
+      "card_pool": "runesmith",
+      "theme_color": "#facc15",
+      "portrait_path": "res://assets/art/heroes_classic/hero_classic_runesmith.svg",
+      "battle_sprite_path": "res://assets/art/heroes_classic/battle_classic_runesmith.svg",
+      "combat_style": "melee_heavy",
+      "playstyle": "火地水元素 · 7槽符文铸造 · 手牌强化",
+      "description": "经典 Mod 角色卡组：提炼火、地、水三元矿晶，结合【潜能】在英雄头顶铸造最多 7 枚主动发光符文石，并淬火强化手牌。",
+      "signature_cards": ["rune_chisel_strike", "rune_earthen_guard"],
+      "starter_deck": [
+        "strike_runesmith", "strike_runesmith", "strike_runesmith", "strike_runesmith",
+        "defend_runesmith", "defend_runesmith", "defend_runesmith", "defend_runesmith",
+        "rune_chisel_strike", "rune_earthen_guard"
+      ]
+    },
+    {
+      "id": "classic_gambler",
+      "name": "蛇教赌徒",
+      "title": "千术庄家",
+      "card_pool": "gambler",
+      "theme_color": "#f43f5e",
+      "portrait_path": "res://assets/art/heroes_classic/hero_classic_gambler.svg",
+      "battle_sprite_path": "res://assets/art/heroes_classic/battle_classic_gambler.svg",
+      "combat_style": "ranged_dagger",
+      "playstyle": "♠♥♣♦四花色同花 · 赌金运转 · 赌约大奖",
+      "description": "经典 Mod 角色卡组：全套卡牌皆具 ♠♥♣♦ 扑克四花色，凑齐同花或四花大满贯赢取彩金，挥霍赌金与《诡巧工具》履行高额赌约。",
+      "signature_cards": ["gamb_coin_toss", "gamb_hidden_sleeve"],
+      "starter_deck": [
+        "strike_gambler", "strike_gambler", "strike_gambler", "strike_gambler",
+        "defend_gambler", "defend_gambler", "defend_gambler", "defend_gambler",
+        "gamb_coin_toss", "gamb_hidden_sleeve"
+      ]
+    },
+    {
+      "id": "classic_prophet",
+      "name": "先知",
+      "title": "观星司命",
+      "card_pool": "prophet",
+      "theme_color": "#818cf8",
+      "portrait_path": "res://assets/art/heroes_classic/hero_classic_prophet.svg",
+      "battle_sprite_path": "res://assets/art/heroes_classic/battle_classic_prophet.svg",
+      "combat_style": "ranged_arcane",
+      "playstyle": "预见滤牌 · 10层预言天罚 · 神圣天平",
+      "description": "经典 Mod 角色卡组：频繁【预见】审视并弃置牌堆顶废牌，叠满 10 层【预言】当场降下终命神罚并生成《启示》。",
+      "signature_cards": ["prop_star_gaze_strike", "prop_fate_guard"],
+      "starter_deck": [
+        "strike_prophet", "strike_prophet", "strike_prophet", "strike_prophet",
+        "defend_prophet", "defend_prophet", "defend_prophet", "defend_prophet",
+        "prop_star_gaze_strike", "prop_fate_guard"
+      ]
+    },
+    {
+      "id": "classic_geowalker",
+      "name": "地壳行者",
+      "title": "熔岩脉主",
+      "card_pool": "geowalker",
+      "theme_color": "#d97706",
+      "portrait_path": "res://assets/art/heroes_classic/hero_classic_geowalker.svg",
+      "battle_sprite_path": "res://assets/art/heroes_classic/battle_classic_geowalker.svg",
+      "combat_style": "melee_heavy",
+      "playstyle": "地壳减伤 · 板块震裂 · 震荡崩塌",
+      "description": "经典 Mod 角色卡组：凝聚厚重【地壳】减免重击并自动叠甲，给敌群施加【震荡】后主动引爆板块造成毁天灭地的山崩共鸣。",
+      "signature_cards": ["geo_basalt_bash", "geo_fault_strike"],
+      "starter_deck": [
+        "strike_geowalker", "strike_geowalker", "strike_geowalker", "strike_geowalker",
+        "defend_geowalker", "defend_geowalker", "defend_geowalker", "defend_geowalker",
+        "geo_basalt_bash", "geo_fault_strike"
+      ]
+    }
+  ],
+  "relics": [
+    {
+      "id": "burning_blood",
+      "role_id": "classic_ironclad",
+      "name": "燃烧之血",
+      "icon_kind": "blood",
+      "color": "#ef4444",
+      "description": "在战斗结束时，回复 6 点生命。",
+      "effects": {
+        "post_combat_heal": 6
+      }
+    },
+    {
+      "id": "ring_of_the_snake",
+      "role_id": "classic_silent",
+      "name": "蛇之戒指",
+      "icon_kind": "ring",
+      "color": "#22c55e",
+      "description": "在每场战斗的第 1 回合开始时，额外抽 2 张牌。",
+      "effects": {
+        "first_turn_extra_draw": 2
+      }
+    },
+    {
+      "id": "cracked_core",
+      "role_id": "classic_defect",
+      "name": "破损核心",
+      "icon_kind": "frost_core",
+      "color": "#38bdf8",
+      "description": "在每场战斗开始时，生成 1 个闪电充能球。",
+      "effects": {
+        "start_orb": "lightning",
+        "start_orb_count": 1
+      }
+    },
+    {
+      "id": "divine_right",
+      "role_id": "classic_regent",
+      "name": "天赋君权",
+      "icon_kind": "star_crown",
+      "color": "#f59e0b",
+      "description": "在每场战斗开始时，获得 3 颗星星。",
+      "effects": {
+        "start_stars": 3
+      }
+    },
+    {
+      "id": "bound_phylactery",
+      "role_id": "classic_necrobinder",
+      "name": "缚魂命匣",
+      "icon_kind": "phylactery",
+      "color": "#a855f7",
+      "description": "在你的每个回合开始时，召唤 1 点奥斯提。",
+      "effects": {
+        "turn_start_summon_osty": 1
+      }
+    },
+    {
+      "id": "classic_fool_quiver",
+      "role_id": "classic_fool",
+      "name": "翠羽箭囊",
+      "icon_kind": "dagger",
+      "color": "#34d399",
+      "description": "每场战斗开始时获得 4 点格挡，且第 1 回合额外抽 1 张牌。",
+      "effects": {
+        "start_block": 4,
+        "first_turn_extra_draw": 1
+      }
+    },
+    {
+      "id": "classic_cultist_idol",
+      "role_id": "classic_cultist",
+      "name": "鸦神圣徽",
+      "icon_kind": "bell",
+      "color": "#e879f9",
+      "description": "每场战斗开始时，获得 1 层仪式，并将 1 张《蓝羽》加入手牌。",
+      "effects": {
+        "start_player_status": {"ritual": 1},
+        "start_hand_cards": ["feather_blue"]
+      }
+    },
+    {
+      "id": "classic_engineer_toolbox",
+      "role_id": "classic_engineer",
+      "name": "便携零件箱",
+      "icon_kind": "anvil",
+      "color": "#fb923c",
+      "description": "每场战斗开始时，获得 4 点格挡，并将 1 张《材料》加入手牌。",
+      "effects": {
+        "start_block": 4,
+        "start_hand_cards": ["eng_material"]
+      }
+    },
+    {
+      "id": "classic_runesmith_hammer",
+      "role_id": "classic_runesmith",
+      "name": "三元锻锤",
+      "icon_kind": "anvil",
+      "color": "#facc15",
+      "description": "每场战斗开始时，获得火、地、水元素各 1 点。",
+      "effects": {
+        "start_player_status": {"ignis": 1, "terra": 1, "aqua": 1}
+      }
+    },
+    {
+      "id": "classic_gambler_case",
+      "role_id": "classic_gambler",
+      "name": "黄金筹码匣",
+      "icon_kind": "prism",
+      "color": "#f43f5e",
+      "description": "每场战斗开始时，获得 6 点赌金，并将 1 张《诡巧工具》加入手牌。",
+      "effects": {
+        "start_player_status": {"combat_gold": 6},
+        "start_hand_cards": ["gambler_tool"]
+      }
+    },
+    {
+      "id": "classic_prophet_astrolabe",
+      "role_id": "classic_prophet",
+      "name": "宿命星盘",
+      "icon_kind": "prism",
+      "color": "#818cf8",
+      "description": "每场战斗开始时，获得 2 层预言，且第 1 回合额外抽 1 张牌。",
+      "effects": {
+        "start_player_status": {"prophecy": 2},
+        "first_turn_extra_draw": 1
+      }
+    },
+    {
+      "id": "classic_geowalker_core",
+      "role_id": "classic_geowalker",
+      "name": "玄武岩心",
+      "icon_kind": "marble",
+      "color": "#d97706",
+      "description": "每场战斗开始时，获得 2 层地壳与 4 点格挡。",
+      "effects": {
+        "start_player_status": {"crust": 2},
+        "start_block": 4
+      }
+    }
+  ]
+}

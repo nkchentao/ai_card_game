@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <ellipse cx="236" cy="476" rx="118" ry="15" fill="#030712" opacity="0.38"/>
+  <path d="M196,174 C134,198 84,254 52,334 L104,322 L92,384 L168,348 L214,324 Z" fill="#713f12" stroke="#09060a" stroke-width="5" stroke-linejoin="round"/>
+  <polygon points="192,318 228,324 198,468 154,474 166,404" fill="#1e293b" stroke="#09060a" stroke-width="5"/>
+  <polygon points="248,318 286,322 316,472 268,474 252,402" fill="#334155" stroke="#09060a" stroke-width="5"/>
+  <polygon points="184,182 292,182 282,326 194,326" fill="#1e293b" stroke="#facc15" stroke-width="4.5"/>
+  <polygon points="238,208 258,244 238,282 218,244" fill="#fef08a"/>
+  <polygon points="158,196 204,178 206,228 164,238" fill="#334155" stroke="#facc15" stroke-width="3.5"/>
+  <polygon points="274,178 324,196 314,242 272,228" fill="#334155" stroke="#facc15" stroke-width="3.5"/>
+<rect x="197.5" y="85.9" width="85.0" height="85.0" rx="12" fill="#334155" stroke="#09060a" stroke-width="4"/>
+<rect x="211.7" y="118.9" width="56.6" height="9.4" fill="#fef08a"/>
+<line x1="223.5" y1="140.2" x2="223.5" y2="161.4" stroke="#94a3b8" stroke-width="3"/><line x1="256.5" y1="140.2" x2="256.5" y2="161.4" stroke="#94a3b8" stroke-width="3"/>
+<polygon points="240.0,93.0 250.6,104.8 240.0,116.6 229.4,104.8" fill="#ef4444" stroke="#fef08a" stroke-width="2"/>
+<line x1="289.2" y1="305.8" x2="387.9" y2="186.1" stroke="#78350f" stroke-width="10.5" stroke-linecap="round"/>
+<rect x="354.3" y="150.4" width="75.6" height="48.3" rx="6" transform="rotate(-38 392.1 174.6)" fill="#334155" stroke="#facc15" stroke-width="3.5"/>
+</svg>

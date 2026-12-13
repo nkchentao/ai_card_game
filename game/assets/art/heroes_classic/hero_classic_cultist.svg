@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <radialGradient id="bg_cultist" cx="50%" cy="36%" r="70%">
+      <stop offset="0%" stop-color="#4a044e"/>
+      <stop offset="58%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#030712"/>
+    </radialGradient>
+    <radialGradient id="halo_cultist" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f5d0fe" stop-opacity="0.75"/>
+      <stop offset="45%" stop-color="#e879f9" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#e879f9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="768" fill="url(#bg_cultist)"/>
+  <circle cx="256" cy="286" r="210" fill="url(#halo_cultist)"/>
+  <circle cx="256" cy="286" r="156" fill="none" stroke="#e879f9" stroke-width="2.5" opacity="0.35"/>
+  <path d="M104,768 L138,412 L256,368 L374,412 L408,768 Z" fill="#4a044e" stroke="#09060a" stroke-width="6"/>
+  <polygon points="162,424 256,386 350,424 328,636 256,678 184,636" fill="#1e293b" stroke="#e879f9" stroke-width="4"/>
+  <polygon points="256,442 284,492 256,546 228,492" fill="#f5d0fe" opacity="0.9"/>
+  <polygon points="112,446 184,396 196,464 126,496" fill="#334155" stroke="#e879f9" stroke-width="3.5"/>
+  <polygon points="400,446 328,396 316,464 386,496" fill="#334155" stroke="#e879f9" stroke-width="3.5"/>
+<polygon points="222.7,237.9 189.4,160.2 248.6,223.1" fill="#38bdf8"/><polygon points="256.0,234.2 256.0,145.4 278.2,226.8" fill="#fde047"/><polygon points="289.3,237.9 326.3,163.9 267.1,226.8" fill="#e879f9"/>
+<circle cx="248.6" cy="286.0" r="59.2" fill="#4a044e" stroke="#09060a" stroke-width="4"/>
+<polygon points="270.8,263.8 378.1,300.8 267.1,319.3" fill="#e2e8f0" stroke="#09060a" stroke-width="3.5"/>
+<circle cx="263.4" cy="278.6" r="11.1" fill="#ef4444"/>
+<path d="M316.0,488.0 Q415.9,455.6 475.3,361.1 Q383.5,417.8 302.5,471.8 Z" fill="#f43f5e" stroke="#09060a" stroke-width="3.5"/>
+<circle cx="469.9" cy="388.1" r="8.1" fill="#f5d0fe"/>
+  <rect width="512" height="768" fill="none" stroke="#e879f9" stroke-width="10" opacity="0.42"/>
+</svg>

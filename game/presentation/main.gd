@@ -6,8 +6,10 @@ extends Control
 var _card_db: CardDatabase = null
 var _enemy_db: EnemyDatabase = null
 var _synergy_svc: CardSynergyService = null
+var _synergy_svc_classic: CardSynergyService = null
 var _synergy_svc_mode2: CardSynergyService = null
 var _relic_db: RelicDatabase = null
+var _relic_db_classic: RelicDatabase = null
 var _relic_db_mode2: RelicDatabase = null
 var _lan_net: LanNetworkService = null
 var _sound_mgr: SoundManager = null
@@ -17,6 +19,7 @@ var _sfx_toggle_btn: Button = null
 
 var _home_view: HomeView = null
 var _char_select_view: CharacterSelectView = null
+var _char_select_view_classic: CharacterSelectView = null
 var _char_select_view_mode2: CharacterSelectView = null
 var _draft_view: DeckDraftView = null
 var _coop_lobby_view: CoopLobbyView = null
@@ -26,7 +29,7 @@ var _combat_view: CombatView = null
 var _rest_view: RestSiteView = null
 var _shop_view: ShopView = null
 
-var _launch_mode: String = "standard" # standard | standard_mode2 | deck | coop
+var _launch_mode: String = "standard" # standard | standard_classic | standard_mode2 | deck | coop
 var _active_role_id: String = ""
 
 var _current_act_id: String = "overgrowth"
@@ -83,11 +86,18 @@ func _ready() -> void:
 	_synergy_svc = CardSynergyService.new()
 	_synergy_svc.load_from_file()
 
+	_synergy_svc_classic = CardSynergyService.new()
+	_synergy_svc_classic.load_from_file()
+	_synergy_svc_classic.load_classic_roles_override()
+
 	_synergy_svc_mode2 = CardSynergyService.new()
 	_synergy_svc_mode2.load_from_file(CardSynergyService.MODE2_CLUSTER_PATH)
 
 	_relic_db = RelicDatabase.new()
 	_relic_db.load_default_data()
+
+	_relic_db_classic = RelicDatabase.new()
+	_relic_db_classic.load_from_json(RelicDatabase.CLASSIC_PATH)
 
 	_relic_db_mode2 = RelicDatabase.new()
 	_relic_db_mode2.load_from_json(RelicDatabase.MODE2_PATH)
@@ -97,6 +107,7 @@ func _ready() -> void:
 	_home_view = HomeView.new()
 	_home_view.setup(_synergy_svc, _synergy_svc_mode2)
 	_home_view.standard_mode_requested.connect(_on_open_standard_mode)
+	_home_view.standard_classic_mode_requested.connect(_on_open_standard_classic_mode)
 	_home_view.standard_mode2_requested.connect(_on_open_standard_mode2)
 	_home_view.deck_mode_requested.connect(_on_open_deck_mode)
 	_home_view.coop_mode_requested.connect(_on_open_coop_mode)
@@ -117,11 +128,21 @@ func _ready() -> void:
 	add_child(_coop_combat_view)
 
 	_char_select_view = CharacterSelectView.new()
+	_char_select_view.mode_badge_text = "标准模式一 · 聚类角色（12职业融合卡池）"
 	_char_select_view.setup(_card_db, _synergy_svc, _relic_db)
 	_char_select_view.back_to_home_requested.connect(_on_return_to_home_requested)
 	_char_select_view.character_confirmed.connect(_on_character_confirmed)
 	_char_select_view.visible = false
 	add_child(_char_select_view)
+
+	_char_select_view_classic = CharacterSelectView.new()
+	_char_select_view_classic.hotspot_key = "char_select_classic"
+	_char_select_view_classic.mode_badge_text = "标准模式一 · 原有角色（原版专属职业卡组）"
+	_char_select_view_classic.setup(_card_db, _synergy_svc_classic, _relic_db_classic)
+	_char_select_view_classic.back_to_home_requested.connect(_on_return_to_home_requested)
+	_char_select_view_classic.character_confirmed.connect(_on_character_classic_confirmed)
+	_char_select_view_classic.visible = false
+	add_child(_char_select_view_classic)
 
 	_char_select_view_mode2 = CharacterSelectView.new()
 	_char_select_view_mode2.hotspot_key = "char_select_mode2"
@@ -230,6 +251,8 @@ func _hide_all_views() -> void:
 		_home_view.visible = false
 	if _char_select_view != null:
 		_char_select_view.visible = false
+	if _char_select_view_classic != null:
+		_char_select_view_classic.visible = false
 	if _char_select_view_mode2 != null:
 		_char_select_view_mode2.visible = false
 	if _coop_lobby_view != null:
@@ -269,6 +292,15 @@ func _on_open_standard_mode() -> void:
 	SoundManager.bgm("spire_ambient", 0.75)
 
 
+func _on_open_standard_classic_mode() -> void:
+	SoundManager.sfx("ui_click")
+	_launch_mode = "standard_classic"
+	_hide_all_views()
+	_draft_view.release_pool_cards()
+	_char_select_view_classic.visible = true
+	SoundManager.bgm("spire_ambient", 0.75)
+
+
 func _on_open_standard_mode2() -> void:
 	SoundManager.sfx("ui_click")
 	_launch_mode = "standard_mode2"
@@ -302,6 +334,12 @@ func _on_character_confirmed(role_id: String, deck_ids: Array, hero_title: Strin
 	_begin_new_run(deck_ids, hero_title, difficulty_level)
 
 
+func _on_character_classic_confirmed(role_id: String, deck_ids: Array, hero_title: String, difficulty_level: int) -> void:
+	_launch_mode = "standard_classic"
+	_active_role_id = role_id
+	_begin_new_run(deck_ids, hero_title, difficulty_level)
+
+
 func _on_character_mode2_confirmed(role_id: String, deck_ids: Array, hero_title: String, difficulty_level: int) -> void:
 	_launch_mode = "standard_mode2"
 	_active_role_id = role_id
@@ -315,21 +353,28 @@ func _on_start_battle_requested(deck_ids: Array, hero_title: String, _start_stag
 
 
 func _get_active_synergy_svc() -> CardSynergyService:
+	if _launch_mode == "standard_classic" and _synergy_svc_classic != null:
+		return _synergy_svc_classic
 	if _launch_mode == "standard_mode2" and _synergy_svc_mode2 != null:
 		return _synergy_svc_mode2
 	return _synergy_svc
 
 
 func _get_active_relic_db() -> RelicDatabase:
+	if _launch_mode == "standard_classic" and _relic_db_classic != null:
+		return _relic_db_classic
 	if _launch_mode == "standard_mode2" and _relic_db_mode2 != null:
 		return _relic_db_mode2
 	return _relic_db
 
 
 func _get_active_allowed_pools() -> Array[String]:
-	## 双模式 100% 物理隔离规则：
-	## - 标准模式一（standard）与套牌模式（deck）全面开放 STS2 五职业，严禁出现任何 mode2* 原创牌；
-	## - 标准模式二（standard_mode2）按所选原创角色锁定其专属 50 张四机制套牌池（高浓度子机制混搭），与模式一完全隔离！
+	## 模式牌池物理隔离规则：
+	## - 标准模式一 · 聚类角色（standard）与套牌模式（deck）全面开放 12 大职业融合；
+	## - 标准模式一 · 原有角色（standard_classic）严格锁定所选原有角色的单一原版职业卡包（如仅 ironclad 或仅 fool）；
+	## - 标准模式二（standard_mode2）锁定其专属原创套牌池。
+	if _launch_mode == "standard_classic":
+		return CardSynergyService.get_allowed_pools_for_classic_role(_active_role_id)
 	if _launch_mode == "standard_mode2":
 		return CardSynergyService.get_allowed_pools_for_mode2_role(_active_role_id)
 	if _launch_mode == "deck":
@@ -344,6 +389,10 @@ func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int =
 	_combat_view.set_synergy_service(active_syn)
 	_shop_view.set_synergy_service(active_syn)
 	_map_view.set_synergy_service(active_syn)
+	if active_rdb != null:
+		_combat_view.set_relic_database(active_rdb)
+		_shop_view.set_relic_database(active_rdb)
+		_map_view.set_relic_database(active_rdb)
 	_combat_view.set_allowed_card_pools(active_pools)
 	_shop_view.set_allowed_card_pools(active_pools)
 	_map_view.set_allowed_card_pools(active_pools)
@@ -360,7 +409,7 @@ func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int =
 	_run_gold = RunMapService.STARTING_GOLD
 	_card_remove_cost = RunMapService.BASE_CARD_REMOVE_COST
 	var starter_relics: Array[Dictionary] = []
-	if (_launch_mode == "standard" or _launch_mode == "standard_mode2") and active_rdb != null and not _active_role_id.is_empty():
+	if (_launch_mode in ["standard", "standard_classic", "standard_mode2"]) and active_rdb != null and not _active_role_id.is_empty():
 		var starter_relic: Dictionary = active_rdb.get_relic_for_role(_active_role_id)
 		if not starter_relic.is_empty():
 			starter_relics.append(starter_relic)
@@ -911,6 +960,9 @@ func _execute_abandon_to_draft() -> void:
 	if _launch_mode == "standard":
 		_draft_view.release_pool_cards()
 		_char_select_view.visible = true
+	elif _launch_mode == "standard_classic":
+		_draft_view.release_pool_cards()
+		_char_select_view_classic.visible = true
 	elif _launch_mode == "standard_mode2":
 		_draft_view.release_pool_cards()
 		_char_select_view_mode2.visible = true
@@ -1038,7 +1090,7 @@ func confirm_abandon_run() -> void:
 
 func _refresh_hero_title() -> void:
 	var active_syn_t: CardSynergyService = _get_active_synergy_svc()
-	if (_launch_mode == "standard" or _launch_mode == "standard_mode2") and not _active_role_id.is_empty() and active_syn_t != null:
+	if (_launch_mode in ["standard", "standard_classic", "standard_mode2"]) and not _active_role_id.is_empty() and active_syn_t != null:
 		var role: Dictionary = active_syn_t.get_role(_active_role_id)
 		var rname: String = str(role.get("name", ""))
 		if not rname.is_empty():

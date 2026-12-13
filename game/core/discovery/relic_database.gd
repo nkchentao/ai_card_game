@@ -7,6 +7,7 @@ extends RefCounted
 
 const DEFAULT_PATH: String = "res://data/starter_relics.json"
 const MODE2_PATH: String = "res://data/starter_relics_mode2.json"
+const CLASSIC_PATH: String = "res://data/classic_roles.json"
 const STS2_RELICS_PATH: String = "res://data/sts2_relics.json"
 
 var _relics_by_id: Dictionary = {}       # 初始宝物 relic_id -> Dictionary

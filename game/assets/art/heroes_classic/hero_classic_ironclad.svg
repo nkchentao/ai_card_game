@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <radialGradient id="bg_ironclad" cx="50%" cy="36%" r="70%">
+      <stop offset="0%" stop-color="#7f1d1d"/>
+      <stop offset="58%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#030712"/>
+    </radialGradient>
+    <radialGradient id="halo_ironclad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fca5a5" stop-opacity="0.75"/>
+      <stop offset="45%" stop-color="#ef4444" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="768" fill="url(#bg_ironclad)"/>
+  <circle cx="256" cy="286" r="210" fill="url(#halo_ironclad)"/>
+  <circle cx="256" cy="286" r="156" fill="none" stroke="#ef4444" stroke-width="2.5" opacity="0.35"/>
+  <path d="M104,768 L138,412 L256,368 L374,412 L408,768 Z" fill="#7f1d1d" stroke="#09060a" stroke-width="6"/>
+  <polygon points="162,424 256,386 350,424 328,636 256,678 184,636" fill="#1e293b" stroke="#ef4444" stroke-width="4"/>
+  <polygon points="256,442 284,492 256,546 228,492" fill="#fca5a5" opacity="0.9"/>
+  <polygon points="112,446 184,396 196,464 126,496" fill="#334155" stroke="#ef4444" stroke-width="3.5"/>
+  <polygon points="400,446 328,396 316,464 386,496" fill="#334155" stroke="#ef4444" stroke-width="3.5"/>
+<polygon points="189.4,230.5 322.6,230.5 333.7,315.6 256.0,367.4 178.3,315.6" fill="#334155" stroke="#09060a" stroke-width="4"/>
+<polygon points="193.1,245.3 141.3,178.7 226.4,223.1" fill="#cbd5e1" stroke="#09060a" stroke-width="3"/>
+<polygon points="318.9,245.3 348.5,208.3 289.3,223.1" fill="#94a3b8" stroke="#09060a" stroke-width="3"/>
+<polygon points="207.9,282.3 244.9,293.4 215.3,304.5" fill="#fca5a5"/>
+<polygon points="304.1,282.3 267.1,293.4 296.7,304.5" fill="#fca5a5"/>
+<polygon points="316.0,515.0 471.2,332.8 494.2,304.4 445.6,320.6 297.1,493.4" fill="#cbd5e1" stroke="#09060a" stroke-width="4"/>
+<line x1="324.1" y1="490.7" x2="467.2" y2="331.4" stroke="#ef4444" stroke-width="5.4"/>
+<line x1="280.9" y1="474.5" x2="340.3" y2="533.9" stroke="#fbbf24" stroke-width="10.8" stroke-linecap="round"/>
+  <rect width="512" height="768" fill="none" stroke="#ef4444" stroke-width="10" opacity="0.42"/>
+</svg>

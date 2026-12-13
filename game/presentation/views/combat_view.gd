@@ -50,7 +50,20 @@ const ROLE_BATTLE_VISUALS: Dictionary = {
 	"m2_role_07": {"sprite": "res://assets/art/heroes_mode2/battle_m2_07.svg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_heavy", "color": "#fb923c"},
 	"m2_role_08": {"sprite": "res://assets/art/heroes_mode2/battle_m2_08.svg", "fallback_svg": "res://assets/art/heroes/battle_morpheus.svg", "key_mode": 0, "style": "ranged_poison", "color": "#10b981"},
 	"m2_role_09": {"sprite": "res://assets/art/heroes_mode2/battle_m2_09.svg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#14b8a6"},
-	"m2_role_10": {"sprite": "res://assets/art/heroes_mode2/battle_m2_10.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#eab308"}
+	"m2_role_10": {"sprite": "res://assets/art/heroes_mode2/battle_m2_10.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#eab308"},
+	# 标准模式一 · 12 位原有职业角色（STS2 原版 5 职业 + 愚者 + 6 大经典 Mod 职业专属矢量全身战斗立绘）
+	"classic_ironclad": {"sprite": "res://assets/art/heroes_classic/battle_classic_ironclad.svg", "fallback_svg": "res://assets/art/heroes/battle_asura.svg", "key_mode": 0, "style": "melee_heavy", "color": "#ef4444"},
+	"classic_silent": {"sprite": "res://assets/art/heroes_classic/battle_classic_silent.svg", "fallback_svg": "res://assets/art/heroes/battle_rinya.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#22c55e"},
+	"classic_defect": {"sprite": "res://assets/art/heroes_classic/battle_classic_defect.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#38bdf8"},
+	"classic_regent": {"sprite": "res://assets/art/heroes_classic/battle_classic_regent.svg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_cleave", "color": "#f59e0b"},
+	"classic_necrobinder": {"sprite": "res://assets/art/heroes_classic/battle_classic_necrobinder.svg", "fallback_svg": "res://assets/art/heroes/battle_morpheus.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#a855f7"},
+	"classic_fool": {"sprite": "res://assets/art/heroes_classic/battle_classic_fool.svg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#34d399"},
+	"classic_cultist": {"sprite": "res://assets/art/heroes_classic/battle_classic_cultist.svg", "fallback_svg": "res://assets/art/heroes/battle_morpheus.svg", "key_mode": 0, "style": "melee_slash", "color": "#e879f9"},
+	"classic_engineer": {"sprite": "res://assets/art/heroes_classic/battle_classic_engineer.svg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_heavy", "color": "#fb923c"},
+	"classic_runesmith": {"sprite": "res://assets/art/heroes_classic/battle_classic_runesmith.svg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_heavy", "color": "#facc15"},
+	"classic_gambler": {"sprite": "res://assets/art/heroes_classic/battle_classic_gambler.svg", "fallback_svg": "res://assets/art/heroes/battle_rinya.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#f43f5e"},
+	"classic_prophet": {"sprite": "res://assets/art/heroes_classic/battle_classic_prophet.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#818cf8"},
+	"classic_geowalker": {"sprite": "res://assets/art/heroes_classic/battle_classic_geowalker.svg", "fallback_svg": "res://assets/art/heroes/battle_asura.svg", "key_mode": 0, "style": "melee_heavy", "color": "#d97706"}
 }
 
 const SPECIAL_FORM_CARDS: Array[String] = [

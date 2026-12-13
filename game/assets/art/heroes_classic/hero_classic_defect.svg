@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <radialGradient id="bg_defect" cx="50%" cy="36%" r="70%">
+      <stop offset="0%" stop-color="#0c4a6e"/>
+      <stop offset="58%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#030712"/>
+    </radialGradient>
+    <radialGradient id="halo_defect" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.75"/>
+      <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="768" fill="url(#bg_defect)"/>
+  <circle cx="256" cy="286" r="210" fill="url(#halo_defect)"/>
+  <circle cx="256" cy="286" r="156" fill="none" stroke="#38bdf8" stroke-width="2.5" opacity="0.35"/>
+  <path d="M104,768 L138,412 L256,368 L374,412 L408,768 Z" fill="#0c4a6e" stroke="#09060a" stroke-width="6"/>
+  <polygon points="162,424 256,386 350,424 328,636 256,678 184,636" fill="#1e293b" stroke="#38bdf8" stroke-width="4"/>
+  <polygon points="256,442 284,492 256,546 228,492" fill="#bae6fd" opacity="0.9"/>
+  <polygon points="112,446 184,396 196,464 126,496" fill="#334155" stroke="#38bdf8" stroke-width="3.5"/>
+  <polygon points="400,446 328,396 316,464 386,496" fill="#334155" stroke="#38bdf8" stroke-width="3.5"/>
+<circle cx="256.0" cy="286.0" r="70.3" fill="#78350f" stroke="#09060a" stroke-width="4"/>
+<circle cx="263.4" cy="282.3" r="37.0" fill="#082f49" stroke="#38bdf8" stroke-width="3"/>
+<circle cx="263.4" cy="282.3" r="20.4" fill="#bae6fd"/>
+<polyline points="211.6,234.2 241.2,267.5 222.7,326.7" fill="none" stroke="#bae6fd" stroke-width="3"/>
+<line x1="343.0" y1="574.4" x2="402.4" y2="371.9" stroke="#475569" stroke-width="9.5"/>
+<circle cx="402.4" cy="363.8" r="32.4" fill="#0c4a6e" stroke="#bae6fd" stroke-width="3.5"/>
+<circle cx="402.4" cy="363.8" r="14.9" fill="#bae6fd"/>
+<circle cx="289.0" cy="331.4" r="18.9" fill="#facc15"/><circle cx="351.1" cy="296.3" r="18.9" fill="#38bdf8"/><circle cx="429.4" cy="309.8" r="18.9" fill="#a855f7"/>
+  <rect width="512" height="768" fill="none" stroke="#38bdf8" stroke-width="10" opacity="0.42"/>
+</svg>

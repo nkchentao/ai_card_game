@@ -7,6 +7,7 @@ extends Control
 ## - 【套牌模式】：进入全 5 职业全牌库自由选牌购物车，并可通过下拉框一键加载任意 12 位角色的初始卡牌；
 ## - 【联机对战】：2~4 人局域网 IP+端口直连合作爬塔（仅标准选角，1:1 复刻《杀戮尖塔 2》官方联机规则）。
 signal standard_mode_requested()
+signal standard_classic_mode_requested()
 signal standard_mode2_requested()
 signal deck_mode_requested()
 signal coop_mode_requested()
@@ -16,6 +17,7 @@ var _synergy_svc_mode2: CardSynergyService = null
 var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
 var _standard_btn: Button = null
+var _standard_classic_btn: Button = null
 var _standard2_btn: Button = null
 var _standard2_card: PanelContainer = null
 var _deck_btn: Button = null
@@ -120,7 +122,7 @@ func _build_ui() -> void:
 
 func _build_standard_mode_card() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(310, 290)
+	panel.custom_minimum_size = Vector2(364, 290)
 	var st := StyleBoxEmpty.new()
 	st.content_margin_left = 12
 	st.content_margin_right = 12
@@ -129,11 +131,11 @@ func _build_standard_mode_card() -> PanelContainer:
 	panel.add_theme_stylebox_override("panel", st)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 14)
+	vbox.add_theme_constant_override("separation", 12)
 	panel.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "标准模式"
+	title.text = "标准模式一"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color("#fffbeb"))
@@ -144,14 +146,14 @@ func _build_standard_mode_card() -> PanelContainer:
 	# 12 位英雄肖像缩略矩阵（2 行 × 6 列整齐展示全部经典涌现角色）
 	var portrait_grid := GridContainer.new()
 	portrait_grid.columns = 6
-	portrait_grid.add_theme_constant_override("h_separation", 4)
+	portrait_grid.add_theme_constant_override("h_separation", 5)
 	portrait_grid.add_theme_constant_override("v_separation", 4)
 	portrait_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	portrait_grid.custom_minimum_size = Vector2(0, 128)
+	portrait_grid.custom_minimum_size = Vector2(0, 122)
 	vbox.add_child(portrait_grid)
 
 	var roles: Array[Dictionary] = _synergy_svc.get_roles() if _synergy_svc != null else []
-	var cell_sz: Vector2 = Vector2(43, 56) if roles.size() > 6 else Vector2(56, 114)
+	var cell_sz: Vector2 = Vector2(46, 56) if roles.size() > 6 else Vector2(56, 114)
 	for role in roles:
 		var frame := PanelContainer.new()
 		frame.custom_minimum_size = cell_sz
@@ -172,10 +174,31 @@ func _build_standard_mode_card() -> PanelContainer:
 		frame.add_child(tex)
 		portrait_grid.add_child(frame)
 
-	_standard_btn = _make_styled_button("12 职业融合 · 12 英雄", Vector2(0, 48), Color("#b91c1c"), Color("#fde047"))
+	var sub_hint := Label.new()
+	sub_hint.text = "12 跨界聚类英雄   ·   12 原版职业卡组"
+	sub_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_hint.add_theme_font_size_override("font_size", 13)
+	sub_hint.add_theme_color_override("font_color", Color("#fde68a"))
+	sub_hint.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.94))
+	sub_hint.add_theme_constant_override("outline_size", 3)
+	vbox.add_child(sub_hint)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 10)
+	vbox.add_child(btn_row)
+
+	_standard_btn = _make_styled_button("聚类角色", Vector2(162, 48), Color("#b91c1c"), Color("#fde047"))
+	_standard_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_standard_btn.add_theme_font_size_override("font_size", 17)
 	_standard_btn.pressed.connect(func() -> void: standard_mode_requested.emit())
-	vbox.add_child(_standard_btn)
+	btn_row.add_child(_standard_btn)
+
+	_standard_classic_btn = _make_styled_button("原有角色", Vector2(162, 48), Color("#0f766e"), Color("#99f6e4"))
+	_standard_classic_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_standard_classic_btn.add_theme_font_size_override("font_size", 17)
+	_standard_classic_btn.pressed.connect(func() -> void: standard_classic_mode_requested.emit())
+	btn_row.add_child(_standard_classic_btn)
 
 	return panel
 

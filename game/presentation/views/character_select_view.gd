@@ -17,6 +17,7 @@ var _selected_difficulty: int = 3
 var _fullscreen_btn: Button = null
 var _fs_poll_accum: float = 0.0
 var hotspot_key: String = "char_select"
+var mode_badge_text: String = ""
 var _role_card_panels: Array[PanelContainer] = []
 var _role_textures: Array[TextureRect] = []
 var _selected_role_lbl: Label = null
@@ -81,6 +82,29 @@ func _build_ui() -> void:
 		_role_card_panels.append(tile)
 
 	# 2. 左下角悬浮极简【← 返回】按钮（无底部大框，直接浮于画幅之上）
+	if not mode_badge_text.is_empty():
+		var badge_panel := PanelContainer.new()
+		badge_panel.position = Vector2(16.0, 14.0)
+		badge_panel.z_index = 20
+		badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bp_st := StyleBoxFlat.new()
+		bp_st.bg_color = Color(0.05, 0.08, 0.14, 0.82)
+		bp_st.border_color = Color(0.96, 0.78, 0.26, 0.78)
+		bp_st.set_border_width_all(1)
+		bp_st.set_corner_radius_all(12)
+		bp_st.content_margin_left = 12
+		bp_st.content_margin_right = 12
+		bp_st.content_margin_top = 4
+		bp_st.content_margin_bottom = 4
+		badge_panel.add_theme_stylebox_override("panel", bp_st)
+		var badge_lbl := Label.new()
+		badge_lbl.text = mode_badge_text
+		badge_lbl.add_theme_font_size_override("font_size", 13)
+		badge_lbl.add_theme_color_override("font_color", Color("#fef3c7"))
+		badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge_panel.add_child(badge_lbl)
+		add_child(badge_panel)
+
 	_back_btn = _make_styled_button("← 返回", Vector2(104, 38), Color(0.06, 0.09, 0.14, 0.78), Color("#94a3b8"))
 	_back_btn.anchor_left = 0.0
 	_back_btn.anchor_right = 0.0

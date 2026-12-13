@@ -22,6 +22,7 @@ extends RefCounted
 
 const DEFAULT_CLUSTER_PATH: String = "res://data/card_synergy_clusters.json"
 const MODE2_CLUSTER_PATH: String = "res://data/card_synergy_clusters_mode2.json"
+const CLASSIC_ROLES_PATH: String = "res://data/classic_roles.json"
 const BASIC_EXCLUDED_IDS: Array[String] = [
 	"strike", "defend",
 	"strike_silent", "defend_silent",
@@ -53,6 +54,20 @@ const MODE2_ROLE_POOL_MAP: Dictionary = {
 	"m2_role_03": ["mode2_trickster"],
 	"m2_role_04": ["mode2_alchemy"]
 }
+const CLASSIC_ROLE_POOL_MAP: Dictionary = {
+	"classic_ironclad": ["ironclad"],
+	"classic_silent": ["silent"],
+	"classic_defect": ["defect"],
+	"classic_regent": ["regent"],
+	"classic_necrobinder": ["necrobinder"],
+	"classic_fool": ["fool"],
+	"classic_cultist": ["cultist"],
+	"classic_engineer": ["engineer"],
+	"classic_runesmith": ["runesmith"],
+	"classic_gambler": ["gambler"],
+	"classic_prophet": ["prophet"],
+	"classic_geowalker": ["geowalker"]
+}
 
 
 static func is_mode2_pool(pool_name: String) -> bool:
@@ -66,6 +81,18 @@ static func get_allowed_pools_for_mode2_role(role_id: String) -> Array[String]:
 			out_p.append(str(p_it))
 		return out_p
 	return MODE2_ALLOWED_POOLS.duplicate()
+
+
+static func get_allowed_pools_for_classic_role(role_id: String) -> Array[String]:
+	if CLASSIC_ROLE_POOL_MAP.has(role_id):
+		var out_c: Array[String] = []
+		for p_c in CLASSIC_ROLE_POOL_MAP[role_id]:
+			out_c.append(str(p_c))
+		return out_c
+	var clean_pool: String = role_id.trim_prefix("classic_")
+	if ALL_PLAYABLE_POOLS.has(clean_pool):
+		return [clean_pool]
+	return STANDARD_ALLOWED_POOLS.duplicate()
 # 当前策略：先将全部 20 张多人联机专属协作卡牌从所有奖励、商店与自动生牌范畴中彻底剔除（仅保留资产以便后续按需启用）
 const COOP_ALLOWED_POOLS: Array[String] = [
 	"ironclad", "silent", "defect", "regent", "necrobinder",
@@ -227,6 +254,35 @@ func load_from_file(path: String = DEFAULT_CLUSTER_PATH) -> bool:
 
 	_loaded = not _card_clusters.is_empty() and not _roles.is_empty()
 	return _loaded
+
+
+func load_classic_roles_override(path: String = CLASSIC_ROLES_PATH) -> bool:
+	## 复用已加载的 12 职业 796×796 协同矩阵，仅将角色表切换为 12 位原版/Mod 复刻原有角色（供「标准模式一 · 原有角色」使用）
+	if not FileAccess.file_exists(path):
+		push_error("[CardSynergyService] 原有角色配置文件不存在: %s" % path)
+		return false
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return false
+	var raw_txt: String = f.get_as_text()
+	f.close()
+	var parsed: Variant = JSON.parse_string(raw_txt)
+	if not (parsed is Dictionary):
+		return false
+	var raw_roles: Variant = (parsed as Dictionary).get("roles", [])
+	if not (raw_roles is Array) or (raw_roles as Array).is_empty():
+		return false
+	_roles.clear()
+	_roles_by_id.clear()
+	for r_item in (raw_roles as Array):
+		if r_item is Dictionary:
+			var rd: Dictionary = (r_item as Dictionary).duplicate(true)
+			var rid: String = str(rd.get("id", ""))
+			if not rid.is_empty():
+				_roles.append(rd)
+				_roles_by_id[rid] = rd
+	_loaded = not _card_clusters.is_empty() and not _roles.is_empty()
+	return not _roles.is_empty()
 
 
 func _build_fallback_matrix_from_top_synergy() -> void:

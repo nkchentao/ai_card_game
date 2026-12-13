@@ -55,6 +55,7 @@ func _init() -> void:
 	_run_test("44_全量314件宝物配置审计与营火举重及15类钩子实机生效校验", _test_all_311_relics_audit_and_girya_lift)
 	_run_test("45_STS2愚者与六大热门Mod共7角色399卡全量复刻与实机机制验收", _test_phase18_seven_replicated_classes)
 	_run_test("46_复刻角色专属产品级UI标识、四花色彩金、实体羽箭谱架与营火献祭验收", _test_phase18_1_role_product_ui_and_campfire_sacrifice)
+	_run_test("47_标准模式一双按钮(聚类角色/原有角色)与12位原版职业独立牌池全链路校验", _test_phase18_2_standard_mode1_dual_buttons_and_classic_roles)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -5696,3 +5697,98 @@ func _test_phase18_1_role_product_ui_and_campfire_sacrifice() -> void:
 
 	root.remove_child(rview)
 	rview.free()
+
+
+func _test_phase18_2_standard_mode1_dual_buttons_and_classic_roles() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 首页【标准模式一】双按钮信号与文案校验
+	var syn_cluster := CardSynergyService.new()
+	_assert_true(syn_cluster.load_from_file(), "应成功加载默认聚类角色服务")
+	var home := HomeView.new()
+	home.setup(syn_cluster)
+	_assert_true(home._standard_btn != null and home._standard_classic_btn != null, "标准模式一卡片必须同时提供【聚类角色】与【原有角色】两个按钮")
+	_assert_eq(home._standard_btn.text, "聚类角色", "左按钮文案应为【聚类角色】")
+	_assert_eq(home._standard_classic_btn.text, "原有角色", "右按钮文案应为【原有角色】")
+	var cluster_clicked: Array[bool] = [false]
+	var classic_clicked: Array[bool] = [false]
+	home.standard_mode_requested.connect(func() -> void: cluster_clicked[0] = true)
+	home.standard_classic_mode_requested.connect(func() -> void: classic_clicked[0] = true)
+	home._standard_btn.pressed.emit()
+	home._standard_classic_btn.pressed.emit()
+	_assert_true(cluster_clicked[0] and classic_clicked[0], "两个按钮必须分别独立触发聚类角色与原有角色入口信号")
+	home.free()
+
+	# 2. 12 位原有角色配置、专属初始宝物、24 张立绘加载与单职业牌池 100% 物理隔离校验
+	var syn_classic := CardSynergyService.new()
+	_assert_true(syn_classic.load_from_file(), "原有角色服务应先加载共享 796×796 协同矩阵")
+	_assert_true(syn_classic.load_classic_roles_override(), "应成功覆盖加载 12 位原有角色表")
+	_assert_true(syn_classic.has_dense_matrix(), "原有角色服务必须保留完整稠密净协同矩阵用于单职业内部配牌")
+
+	var rdb_classic := RelicDatabase.new()
+	_assert_true(rdb_classic.load_from_json(RelicDatabase.CLASSIC_PATH), "应成功从 classic_roles.json 加载 12 件原有角色初始宝物")
+
+	var classic_roles: Array[Dictionary] = syn_classic.get_roles()
+	_assert_eq(classic_roles.size(), 12, "原有角色入口必须完整放出全部 12 位职业角色（5 原版 + 愚者 + 6 Mod）")
+
+	var rng := SeededRNG.new(18201)
+	for i in range(classic_roles.size()):
+		var role: Dictionary = classic_roles[i]
+		var rid: String = str(role.get("id", ""))
+		var expected_pool: String = str(role.get("card_pool", ""))
+		_assert_true(not rid.is_empty() and CardSynergyService.ALL_PLAYABLE_POOLS.has(expected_pool), "原有角色 %s 必须绑定合法单职业池 %s" % [rid, expected_pool])
+
+		var p_path: String = str(role.get("portrait_path", ""))
+		var b_path: String = str(role.get("battle_sprite_path", ""))
+		_assert_true(ResourceLoader.exists(p_path) and load(p_path) != null, "原有角色 %s 选角肖像必须可加载: %s" % [rid, p_path])
+		_assert_true(ResourceLoader.exists(b_path) and load(b_path) != null, "原有角色 %s 战斗立绘必须可加载: %s" % [rid, b_path])
+		_assert_true(CombatView.ROLE_BATTLE_VISUALS.has(rid), "CombatView.ROLE_BATTLE_VISUALS 必须注册原有角色 %s" % rid)
+
+		var starter: Array[String] = syn_classic.get_role_starter_deck(rid)
+		_assert_true(starter.size() >= 10, "原有角色 %s 初始牌组至少应有 10 张牌" % rid)
+		for cid in starter:
+			var cdef: CardDefinition = card_db.get_card(cid)
+			_assert_true(cdef != null and cdef.get_card_pool() == expected_pool, "原有角色 %s 的初始牌 %s 必须存在且属于 %s 池" % [rid, cid, expected_pool])
+
+		var s_relic: Dictionary = rdb_classic.get_relic_for_role(rid)
+		_assert_true(not s_relic.is_empty(), "原有角色 %s 必须拥有对应的专属初始宝物" % rid)
+
+		# 实机开战校验：带专属初始牌组 + 专属初始宝物正常开局触发零异常
+		var ctrl_c := CombatController.new(card_db, enemy_db)
+		ctrl_c.start_combat(starter, ["seapunk"], 18210 + i, str(role.get("name", rid)), 3, 80, 80, {"relics": [s_relic]})
+		_assert_eq(ctrl_c.state.phase, CombatState.Phase.PLAYER_TURN, "原有角色 %s 携初始宝物开战应正常进入玩家回合" % rid)
+
+		# 单职业牌池发牌隔离校验：战后 5 张奖励与商店 9 张上架必须 100% 只出该角色自身职业池的牌
+		var pools_only: Array[String] = CardSynergyService.get_allowed_pools_for_classic_role(rid)
+		_assert_eq(pools_only.size(), 1, "原有角色 %s 的允许卡池应严格为单一职业池" % rid)
+		_assert_eq(pools_only[0], expected_pool, "原有角色 %s 的允许卡池应等于 %s" % [rid, expected_pool])
+		var rew_5: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng, 1, 3, 5, starter, syn_classic, rid, false, false, pools_only, "normal")
+		var shop_9: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng, 2, 3, 9, starter, syn_classic, rid, false, true, pools_only, "normal")
+		_assert_eq(rew_5.size(), 5, "原有角色 %s 战后应正常发出 5 张奖励候选牌" % rid)
+		_assert_eq(shop_9.size(), 9, "原有角色 %s 商店应正常上架 9 张候选牌" % rid)
+		for entry in (rew_5 + shop_9):
+			var d_chk: CardDefinition = entry.get("def", null)
+			_assert_true(d_chk != null and d_chk.get_card_pool() == expected_pool, "原有角色 %s 发牌不得串入跨职业牌（实际=%s/%s）" % [rid, d_chk.id if d_chk != null else "null", d_chk.get_card_pool() if d_chk != null else ""])
+
+	# 3. Main 主场景双入口端到端切换路由校验
+	var main_packed: PackedScene = load("res://scenes/Main.tscn")
+	var main_inst: Control = main_packed.instantiate()
+	root.add_child(main_inst)
+	main_inst._home_view._standard_btn.pressed.emit()
+	_assert_true(main_inst._char_select_view.visible and not main_inst._char_select_view_classic.visible, "点击【聚类角色】应打开 12 聚类英雄选角页")
+	main_inst._char_select_view._back_btn.pressed.emit()
+	_assert_true(main_inst._home_view.visible, "从聚类选角页点击返回应回到首页")
+	main_inst._home_view._standard_classic_btn.pressed.emit()
+	_assert_true(main_inst._char_select_view_classic.visible and not main_inst._char_select_view.visible, "点击【原有角色】应打开 12 原版职业角色选角页")
+	main_inst._char_select_view_classic._select_role(5) # 第 6 位：愚者 classic_fool
+	_assert_eq(main_inst._char_select_view_classic.get_selected_role_id(), "classic_fool", "原有角色选角页第 6 位应为愚者(classic_fool)")
+	main_inst._char_select_view_classic._start_btn.pressed.emit()
+	_assert_eq(main_inst._launch_mode, "standard_classic", "从原有角色选角页开局后 _launch_mode 应为 standard_classic")
+	var fool_pools: Array[String] = main_inst._get_active_allowed_pools()
+	_assert_eq(fool_pools.size(), 1, "愚者开局后整局允许卡池数量应为 1")
+	_assert_eq(fool_pools[0], "fool", "愚者开局后整局允许卡池应严格锁定为 fool")
+	_assert_true(main_inst._map_view.visible, "确认选角后应进入爬塔路线图")
+	root.remove_child(main_inst)
+	main_inst.free()

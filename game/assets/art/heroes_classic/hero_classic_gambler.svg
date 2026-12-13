@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+  <defs>
+    <radialGradient id="bg_gambler" cx="50%" cy="36%" r="70%">
+      <stop offset="0%" stop-color="#4c0519"/>
+      <stop offset="58%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#030712"/>
+    </radialGradient>
+    <radialGradient id="halo_gambler" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fecdd3" stop-opacity="0.75"/>
+      <stop offset="45%" stop-color="#f43f5e" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#f43f5e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="768" fill="url(#bg_gambler)"/>
+  <circle cx="256" cy="286" r="210" fill="url(#halo_gambler)"/>
+  <circle cx="256" cy="286" r="156" fill="none" stroke="#f43f5e" stroke-width="2.5" opacity="0.35"/>
+  <path d="M104,768 L138,412 L256,368 L374,412 L408,768 Z" fill="#4c0519" stroke="#09060a" stroke-width="6"/>
+  <polygon points="162,424 256,386 350,424 328,636 256,678 184,636" fill="#1e293b" stroke="#f43f5e" stroke-width="4"/>
+  <polygon points="256,442 284,492 256,546 228,492" fill="#fecdd3" opacity="0.9"/>
+  <polygon points="112,446 184,396 196,464 126,496" fill="#334155" stroke="#f43f5e" stroke-width="3.5"/>
+  <polygon points="400,446 328,396 316,464 386,496" fill="#334155" stroke="#f43f5e" stroke-width="3.5"/>
+<rect x="196.8" y="152.8" width="118.4" height="88.8" rx="4" fill="#0f172a" stroke="#fbbf24" stroke-width="3"/>
+<rect x="196.8" y="219.4" width="118.4" height="18.5" fill="#f43f5e"/>
+<ellipse cx="256.0" cy="245.3" rx="96.2" ry="16.7" fill="#0f172a" stroke="#fbbf24" stroke-width="3"/>
+<ellipse cx="256.0" cy="300.8" rx="55.5" ry="48.1" fill="#1e293b" stroke="#09060a" stroke-width="3.5"/>
+<polygon points="278.2,182.4 293.0,200.9 278.2,219.4 263.4,200.9" fill="#fbbf24"/>
+<circle cx="235.7" cy="297.1" r="9.2" fill="#fecdd3"/><circle cx="276.4" cy="297.1" r="9.2" fill="#fde047"/>
+<rect x="348.4" y="396.2" width="56.7" height="78.3" rx="5" fill="#f8fafc" stroke="#fbbf24" stroke-width="3"/>
+<polygon points="376.8,417.8 391.6,435.4 376.8,452.9 361.9,435.4" fill="#dc2626"/>
+<rect x="391.6" y="423.2" width="56.7" height="78.3" rx="5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+<circle cx="419.9" cy="462.4" r="12.2" fill="#0f172a"/>
+  <rect width="512" height="768" fill="none" stroke="#f43f5e" stroke-width="10" opacity="0.42"/>
+</svg>
