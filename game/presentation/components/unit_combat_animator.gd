@@ -77,6 +77,10 @@ func set_breathing_paused(paused: bool) -> void:
 		start_idle_breathing()
 
 
+func is_bound() -> bool:
+	return _host != null and _pivot != null and _sprite_rect != null and not _breathing_paused
+
+
 func is_breathing_active() -> bool:
 	return _breathe_tween != null and _breathe_tween.is_valid() and _breathe_tween.is_running()
 

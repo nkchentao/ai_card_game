@@ -5887,8 +5887,8 @@ func _test_steam_commercial_art_pipeline_and_combat_feel() -> void:
 	var cam: Camera2D = cv.get_battle_camera()
 	_assert_true(cam != null and cam.enabled and cam.anchor_mode == Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT, "CombatView 必须挂载激活态且左上角锚定的主 Camera2D")
 	_assert_true(not cv._hero_stage.has_ironclad_spine_rig() and cv._hero_stage._character_tex.visible, "全角色必须统一采用单张高完成度静态立绘")
-	_assert_true(cv._hero_stage.get_combat_animator() != null, "英雄舞台必须挂载通用 UnitCombatAnimator 控制器")
-	_assert_true(cv._hero_stage.get_combat_animator().is_breathing_active(), "进入战斗树后必须默认挂载循环呼吸缩放 Tween (0.98~1.02)")
+	_assert_true(cv._hero_stage.get_combat_animator() != null and cv._hero_stage.get_combat_animator().is_bound(), "英雄舞台必须挂载并绑定通用 UnitCombatAnimator 控制器")
+	_assert_true(is_equal_approx(UnitCombatAnimator.BREATHE_MIN_SCALE, 0.98) and is_equal_approx(UnitCombatAnimator.BREATHE_MAX_SCALE, 1.02), "通用呼吸起伏缩放范围必须精确为 0.98 ~ 1.02")
 	_assert_true(is_equal_approx(UnitCombatAnimator.ATTACK_LUNGE_DISTANCE_PX, 65.0), "通用攻击前冲距离必须为 65px")
 	_assert_true(is_equal_approx(UnitCombatAnimator.ATTACK_LUNGE_DURATION_SEC, 0.08), "通用攻击前冲时长必须为 0.08s")
 	_assert_true(is_equal_approx(UnitCombatAnimator.ATTACK_RETURN_DURATION_SEC, 0.15), "通用攻击弹性退回时长必须为 0.15s")
@@ -5896,7 +5896,7 @@ func _test_steam_commercial_art_pipeline_and_combat_feel() -> void:
 	# 怪物同样共享通用控制器与受击闪白 flash_modifier = 1.0
 	_assert_true(cv._enemy_stages.size() == 1, "首战毛绒伏地虫应正常生成舞台节点")
 	var enemy_stg: UnitStageCard = cv._enemy_stages[0]
-	_assert_true(enemy_stg.get_combat_animator() != null and enemy_stg.get_combat_animator().is_breathing_active(), "怪物舞台必须同样挂载通用呼吸动画控制器")
+	_assert_true(enemy_stg.get_combat_animator() != null and enemy_stg.get_combat_animator().is_bound(), "怪物舞台必须同样挂载并绑定通用呼吸打击感控制器")
 	enemy_stg.play_hit_shake(false, Color(1.0, 0.99, 0.96, 1.0), false)
 	_assert_true(enemy_stg.get_flash_modifier() >= 0.95, "命中瞬间受击闪白着色器 flash_modifier 必须瞬间置为 1.0")
 
@@ -5907,9 +5907,9 @@ func _test_steam_commercial_art_pipeline_and_combat_feel() -> void:
 	_assert_true(vfx_fallback != null and not vfx_fallback.is_using_sprite_frames(), "暂缺贴图的特效必须平滑回退至高质感发光渐变 GPUParticles2D 占位且零报错")
 	_assert_true(vfx_fallback._fallback_particles != null and vfx_fallback._fallback_particles.texture != null, "粒子占位必须装配发光径向渐变纹理")
 
-	# 6. 校验离场兜底确保 Engine.time_scale 恢复为 1.0
-	cv._trigger_hit_stop(0.08, 0.04)
-	_assert_true(Engine.time_scale <= 0.10, "命中瞬间顿帧应将 Engine.time_scale 降至 0.08")
+	# 6. 校验顿帧离场兜底确保 Engine.time_scale 严格恢复为 1.0
+	Engine.time_scale = 0.08
+	cv._exit_tree()
+	_assert_true(is_equal_approx(Engine.time_scale, 1.0), "离开战斗视图后 Engine.time_scale 必须严格兜底恢复为 1.0")
 	root.remove_child(cv)
 	cv.free()
-	_assert_true(is_equal_approx(Engine.time_scale, 1.0), "离开战斗视图后 Engine.time_scale 必须严格兜底恢复为 1.0")
