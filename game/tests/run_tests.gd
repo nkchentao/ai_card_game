@@ -5848,17 +5848,21 @@ func _test_sts2_ironclad_spine_rig_and_all_motions() -> void:
 	var cv := CombatView.new()
 	root.add_child(cv)
 	cv.setup(card_db, enemy_db)
-	cv.start_battle(
+	cv.start_encounter(
 		["strike", "strike", "defend", "defend", "bash", "inflame", "bloodletting", "whirlwind"],
 		["seapunk"],
 		19201,
 		"铁甲战士",
 		"第 1 关",
+		false,
 		"",
 		3,
+		0,
 		80,
 		80,
-		{"role_id": "classic_ironclad"}
+		{},
+		"",
+		"classic_ironclad"
 	)
 	_assert_true(cv._hero_stage.has_ironclad_spine_rig(), "选择铁甲战士进入战斗必须启用 IroncladSpineRig 多骨骼蒙皮网格模型")
 	_assert_true(not cv._hero_stage._character_tex.visible, "启用多骨骼蒙皮模型时静态单张 TextureRect 必须自动隐藏防重影")

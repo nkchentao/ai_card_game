@@ -130,7 +130,7 @@ def main() -> int:
             # 0) 从首页点击右侧【联机对战】验证局域网联机大厅渲染，再返回首页
             if not fatal_errors:
                 print("[e2e] 从首页点击【联机对战】验证局域网联机大厅...")
-                page.mouse.click(995, 508)
+                page.mouse.click(1072, 508)
                 time.sleep(1.5)
                 shot_coop = out_dir / "e2e_01b_coop_lobby.png"
                 page.screenshot(path=str(shot_coop))
@@ -143,10 +143,10 @@ def main() -> int:
                 page.mouse.click(70, 30)
                 time.sleep(1.0)
 
-            # 1) 从首页点击中间【套牌模式 · 自由构筑】验证套牌模式与角色初始套牌下拉框
+            # 1) 从首页点击【套牌模式 · 自由构筑】验证套牌模式与角色初始套牌下拉框
             if not fatal_errors:
                 print("[e2e] 从首页点击【套牌模式】验证自由构筑页与角色初始套牌下拉框...")
-                page.mouse.click(655, 508)
+                page.mouse.click(826, 508)
                 time.sleep(2.2)
                 shot_draft = out_dir / "e2e_02_deck_mode.png"
                 page.screenshot(path=str(shot_draft))
@@ -166,10 +166,10 @@ def main() -> int:
                 page.mouse.click(972, 34)
                 time.sleep(1.0)
 
-            # 2) 从首页点击左侧【标准模式 · 开始】验证 2×6 12 英雄全屏纯图选角界面
+            # 2) 从首页点击左侧【标准模式一 · 原有角色】验证 2×6 12 原版职业全屏选角界面（默认第 1 位即为 STS2 重制版【铁甲战士】）
             if not fatal_errors:
-                print("[e2e] 点击【标准模式】进入全屏 12 英雄无文字选角界面...")
-                page.mouse.click(300, 508)
+                print("[e2e] 点击【标准模式一 · 原有角色】进入全屏 12 职业无文字选角界面...")
+                page.mouse.click(352, 508)
                 time.sleep(1.4)
                 shot_char = out_dir / "e2e_03_char_select.png"
                 page.screenshot(path=str(shot_char))
@@ -243,15 +243,20 @@ def main() -> int:
                 page.mouse.click(640, 140)
                 time.sleep(0.3)
 
-            # 4) 战斗内拖拽打牌 + 推进回合验证稳定零报错
+            # 4) 战斗内拖拽打牌（拖向右侧怪物确保单体攻击牌与技能牌均可触发动作）+ 抓拍铁甲战士挥剑动作帧 + 推进回合
             if not fatal_errors:
-                print("[e2e] 战斗内拖拽出牌并点击【结束回合】...")
-                for card_x in (640, 520, 760):
+                print("[e2e] 战斗内拖拽出牌并抓拍铁甲战士骨骼蒙皮动作帧...")
+                for idx_c, card_x in enumerate((640, 520, 760)):
                     page.mouse.move(card_x, 620)
                     page.mouse.down()
-                    page.mouse.move(card_x, 300, steps=8)
+                    page.mouse.move(920, 290, steps=8)
                     page.mouse.up()
-                    time.sleep(0.7)
+                    if idx_c == 0:
+                        time.sleep(0.18)
+                        page.screenshot(path=str(out_dir / "e2e_05e_ironclad_action_midframe.png"))
+                        time.sleep(0.55)
+                    else:
+                        time.sleep(0.7)
                 page.mouse.click(1176, 580)
                 time.sleep(2.4)
                 shot_turn2 = out_dir / "e2e_06_combat_turn2.png"
