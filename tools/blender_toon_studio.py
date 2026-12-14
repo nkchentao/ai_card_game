@@ -456,23 +456,19 @@ def mount_sword_to_hand_world(
 
     for m in sw_meshes:
         mw = m.matrix_world.copy()
+        m.modifiers.clear()
+        m.constraints.clear()
         m.parent = None
         m.matrix_parent_inverse = Matrix.Identity(4)
         m.matrix_world = Matrix.Identity(4)
-        # 若原模型自带动画数据则清除，防止乱飘
         if m.animation_data:
             m.animation_data_clear()
         for v in m.data.vertices:
             wp = rot_to_z @ (mw @ v.co)
-            # 握柄归零至 (0,0,0)，剑身沿 +Z 延伸；再绕 X 转 90° 使剑刃沿右手虎口前方 +Y/+Z 顺势劈出！
+            # 握柄精确归零至 (0,0,0)，剑身沿 +Z 延伸；Mixamo RightHand 虎口向前上方对应局部 +Z，微倾 12° 使持剑霸气凌厉！
             v_loc = Vector(((wp.x - cx) * sc, (wp.y - cy) * sc, (wp.z - grip_z) * sc))
-            v.co = Euler((math.radians(90.0), 0.0, 0.0), "XYZ").to_matrix() @ v_loc
+            v.co = Euler((math.radians(-12.0), math.radians(0.0), math.radians(0.0)), "XYZ").to_matrix() @ v_loc
         m.data.update()
-        m.parent = pivot
-        m.matrix_parent_inverse = Matrix.Identity(4)
-        m.location = Vector((0.0, 0.0, 0.0))
-        m.rotation_euler = Euler((0.0, 0.0, 0.0), "XYZ")
-        m.scale = Vector((1.0, 1.0, 1.0))
 
     for o in sw_objs:
         if o not in sw_meshes and o.name in bpy.data.objects:
@@ -481,19 +477,26 @@ def mount_sword_to_hand_world(
     return pivot, sw_meshes
 
 
-def sync_sword_pivot_to_hand(pivot: bpy.types.Object | None, armature: bpy.types.Object | None, hand_bone_name: str | None) -> None:
-    """每帧以数学精确世界坐标将重剑握柄 (0,0,0) 死锁在右手掌心（不受任何父矩阵/0.01缩放干扰）！"""
-    if pivot is None or armature is None or not hand_bone_name:
+def sync_sword_pivot_to_hand(
+    sw_meshes: list[bpy.types.Object],
+    armature: bpy.types.Object | None,
+    hand_bone_name: str | None,
+) -> None:
+    """每帧以数学精确世界矩阵直接将无父级/无修饰器的重剑握柄 (0,0,0) 焊死在右手掌心！"""
+    if not sw_meshes or armature is None or not hand_bone_name:
         return
     pb = armature.pose.bones.get(hand_bone_name)
     if pb is None:
         return
-    # 取手腕到掌心的 45% 处作为真实握拳掌心点
     world_head = armature.matrix_world @ pb.head
     world_tail = armature.matrix_world @ pb.tail
-    palm_pos = world_head.lerp(world_tail, 0.45)
-    world_rot = (armature.matrix_world @ pb.matrix).to_quaternion()
-    pivot.matrix_world = Matrix.Translation(palm_pos) @ world_rot.to_matrix().to_4x4()
+    palm_pos = world_head.lerp(world_tail, 0.50)
+    # 构造纯旋转正交基（彻底剥离 Mixamo Armature 的 0.01 缩放）：
+    # Mixamo RightHand: Y 轴沿手腕->中指方向，Z 轴从掌心穿出虎口上方（即握剑剑刃指向！）
+    hand_mat = (armature.matrix_world @ pb.matrix).to_3x3().normalized().to_4x4()
+    final_mw = Matrix.Translation(palm_pos) @ hand_mat
+    for m in sw_meshes:
+        m.matrix_world = final_mw
 
 
 def import_action_from_glb(filepath: Path, target_name: str, main_armature: bpy.types.Object | None = None) -> bpy.types.Action | None:
@@ -669,7 +672,7 @@ def main() -> int:
         print(f"[blender_toon_studio] 骨架={armature.name}, 骨骼数={len(armature.data.bones)}, 示例:", [b.name for b in armature.data.bones][:16])
 
     picked: dict[str, bpy.types.Action | None] = {}
-    sword_pivot: bpy.types.Object | None = None
+    sword_meshes_list: list[bpy.types.Object] = []
     sword_hand_bone: str | None = None
 
     if args.preset == "paladin_sts2" and armature:
@@ -696,16 +699,17 @@ def main() -> int:
                 bpy.context.view_layer.update()
                 bmin, bmax = compute_world_bounds(all_meshes)
                 hero_h = max(0.5, bmax.z - bmin.z)
-                sword_pivot, sw_meshes = mount_sword_to_hand_world(sword_fp, armature, hand_r, desired_len=hero_h * 0.64)
+                _, sw_meshes = mount_sword_to_hand_world(sword_fp, armature, hand_r, desired_len=hero_h * 0.64)
+                sword_meshes_list = sw_meshes
                 sword_hand_bone = hand_r
                 all_meshes.extend(sw_meshes)
-                print(f"[blender_toon_studio] 已准备右手 {hand_r} 精确掌心重剑同步器 (len={hero_h * 0.64:.3f}m)")
+                print(f"[blender_toon_studio] 已准备右手 {hand_r} 精确掌心重剑同步器 (len={hero_h * 0.64:.3f}m, meshes={len(sw_meshes)})")
 
     if armature and picked.get("idle") is not None:
         bind_action_to_armature(armature, picked["idle"])
         bpy.context.scene.frame_set(int(picked["idle"].frame_range[0]))
         bpy.context.view_layer.update()
-        sync_sword_pivot_to_hand(sword_pivot, armature, sword_hand_bone)
+        sync_sword_pivot_to_hand(sword_meshes_list, armature, sword_hand_bone)
         bpy.context.view_layer.update()
 
     body_meshes = [m for m in all_meshes if not m.hide_render and not any(w in m.name.lower() for w in ["sword", "blade"])]
@@ -754,7 +758,7 @@ def main() -> int:
                     armature.location.x = orig_arm_loc.x - drift_x * 0.80
                     armature.location.y = orig_arm_loc.y - drift_y * 0.80
                     bpy.context.view_layer.update()
-                sync_sword_pivot_to_hand(sword_pivot, armature, sword_hand_bone)
+                sync_sword_pivot_to_hand(sword_meshes_list, armature, sword_hand_bone)
                 bpy.context.view_layer.update()
                 out_fp = act_dir / f"{act_key}_{i:02d}.png"
                 bpy.context.scene.render.filepath = str(out_fp)
