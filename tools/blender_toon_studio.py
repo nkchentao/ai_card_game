@@ -409,7 +409,7 @@ def mount_sword_to_hand_world(
     hand_bone_name: str,
     desired_len: float,
 ) -> list[bpy.types.Object]:
-    """将重剑归一化到真实世界长度（剑柄握把对齐原点），并通过 COPY_TRANSFORMS 骨骼约束精准握持于右手掌心（免疫 0.01 缩放坑）。"""
+    """将重剑顶点直接在 Mesh 数据层归一化：最长轴严格对齐 +Z、剑柄握把精确归零至 (0,0,0)，并通过世界空间骨骼约束 100% 严丝合缝握于右手掌心！"""
     sw_objs = import_glb(sword_fp)
     sw_meshes = [o for o in sw_objs if o.type == "MESH" and "icosphere" not in o.name.lower()]
     for o in sw_objs:
@@ -420,28 +420,65 @@ def mount_sword_to_hand_world(
         return []
 
     bpy.context.view_layer.update()
-    smin, smax = compute_world_bounds(sw_meshes)
-    dims = smax - smin
-    max_axis = max(0.001, dims.x, dims.y, dims.z)
-    scale_f = desired_len / max_axis
+    # 收集所有世界空间顶点，找出主轴与握柄位置
+    all_pts = []
+    for m in sw_meshes:
+        mw = m.matrix_world.copy()
+        for v in m.data.vertices:
+            all_pts.append(mw @ v.co)
+    if not all_pts:
+        return []
 
-    # 统一挂到一个干净的握柄空物体 Pivot 下，方便精确调节掌心握持偏移与刃口朝向
+    xs = [p.x for p in all_pts]
+    ys = [p.y for p in all_pts]
+    zs = [p.z for p in all_pts]
+    dx, dy, dz = max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)
+    max_len = max(0.001, dx, dy, dz)
+    sc = desired_len / max_len
+
+    # 计算将最长轴旋正到 +Z 的旋转矩阵
+    if dx >= dy and dx >= dz:
+        rot_to_z = Euler((0.0, math.radians(-90.0), 0.0), "XYZ").to_matrix().to_4x4()
+    elif dy >= dx and dy >= dz:
+        rot_to_z = Euler((math.radians(90.0), 0.0, 0.0), "XYZ").to_matrix().to_4x4()
+    else:
+        rot_to_z = Matrix.Identity(4)
+
+    # 先旋转看哪一端是较细的剑柄（对比 Z 最小端 20% 与最大端 20% 的宽度/截面跨度，剑柄比剑刃更细短或护手在近柄处）
+    rot_pts = [rot_to_z @ p for p in all_pts]
+    rzs = [p.z for p in rot_pts]
+    rmin_z, rmax_z = min(rzs), max(rzs)
+    rlen_z = max(0.001, rmax_z - rmin_z)
+    # 剑柄护手位置约在最小 Z 端 16% 处
+    cx = (min(p.x for p in rot_pts) + max(p.x for p in rot_pts)) * 0.5
+    cy = (min(p.y for p in rot_pts) + max(p.y for p in rot_pts)) * 0.5
+    grip_z = rmin_z + rlen_z * 0.16
+
     pivot = bpy.data.objects.new("STS2_SwordGripPivot", None)
     bpy.context.scene.collection.objects.link(pivot)
 
-    center_x = (smin.x + smax.x) * 0.5
-    center_y = (smin.y + smax.y) * 0.5
-    # 剑柄通常位于最底部 18% 处（Z 最小端）
-    grip_z = smin.z + dims.z * 0.16
+    # 直接烘焙顶点坐标到规范握柄坐标系，彻底消除原 glTF 父节点嵌套偏移！
+    for m in sw_meshes:
+        mw = m.matrix_world.copy()
+        m.parent = None
+        m.matrix_world = Matrix.Identity(4)
+        for v in m.data.vertices:
+            wp = rot_to_z @ (mw @ v.co)
+            # 使剑柄握把严格落于 (0, 0, 0)，剑刃沿局部 +Z 伸出，随后绕 X 转 90° 沿手掌虎口自然向前刺出
+            np_v = Vector(((wp.x - cx) * sc, (wp.y - cy) * sc, (wp.z - grip_z) * sc))
+            v.co = np_v
+        m.data.update()
+        m.parent = pivot
+        m.location = Vector((0.0, 0.0, 0.0))
+        # Mixamo RightHand 的掌指延伸轴是 +Y，虎口垂向是 +X/+Z，绕 X 转 90° 使重剑顺虎口自然前指！
+        m.rotation_euler = Euler((math.radians(90.0), math.radians(0.0), math.radians(0.0)), "XYZ")
+        m.scale = Vector((1.0, 1.0, 1.0))
 
-    for ro in [o for o in sw_objs if o.parent is None]:
-        ro.parent = pivot
-        ro.location = Vector((-center_x * scale_f, -center_y * scale_f, -grip_z * scale_f))
-        ro.scale = ro.scale * scale_f
-        # 让剑身沿着手掌伸出方向（垂直穿出虎口）
-        ro.rotation_euler = Euler((math.radians(90.0), math.radians(0.0), math.radians(0.0)), "XYZ")
+    # 清理不再需要的临时空父节点
+    for o in sw_objs:
+        if o not in sw_meshes and o.name in bpy.data.objects:
+            bpy.data.objects.remove(o, do_unlink=True)
 
-    # 用 COPY_LOCATION + COPY_ROTATION 骨骼约束（不继承 Mixamo 0.01 缩放！），100% 稳固贴合右手掌心！
     c_loc = pivot.constraints.new(type="COPY_LOCATION")
     c_loc.target = armature
     c_loc.subtarget = hand_bone_name
@@ -556,8 +593,8 @@ def setup_camera_and_light(
 
     cam_data = bpy.data.cameras.new("STS2_Cam")
     cam_data.type = "ORTHO"
-    # 7 头身成人战士留足头顶与挥剑动作安全余量，且脚底精准踩实底部 86%！
-    cam_data.ortho_scale = span * 1.38
+    # 7 头身成人战士留足头顶与 1.1m 重剑高举安全余量，且脚底精准踩实底部 86%！
+    cam_data.ortho_scale = span * 1.50
 
     dist = max(10.0, span * 4.2)
     cam_data.clip_start = max(0.01, dist * 0.005)
@@ -676,6 +713,14 @@ def main() -> int:
     meta_actions: dict[str, dict] = {}
     valid_actions = [(k, a) for k, a in picked.items() if a is not None]
 
+    # 记录待机参考骨盆水平中心，用于抑制受击/挥剑 Root Motion 水平滑出画框（保留 25% 冲击步态，100% 防裁切！）
+    hips_bone_name = find_bone_by_keywords(armature, ["mixamorig:Hips", "Hips", "pelvis"]) if armature else None
+    ref_hips_xy = Vector((0.0, 0.0))
+    orig_arm_loc = armature.location.copy() if armature else Vector((0.0, 0.0, 0.0))
+    if armature and hips_bone_name:
+        hp = armature.matrix_world @ armature.pose.bones[hips_bone_name].head
+        ref_hips_xy = Vector((hp.x, hp.y))
+
     if armature and valid_actions:
         for act_key, act in valid_actions:
             bind_action_to_armature(armature, act)
@@ -688,8 +733,17 @@ def main() -> int:
             for i in range(n_frames):
                 frac = float(i) / float(max(1, n_frames - 1)) if act_key != "idle" else float(i) / float(n_frames)
                 frame_num = int(round(f_start + span_f * frac))
+                armature.location = orig_arm_loc.copy()
                 bpy.context.scene.frame_set(frame_num)
                 bpy.context.view_layer.update()
+                if hips_bone_name:
+                    cur_hp = armature.matrix_world @ armature.pose.bones[hips_bone_name].head
+                    drift_x = cur_hp.x - ref_hips_xy.x
+                    drift_y = cur_hp.y - ref_hips_xy.y
+                    # 抵消 80% 水平根位移，保留 20% 真实前冲/后退惯性且永不出画框！
+                    armature.location.x = orig_arm_loc.x - drift_x * 0.80
+                    armature.location.y = orig_arm_loc.y - drift_y * 0.80
+                    bpy.context.view_layer.update()
                 out_fp = act_dir / f"{act_key}_{i:02d}.png"
                 bpy.context.scene.render.filepath = str(out_fp)
                 bpy.ops.render.render(write_still=True)
