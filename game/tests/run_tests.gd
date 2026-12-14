@@ -5885,7 +5885,7 @@ func _test_steam_commercial_art_pipeline_and_combat_feel() -> void:
 	)
 
 	var cam: Camera2D = cv.get_battle_camera()
-	_assert_true(cam != null and cam.enabled and cam.anchor_mode == Camera2D.ANCHOR_MODE_TOP_LEFT, "CombatView 必须挂载激活态且左上角锚定的主 Camera2D")
+	_assert_true(cam != null and cam.enabled and cam.anchor_mode == Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT, "CombatView 必须挂载激活态且左上角锚定的主 Camera2D")
 	_assert_true(not cv._hero_stage.has_ironclad_spine_rig() and cv._hero_stage._character_tex.visible, "全角色必须统一采用单张高完成度静态立绘")
 	_assert_true(cv._hero_stage.get_combat_animator() != null, "英雄舞台必须挂载通用 UnitCombatAnimator 控制器")
 	_assert_true(cv._hero_stage.get_combat_animator().is_breathing_active(), "进入战斗树后必须默认挂载循环呼吸缩放 Tween (0.98~1.02)")

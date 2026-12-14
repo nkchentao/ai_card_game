@@ -377,7 +377,7 @@ func _build_ui() -> void:
 	# 主战斗 Camera2D（锚点锁定左上角避免界面偏移，命中瞬间执行 6px / 0.12s 微震并精准归零）
 	_battle_camera = Camera2D.new()
 	_battle_camera.name = "BattleCamera2D"
-	_battle_camera.anchor_mode = Camera2D.ANCHOR_MODE_TOP_LEFT
+	_battle_camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
 	_battle_camera.position = Vector2.ZERO
 	_battle_camera.offset = Vector2.ZERO
 	_battle_camera.enabled = true
