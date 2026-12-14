@@ -384,8 +384,78 @@ def import_glb(filepath: Path) -> list[bpy.types.Object]:
     return list(after - before)
 
 
-def import_action_from_glb(filepath: Path, target_name: str) -> bpy.types.Action | None:
-    """从独立动画 .glb 文件中提取主 Action，然后干净删除该动画文件里的临时网格与临时骨架。"""
+def bind_action_to_armature(armature: bpy.types.Object, act: bpy.types.Action) -> None:
+    """兼容 Blender 4.4 / 5.0 Slotted Actions 新动画架构：必须同时绑定 action 与 action_slot，并自动适配骨架槽位！"""
+    if armature.animation_data is None:
+        armature.animation_data_create()
+    # 清除 NLA 轨道防止覆盖当前 Action
+    if armature.animation_data.nla_tracks:
+        for tr in list(armature.animation_data.nla_tracks):
+            armature.animation_data.nla_tracks.remove(tr)
+    armature.animation_data.action = act
+    if hasattr(armature.animation_data, "action_slot") and hasattr(act, "slots") and len(act.slots) > 0:
+        # 优先选 OBJECT 类型槽位
+        chosen_slot = act.slots[0]
+        for sl in act.slots:
+            if getattr(sl, "target_id_type", "") == "OBJECT":
+                chosen_slot = sl
+                break
+        armature.animation_data.action_slot = chosen_slot
+
+
+def mount_sword_to_hand_world(
+    sword_fp: Path,
+    armature: bpy.types.Object,
+    hand_bone_name: str,
+    desired_len: float,
+) -> list[bpy.types.Object]:
+    """将重剑归一化到真实世界长度（剑柄握把对齐原点），并通过 COPY_TRANSFORMS 骨骼约束精准握持于右手掌心（免疫 0.01 缩放坑）。"""
+    sw_objs = import_glb(sword_fp)
+    sw_meshes = [o for o in sw_objs if o.type == "MESH" and "icosphere" not in o.name.lower()]
+    for o in sw_objs:
+        if o.type == "MESH" and "icosphere" in o.name.lower():
+            o.hide_render = True
+            o.hide_viewport = True
+    if not sw_meshes:
+        return []
+
+    bpy.context.view_layer.update()
+    smin, smax = compute_world_bounds(sw_meshes)
+    dims = smax - smin
+    max_axis = max(0.001, dims.x, dims.y, dims.z)
+    scale_f = desired_len / max_axis
+
+    # 统一挂到一个干净的握柄空物体 Pivot 下，方便精确调节掌心握持偏移与刃口朝向
+    pivot = bpy.data.objects.new("STS2_SwordGripPivot", None)
+    bpy.context.scene.collection.objects.link(pivot)
+
+    center_x = (smin.x + smax.x) * 0.5
+    center_y = (smin.y + smax.y) * 0.5
+    # 剑柄通常位于最底部 18% 处（Z 最小端）
+    grip_z = smin.z + dims.z * 0.16
+
+    for ro in [o for o in sw_objs if o.parent is None]:
+        ro.parent = pivot
+        ro.location = Vector((-center_x * scale_f, -center_y * scale_f, -grip_z * scale_f))
+        ro.scale = ro.scale * scale_f
+        # 让剑身沿着手掌伸出方向（垂直穿出虎口）
+        ro.rotation_euler = Euler((math.radians(90.0), math.radians(0.0), math.radians(0.0)), "XYZ")
+
+    # 用 COPY_LOCATION + COPY_ROTATION 骨骼约束（不继承 Mixamo 0.01 缩放！），100% 稳固贴合右手掌心！
+    c_loc = pivot.constraints.new(type="COPY_LOCATION")
+    c_loc.target = armature
+    c_loc.subtarget = hand_bone_name
+    c_loc.head_tail = 0.55
+
+    c_rot = pivot.constraints.new(type="COPY_ROTATION")
+    c_rot.target = armature
+    c_rot.subtarget = hand_bone_name
+
+    return sw_meshes
+
+
+def import_action_from_glb(filepath: Path, target_name: str, main_armature: bpy.types.Object | None = None) -> bpy.types.Action | None:
+    """从独立动画 .glb 文件中提取主 Action，打印通道诊断信息后安全清理临时对象。"""
     if not filepath.exists():
         return None
     before_objs = set(bpy.data.objects)
@@ -396,10 +466,21 @@ def import_action_from_glb(filepath: Path, target_name: str) -> bpy.types.Action
 
     chosen = None
     if new_acts:
-        # 选关键帧最长的有效动作
         chosen = max(new_acts, key=lambda a: (a.frame_range[1] - a.frame_range[0]))
         chosen.name = target_name
         chosen.use_fake_user = True
+        # 打印前 3 条动画曲线路径帮助确认骨骼名是否与主骨架一致
+        sample_dp = []
+        if hasattr(chosen, "layers") and len(chosen.layers) > 0:
+            for lay in chosen.layers:
+                for st in lay.strips:
+                    if hasattr(st, "channelbags"):
+                        for cb in st.channelbags:
+                            for fc in cb.fcurves[:3]:
+                                sample_dp.append(fc.data_path)
+        elif hasattr(chosen, "fcurves"):
+            sample_dp = [fc.data_path for fc in chosen.fcurves[:3]]
+        print(f"[blender_toon_studio] Action={target_name}, slots={len(getattr(chosen, 'slots', []))}, sample_paths={sample_dp}")
     for o in new_objs:
         bpy.data.objects.remove(o, do_unlink=True)
     return chosen
@@ -548,7 +629,7 @@ def main() -> int:
     picked: dict[str, bpy.types.Action | None] = {}
 
     if args.preset == "paladin_sts2" and armature:
-        # 导入全套 Mixamo Paladin 独立动作 .glb（同源骨架无缝切换！）
+        # 导入全套 Mixamo Paladin 独立动作 .glb（兼容 Blender 5.0 Slotted Actions）
         anim_files = [
             ("idle", "anim_idle_combat.glb"),
             ("attack_slash", "anim_attack_slash.glb"),
@@ -557,14 +638,13 @@ def main() -> int:
             ("hit", "anim_hit_heavy.glb"),
         ]
         for key, fname in anim_files:
-            act = import_action_from_glb(in_dir / fname, f"Paladin_{key}")
+            act = import_action_from_glb(in_dir / fname, f"Paladin_{key}", armature)
             if act is not None:
                 picked[key] = act
                 print(f"[blender_toon_studio] 加载 Mixamo 动作 {key} <- {fname} (range={act.frame_range})")
 
-        # 检查是否自带剑/盾，如果模型本身没带剑则自动为右手挂载西方魔幻重剑！
+        # 检查是否自带剑/盾，如果模型本身没带剑则用世界空间骨骼约束挂载西方魔幻双手重剑到右手掌心！
         has_weapon = any(any(w in m.name.lower() for w in ["sword", "blade", "weapon", "prop"]) for m in all_meshes)
-        print(f"[blender_toon_studio] Paladin 自带武器检测 has_weapon={has_weapon}")
         if not has_weapon:
             hand_r = find_bone_by_keywords(armature, ["mixamorig:RightHand", "RightHand", "hand.r"])
             sword_fp = in_dir / "Sword.glb"
@@ -572,25 +652,12 @@ def main() -> int:
                 bpy.context.view_layer.update()
                 bmin, bmax = compute_world_bounds(all_meshes)
                 hero_h = max(0.5, bmax.z - bmin.z)
-                arm_sc = max(0.0001, armature.matrix_world.to_scale().z)
-                sw_objs = import_glb(sword_fp)
-                sw_meshes = [o for o in sw_objs if o.type == "MESH" and "icosphere" not in o.name.lower()]
-                for o in sw_objs:
-                    if o.type == "MESH" and "icosphere" in o.name.lower():
-                        o.hide_render = True
-                        o.hide_viewport = True
-                bpy.context.view_layer.update()
-                smin, smax = compute_world_bounds(sw_meshes)
-                sw_len = max(0.01, max(smax.x - smin.x, smax.y - smin.y, smax.z - smin.z))
-                rel_s = (hero_h * 0.62 / sw_len) / arm_sc
-                attach_prop_to_bone(sw_objs, armature, hand_r, loc_offset=(0.0, 0.0, 0.0), rot_deg=(85.0, 0.0, 0.0), scale=rel_s)
+                sw_meshes = mount_sword_to_hand_world(sword_fp, armature, hand_r, desired_len=hero_h * 0.64)
                 all_meshes.extend(sw_meshes)
-                print(f"[blender_toon_studio] 已为右手 {hand_r} 挂载西方魔幻重剑 (rel_s={rel_s:.4f})")
+                print(f"[blender_toon_studio] 已通过世界空间掌心约束为 {hand_r} 挂载西方魔幻重剑 (len={hero_h * 0.64:.3f}m)")
 
     if armature and picked.get("idle") is not None:
-        if armature.animation_data is None:
-            armature.animation_data_create()
-        armature.animation_data.action = picked["idle"]
+        bind_action_to_armature(armature, picked["idle"])
         bpy.context.scene.frame_set(int(picked["idle"].frame_range[0]))
         bpy.context.view_layer.update()
 
@@ -611,7 +678,7 @@ def main() -> int:
 
     if armature and valid_actions:
         for act_key, act in valid_actions:
-            armature.animation_data.action = act
+            bind_action_to_armature(armature, act)
             f_start, f_end = act.frame_range
             span_f = max(1.0, f_end - f_start)
             n_frames = args.frames_per_action
