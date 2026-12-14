@@ -68,8 +68,9 @@ def main() -> int:
         sh_layer = sh_layer.filter(ImageFilter.GaussianBlur(radius=6))
         canvas.alpha_composite(sh_layer)
 
+        # 左侧：战斗真实站位待机帧（脚底精准踩在地面投影椭圆中心）
         hero_idle = Image.open(idle_files[0]).convert("RGBA").resize((360, 360), Image.Resampling.LANCZOS)
-        canvas.alpha_composite(hero_idle, (82, 136))
+        canvas.alpha_composite(hero_idle, (82, 166))
 
         draw.rounded_rectangle([170, 498, 354, 510], radius=4, fill=(17, 24, 39, 240), outline=(71, 85, 105, 255))
         draw.rounded_rectangle([172, 500, 352, 508], radius=3, fill=(220, 38, 38, 255))
@@ -78,7 +79,7 @@ def main() -> int:
         if atk_files:
             mid_idx = min(len(atk_files) - 1, max(0, len(atk_files) // 2))
             hero_atk = Image.open(atk_files[mid_idx]).convert("RGBA").resize((360, 360), Image.Resampling.LANCZOS)
-            canvas.alpha_composite(hero_atk, (475, 136))
+            canvas.alpha_composite(hero_atk, (475, 166))
             draw.text((575, 498), "Attack Peak Frame Preview", fill=(254, 240, 138, 255))
 
         draw.rectangle([0, 0, w_sc, 42], fill=(15, 23, 42, 220))
