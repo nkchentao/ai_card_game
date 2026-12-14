@@ -5850,7 +5850,7 @@ func _test_steam_commercial_art_pipeline_and_combat_feel() -> void:
 	dummy_def.type = "attack"
 	dummy_def.cost = 1
 	dummy_def.rarity = "common"
-	dummy_def.description = "造成 8 点伤害。"
+	dummy_def.description_template = "造成 8 点伤害。"
 	var card_v := CardView.new()
 	card_v.setup(dummy_def, card_db)
 	_assert_true(card_v._fallback_art.visible and not card_v._art_tex.visible, "缺图卡牌必须平滑回退到带统一画框与文字的精致临时卡面")

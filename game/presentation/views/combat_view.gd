@@ -2843,10 +2843,16 @@ func _handle_aoe_damage_wave(wave_events: Array[Dictionary], aoe_card_id: String
 		if raw_a >= 12 or hp_d >= 12 or (blk_d > 0 and rem_b == 0):
 			heavy_wave = true
 
-	# 群攻同步波次：删除简陋几何飞线，英雄统一前冲后在所有敌方命中点同步触发 VFXPlayer 序列帧、闪白、顿帧、微震与跳字
+	# 群攻同步波次：英雄统一前冲后在所有敌方命中点同步触发 VFXPlayer 序列帧、闪白、顿帧、微震与跳字（保留雷霆/飞刀雨/毒浪专属群杀特写）
+	var hero_center: Vector2 = _hero_stage.get_vfx_center_global()
 	var impact_delay: float = _get_aoe_impact_delay(aoe_card_id)
 	if _hero_stage != null:
 		_hero_stage.play_attack_lunge(1.0)
+	if style in ["dagger_rain", "thunder", "poison_wave", "fire_wave"]:
+		var cap_targets: Array[Vector2] = target_centers.duplicate()
+		_schedule_fx(0.02, func() -> void:
+			_vfx_layer.play_aoe_sweep(hero_center + Vector2(36.0, -8.0), cap_targets, style, heavy_wave, wave_idx)
+		)
 
 	var captured_events: Array[Dictionary] = wave_events.duplicate(true)
 	_schedule_fx(impact_delay, func() -> void:
