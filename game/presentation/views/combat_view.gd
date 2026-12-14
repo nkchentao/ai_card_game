@@ -53,8 +53,8 @@ const ROLE_BATTLE_VISUALS: Dictionary = {
 	"m2_role_10": {"sprite": "res://assets/art/heroes_mode2/battle_m2_10.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#eab308"},
 	# 标准模式二 · 全新单精品原创角色【剑匣剑尊 · 藏锋】
 	"m2_role_swordbox": {"sprite": "res://assets/art/heroes_mode2/battle_m2_swordbox.svg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "melee_slash", "color": "#2dd4bf"},
-	# 标准模式一 · 12 位原有职业角色（STS2 原版 5 职业 + 愚者 + 6 大经典 Mod 职业；铁甲战士启用 Steam 商业级厚涂原画图集 + Spine 同源 Polygon2D 多骨骼权重蒙皮与 FFD 自由形变模型！）
-	"classic_ironclad": {"sprite": "res://assets/art/ironclad_sts2/body_torso_legs.jpg", "fallback_svg": "res://assets/art/heroes_classic/battle_classic_ironclad.svg", "key_mode": 0, "style": "melee_cleave", "color": "#ef4444"},
+	# 标准模式一 · 12 位原有职业角色（全部统一走单张高完成度鲜亮静态手绘立绘 + 通用程序化战斗控制器）
+	"classic_ironclad": {"sprite": "res://assets/characters/classic_ironclad.jpg", "fallback_svg": "res://assets/art/heroes_classic/battle_classic_ironclad.svg", "key_mode": 3, "style": "melee_cleave", "color": "#ef4444"},
 	"classic_silent": {"sprite": "res://assets/art/heroes_classic/battle_classic_silent.svg", "fallback_svg": "res://assets/art/heroes/battle_rinya.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#22c55e"},
 	"classic_defect": {"sprite": "res://assets/art/heroes_classic/battle_classic_defect.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#38bdf8"},
 	"classic_regent": {"sprite": "res://assets/art/heroes_classic/battle_classic_regent.svg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_cleave", "color": "#f59e0b"},
@@ -132,9 +132,13 @@ var _relic_widgets_by_id: Dictionary = {}
 var _fs_poll_accum: float = 0.0
 var _map_peek_open: bool = false
 
-# 震屏包裹根节点
+# 主战斗 Camera2D 微震与全局顿帧控制
+var _battle_camera: Camera2D = null
 var _shake_root: Control = null
 var _shake_tween: Tween = null
+var _hit_stop_token: int = 0
+var _vfx_player_layer: Node2D = null
+var _arena_bg_tex: TextureRect = null
 
 # 战场释放提示与状态说明气泡
 var _arena_click_catcher: Control = null
@@ -353,28 +357,52 @@ func start_encounter(
 	SoundManager.bgm("combat_boss" if (bgm_tier == "elite" or bgm_tier == "boss") else "combat_normal", 0.70)
 
 
+func _exit_tree() -> void:
+	# 兜底确保离场时绝不残留顿帧时间缩放或镜头微震偏移
+	_hit_stop_token += 1
+	Engine.time_scale = 1.0
+	if _battle_camera != null:
+		_battle_camera.offset = Vector2.ZERO
+	if _shake_root != null:
+		_shake_root.position = Vector2.ZERO
+
+
+func get_battle_camera() -> Camera2D:
+	return _battle_camera
+
+
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# 可震动战场根节点（打击命中/破盾时实现真实微震屏）
+	# 主战斗 Camera2D（锚点锁定左上角避免界面偏移，命中瞬间执行 6px / 0.12s 微震并精准归零）
+	_battle_camera = Camera2D.new()
+	_battle_camera.name = "BattleCamera2D"
+	_battle_camera.anchor_mode = Camera2D.ANCHOR_MODE_TOP_LEFT
+	_battle_camera.position = Vector2.ZERO
+	_battle_camera.offset = Vector2.ZERO
+	_battle_camera.enabled = true
+	add_child(_battle_camera)
+
+	# 可震动战场根节点（与主 Camera2D 协同工作）
 	_shake_root = Control.new()
 	_shake_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shake_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_shake_root)
 
-	# 1. 明亮通透《杀戮尖塔 2》风格尖塔战斗大厅背景（取消压抑黑遮罩与底部黑带）
-	var bg := TextureRect.new()
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if ResourceLoader.exists("res://assets/art/bg_spire_arena.jpg"):
-		bg.texture = load("res://assets/art/bg_spire_arena.jpg")
-	_shake_root.add_child(bg)
+	# 1. 对标《杀戮尖塔 2》鲜亮明快手绘战斗舞台背景（自动从 res://assets/backgrounds/ 绑定）
+	_arena_bg_tex = TextureRect.new()
+	_arena_bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_arena_bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_arena_bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var bg_tex: Texture2D = AssetRegistry.resolve_background_texture("overgrowth_bright")
+	if bg_tex != null:
+		_arena_bg_tex.texture = bg_tex
+	_shake_root.add_child(_arena_bg_tex)
 
-	# 仅留极轻柔和冷色调氛围层，保持石砖与天光清澈通透
+	# 极轻柔和暖阳景深压光层（保持明快通透同时让前景鲜亮角色与卡牌稳居视觉重心）
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.06, 0.11, 0.18, 0.10)
+	shade.color = Color(1.0, 0.96, 0.88, 0.05)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shake_root.add_child(shade)
 
@@ -679,10 +707,15 @@ func _build_ui() -> void:
 	_hand_arc.hand_choice_selection_changed.connect(_on_hand_choice_selection_changed)
 	add_child(_hand_arc)
 
-	# 8. 程序化 2D 战斗特效层、浮动飘字层、卡牌全轨迹飞行层与贝塞尔瞄准箭头层
+	# 8. 通用序列帧/粒子特效层（VFXPlayer）、辅助特效层、浮动飘字层、卡牌全轨迹飞行层与贝塞尔瞄准箭头层
 	_vfx_layer = CombatVFXLayer.new()
 	_vfx_layer.screen_shake_requested.connect(_shake_screen)
 	add_child(_vfx_layer)
+
+	_vfx_player_layer = Node2D.new()
+	_vfx_player_layer.name = "VFXPlayerLayer"
+	_vfx_player_layer.z_index = 260
+	add_child(_vfx_player_layer)
 
 	_floating_text = FloatingTextLayer.new()
 	add_child(_floating_text)
@@ -1335,7 +1368,7 @@ func _rebuild_enemy_stages() -> void:
 		var enemy: UnitState = enemies[i]
 		var stg := UnitStageCard.new()
 		stg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var art: String = enemy.portrait_path if not enemy.portrait_path.is_empty() else "res://assets/art/enemy_maw_guardian_body.jpg"
+		var art: String = AssetRegistry.resolve_monster_path(enemy.id, enemy.portrait_path)
 		stg.setup(false, art, Color("#dc2626"), compact, visible_cnt)
 		var is_split_corpse: bool = bool(enemy.status_meta.get("_split_triggered", false)) and not enemy.is_still_in_fight()
 		if is_split_corpse:
@@ -2724,11 +2757,11 @@ func _apply_hero_role_visuals(role_id: String, deck_ids: Array[String]) -> void:
 	_hero_combat_style = str(cfg.get("style", "melee_cleave"))
 	_hero_theme_color = Color(str(cfg.get("color", "#f97316")))
 	if _hero_stage != null:
-		var sp_path: String = str(cfg.get("sprite", "res://assets/art/heroes/battle_raine.jpg"))
-		var km: int = int(cfg.get("key_mode", 0))
-		if not ResourceLoader.exists(sp_path):
+		var sp_fallback: String = str(cfg.get("sprite", "res://assets/art/heroes/battle_raine.jpg"))
+		var sp_path: String = AssetRegistry.resolve_character_path(resolved_id, sp_fallback)
+		if sp_path.is_empty():
 			sp_path = str(cfg.get("fallback_svg", "res://assets/art/heroes/battle_raine.svg"))
-			km = 0
+		var km: int = int(cfg.get("key_mode", 0))
 		_hero_stage.set_hero_appearance(sp_path, _hero_theme_color, km)
 
 
@@ -2810,21 +2843,10 @@ func _handle_aoe_damage_wave(wave_events: Array[Dictionary], aoe_card_id: String
 		if raw_a >= 12 or hp_d >= 12 or (blk_d > 0 and rem_b == 0):
 			heavy_wave = true
 
-	var hero_center: Vector2 = _hero_stage.get_vfx_center_global()
+	# 群攻同步波次：删除简陋几何飞线，英雄统一前冲后在所有敌方命中点同步触发 VFXPlayer 序列帧、闪白、顿帧、微震与跳字
 	var impact_delay: float = _get_aoe_impact_delay(aoe_card_id)
-	var sweep_launch_delay: float = maxf(0.06, impact_delay - 0.12)
 	if _hero_stage != null:
-		if style == "dagger_rain" or style == "poison_wave":
-			_hero_stage.play_ranged_attack(1.0, _hero_theme_color)
-		elif style == "thunder" or style == "fire_wave":
-			_hero_stage.play_special_card_action("aoe_whirl", _hero_theme_color)
-		else:
-			_hero_stage.play_special_card_action("aoe_whirl", _hero_theme_color)
-
-	var cap_targets: Array[Vector2] = target_centers.duplicate()
-	_schedule_fx(sweep_launch_delay, func() -> void:
-		_vfx_layer.play_aoe_sweep(hero_center + Vector2(36.0, -8.0), cap_targets, style, heavy_wave, wave_idx)
-	)
+		_hero_stage.play_attack_lunge(1.0)
 
 	var captured_events: Array[Dictionary] = wave_events.duplicate(true)
 	_schedule_fx(impact_delay, func() -> void:
@@ -2862,32 +2884,27 @@ func _handle_aoe_damage_wave(wave_events: Array[Dictionary], aoe_card_id: String
 				if not is_dormant_now:
 					any_killed = true
 					defender_stage.play_death_animation()
-					_vfx_layer.play_blood_burst(def_center)
-					_vfx_layer.play_exhaust_burn(def_center)
+					_spawn_combat_vfx("hit_spark", def_center, Color("#fde047"), 1.25)
 					_floating_text.spawn_text(def_center + Vector2(0, -102), "击破!", Color("#fde047"), 30)
 
 			if hp_dmg == 0 and blocked > 0:
-				_vfx_layer.play_block_deflect(def_center + jitter * 0.3)
+				_spawn_combat_vfx("shield_burst", def_center + jitter * 0.3, Color("#38bdf8"), 1.0)
 				if defender_stage != null:
-					defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0), true)
+					defender_stage.play_hit_shake(false, Color(0.75, 0.95, 1.0, 1.0), true)
 				_floating_text.spawn_text(def_center + Vector2(jitter.x, -72 + jitter.y), "格挡 %d!" % blocked, Color("#38bdf8"), 26)
 			else:
 				if shield_broken:
-					_vfx_layer.play_shield_shatter(def_center)
+					_spawn_combat_vfx("shield_burst", def_center, Color("#7dd3fc"), 1.2)
 					_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.5, -104), "破盾!", Color("#7dd3fc"), 25)
-				var flash_col: Color = Color(1.0, 0.92, 0.82, 1.0)
-				if style == "thunder":
-					flash_col = Color(0.68, 0.92, 1.0, 1.0)
-				elif style == "poison_wave":
-					flash_col = Color(0.45, 1.0, 0.55, 1.0)
-				elif style == "fire_wave":
-					flash_col = Color(1.0, 0.62, 0.25, 1.0)
+				var vfx_key: String = "poison_burst" if style == "poison_wave" else "heavy_cleave"
+				var vfx_tint: Color = Color("#4ade80") if style == "poison_wave" else (Color("#7dd3fc") if style == "thunder" else Color.WHITE)
+				_spawn_combat_vfx(vfx_key, def_center + jitter * 0.25, vfx_tint, 1.18 if any_heavy else 1.02)
 				if defender_stage != null:
-					defender_stage.play_hit_shake(any_heavy or raw_amt >= 12, flash_col)
+					defender_stage.play_hit_shake(any_heavy or raw_amt >= 12, Color(1.0, 0.99, 0.96, 1.0))
 				var dmg_col: Color = Color("#fde047") if style == "thunder" else (Color("#4ade80") if style == "poison_wave" else Color("#fb923c"))
 				_floating_text.spawn_text(def_center + Vector2(jitter.x, -68 + jitter.y), "-%d!" % hp_dmg, dmg_col, 34 if any_heavy else 29)
 
-		# 群攻命中瞬间同步一次完整横扫打击音 + 破盾/击破补充音
+		# 群攻命中瞬间同步一次完整横扫打击音 + 顿帧 + Camera2D 微震
 		SoundManager.sfx("hit_aoe", 1.0 + minf(0.24, float(wave_idx) * 0.07))
 		if style == "poison_wave":
 			SoundManager.sfx("poison_apply", 1.0, -2.0)
@@ -2900,8 +2917,8 @@ func _handle_aoe_damage_wave(wave_events: Array[Dictionary], aoe_card_id: String
 		if any_killed:
 			SoundManager.sfx("enemy_die", 1.0, 0.5)
 
-		# 整波同步一次强劲震屏（干净有力，绝不因 3 只怪叠 3 次震屏！）
-		_shake_screen(14.5 if (any_heavy or any_killed) else 10.5, 0.24 if (any_heavy or any_killed) else 0.18)
+		_trigger_hit_stop(0.08, 0.04)
+		_shake_screen(6.0, 0.12)
 	)
 
 	for ev in wave_events:
@@ -2942,36 +2959,17 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 	var is_sleight_dmg: bool = (src_id == "sleight_of_flesh" or ind_kind == "sleight_of_flesh")
 	var is_indirect_dmg: bool = is_poison_dmg or is_thorns_dmg or is_steam_boom or is_sleight_dmg or (src_id == "strangle")
 
-	# 1. 强视觉因果关联：先执行蓄力/挥斩/远程抬手动作 -> 在出刀/出手峰值发射弹道 -> 动作与弹道同一毫秒精准撞中目标再扣血！
+	# 1. 全角色通用前冲打击：删除简陋几何飞线，攻击者贴图快速前冲 65px（0.08s）触发命中瞬间再弹性退回（0.15s）
 	var impact_delay: float = 0.0
 	if src_id != tgt_id and not is_indirect_dmg and attacker_stage != null:
-		var proj_style: String = "sword_wave"
 		if target_is_player:
-			var mname: String = str(ev.get("enemy_move_name", ""))
-			if _is_ranged_enemy_move(mname):
-				attacker_stage.play_ranged_attack(lunge_dir, Color(0.88, 0.42, 1.0, 1.0))
-				proj_style = "enemy_ranged"
-				impact_delay = UnitStageCard.get_attack_impact_delay("enemy_ranged")
-			else:
-				attacker_stage.play_attack_lunge(lunge_dir)
-				proj_style = "enemy_claw"
-				impact_delay = UnitStageCard.get_attack_impact_delay("melee_lunge")
+			attacker_stage.play_attack_lunge(lunge_dir)
+			impact_delay = UnitCombatAnimator.ATTACK_LUNGE_DURATION_SEC
 		else:
 			_play_hero_attack_motion(_last_played_card_id)
 			impact_delay = _get_hero_attack_impact_delay(_last_played_card_id)
-			if _hero_combat_style.begins_with("ranged"):
-				proj_style = "hero_" + _hero_combat_style
-			else:
-				proj_style = "hero_" + _hero_combat_style if _hero_combat_style in ["melee_heavy", "melee_slash"] else "sword_wave"
-		var launch_delay: float = maxf(0.04, impact_delay - 0.12)
-		var proj_dur: float = clampf(impact_delay - launch_delay + 0.06, 0.14, 0.22)
-		var cap_p0: Vector2 = att_center + Vector2(36.0 * lunge_dir, -8.0)
-		var cap_p1: Vector2 = def_center + jitter * 0.25
-		_schedule_fx(launch_delay, func() -> void:
-			_vfx_layer.play_attack_projectile(cap_p0, cap_p1, proj_style, heavy, proj_dur)
-		)
 
-	# 2. 剑气/弹道与攻击动作精准抵达目标瞬间（impact_delay）同步扣除奥斯提/血量/护甲，并触发命中音效、冲击、震动白闪、飘字与死亡动画
+	# 2. 前冲抵达命中点（0.08s）同步触发：受击闪白(flash_modifier=1.0, 0.08s渐隐) + 顿帧(0.08/0.04s) + 主Camera2D微震(6px/0.12s) + VFXPlayer序列帧 + 鲜明伤害跳字
 	var target_hp_after: int = int(ev.get("target_hp", 1))
 	var synced_osty: Dictionary = ev.get("synced_osty_ev", {})
 	var hit_seq_idx: int = int(ev.get("hit_seq_idx", 0))
@@ -2996,21 +2994,21 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 			if not is_dormant_now:
 				unit_killed_now = true
 				defender_stage.play_death_animation()
-				_vfx_layer.play_blood_burst(def_center)
-				_vfx_layer.play_exhaust_burn(def_center)
-				_shake_screen(10.0, 0.28)
+				_spawn_combat_vfx("hit_spark", def_center, Color("#fde047"), 1.25)
 				_floating_text.spawn_text(def_center + Vector2(0, -102), "力竭倒下..." if target_is_player else "击破!", Color("#f87171") if target_is_player else Color("#fde047"), 30)
 
 		if is_poison_dmg:
 			SoundManager.sfx("poison_tick")
-			defender_stage.play_hit_shake(false, Color(0.32, 0.96, 0.45, 1.0))
-			_shake_screen(5.0, 0.12)
+			_spawn_combat_vfx("poison_burst", def_center, Color("#4ade80"), 0.95)
+			defender_stage.play_hit_shake(false, Color(0.65, 1.0, 0.72, 1.0))
+			_shake_screen(6.0, 0.12)
 			_floating_text.spawn_text(def_center + Vector2(jitter.x, -70 + jitter.y), "毒 -%d" % hp_dmg, Color("#4ade80"), 28)
 		elif is_thorns_dmg:
 			SoundManager.sfx("block_hit" if (hp_dmg == 0 and blocked > 0) else "slash_light", 1.15)
-			_vfx_layer.play_slash_impact(def_center, false, false)
-			defender_stage.play_hit_shake(false, Color(0.98, 0.62, 0.24, 1.0), hp_dmg == 0 and blocked > 0)
-			_shake_screen(6.0, 0.14)
+			_spawn_combat_vfx("slash_arc", def_center, Color("#fb923c"), 0.92, target_is_player)
+			defender_stage.play_hit_shake(false, Color(1.0, 0.99, 0.96, 1.0), hp_dmg == 0 and blocked > 0)
+			_trigger_hit_stop(0.08, 0.04)
+			_shake_screen(6.0, 0.12)
 			var th_txt: String = "荆棘格挡 %d" % blocked if (hp_dmg == 0 and blocked > 0) else "荆棘反伤 -%d" % hp_dmg
 			_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.4, -76), th_txt, Color("#fb923c"), 26)
 		elif is_steam_boom:
@@ -3019,29 +3017,30 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 				SoundManager.sfx("block_hit")
 			elif target_is_player and hp_dmg > 0:
 				SoundManager.sfx("player_hurt")
-			_vfx_layer.play_blood_burst(def_center)
-			_vfx_layer.play_exhaust_burn(def_center)
-			defender_stage.play_hit_shake(true, Color(0.95, 0.98, 1.0, 1.0), hp_dmg == 0 and blocked > 0)
-			_shake_screen(13.0, 0.26)
+			_spawn_combat_vfx("heavy_cleave", def_center, Color("#7dd3fc"), 1.2)
+			defender_stage.play_hit_shake(true, Color(1.0, 0.99, 0.96, 1.0), hp_dmg == 0 and blocked > 0)
+			_trigger_hit_stop(0.08, 0.04)
+			_shake_screen(6.0, 0.12)
 			var st_txt: String = "蒸汽爆破格挡 %d" % blocked if (hp_dmg == 0 and blocked > 0) else "蒸汽自爆 -%d!" % hp_dmg
 			_floating_text.spawn_text(def_center + Vector2(0, -84), st_txt, Color("#7dd3fc"), 30)
 		elif is_sleight_dmg:
 			SoundManager.sfx("magic_cast", 1.12)
-			_vfx_layer.play_power_surge(def_center, true)
-			defender_stage.play_hit_shake(false, Color(0.84, 0.36, 1.0, 1.0), hp_dmg == 0 and blocked > 0)
-			_shake_screen(6.0, 0.14)
+			_spawn_combat_vfx("power_aura", def_center, Color("#d8b4fe"), 1.0)
+			defender_stage.play_hit_shake(false, Color(1.0, 0.99, 0.96, 1.0), hp_dmg == 0 and blocked > 0)
+			_shake_screen(6.0, 0.12)
 			var sf_txt: String = "血肉戏法格挡 %d" % blocked if (hp_dmg == 0 and blocked > 0) else "血肉戏法 -%d" % hp_dmg
 			_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.6, -78 + jitter.y), sf_txt, Color("#d8b4fe"), 27)
 		elif hp_dmg == 0 and blocked > 0:
 			SoundManager.sfx("block_hit")
-			_vfx_layer.play_block_deflect(def_center + jitter * 0.4)
-			defender_stage.play_hit_shake(false, Color(0.55, 0.88, 1.0, 1.0), true)
-			_shake_screen(5.5, 0.14)
+			_spawn_combat_vfx("shield_burst", def_center + jitter * 0.35, Color("#38bdf8"), 1.0)
+			defender_stage.play_hit_shake(false, Color(0.75, 0.95, 1.0, 1.0), true)
+			_trigger_hit_stop(0.08, 0.04)
+			_shake_screen(6.0, 0.12)
 			_floating_text.spawn_text(def_center + Vector2(jitter.x, -72 + jitter.y), "格挡 %d!" % blocked, Color("#38bdf8"), 26)
 		else:
 			if shield_broken:
 				SoundManager.sfx("block_break")
-				_vfx_layer.play_shield_shatter(def_center)
+				_spawn_combat_vfx("shield_burst", def_center, Color("#7dd3fc"), 1.2)
 				_floating_text.spawn_text(def_center + Vector2(jitter.x * 0.5, -104), "破盾!", Color("#7dd3fc"), 25)
 			if target_is_player and hp_dmg > 0:
 				SoundManager.sfx("player_hurt")
@@ -3054,13 +3053,13 @@ func _handle_damage_vfx(ev: Dictionary) -> void:
 					SoundManager.sfx("slash_light")
 					if hp_dmg > 0:
 						SoundManager.sfx("enemy_hurt", 1.0, -3.5)
-			_vfx_layer.play_slash_impact(def_center + jitter * 0.35, heavy, not target_is_player)
+			var vfx_key: String = "heavy_cleave" if heavy else "slash_arc"
+			_spawn_combat_vfx(vfx_key, def_center + jitter * 0.25, Color.WHITE, 1.24 if heavy else 1.04, target_is_player)
 			if target_is_player and hp_dmg > 0:
-				_vfx_layer.play_blood_burst(def_center + jitter * 0.3)
 				_pulse_hero_hp_hud(true)
-			var flash_col: Color = Color(1.0, 0.28, 0.32, 1.0) if target_is_player else Color(1.0, 0.92, 0.88, 1.0)
-			defender_stage.play_hit_shake(heavy or (target_is_player and hp_dmg > 0), flash_col)
-			_shake_screen(13.0 if heavy else 8.5, 0.22 if heavy else 0.16)
+			defender_stage.play_hit_shake(heavy or (target_is_player and hp_dmg > 0), Color(1.0, 0.99, 0.96, 1.0))
+			_trigger_hit_stop(0.08, 0.04)
+			_shake_screen(6.0, 0.12)
 			var dmg_col: Color = Color("#f87171") if target_is_player else Color("#fb923c")
 			_floating_text.spawn_text(def_center + Vector2(jitter.x, -68 + jitter.y), "-%d!" % hp_dmg, dmg_col, 34 if heavy else 29)
 		if unit_killed_now:
@@ -3193,19 +3192,51 @@ func _handle_status_vfx(ev: Dictionary) -> void:
 			_floating_text.spawn_text(center + Vector2(0, -86), txt_show, col_show, 24)
 
 
-func _shake_screen(intensity: float, duration: float) -> void:
-	if _shake_root == null or not is_inside_tree():
+func _spawn_combat_vfx(vfx_name: String, global_pos: Vector2, tint: Color = Color.WHITE, scale_factor: float = 1.0, flip_h: bool = false) -> void:
+	if _vfx_player_layer == null or not is_inside_tree():
+		return
+	var local_pos: Vector2 = global_pos - global_position
+	VFXPlayer.spawn_at(_vfx_player_layer, local_pos, vfx_name, tint, scale_factor, flip_h)
+
+
+func _trigger_hit_stop(time_scale_val: float = 0.08, duration_sec: float = 0.04) -> void:
+	## 商业级命中顿帧：Engine.time_scale 瞬间降至 0.08 持续 0.04s，通过忽略时间缩放的 Timer 精确恢复至 1.0
+	if not is_inside_tree():
+		return
+	_hit_stop_token += 1
+	var my_token: int = _hit_stop_token
+	Engine.time_scale = clampf(time_scale_val, 0.02, 1.0)
+	var timer: SceneTreeTimer = get_tree().create_timer(maxf(0.01, duration_sec), true, false, true)
+	timer.timeout.connect(func() -> void:
+		if my_token == _hit_stop_token:
+			Engine.time_scale = 1.0
+	, CONNECT_ONE_SHOT)
+
+
+func _shake_screen(intensity: float = 6.0, duration: float = 0.12) -> void:
+	## 驱动主 Camera2D 振幅 6px / 0.12s 微震（严格忽略黑边且结束精准归零）
+	if not is_inside_tree():
 		return
 	if _shake_tween != null and _shake_tween.is_valid():
 		_shake_tween.kill()
-	_shake_tween = create_tween()
+	var amp: float = clampf(intensity, 2.0, 8.0)
+	var dur: float = clampf(duration, 0.08, 0.16)
 	var steps: int = 5
-	var step_dur: float = duration / float(steps)
-	for i in range(steps - 1):
-		var decay: float = 1.0 - (float(i) / float(steps))
-		var offset := Vector2(randf_range(-intensity, intensity), randf_range(-intensity * 0.7, intensity * 0.7)) * decay
-		_shake_tween.tween_property(_shake_root, "position", offset, step_dur)
-	_shake_tween.tween_property(_shake_root, "position", Vector2.ZERO, step_dur)
+	var step_dur: float = dur / float(steps)
+	_shake_tween = create_tween()
+	_shake_tween.set_ignore_time_scale(true)
+	if _battle_camera != null:
+		for i in range(steps - 1):
+			var decay: float = 1.0 - (float(i) / float(steps))
+			var off := Vector2(randf_range(-amp, amp), randf_range(-amp * 0.75, amp * 0.75)) * decay
+			_shake_tween.tween_property(_battle_camera, "offset", off, step_dur)
+		_shake_tween.tween_property(_battle_camera, "offset", Vector2.ZERO, step_dur)
+	elif _shake_root != null:
+		for i in range(steps - 1):
+			var decay: float = 1.0 - (float(i) / float(steps))
+			var off := Vector2(randf_range(-amp, amp), randf_range(-amp * 0.75, amp * 0.75)) * decay
+			_shake_tween.tween_property(_shake_root, "position", off, step_dur)
+		_shake_tween.tween_property(_shake_root, "position", Vector2.ZERO, step_dur)
 
 
 func _pulse_energy_orb() -> void:

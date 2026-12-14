@@ -5,8 +5,11 @@ extends Control
 ## 温暖立体色框 + 突出左上角多边形红橙费用徽章 + 大幅彩色卡面插画 + 压边类型胶囊 + 下半部清晰文案区 + 选中时旁侧机制关键词气泡。
 signal card_clicked(card_view: CardView)
 signal card_press_started(card_view: CardView, global_pos: Vector2)
+signal card_hover_started(card_view: CardView)
+signal card_hover_ended(card_view: CardView)
 
 const DEFAULT_SIZE: Vector2 = Vector2(186.0, 298.0)
+const HOVER_ZOOM_SCALE: float = 1.18
 
 var card_def: CardDefinition = null
 var card_uid: int = -1
@@ -70,18 +73,18 @@ func _on_resized() -> void:
 
 
 func _build_ui() -> void:
-	# 1. 主卡框面板
+	# 1. 主卡框面板（Steam 商业级多层边框描边 + 立体投影）
 	_frame_panel = PanelContainer.new()
 	_frame_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_frame_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frame_style = StyleBoxFlat.new()
-	_frame_style.bg_color = Color("#242934")
-	_frame_style.border_color = Color("#9aa5b8")
+	_frame_style.bg_color = Color("#2e3342")
+	_frame_style.border_color = Color("#d8c298")
 	_frame_style.set_border_width_all(3)
-	_frame_style.set_corner_radius_all(13)
-	_frame_style.shadow_color = Color(0.02, 0.04, 0.08, 0.55)
-	_frame_style.shadow_size = 10
-	_frame_style.shadow_offset = Vector2(0, 5)
+	_frame_style.set_corner_radius_all(14)
+	_frame_style.shadow_color = Color(0.04, 0.03, 0.02, 0.52)
+	_frame_style.shadow_size = 12
+	_frame_style.shadow_offset = Vector2(0, 6)
 	_frame_style.content_margin_left = 7
 	_frame_style.content_margin_right = 7
 	_frame_style.content_margin_top = 6
@@ -184,19 +187,22 @@ func _build_ui() -> void:
 	_type_pill_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_type_pill_panel.add_child(_type_pill_label)
 
-	# 下半部高对比清晰文案面板（深黑曜石底 + 高亮纯白大字 + 纯黑描边）
+	# 下半部商业级暖棕羊皮/黑胡桃木内衬文案面板（柔和内描边 + 极高对比清晰大字，绝不沉闷死黑）
 	var desc_panel := PanelContainer.new()
 	desc_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	desc_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var desc_style := StyleBoxFlat.new()
-	desc_style.bg_color = Color(0.05, 0.05, 0.08, 0.96)
-	desc_style.border_color = Color(0.58, 0.50, 0.44, 0.62)
-	desc_style.set_border_width_all(1)
-	desc_style.set_corner_radius_all(7)
-	desc_style.content_margin_left = 4
-	desc_style.content_margin_right = 4
+	desc_style.bg_color = Color(0.11, 0.09, 0.11, 0.94)
+	desc_style.border_color = Color(0.84, 0.72, 0.52, 0.76)
+	desc_style.set_border_width_all(2)
+	desc_style.set_corner_radius_all(8)
+	desc_style.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+	desc_style.shadow_size = 3
+	desc_style.shadow_offset = Vector2(0, 1)
+	desc_style.content_margin_left = 5
+	desc_style.content_margin_right = 5
 	desc_style.content_margin_top = 8
-	desc_style.content_margin_bottom = 4
+	desc_style.content_margin_bottom = 5
 	desc_panel.add_theme_stylebox_override("panel", desc_style)
 	vbox.add_child(desc_panel)
 
@@ -420,16 +426,17 @@ func setup(
 		_name_label.text = def.name + ("+" if is_upgraded else "")
 	_type_pill_label.text = _type_short_cn(def.type)
 
-	# 优先加载手绘/简洁矢量卡面插画，缺失时按卡牌机制与类型渲染风格化矢量卡面
-	if not def.art_path.is_empty() and ResourceLoader.exists(def.art_path):
-		_art_tex.texture = load(def.art_path)
+	# 经由 AssetRegistry 自动按 ID 匹配 res://assets/cards/<id>.png（缺图平滑回退带统一画框与文字的精致临时卡面，控制台零报错）
+	var resolved_art: Texture2D = AssetRegistry.resolve_card_texture(def.id, def.art_path)
+	if resolved_art != null:
+		_art_tex.texture = resolved_art
 		_art_tex.visible = true
 		_fallback_art.visible = false
 	else:
 		_art_tex.texture = null
 		_art_tex.visible = false
 		_fallback_art.visible = true
-		_fallback_art.set_card_meta(def.id, def.type, def.mechanic_tags)
+		_fallback_art.set_card_meta(def.id, def.type, def.mechanic_tags, _name_label.text)
 
 	var raw_desc: String = description_override
 	if raw_desc.is_empty():
@@ -906,19 +913,21 @@ class _CostGemBadge extends Control:
 
 
 func _on_card_mouse_entered() -> void:
+	card_hover_started.emit(self)
 	if not enable_hover_zoom or not is_inside_tree():
 		return
 	if _hover_base_scale == Vector2.ZERO:
 		_hover_base_scale = scale
-	z_index = 8
+	z_index = 24
 	pivot_offset = size * 0.5
 	if _hover_tween != null and _hover_tween.is_valid():
 		_hover_tween.kill()
 	_hover_tween = create_tween()
-	_hover_tween.tween_property(self, "scale", _hover_base_scale * 1.06, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_hover_tween.tween_property(self, "scale", _hover_base_scale * HOVER_ZOOM_SCALE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _on_card_mouse_exited() -> void:
+	card_hover_ended.emit(self)
 	if not enable_hover_zoom or not is_inside_tree():
 		return
 	var restore_scale: Vector2 = _hover_base_scale if _hover_base_scale != Vector2.ZERO else Vector2.ONE
@@ -1008,14 +1017,16 @@ class _ProceduralCardArt extends Control:
 	var _card_id: String = ""
 	var _card_type: String = "attack"
 	var _primary_tag: String = "common"
+	var _card_title: String = ""
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func set_card_meta(cid: String, ctype: String, tags: Array[String]) -> void:
+	func set_card_meta(cid: String, ctype: String, tags: Array[String], title_text: String = "") -> void:
 		_card_id = cid
 		_card_type = ctype
 		_primary_tag = tags[0] if not tags.is_empty() else "common"
+		_card_title = title_text
 		queue_redraw()
 
 	func _draw() -> void:

@@ -56,7 +56,7 @@ func _init() -> void:
 	_run_test("45_STS2愚者与六大热门Mod共7角色399卡全量复刻与实机机制验收", _test_phase18_seven_replicated_classes)
 	_run_test("46_复刻角色专属产品级UI标识、四花色彩金、实体羽箭谱架与营火献祭验收", _test_phase18_1_role_product_ui_and_campfire_sacrifice)
 	_run_test("47_标准模式一双按钮(聚类角色/原有角色)与12位原版职业独立牌池全链路校验", _test_phase18_2_standard_mode1_dual_buttons_and_classic_roles)
-	_run_test("48_STS2铁甲战士14关节分层骨骼网格建模与全套动作刀光顿帧魔焰校验", _test_sts2_ironclad_spine_rig_and_all_motions)
+	_run_test("48_Steam商业级美术管线与全角色通用打击感VFXPlayer验收", _test_steam_commercial_art_pipeline_and_combat_feel)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -1119,7 +1119,7 @@ func _test_sts2_five_stage_monsters() -> void:
 	_assert_true(not stg_chk._visual_statuses.has("vulnerable"), "动作时间轴演出期间 defer=true 严禁提前剧透易伤状态图标")
 	stg_chk.apply_visual_status_delta("vulnerable", 2)
 	_assert_eq(int(stg_chk._visual_statuses.get("vulnerable", 0)), 2, "命中瞬间增量更新应精准点亮易伤图标")
-	_assert_true(UnitStageCard.get_attack_impact_delay("melee_heavy_slam") >= 0.28, "重锤跃砸命中时刻应严格对齐动作砸地峰值(>=0.28s)")
+	_assert_true(UnitStageCard.get_attack_impact_delay("melee_heavy_slam") >= 0.08 and UnitStageCard.get_attack_impact_delay("melee_heavy_slam") <= 0.14, "重击命中时刻应严格对齐通用前冲 0.08s~0.10s 峰值")
 	stg_chk.free()
 
 
@@ -5810,48 +5810,67 @@ func _test_phase18_2_standard_mode1_dual_buttons_and_classic_roles() -> void:
 	main_inst.free()
 
 
-func _test_sts2_ironclad_spine_rig_and_all_motions() -> void:
-	## 校验 Steam 商业级美术标准 + Spine 2D 同源连续网格多骨骼权重蒙皮（2D LBS）与 FFD 自由形变重制的《杀戮尖塔 2》原版【铁甲战士（The Ironclad）】：
-	## 1) 4 张 Steam 商业级分层厚涂原画（无红披风原版造型：古铜棱角面具+灰白刺发、深棕无袖战衣+黄铜扣皮武装带、异变暗绿疤痕肌肉双臂+皮革护腕、
-	##    猩红宽腿补丁灯笼裤+铁护膝重战靴、缺口宽刃战损斩首大刀）100% 存在，且纯蓝幕零损消溢色生成 RGBA8 真透明纹理（背景 Alpha=0，主体 Alpha=255）；
-	## 2) 3 层高密度 Polygon2D 连续蒙皮网格（_back_arm_mesh / _body_mesh / _front_arm_mesh，活跃蒙皮顶点 >= 150）+ 双腿两连杆接地解析 IK + FFD 自由形变；
-	## 3) 呼吸推进与挥剑动作下 Polygon2D 顶点坐标真实发生连续线性混合蒙皮（2D LBS）与 FFD 自由形变（吸气胸廓膨胀、挥刀速度拉伸 Smear FFD、受击胸腹凹陷 Dent FFD）；
-	## 4) 全套 12 种动作状态机（待机呼吸、轻斜劈+实时剑轨三层油画熔岩刀光带+顿帧、双手腾空过顶猛砸+裂地火星、突刺、360°旋风横扫、双臂横剑招架+护盾幻影、
-	##    施法、恶魔怒吼、血契撕裂、格挡弹反火花、轻/重击胸腹凹陷后仰滑步扬尘、巨剑拄地单膝战死）与全战斗状态质感（恶魔魔焰/腐化黑炎/壁垒护罡/虚弱沉腰/易伤裂红/剧毒绿泡/灾厄紫雾）100% 实机驱动验证。
-	var atlas_files: Array[String] = [
-		"hero_ironclad_sts2.jpg",
-		"body_torso_legs.jpg",
-		"front_arm_sword.jpg",
-		"back_arm_fist.jpg"
-	]
-	for af in atlas_files:
-		var full_p: String = IroncladSpineRig.RIG_ASSET_DIR + af
-		_assert_true(ResourceLoader.exists(full_p), "铁甲战士 STS2 商业原画分层图集必须存在: %s" % full_p)
-		var tex_res: Resource = load(full_p)
-		_assert_true(tex_res is Texture2D and (tex_res as Texture2D).get_width() >= 256, "铁甲战士原画 %s 必须可加载为高清 Texture2D" % af)
+func _test_steam_commercial_art_pipeline_and_combat_feel() -> void:
+	## Phase 20.0 商业级鲜亮手绘美术资源管线、Steam 级战斗 UI、通用程序化打击感与 VFXPlayer 全面验收：
+	## 1) 标准 6 大资产目录与 AssetRegistry 按 ID 自动绑定（角色/怪物实例去编号/背景/卡牌/VFX），缺图零报错平滑回退；
+	## 2) 免费商用资产来源清单（FREE_ASSETS_SOURCES.md）与资产目录规范（ASSET_MANIFEST.md）及核心鲜亮手绘立绘存在且高清；
+	## 3) 手牌扇形排布支持悬停放大 scale = 1.18、上移及 z_index 置顶；
+	## 4) 全角色与怪物统一使用单张高完成度静态立绘 + 通用 UnitCombatAnimator（循环呼吸 0.98~1.02、前冲 65px/0.08s 退回 0.15s、受击 flash_modifier = 1.0 并在 0.08s 内渐隐）；
+	## 5) CombatView 挂载主 Camera2D 微震与安全全局顿帧（Engine.time_scale 恢复为 1.0）；
+	## 6) VFXPlayer 通用序列帧播放（AnimatedSprite2D 加载 slash_arc 4 帧）与暂缺贴图平滑回退高质感发光渐变 GPUParticles2D 粒子占位。
+	AssetRegistry.clear_cache()
 
-	# 校验纯蓝幕零损消溢色 RGBA8 真透明纹理提取器
-	var clean_body_tex: Texture2D = IroncladSpineRig.get_clean_alpha_texture(IroncladSpineRig.BODY_TEX_PATH, 512)
-	_assert_true(clean_body_tex != null, "body_torso_legs.jpg 必须成功提取 RGBA8 真透明纹理")
-	var clean_img: Image = clean_body_tex.get_image()
-	_assert_true(clean_img != null and clean_img.get_format() == Image.FORMAT_RGBA8, "抠图输出必须为 FORMAT_RGBA8 真透明格式")
-	_assert_eq(clean_img.get_pixel(4, 4).a8, 0, "左上角纯蓝幕背景像素 Alpha 必须被精准抠除为 0")
-	_assert_eq(clean_img.get_pixel(clean_img.get_width() - 5, 4).a8, 0, "右上角纯蓝幕背景像素 Alpha 必须被精准抠除为 0")
-	var center_px: Color = clean_img.get_pixel(int(clean_img.get_width() * 0.48), int(clean_img.get_height() * 0.50))
-	_assert_eq(center_px.a8, 255, "角色躯干中心像素 Alpha 必须 100% 完整保留为 255")
+	# 1. 标准目录与按 ID 自动绑定校验
+	var ic_path: String = AssetRegistry.resolve_character_path("classic_ironclad")
+	_assert_true(ic_path.begins_with(AssetRegistry.DIR_CHARACTERS), "铁甲战士应自动绑定标准目录 res://assets/characters/: %s" % ic_path)
+	var ic_tex: Texture2D = AssetRegistry.resolve_character_texture("classic_ironclad")
+	_assert_true(ic_tex != null and ic_tex.get_width() >= 256, "鲜亮手绘铁甲战士全身立绘必须可加载为高清 Texture2D")
+
+	var wurm_path: String = AssetRegistry.resolve_monster_path("fuzzy_wurm_crawler_0")
+	_assert_true(wurm_path.begins_with(AssetRegistry.DIR_MONSTERS), "带实例序号的敌人 ID 应自动剥离尾号并绑定 res://assets/monsters/: %s" % wurm_path)
+	var slime_s_path: String = AssetRegistry.resolve_monster_path("leaf_slime_s_2")
+	_assert_true(slime_s_path.begins_with(AssetRegistry.DIR_MONSTERS), "小体型史莱姆应自动复用标准目录手绘叶史莱姆立绘: %s" % slime_s_path)
+
+	var bg_path: String = AssetRegistry.resolve_background_path("overgrowth_bright")
+	_assert_true(bg_path.begins_with(AssetRegistry.DIR_BACKGROUNDS), "战斗舞台背景应自动绑定标准目录 res://assets/backgrounds/: %s" % bg_path)
+	var bg_tex: Texture2D = AssetRegistry.resolve_background_texture("overgrowth_bright")
+	_assert_true(bg_tex != null and bg_tex.get_width() >= 512, "鲜亮明快手绘战斗背景必须可加载为宽屏高清纹理")
+
+	# 2. 缺图零报错平滑回退校验（卡牌缺失贴图自动显示精致临时画框）
+	var missing_tex: Texture2D = AssetRegistry.resolve_card_texture("nonexistent_test_card_99999")
+	_assert_true(missing_tex == null, "缺图卡牌解析应安全返回 null 且控制台零报错")
 
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var enemy_db: EnemyDatabase = dbs["enemy_db"]
 
-	# 验证 CombatView 在原有角色 classic_ironclad 下自动挂载 3 层连续 Polygon2D 多骨骼权重蒙皮模型
+	var dummy_def := CardDefinition.new()
+	dummy_def.id = "nonexistent_test_card_99999"
+	dummy_def.name = "测试临时卡"
+	dummy_def.type = "attack"
+	dummy_def.cost = 1
+	dummy_def.rarity = "common"
+	dummy_def.description = "造成 8 点伤害。"
+	var card_v := CardView.new()
+	card_v.setup(dummy_def, card_db)
+	_assert_true(card_v._fallback_art.visible and not card_v._art_tex.visible, "缺图卡牌必须平滑回退到带统一画框与文字的精致临时卡面")
+	card_v.free()
+
+	# 3. 手牌扇形排布悬停放大（scale = 1.18）、上移与 z_index 置顶校验
+	var hov_tfs: Array[Dictionary] = HandArcLayout.compute_card_transforms(5, Vector2(1280, 720), -1, CardView.DEFAULT_SIZE, 2)
+	var base_tfs: Array[Dictionary] = HandArcLayout.compute_card_transforms(5, Vector2(1280, 720), -1, CardView.DEFAULT_SIZE, -1)
+	_assert_true(is_equal_approx((hov_tfs[2]["scale"] as Vector2).x, 1.18), "悬停手牌必须平滑放大至 scale = 1.18")
+	_assert_true((hov_tfs[2]["position"] as Vector2).y < (base_tfs[2]["position"] as Vector2).y - 20.0, "悬停手牌必须明显上移")
+	_assert_true(int(hov_tfs[2]["z_index"]) > int(hov_tfs[4]["z_index"]), "悬停手牌必须 z_index 置顶高于其他手牌")
+
+	# 4. 全角色与怪物统一静态立绘 + 通用 UnitCombatAnimator + 主 Camera2D + flash_modifier 受击闪白校验
 	var cv := CombatView.new()
 	root.add_child(cv)
 	cv.setup(card_db, enemy_db)
 	cv.start_encounter(
-		["strike", "strike", "defend", "defend", "bash", "inflame", "bloodletting", "whirlwind"],
-		["seapunk"],
-		19201,
+		["strike", "strike", "defend", "defend", "bash"],
+		["fuzzy_wurm_crawler"],
+		20001,
 		"铁甲战士",
 		"第 1 关",
 		false,
@@ -5864,90 +5883,33 @@ func _test_sts2_ironclad_spine_rig_and_all_motions() -> void:
 		"",
 		"classic_ironclad"
 	)
-	_assert_true(cv._hero_stage.has_ironclad_spine_rig(), "选择铁甲战士进入战斗必须启用 IroncladSpineRig 多骨骼蒙皮网格模型")
-	_assert_true(not cv._hero_stage._character_tex.visible, "启用多骨骼蒙皮模型时静态单张 TextureRect 必须自动隐藏防重影")
-	var rig: IroncladSpineRig = cv._hero_stage.get_ironclad_spine_rig()
-	_assert_eq(rig.get_part_count(), 3, "铁甲战士必须装配 3 层连续 Polygon2D 权重蒙皮网格（远侧左臂 / 连续躯干双腿 / 近侧右肩臂巨剑）")
-	_assert_true(rig.get_total_skinned_vertex_count() >= 150, "3 层连续蒙皮网格活跃顶点数必须 >= 150（实际=%d）以保证平滑骨骼弯曲与 FFD 形变" % rig.get_total_skinned_vertex_count())
 
-	# 1. 待机沉重胸廓呼吸推进：验证 Polygon2D 连续网格顶点发生真实 LBS + FFD 呼吸位移
-	var body_verts_t0: PackedVector2Array = rig._body_mesh.polygon.duplicate()
-	rig._process(0.25)
-	rig._process(0.35)
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.IDLE), "初始状态应为沉重胸廓呼吸待机态 IDLE")
-	var moved_breath_verts: int = 0
-	for vi in range(body_verts_t0.size()):
-		if body_verts_t0[vi].distance_to(rig._body_mesh.polygon[vi]) > 0.05:
-			moved_breath_verts += 1
-	_assert_true(moved_breath_verts >= 20, "待机呼吸期间躯干 Polygon2D 连续网格必须有大量顶点发生真实骨骼蒙皮与胸廓吸气 FFD 形变（实际=%d）" % moved_breath_verts)
+	var cam: Camera2D = cv.get_battle_camera()
+	_assert_true(cam != null and cam.enabled and cam.anchor_mode == Camera2D.ANCHOR_MODE_TOP_LEFT, "CombatView 必须挂载激活态且左上角锚定的主 Camera2D")
+	_assert_true(not cv._hero_stage.has_ironclad_spine_rig() and cv._hero_stage._character_tex.visible, "全角色必须统一采用单张高完成度静态立绘")
+	_assert_true(cv._hero_stage.get_combat_animator() != null, "英雄舞台必须挂载通用 UnitCombatAnimator 控制器")
+	_assert_true(cv._hero_stage.get_combat_animator().is_breathing_active(), "进入战斗树后必须默认挂载循环呼吸缩放 Tween (0.98~1.02)")
+	_assert_true(is_equal_approx(UnitCombatAnimator.ATTACK_LUNGE_DISTANCE_PX, 65.0), "通用攻击前冲距离必须为 65px")
+	_assert_true(is_equal_approx(UnitCombatAnimator.ATTACK_LUNGE_DURATION_SEC, 0.08), "通用攻击前冲时长必须为 0.08s")
+	_assert_true(is_equal_approx(UnitCombatAnimator.ATTACK_RETURN_DURATION_SEC, 0.15), "通用攻击弹性退回时长必须为 0.15s")
 
-	# 2. 标准斜劈（Strike）：3 关节右臂巨剑鞭打蒙皮变形 + 采样动态新月剑轨刀光带 + 命中顿帧 Hitstop
-	var arm_verts_idle: PackedVector2Array = rig._front_arm_mesh.polygon.duplicate()
-	cv._play_hero_attack_motion("strike")
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.ATTACK_SLASH), "打出《打击》应触发踏步拧腰挥剑斜劈动作 ATTACK_SLASH")
-	var max_arm_delta: float = 0.0
-	for _step in range(16):
-		rig._process(0.016)
-		for avi in range(mini(arm_verts_idle.size(), rig._front_arm_mesh.polygon.size())):
-			max_arm_delta = maxf(max_arm_delta, arm_verts_idle[avi].distance_to(rig._front_arm_mesh.polygon[avi]))
-	_assert_true(max_arm_delta > 45.0, "挥剑斜劈期间右臂巨剑连续蒙皮网格必须发生大幅关节鞭打与刀刃 FFD 形变（max_delta=%.1f）" % max_arm_delta)
-	_assert_true(rig._slash_samples.size() >= 2, "挥剑斜劈期间必须实时采样剑尖与剑根空间轨迹生成三层油画熔岩刀光带")
+	# 怪物同样共享通用控制器与受击闪白 flash_modifier = 1.0
+	_assert_true(cv._enemy_stages.size() == 1, "首战毛绒伏地虫应正常生成舞台节点")
+	var enemy_stg: UnitStageCard = cv._enemy_stages[0]
+	_assert_true(enemy_stg.get_combat_animator() != null and enemy_stg.get_combat_animator().is_breathing_active(), "怪物舞台必须同样挂载通用呼吸动画控制器")
+	enemy_stg.play_hit_shake(false, Color(1.0, 0.99, 0.96, 1.0), false)
+	_assert_true(enemy_stg.get_flash_modifier() >= 0.95, "命中瞬间受击闪白着色器 flash_modifier 必须瞬间置为 1.0")
 
-	# 3. 双手跳劈千钧猛砸（痛击 Bash / 重锤 Bludgeon）：深蹲腾空跃起 + 熔岩裂地 + 锻铁火花
-	cv._play_hero_attack_motion("bash")
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.ATTACK_HEAVY_SLAM), "打出《痛击》应触发深蹲腾空双手过顶猛砸动作 ATTACK_HEAVY_SLAM")
-	for _step2 in range(22):
-		rig._process(0.016)
-	_assert_true(rig._sparks.size() > 0, "重剑猛砸命中地面瞬间必须迸射物理抛物线锻铁火星")
+	# 5. VFXPlayer 通用序列帧（slash_arc）与高质感发光渐变 GPUParticles2D 粒子占位（shield_burst）验收
+	var vfx_slash: VFXPlayer = VFXPlayer.spawn_at(cv._vfx_player_layer, Vector2(640, 360), "slash_arc")
+	_assert_true(vfx_slash != null and vfx_slash.is_using_sprite_frames(), "配置了序列帧的 slash_arc 必须使用 AnimatedSprite2D 播放 2D 斩击序列帧")
+	var vfx_fallback: VFXPlayer = VFXPlayer.spawn_at(cv._vfx_player_layer, Vector2(640, 360), "shield_burst")
+	_assert_true(vfx_fallback != null and not vfx_fallback.is_using_sprite_frames(), "暂缺贴图的特效必须平滑回退至高质感发光渐变 GPUParticles2D 占位且零报错")
+	_assert_true(vfx_fallback._fallback_particles != null and vfx_fallback._fallback_particles.texture != null, "粒子占位必须装配发光径向渐变纹理")
 
-	# 4. 极速突刺（Flash Dash）、360° 旋风大回环（Whirlwind）与双臂横剑铁壁招架（Defend）
-	rig.play_flash_dash(1.0)
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.ATTACK_FLASH_DASH), "突刺攻击应触发压身瞬步穿刺 ATTACK_FLASH_DASH")
-	rig._process(0.08)
-
-	cv._hero_stage.play_special_card_action("aoe_whirl", Color("#ef4444"))
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.ATTACK_WHIRLWIND), "旋风群攻应触发大回环横扫 ATTACK_WHIRLWIND")
-	rig._process(0.05)
-
-	cv._hero_stage.play_defend_stance()
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.DEFEND_BRACE), "获得格挡应触发沉步双臂横剑招架姿态 DEFEND_BRACE")
-	_assert_true(rig._shield_phantom_alpha > 0.5, "横剑招架时身前应浮现古铜六角重装护盾罡影")
-
-	# 5. 全战斗状态视觉质感联动：恶魔契约觉醒咆哮 & 高力量魔焰余烬 + 腐化紫焰 + 虚弱/易伤/中毒/灾厄粒子 + 血契撕裂
-	cv._hero_stage.play_special_card_action("form_awaken", Color("#ef4444"))
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.POWER_ROAR), "打出恶魔形态应触发仰天震剑咆哮 POWER_ROAR")
-	cv._hero_stage.apply_visual_status_delta("demon_form", 2)
-	cv._hero_stage.apply_visual_status_delta("poison", 5)
-	cv._hero_stage.apply_visual_status_delta("doom", 6)
-	cv._hero_stage.apply_visual_status_delta("vulnerable", 2)
-	cv._hero_stage.apply_visual_status_delta("weak", 1)
-	_assert_true(rig.is_demon_aura_active(), "拥有恶魔形态或高力量时必须自动激活常驻契约魔焰与魔瞳流光")
-	for _step3 in range(12):
-		rig._process(0.03)
-	_assert_true(rig._embers.size() > 0, "恶魔魔焰常驻态下周身必须持续升腾炼狱火星余烬")
-	_assert_true(rig._status_motes.size() > 0, "中毒/灾厄/易伤状态下周身必须实时生成对应状态质感粒子")
-
-	cv._hero_stage.apply_visual_status_delta("corruption", 1)
-	rig._process(0.02)
-	_assert_true(rig._corruption_intensity > 0.5, "激活腐化状态时必须切换暗紫黑炎轮廓质感")
-
-	cv._hero_stage.play_special_card_action("blood_ritual", Color("#f43f5e"))
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.BLOOD_PACT), "打出放血/祭品应触发左手撕裂血契动作 BLOOD_PACT")
-
-	# 6. 带格挡弹反火花 vs 轻伤/重伤胸腹向内凹陷 FFD 后仰滑步扬尘 vs 插剑单膝跪地战死 + 切换其他英雄自动卸载隐藏
-	cv._hero_stage.play_hit_shake(false, Color.WHITE, true)
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.HIT_BLOCKED), "有护甲格挡受击时应触发稳健横剑弹反 HIT_BLOCKED")
-	cv._hero_stage.play_hit_shake(false, Color.WHITE, false)
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.HIT_LIGHT), "未格挡轻击时应触发轻伤后仰 HIT_LIGHT")
-	cv._hero_stage.play_hit_shake(true, Color.RED, false)
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.HIT_HEAVY), "未格挡重击时应触发胸腹凹陷 FFD + 脊柱后折滑步硬直 HIT_HEAVY")
-	_assert_true(rig._hit_ffd_dent > 0.8, "重伤受击瞬间必须触发胸腹网格向内凹陷压缩 FFD 形变")
-	rig._process(0.06)
-	cv._hero_stage.play_death_animation()
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.DEATH), "生命归零时应触发巨剑拄地单膝跪倒战死动画 DEATH")
-
-	cv._hero_stage.set_hero_appearance("res://assets/art/heroes_classic/battle_classic_silent.svg", Color("#22c55e"), 0)
-	_assert_true(not cv._hero_stage.has_ironclad_spine_rig() and cv._hero_stage._character_tex.visible, "切换至其他角色时必须自动隐藏铁甲战士蒙皮模型并恢复常规立绘显示")
-
+	# 6. 校验离场兜底确保 Engine.time_scale 恢复为 1.0
+	cv._trigger_hit_stop(0.08, 0.04)
+	_assert_true(Engine.time_scale <= 0.10, "命中瞬间顿帧应将 Engine.time_scale 降至 0.08")
 	root.remove_child(cv)
 	cv.free()
+	_assert_true(is_equal_approx(Engine.time_scale, 1.0), "离开战斗视图后 Engine.time_scale 必须严格兜底恢复为 1.0")

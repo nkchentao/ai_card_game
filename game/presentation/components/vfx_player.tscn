@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://presentation/components/vfx_player.gd" id="1_vfx_script"]
+
+[node name="VFXPlayer" type="Node2D"]
+script = ExtResource("1_vfx_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+
+[node name="FallbackParticles" type="GPUParticles2D" parent="."]
+emitting = false
+one_shot = true
+amount = 20
+lifetime = 0.36
+explosiveness = 0.88

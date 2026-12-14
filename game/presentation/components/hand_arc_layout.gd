@@ -21,7 +21,8 @@ enum InteractionMode {
 }
 
 const CARD_SIZE: Vector2 = CardView.DEFAULT_SIZE
-const SELECTED_SCALE: float = 1.40
+const HOVER_SCALE: float = 1.18
+const SELECTED_SCALE: float = 1.32
 const DRAG_THRESHOLD: float = 18.0
 const PLAY_LINE_RATIO: float = 0.64
 const LERP_SPEED: float = 15.0
@@ -33,6 +34,7 @@ var interaction_enabled: bool = true
 
 var _entries: Array[Dictionary] = [] # {"uid", "view", "def", "desc", "playable", "target_type", "draw_delay", "draw_launched"}
 var _selected_uid: int = -1
+var _hovered_uid: int = -1
 var _mode: InteractionMode = InteractionMode.IDLE
 var _active_uid: int = -1
 var _press_start_global: Vector2 = Vector2.ZERO
@@ -56,6 +58,7 @@ func _init() -> void:
 func reset_hand() -> void:
 	_cancel_active_drag(false)
 	_selected_uid = -1
+	_hovered_uid = -1
 	_selection_mode = false
 	_choice_selected_uids.clear()
 	_selection_eligible_uids.clear()
@@ -212,6 +215,8 @@ func set_hand_cards(
 			cv.setup(def, card_db, desc, uid, cost_val, disp_name, is_upg, is_cost_red)
 			cv.set_runtime_mechanics_meta(blood_def, charge_cur, enh_stacks)
 			cv.card_press_started.connect(_on_card_press_started)
+			cv.card_hover_started.connect(_on_card_hover_started)
+			cv.card_hover_ended.connect(_on_card_hover_ended)
 			add_child(cv)
 
 			var delay_val: float = 0.0
@@ -376,8 +381,8 @@ func try_play_selected_non_target() -> bool:
 	return true
 
 
-## 纯数学弧形排布计算函数（支持云端 Godot Headless 单元测试直接断言）
-static func compute_card_transforms(count: int, area_size: Vector2, selected_idx: int, card_size: Vector2 = CARD_SIZE) -> Array[Dictionary]:
+## 纯数学弧形排布计算函数（支持悬停放大 scale=1.18 + 上移 + z_index 置顶与云端 Godot Headless 单元测试直接断言）
+static func compute_card_transforms(count: int, area_size: Vector2, selected_idx: int, card_size: Vector2 = CARD_SIZE, hovered_idx: int = -1) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if count <= 0:
 		return result
@@ -392,6 +397,9 @@ static func compute_card_transforms(count: int, area_size: Vector2, selected_idx
 	var max_arc_drop: float = minf(56.0, 10.5 * float(maxi(0, count - 1)))
 	var half_span_idx: float = maxf(1.0, float(count - 1) * 0.5)
 
+	var focus_idx: int = selected_idx if selected_idx != -1 else hovered_idx
+	var is_select_focus: bool = (selected_idx != -1)
+
 	for i in range(count):
 		var offset_idx: float = float(i) - float(count - 1) * 0.5
 		var t: float = 0.0 if count == 1 else (offset_idx / half_span_idx)
@@ -402,17 +410,19 @@ static func compute_card_transforms(count: int, area_size: Vector2, selected_idx
 		var sc: Vector2 = Vector2.ONE
 		var z_val: int = 10 + i
 
-		if selected_idx != -1:
-			if i == selected_idx:
-				sc = Vector2(SELECTED_SCALE, SELECTED_SCALE)
+		if focus_idx != -1:
+			if i == focus_idx:
+				var f_sc: float = SELECTED_SCALE if is_select_focus else HOVER_SCALE
+				sc = Vector2(f_sc, f_sc)
 				rot_deg = 0.0
-				y_top = area_size.y - card_size.y * 1.18
-				z_val = 100
+				y_top = area_size.y - card_size.y * (1.16 if is_select_focus else 1.02)
+				z_val = 100 if is_select_focus else 95
 			else:
-				var dist: int = i - selected_idx
+				var dist: int = i - focus_idx
 				var dir: float = -1.0 if dist < 0 else 1.0
 				var abs_d: int = absi(dist)
-				var push: float = 54.0 if abs_d == 1 else (28.0 if abs_d == 2 else 12.0)
+				var base_push: float = (54.0 if abs_d == 1 else (28.0 if abs_d == 2 else 12.0))
+				var push: float = base_push if is_select_focus else base_push * 0.62
 				x_center += dir * push
 
 		result.append({
@@ -485,7 +495,8 @@ func _process(delta: float) -> void:
 		return
 
 	var sel_idx: int = _find_index(_selected_uid)
-	var targets: Array[Dictionary] = compute_card_transforms(_entries.size(), area_sz, sel_idx, CARD_SIZE)
+	var hov_idx: int = _find_index(_hovered_uid) if (_mode == InteractionMode.IDLE and interaction_enabled) else -1
+	var targets: Array[Dictionary] = compute_card_transforms(_entries.size(), area_sz, sel_idx, CARD_SIZE, hov_idx)
 
 	for i in range(_entries.size()):
 		var entry: Dictionary = _entries[i]
@@ -538,6 +549,17 @@ func _input(event: InputEvent) -> void:
 		var mb: InputEventMouseButton = event
 		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
 			_handle_pointer_release(mb.global_position)
+
+
+func _on_card_hover_started(card_view: CardView) -> void:
+	if _selection_mode or not interaction_enabled:
+		return
+	_hovered_uid = card_view.card_uid
+
+
+func _on_card_hover_ended(card_view: CardView) -> void:
+	if _hovered_uid == card_view.card_uid:
+		_hovered_uid = -1
 
 
 func _on_card_press_started(card_view: CardView, global_pos: Vector2) -> void:
@@ -683,7 +705,8 @@ func _snap_all_cards_to_targets() -> void:
 		return
 	var area_sz: Vector2 = size if size.x > 1.0 else get_viewport_rect().size
 	var sel_idx: int = _find_index(_selected_uid)
-	var targets: Array[Dictionary] = compute_card_transforms(_entries.size(), area_sz, sel_idx, CARD_SIZE)
+	var hov_idx: int = _find_index(_hovered_uid) if (_mode == InteractionMode.IDLE and interaction_enabled) else -1
+	var targets: Array[Dictionary] = compute_card_transforms(_entries.size(), area_sz, sel_idx, CARD_SIZE, hov_idx)
 	for i in range(_entries.size()):
 		var cv: CardView = _entries[i]["view"]
 		var tgt: Dictionary = targets[i]

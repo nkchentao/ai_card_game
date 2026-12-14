@@ -7,7 +7,7 @@
       "title": "不屈血铠",
       "card_pool": "ironclad",
       "theme_color": "#ef4444",
-      "portrait_path": "res://assets/art/ironclad_sts2/hero_ironclad_sts2.jpg",
+      "portrait_path": "res://assets/characters/classic_ironclad.jpg",
       "battle_sprite_path": "res://assets/art/ironclad_sts2/body_torso_legs.jpg",
       "combat_style": "melee_heavy",
       "playstyle": "力量 · 放血 · 消耗重甲",

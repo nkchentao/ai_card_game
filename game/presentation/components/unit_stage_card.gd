@@ -21,6 +21,7 @@ var _visual_pivot: Control = null
 var _character_tex: TextureRect = null
 var _ironclad_rig: IroncladSpineRig = null
 var _standee_mat: ShaderMaterial = null
+var _combat_animator: UnitCombatAnimator = null
 var _name_label: Label = null
 
 # 双层缓冲纤细血条（严格锁定 10px 高，不被文字或蓝盾撑粗）与嵌入蓝盾护甲徽章
@@ -53,6 +54,23 @@ func setup(p_is_player: bool, body_tex_path: String, _accent_color: Color = Colo
 	add_theme_constant_override("separation", 2 if compact_mode else 3)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_ui(body_tex_path, compact_mode, crowd_count)
+
+
+func _ready() -> void:
+	if _combat_animator != null:
+		_combat_animator.start_idle_breathing()
+
+
+func get_combat_animator() -> UnitCombatAnimator:
+	return _combat_animator
+
+
+func get_flash_modifier() -> float:
+	if _combat_animator != null:
+		return _combat_animator.get_flash_modifier()
+	if _standee_mat != null:
+		return float(_standee_mat.get_shader_parameter("flash_modifier"))
+	return 0.0
 
 
 func _build_ui(body_tex_path: String, compact_mode: bool = false, crowd_count: int = 1) -> void:
@@ -104,29 +122,32 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false, crowd_count: i
 	_visual_pivot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage_box.add_child(_visual_pivot)
 
-	# 全身角色贴图（彻底去除方形边框，通过 Shader 实现透明抠图与活体呼吸；SVG 自带透明通道则跳过绿幕抠图防误抠绿蜥蜴）
+	# 全身单张高完成度静态立绘（所有角色与怪物共用同一管线，自动识别白底手绘稿/透明PNG/旧色幕）
 	_character_tex = TextureRect.new()
 	_character_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_character_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_character_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_character_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists(body_tex_path):
-		_character_tex.texture = load(body_tex_path)
+	var loaded_tex: Texture2D = AssetRegistry.load_texture_safe(body_tex_path)
+	if loaded_tex != null:
+		_character_tex.texture = loaded_tex
 
 	if ResourceLoader.exists(STANDEE_SHADER_PATH):
 		var sh: Shader = load(STANDEE_SHADER_PATH)
 		if sh != null:
 			_standee_mat = ShaderMaterial.new()
 			_standee_mat.shader = sh
-			_standee_mat.set_shader_parameter("breathe_speed", 2.35 if is_player_unit else 1.95)
+			_standee_mat.set_shader_parameter("breathe_speed", 2.2 if is_player_unit else 1.9)
 			_standee_mat.set_shader_parameter("breathe_phase", 0.0 if is_player_unit else randf_range(0.0, TAU))
-			_standee_mat.set_shader_parameter("breathe_strength", 0.017 if is_player_unit else 0.020)
-			if body_tex_path.ends_with(".svg") or body_tex_path.ends_with(".png"):
-				_standee_mat.set_shader_parameter("key_threshold", 2.0)
+			_standee_mat.set_shader_parameter("breathe_strength", 0.008 if is_player_unit else 0.010)
+			_apply_shader_key_params(body_tex_path, -1)
+			_standee_mat.set_shader_parameter("flash_modifier", 0.0)
 			_standee_mat.set_shader_parameter("hit_flash", 0.0)
 			_standee_mat.set_shader_parameter("target_tint", 0.0)
 			_character_tex.material = _standee_mat
 	_visual_pivot.add_child(_character_tex)
+	_combat_animator = UnitCombatAnimator.new()
+	_combat_animator.bind(self, _visual_pivot, _character_tex, _standee_mat, Vector2(6.0, 4.0))
 	_sync_skeletal_rig_mode(body_tex_path)
 
 	# 怪物头顶明牌意图徽章：直接紧贴怪物头顶悬浮，杜绝高高飘在远处
@@ -199,14 +220,17 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false, crowd_count: i
 	hp_row.add_child(hp_wrap)
 
 	_hp_bar_frame = Panel.new()
-	_hp_bar_frame.position = Vector2(0.0, 3.0)
-	_hp_bar_frame.size = Vector2(bar_w, bar_h)
-	_hp_bar_frame.custom_minimum_size = Vector2(bar_w, bar_h)
+	_hp_bar_frame.position = Vector2(0.0, 2.0)
+	_hp_bar_frame.size = Vector2(bar_w, bar_h + 2.0)
+	_hp_bar_frame.custom_minimum_size = Vector2(bar_w, bar_h + 2.0)
 	_hp_bar_frame_style = StyleBoxFlat.new()
-	_hp_bar_frame_style.bg_color = Color("#111827")
-	_hp_bar_frame_style.border_color = Color("#475569")
-	_hp_bar_frame_style.set_border_width_all(1)
-	_hp_bar_frame_style.set_corner_radius_all(4)
+	_hp_bar_frame_style.bg_color = Color("#1e1b26")
+	_hp_bar_frame_style.border_color = Color("#c89b4b")
+	_hp_bar_frame_style.set_border_width_all(2)
+	_hp_bar_frame_style.set_corner_radius_all(5)
+	_hp_bar_frame_style.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+	_hp_bar_frame_style.shadow_size = 4
+	_hp_bar_frame_style.shadow_offset = Vector2(0, 2)
 	_hp_bar_frame.add_theme_stylebox_override("panel", _hp_bar_frame_style)
 	_hp_bar_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp_wrap.add_child(_hp_bar_frame)
@@ -340,22 +364,22 @@ func apply_visual_intent(unit: UnitState, opponent_for_intent: UnitState = null)
 
 
 static func get_attack_impact_delay(motion_kind: String) -> float:
-	## 与下方各动作 Tween 峰值帧 100% 对齐的权威命中时刻（秒）：动作挥到/砸到/射中那一瞬才扣血！
+	## 与全角色通用攻击前冲（65px / 0.08s）精准对齐的权威命中时刻（秒）：贴图冲到位瞬间同步触发闪白、顿帧、震屏与跳字！
 	match motion_kind:
 		"melee_heavy_slam":
-			return 0.30
+			return 0.09
 		"aoe_whirl":
-			return 0.24
+			return 0.09
 		"enemy_ranged":
-			return 0.24
+			return 0.08
 		"ranged_attack":
-			return 0.22
+			return 0.08
 		"melee_lunge":
-			return 0.22
+			return UnitCombatAnimator.ATTACK_LUNGE_DURATION_SEC
 		"melee_flash_dash":
-			return 0.16
+			return UnitCombatAnimator.ATTACK_LUNGE_DURATION_SEC
 		_:
-			return 0.22
+			return UnitCombatAnimator.ATTACK_LUNGE_DURATION_SEC
 
 
 func apply_visual_vitals(
@@ -537,122 +561,85 @@ func get_vfx_center_global() -> Vector2:
 	return r.position + Vector2(r.size.x * 0.5, r.size.y * 0.48)
 
 
-static func is_ironclad_rig_texture(tex_path: String) -> bool:
-	return tex_path.ends_with("battle_classic_ironclad.svg") or tex_path.find("ironclad_sts2/") != -1
+static func is_ironclad_rig_texture(_tex_path: String) -> bool:
+	# 全面统一采用单张高完成度鲜亮静态手绘立绘 + 通用程序化战斗控制器，不再启用旧版拆片黑底骨骼
+	return false
 
 
 func has_ironclad_spine_rig() -> bool:
-	return _ironclad_rig != null and _ironclad_rig.visible
+	return false
 
 
 func get_ironclad_spine_rig() -> IroncladSpineRig:
-	return _ironclad_rig
+	return null
 
 
-func _sync_skeletal_rig_mode(body_tex_path: String) -> void:
-	var use_ic_rig: bool = is_player_unit and is_ironclad_rig_texture(body_tex_path)
-	if use_ic_rig:
-		if _ironclad_rig == null and _visual_pivot != null:
-			_ironclad_rig = IroncladSpineRig.new()
-			_ironclad_rig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			_visual_pivot.add_child(_ironclad_rig)
-		if _ironclad_rig != null:
-			_ironclad_rig.visible = true
-			_ironclad_rig.reset_to_idle()
-			_ironclad_rig.sync_combat_statuses(_visual_statuses, _last_block)
-		if _character_tex != null:
-			_character_tex.visible = false
+func _sync_skeletal_rig_mode(_body_tex_path: String) -> void:
+	if _ironclad_rig != null:
+		_ironclad_rig.visible = false
+	if _character_tex != null:
+		_character_tex.visible = true
+
+
+func _apply_shader_key_params(body_tex_path: String, explicit_chroma_mode: int) -> void:
+	if _standee_mat == null:
+		return
+	var rec_mode: int = AssetRegistry.detect_recommended_key_mode(body_tex_path, explicit_chroma_mode)
+	if rec_mode == -2:
+		_standee_mat.set_shader_parameter("key_mode", 0)
+		_standee_mat.set_shader_parameter("key_threshold", 2.0)
+	elif rec_mode == 3:
+		_standee_mat.set_shader_parameter("key_mode", 3)
+		_standee_mat.set_shader_parameter("key_threshold", 0.12)
+		_standee_mat.set_shader_parameter("key_softness", 0.10)
+	elif rec_mode == 2:
+		_standee_mat.set_shader_parameter("key_mode", 2)
+		_standee_mat.set_shader_parameter("key_threshold", 0.08)
+		_standee_mat.set_shader_parameter("key_softness", 0.10)
 	else:
-		if _ironclad_rig != null:
-			_ironclad_rig.visible = false
-		if _character_tex != null:
-			_character_tex.visible = true
+		_standee_mat.set_shader_parameter("key_mode", maxi(0, rec_mode))
+		_standee_mat.set_shader_parameter("key_threshold", 0.11 if rec_mode == 1 else 0.10)
+		_standee_mat.set_shader_parameter("key_softness", 0.12)
 
 
 func set_hero_appearance(body_tex_path: String, accent_color: Color, chroma_key_mode: int = 0) -> void:
-	## Phase 7.1 & Phase 19.1：按所选角色动态切换全身外观；铁甲战士自动启用《杀戮尖塔 2》14 关节分层骨骼网格模型！
-	if _character_tex != null and not body_tex_path.is_empty() and ResourceLoader.exists(body_tex_path):
-		_character_tex.texture = load(body_tex_path)
+	## 按所选角色自动匹配标准目录高完成度静态立绘并配置对应抠底与鲜亮明快校色
+	var tex: Texture2D = AssetRegistry.load_texture_safe(body_tex_path)
+	if _character_tex != null and tex != null:
+		_character_tex.texture = tex
 	_sync_skeletal_rig_mode(body_tex_path)
 	if _standee_mat != null:
-		_standee_mat.set_shader_parameter("key_mode", chroma_key_mode)
-		if body_tex_path.ends_with(".svg") or body_tex_path.ends_with(".png"):
-			_standee_mat.set_shader_parameter("key_threshold", 2.0)
-		elif chroma_key_mode == 2:
-			_standee_mat.set_shader_parameter("key_threshold", 0.08)
-			_standee_mat.set_shader_parameter("key_softness", 0.10)
-		else:
-			_standee_mat.set_shader_parameter("key_threshold", 0.11 if chroma_key_mode == 1 else 0.10)
-			_standee_mat.set_shader_parameter("key_softness", 0.12)
-		_standee_mat.set_shader_parameter("rim_color", accent_color.lightened(0.55))
-		_standee_mat.set_shader_parameter("rim_strength", 0.30 if chroma_key_mode == 2 else 0.28)
-		_standee_mat.set_shader_parameter("brightness_boost", 1.10 if chroma_key_mode == 2 else 1.07)
-		_standee_mat.set_shader_parameter("saturation_boost", 1.12 if chroma_key_mode == 2 else 1.10)
-		_standee_mat.set_shader_parameter("shadow_lift", 0.015 if chroma_key_mode == 2 else 0.025)
+		_apply_shader_key_params(body_tex_path, chroma_key_mode)
+		_standee_mat.set_shader_parameter("rim_color", accent_color.lightened(0.60))
+		_standee_mat.set_shader_parameter("rim_strength", 0.20)
+		_standee_mat.set_shader_parameter("brightness_boost", 1.06)
+		_standee_mat.set_shader_parameter("saturation_boost", 1.12)
+		_standee_mat.set_shader_parameter("shadow_lift", 0.022)
+	if _combat_animator != null:
+		_combat_animator.set_shader_material(_standee_mat)
+		_combat_animator.start_idle_breathing()
 	if _hp_bar_frame_style != null:
-		_hp_bar_frame_style.border_color = accent_color.lightened(0.15)
+		_hp_bar_frame_style.border_color = accent_color.lightened(0.25)
 
 
 func play_melee_heavy_slam(dir_x: float, glow_col: Color = Color(1.0, 0.45, 0.22, 1.0)) -> void:
-	## 重装巨锤/重击大牌专属动作：沉蹲蓄力 -> 高高跃起腾空(-56px) -> 凌厉俯冲猛砸震地 -> 沉稳回位
+	## 统一由通用控制器驱动：快速前冲 65px(+重击余势) 命中并弹性回位，绝无多余几何线条
 	if _visual_pivot == null or _death_anim_played:
 		return
-	if has_ironclad_spine_rig():
-		_kill_motion_tween()
-		_visual_pivot.position = Vector2(6.0, 0.0)
-		_visual_pivot.rotation_degrees = 0.0
-		_visual_pivot.scale = Vector2.ONE
-		_ironclad_rig.play_heavy_slam(dir_x)
-		return
-	if not is_inside_tree():
-		return
 	_kill_motion_tween()
-	var base_pos := Vector2(6.0, 0.0)
-	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.90)
-	_trigger_flash(glow_col, 0.55, 0.36)
-	_motion_tween = create_tween()
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-18.0 * dir_x, 12.0), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.12, 0.86), 0.09)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(46.0 * dir_x, -56.0), 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -9.0 * dir_x, 0.13)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.92, 1.12), 0.13)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(96.0 * dir_x, 8.0), 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 14.0 * dir_x, 0.10)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.14, 0.88), 0.10)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.34)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.34)
+	if _combat_animator != null:
+		_combat_animator.play_attack_lunge(dir_x, Callable(), 10.0)
+		_trigger_flash(glow_col, 0.32, 0.12)
 
 
 func play_melee_flash_dash(dir_x: float, glow_col: Color = Color(1.0, 0.28, 0.45, 1.0)) -> void:
-	## 浪人瞬影斩/背刺/刺杀/终结技专属动作：压低伏身化影(半透明瞬闪) -> 136px 极速折返穿刺 -> 利落收刀归位
+	## 瞬影/连击牌：统一走 65px 快速前冲（0.08s）+ 弹性退回（0.15s）
 	if _visual_pivot == null or _death_anim_played:
 		return
-	if has_ironclad_spine_rig():
-		_kill_motion_tween()
-		_visual_pivot.position = Vector2(6.0, 0.0)
-		_visual_pivot.rotation_degrees = 0.0
-		_visual_pivot.scale = Vector2.ONE
-		_ironclad_rig.play_flash_dash(dir_x)
-		return
-	if not is_inside_tree():
-		return
 	_kill_motion_tween()
-	var base_pos := Vector2(6.0, 0.0)
-	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
-	_trigger_flash(glow_col, 0.72, 0.30)
-	_motion_tween = create_tween()
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-26.0 * dir_x, 10.0), 0.07).set_trans(Tween.TRANS_QUAD)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 11.0 * dir_x, 0.07)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.14, 0.86), 0.07)
-	_motion_tween.parallel().tween_property(_character_tex, "modulate:a", 0.45, 0.07)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(136.0 * dir_x, -16.0), 0.09).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 16.0 * dir_x, 0.09)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.18, 0.90), 0.09)
-	_motion_tween.parallel().tween_property(_character_tex, "modulate:a", 1.0, 0.09)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.28)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.28)
+	if _combat_animator != null:
+		_combat_animator.play_attack_lunge(dir_x, Callable(), 8.0)
+		_trigger_flash(glow_col, 0.28, 0.10)
 
 
 func play_special_card_action(special_kind: String, glow_col: Color = Color(1.0, 0.84, 0.28, 1.0)) -> void:
@@ -715,15 +702,23 @@ func play_special_card_action(special_kind: String, glow_col: Color = Color(1.0,
 
 
 func _trigger_flash(col: Color, peak: float, duration: float) -> void:
+	if _combat_animator != null:
+		_combat_animator.play_hit_flash(col, peak, duration)
+		return
 	if _standee_mat == null:
 		return
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
 	_standee_mat.set_shader_parameter("flash_color", col)
+	_standee_mat.set_shader_parameter("flash_modifier", peak)
 	_standee_mat.set_shader_parameter("hit_flash", peak)
+	if not is_inside_tree():
+		return
 	_flash_tween = create_tween()
 	_flash_tween.tween_method(
-		func(v: float) -> void: _standee_mat.set_shader_parameter("hit_flash", v),
+		func(v: float) -> void:
+			_standee_mat.set_shader_parameter("flash_modifier", v)
+			_standee_mat.set_shader_parameter("hit_flash", v),
 		peak,
 		0.0,
 		duration
@@ -731,67 +726,22 @@ func _trigger_flash(col: Color, peak: float, duration: float) -> void:
 
 
 func play_ranged_attack(dir_x: float, glow_col: Color = Color(0.55, 0.92, 1.0, 1.0)) -> void:
-	## 远程英雄专属动作：立定微后仰蓄力释放 -> 瞬发微前倾 + 武器主题光晕脉冲 -> 后坐力弹性归位（与近战 88px 冲锋鲜明区分！）
+	## 远程与法术攻击同样由通用控制器驱动干脆前探触发命中后弹性归位
 	if _visual_pivot == null or _death_anim_played:
 		return
-	if has_ironclad_spine_rig():
-		_ironclad_rig.play_attack_slash(dir_x)
-		return
-	if not is_inside_tree():
-		return
 	_kill_motion_tween()
-	var base_pos := Vector2(6.0, 0.0)
-	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
-	if _standee_mat != null:
-		if _flash_tween != null and _flash_tween.is_valid():
-			_flash_tween.kill()
-		_standee_mat.set_shader_parameter("flash_color", glow_col)
-		_standee_mat.set_shader_parameter("hit_flash", 0.65)
-		_flash_tween = create_tween()
-		_flash_tween.tween_method(
-			func(v: float) -> void: _standee_mat.set_shader_parameter("hit_flash", v),
-			0.65,
-			0.0,
-			0.34
-		)
-	_motion_tween = create_tween()
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-16.0 * dir_x, -10.0), 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -6.0 * dir_x, 0.11)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.95, 1.08), 0.11)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(18.0 * dir_x, -6.0), 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 4.0 * dir_x, 0.10)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.06, 0.96), 0.10)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.28)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.28)
+	if _combat_animator != null:
+		_combat_animator.play_attack_lunge(dir_x, Callable(), 0.0)
+		_trigger_flash(glow_col, 0.35, 0.10)
 
 
-func play_attack_lunge(dir_x: float) -> void:
+func play_attack_lunge(dir_x: float, on_impact: Callable = Callable()) -> void:
+	## 全角色通用前冲攻击：快速前冲 65px（0.08s）触发命中后再弹性退回（0.15s）
 	if _visual_pivot == null or _death_anim_played:
 		return
-	if has_ironclad_spine_rig():
-		_kill_motion_tween()
-		_visual_pivot.position = Vector2(6.0, 0.0)
-		_visual_pivot.rotation_degrees = 0.0
-		_visual_pivot.scale = Vector2.ONE
-		_ironclad_rig.play_attack_slash(dir_x)
-		return
-	if not is_inside_tree():
-		return
 	_kill_motion_tween()
-	var base_pos := Vector2(6.0, 0.0)
-	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
-	_motion_tween = create_tween()
-	# 动作一【攻击】：蓄力压低后撤 -> 凌厉前扑劈斩 -> 弹性归位
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-24.0 * dir_x, 4.0), 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -7.0 * dir_x, 0.10)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.06, 0.93), 0.10)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(88.0 * dir_x, -12.0), 0.14).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 10.0 * dir_x, 0.14)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.94, 1.07), 0.14)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.34)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.34)
+	if _combat_animator != null:
+		_combat_animator.play_attack_lunge(dir_x, on_impact, 0.0)
 
 
 func play_defend_stance() -> void:
@@ -883,49 +833,40 @@ func play_cast_motion(is_power: bool = false) -> void:
 	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.28)
 
 
-func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.0, 0.96, 0.92, 1.0), is_blocked: bool = false) -> void:
-	## 差异化受击动作：格挡弹开(稳住微缩盾闪) / 轻伤(急促后仰白闪) / 重伤(大幅踉跄倾倒15度+猩红重闪)
+func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.0, 0.99, 0.96, 1.0), is_blocked: bool = false) -> void:
+	## 通用受击反馈：命中瞬间驱动受击闪白着色器 flash_modifier = 1.0 并在 0.08s 内渐隐，同时触发紧凑打击震颤
 	if _visual_pivot == null or _death_anim_played:
 		return
-	if has_ironclad_spine_rig():
-		_kill_motion_tween()
-		_visual_pivot.position = Vector2(6.0, 0.0)
-		_visual_pivot.rotation_degrees = 0.0
-		_visual_pivot.scale = Vector2.ONE
-		_ironclad_rig.play_hit_react(heavy, is_blocked)
-		return
+	# 无论是否在树中（支持无头单元测试断言），立刻将 flash_modifier 推至峰值 1.0 并启动 0.08s 渐隐
+	var hit_col: Color = Color(0.75, 0.95, 1.0, 1.0) if is_blocked else Color(1.0, 0.99, 0.96, 1.0)
+	if flash_color != Color(1.0, 0.99, 0.96, 1.0) and is_blocked:
+		hit_col = flash_color
+	_trigger_flash(hit_col, UnitCombatAnimator.HIT_FLASH_PEAK, UnitCombatAnimator.HIT_FLASH_FADE_SEC)
 	if not is_inside_tree():
 		return
 	_kill_motion_tween()
-	var base_pos := Vector2(6.0, 0.0)
+	var base_pos := Vector2(6.0, 4.0)
 	var knock_dir: float = -1.0 if is_player_unit else 1.0
-	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
+	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.94)
 
 	_motion_tween = create_tween()
 	if is_blocked:
-		# 格挡成功：原地沉身稳稳顶住，绝不被击退摇晃
-		_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(6.0 * knock_dir, 6.0), 0.06)
-		_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.08, 0.92), 0.06)
-		_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.16)
-		_trigger_flash(flash_color, 0.65, 0.22)
+		_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(6.0 * knock_dir, 4.0), 0.05)
+		_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.07, 0.93), 0.05)
+		_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.14)
 		return
 
-	var amp: float = 28.0 if heavy else 15.0
-	var tilt: float = (15.0 if heavy else 7.5) * knock_dir
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * knock_dir, -8.0 if heavy else -4.0), 0.07)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", tilt, 0.07)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.12 if heavy else 1.06, 0.85 if heavy else 0.93), 0.07)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-amp * 0.55 * knock_dir, 4.0), 0.09)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -tilt * 0.35, 0.09)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(0.95, 1.05), 0.09)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * 0.30 * knock_dir, -2.0), 0.08)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", tilt * 0.18, 0.08)
-	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.16)
-	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.16)
-
-	_trigger_flash(flash_color, 0.95 if heavy else 0.78, 0.36 if heavy else 0.24)
+	var amp: float = 22.0 if heavy else 13.0
+	var tilt: float = (12.0 if heavy else 6.5) * knock_dir
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(amp * knock_dir, -6.0 if heavy else -3.0), 0.05)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", tilt, 0.05)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2(1.10 if heavy else 1.05, 0.88 if heavy else 0.94), 0.05)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos + Vector2(-amp * 0.45 * knock_dir, 3.0), 0.06)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", -tilt * 0.30, 0.06)
+	_motion_tween.tween_property(_visual_pivot, "position", base_pos, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_motion_tween.parallel().tween_property(_visual_pivot, "rotation_degrees", 0.0, 0.14)
+	_motion_tween.parallel().tween_property(_visual_pivot, "scale", Vector2.ONE, 0.14)
 
 
 func play_death_animation() -> void:
@@ -1029,14 +970,18 @@ class _GroundShadow extends Control:
 			queue_redraw()
 
 	func _draw() -> void:
-		var c := Vector2(size.x * 0.5, size.y * 0.5)
-		# 双层柔和椭圆地面阴影，让角色稳稳立足尖塔石板
-		_draw_ellipse(c, 92.0, 15.0, Color(0.0, 0.0, 0.0, 0.34))
-		_draw_ellipse(c, 68.0, 10.5, Color(0.0, 0.0, 0.0, 0.56))
+		var c := Vector2(size.x * 0.5, size.y * 0.56)
+		var rx_outer: float = minf(size.x * 0.50, 96.0)
+		var rx_mid: float = rx_outer * 0.76
+		var rx_core: float = rx_outer * 0.50
+		# 三层柔和接触阴影（模拟日光漫反射+脚底紧实接触暗部），彻底消除立绘“飘在空中”感
+		_draw_ellipse(c, rx_outer, 16.0, Color(0.10, 0.08, 0.05, 0.16))
+		_draw_ellipse(c, rx_mid, 12.0, Color(0.08, 0.06, 0.04, 0.30))
+		_draw_ellipse(c, rx_core, 8.0, Color(0.05, 0.04, 0.03, 0.46))
 		if _show_ring:
 			var pulse: float = 1.0 + 0.05 * sin(_pulse_t)
-			var col: Color = Color(0.96, 0.22, 0.22, 0.90) if _locked else Color(0.96, 0.68, 0.14, 0.72)
-			_draw_ellipse_outline(c, 96.0 * pulse, 16.0 * pulse, col, 3.0 if _locked else 2.2)
+			var col: Color = Color(0.96, 0.22, 0.22, 0.92) if _locked else Color(0.98, 0.74, 0.18, 0.80)
+			_draw_ellipse_outline(c, (rx_outer + 4.0) * pulse, 17.5 * pulse, col, 3.2 if _locked else 2.4)
 
 	func _draw_ellipse(c: Vector2, rx: float, ry: float, col: Color) -> void:
 		var pts := PackedVector2Array()
@@ -1123,17 +1068,26 @@ class _ShieldBlockBadge extends Control:
 	func _draw() -> void:
 		var c := Vector2(11, 12)
 		var poly := PackedVector2Array([
-			c + Vector2(0, -10),
-			c + Vector2(9, -6),
-			c + Vector2(7, 4),
-			c + Vector2(0, 11),
-			c + Vector2(-7, 4),
-			c + Vector2(-9, -6)
+			c + Vector2(0, -11),
+			c + Vector2(9.5, -6.5),
+			c + Vector2(7.5, 4.5),
+			c + Vector2(0, 11.5),
+			c + Vector2(-7.5, 4.5),
+			c + Vector2(-9.5, -6.5)
 		])
 		draw_colored_polygon(poly, Color("#0284c7"))
+		# 左半明亮高光棱面，呈现商业级立体金属护盾质感
+		var facet := PackedVector2Array([
+			c + Vector2(0, -10),
+			c + Vector2(-8.2, -5.8),
+			c + Vector2(-6.5, 3.8),
+			c + Vector2(0, 10.2)
+		])
+		draw_colored_polygon(facet, Color(0.48, 0.85, 1.0, 0.36))
 		var outline := PackedVector2Array(poly)
 		outline.append(poly[0])
-		draw_polyline(outline, Color("#bae6fd"), 1.8, false)
+		draw_polyline(outline, Color("#0c4a6e"), 3.0, false)
+		draw_polyline(outline, Color("#e0f2fe"), 1.6, false)
 
 
 class _ImpaledArrowOverlay extends Control:

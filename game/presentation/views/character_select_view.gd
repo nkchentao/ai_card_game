@@ -276,11 +276,25 @@ func _build_role_tile(role: Dictionary, idx: int) -> PanelContainer:
 	var tex := TextureRect.new()
 	tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if _roles.size() == 1 else TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var p_path: String = str(role.get("portrait_path", ""))
-	if not p_path.is_empty() and ResourceLoader.exists(p_path):
-		tex.texture = load(p_path)
+	var is_clean_standee: bool = p_path.begins_with(AssetRegistry.DIR_CHARACTERS)
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if (_roles.size() == 1 or is_clean_standee) else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var loaded_p: Texture2D = AssetRegistry.load_texture_safe(p_path)
+	if loaded_p != null:
+		tex.texture = loaded_p
+	if is_clean_standee and ResourceLoader.exists(UnitStageCard.STANDEE_SHADER_PATH):
+		var sh: Shader = load(UnitStageCard.STANDEE_SHADER_PATH)
+		if sh != null:
+			var sm := ShaderMaterial.new()
+			sm.shader = sh
+			sm.set_shader_parameter("key_mode", 3)
+			sm.set_shader_parameter("key_threshold", 0.12)
+			sm.set_shader_parameter("key_softness", 0.10)
+			sm.set_shader_parameter("breathe_strength", 0.0)
+			sm.set_shader_parameter("brightness_boost", 1.06)
+			sm.set_shader_parameter("saturation_boost", 1.12)
+			tex.material = sm
 	box.add_child(tex)
 	_role_textures.append(tex)
 

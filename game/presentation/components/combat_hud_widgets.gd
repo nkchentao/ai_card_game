@@ -76,7 +76,7 @@ class EnergyOrbWidget extends Control:
 		draw_colored_polygon(gear, gear_col)
 		var gear_closed := PackedVector2Array(gear)
 		gear_closed.append(gear[0])
-		draw_polyline(gear_closed, gear_rim, 2.2, true)
+		draw_polyline(gear_closed, gear_rim, 2.2, false)
 
 		# 3. 立体青铜倒角外环 + 内层熔岩能量核
 		draw_circle(c, 37.5, Color("#b45309") if active else Color("#475569"))
@@ -85,8 +85,8 @@ class EnergyOrbWidget extends Control:
 		draw_circle(c, 22.0 + pulse * 2.0, Color(0.99, 0.72, 0.22, 0.75 if active else 0.18))
 
 		# 4. 顶部新月金属高光与装饰铆钉
-		draw_arc(c, 34.0, -PI * 0.85, -PI * 0.15, 20, Color(1.0, 0.94, 0.72, 0.78 if active else 0.30), 3.0, true)
-		draw_arc(c, 37.5, 0.0, TAU, 36, Color("#fde68a") if active else Color("#94a3b8"), 2.4, true)
+		draw_arc(c, 34.0, -PI * 0.85, -PI * 0.15, 20, Color(1.0, 0.94, 0.72, 0.78 if active else 0.30), 3.0, false)
+		draw_arc(c, 37.5, 0.0, TAU, 36, Color("#fde68a") if active else Color("#94a3b8"), 2.4, false)
 		if active:
 			for k in range(3):
 				var ka: float = -_time * 1.4 + float(k) * (TAU / 3.0)
@@ -296,17 +296,18 @@ class EndTurnMetalButton extends Control:
 	var disabled: bool = false
 	var _hovered: bool = false
 	var _pressed_down: bool = false
+	var _scale_tween: Tween = null
 	var _main_lbl: Label = null
 	var _sub_lbl: Label = null
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(166, 58)
-		size = Vector2(166, 58)
+		custom_minimum_size = Vector2(170, 60)
+		size = Vector2(170, 60)
 		pivot_offset = size * 0.5
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		mouse_entered.connect(func() -> void: _hovered = true; queue_redraw())
-		mouse_exited.connect(func() -> void: _hovered = false; _pressed_down = false; queue_redraw())
+		mouse_entered.connect(_on_hover_enter)
+		mouse_exited.connect(_on_hover_exit)
 
 		_main_lbl = Label.new()
 		_main_lbl.position = Vector2(12, 8)
@@ -342,6 +343,27 @@ class EndTurnMetalButton extends Control:
 		_main_lbl.add_theme_color_override("font_color", Color("#94a3b8") if disabled else Color("#fef3c7"))
 		queue_redraw()
 
+	func _animate_scale(target_s: float, dur: float = 0.12) -> void:
+		if not is_inside_tree():
+			return
+		pivot_offset = size * 0.5
+		if _scale_tween != null and _scale_tween.is_valid():
+			_scale_tween.kill()
+		_scale_tween = create_tween()
+		_scale_tween.tween_property(self, "scale", Vector2(target_s, target_s), dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	func _on_hover_enter() -> void:
+		_hovered = true
+		if not disabled:
+			_animate_scale(1.06, 0.12)
+		queue_redraw()
+
+	func _on_hover_exit() -> void:
+		_hovered = false
+		_pressed_down = false
+		_animate_scale(1.0, 0.12)
+		queue_redraw()
+
 	func _gui_input(event: InputEvent) -> void:
 		if disabled:
 			return
@@ -349,10 +371,12 @@ class EndTurnMetalButton extends Control:
 			var mb: InputEventMouseButton = event
 			if mb.pressed:
 				_pressed_down = true
+				_animate_scale(0.95, 0.06)
 				queue_redraw()
 			else:
 				var was_down: bool = _pressed_down
 				_pressed_down = false
+				_animate_scale(1.06 if _hovered else 1.0, 0.12)
 				queue_redraw()
 				if was_down and Rect2(Vector2.ZERO, size).has_point(mb.position):
 					pressed.emit()
@@ -366,42 +390,43 @@ class EndTurnMetalButton extends Control:
 
 		# 底层金属投影
 		var sh := _hex_plate(w, h, cut, Vector2(0, 5))
-		draw_colored_polygon(sh, Color(0.02, 0.04, 0.08, 0.56))
+		draw_colored_polygon(sh, Color(0.04, 0.06, 0.10, 0.52))
 
-		# 外层锻金斜切翼板
+		# 外层锻金明快钴蓝斜切翼板
 		var outer := _hex_plate(w, h, cut, Vector2(0, y_off))
 		var bg_col: Color
 		var rim_col: Color
 		if disabled:
-			bg_col = Color("#1e293b")
-			rim_col = Color("#475569")
+			bg_col = Color("#334155")
+			rim_col = Color("#64748b")
 		elif _hovered:
-			bg_col = Color("#24527a")
-			rim_col = Color("#fde047")
+			bg_col = Color("#1d6fa5")
+			rim_col = Color("#fef08a")
 		else:
-			bg_col = Color("#1a3c5c")
-			rim_col = Color("#d4a24c")
+			bg_col = Color("#185a8a")
+			rim_col = Color("#eab308")
 		draw_colored_polygon(outer, bg_col)
 
-		# 内层上半微亮金属高光区
+		# 内层上半明亮光泽切面
 		var inner_top := PackedVector2Array([
 			Vector2(cut + 3, 5 + y_off), Vector2(w - cut - 3, 5 + y_off),
 			Vector2(w - 7, h * 0.48 + y_off), Vector2(7, h * 0.48 + y_off)
 		])
-		draw_colored_polygon(inner_top, Color(0.55, 0.78, 1.0, 0.14 if not disabled else 0.05))
+		draw_colored_polygon(inner_top, Color(0.68, 0.90, 1.0, 0.22 if not disabled else 0.06))
 
-		# 双层锻造金属镶边
+		# 双层锻造金属镶边（外深轮廓 + 明亮暖金镶边 + 内细线）
 		var outer_edge := PackedVector2Array(outer)
 		outer_edge.append(outer[0])
-		draw_polyline(outer_edge, rim_col, 3.2, true)
+		draw_polyline(outer_edge, Color(0.06, 0.08, 0.14, 0.92), 5.0, false)
+		draw_polyline(outer_edge, rim_col, 3.0, false)
 		var inner := _hex_plate(w - 10, h - 10, cut - 3, Vector2(5, 5 + y_off))
 		var inner_edge := PackedVector2Array(inner)
 		inner_edge.append(inner[0])
-		draw_polyline(inner_edge, Color(rim_col.r, rim_col.g, rim_col.b, 0.48), 1.4, true)
+		draw_polyline(inner_edge, Color(rim_col.r, rim_col.g, rim_col.b, 0.58), 1.4, false)
 
 		# 左右金属铆钉点缀
-		draw_circle(Vector2(13, h * 0.5 + y_off), 3.4, rim_col)
-		draw_circle(Vector2(w - 13, h * 0.5 + y_off), 3.4, rim_col)
+		draw_circle(Vector2(13, h * 0.5 + y_off), 3.6, rim_col)
+		draw_circle(Vector2(w - 13, h * 0.5 + y_off), 3.6, rim_col)
 
 	static func _hex_plate(w: float, h: float, cut: float, off: Vector2) -> PackedVector2Array:
 		return PackedVector2Array([
