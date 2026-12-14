@@ -538,7 +538,7 @@ func get_vfx_center_global() -> Vector2:
 
 
 static func is_ironclad_rig_texture(tex_path: String) -> bool:
-	return tex_path.ends_with("battle_classic_ironclad.svg")
+	return tex_path.ends_with("battle_classic_ironclad.svg") or tex_path.find("ironclad_sts2/") != -1
 
 
 func has_ironclad_spine_rig() -> bool:

@@ -25,6 +25,14 @@ RULES: list[tuple[str, int, int]] = [
     ("game/assets/art/heroes/hero_cangqiong.jpg", 420, 80),
     ("game/assets/art/heroes/hero_asura.jpg", 420, 80),
     ("game/assets/art/heroes/hero_setsuna.jpg", 420, 80),
+    ("game/assets/art/ironclad_sts2/hero_ironclad_sts2.jpg", 640, 88),
+]
+
+# 蓝幕精细抠图蒙皮图集：采用 4:4:4 无色度子采样 (subsampling=0) 高保真缩放，严防蓝幕边缘色度渗漏
+CHROMA_RIG_RULES: list[tuple[str, int, int]] = [
+    ("game/assets/art/ironclad_sts2/body_torso_legs.jpg", 640, 91),
+    ("game/assets/art/ironclad_sts2/front_arm_sword.jpg", 576, 91),
+    ("game/assets/art/ironclad_sts2/back_arm_fist.jpg", 512, 91),
 ]
 
 
@@ -48,6 +56,22 @@ def main() -> int:
         after = path.stat().st_size
         total_after += after
         print(f"[optimize_web_assets] {rel}: {before/1024:.1f} KB -> {after/1024:.1f} KB")
+
+    for rel, max_side, quality in CHROMA_RIG_RULES:
+        path = repo_root / rel
+        if not path.exists():
+            continue
+        before = path.stat().st_size
+        total_before += before
+        with Image.open(path) as img:
+            img = img.convert("RGB")
+            w, h = img.size
+            if max(w, h) > max_side:
+                img.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+            img.save(path, format="JPEG", quality=quality, subsampling=0, optimize=True)
+        after = path.stat().st_size
+        total_after += after
+        print(f"[optimize_web_assets][4:4:4] {rel}: {before/1024:.1f} KB -> {after/1024:.1f} KB")
 
     if total_before > 0:
         saved_pct = (1.0 - total_after / total_before) * 100.0

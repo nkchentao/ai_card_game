@@ -5811,37 +5811,47 @@ func _test_phase18_2_standard_mode1_dual_buttons_and_classic_roles() -> void:
 
 
 func _test_sts2_ironclad_spine_rig_and_all_motions() -> void:
-	## 校验对标《杀戮尖塔 2》Spine 2D 分层骨骼网格建模技术重制的【铁甲战士（The Ironclad）】：
-	## 1) 12 张独立高精度厚涂手绘部件 SVG（back/front 大小腿战靴、腰带草摺、高领战损胸甲、STS2立体喙脊锻铁面具+银白乱发+炽绿魔瞳、
-	##    宽刃微曲斩首巨剑、三层叠片战损重肩甲、包铁护手甲）100% 存在且加载为合法 Texture2D；
-	## 2) UnitStageCard 在切换为 classic_ironclad（或套牌模式铁甲战士套牌）时自动启用 IroncladSpineRig 并隐藏平面 TextureRect，切换到其他英雄时自动还原；
-	## 3) 14 关节树、双腿两连杆接地解析 IK、6 段柔性破损猩红披风网格物理随动正常推进零异常；
-	## 4) 全套战斗动作状态机（轻斜劈+实时剑轨刀光带+顿帧、深蹲腾空双手过顶猛砸+裂地火星、360°旋风横扫、双臂横剑铁壁招架、
-	##    恶魔觉醒怒吼、血契撕裂、带格挡弹反火花、轻/重伤关节后仰硬直、单膝跪地插剑战死）与常驻契约魔焰 100% 实机驱动验证。
-	var part_files: Array[String] = [
-		"back_thigh.svg", "back_shin_boot.svg", "front_thigh.svg", "front_shin_boot.svg",
-		"back_upper_arm.svg", "back_forearm_hand.svg", "pelvis_belt.svg", "torso_cuirass.svg",
-		"head_helmet_hair.svg", "greatsword.svg", "front_upper_arm.svg", "front_pauldron.svg",
-		"front_forearm_gauntlet.svg"
+	## 校验 Steam 商业级美术标准 + Spine 2D 同源连续网格多骨骼权重蒙皮（2D LBS）与 FFD 自由形变重制的《杀戮尖塔 2》原版【铁甲战士（The Ironclad）】：
+	## 1) 4 张 Steam 商业级分层厚涂原画（无红披风原版造型：古铜棱角面具+灰白刺发、深棕无袖战衣+黄铜扣皮武装带、异变暗绿疤痕肌肉双臂+皮革护腕、
+	##    猩红宽腿补丁灯笼裤+铁护膝重战靴、缺口宽刃战损斩首大刀）100% 存在，且纯蓝幕零损消溢色生成 RGBA8 真透明纹理（背景 Alpha=0，主体 Alpha=255）；
+	## 2) 3 层高密度 Polygon2D 连续蒙皮网格（_back_arm_mesh / _body_mesh / _front_arm_mesh，活跃蒙皮顶点 >= 150）+ 双腿两连杆接地解析 IK + FFD 自由形变；
+	## 3) 呼吸推进与挥剑动作下 Polygon2D 顶点坐标真实发生连续线性混合蒙皮（2D LBS）与 FFD 自由形变（吸气胸廓膨胀、挥刀速度拉伸 Smear FFD、受击胸腹凹陷 Dent FFD）；
+	## 4) 全套 12 种动作状态机（待机呼吸、轻斜劈+实时剑轨三层油画熔岩刀光带+顿帧、双手腾空过顶猛砸+裂地火星、突刺、360°旋风横扫、双臂横剑招架+护盾幻影、
+	##    施法、恶魔怒吼、血契撕裂、格挡弹反火花、轻/重击胸腹凹陷后仰滑步扬尘、巨剑拄地单膝战死）与全战斗状态质感（恶魔魔焰/腐化黑炎/壁垒护罡/虚弱沉腰/易伤裂红/剧毒绿泡/灾厄紫雾）100% 实机驱动验证。
+	var atlas_files: Array[String] = [
+		"hero_ironclad_sts2.jpg",
+		"body_torso_legs.jpg",
+		"front_arm_sword.jpg",
+		"back_arm_fist.jpg"
 	]
-	for pf in part_files:
-		var full_p: String = IroncladSpineRig.RIG_ASSET_DIR + pf
-		_assert_true(ResourceLoader.exists(full_p), "铁甲战士骨骼切片部件必须存在: %s" % full_p)
+	for af in atlas_files:
+		var full_p: String = IroncladSpineRig.RIG_ASSET_DIR + af
+		_assert_true(ResourceLoader.exists(full_p), "铁甲战士 STS2 商业原画分层图集必须存在: %s" % full_p)
 		var tex_res: Resource = load(full_p)
-		_assert_true(tex_res is Texture2D and (tex_res as Texture2D).get_width() > 0, "铁甲战士部件 %s 必须可加载为有效 Texture2D" % pf)
+		_assert_true(tex_res is Texture2D and (tex_res as Texture2D).get_width() >= 256, "铁甲战士原画 %s 必须可加载为高清 Texture2D" % af)
+
+	# 校验纯蓝幕零损消溢色 RGBA8 真透明纹理提取器
+	var clean_body_tex: Texture2D = IroncladSpineRig.get_clean_alpha_texture(IroncladSpineRig.BODY_TEX_PATH, 512)
+	_assert_true(clean_body_tex != null, "body_torso_legs.jpg 必须成功提取 RGBA8 真透明纹理")
+	var clean_img: Image = clean_body_tex.get_image()
+	_assert_true(clean_img != null and clean_img.get_format() == Image.FORMAT_RGBA8, "抠图输出必须为 FORMAT_RGBA8 真透明格式")
+	_assert_eq(clean_img.get_pixel(4, 4).a8, 0, "左上角纯蓝幕背景像素 Alpha 必须被精准抠除为 0")
+	_assert_eq(clean_img.get_pixel(clean_img.get_width() - 5, 4).a8, 0, "右上角纯蓝幕背景像素 Alpha 必须被精准抠除为 0")
+	var center_px: Color = clean_img.get_pixel(int(clean_img.get_width() * 0.48), int(clean_img.get_height() * 0.50))
+	_assert_eq(center_px.a8, 255, "角色躯干中心像素 Alpha 必须 100% 完整保留为 255")
 
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var enemy_db: EnemyDatabase = dbs["enemy_db"]
 
-	# 验证 CombatView 在原有角色 classic_ironclad 下自动挂载 12 切片骨骼模型
+	# 验证 CombatView 在原有角色 classic_ironclad 下自动挂载 3 层连续 Polygon2D 多骨骼权重蒙皮模型
 	var cv := CombatView.new()
 	root.add_child(cv)
 	cv.setup(card_db, enemy_db)
 	cv.start_battle(
 		["strike", "strike", "defend", "defend", "bash", "inflame", "bloodletting", "whirlwind"],
 		["seapunk"],
-		19101,
+		19201,
 		"铁甲战士",
 		"第 1 关",
 		"",
@@ -5850,61 +5860,90 @@ func _test_sts2_ironclad_spine_rig_and_all_motions() -> void:
 		80,
 		{"role_id": "classic_ironclad"}
 	)
-	_assert_true(cv._hero_stage.has_ironclad_spine_rig(), "选择铁甲战士进入战斗必须启用 IroncladSpineRig 分层骨骼网格模型")
-	_assert_true(not cv._hero_stage._character_tex.visible, "启用分层骨骼模型时静态单张纸片 TextureRect 必须自动隐藏防重影")
+	_assert_true(cv._hero_stage.has_ironclad_spine_rig(), "选择铁甲战士进入战斗必须启用 IroncladSpineRig 多骨骼蒙皮网格模型")
+	_assert_true(not cv._hero_stage._character_tex.visible, "启用多骨骼蒙皮模型时静态单张 TextureRect 必须自动隐藏防重影")
 	var rig: IroncladSpineRig = cv._hero_stage.get_ironclad_spine_rig()
-	_assert_eq(rig.get_part_count(), 13, "铁甲战士骨骼树必须精确装配全部 13 个分层厚涂部件 Sprite2D（外加第14层程序化6段柔性披风网格）")
+	_assert_eq(rig.get_part_count(), 3, "铁甲战士必须装配 3 层连续 Polygon2D 权重蒙皮网格（远侧左臂 / 连续躯干双腿 / 近侧右肩臂巨剑）")
+	_assert_true(rig.get_total_skinned_vertex_count() >= 150, "3 层连续蒙皮网格活跃顶点数必须 >= 150（实际=%d）以保证平滑骨骼弯曲与 FFD 形变" % rig.get_total_skinned_vertex_count())
 
-	# 1. 待机呼吸推进
-	rig._process(0.016)
-	rig._process(0.032)
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.IDLE), "初始状态应为沉重呼吸待机态 IDLE")
+	# 1. 待机沉重胸廓呼吸推进：验证 Polygon2D 连续网格顶点发生真实 LBS + FFD 呼吸位移
+	var body_verts_t0: PackedVector2Array = rig._body_mesh.polygon.duplicate()
+	rig._process(0.25)
+	rig._process(0.35)
+	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.IDLE), "初始状态应为沉重胸廓呼吸待机态 IDLE")
+	var moved_breath_verts: int = 0
+	for vi in range(body_verts_t0.size()):
+		if body_verts_t0[vi].distance_to(rig._body_mesh.polygon[vi]) > 0.05:
+			moved_breath_verts += 1
+	_assert_true(moved_breath_verts >= 20, "待机呼吸期间躯干 Polygon2D 连续网格必须有大量顶点发生真实骨骼蒙皮与胸廓吸气 FFD 形变（实际=%d）" % moved_breath_verts)
 
-	# 2. 标准斜劈（Strike）：采样动态新月剑轨刀光带 + 触发命中顿帧 Hitstop
+	# 2. 标准斜劈（Strike）：3 关节右臂巨剑鞭打蒙皮变形 + 采样动态新月剑轨刀光带 + 命中顿帧 Hitstop
+	var arm_verts_idle: PackedVector2Array = rig._front_arm_mesh.polygon.duplicate()
 	cv._play_hero_attack_motion("strike")
 	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.ATTACK_SLASH), "打出《打击》应触发踏步拧腰挥剑斜劈动作 ATTACK_SLASH")
+	var max_arm_delta: float = 0.0
 	for _step in range(16):
 		rig._process(0.016)
-	_assert_true(rig._slash_samples.size() >= 2, "挥剑斜劈期间必须实时采样剑尖与剑根空间轨迹生成刀光带")
+		for avi in range(mini(arm_verts_idle.size(), rig._front_arm_mesh.polygon.size())):
+			max_arm_delta = maxf(max_arm_delta, arm_verts_idle[avi].distance_to(rig._front_arm_mesh.polygon[avi]))
+	_assert_true(max_arm_delta > 45.0, "挥剑斜劈期间右臂巨剑连续蒙皮网格必须发生大幅关节鞭打与刀刃 FFD 形变（max_delta=%.1f）" % max_arm_delta)
+	_assert_true(rig._slash_samples.size() >= 2, "挥剑斜劈期间必须实时采样剑尖与剑根空间轨迹生成三层油画熔岩刀光带")
 
-	# 3. 双手跳劈千钧猛砸（痛击 Bash / 重锤 Bludgeon）：腾空跃起 + 熔岩裂地 + 锻铁火花
+	# 3. 双手跳劈千钧猛砸（痛击 Bash / 重锤 Bludgeon）：深蹲腾空跃起 + 熔岩裂地 + 锻铁火花
 	cv._play_hero_attack_motion("bash")
 	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.ATTACK_HEAVY_SLAM), "打出《痛击》应触发深蹲腾空双手过顶猛砸动作 ATTACK_HEAVY_SLAM")
 	for _step2 in range(22):
 		rig._process(0.016)
 	_assert_true(rig._sparks.size() > 0, "重剑猛砸命中地面瞬间必须迸射物理抛物线锻铁火星")
 
-	# 4. 360° 旋风大回环（Whirlwind）与双臂横剑铁壁招架（Defend）
+	# 4. 极速突刺（Flash Dash）、360° 旋风大回环（Whirlwind）与双臂横剑铁壁招架（Defend）
+	rig.play_flash_dash(1.0)
+	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.ATTACK_FLASH_DASH), "突刺攻击应触发压身瞬步穿刺 ATTACK_FLASH_DASH")
+	rig._process(0.08)
+
 	cv._hero_stage.play_special_card_action("aoe_whirl", Color("#ef4444"))
 	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.ATTACK_WHIRLWIND), "旋风群攻应触发大回环横扫 ATTACK_WHIRLWIND")
 	rig._process(0.05)
 
 	cv._hero_stage.play_defend_stance()
 	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.DEFEND_BRACE), "获得格挡应触发沉步双臂横剑招架姿态 DEFEND_BRACE")
-	_assert_true(rig._shield_phantom_alpha > 0.5, "横剑招架时身前应浮现赤钢六角重装护盾幻影")
+	_assert_true(rig._shield_phantom_alpha > 0.5, "横剑招架时身前应浮现古铜六角重装护盾罡影")
 
-	# 5. 恶魔契约觉醒咆哮 & 高力量常驻魔焰余烬激活 + 血契献祭
+	# 5. 全战斗状态视觉质感联动：恶魔契约觉醒咆哮 & 高力量魔焰余烬 + 腐化紫焰 + 虚弱/易伤/中毒/灾厄粒子 + 血契撕裂
 	cv._hero_stage.play_special_card_action("form_awaken", Color("#ef4444"))
 	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.POWER_ROAR), "打出恶魔形态应触发仰天震剑咆哮 POWER_ROAR")
 	cv._hero_stage.apply_visual_status_delta("demon_form", 2)
+	cv._hero_stage.apply_visual_status_delta("poison", 5)
+	cv._hero_stage.apply_visual_status_delta("doom", 6)
+	cv._hero_stage.apply_visual_status_delta("vulnerable", 2)
+	cv._hero_stage.apply_visual_status_delta("weak", 1)
 	_assert_true(rig.is_demon_aura_active(), "拥有恶魔形态或高力量时必须自动激活常驻契约魔焰与魔瞳流光")
-	for _step3 in range(10):
+	for _step3 in range(12):
 		rig._process(0.03)
 	_assert_true(rig._embers.size() > 0, "恶魔魔焰常驻态下周身必须持续升腾炼狱火星余烬")
+	_assert_true(rig._status_motes.size() > 0, "中毒/灾厄/易伤状态下周身必须实时生成对应状态质感粒子")
+
+	cv._hero_stage.apply_visual_status_delta("corruption", 1)
+	rig._process(0.02)
+	_assert_true(rig._corruption_intensity > 0.5, "激活腐化状态时必须切换暗紫黑炎轮廓质感")
 
 	cv._hero_stage.play_special_card_action("blood_ritual", Color("#f43f5e"))
 	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.BLOOD_PACT), "打出放血/祭品应触发左手撕裂血契动作 BLOOD_PACT")
 
-	# 6. 带格挡弹反火花 vs 重伤后仰硬直 vs 插剑单膝跪地战死 + 切换其他英雄自动卸载隐藏
+	# 6. 带格挡弹反火花 vs 轻伤/重伤胸腹向内凹陷 FFD 后仰滑步扬尘 vs 插剑单膝跪地战死 + 切换其他英雄自动卸载隐藏
 	cv._hero_stage.play_hit_shake(false, Color.WHITE, true)
 	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.HIT_BLOCKED), "有护甲格挡受击时应触发稳健横剑弹反 HIT_BLOCKED")
+	cv._hero_stage.play_hit_shake(false, Color.WHITE, false)
+	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.HIT_LIGHT), "未格挡轻击时应触发轻伤后仰 HIT_LIGHT")
 	cv._hero_stage.play_hit_shake(true, Color.RED, false)
-	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.HIT_HEAVY), "未格挡重击时应触发关节后折滑步硬直 HIT_HEAVY")
+	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.HIT_HEAVY), "未格挡重击时应触发胸腹凹陷 FFD + 脊柱后折滑步硬直 HIT_HEAVY")
+	_assert_true(rig._hit_ffd_dent > 0.8, "重伤受击瞬间必须触发胸腹网格向内凹陷压缩 FFD 形变")
+	rig._process(0.06)
 	cv._hero_stage.play_death_animation()
 	_assert_eq(rig.get_current_anim_state(), int(IroncladSpineRig.AnimState.DEATH), "生命归零时应触发巨剑拄地单膝跪倒战死动画 DEATH")
 
 	cv._hero_stage.set_hero_appearance("res://assets/art/heroes_classic/battle_classic_silent.svg", Color("#22c55e"), 0)
-	_assert_true(not cv._hero_stage.has_ironclad_spine_rig() and cv._hero_stage._character_tex.visible, "切换至其他角色时必须自动隐藏铁甲战士骨骼并恢复常规立绘显示")
+	_assert_true(not cv._hero_stage.has_ironclad_spine_rig() and cv._hero_stage._character_tex.visible, "切换至其他角色时必须自动隐藏铁甲战士蒙皮模型并恢复常规立绘显示")
 
 	root.remove_child(cv)
 	cv.free()

@@ -179,10 +179,12 @@ def main() -> int:
                 if nb_ch < 0.20 or diff_hc < 0.10:
                     fatal_errors.append(f"点击【标准模式】后未进入选角界面 (lum={lum_ch:.1f}, diff={diff_hc:.2%})")
 
-                # 点击第 2 张全屏英雄立绘切换至【幽冥毒主 · 墨菲斯】
-                page.mouse.click(320, 320)
-                time.sleep(0.8)
+                # 点击第 2 张全屏英雄立绘验证选角切换高亮，随后切回第 1 位【铁甲战士】实机验证 STS2 Spine 多骨骼蒙皮战斗渲染
+                page.mouse.click(320, 180)
+                time.sleep(0.6)
                 page.screenshot(path=str(out_dir / "e2e_03b_char_select_morpheus.png"))
+                page.mouse.click(106, 180)
+                time.sleep(0.6)
 
                 # 点击右下角悬浮【战斗 →】按钮进入极简纯图标分支爬塔地图
                 print("[e2e] 确认角色点击右下角悬浮【战斗 →】进入极简纯图标地图...")
