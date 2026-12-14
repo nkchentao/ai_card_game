@@ -252,6 +252,20 @@ static func resolve_int(spec: Variant, state: CombatState, ctx: Dictionary = {})
 			dynamic_count = state.foresight_count_combat if state != null else 0
 		"crust_consumed_combat":
 			dynamic_count = state.crust_consumed_combat if state != null else 0
+		"sheathed_swords":
+			dynamic_count = state.sheathed_swords if state != null else 0
+		"unsheathed_swords":
+			dynamic_count = state.unsheathed_swords if state != null else 0
+		"total_swords":
+			dynamic_count = state.get_total_intact_swords() if state != null else 0
+		"swords_shattered_combat":
+			dynamic_count = state.swords_shattered_combat if state != null else 0
+		"swords_unsheathed_turn":
+			dynamic_count = state.swords_unsheathed_turn if state != null else 0
+		"broken_blades_played_turn":
+			dynamic_count = state.broken_blades_played_turn if state != null else 0
+		"last_shattered_count":
+			dynamic_count = int(ctx.get("last_shattered_count", 0))
 		"event_value":
 			var key: String = str(d.get("key", "amount"))
 			var ev: Dictionary = ctx.get("event", {})

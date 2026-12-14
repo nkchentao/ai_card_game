@@ -377,6 +377,30 @@
       "name": "板块震裂",
       "color": "#ea580c",
       "description": "引爆自身地壳与护甲掀起全屏地震，重创并震荡削弱敌军"
+    },
+    {
+      "id": "swordbox",
+      "name": "剑匣流转",
+      "color": "#2dd4bf",
+      "description": "操控飞剑出鞘悬空追击或归鞘护体回能，在攻防两端高速切换"
+    },
+    {
+      "id": "sword_mark",
+      "name": "剑痕破绽",
+      "color": "#38bdf8",
+      "description": "在敌人身上镌刻剑痕，叠满 5 层立即无视护甲崩裂重创并恢复 1 点能量"
+    },
+    {
+      "id": "shatter",
+      "name": "碎剑重铸",
+      "color": "#f59e0b",
+      "description": "主动震碎飞剑换取超模爆发并拾取断剑残片，淬火重铸扩充剑匣上限"
+    },
+    {
+      "id": "vigor",
+      "name": "居合剑意",
+      "color": "#fb923c",
+      "description": "按剑藏锋积蓄高额活力（剑意），配合活力保留与多倍斩击一剑破天"
     }
   ],
   "compatibility": {

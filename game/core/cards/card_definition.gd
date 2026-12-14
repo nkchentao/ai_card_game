@@ -199,6 +199,15 @@ func uses_runes() -> bool:
 	return false
 
 
+func uses_swordbox() -> bool:
+	if card_pool == "mode2_swordbox" or has_tag("swordbox") or has_tag("shatter"):
+		return true
+	for eff in effects:
+		if str(eff.get("type", "")) in ["unsheathe_sword", "sheathe_sword", "shatter_sword", "forge_sword"]:
+			return true
+	return false
+
+
 func uses_stars() -> bool:
 	if star_cost > 0 or is_x_star_cost or has_tag("stars"):
 		return true
@@ -289,13 +298,20 @@ func get_passive_rules(upgraded: bool = false) -> Array[Dictionary]:
 func get_first_damage_spec(upgraded: bool = false) -> Variant:
 	for eff in get_effects(upgraded):
 		var et: String = str(eff.get("type", ""))
-		if et in ["damage", "osty_damage", "shoot_arrow", "melody_strike"]:
+		if et in ["damage", "osty_damage", "shoot_arrow", "melody_strike", "damage_vigor_mult"]:
 			return eff.get("amount", 0)
-		if et in ["conditional", "consume_card_charge", "consume_material", "spend_combat_gold"]:
+		if et in ["conditional", "consume_card_charge", "consume_material", "spend_combat_gold", "shatter_sword"]:
 			for sub in eff.get("then_actions", []):
-				if sub is Dictionary and str(sub.get("type", "")) in ["damage", "osty_damage", "shoot_arrow", "melody_strike"]:
+				if sub is Dictionary and str(sub.get("type", "")) in ["damage", "osty_damage", "shoot_arrow", "melody_strike", "damage_vigor_mult"]:
 					return sub.get("amount", 0)
 	return 0
+
+
+func get_vigor_multiplier(upgraded: bool = false) -> int:
+	for eff in get_effects(upgraded):
+		if str(eff.get("type", "")) == "damage_vigor_mult":
+			return maxi(1, int(eff.get("vigor_mult", 2)))
+	return 1
 
 
 func get_base_damage(upgraded: bool = false) -> int:

@@ -723,6 +723,46 @@
           {"type": "draw", "amount": 1}
         ]
       }
+    },
+    {
+      "id": "m2_broken_blade",
+      "name": "断剑残片",
+      "type": "skill",
+      "rarity": "token",
+      "card_pool": "token",
+      "cost": 0,
+      "target": "self",
+      "retain": true,
+      "exhaust_self": true,
+      "art_path": "res://assets/cards/card_m2_broken_blade.svg",
+      "mechanic_tags": ["shatter", "vigor", "retain", "exhaust"],
+      "keywords": ["retain", "exhaust"],
+      "description_template": "保留，消耗。\n获得 4 点活力。本回合每打出 2 张残片，重铸 1 把飞剑并抽 1 张牌。",
+      "effects": [
+        {"type": "apply_status", "target": "self", "status": "vigor", "amount": 4},
+        {
+          "type": "conditional",
+          "conditions": [{"type": "broken_blades_played_gte", "min": 2}],
+          "then_actions": [
+            {"type": "forge_sword", "amount": 1},
+            {"type": "draw", "amount": 1}
+          ]
+        }
+      ],
+      "upgrade": {
+        "description_template": "保留，消耗。\n获得 6 点活力。本回合每打出 2 张残片，重铸 1 把飞剑并抽 1 张牌。",
+        "effects": [
+          {"type": "apply_status", "target": "self", "status": "vigor", "amount": 6},
+          {
+            "type": "conditional",
+            "conditions": [{"type": "broken_blades_played_gte", "min": 2}],
+            "then_actions": [
+              {"type": "forge_sword", "amount": 1},
+              {"type": "draw", "amount": 1}
+            ]
+          }
+        ]
+      }
     }
   ]
 }

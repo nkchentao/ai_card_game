@@ -166,7 +166,13 @@ const VALID_EFFECT_TYPES: Array[String] = [
 	"animate_tools",
 	"foresight_scry",
 	"trigger_prophecy",
-	"quake_shatter"
+	"quake_shatter",
+	# Phase 19.0 标准模式二全新单角色【剑匣剑尊 · 藏锋】剑匣四轴原子动作
+	"unsheathe_sword",
+	"sheathe_sword",
+	"shatter_sword",
+	"forge_sword",
+	"damage_vigor_mult"
 ]
 
 var _packs_by_id: Dictionary = {}        # pack_id -> CardPack
@@ -523,10 +529,10 @@ func _validate_action_list(cid: String, actions: Variant, errors: Array[String])
 			errors.append("卡牌 %s 包含不支持的原子动作: %s" % [cid, etype])
 		if etype == "register_rule":
 			_validate_action_list(cid, eff.get("actions", []), errors)
-		elif etype in ["conditional", "consume_material", "consume_card_charge", "spend_combat_gold"]:
+		elif etype in ["conditional", "consume_material", "consume_card_charge", "spend_combat_gold", "shatter_sword"]:
 			_validate_action_list(cid, eff.get("then_actions", []), errors)
 			_validate_action_list(cid, eff.get("else_actions", []), errors)
-		elif etype in ["damage", "shoot_arrow", "melody_strike"]:
+		elif etype in ["damage", "shoot_arrow", "melody_strike", "damage_vigor_mult"]:
 			_validate_action_list(cid, eff.get("on_kill_actions", []), errors)
 
 

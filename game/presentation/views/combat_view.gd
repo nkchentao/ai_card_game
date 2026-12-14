@@ -51,6 +51,8 @@ const ROLE_BATTLE_VISUALS: Dictionary = {
 	"m2_role_08": {"sprite": "res://assets/art/heroes_mode2/battle_m2_08.svg", "fallback_svg": "res://assets/art/heroes/battle_morpheus.svg", "key_mode": 0, "style": "ranged_poison", "color": "#10b981"},
 	"m2_role_09": {"sprite": "res://assets/art/heroes_mode2/battle_m2_09.svg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#14b8a6"},
 	"m2_role_10": {"sprite": "res://assets/art/heroes_mode2/battle_m2_10.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#eab308"},
+	# 标准模式二 · 全新单精品原创角色【剑匣剑尊 · 藏锋】
+	"m2_role_swordbox": {"sprite": "res://assets/art/heroes_mode2/battle_m2_swordbox.svg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "melee_slash", "color": "#2dd4bf"},
 	# 标准模式一 · 12 位原有职业角色（STS2 原版 5 职业 + 愚者 + 6 大经典 Mod 职业专属矢量全身战斗立绘）
 	"classic_ironclad": {"sprite": "res://assets/art/heroes_classic/battle_classic_ironclad.svg", "fallback_svg": "res://assets/art/heroes/battle_asura.svg", "key_mode": 0, "style": "melee_heavy", "color": "#ef4444"},
 	"classic_silent": {"sprite": "res://assets/art/heroes_classic/battle_classic_silent.svg", "fallback_svg": "res://assets/art/heroes/battle_rinya.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#22c55e"},
@@ -154,6 +156,7 @@ var _fool_quiver_widget: CombatHudWidgets.FoolQuiverWidget = null
 var _fool_melody_widget: CombatHudWidgets.FoolMelodyWidget = null
 var _runesmith_runes_widget: CombatHudWidgets.RunesmithRunesWidget = null
 var _gambler_table_widget: CombatHudWidgets.GamblerTableWidget = null
+var _swordbox_widget: CombatHudWidgets.SwordboxWidget = null
 var _star_counter: CombatHudWidgets.StarCounterWidget = null
 var _enemies_box: HBoxContainer = null
 var _enemy_stages: Array[UnitStageCard] = []
@@ -533,6 +536,13 @@ func _build_ui() -> void:
 	_gambler_table_widget.size = Vector2(156.0, 52.0)
 	_gambler_table_widget.z_index = 9
 	hero_anchor.add_child(_gambler_table_widget)
+
+	# 剑匣剑尊 · 藏锋专属青铜剑匣与出鞘悬浮飞剑阵（左侧剑匣负于英雄背后，右侧出鞘飞剑悬于肩前空中，按需显现）
+	_swordbox_widget = CombatHudWidgets.SwordboxWidget.new()
+	_swordbox_widget.position = Vector2(-50.0, 2.0)
+	_swordbox_widget.size = Vector2(290.0, 210.0)
+	_swordbox_widget.z_index = 9
+	hero_anchor.add_child(_swordbox_widget)
 
 	# 中间：释放区动态光环提示 + 状态说明气泡
 	_center_col = VBoxContainer.new()
@@ -2257,6 +2267,52 @@ func _on_combat_events(events: Array) -> void:
 					var p_col: Color = Color("#fde047") if pk_kind == "royal_four" else Color("#fbbf24")
 					_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(18, -94), pk_lbl, p_col, 26 if pk_kind == "royal_four" else 23)
 				)
+			"swordbox_changed":
+				var sb_act: String = str(ev.get("action", ""))
+				var sb_sh: int = int(ev.get("sheathed", 0))
+				var sb_un: int = int(ev.get("unsheathed", 0))
+				var sb_mx: int = int(ev.get("max_swords", 3))
+				var sb_cnt: int = int(ev.get("count", 1))
+				var sb_delay: float = maxf(0.04, player_phase_base_t)
+				_schedule_fx(sb_delay, func() -> void:
+					if _swordbox_widget != null and _controller != null and _controller.state != null:
+						var cb: int = _controller.state.player.get_status("sword_chase_bonus") if _controller.state.player != null else 0
+						_swordbox_widget.sync_swordbox(_controller.state.swordbox_ui_unlocked, sb_sh, sb_un, sb_mx, cb)
+						_swordbox_widget.play_pulse()
+					if sb_act == "shatter":
+						SoundManager.sfx("shield_break", 1.25, -0.5)
+						_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(-36, -68), "⚔ 碎剑×%d! +断剑残片" % sb_cnt, Color("#fb923c"), 23)
+					elif sb_act == "forge":
+						SoundManager.sfx("relic_trigger", 1.18, -1.0)
+						_floating_text.spawn_text(_hero_stage.get_vfx_center_global() + Vector2(-36, -68), "⚒ 铸剑+%d (%d/%d)" % [sb_cnt, sb_sh + sb_un, sb_mx], Color("#fde047"), 22)
+				)
+			"flying_sword_chase":
+				var ch_tid: String = str(ev.get("target_id", ""))
+				var ch_cnt: int = maxi(1, int(ev.get("swords", 1)))
+				var ch_tot: int = int(ev.get("total_damage", ch_cnt * 2))
+				_push_log("【出鞘飞剑】%d 把飞剑破空追击（共 %d 穿刺）" % [ch_cnt, ch_tot])
+				var ch_delay: float = maxf(0.08, last_player_impact_t + 0.04 if has_player_attack_dmg else player_phase_base_t + 0.06)
+				max_vital_t = maxf(max_vital_t, ch_delay + 0.28)
+				_schedule_fx(ch_delay, func() -> void:
+					SoundManager.sfx("slash_light", 1.42, -1.0)
+					var launch_pos: Vector2 = _swordbox_widget.get_unsheathed_launch_global() if (_swordbox_widget != null and _swordbox_widget.visible) else (_hero_stage.get_vfx_center_global() + Vector2(64.0, -48.0))
+					var t_stg_c: UnitStageCard = _get_stage_by_unit_id(ch_tid)
+					var t_pos_c: Vector2 = t_stg_c.get_vfx_center_global() if t_stg_c != null else (_enemies_box.global_position + _enemies_box.size * 0.5)
+					_vfx_layer.play_flying_sword_chase(launch_pos, t_pos_c, ch_cnt)
+				)
+			"sword_mark_burst":
+				var bm_tid: String = str(ev.get("unit_id", ""))
+				var bm_dmg: int = int(ev.get("damage", 12))
+				var bm_en: int = int(ev.get("energy_gained", 1))
+				_push_log("【剑痕崩裂】无视格挡直伤 %d 点，恢复 %d 点能量！" % [bm_dmg, bm_en])
+				var bm_delay: float = maxf(0.10, last_player_impact_t + 0.08 if has_player_attack_dmg else player_phase_base_t + 0.08)
+				max_vital_t = maxf(max_vital_t, bm_delay + 0.26)
+				_schedule_fx(bm_delay, func() -> void:
+					SoundManager.sfx("energy_gain", 1.20, -0.5)
+					var bm_stg: UnitStageCard = _get_stage_by_unit_id(bm_tid)
+					var bm_pos: Vector2 = bm_stg.get_vfx_center_global() if bm_stg != null else (_enemies_box.global_position + _enemies_box.size * 0.5)
+					_floating_text.spawn_text(bm_pos + Vector2(0, -66), "⚔ 剑痕崩裂 -%d! +%d能量" % [bm_dmg, bm_en], Color("#22d3ee"), 25)
+				)
 			"relic_triggered":
 				var r_id: String = str(ev.get("relic_id", ""))
 				var r_name: String = str(ev.get("relic_name", "宝物"))
@@ -3413,6 +3469,14 @@ func _sync_role_stage_widgets(st: CombatState, hero: UnitState) -> void:
 			st.suits_played_this_turn,
 			st.royal_suits_triggered_turn,
 			st.contracts
+		)
+	if _swordbox_widget != null:
+		_swordbox_widget.sync_swordbox(
+			st.swordbox_ui_unlocked,
+			st.sheathed_swords,
+			st.unsheathed_swords,
+			st.max_swords,
+			hero.get_status("sword_chase_bonus")
 		)
 
 

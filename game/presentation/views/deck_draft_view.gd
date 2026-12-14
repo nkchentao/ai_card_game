@@ -273,6 +273,8 @@ func _build_ui() -> void:
 	_tag_buttons["all"] = all_tag_btn
 
 	for tag_id in _card_db.get_all_tag_ids():
+		if tag_id in ["swordbox", "sword_mark", "shatter"]:
+			continue
 		var tbtn := _make_styled_button(_card_db.get_tag_name(tag_id), Vector2(68, 24), Color("#182538"), Color("#4b6484"))
 		tbtn.add_theme_font_size_override("font_size", 12)
 		var captured_id: String = tag_id

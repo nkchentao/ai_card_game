@@ -46,6 +46,8 @@ func update_statuses(statuses: Dictionary, status_meta: Dictionary = {}) -> void
 		"combat_gold", "active_contracts", "house_edge", "loaded_dice",
 		"know_fate", "prophecy", "astral_stance", "divine_scale",
 		"crust", "tremor", "tectonic_plate", "seismic_core",
+		"sword_mark", "sword_qi_surge", "hidden_edge", "swordbox_resonance", "sword_seeker", "half_vigor_retain",
+		"sword_chase_bonus", "shatter_storm", "deep_scar", "furnace_sword_heart", "boundless_sword_domain", "immortal_sword_intent", "scar_resonance",
 		"plow", "ringing", "slippery", "asleep", "steam_eruption", "withering_presence", "sandpit", "sloth", "mind_rot", "disintegration"
 	]
 	for sid in statuses.keys():
@@ -94,7 +96,7 @@ static func is_debuff_status(sid: String, val: int) -> bool:
 		"ringing", "sloth", "mind_rot", "disintegration", "sandpit", "biased_cognition",
 		"borrowed_time_cost", "neurosurge", "oblivion", "temp_strength_down", "debt", "confused",
 		"deferred_dmg", "stasis", "resonance", "magnetized", "trick_bomb", "burn_mark", "frost_mark",
-		"impaled_arrows", "oil", "tremor"
+		"impaled_arrows", "oil", "tremor", "sword_mark"
 	]
 
 
@@ -132,6 +134,8 @@ static func collect_unit_status_entries(statuses: Dictionary, status_meta: Dicti
 		"combat_gold", "active_contracts", "house_edge", "loaded_dice",
 		"know_fate", "prophecy", "astral_stance", "divine_scale",
 		"crust", "tremor", "tectonic_plate", "seismic_core",
+		"sword_mark", "sword_qi_surge", "hidden_edge", "swordbox_resonance", "sword_seeker", "half_vigor_retain",
+		"sword_chase_bonus", "shatter_storm", "deep_scar", "furnace_sword_heart", "boundless_sword_domain", "immortal_sword_intent", "scar_resonance",
 		"accuracy", "fan_of_knives", "phantom_blades", "accelerant", "envenom", "well_laid_plans", "retain_hand_turn", "tracking", "strangle",
 		"afterimage", "noxious_fumes", "infinite_blades", "tools_of_the_trade", "serpent_form", "speedster",
 		"corrosive_wave", "burst", "master_planner", "wraith_form",
@@ -233,7 +237,8 @@ class _StatusIconItem extends HBoxContainer:
 			"unmovable", "hellraiser", "fan_of_knives", "well_laid_plans", "retain_hand_turn", "tracking",
 			"master_planner", "double_damage", "next_turn_double_damage", "double_block_turn",
 			"reflect", "conqueror_double", "seeking_edge", "forbidden_grimoire", "reaper_form",
-			"necro_mastery", "coop_hibernate", "coop_soulbound", "coop_tank", "confused", "delayed_echo", "time_loop"
+			"necro_mastery", "coop_hibernate", "coop_soulbound", "coop_tank", "confused", "delayed_echo", "time_loop",
+			"half_vigor_retain", "boundless_sword_domain"
 		]:
 			return false
 		return true
@@ -678,6 +683,32 @@ class _StatusIconItem extends HBoxContainer:
 				return "板块构造"
 			"seismic_core":
 				return "震源核心"
+			"sword_mark":
+				return "剑痕"
+			"sword_qi_surge":
+				return "剑气纵横"
+			"hidden_edge":
+				return "藏锋于拙"
+			"swordbox_resonance":
+				return "剑匣共鸣"
+			"sword_seeker":
+				return "寻隙飞剑"
+			"half_vigor_retain":
+				return "人剑合一"
+			"sword_chase_bonus":
+				return "剑阵锋芒"
+			"shatter_storm":
+				return "残剑悲鸣"
+			"deep_scar":
+				return "裂痕深镌"
+			"furnace_sword_heart":
+				return "名剑炉心"
+			"boundless_sword_domain":
+				return "无形剑域"
+			"immortal_sword_intent":
+				return "不灭剑心"
+			"scar_resonance":
+				return "破绽回响"
 			_:
 				var dyn_name: String = str(meta.get("name", ""))
 				return dyn_name if not dyn_name.is_empty() else status_id
@@ -1113,6 +1144,32 @@ class _StatusIconItem extends HBoxContainer:
 				return "在你的回合开始时，自动获得 %d 层【地壳】。" % value
 			"seismic_core":
 				return "每当你消耗或剥落 1 层【地壳】时，对所有敌人造成 %d 点地震伤害。" % value
+			"sword_mark":
+				return "剑痕破绽（当前 %d/5 层）：每叠满 5 层立即崩裂清空 5 层，造成 12 点无视格挡直伤并为剑尊恢复 1 点能量！" % value
+			"sword_qi_surge":
+				return "每当你出鞘 1 把飞剑，自动对所有敌人给予 %d 层【剑痕】。" % value
+			"hidden_edge":
+				return "回合结束时，青铜剑匣中每有 1 把飞剑，额外获得 %d 点活力与 1 点格挡。" % value
+			"swordbox_resonance":
+				return "每当你归鞘飞剑时，每收回 1 把获得 %d 点活力，并抽 1 张牌（每回合最多 2 次）。" % value
+			"sword_seeker":
+				return "你的出鞘飞剑每次追击时，额外给予目标 %d 层【剑痕】。" % value
+			"half_vigor_retain":
+				return "本回合你的攻击牌消耗活力时，保留一半（向下取整）的活力不消散！"
+			"sword_chase_bonus":
+				return "你的出鞘飞剑每次追击造成的穿刺伤害提高 +%d 点。" % value
+			"shatter_storm":
+				return "每当你震碎 1 把飞剑时，对所有敌人造成 %d 点残剑穿刺伤害并给予 2 层【剑痕】。" % value
+			"deep_scar":
+				return "敌人的【剑痕】满 5 层崩裂时，造成的无视格挡直伤额外提高 +%d 点。" % value
+			"furnace_sword_heart":
+				return "回合结束时，若本回合曾碎剑，名剑炉心自动为你重铸 %d 把飞剑归入青铜剑匣。" % value
+			"boundless_sword_domain":
+				return "无形剑域：回合结束时，你的出鞘悬浮飞剑同样视作留在匣中（提供护体剑罡格挡与藏锋养剑加成）。"
+			"immortal_sword_intent":
+				return "每个回合开始时，自动获得 %d 点活力并出鞘 1 把飞剑。" % value
+			"scar_resonance":
+				return "每当任意敌人的【剑痕】满 5 层崩裂时，抽 1 张牌并获得 %d 点格挡。" % value
 			_:
 				return "「%s」持续生效中（当前强度 %d）。" % [_cn_name(), value]
 
@@ -1151,7 +1208,9 @@ class _TransparentGlyph extends Control:
 		"elem_ignis", "elem_terra", "elem_aqua", "potency", "active_runes", "master_anvil", "elemental_furnace",
 		"combat_gold", "active_contracts", "house_edge", "loaded_dice",
 		"know_fate", "prophecy", "astral_stance", "divine_scale",
-		"crust", "tremor", "tectonic_plate", "seismic_core"
+		"crust", "tremor", "tectonic_plate", "seismic_core",
+		"sword_mark", "sword_qi_surge", "hidden_edge", "swordbox_resonance", "sword_seeker", "half_vigor_retain",
+		"sword_chase_bonus", "shatter_storm", "deep_scar", "furnace_sword_heart", "boundless_sword_domain", "immortal_sword_intent", "scar_resonance"
 	]
 
 	var status_id: String = ""
@@ -2052,6 +2111,36 @@ class _TransparentGlyph extends Control:
 				var geo_c: Color = Color("#ea580c") if status_id in ["tremor", "seismic_core"] else Color("#a8a29e")
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-9, 7), c + Vector2(-5, -6), c + Vector2(0, -9), c + Vector2(6, -5), c + Vector2(9, 7)]), geo_c)
 				draw_polyline(PackedVector2Array([c + Vector2(-2, -7), c + Vector2(2, 0), c + Vector2(-1, 6)]), Color("#fde047"), 2.0, false)
+			"sword_mark", "deep_scar", "scar_resonance":
+				# 寒青十字破绽剑痕与裂隙星芒
+				var sm_c: Color = Color("#22d3ee") if status_id == "sword_mark" else (Color("#f43f5e") if status_id == "deep_scar" else Color("#5eead4"))
+				draw_line(c + Vector2(-8, -8), c + Vector2(8, 8), sm_c, 3.0, false)
+				draw_line(c + Vector2(8, -8), c + Vector2(-8, 8), sm_c, 2.6, false)
+				draw_line(c + Vector2(-5, -5), c + Vector2(5, 5), Color("#ffffff"), 1.4, false)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(4, 0), c + Vector2(0, 4), c + Vector2(-4, 0)]), Color("#fef08a"))
+			"sword_qi_surge", "sword_seeker", "sword_chase_bonus":
+				# 青金破空双飞剑徽记
+				var sq_c: Color = Color("#2dd4bf") if status_id != "sword_chase_bonus" else Color("#fbbf24")
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-8, 5), c + Vector2(3, -8), c + Vector2(8, -9), c + Vector2(5, -4), c + Vector2(-5, 8)]), sq_c)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-2, 9), c + Vector2(7, -1), c + Vector2(10, -2), c + Vector2(8, 2), c + Vector2(0, 10)]), Color("#99f6e4"))
+				draw_line(c + Vector2(-9, 3), c + Vector2(-3, 9), Color("#eab308"), 2.2, false)
+			"hidden_edge", "swordbox_resonance", "boundless_sword_domain", "unbroken_sheath":
+				# 青铜剑匣与护体剑罡法环
+				draw_rect(Rect2(c + Vector2(-5.5, -8.5), Vector2(11, 17)), Color("#134e4a"), true)
+				draw_rect(Rect2(c + Vector2(-5.5, -8.5), Vector2(11, 17)), Color("#d97706"), false, 1.8)
+				draw_line(c + Vector2(0, -10.5), c + Vector2(0, -6.5), Color("#fde047"), 2.6, false)
+				draw_arc(c, 9.6, -PI * 0.75, PI * 0.75, 14, Color("#2dd4bf"), 1.8, false)
+			"half_vigor_retain", "immortal_sword_intent":
+				# 琥珀居合剑心金辉
+				draw_arc(c, 8.6, 0.0, TAU, 16, Color("#f59e0b"), 2.0, false)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(3.5, 2), c + Vector2(0, 9), c + Vector2(-3.5, 2)]), Color("#fef08a"))
+				draw_line(c + Vector2(-5, 3), c + Vector2(5, 3), Color("#d97706"), 2.2, false)
+			"shatter_storm", "furnace_sword_heart":
+				# 赤金碎剑残片与名剑铸炉
+				var sh_c: Color = Color("#fb923c") if status_id == "shatter_storm" else Color("#f59e0b")
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-8, 6), c + Vector2(-2, -3), c + Vector2(2, 1), c + Vector2(-4, 9)]), sh_c)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(1, -4), c + Vector2(8, -9), c + Vector2(6, -1)]), Color("#fef08a"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(3, 2), c + Vector2(9, 0), c + Vector2(7, 7)]), Color("#f43f5e"))
 			_:
 				# 未来 AI 生成新能力牌默认透明金星徽记
 				draw_colored_polygon(PackedVector2Array([

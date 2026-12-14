@@ -203,6 +203,18 @@ static func evaluate_one(cond: Dictionary, state: CombatState, ctx: Dictionary =
 			return state != null and state.foresight_count_this_turn >= int(cond.get("min", 1))
 		"self_crust_gte":
 			return state != null and state.player != null and state.player.get_status("crust") >= int(cond.get("min", 1))
+		"has_unsheathed_sword":
+			return state != null and state.unsheathed_swords >= int(cond.get("min", 1))
+		"has_sheathed_sword":
+			return state != null and state.sheathed_swords >= int(cond.get("min", 1))
+		"has_any_sword":
+			return state != null and state.get_total_intact_swords() >= int(cond.get("min", 1))
+		"no_unsheathed_swords":
+			return state != null and state.unsheathed_swords == 0
+		"shattered_this_turn":
+			return state != null and state.swords_shattered_turn >= int(cond.get("min", 1))
+		"broken_blades_played_gte":
+			return state != null and state.broken_blades_played_turn >= int(cond.get("min", 2))
 		"always":
 			return true
 		_:

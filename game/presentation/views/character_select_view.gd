@@ -65,6 +65,20 @@ func _process(delta: float) -> void:
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+	# 单精品角色时铺设深青玄墨尖塔大厅底衬，完整居中展现全身竖幅立绘不裁切头脚
+	if _roles.size() == 1:
+		var single_bg := TextureRect.new()
+		single_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		single_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		single_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		if ResourceLoader.exists("res://assets/art/bg_spire_arena.jpg"):
+			single_bg.texture = load("res://assets/art/bg_spire_arena.jpg")
+		add_child(single_bg)
+		var single_shade := ColorRect.new()
+		single_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		single_shade.color = Color(0.02, 0.06, 0.09, 0.84)
+		add_child(single_shade)
+
 	# 1. 高清英雄立绘无缝矩阵 100% 铺满整个屏幕（12 英雄为 2×6，10 英雄为 2×5，立绘上零遮挡文字）
 	var heroes_grid := GridContainer.new()
 	heroes_grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -262,7 +276,7 @@ func _build_role_tile(role: Dictionary, idx: int) -> PanelContainer:
 	var tex := TextureRect.new()
 	tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if _roles.size() == 1 else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var p_path: String = str(role.get("portrait_path", ""))
 	if not p_path.is_empty() and ResourceLoader.exists(p_path):
@@ -295,7 +309,7 @@ func _select_role(idx: int) -> void:
 		var p: PanelContainer = _role_card_panels[i]
 		var r_col := Color(str(_roles[i].get("theme_color", _roles[i].get("accent_color", "#fde047"))))
 		var st := StyleBoxFlat.new()
-		st.bg_color = Color("#020617")
+		st.bg_color = Color(0.01, 0.03, 0.06, 0.35) if _roles.size() == 1 else Color("#020617")
 		if i == idx:
 			st.border_color = r_col.lightened(0.18)
 			st.set_border_width_all(4)

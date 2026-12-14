@@ -35,7 +35,8 @@ const BASIC_EXCLUDED_IDS: Array[String] = [
 	"strike_runesmith", "defend_runesmith",
 	"strike_gambler", "defend_gambler",
 	"strike_prophet", "defend_prophet",
-	"strike_geowalker", "defend_geowalker"
+	"strike_geowalker", "defend_geowalker",
+	"m2_sb_strike", "m2_sb_defend"
 ]
 const ALL_PLAYABLE_POOLS: Array[String] = [
 	"ironclad", "silent", "defect", "regent", "necrobinder",
@@ -46,13 +47,10 @@ const STANDARD_ALLOWED_POOLS: Array[String] = [
 	"ironclad", "silent", "defect", "regent", "necrobinder",
 	"fool", "cultist", "engineer", "runesmith", "gambler", "prophet", "geowalker"
 ]
-# Phase 9.0 & 16.0：标准模式二（4 位独立原创角色 × 50 张专属套牌 = 200 张原创平衡牌，与标准模式一 100% 物理隔离！）
-const MODE2_ALLOWED_POOLS: Array[String] = ["mode2", "mode2_chrono", "mode2_resonance", "mode2_trickster", "mode2_alchemy"]
+# Phase 19.0：标准模式二（全新单精品原创角色【剑匣剑尊 · 藏锋】62 张四机制混搭套牌，与标准模式一及套牌模式 100% 物理隔离！）
+const MODE2_ALLOWED_POOLS: Array[String] = ["mode2_swordbox"]
 const MODE2_ROLE_POOL_MAP: Dictionary = {
-	"m2_role_01": ["mode2_chrono"],
-	"m2_role_02": ["mode2_resonance"],
-	"m2_role_03": ["mode2_trickster"],
-	"m2_role_04": ["mode2_alchemy"]
+	"m2_role_swordbox": ["mode2_swordbox"]
 }
 const CLASSIC_ROLE_POOL_MAP: Dictionary = {
 	"classic_ironclad": ["ironclad"],
@@ -1407,6 +1405,23 @@ func _extract_card_mechanic_roles(def: CardDefinition) -> Dictionary:
 			provides["crust"] = true
 		elif et in ["shatter_crust", "quake_shatter"] and not has_unconditional_base_output:
 			requires["crust"] = true
+
+		# 7) 标准模式二【剑匣剑尊·藏锋】：出鞘/归鞘、碎剑/铸剑、剑痕/深镌
+		if et == "unsheathe_sword":
+			provides["unsheathed_sword"] = true
+		elif et == "sheathe_sword" and not has_unconditional_base_output:
+			requires["unsheathed_sword"] = true
+		if et == "shatter_sword":
+			provides["shattered_sword"] = true
+		elif et == "apply_status" and not amt_is_neg and st_id in ["shatter_storm", "furnace_sword_heart"]:
+			requires["shattered_sword"] = true
+		if et == "apply_status" and not amt_is_neg:
+			if st_id in ["sword_mark", "sword_qi_surge", "sword_seeker"]:
+				provides["sword_mark"] = true
+			elif st_id in ["deep_scar", "scar_resonance"]:
+				requires["sword_mark"] = true
+		elif et == "register_rule" and trig == "on_sword_mark_burst":
+			requires["sword_mark"] = true
 
 		# --- 动态数值源纯 0 收益前置依赖（严守零误杀：仅拦截无前置时完全 0 伤害/0 格挡/0 效果的牌） ---
 		for val_spec in [raw_amt, raw_hits]:

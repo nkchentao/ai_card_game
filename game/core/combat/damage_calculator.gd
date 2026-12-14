@@ -18,7 +18,8 @@ static func calculate_attack_damage(base_damage: int, attacker: UnitState, defen
 	var is_osty: bool = (card_inst != null and card_inst.definition.is_osty_attack)
 	var strength: int = attacker.get_status("strength") if (attacker != null and not is_osty) else 0
 	var osty_bonus: int = attacker.get_status("calcify") if (attacker != null and attacker.is_player and is_osty) else 0
-	var vigor_bonus: int = attacker.get_status("vigor") if (attacker != null and attacker.is_player and not is_osty) else 0
+	var vigor_mult: int = card_inst.definition.get_vigor_multiplier(card_inst.is_effectively_upgraded(state)) if (card_inst != null and card_inst.definition != null) else 1
+	var vigor_bonus: int = (attacker.get_status("vigor") * vigor_mult) if (attacker != null and attacker.is_player and not is_osty) else 0
 	var aim_bonus: int = 0
 	if attacker != null and attacker.is_player and card_inst != null and _card_uses_arrow_aim(card_inst, state):
 		aim_bonus = attacker.get_status("aim")

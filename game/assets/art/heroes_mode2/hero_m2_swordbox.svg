@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768" width="512" height="768">
+  <defs>
+    <radialGradient id="sbBg" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#0f3d3e"/>
+      <stop offset="38%" stop-color="#0a1f26"/>
+      <stop offset="75%" stop-color="#070d14"/>
+      <stop offset="100%" stop-color="#030508"/>
+    </radialGradient>
+    <radialGradient id="sbHalo" cx="50%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#99f6e4" stop-opacity="0.72"/>
+      <stop offset="32%" stop-color="#2dd4bf" stop-opacity="0.42"/>
+      <stop offset="68%" stop-color="#0d9488" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0d9488" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sbBronze" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d6a85a"/>
+      <stop offset="45%" stop-color="#8b6229"/>
+      <stop offset="100%" stop-color="#3b2810"/>
+    </linearGradient>
+    <linearGradient id="sbBoxBody" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#15262b"/>
+      <stop offset="50%" stop-color="#223b42"/>
+      <stop offset="100%" stop-color="#0e1a1e"/>
+    </linearGradient>
+    <linearGradient id="sbRobe" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="52%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#05080f"/>
+    </linearGradient>
+    <linearGradient id="sbJadeBlade" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdfa"/>
+      <stop offset="45%" stop-color="#5eead4"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="sbAmberGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 暗黑青玄底图与剑阵法环 -->
+  <rect width="512" height="768" fill="url(#sbBg)"/>
+  <circle cx="256" cy="310" r="230" fill="url(#sbHalo)"/>
+  <circle cx="256" cy="310" r="196" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="18 10" opacity="0.38"/>
+  <circle cx="256" cy="310" r="162" fill="none" stroke="#d6a85a" stroke-width="1.8" stroke-dasharray="8 8" opacity="0.45"/>
+  <polygon points="256,102 436,414 76,414" fill="none" stroke="#2dd4bf" stroke-width="1.5" opacity="0.22"/>
+  <polygon points="256,518 436,206 76,206" fill="none" stroke="#f59e0b" stroke-width="1.5" opacity="0.18"/>
+
+  <!-- 周身环绕的 4 把出鞘青金飞剑 -->
+  <g stroke="#061317" stroke-width="2.5" stroke-linejoin="round">
+    <!-- 左上飞剑 -->
+    <g transform="translate(88,188) rotate(-28)">
+      <polygon points="0,-78 10,-16 6,54 -6,54 -10,-16" fill="url(#sbJadeBlade)"/>
+      <line x1="0" y1="-70" x2="0" y2="48" stroke="#ffffff" stroke-width="2" opacity="0.85"/>
+      <polygon points="-18,54 18,54 12,64 -12,64" fill="url(#sbBronze)"/>
+      <rect x="-4" y="64" width="8" height="22" fill="#451a03"/>
+      <circle cx="0" cy="90" r="5" fill="#d6a85a"/>
+    </g>
+    <!-- 右上飞剑 -->
+    <g transform="translate(424,188) rotate(28)">
+      <polygon points="0,-78 10,-16 6,54 -6,54 -10,-16" fill="url(#sbJadeBlade)"/>
+      <line x1="0" y1="-70" x2="0" y2="48" stroke="#ffffff" stroke-width="2" opacity="0.85"/>
+      <polygon points="-18,54 18,54 12,64 -12,64" fill="url(#sbBronze)"/>
+      <rect x="-4" y="64" width="8" height="22" fill="#451a03"/>
+      <circle cx="0" cy="90" r="5" fill="#d6a85a"/>
+    </g>
+    <!-- 左下飞剑 -->
+    <g transform="translate(64,395) rotate(-46)">
+      <polygon points="0,-68 9,-12 5,46 -5,46 -9,-12" fill="url(#sbJadeBlade)"/>
+      <line x1="0" y1="-60" x2="0" y2="40" stroke="#ffffff" stroke-width="1.8" opacity="0.8"/>
+      <polygon points="-15,46 15,46 10,55 -10,55" fill="url(#sbBronze)"/>
+      <rect x="-3.5" y="55" width="7" height="18" fill="#451a03"/>
+    </g>
+    <!-- 右下飞剑 -->
+    <g transform="translate(448,395) rotate(46)">
+      <polygon points="0,-68 9,-12 5,46 -5,46 -9,-12" fill="url(#sbJadeBlade)"/>
+      <line x1="0" y1="-60" x2="0" y2="40" stroke="#ffffff" stroke-width="1.8" opacity="0.8"/>
+      <polygon points="-15,46 15,46 10,55 -10,55" fill="url(#sbBronze)"/>
+      <rect x="-3.5" y="55" width="7" height="18" fill="#451a03"/>
+    </g>
+  </g>
+
+  <!-- 背后斜负巨型青铜六槽剑匣 -->
+  <g transform="translate(316,286) rotate(14)">
+    <!-- 匣内露出的三把匣中剑剑柄与剑穗 -->
+    <g stroke="#061014" stroke-width="2.5">
+      <rect x="-38" y="-212" width="10" height="36" fill="#78350f"/>
+      <polygon points="-47,-176 -19,-176 -24,-166 -42,-166" fill="url(#sbBronze)"/>
+      <circle cx="-33" cy="-216" r="6" fill="#2dd4bf"/>
+      <rect x="-5" y="-226" width="10" height="50" fill="#78350f"/>
+      <polygon points="-16,-176 16,-176 11,-166 -11,-166" fill="url(#sbAmberGlow)"/>
+      <circle cx="0" cy="-230" r="7" fill="#fbbf24"/>
+      <path d="M7,-230 Q28,-218 24,-190" fill="none" stroke="#ef4444" stroke-width="3"/>
+      <rect x="28" y="-210" width="10" height="34" fill="#78350f"/>
+      <polygon points="19,-176 47,-176 42,-166 24,-166" fill="url(#sbBronze)"/>
+      <circle cx="33" cy="-214" r="6" fill="#2dd4bf"/>
+    </g>
+    <!-- 青铜剑匣主体 -->
+    <rect x="-56" y="-168" width="112" height="340" rx="10" fill="url(#sbBoxBody)" stroke="url(#sbBronze)" stroke-width="6"/>
+    <rect x="-44" y="-152" width="88" height="308" rx="4" fill="none" stroke="#2dd4bf" stroke-width="2" opacity="0.55"/>
+    <!-- 饕餮青铜横箍与阵眼 -->
+    <rect x="-60" y="-96" width="120" height="18" rx="3" fill="url(#sbBronze)" stroke="#090d14" stroke-width="2.5"/>
+    <rect x="-60" y="18" width="120" height="18" rx="3" fill="url(#sbBronze)" stroke="#090d14" stroke-width="2.5"/>
+    <circle cx="0" cy="-38" r="20" fill="#0d1f24" stroke="url(#sbBronze)" stroke-width="4"/>
+    <polygon points="0,-52 12,-38 0,-24 -12,-38" fill="#2dd4bf"/>
+  </g>
+
+  <!-- 剑尊玄黑金边大氅与肩甲 -->
+  <path d="M88,768 L124,424 Q146,356 206,344 L306,344 Q368,358 390,428 L426,768 Z" fill="url(#sbRobe)" stroke="#05080f" stroke-width="4"/>
+  <!-- 胸前交领剑袍与青铜护心镜 -->
+  <path d="M188,348 L256,466 L324,348 L354,520 L158,520 Z" fill="#13222e" stroke="#d6a85a" stroke-width="3"/>
+  <path d="M214,346 L256,436 L298,346" fill="none" stroke="#2dd4bf" stroke-width="3" opacity="0.85"/>
+  <!-- 左右玄金肩甲 -->
+  <path d="M110,418 Q144,348 204,352 L186,426 Q142,424 110,418 Z" fill="url(#sbBoxBody)" stroke="url(#sbBronze)" stroke-width="4"/>
+  <path d="M402,418 Q368,348 308,352 L326,426 Q370,424 402,418 Z" fill="url(#sbBoxBody)" stroke="url(#sbBronze)" stroke-width="4"/>
+  <!-- 斜跨胸前的青铜剑匣背带与阵盘扣 -->
+  <path d="M174,350 L338,538 L314,558 L152,368 Z" fill="#422a14" stroke="#d6a85a" stroke-width="2.5"/>
+  <circle cx="256" cy="456" r="24" fill="#0f292e" stroke="url(#sbBronze)" stroke-width="5"/>
+  <circle cx="256" cy="456" r="10" fill="#2dd4bf"/>
+
+  <!-- 头部、银白高马尾与冷峻面容 -->
+  <!-- 飘扬银白剑客长发 -->
+  <path d="M222,170 Q158,150 118,224 Q158,214 192,236 Z" fill="#cbd5e1" stroke="#0f172a" stroke-width="3"/>
+  <path d="M256,148 Q318,120 374,174 Q330,184 304,216 Z" fill="#94a3b8" stroke="#0f172a" stroke-width="3"/>
+  <!-- 青铜剑冠束发 -->
+  <polygon points="232,162 256,132 280,162 270,182 242,182" fill="url(#sbBronze)" stroke="#090d14" stroke-width="3"/>
+  <circle cx="256" cy="158" r="5" fill="#2dd4bf"/>
+  <!-- 颈部与脸庞 -->
+  <rect x="236" y="308" width="40" height="46" rx="10" fill="#d6bc9c" stroke="#0f172a" stroke-width="3"/>
+  <path d="M206,222 Q206,180 256,180 Q306,180 306,222 L300,282 Q284,322 256,324 Q228,322 212,282 Z" fill="#ead3b5" stroke="#0f172a" stroke-width="3.5"/>
+  <!-- 额前银白碎发 -->
+  <path d="M202,232 Q206,174 256,174 Q308,174 310,234 Q288,204 266,226 L256,200 L238,230 Q218,206 202,232 Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="3"/>
+  <!-- 冷冽青金灵眸 -->
+  <polygon points="220,248 244,252 240,260 222,256" fill="#0f172a"/>
+  <circle cx="233" cy="254" r="3.5" fill="#2dd4bf"/>
+  <polygon points="292,248 268,252 272,260 290,256" fill="#0f172a"/>
+  <circle cx="279" cy="254" r="3.5" fill="#2dd4bf"/>
+  <line x1="216" y1="240" x2="246" y2="246" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="296" y1="240" x2="266" y2="246" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M244,296 Q256,292 268,296" fill="none" stroke="#475569" stroke-width="2.8" stroke-linecap="round"/>
+
+  <!-- 身前横按的居合蓄势主剑（琥珀剑意半出鞘一线寒光） -->
+  <g transform="translate(256,576) rotate(-8)">
+    <!-- 剑鞘 -->
+    <rect x="-190" y="-14" width="290" height="28" rx="6" fill="#13252c" stroke="url(#sbBronze)" stroke-width="4"/>
+    <line x1="-172" y1="0" x2="86" y2="0" stroke="#2dd4bf" stroke-width="2" opacity="0.65"/>
+    <!-- 半出鞘的璀璨琥珀青金剑刃寒光（居合养剑） -->
+    <rect x="98" y="-9" width="52" height="18" fill="url(#sbAmberGlow)"/>
+    <circle cx="118" cy="0" r="26" fill="#fbbf24" opacity="0.32"/>
+    <line x1="92" y1="-28" x2="144" y2="28" stroke="#fef3c7" stroke-width="2.5"/>
+    <line x1="92" y1="28" x2="144" y2="-28" stroke="#5eead4" stroke-width="2.5"/>
+    <!-- 剑格与剑柄 -->
+    <polygon points="146,-34 164,-22 164,22 146,34 136,18 136,-18" fill="url(#sbBronze)" stroke="#090d14" stroke-width="3"/>
+    <rect x="164" y="-10" width="76" height="20" rx="4" fill="#451a03" stroke="#d6a85a" stroke-width="2.5"/>
+    <!-- 青铜剑穗 -->
+    <path d="M240,0 Q264,26 254,74" fill="none" stroke="#2dd4bf" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="254" cy="78" r="6" fill="#d6a85a"/>
+    <!-- 按在剑柄上的右手与掐剑诀的左手 -->
+    <rect x="174" y="-18" width="38" height="34" rx="10" fill="#ead3b5" stroke="#0f172a" stroke-width="3"/>
+    <rect x="-46" y="-22" width="40" height="34" rx="10" fill="#ead3b5" stroke="#0f172a" stroke-width="3"/>
+  </g>
+
+  <!-- 前景青金剑气粒子 -->
+  <g fill="#5eead4" opacity="0.75">
+    <circle cx="118" cy="520" r="3.5"/>
+    <circle cx="398" cy="496" r="4"/>
+    <circle cx="164" cy="142" r="3"/>
+    <circle cx="358" cy="126" r="3.5"/>
+    <circle cx="294" cy="648" r="3"/>
+  </g>
+</svg>

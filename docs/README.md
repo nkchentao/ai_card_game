@@ -9,13 +9,13 @@
 | 编号 | 模块名称 | 产品设计文档 (`docs/design/`) | 产品状态 | 实现设计文档 (`docs/implementation/`) | 实现设计状态 | 代码同步状态 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 00 | 总纲与全局架构 | [00_overview.md](./design/00_overview.md) | Phase 1 定稿 | [00_architecture_principles.md](./implementation/00_architecture_principles.md) | Phase 1 定稿 | Phase 1 已同步 |
-| 01 | 核心战斗系统 | [01_combat_core.md](./design/01_combat_core.md) | Phase 1 定稿 | [01_combat_engine_impl.md](./implementation/01_combat_engine_impl.md) | Phase 18.1 定稿 | Phase 18.1 已同步（赌徒扑克四花色同花/四花满贯彩金 + 愚者射箭钉入/飞回事件流 + 邪教徒营火献祭开局仪式加成） |
-| 02 | 机制体系与千卡标签 | [02_mechanics_and_cards.md](./design/02_mechanics_and_cards.md) | Phase 18.1 定稿 | [02_card_and_mechanic_impl.md](./implementation/02_card_and_mechanic_impl.md) | Phase 18.1 定稿 | Phase 18.1 已同步（全12职业881张活跃卡 + 蛇教赌徒全套57卡与《诡巧工具》原生♠♥♣♦四花色属性） |
-| 03 | 卡牌探索与牌池收敛 | [03_card_discovery.md](./design/03_card_discovery.md) | Phase 18.2 定稿 | [03_card_discovery_impl.md](./implementation/03_card_discovery_impl.md) | Phase 18.2 定稿 | Phase 18.2 已同步（标准模式一双按钮：【聚类角色】12职业融合聚类英雄 + 【原有角色】12原版/Mod单职业专属牌池与初始卡组） |
+| 01 | 核心战斗系统 | [01_combat_core.md](./design/01_combat_core.md) | Phase 1 定稿 | [01_combat_engine_impl.md](./implementation/01_combat_engine_impl.md) | Phase 19.0 定稿 | Phase 19.0 已同步（新增模式二【剑匣剑尊·藏锋】出鞘飞剑追击/归鞘护体/碎剑重铸/剑痕满5层破绽崩裂回费引擎） |
+| 02 | 机制体系与千卡标签 | [02_mechanics_and_cards.md](./design/02_mechanics_and_cards.md) | Phase 19.0 定稿 | [02_card_and_mechanic_impl.md](./implementation/02_card_and_mechanic_impl.md) | Phase 19.0 定稿 | Phase 19.0 已同步（模式一12职业 + 模式二全新单角色【藏锋】62张专属四机制混搭牌与《断剑残片》） |
+| 03 | 卡牌探索与牌池收敛 | [03_card_discovery.md](./design/03_card_discovery.md) | Phase 19.0 定稿 | [03_card_discovery_impl.md](./implementation/03_card_discovery_impl.md) | Phase 19.0 定稿 | Phase 19.0 已同步（模式一双按钮【聚类角色/原有角色】 + 模式二独立【藏锋】60×60净协同矩阵物理隔离） |
 | 04 | 关卡与地图节点 | [04_level_and_map.md](./design/04_level_and_map.md) | Phase 18.1 定稿 | [04_level_and_map_impl.md](./implementation/04_level_and_map_impl.md) | Phase 18.1 定稿 | Phase 18.1 已同步（STS1:1纵向15层+Boss地图 + 营火休息处邪教徒【献祭】删牌获永久开局仪式与金色羽毛+） |
 | 05 | 难度曲线与敌人 AI | [05_difficulty_scaling.md](./design/05_difficulty_scaling.md) | Phase 1 定稿（远期待深化） | [05_difficulty_scaling_impl.md](./implementation/05_difficulty_scaling_impl.md) | Phase 5.4 定稿 | Phase 5.4 已同步（三幕四版81场遭遇+全精英/Boss官方特性1:1精准对齐） |
-| 06 | 遗物、成长与存档 | [06_relics_and_progression.md](./design/06_relics_and_progression.md) | Phase 18.2 定稿 | [06_progression_and_save_impl.md](./implementation/06_progression_and_save_impl.md) | Phase 18.2 定稿 | Phase 18.2 已同步（全库 STS2 宝物 + 12 聚类角色轻宝物 + 12 原有角色专属官方/机制初始宝物） |
-| 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | Phase 18.2 定稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | Phase 18.2 定稿 | Phase 18.2 已同步（标准模式一双按钮入口 + 12 原有角色专属 SVG 肖像与战斗立绘 + 角色产品级卡面徽章与战场挂件） |
+| 06 | 遗物、成长与存档 | [06_relics_and_progression.md](./design/06_relics_and_progression.md) | Phase 19.0 定稿 | [06_progression_and_save_impl.md](./implementation/06_progression_and_save_impl.md) | Phase 19.0 定稿 | Phase 19.0 已同步（全库 STS2 宝物 + 模式一聚类/原有各12宝物 + 模式二藏锋专属【青铜剑穗】） |
+| 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | Phase 19.0 定稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | Phase 19.0 定稿 | Phase 19.0 已同步（首页点亮【标准模式二】 + 战场青铜剑匣&悬浮飞剑阵挂件 + 飞剑追击特效与剑痕图标） |
 | 08 | 局域网联机合作模式 | [08_lan_coop_multiplayer.md](./design/08_lan_coop_multiplayer.md) | Phase 8.0 定稿 | [08_lan_coop_multiplayer_impl.md](./implementation/08_lan_coop_multiplayer_impl.md) | Phase 16.1 定稿 | Phase 16.1 已同步（高对比双栏联机大厅 + 内置全触屏大按钮 IP:端口数字小键盘 + 剪贴板智能粘贴 + 局域网 UDP 房间自动发现一键直连 + 2~4人STS2全规则） |
 
 ---

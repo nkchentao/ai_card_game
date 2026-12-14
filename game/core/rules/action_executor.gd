@@ -79,8 +79,10 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 							"card_uid": card.uid if card != null else -1
 						}, events)
 			if card != null and not card.definition.is_osty_attack and st.player.get_status("vigor") > 0:
-				st.player.set_status("vigor", 0)
-				events.append({"type": "status_changed", "unit_id": st.player.id, "status": "vigor", "delta": 0, "value": 0, "trigger": "vigor_consumed"})
+				var cur_vig: int = st.player.get_status("vigor")
+				var kept_vig: int = int(cur_vig / 2) if st.player.get_status("half_vigor_retain") > 0 else 0
+				st.player.set_status("vigor", kept_vig)
+				events.append({"type": "status_changed", "unit_id": st.player.id, "status": "vigor", "delta": kept_vig - cur_vig, "value": kept_vig, "trigger": "vigor_consumed"})
 
 		"block":
 			var base_blk: int = ValueResolver.resolve_int(eff.get("amount", 0), st, ctx)
@@ -1790,6 +1792,95 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					var r_dr: int = int(eff.get("draw_per_stack", 0))
 					if r_dr > 0:
 						controller.draw_cards(used_r * r_dr, events)
+
+		"unsheathe_sword":
+			var u_cnt: int = maxi(0, ValueResolver.resolve_int(eff.get("amount", 1), st, ctx))
+			if u_cnt > 0:
+				controller.unsheathe_swords(u_cnt, events)
+
+		"sheathe_sword":
+			var raw_s_amt: int = ValueResolver.resolve_int(eff.get("amount", -1), st, ctx)
+			var pulled_s: int = controller.sheathe_swords(raw_s_amt, events)
+			if pulled_s > 0:
+				var blk_ps: int = int(eff.get("block_per_sword", 0))
+				if blk_ps > 0 and st.player != null:
+					var f_sblk: int = DamageCalculator.calculate_block_gain(pulled_s * blk_ps, st.player)
+					st.player.block += f_sblk
+					events.append({"type": "block_gained", "unit_id": st.player.id, "amount": f_sblk, "total_block": st.player.block})
+				var dmg_ps: int = int(eff.get("damage_per_sword", 0))
+				if dmg_ps > 0:
+					var s_tmode: String = str(eff.get("target", "enemy"))
+					var s_vics: Array[UnitState] = _resolve_damage_targets(s_tmode, target_enemy, controller, ctx)
+					for sv in s_vics:
+						if sv.is_alive():
+							var f_sdmg: int = DamageCalculator.calculate_attack_damage(pulled_s * dmg_ps, st.player, sv, card, st)
+							controller.apply_attack_damage(st.player, sv, f_sdmg, events, {"is_aoe": s_tmode == "all_enemies", "aoe_wave": 0, "aoe_card_id": card.definition.id if card != null else "sheathe_sword"})
+				var vig_ps: int = int(eff.get("vigor_per_sword", 0))
+				if vig_ps > 0 and st.player != null:
+					controller.apply_status_to_unit(st.player, "vigor", pulled_s * vig_ps, "sheathe_sword", events)
+				var en_ps: int = int(eff.get("energy_per_sword", 0))
+				if en_ps > 0:
+					st.energy += pulled_s * en_ps
+					events.append({"type": "energy_changed", "delta": pulled_s * en_ps, "energy": st.energy})
+				var dr_ps: int = int(eff.get("draw_per_sword", 0))
+				if dr_ps > 0:
+					controller.draw_cards(pulled_s * dr_ps, events)
+				var if_dr: int = int(eff.get("if_sheathed_draw", 0))
+				if if_dr > 0:
+					controller.draw_cards(if_dr, events)
+				var if_en: int = int(eff.get("if_sheathed_energy", 0))
+				if if_en > 0:
+					st.energy += if_en
+					events.append({"type": "energy_changed", "delta": if_en, "energy": st.energy})
+
+		"shatter_sword":
+			var sh_cnt: int = maxi(1, ValueResolver.resolve_int(eff.get("amount", 1), st, ctx))
+			var frag_pile: String = str(eff.get("fragment_pile", "discard"))
+			var frag_n: int = int(eff.get("fragment_count", 1))
+			var broken_n: int = controller.shatter_swords(sh_cnt, frag_pile, frag_n, events)
+			ctx["last_shattered_count"] = broken_n
+			if broken_n > 0:
+				var then_sh: Array = eff.get("then_actions", [])
+				if not then_sh.is_empty():
+					if execute_actions(then_sh, controller, ctx, events):
+						return true
+			else:
+				var else_sh: Array = eff.get("else_actions", [])
+				if not else_sh.is_empty():
+					if execute_actions(else_sh, controller, ctx, events):
+						return true
+
+		"forge_sword":
+			var fg_cnt: int = maxi(1, ValueResolver.resolve_int(eff.get("amount", 1), st, ctx))
+			var unsh_now: bool = bool(eff.get("unsheathe_now", false))
+			controller.forge_new_swords(fg_cnt, unsh_now, events)
+
+		"damage_vigor_mult":
+			var vm_base: int = ValueResolver.resolve_int(eff.get("amount", 10), st, ctx)
+			if card != null:
+				vm_base += card.bonus_damage
+			var vm_hits: int = maxi(1, ValueResolver.resolve_int(eff.get("hits", 1), st, ctx))
+			var vm_tmode: String = str(eff.get("target", "enemy"))
+			var vm_on_kill: Array = eff.get("on_kill_actions", [])
+			for _vh in range(vm_hits):
+				if st.is_combat_over():
+					break
+				var vvics: Array[UnitState] = _resolve_damage_targets(vm_tmode, target_enemy, controller, ctx)
+				for vv in vvics:
+					if not vv.is_alive():
+						continue
+					var was_a_v: bool = vv.is_alive()
+					var f_vdmg: int = DamageCalculator.calculate_attack_damage(vm_base, st.player, vv, card, st)
+					controller.apply_attack_damage(st.player, vv, f_vdmg, events, {"is_aoe": vm_tmode == "all_enemies", "aoe_wave": _vh, "aoe_card_id": card.definition.id if card != null else "damage_vigor_mult"})
+					if was_a_v and not vv.is_alive():
+						if not vm_on_kill.is_empty():
+							execute_actions(vm_on_kill, controller, ctx, events)
+						controller.dispatch_trigger("on_enemy_killed", {"enemy_id": vv.id, "card_uid": card.uid if card != null else -1}, events)
+			if st.player != null and st.player.get_status("vigor") > 0:
+				var cur_v2: int = st.player.get_status("vigor")
+				var kept_v2: int = int(cur_v2 / 2) if st.player.get_status("half_vigor_retain") > 0 else 0
+				st.player.set_status("vigor", kept_v2)
+				events.append({"type": "status_changed", "unit_id": st.player.id, "status": "vigor", "delta": kept_v2 - cur_v2, "value": kept_v2, "trigger": "vigor_consumed"})
 					var r_str: int = int(eff.get("str_per_stack", 0))
 					if r_str > 0:
 						controller.apply_status_to_unit(st.player, "strength", used_r * r_str, "consume_ritual", events)

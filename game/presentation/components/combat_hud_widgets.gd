@@ -1182,3 +1182,131 @@ class GamblerTableWidget extends Control:
 				draw_circle(c + Vector2(-2.4, 0.8), 2.3, col)
 				draw_circle(c + Vector2(2.4, 0.8), 2.3, col)
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, 1.2), c + Vector2(2.2, 5.5), c + Vector2(-2.2, 5.5)]), col)
+
+
+class SwordboxWidget extends Control:
+	## 剑匣剑尊 · 藏锋（标准模式二原创单精品角色）专属青铜剑匣 & 出鞘悬浮飞剑阵实体舞台挂件：
+	## - 平时隐藏；仅当角色持有剑匣机制卡牌或进入藏锋战斗（st.swordbox_ui_unlocked）时显现于英雄舞台；
+	## - 左侧（英雄背后）：绘制青铜饕餮纹剑匣及 max_swords 个剑槽，在匣飞剑露出璀璨青金剑柄与剑穗，空槽显示暗孔，下方铭牌「匣 X/M · 护+2X」；
+	## - 右前上方（英雄肩前空中）：弧形悬浮绘制 unsheathed_swords 把呼吸浮动、剑尖斜指敌阵的发光青金实体飞剑，附带「出鞘 Y · 追击」微标！
+	var _sheathed: int = 3
+	var _unsheathed: int = 0
+	var _max_swords: int = 3
+	var _chase_dmg: int = 2
+	var _time: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(290, 210)
+		size = Vector2(290, 210)
+		clip_contents = false
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func sync_swordbox(unlocked: bool, sheathed_cnt: int, unsheathed_cnt: int, max_cnt: int, chase_bonus: int = 0) -> void:
+		visible = unlocked
+		_max_swords = clampi(max_cnt, 1, 6)
+		_sheathed = clampi(sheathed_cnt, 0, _max_swords)
+		_unsheathed = clampi(unsheathed_cnt, 0, _max_swords)
+		_chase_dmg = maxi(1, 2 + chase_bonus)
+		queue_redraw()
+
+	func get_unsheathed_launch_global() -> Vector2:
+		return global_position + Vector2(226.0, 58.0)
+
+	func play_pulse() -> void:
+		if not is_inside_tree() or not visible:
+			return
+		pivot_offset = Vector2(40.0, 118.0)
+		scale = Vector2(1.16, 1.16)
+		var tw: Tween = create_tween()
+		tw.tween_property(self, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_time += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var font: Font = ThemeDB.fallback_font
+		var box_origin := Vector2(8.0, 68.0)
+		var box_w: float = 54.0
+		var box_h: float = 96.0
+
+		# 1. 左侧青铜饕餮纹剑匣与 max_swords 剑槽
+		var slot_step: float = (box_w - 10.0) / float(maxi(1, _max_swords))
+		for i in range(_max_swords):
+			var sx: float = box_origin.x + 5.0 + slot_step * (float(i) + 0.5)
+			if i < _sheathed:
+				# 匣中飞剑露出的发光青金剑柄与护手
+				var hilt_top := Vector2(sx, box_origin.y - 22.0 - float(i % 2) * 4.0)
+				var hilt_bot := Vector2(sx, box_origin.y + 2.0)
+				draw_line(hilt_top, hilt_bot, Color("#050b10"), 5.2, false)
+				draw_line(hilt_top, hilt_bot, Color("#d97706"), 2.8, false)
+				draw_line(Vector2(sx - 5.5, box_origin.y - 2.0), Vector2(sx + 5.5, box_origin.y - 2.0), Color("#fde047"), 2.6, false)
+				draw_circle(hilt_top, 3.2, Color("#2dd4bf"))
+			else:
+				# 空剑槽暗色插孔（已出鞘或已震碎）
+				draw_circle(Vector2(sx, box_origin.y - 3.0), 3.0, Color(0.06, 0.10, 0.14, 0.85))
+				draw_arc(Vector2(sx, box_origin.y - 3.0), 3.0, 0.0, TAU, 10, Color(0.35, 0.45, 0.55, 0.55), 1.0, false)
+
+		# 青铜剑匣箱体与金箍阵眼
+		var box_r := Rect2(box_origin, Vector2(box_w, box_h))
+		draw_rect(box_r, Color(0.07, 0.15, 0.18, 0.94), true)
+		draw_rect(box_r, Color("#d97706"), false, 2.2)
+		draw_rect(Rect2(box_origin + Vector2(-2.0, 18.0), Vector2(box_w + 4.0, 6.0)), Color("#b45309"), true)
+		draw_rect(Rect2(box_origin + Vector2(-2.0, 64.0), Vector2(box_w + 4.0, 6.0)), Color("#b45309"), true)
+		var core_c := box_origin + Vector2(box_w * 0.5, 44.0)
+		draw_colored_polygon(PackedVector2Array([
+			core_c + Vector2(0, -8), core_c + Vector2(7, 0), core_c + Vector2(0, 8), core_c + Vector2(-7, 0)
+		]), Color("#2dd4bf") if _sheathed > 0 else Color("#475569"))
+		# 飘动青金剑穗
+		var sway: float = sin(_time * 2.8) * 3.5
+		draw_polyline(PackedVector2Array([
+			box_origin + Vector2(box_w, 20.0),
+			box_origin + Vector2(box_w + 7.0 + sway * 0.5, 34.0),
+			box_origin + Vector2(box_w + 5.0 + sway, 52.0)
+		]), Color("#2dd4bf"), 2.0, false)
+
+		# 剑匣下方铭牌：「匣 X/M · 护+2X」
+		if font != null:
+			var tag_r := Rect2(box_origin.x - 12.0, box_origin.y + box_h + 4.0, box_w + 24.0, 18.0)
+			draw_rect(tag_r, Color(0.04, 0.09, 0.12, 0.90), true)
+			draw_rect(tag_r, Color("#2dd4bf") if _sheathed > 0 else Color("#475569"), false, 1.2)
+			var box_txt: String = "匣%d/%d 护+%d" % [_sheathed, _max_swords, _sheathed * 2]
+			draw_string(font, Vector2(tag_r.position.x, tag_r.position.y + 13.0), box_txt, HORIZONTAL_ALIGNMENT_CENTER, tag_r.size.x, 10, Color("#99f6e4") if _sheathed > 0 else Color("#94a3b8"))
+
+		# 2. 英雄右前上方：弧形悬浮的出鞘青金实体飞剑阵
+		if _unsheathed > 0:
+			var arc_center := Vector2(188.0, 96.0)
+			for j in range(_unsheathed):
+				var frac: float = 0.5 if _unsheathed == 1 else (float(j) / float(_unsheathed - 1))
+				var ang_pos: float = lerpf(-PI * 0.62, -PI * 0.12, frac)
+				var bob: float = sin(_time * 3.6 + float(j) * 1.15) * 4.5
+				var spos: Vector2 = arc_center + Vector2(cos(ang_pos) * 64.0, sin(ang_pos) * 58.0 + bob)
+				var dir := Vector2(0.97, 0.10 + (frac - 0.5) * 0.28).normalized()
+				var perp := Vector2(-dir.y, dir.x)
+
+				# 飞剑护体灵气柔光与青金剑身（剑尖朝右直指怪物）
+				var tip: Vector2 = spos + dir * 24.0
+				var hilt_base: Vector2 = spos - dir * 14.0
+				draw_line(hilt_base - dir * 6.0, tip, Color(0.18, 0.83, 0.75, 0.28), 8.0, false)
+				draw_colored_polygon(PackedVector2Array([
+					tip,
+					spos + dir * 8.0 + perp * 4.2,
+					hilt_base + perp * 3.0,
+					hilt_base - perp * 3.0,
+					spos + dir * 8.0 - perp * 4.2
+				]), Color("#5eead4"))
+				draw_line(hilt_base, tip - dir * 2.0, Color("#ffffff"), 1.6, false)
+				# 青铜剑格与剑柄
+				draw_line(hilt_base + perp * 7.0, hilt_base - perp * 7.0, Color("#fbbf24"), 2.6, false)
+				draw_line(hilt_base, hilt_base - dir * 8.0, Color("#78350f"), 2.8, false)
+				draw_circle(hilt_base - dir * 9.0, 2.2, Color("#fde047"))
+
+			if font != null:
+				var u_r := Rect2(168.0, 8.0, 102.0, 18.0)
+				draw_rect(u_r, Color(0.04, 0.14, 0.16, 0.88), true)
+				draw_rect(u_r, Color("#2dd4bf"), false, 1.3)
+				var u_txt: String = "出鞘×%d 追击%d" % [_unsheathed, _unsheathed * _chase_dmg]
+				draw_string(font, Vector2(u_r.position.x, u_r.position.y + 13.0), u_txt, HORIZONTAL_ALIGNMENT_CENTER, u_r.size.x, 10, Color("#fef08a"))

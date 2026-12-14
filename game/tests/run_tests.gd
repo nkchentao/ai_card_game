@@ -46,13 +46,13 @@ func _init() -> void:
 	_run_test("35_STS2故障机器人储君亡灵契约师258卡机制与模式隔离动态UI校验", _test_sts2_three_new_classes_and_mode_isolation)
 	_run_test("36_STS2局域网联机合作全规则20联机卡IP端口直连与石头剪刀布校验", _test_sts2_lan_coop_multiplayer)
 	_run_test("37_12位涌现英雄专属初始宝物数据驱动机制与三端UI校验", _test_starter_relics_for_all_12_heroes)
-	_run_test("38_标准模式二原创平衡牌10角色聚类物理隔离与全链路校验", _test_standard_mode2_500_cards_and_10_roles)
+	_run_test("38_标准模式二单精品角色剑匣剑尊藏锋62卡四轴联动与隔离校验", _test_standard_mode2_500_cards_and_10_roles)
 	_run_test("39_STS2全量298宝物系统精英Boss宝物奖励与四档蓝金升级概率梯度校验", _test_sts2_full_relics_and_tiered_rewards)
 	_run_test("40_杀戮尖塔风格BGM与全套25种战斗音效合成与静音防崩校验", _test_sts_audio_bgm_and_sfx)
 	_run_test("41_退出放弃整局二次确认与全流程重开回上一房间闭环校验", _test_abandon_confirm_and_full_restart_flow)
 	_run_test("42_地狱狂徒FIFO批次抽牌防吞牌与跨回合自动出击闭环校验", _test_hellraiser_fifo_batch_auto_play)
 	_run_test("43_储君汇流全链路保留手牌与模式二对标STS2平衡性校验", _test_convergence_retain_and_mode2_sts2_parity)
-	_run_test("44_全量314件宝物配置审计与营火举重及15类钩子实机生效校验", _test_all_311_relics_audit_and_girya_lift)
+	_run_test("44_全量311件宝物配置审计与营火举重及15类钩子实机生效校验", _test_all_311_relics_audit_and_girya_lift)
 	_run_test("45_STS2愚者与六大热门Mod共7角色399卡全量复刻与实机机制验收", _test_phase18_seven_replicated_classes)
 	_run_test("46_复刻角色专属产品级UI标识、四花色彩金、实体羽箭谱架与营火献祭验收", _test_phase18_1_role_product_ui_and_campfire_sacrifice)
 	_run_test("47_标准模式一双按钮(聚类角色/原有角色)与12位原版职业独立牌池全链路校验", _test_phase18_2_standard_mode1_dual_buttons_and_classic_roles)
@@ -716,12 +716,11 @@ func _test_configurable_vfx_presets() -> void:
 
 
 func _test_all_card_art_loaded() -> void:
-	## 校验标准模式一全部 881 张卡牌（12 职业正式卡 + 32 衍生/状态牌 + 20 联机专属协作牌）均配置独立插画并加载为合法 Texture2D，
-	## 同时验证标准模式二（core_mode2）默认不挂载入标准运行时内存
+	## 校验全库 944 张卡牌（标准模式一 881 张 + 标准模式二【剑匣剑尊·藏锋】62 正式卡与 1 衍生牌 = 63 张）均配置独立插画并加载为合法 Texture2D
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var all_with_tokens: Array[CardDefinition] = card_db.get_all_cards(true)
-	_assert_eq(all_with_tokens.size(), 881, "标准模式一融合 12 大职业 + 32 衍生/状态牌 + 20 联机卡（默认禁用 mode2）总数应为 881 张（实际=%d）" % all_with_tokens.size())
+	_assert_eq(all_with_tokens.size(), 944, "标准模式一 881 张 + 标准模式二藏锋 63 张总数应精确为 944 张（实际=%d）" % all_with_tokens.size())
 
 	var loaded_ok: int = 0
 	var std_total: int = 0
@@ -729,8 +728,8 @@ func _test_all_card_art_loaded() -> void:
 	for def in all_with_tokens:
 		if CardSynergyService.is_mode2_pool(def.get_card_pool()):
 			mode2_total += 1
-			continue
-		std_total += 1
+		else:
+			std_total += 1
 		_assert_true(not def.art_path.is_empty(), "卡牌 %s (%s) 必须配置 art_path" % [def.id, def.name])
 		_assert_true(ResourceLoader.exists(def.art_path), "卡牌 %s 插画文件必须存在: %s" % [def.id, def.art_path])
 		var res: Resource = ResourceLoader.load(def.art_path)
@@ -742,9 +741,9 @@ func _test_all_card_art_loaded() -> void:
 				_assert_true(false, "卡牌 %s 插画纹理尺寸无效: %s" % [def.id, def.art_path])
 		else:
 			_assert_true(false, "卡牌 %s 插画无法加载为 Texture2D: %s" % [def.id, def.art_path])
-	_assert_eq(std_total, 881, "标准模式一全 12 职业 + 32 衍生 + 20 联机卡牌总数应为 881 张")
-	_assert_eq(mode2_total, 0, "默认状态下标准模式二卡包应处于禁用状态（0 张混入标准运行时）")
-	_assert_eq(loaded_ok, std_total, "标准模式一全部 %d 张卡牌的独立插画必须 100%% 加载成功" % std_total)
+	_assert_eq(std_total, 881, "标准模式一全 12 职业 + 32 衍生 + 20 联机卡牌总数应保持 881 张不变")
+	_assert_eq(mode2_total, 63, "标准模式二【剑匣剑尊·藏锋】应精确包含 62 张正式牌 + 1 张《断剑残片》= 63 张")
+	_assert_eq(loaded_ok, all_with_tokens.size(), "全库 %d 张卡牌的独立 SVG 插画必须 100%% 加载成功" % all_with_tokens.size())
 
 
 func _test_all_card_upgrades_and_hud() -> void:
@@ -4133,27 +4132,27 @@ func _test_starter_relics_for_all_12_heroes() -> void:
 
 
 func _test_standard_mode2_500_cards_and_10_roles() -> void:
-	## 校验标准模式二 4 位原创英雄 × 50 张 = 200 张全新原创平衡牌完整交付：
-	## 1) 100% 清空旧版模式二所有卡牌，精确 200 张正式牌（72 白 + 80 蓝 + 48 金，每位角色精确 50 张 = 18 白 0 能力 + 20 蓝 + 12 金），与模式一零重名；
-	## 2) 独立 200×200 协同矩阵与 4 位原创角色（0~1 费全白攻/技反固化轻开局代表牌，8 张互不重复）；
-	## 3) 模式一与模式二物理隔离 + 模式二内 4 位角色各自锁定 50 张专属子池发牌；
-	## 4) 全 200 张新牌 × 原版/升级版共 400 个变体实机打出零异常 + 4 大角色核心原创机制（延时快进/缓释销账、共振10层碎甲音爆/侧翼抽牌、诡牌引爆/同费对子、冰火穿甲融毁/战中涂油）精确数值校验；
-	## 5) 4 件专属初始宝物开局生效 + 首页四入口、4 英雄选角页与矢量图腾卡面渲染冒烟。
+	## 校验标准模式二全新单精品原创角色【剑匣剑尊 · 藏锋】（62 张正式牌 + 1 张衍生牌《断剑残片》）完整交付：
+	## 1) 旧版 200 张模式二卡牌 100% 清空，精确 62 张正式牌（4 基础 + 20 白[0能力] + 24 蓝 + 14 金）+ 1 张衍生牌，严控 < 70 张且与模式一零重名；
+	## 2) 独立 60×60 四轴协同矩阵与唯一角色 m2_role_swordbox（初始 4 斩 4 御 + 拔剑斩 + 归匣守）；
+	## 3) 与标准模式一（聚类角色/原有角色）及套牌模式 100% 物理隔离，互不串池；
+	## 4) 全部 63 张藏锋牌 × 原版/升级版共 126 个变体实机逐张打出零异常；
+	## 5) 四套核心子机制（出鞘追击/归鞘护罡、居合多倍活力/人剑合一保半数活力、碎剑产残片/同回合双残片自动重铸、剑痕满5层穿甲12伤并回1费）精确真值验证；
+	## 6) 专属初始宝物《青铜剑穗》、战场青铜剑匣 SwordboxWidget 与首页四大模式入口点亮校验。
 	var dbs: Dictionary = _load_dbs()
 	var card_db: CardDatabase = dbs["card_db"]
 	var enemy_db: EnemyDatabase = dbs["enemy_db"]
-	_assert_true(card_db.load_cards_from_json("res://data/cards_mode2.json", "core_mode2"), "历史回归测试按需挂载 core_mode2 应成功")
 
-	# 1. 精确 200 张正式原创卡牌（4 子池 × 50 张 = 18 白 + 20 蓝 + 12 金，0 旧卡残留）与重名/白卡 0 能力硬校验
+	# 1. 精确 62 张正式牌 + 1 张衍生牌《断剑残片》（旧卡 100% 清空）与 NWO 白卡 0 能力硬校验
+	_assert_true(card_db.get_card("m2_c01_delayed_cannon") == null and card_db.get_card("m2_t02_mirror_parry") == null, "旧版模式二 200 张旧卡必须 100% 清空零残留")
 	var mode2_cards: Array[CardDefinition] = []
 	var mode2_tokens: int = 0
 	var std_names: Dictionary = {}
 	var m2_names: Dictionary = {}
-	var rar_cnt: Dictionary = {"common": 0, "uncommon": 0, "rare": 0}
-	var pool_cnt: Dictionary = {}
-	var pool_rar: Dictionary = {}
+	var rar_cnt: Dictionary = {"basic": 0, "common": 0, "uncommon": 0, "rare": 0}
 	for def in card_db.get_all_cards(true):
 		if CardSynergyService.is_mode2_pool(def.get_card_pool()):
+			_assert_eq(def.get_card_pool(), "mode2_swordbox", "模式二所有卡牌必须归属 mode2_swordbox 专属卡池: %s" % def.id)
 			_assert_true(not m2_names.has(def.name), "标准模式二牌名不得重复: %s" % def.name)
 			m2_names[def.name] = def.id
 			if def.rarity == "token":
@@ -4161,83 +4160,84 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 			else:
 				mode2_cards.append(def)
 				rar_cnt[def.rarity] = int(rar_cnt.get(def.rarity, 0)) + 1
-				var cp: String = def.get_card_pool()
-				pool_cnt[cp] = int(pool_cnt.get(cp, 0)) + 1
-				var pr_key: String = "%s:%s" % [cp, def.rarity]
-				pool_rar[pr_key] = int(pool_rar.get(pr_key, 0)) + 1
 				if def.rarity == "common":
-					_assert_true(def.type != "power", "NWO 白卡铁律：模式二白卡不得为能力牌: %s" % def.id)
+					_assert_true(def.type != "power", "NWO 白卡铁律：藏锋白卡不得为能力牌: %s" % def.id)
 		else:
 			std_names[def.name] = def.id
-	_assert_eq(mode2_cards.size(), 200, "标准模式二 4 角色正式原创卡牌总数必须精确为 200 张")
-	_assert_eq(mode2_tokens, 0, "旧版模式二所有卡牌与衍生牌必须 100% 清空")
-	_assert_eq(int(rar_cnt["common"]), 72, "标准模式二白卡总数必须精确为 72 张")
-	_assert_eq(int(rar_cnt["uncommon"]), 80, "标准模式二蓝卡总数必须精确为 80 张")
-	_assert_eq(int(rar_cnt["rare"]), 48, "标准模式二金卡总数必须精确为 48 张")
-	for sub_p in ["mode2_chrono", "mode2_resonance", "mode2_trickster", "mode2_alchemy"]:
-		_assert_eq(int(pool_cnt.get(sub_p, 0)), 50, "角色专属子池 %s 必须精确包含 50 张牌" % sub_p)
-		_assert_eq(int(pool_rar.get(sub_p + ":common", 0)), 18, "子池 %s 白卡必须精确为 18 张" % sub_p)
-		_assert_eq(int(pool_rar.get(sub_p + ":uncommon", 0)), 20, "子池 %s 蓝卡必须精确为 20 张" % sub_p)
-		_assert_eq(int(pool_rar.get(sub_p + ":rare", 0)), 12, "子池 %s 金卡必须精确为 12 张" % sub_p)
+	_assert_eq(mode2_cards.size(), 62, "【剑匣剑尊·藏锋】正式卡牌总数必须精确为 62 张（严控在 70 张以内）")
+	_assert_eq(mode2_tokens, 1, "【剑匣剑尊·藏锋】专属衍生牌应精确为 1 张（《断剑残片》m2_broken_blade）")
+	_assert_eq(int(rar_cnt["basic"]), 4, "藏锋基础牌必须精确为 4 张（匣剑斩/剑匣御/拔剑斩/归匣守）")
+	_assert_eq(int(rar_cnt["common"]), 20, "藏锋白卡总数必须精确为 20 张")
+	_assert_eq(int(rar_cnt["uncommon"]), 24, "藏锋蓝卡总数必须精确为 24 张")
+	_assert_eq(int(rar_cnt["rare"]), 14, "藏锋金卡总数必须精确为 14 张")
 	for mn in m2_names.keys():
-		_assert_true(not std_names.has(mn), "标准模式二牌名不得与模式一冲突: %s" % str(mn))
+		_assert_true(not std_names.has(mn), "藏锋卡牌名不得与标准模式一冲突: %s" % str(mn))
 
-	# 2. 独立 200×200 胜率相关性矩阵与 4 位原创角色硬校验
+	# 2. 全部 13 个藏锋新增状态元数据与矢量图标完整性校验
+	for sb_st in [
+		"sword_mark", "sword_qi_surge", "hidden_edge", "swordbox_resonance", "sword_seeker",
+		"half_vigor_retain", "sword_chase_bonus", "shatter_storm", "deep_scar",
+		"furnace_sword_heart", "boundless_sword_domain", "immortal_sword_intent", "scar_resonance"
+	]:
+		_assert_true(StatusBadgeBar.has_registered_meta(sb_st), "藏锋状态 %s 必须在 StatusBadgeBar 注册中文名、动态描述与专属矢量图标" % sb_st)
+
+	# 3. 独立 60×60 协同相关性矩阵与单精品角色 m2_role_swordbox 硬校验
 	var syn1 := CardSynergyService.new()
 	_assert_true(syn1.load_from_file(), "标准模式一矩阵应正常加载")
 	var syn2 := CardSynergyService.new()
-	_assert_true(syn2.load_from_file(CardSynergyService.MODE2_CLUSTER_PATH), "标准模式二专属矩阵 card_synergy_clusters_mode2.json 必须成功加载")
-	_assert_eq(syn2.get_roles().size(), 4, "标准模式二必须精确包含 4 位原创角色")
-	_assert_eq(syn1.get_roles().size(), 12, "标准模式一原有 12 位角色必须保持原样不受影响")
+	_assert_true(syn2.load_from_file(CardSynergyService.MODE2_CLUSTER_PATH), "标准模式二藏锋矩阵 card_synergy_clusters_mode2.json 必须成功加载")
+	_assert_eq(syn2.get_roles().size(), 1, "标准模式二必须精确聚焦 1 位精品原创角色【剑匣剑尊·藏锋】")
+	_assert_eq(syn1.get_roles().size(), 12, "标准模式一原有 12 位聚类角色必须保持原样不受影响")
 
-	var seen_sigs: Dictionary = {}
-	var role2_ids: Array[String] = []
-	for r in syn2.get_roles():
-		var rid: String = str(r.get("id", ""))
-		role2_ids.append(rid)
-		var expected_pools: Array[String] = CardSynergyService.get_allowed_pools_for_mode2_role(rid)
-		var sigs: Variant = r.get("signature_cards", [])
-		_assert_true(sigs is Array and (sigs as Array).size() == 2, "模式二角色 %s 必须配备 2 张初始代表牌" % rid)
-		for sc in (sigs as Array):
-			var sid: String = str(sc)
-			var sdef: CardDefinition = card_db.get_card(sid)
-			_assert_true(sdef != null and sdef.get_card_pool() in expected_pools, "模式二角色 %s 代表牌 %s 必须来自其专属子池 %s" % [rid, sid, str(expected_pools)])
-			_assert_eq(sdef.rarity, "common", "反固化开局铁律：模式二角色代表牌必须为 0~1 费白卡(common): %s (%s)" % [sid, sdef.rarity])
-			_assert_true(sdef.type in ["attack", "skill"] and sdef.cost <= 1, "反固化开局铁律：模式二角色代表牌不得为能力牌或高费卡: %s" % sid)
-			_assert_true(not seen_sigs.has(sid), "4 位模式二角色代表牌必须互不重复: %s" % sid)
-			seen_sigs[sid] = rid
-		var p_path: String = str(r.get("portrait_path", ""))
-		_assert_true(not p_path.is_empty() and ResourceLoader.exists(p_path), "模式二角色 %s 专属选角立绘必须存在: %s" % [rid, p_path])
-		_assert_true(CombatView.ROLE_BATTLE_VISUALS.has(rid), "CombatView 必须注册模式二角色 %s 的战斗立绘" % rid)
-		var b_path: String = str(CombatView.ROLE_BATTLE_VISUALS[rid].get("sprite", ""))
-		_assert_true(ResourceLoader.exists(b_path), "模式二角色 %s 专属战斗立绘必须存在: %s" % [rid, b_path])
+	var role2: Dictionary = syn2.get_roles()[0]
+	var rid2: String = str(role2.get("id", ""))
+	_assert_eq(rid2, "m2_role_swordbox", "模式二唯一角色 ID 必须为 m2_role_swordbox")
+	var expected_pools: Array[String] = CardSynergyService.get_allowed_pools_for_mode2_role(rid2)
+	_assert_eq(expected_pools.size(), 1, "藏锋专属允许卡池应精确为 1 个")
+	_assert_eq(expected_pools[0], "mode2_swordbox", "藏锋专属允许卡池必须为 mode2_swordbox")
+	var sigs: Variant = role2.get("signature_cards", [])
+	_assert_true(sigs is Array and (sigs as Array).size() == 2, "藏锋必须配备 2 张初始代表牌（拔剑斩 + 归匣守）")
+	for sc in (sigs as Array):
+		var sid: String = str(sc)
+		var sdef: CardDefinition = card_db.get_card(sid)
+		_assert_true(sdef != null and sdef.get_card_pool() == "mode2_swordbox", "藏锋代表牌 %s 必须来自 mode2_swordbox" % sid)
+		_assert_true(sdef.type in ["attack", "skill"] and sdef.cost <= 1, "藏锋开局代表牌必须为轻量 1 费攻/技牌: %s" % sid)
+	var p_path: String = str(role2.get("portrait_path", ""))
+	_assert_true(not p_path.is_empty() and ResourceLoader.exists(p_path), "藏锋专属选角肖像必须存在: %s" % p_path)
+	_assert_true(CombatView.ROLE_BATTLE_VISUALS.has(rid2), "CombatView 必须注册藏锋的全身战斗立绘")
+	var b_path: String = str(CombatView.ROLE_BATTLE_VISUALS[rid2].get("sprite", ""))
+	_assert_true(ResourceLoader.exists(b_path), "藏锋专属战斗立绘必须存在: %s" % b_path)
 
-	# 3. 100% 物理隔离 + 按所选角色锁定 50 张专属套牌池校验（奖励、商店、战中随机生牌三大出口互不串池！）
+	# 4. 100% 物理隔离校验（标准模式一、套牌模式、藏锋模式二在奖励、商店、随机生牌三大出口严禁串池）
 	var rng_iso := SeededRNG.new(90901)
 	var std_deck: Array[String] = syn1.get_role_starter_deck("cinder_breaker")
-	var m2_r1_pools: Array[String] = CardSynergyService.get_allowed_pools_for_mode2_role("m2_role_01")
-	var m2_deck: Array[String] = syn2.get_role_starter_deck("m2_role_01")
+	var m2_deck: Array[String] = syn2.get_role_starter_deck("m2_role_swordbox")
+	_assert_eq(m2_deck.size(), 10, "藏锋初始牌组应精确为 10 张（4 匣剑斩 + 4 剑匣御 + 拔剑斩 + 归匣守）")
+	var draft_svc := DeckDraftService.new(card_db)
+	for dc in draft_svc.get_available_cards():
+		_assert_true(not CardSynergyService.is_mode2_pool(dc.get_card_pool()), "套牌模式自由构筑池严禁混入模式二卡牌: %s" % dc.id)
+
 	for _k in range(10):
 		var rew1: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 2, 3, 5, std_deck, syn1, "cinder_breaker", false, false, CardSynergyService.STANDARD_ALLOWED_POOLS)
 		_assert_eq(rew1.size(), 5, "模式一战后奖励应稳定 5 张")
 		for it1 in rew1:
 			var d1: CardDefinition = it1.get("def", null)
-			_assert_true(d1 != null and not CardSynergyService.is_mode2_pool(d1.get_card_pool()), "标准模式一奖励严禁出现任何 mode2 原创牌: %s" % (d1.id if d1 != null else "null"))
-		var rew2: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 2, 3, 5, m2_deck, syn2, "m2_role_01", false, false, m2_r1_pools)
-		_assert_eq(rew2.size(), 5, "模式二战后奖励应稳定 5 张")
+			_assert_true(d1 != null and not CardSynergyService.is_mode2_pool(d1.get_card_pool()), "标准模式一奖励严禁出现任何 mode2 牌: %s" % (d1.id if d1 != null else "null"))
+		var rew2: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_iso, 2, 3, 5, m2_deck, syn2, "m2_role_swordbox", false, false, expected_pools)
+		_assert_eq(rew2.size(), 5, "藏锋战后奖励应稳定 5 张")
 		for it2 in rew2:
 			var d2: CardDefinition = it2.get("def", null)
-			_assert_true(d2 != null and d2.get_card_pool() == "mode2_chrono", "选溯光时战后奖励必须 100%% 来自 mode2_chrono 专属池: %s" % (d2.id if d2 != null else "null"))
+			_assert_true(d2 != null and d2.get_card_pool() == "mode2_swordbox" and d2.rarity != "basic", "藏锋战后奖励必须 100%% 来自 mode2_swordbox 非基础牌: %s" % (d2.id if d2 != null else "null"))
 
 	var shop1: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 9, std_deck, syn1, "cinder_breaker", CardSynergyService.STANDARD_ALLOWED_POOLS)
 	for s1 in shop1:
 		var sd1: CardDefinition = s1.get("def", null)
 		_assert_true(sd1 != null and not CardSynergyService.is_mode2_pool(sd1.get_card_pool()), "模式一商店严禁出现 mode2 牌")
-	var shop2: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 9, m2_deck, syn2, "m2_role_01", m2_r1_pools)
-	_assert_eq(shop2.size(), 9, "模式二商店应稳定上架 9 张原创牌")
+	var shop2: Array[Dictionary] = RunMapService.roll_shop_cards(card_db, rng_iso, 3, 9, m2_deck, syn2, "m2_role_swordbox", expected_pools)
+	_assert_eq(shop2.size(), 9, "藏锋商店应稳定上架 9 张专属牌")
 	for s2 in shop2:
 		var sd2: CardDefinition = s2.get("def", null)
-		_assert_true(sd2 != null and sd2.get_card_pool() == "mode2_chrono", "选溯光时商店必须 100%% 上架 mode2_chrono 专属牌: %s" % (sd2.id if sd2 != null else "null"))
+		_assert_true(sd2 != null and sd2.get_card_pool() == "mode2_swordbox", "藏锋商店必须 100%% 上架 mode2_swordbox 专属牌: %s" % (sd2.id if sd2 != null else "null"))
 
 	var ctrl_m1 := CombatController.new(card_db, enemy_db)
 	ctrl_m1.start_combat(std_deck, ["phrog_parasite"], 90911, "模式一", 3, 80, 80, {"allowed_card_pools": CardSynergyService.STANDARD_ALLOWED_POOLS})
@@ -4246,24 +4246,26 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 		_assert_true(g1 != null and not CardSynergyService.is_mode2_pool(g1.get_card_pool()), "模式一战中随机生牌严禁产出 mode2 牌")
 
 	var ctrl_m2 := CombatController.new(card_db, enemy_db)
-	ctrl_m2.start_combat(m2_deck, ["phrog_parasite"], 90912, "溯光", 3, 80, 80, {"allowed_card_pools": m2_r1_pools})
+	ctrl_m2.start_combat(m2_deck, ["phrog_parasite"], 90912, "藏锋", 3, 80, 80, {"allowed_card_pools": expected_pools})
+	_assert_true(ctrl_m2.state.swordbox_ui_unlocked, "藏锋卡组进入战斗必须自动解锁青铜剑匣 UI")
+	_assert_eq(ctrl_m2.state.sheathed_swords, 3, "青铜剑匣默认开局应装载 3 把匣中飞剑")
+	_assert_eq(ctrl_m2.state.unsheathed_swords, 0, "开局出鞘飞剑数应为 0")
 	for _g2 in range(30):
 		var g2: CardDefinition = ctrl_m2.pick_random_card_def("any")
-		_assert_true(g2 != null and g2.get_card_pool() == "mode2_chrono", "选溯光时战中随机生牌必须 100%% 产出 mode2_chrono 牌")
+		_assert_true(g2 != null and g2.get_card_pool() == "mode2_swordbox", "藏锋战中随机生牌必须 100%% 产出 mode2_swordbox 牌")
 
-	# 4. 全部 200 张新牌（原版 + 升级版 = 400 个变体）实机逐张打出冒烟（零脚本报错）
+	# 5. 全部 63 张藏锋牌（62 正式牌 + 断剑残片，原版 + 升级版 = 126 个变体）实机逐张打出冒烟（零脚本报错）
+	var all_sb_defs: Array[CardDefinition] = mode2_cards.duplicate()
+	all_sb_defs.append(card_db.get_card("m2_broken_blade"))
 	var uid_seq: int = 120000
-	for def in mode2_cards:
+	for def in all_sb_defs:
 		for is_upg in [false, true]:
 			var c_smoke := CombatController.new(card_db, enemy_db)
-			c_smoke.start_combat(["strike", "defend", "wound", "strike", "defend"], ["bygone_effigy"], 91000 + (uid_seq % 997), "冒烟", 3, 80, 80, {"allowed_card_pools": [def.get_card_pool()]})
+			c_smoke.start_combat(m2_deck, ["bygone_effigy"], 91000 + (uid_seq % 997), "藏锋冒烟", 3, 80, 80, {"allowed_card_pools": ["mode2_swordbox"]})
 			c_smoke.state.energy = 10
-			c_smoke.state.player.block = 12
-			c_smoke.state.player.add_status("weak", 1)
-			c_smoke.state.player.add_status("deferred_dmg", 8)
-			c_smoke.state.enemies[0].block = 10
-			c_smoke.state.enemies[0].add_status("strength", 2)
-			c_smoke.state.discard_pile.append(CardInstance.new(uid_seq + 1, card_db.get_card("strike"), false))
+			c_smoke.unsheathe_swords(1, [])
+			c_smoke.state.player.add_status("vigor", 4)
+			c_smoke.state.enemies[0].add_status("sword_mark", 2)
 			uid_seq += 2
 			var test_ci := CardInstance.new(uid_seq, def, is_upg)
 			uid_seq += 1
@@ -4285,108 +4287,112 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 					else:
 						c_smoke.confirm_hand_selection()
 
-	# 5. 四大角色核心原创机制精确真值验证
-	# 5.1 溯光：延时法阵 + 快进当场引爆 + 缓释转时滞与销账
-	var c_chrono := CombatController.new(card_db, enemy_db)
-	c_chrono.start_combat(["strike", "defend", "strike", "defend", "strike"], ["bygone_effigy"], 92001, "溯光", 3, 80, 80, {"allowed_card_pools": ["mode2_chrono"]})
-	c_chrono.state.hand.clear()
-	c_chrono.state.enemies[0].set_status("slow", 0)
-	c_chrono.state.energy = 10
-	var hp_c0: int = c_chrono.state.enemies[0].hp
-	c_chrono.state.hand.append(CardInstance.new(92101, card_db.get_card("m2_c01_delayed_cannon"), false))
-	c_chrono.play_card(92101, 0)
-	_assert_eq(c_chrono.state.delayed_effects.size(), 1, "延时重炮应向队列埋设 1 个延时法阵")
-	c_chrono.state.hand.append(CardInstance.new(92102, card_db.get_card("m2_c03_clockwork_slash"), false))
-	c_chrono.play_card(92102, 0)
-	_assert_eq(c_chrono.state.delayed_effects.size(), 1, "快进 1 回合后 2 回合法阵剩余 1 回合")
-	var hp_c1: int = c_chrono.state.enemies[0].hp
-	c_chrono.state.hand.append(CardInstance.new(92103, card_db.get_card("m2_c17_echo_step"), false))
-	c_chrono.play_card(92103, -1)
-	_assert_eq(c_chrono.state.delayed_effects.size(), 0, "再次快进 1 回合后延时重炮必须当场引爆清空")
-	_assert_eq(hp_c1 - c_chrono.state.enemies[0].hp, 16, "延时重炮快进引爆必须精确造成 16 点伤害（总扣血=%d）" % (hp_c0 - c_chrono.state.enemies[0].hp))
-	c_chrono.state.player.add_status("deferred_dmg", 6)
-	c_chrono.state.hand.append(CardInstance.new(92104, card_db.get_card("m2_c06_erase_karma"), false))
-	c_chrono.play_card(92104, -1)
-	_assert_eq(c_chrono.state.player.get_status("deferred_dmg"), 0, "抹除因果必须精准清除 6 点时滞伤害")
+	# 6. 剑匣四轴核心联动真值验证
+	# 6.1 【出鞘 / 归鞘轴】：出鞘飞剑随攻击自动穿刺追击（不吞玩家活力）+ 回合末匣中飞剑凝结护体剑罡格挡
+	var c_box := CombatController.new(card_db, enemy_db)
+	c_box.start_combat(m2_deck, ["bygone_effigy"], 92001, "出鞘轴", 3, 80, 80, {"allowed_card_pools": ["mode2_swordbox"]})
+	c_box.state.hand.clear()
+	c_box.state.enemies[0].set_status("slow", 0)
+	c_box.state.enemies[0].current_intent = {"id": "wait", "name": "蓄力", "intent_type": "buff", "actions": []}
+	c_box.state.energy = 10
+	c_box.state.hand.append(CardInstance.new(92101, card_db.get_card("m2_sb_draw_slash"), false))
+	c_box.play_card(92101, 0) # 6 伤 -> 出鞘 1 剑 -> 打出攻击牌后 1 把出鞘飞剑立即追击 2 伤 = 共 8 伤！
+	_assert_eq(c_box.state.sheathed_swords, 2, "拔剑斩后匣中飞剑应为 2 把")
+	_assert_eq(c_box.state.unsheathed_swords, 1, "拔剑斩后出鞘悬浮飞剑应为 1 把")
+	c_box.state.player.add_status("vigor", 4)
+	var hp_b1: int = c_box.state.enemies[0].hp
+	c_box.state.hand.append(CardInstance.new(92102, card_db.get_card("m2_sb_strike"), false))
+	c_box.play_card(92102, 0) # 匣剑斩 6 + 活力 4 = 10 伤，随后 1 把出鞘飞剑追击 2 伤（不吃活力）= 共 12 伤
+	_assert_eq(hp_b1 - c_box.state.enemies[0].hp, 12, "匣剑斩(6+4活力=10) + 1把出鞘飞剑追击(2) 必须精确造成 12 点伤害")
+	_assert_eq(c_box.state.player.get_status("vigor"), 0, "普通攻击后活力正常消耗归零")
+	c_box.end_player_turn()
+	# 敌方无攻击意图，新回合开始前先验证日志/或者在回合末验证：注意 end_player_turn 后进入新回合清除了普通格挡，所以我们单独测 _trigger_end_of_turn_swordbox
+	var c_eots := CombatController.new(card_db, enemy_db)
+	c_eots.start_combat(m2_deck, ["bygone_effigy"], 92011, "剑罡", 3, 80, 80, {"allowed_card_pools": ["mode2_swordbox"]})
+	c_eots.state.player.block = 0
+	c_eots._trigger_end_of_turn_swordbox([])
+	_assert_eq(c_eots.state.player.block, 6, "3 把飞剑留在青铜剑匣中时，回合结束护体剑罡必须自动提供 3×2 = 6 点格挡")
 
-	# 5.2 裂音：共振叠满 10 层当场碎甲 + 20 音爆伤 + 手牌侧翼额外收益
-	var c_res := CombatController.new(card_db, enemy_db)
-	c_res.start_combat(["strike", "defend", "strike", "defend", "strike"], ["bygone_effigy"], 92002, "裂音", 3, 80, 80, {"allowed_card_pools": ["mode2_resonance"]})
-	c_res.state.hand.clear()
-	c_res.state.enemies[0].set_status("slow", 0)
-	c_res.state.draw_pile.append(CardInstance.new(92200, card_db.get_card("defend"), false))
-	c_res.state.energy = 10
-	c_res.state.enemies[0].block = 25
-	var hp_r0: int = c_res.state.enemies[0].hp
-	c_res.apply_status_to_unit(c_res.state.enemies[0], "resonance", 10, "player", [])
-	_assert_eq(c_res.state.enemies[0].block, 0, "共振满 10 层必须当场震碎敌人全部 25 点护甲")
-	_assert_eq(hp_r0 - c_res.state.enemies[0].hp, 20, "共振满 10 层碎甲后必须精确造成 20 点音爆伤害")
-	c_res.state.hand.append(CardInstance.new(92201, card_db.get_card("strike"), false))
-	c_res.state.hand.append(CardInstance.new(92202, card_db.get_card("m2_r05_vanguard_shield"), false))
-	var hand_before_flank: int = c_res.state.hand.size()
-	c_res.play_card(92202, -1)
-	_assert_eq(c_res.state.hand.size(), hand_before_flank, "处于最右侧翼打出翼卫举盾（离手-1，侧翼抽+1）手牌数应保持不变")
+	# 6.2 【居合活力轴】：《人剑合一》保留一半活力 + 《一剑开天》3 倍活力重斩
+	var c_vig := CombatController.new(card_db, enemy_db)
+	c_vig.start_combat(m2_deck, ["bygone_effigy"], 92002, "居合轴", 3, 80, 80, {"allowed_card_pools": ["mode2_swordbox"]})
+	c_vig.state.hand.clear()
+	c_vig.state.enemies[0].set_status("slow", 0)
+	c_vig.state.enemies[0].max_hp = 200
+	c_vig.state.enemies[0].hp = 200
+	c_vig.state.energy = 10
+	c_vig.state.hand.append(CardInstance.new(92201, card_db.get_card("m2_sb_u08_unity_of_sword"), false)) # 获 5 活力 + half_vigor_retain
+	c_vig.play_card(92201, -1)
+	c_vig.state.player.add_status("vigor", 5) # 合共 10 点活力
+	var hp_v0: int = c_vig.state.enemies[0].hp
+	c_vig.state.hand.append(CardInstance.new(92202, card_db.get_card("m2_sb_r01_sky_sever"), false)) # 14 + 3×10 = 44 伤
+	c_vig.play_card(92202, 0)
+	_assert_eq(hp_v0 - c_vig.state.enemies[0].hp, 44, "10 点活力下打出《一剑开天》(14 + 3×活力) 必须精确造成 44 点巨额居合伤害")
+	_assert_eq(c_vig.state.player.get_status("vigor"), 5, "《人剑合一》生效时攻击消耗 10 点活力后必须精准保留一半（5 点）活力！")
 
-	# 5.3 幻戏：塞入诡牌主动引爆 + 同费对子计数
-	var c_trk := CombatController.new(card_db, enemy_db)
-	c_trk.start_combat(["strike", "defend", "strike", "defend", "strike"], ["bygone_effigy"], 92003, "幻戏", 3, 80, 80, {"allowed_card_pools": ["mode2_trickster"]})
-	c_trk.state.hand.clear()
-	c_trk.state.enemies[0].set_status("slow", 0)
-	c_trk.state.energy = 10
-	c_trk.state.hand.append(CardInstance.new(92301, card_db.get_card("m2_t07_pocket_tuck"), false))
-	c_trk.state.hand.append(CardInstance.new(92302, card_db.get_card("m2_t09_snap_fuse"), false))
-	c_trk.play_card(92301, 0)
-	_assert_eq(c_trk.state.enemies[0].get_status("trick_bomb"), 1, "暗袋塞牌必须向敌人塞入 1 层诡牌")
-	var hp_t1: int = c_trk.state.enemies[0].hp
-	c_trk.play_card(92302, 0)
-	_assert_eq(c_trk.state.enemies[0].get_status("trick_bomb"), 0, "响指催爆必须立即引爆并清空诡牌")
-	_assert_eq(hp_t1 - c_trk.state.enemies[0].hp, 13, "响指催爆（8伤）+ 引爆 1 层诡牌（5伤）必须精确造成 13 点伤害")
-	_assert_eq(c_trk.state.poker_pairs_this_turn, 1, "连续打出两张 1 费牌必须精准触发 1 次扑克对子")
+	# 6.3 【碎剑 / 铸剑轴】：碎剑超模爆发产《断剑残片》+ 同回合打出第 2 张残片自动重铸新剑归匣
+	var c_shat := CombatController.new(card_db, enemy_db)
+	c_shat.start_combat(m2_deck, ["bygone_effigy"], 92003, "碎剑轴", 3, 80, 80, {"allowed_card_pools": ["mode2_swordbox"]})
+	c_shat.state.hand.clear()
+	c_shat.state.enemies[0].set_status("slow", 0)
+	c_shat.state.energy = 10
+	var hp_s0: int = c_shat.state.enemies[0].hp
+	c_shat.state.hand.append(CardInstance.new(92301, card_db.get_card("m2_sb_c07_shatter_strike"), false))
+	c_shat.play_card(92301, 0)
+	_assert_eq(hp_s0 - c_shat.state.enemies[0].hp, 15, "有飞剑时 1 费《弃剑强袭》碎剑 1 把必须爆发造成 15 点伤害")
+	_assert_eq(c_shat.state.get_total_intact_swords(), 2, "碎剑 1 把后完整飞剑总数应从 3 降至 2")
+	_assert_eq(c_shat.state.hand.size(), 1, "碎剑必须自动生成 1 张 0 费《断剑残片》入手")
+	_assert_eq(c_shat.state.hand[0].definition.id, "m2_broken_blade", "碎剑生成的衍生手牌必须为 m2_broken_blade")
+	c_shat.state.hand.append(CardInstance.new(92302, card_db.get_card("m2_broken_blade"), false))
+	var uid_bb1: int = c_shat.state.hand[0].uid
+	c_shat.play_card(uid_bb1, -1)
+	_assert_eq(c_shat.state.get_total_intact_swords(), 2, "打出第 1 张断剑残片时尚未满 2 张，飞剑数仍为 2")
+	c_shat.play_card(92302, -1)
+	_assert_eq(c_shat.state.player.get_status("vigor"), 8, "连续打出 2 张 0 费《断剑残片》必须累计获得 4+4 = 8 点活力")
+	_assert_eq(c_shat.state.get_total_intact_swords(), 3, "同回合打满 2 张《断剑残片》必须自动重铸 1 把飞剑归入剑匣（2 -> 3）！")
 
-	# 5.4 墨枢：火印 + 霜印 1:1 碰撞穿甲融毁爆炸 + 战中涂油永久附魔
-	var c_alc := CombatController.new(card_db, enemy_db)
-	c_alc.start_combat(["strike", "defend", "strike", "defend", "strike"], ["bygone_effigy"], 92004, "墨枢", 3, 80, 80, {"allowed_card_pools": ["mode2_alchemy"]})
-	c_alc.state.hand.clear()
-	c_alc.state.energy = 10
-	c_alc.state.enemies[0].block = 30
-	var hp_a0: int = c_alc.state.enemies[0].hp
-	c_alc.apply_status_to_unit(c_alc.state.enemies[0], "burn_mark", 2, "player", [])
-	c_alc.apply_status_to_unit(c_alc.state.enemies[0], "frost_mark", 2, "player", [])
-	_assert_eq(c_alc.state.enemies[0].get_status("burn_mark"), 0, "2 火印与 2 霜印相遇必须 1:1 完全中和反应")
-	_assert_eq(c_alc.state.enemies[0].get_status("frost_mark"), 0, "2 火印与 2 霜印相遇后霜印归零")
-	_assert_eq(hp_a0 - c_alc.state.enemies[0].hp, 10, "2 层冰火融毁（每层 5 穿甲伤）必须无视敌人 30 点护甲直接穿透扣除 10 点生命")
-	_assert_eq(c_alc.state.player.block, 4, "2 层冰火融毁蒸汽反冲（每层 2 甲）必须为墨枢提供 4 点格挡")
-	var atk_left := CardInstance.new(92401, card_db.get_card("strike"), false)
-	var coat_ci := CardInstance.new(92402, card_db.get_card("m2_a12_frost_coating"), false)
-	c_alc.state.hand.append_array([atk_left, coat_ci])
-	c_alc.play_card(92402, -1)
-	_assert_eq(atk_left.oil_frost_mark, 2, "涂抹霜油必须为最左侧攻击手牌永久附魔 2 层霜印")
+	# 6.4 【剑痕破绽轴】：满 5 层当场清空 5 层，造成 12 点无视格挡直伤并恢复 1 点能量
+	var c_mark := CombatController.new(card_db, enemy_db)
+	c_mark.start_combat(m2_deck, ["bygone_effigy"], 92004, "剑痕轴", 3, 80, 80, {"allowed_card_pools": ["mode2_swordbox"]})
+	c_mark.state.hand.clear()
+	c_mark.state.energy = 1
+	c_mark.state.enemies[0].block = 30
+	var hp_m0: int = c_mark.state.enemies[0].hp
+	c_mark.apply_status_to_unit(c_mark.state.enemies[0], "sword_mark", 6, "player", [])
+	_assert_eq(c_mark.state.enemies[0].get_status("sword_mark"), 1, "叠 6 层剑痕触发 1 次崩裂（-5 层）后应精准剩余 1 层剑痕")
+	_assert_eq(c_mark.state.enemies[0].block, 30, "剑痕崩裂必须 100% 无视敌人护甲（30 护甲保持不变）")
+	_assert_eq(hp_m0 - c_mark.state.enemies[0].hp, 12, "剑痕满 5 层崩裂必须直接穿透扣除敌人 12 点生命")
+	_assert_eq(c_mark.state.energy, 2, "剑痕崩裂必须立即为玩家恢复 +1 点能量（1 -> 2）")
 
-	# 6. 模式二 4 位角色轻量专属初始宝物全覆盖与开局实机校验
+	# 7. 专属初始宝物《青铜剑穗》生效 + 首页四大模式入口点亮 + 单角色选角页与 SwordboxWidget 渲染校验
 	var rdb2 := RelicDatabase.new()
 	_assert_true(rdb2.load_from_json(RelicDatabase.MODE2_PATH), "应成功加载 starter_relics_mode2.json")
-	var r2_errs: Array[String] = rdb2.validate_all(role2_ids)
-	_assert_eq(r2_errs.size(), 0, "模式二 4 件专属初始宝物校验应 0 报错: %s" % str(r2_errs))
+	var r2_errs: Array[String] = rdb2.validate_all(["m2_role_swordbox"])
+	_assert_eq(r2_errs.size(), 0, "藏锋专属初始宝物《青铜剑穗》校验应 0 报错: %s" % str(r2_errs))
 	var ctrl_r2 := CombatController.new(card_db, enemy_db)
-	ctrl_r2.start_combat(m2_deck, ["phrog_parasite"], 90914, "溯光", 3, 80, 80, {"allowed_card_pools": m2_r1_pools, "relics": [rdb2.get_relic_for_role("m2_role_01")]})
-	_assert_eq(ctrl_r2.state.hand.size(), 6, "微光沙漏第 1 回合必须额外抽 1 张牌（共 6 张）")
-	_assert_eq(ctrl_r2.state.player.block, 4, "微光沙漏开局必须提供 4 点格挡")
+	ctrl_r2.start_combat(m2_deck, ["phrog_parasite"], 90914, "藏锋", 3, 80, 80, {"allowed_card_pools": expected_pools, "relics": [rdb2.get_relic_for_role("m2_role_swordbox")]})
+	_assert_eq(ctrl_r2.state.hand.size(), 6, "《青铜剑穗》第 1 回合必须额外抽 1 张牌（共 6 张）")
+	_assert_eq(ctrl_r2.state.player.get_status("vigor"), 3, "《青铜剑穗》开局必须提供 3 点初始活力")
 
-	# 7. 首页三可见入口（标准模式二已隐藏下线）+ 模式二历史选角页与矢量图腾卡面渲染冒烟
 	var hv := HomeView.new()
 	hv.setup(syn1, syn2)
-	_assert_true(hv._standard_btn != null and hv._deck_btn != null and hv._coop_btn != null, "首页必须完整呈现标准模式、套牌模式与联机对战入口按钮")
-	_assert_true(hv._standard2_card != null and not hv._standard2_card.visible, "首页标准模式二卡片入口必须默认隐藏下线")
+	_assert_true(hv._standard_btn != null and hv._standard_classic_btn != null and hv._standard2_btn != null and hv._deck_btn != null and hv._coop_btn != null, "首页必须完整呈现模式一双按钮、标准模式二、套牌模式与联机对战全部入口")
+	_assert_true(hv._standard2_card != null and hv._standard2_card.visible, "首页【标准模式二】入口卡片必须正式点亮可见")
 	hv.free()
 
 	var cs2 := CharacterSelectView.new()
 	cs2.setup(card_db, syn2, rdb2)
-	_assert_eq(cs2._role_card_panels.size(), 4, "模式二选角界面必须完整渲染 4 位原创英雄")
-	_assert_true(cs2._relic_pill != null and cs2._relic_pill.visible, "模式二选角界面必须展示选中角色专属初始宝物")
+	_assert_eq(cs2._role_card_panels.size(), 1, "模式二选角界面必须居中展示唯一原创精品角色【剑匣剑尊·藏锋】")
+	_assert_true(cs2._relic_pill != null and cs2._relic_pill.visible, "模式二选角界面必须展示专属初始宝物【青铜剑穗】")
 	cs2.free()
 
+	var sb_w := CombatHudWidgets.SwordboxWidget.new()
+	sb_w.sync_swordbox(true, 2, 1, 4, 1)
+	_assert_true(sb_w.visible, "SwordboxWidget 解锁后必须可见")
+	sb_w.free()
+
 	var cv_card := CardView.new()
-	cv_card.setup_static(card_db.get_card("m2_c01_delayed_cannon"), false)
+	cv_card.setup_static(card_db.get_card("m2_sb_r01_sky_sever"), false)
 	cv_card.free()
 
 
@@ -4929,26 +4935,28 @@ func _test_convergence_retain_and_mode2_sts2_parity() -> void:
 	root.remove_child(cview)
 	cview.free()
 
-	# 2. 标准模式二 200 张全新原创卡牌对标《杀戮尖塔 2》核心平衡性断言
-	_assert_true(card_db.load_cards_from_json("res://data/cards_mode2.json", "core_mode2"), "平衡性历史回归按需挂载 core_mode2 应成功")
-	_assert_true(card_db.get_card("m2_031_swift_sift") == null, "旧版模式二卡牌必须已 100% 清空零残留")
+	# 2. 标准模式二【剑匣剑尊·藏锋】62 张原创卡牌对标《杀戮尖塔 2》核心平衡性断言
+	_assert_true(card_db.get_card("m2_031_swift_sift") == null and card_db.get_card("m2_t02_mirror_parry") == null, "旧版模式二卡牌必须已 100% 清空零残留")
 	for def_chk in card_db.get_all_cards(false):
 		if not CardSynergyService.is_mode2_pool(def_chk.get_card_pool()):
 			continue
 		if def_chk.rarity == "common":
-			_assert_true(def_chk.type != "power", "对标 STS2 NWO 平衡铁律：模式二白卡严禁出现能力牌 (%s)" % def_chk.id)
-		_assert_true(def_chk.has_upgrade(), "模式二全部 200 张卡牌必须 100%% 配备升级版 (%s)" % def_chk.id)
-	# 验证代表白卡对标：1 费【镜影卸力】无攻击意图时仅 5 格挡（不超基础防御），面对高攻意图时才触发偷取收益
-	var parry_def: CardDefinition = card_db.get_card("m2_t02_mirror_parry")
-	_assert_true(parry_def != null and parry_def.cost == 1 and parry_def.rarity == "common", "幻戏白卡【镜影卸力】应为 1 费白卡")
+			_assert_true(def_chk.type != "power", "对标 STS2 NWO 平衡铁律：藏锋白卡严禁出现能力牌 (%s)" % def_chk.id)
+		_assert_true(def_chk.has_upgrade(), "藏锋全部 62 张正式卡牌必须 100%% 配备升级版 (%s)" % def_chk.id)
+	# 验证代表条件白卡对标：1 费【弃剑强袭】有剑可碎时付出永久少 1 剑代价打 15 伤，无剑可碎时仅打 7 伤（绝不无代价超模）
+	var shat_def: CardDefinition = card_db.get_card("m2_sb_c07_shatter_strike")
+	_assert_true(shat_def != null and shat_def.cost == 1 and shat_def.rarity == "common", "藏锋白卡【弃剑强袭】应为 1 费白卡")
 	var ctrl_m2 := CombatController.new(card_db, enemy_db)
-	ctrl_m2.start_combat(["m2_t02_mirror_parry", "defend", "defend", "defend", "defend"], ["bygone_effigy"], 4302, "幻戏", 3, 80, 80, {"allowed_card_pools": ["mode2_trickster"]})
+	ctrl_m2.start_combat(["m2_sb_c07_shatter_strike", "m2_sb_defend", "m2_sb_defend", "m2_sb_defend", "m2_sb_defend"], ["bygone_effigy"], 4302, "藏锋", 3, 80, 80, {"allowed_card_pools": ["mode2_swordbox"]})
 	ctrl_m2.state.hand.clear()
-	ctrl_m2.state.enemies[0].current_intent = {"id": "atk", "name": "重击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 16, "hits": 1}]}
-	var parry_i := CardInstance.new(9601, parry_def, false)
-	ctrl_m2.state.hand.append(parry_i)
-	ctrl_m2.play_card(parry_i.uid, 0)
-	_assert_eq(ctrl_m2.state.player.block, 13, "面对 16 点攻击意图时，1 费【镜影卸力】应精准获得 5 + 8 = 13 点格挡（对标条件防御白卡标尺）")
+	ctrl_m2.state.enemies[0].set_status("slow", 0)
+	ctrl_m2.state.sheathed_swords = 0
+	ctrl_m2.state.unsheathed_swords = 0
+	var hp_no_sw: int = ctrl_m2.state.enemies[0].hp
+	var shat_i := CardInstance.new(9601, shat_def, false)
+	ctrl_m2.state.hand.append(shat_i)
+	ctrl_m2.play_card(shat_i.uid, 0)
+	_assert_eq(hp_no_sw - ctrl_m2.state.enemies[0].hp, 7, "当剑匣中无剑可碎时，1 费【弃剑强袭】仅造成 7 点保底伤害（严格遵守 STS2 条件白卡风险收益对标）")
 
 
 func _test_all_311_relics_audit_and_girya_lift() -> void:
@@ -4967,7 +4975,7 @@ func _test_all_311_relics_audit_and_girya_lift() -> void:
 	var starter_m2: Array[Dictionary] = relic_db_m2.get_all_relics()
 	var sts2_all: Array[Dictionary] = relic_db.get_all_sts2_relics()
 	_assert_eq(starter_std.size(), 12, "标准模式一初始宝物应精确为 12 件")
-	_assert_eq(starter_m2.size(), 4, "标准模式二 4 位原创角色初始宝物应精确为 4 件")
+	_assert_eq(starter_m2.size(), 1, "标准模式二【剑匣剑尊·藏锋】专属初始宝物应精确为 1 件（青铜剑穗）")
 	_assert_eq(sts2_all.size(), 298, "《杀戮尖塔 2》官方宝物库应精确为 298 件")
 
 	# 1. 全量 311 件宝物逐件 effects 键、衍生牌 ID 与状态元数据 100% 合法性审计（零拼写脱节、零野状态）
@@ -5021,7 +5029,7 @@ func _test_all_311_relics_audit_and_girya_lift() -> void:
 	all_311.append_array(starter_std)
 	all_311.append_array(starter_m2)
 	all_311.append_array(sts2_all)
-	_assert_eq(all_311.size(), 314, "全库宝物总数必须精确为 314 件")
+	_assert_eq(all_311.size(), 311, "全库宝物总数必须精确为 311 件（12 + 1 + 298）")
 
 	for rel in all_311:
 		var rid: String = str(rel.get("id", ""))

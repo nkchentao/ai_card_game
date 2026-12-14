@@ -1,54 +1,17 @@
 {
-  "schema_version": "1.5",
-  "pool": "mode2",
+  "schema_version": "1.2",
   "relics": [
     {
-      "id": "m2_chrono_hourglass",
-      "role_id": "m2_role_01",
-      "name": "微光沙漏",
-      "icon_kind": "orb",
-      "color": "#38bdf8",
-      "description": "每场战斗第 1 回合额外获得 1 点能量、额外抽 1 张牌并获得 4 点格挡。",
+      "id": "m2_bronze_tassel",
+      "role_id": "m2_role_swordbox",
+      "name": "青铜剑穗",
+      "icon_kind": "dagger",
+      "color": "#2dd4bf",
+      "description": "每场战斗开始时获得 4 点格挡与 2 点活力，且第 1 回合额外抽 1 张牌。",
       "effects": {
-        "first_turn_energy": 1,
-        "first_turn_extra_draw": 1,
-        "start_block": 4
-      }
-    },
-    {
-      "id": "m2_sonic_core",
-      "role_id": "m2_role_02",
-      "name": "裂音震核",
-      "icon_kind": "anvil",
-      "color": "#fb923c",
-      "description": "每场战斗开始时获得 5 点格挡与 2 点活力。",
-      "effects": {
-        "start_block": 5,
-        "start_player_status": {"vigor": 2}
-      }
-    },
-    {
-      "id": "m2_trick_cufflink",
-      "role_id": "m2_role_03",
-      "name": "千面袖扣",
-      "icon_kind": "mask",
-      "color": "#c084fc",
-      "description": "每场战斗第 1 回合额外获得 1 点能量并获得 3 点格挡。",
-      "effects": {
-        "first_turn_energy": 1,
-        "start_block": 3
-      }
-    },
-    {
-      "id": "m2_alchemy_crucible",
-      "role_id": "m2_role_04",
-      "name": "双极坩埚",
-      "icon_kind": "gem",
-      "color": "#10b981",
-      "description": "每场战斗开始时获得 5 点格挡，并对所有敌人施加 1 层火印。",
-      "effects": {
-        "start_block": 5,
-        "start_all_enemies_status": {"burn_mark": 1}
+        "start_block": 4,
+        "start_player_status": {"vigor": 2},
+        "first_turn_extra_draw": 1
       }
     }
   ]

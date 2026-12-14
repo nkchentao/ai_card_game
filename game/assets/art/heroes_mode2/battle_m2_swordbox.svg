@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bsbBronze" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eab308"/>
+      <stop offset="48%" stop-color="#9a6b24"/>
+      <stop offset="100%" stop-color="#3b260c"/>
+    </linearGradient>
+    <linearGradient id="bsbRobe" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a44"/>
+      <stop offset="50%" stop-color="#0f1e28"/>
+      <stop offset="100%" stop-color="#060b12"/>
+    </linearGradient>
+    <linearGradient id="bsbCape" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#134e4a"/>
+      <stop offset="60%" stop-color="#0b2228"/>
+      <stop offset="100%" stop-color="#040b0e"/>
+    </linearGradient>
+    <linearGradient id="bsbBlade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f0fdfa"/>
+      <stop offset="55%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <radialGradient id="bsbFootShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#041316" stop-opacity="0.65"/>
+      <stop offset="70%" stop-color="#0d9488" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 脚底青金剑阵阴影锚点 (y≈474) -->
+  <ellipse cx="248" cy="474" rx="112" ry="20" fill="url(#bsbFootShadow)"/>
+  <ellipse cx="248" cy="474" rx="92" ry="13" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="12 8" opacity="0.55"/>
+
+  <!-- 飘扬玄青后摆大氅 -->
+  <path d="M214,206 Q132,256 96,418 Q154,432 208,396 L244,244 Z" fill="url(#bsbCape)" stroke="#050b10" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M114,406 Q160,414 198,386" fill="none" stroke="#2dd4bf" stroke-width="2.5" opacity="0.65"/>
+
+  <!-- 背负斜置青铜剑匣（与战场动态 SwordboxWidget 呼应） -->
+  <g transform="translate(188,214) rotate(-18)">
+    <!-- 露出剑柄 -->
+    <rect x="-22" y="-114" width="8" height="24" fill="#78350f" stroke="#050b10" stroke-width="2"/>
+    <rect x="-28" y="-92" width="20" height="6" fill="url(#bsbBronze)" stroke="#050b10" stroke-width="2"/>
+    <rect x="0" y="-122" width="8" height="32" fill="#78350f" stroke="#050b10" stroke-width="2"/>
+    <rect x="-7" y="-92" width="22" height="6" fill="#fbbf24" stroke="#050b10" stroke-width="2"/>
+    <rect x="20" y="-112" width="8" height="22" fill="#78350f" stroke="#050b10" stroke-width="2"/>
+    <rect x="14" y="-92" width="20" height="6" fill="url(#bsbBronze)" stroke="#050b10" stroke-width="2"/>
+    <!-- 剑匣箱体 -->
+    <rect x="-34" y="-86" width="72" height="196" rx="7" fill="#162a30" stroke="url(#bsbBronze)" stroke-width="5"/>
+    <rect x="-37" y="-36" width="78" height="12" rx="2" fill="url(#bsbBronze)" stroke="#050b10" stroke-width="2"/>
+    <rect x="-37" y="42" width="78" height="12" rx="2" fill="url(#bsbBronze)" stroke="#050b10" stroke-width="2"/>
+    <polygon points="2,-12 12,4 2,20 -8,4" fill="#2dd4bf"/>
+  </g>
+
+  <!-- 双腿与玄铁战靴（稳踏 y=474） -->
+  <g stroke="#050b10" stroke-width="4" stroke-linejoin="round">
+    <!-- 后腿（左腿） -->
+    <path d="M222,336 L196,416 L184,468 L218,472 L228,420 L250,344 Z" fill="#0f172a"/>
+    <path d="M178,468 L222,472 L218,454 L186,452 Z" fill="url(#bsbBronze)"/>
+    <!-- 前腿（右腿弓步迎敌） -->
+    <path d="M264,334 L298,412 L316,468 L280,472 L264,418 L240,344 Z" fill="#162235"/>
+    <path d="M278,472 L326,470 L314,452 L280,454 Z" fill="url(#bsbBronze)"/>
+  </g>
+
+  <!-- 剑袍下摆与躯干护甲 -->
+  <path d="M204,284 L178,408 L244,394 L256,334 L282,402 L322,388 L288,284 Z" fill="url(#bsbRobe)" stroke="#050b10" stroke-width="4" stroke-linejoin="round"/>
+  <line x1="190" y1="396" x2="238" y2="384" stroke="#d6a85a" stroke-width="3"/>
+  <line x1="284" y1="390" x2="314" y2="378" stroke="#2dd4bf" stroke-width="3"/>
+
+  <!-- 上身玄甲与青铜剑带 -->
+  <path d="M206,184 L290,184 L298,286 L202,286 Z" fill="url(#bsbRobe)" stroke="#050b10" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M214,186 L256,254 L286,186" fill="none" stroke="#2dd4bf" stroke-width="3"/>
+  <rect x="200" y="272" width="100" height="18" rx="4" fill="url(#bsbBronze)" stroke="#050b10" stroke-width="3"/>
+  <circle cx="254" cy="281" r="8" fill="#2dd4bf" stroke="#050b10" stroke-width="2"/>
+  <!-- 肩甲 -->
+  <path d="M188,204 Q202,172 234,178 L224,214 Z" fill="#183138" stroke="url(#bsbBronze)" stroke-width="3.5"/>
+  <path d="M272,178 Q306,174 318,206 L282,214 Z" fill="#183138" stroke="url(#bsbBronze)" stroke-width="3.5"/>
+
+  <!-- 头部（侧向右侧敌阵，银白高马尾飞扬） -->
+  <path d="M226,110 Q166,94 128,144 Q168,140 206,154 Z" fill="#cbd5e1" stroke="#050b10" stroke-width="3.5"/>
+  <polygon points="234,104 252,82 268,106 258,120 238,118" fill="url(#bsbBronze)" stroke="#050b10" stroke-width="3"/>
+  <path d="M228,124 Q230,98 262,98 Q290,98 292,128 L288,162 Q276,182 256,182 Q234,180 228,156 Z" fill="#ead3b5" stroke="#050b10" stroke-width="3.5"/>
+  <path d="M224,134 Q228,94 264,94 Q294,96 296,132 Q278,114 262,128 L248,112 L236,132 Z" fill="#e2e8f0" stroke="#050b10" stroke-width="3"/>
+  <!-- 锐利青金剑眸望向右侧敌人 -->
+  <polygon points="264,136 284,134 280,143 264,142" fill="#0f172a"/>
+  <circle cx="275" cy="138" r="3" fill="#2dd4bf"/>
+
+  <!-- 前伸左手：剑指苍穹掐御剑诀，指尖萦绕青金剑芒 -->
+  <path d="M286,198 L352,212 L386,196 L392,212 L354,232 L284,224 Z" fill="#162534" stroke="#050b10" stroke-width="3.5" stroke-linejoin="round"/>
+  <polygon points="386,196 416,188 418,196 392,208" fill="#ead3b5" stroke="#050b10" stroke-width="2.5"/>
+  <circle cx="422" cy="190" r="14" fill="#2dd4bf" opacity="0.35"/>
+  <polygon points="410,190 442,184 416,196" fill="#99f6e4"/>
+
+  <!-- 腰间与右手：执掌出鞘半寸的青金居合主剑 -->
+  <g transform="translate(246,296) rotate(10)">
+    <rect x="-96" y="-8" width="174" height="16" rx="4" fill="#112229" stroke="url(#bsbBronze)" stroke-width="3"/>
+    <!-- 半出鞘剑光与前指长剑 -->
+    <polygon points="78,-6 206,-2 224,0 206,4 78,6" fill="url(#bsbBlade)" stroke="#050b10" stroke-width="2.5"/>
+    <line x1="82" y1="0" x2="212" y2="0" stroke="#ffffff" stroke-width="2"/>
+    <polygon points="72,-18 84,-10 84,10 72,18 65,8 65,-8" fill="url(#bsbBronze)" stroke="#050b10" stroke-width="2.5"/>
+    <!-- 右手紧握剑柄 -->
+    <rect x="40" y="-11" width="26" height="22" rx="6" fill="#ead3b5" stroke="#050b10" stroke-width="3"/>
+    <!-- 剑穗 -->
+    <path d="M40,4 Q24,26 28,54" fill="none" stroke="#2dd4bf" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+</svg>

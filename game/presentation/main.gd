@@ -146,6 +146,7 @@ func _ready() -> void:
 
 	_char_select_view_mode2 = CharacterSelectView.new()
 	_char_select_view_mode2.hotspot_key = "char_select_mode2"
+	_char_select_view_mode2.mode_badge_text = "标准模式二 · 原创角色【剑匣剑尊 · 藏锋】（62专属卡 · 四轴联动）"
 	_char_select_view_mode2.setup(_card_db, _synergy_svc_mode2, _relic_db_mode2)
 	_char_select_view_mode2.back_to_home_requested.connect(_on_return_to_home_requested)
 	_char_select_view_mode2.character_confirmed.connect(_on_character_mode2_confirmed)

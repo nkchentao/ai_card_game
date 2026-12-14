@@ -144,13 +144,13 @@
     },
     {
       "pack_id": "core_mode2",
-      "name": "标准模式二原创 4 英雄 200 卡包",
-      "version": "16.0.0",
+      "name": "剑匣剑尊·藏锋卡包（标准模式二 62 卡）",
+      "version": "19.0.0",
       "author": "mode2_design",
       "source": "builtin",
-      "enabled": false,
+      "enabled": true,
       "cards_file": "res://data/cards_mode2.json",
-      "description": "标准模式二历史归档卡包（默认禁用下线，不载入标准模式与套牌模式运行时内存）"
+      "description": "标准模式二单精品原创角色【剑匣剑尊 · 藏锋】62 张四机制混搭套牌（出鞘追击/归鞘护体/匣中养剑/碎剑重铸/剑痕崩裂，与模式一物理隔离）"
     }
   ]
 }

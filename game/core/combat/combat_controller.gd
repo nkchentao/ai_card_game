@@ -149,6 +149,8 @@ func start_combat(
 				state.melody_ui_unlocked = true
 			if cdef.uses_runes():
 				state.runes_ui_unlocked = true
+			if cdef.uses_swordbox():
+				state.swordbox_ui_unlocked = true
 			if cdef.get_card_pool() == "gambler" or not cdef.suit.is_empty() or cdef.has_tag("gold_bet") or cdef.has_tag("contract"):
 				has_gambler_card = true
 				state.gambler_ui_unlocked = true
@@ -601,6 +603,8 @@ func end_player_turn() -> Array[Dictionary]:
 	# 2. 覆甲（Plating）、金属化（Metallicize）、地壳（Crust）、星界姿态（Astral Stance）与符文铁匠符文在回合结束时结算
 	if not state.runes.is_empty() and not state.is_combat_over():
 		_trigger_end_of_turn_runes(events)
+	if state.swordbox_ui_unlocked and not state.is_combat_over():
+		_trigger_end_of_turn_swordbox(events)
 	var p_crust_blk: int = state.player.get_status("crust")
 	if p_crust_blk > 0 and not state.is_combat_over():
 		state.player.block += p_crust_blk
@@ -1283,6 +1287,33 @@ func apply_status_to_unit(unit: UnitState, status_id: String, delta: int, trigge
 	if status_id in ["combat_gold", "active_contracts"] and delta > 0 and unit.is_player:
 		state.gambler_ui_unlocked = true
 
+	# 【剑匣剑尊 · 藏锋】剑痕破绽（sword_mark）：敌人身上叠满 5 层当场崩裂，造成 12(+deep_scar) 点无视格挡直伤并恢复 1 点能量！
+	if status_id == "sword_mark" and delta > 0 and not unit.is_player and unit.is_alive() and unit.get_status("sword_mark") >= 5:
+		while unit.is_alive() and unit.get_status("sword_mark") >= 5 and not state.is_combat_over():
+			var cur_sm: int = unit.get_status("sword_mark")
+			var rem_sm: int = cur_sm - 5
+			unit.set_status("sword_mark", rem_sm)
+			events.append({"type": "status_changed", "unit_id": unit.id, "status": "sword_mark", "delta": -5, "value": rem_sm, "trigger": "sword_mark_burst"})
+			var burst_dmg: int = 12 + (state.player.get_status("deep_scar") if state.player != null else 0)
+			unit.hp = maxi(0, unit.hp - burst_dmg)
+			events.append({
+				"type": "damage_dealt",
+				"source_id": "sword_mark",
+				"target_id": unit.id,
+				"raw_amount": burst_dmg,
+				"blocked": 0,
+				"hp_damage": burst_dmg,
+				"target_hp": unit.hp,
+				"target_block": unit.block
+			})
+			state.energy += 1
+			events.append({"type": "energy_changed", "delta": 1, "energy": state.energy})
+			events.append({"type": "sword_mark_burst", "target_id": unit.id, "damage": burst_dmg})
+			if unit.hp <= 0:
+				_handle_enemy_zero_hp(unit, events)
+			if not state.is_combat_over():
+				dispatch_trigger("on_sword_mark_burst", {"enemy_id": unit.id, "damage": burst_dmg}, events)
+
 	# 先知预言天罚（prophecy）：叠满 10 层当场自动降下终命神罚（每层 4 点全体伤害）并赐予 1 张《启示》！
 	if status_id == "prophecy" and delta > 0 and unit.is_player and unit.get_status("prophecy") >= 10:
 		var pr_now: int = unit.get_status("prophecy")
@@ -1549,6 +1580,8 @@ func _execute_card_play_pipeline(
 	var is_eth: bool = card.is_ethereal(state)
 	state.cards_played_this_turn += 1
 	card.played_count_this_turn += 1
+	if card.definition.id == "m2_broken_blade":
+		state.broken_blades_played_turn += 1
 	if card.definition.type == "attack":
 		state.attacks_played_this_turn += 1
 		if prev_type == "skill":
@@ -1616,6 +1649,8 @@ func _execute_card_play_pipeline(
 	var suspended: bool = ActionExecutor.execute_actions(card.get_active_effects(state), self, ctx, events)
 	_apply_card_oil_infusions(card, target_enemy, events)
 	_process_card_poker_suit(card, target_enemy, events)
+	if card.definition.type == "attack" and state.unsheathed_swords > 0 and not state.is_combat_over():
+		_trigger_unsheathed_sword_chase(target_enemy, events)
 
 	# 招架（Parry）：打出君王之剑时获得格挡
 	if card.definition.id == "sovereign_blade" and state.player.get_status("parry") > 0:
@@ -3751,6 +3786,188 @@ func _run_phase18_start_of_turn_passives(events: Array[Dictionary]) -> void:
 	var tp_v: int = state.player.get_status("tectonic_plate")
 	if tp_v > 0:
 		apply_status_to_unit(state.player, "crust", tp_v, "tectonic_plate", events)
+
+
+## === Phase 19.0 【剑匣剑尊 · 藏锋】剑匣核心引擎 ===
+
+func unsheathe_swords(count: int, events: Array[Dictionary]) -> int:
+	if state == null or count <= 0:
+		return 0
+	state.swordbox_ui_unlocked = true
+	var moved: int = mini(count, maxi(0, state.sheathed_swords))
+	if moved <= 0:
+		return 0
+	state.sheathed_swords -= moved
+	state.unsheathed_swords += moved
+	state.swords_unsheathed_turn += moved
+	events.append({
+		"type": "swordbox_changed",
+		"action": "unsheathe",
+		"count": moved,
+		"sheathed": state.sheathed_swords,
+		"unsheathed": state.unsheathed_swords,
+		"max_swords": state.max_swords
+	})
+	if state.player != null:
+		var sq_v: int = state.player.get_status("sword_qi_surge")
+		if sq_v > 0 and not state.is_combat_over():
+			for eq in state.enemies:
+				if eq.is_alive():
+					apply_status_to_unit(eq, "sword_mark", sq_v * moved, "sword_qi_surge", events)
+	if not state.is_combat_over():
+		dispatch_trigger("on_sword_unsheathed", {"count": moved}, events)
+	return moved
+
+
+func sheathe_swords(count: int, events: Array[Dictionary]) -> int:
+	if state == null:
+		return 0
+	state.swordbox_ui_unlocked = true
+	var req: int = state.unsheathed_swords if count < 0 else count
+	if req <= 0:
+		return 0
+	var moved: int = mini(req, maxi(0, state.unsheathed_swords))
+	if moved <= 0:
+		return 0
+	state.unsheathed_swords -= moved
+	state.sheathed_swords += moved
+	state.swords_sheathed_turn += moved
+	events.append({
+		"type": "swordbox_changed",
+		"action": "sheathe",
+		"count": moved,
+		"sheathed": state.sheathed_swords,
+		"unsheathed": state.unsheathed_swords,
+		"max_swords": state.max_swords
+	})
+	if state.player != null and not state.is_combat_over():
+		var res_v: int = state.player.get_status("swordbox_resonance")
+		if res_v > 0:
+			apply_status_to_unit(state.player, "vigor", res_v * moved, "swordbox_resonance", events)
+			if state.resonance_draws_this_turn < 2:
+				state.resonance_draws_this_turn += 1
+				draw_cards(1, events)
+	if not state.is_combat_over():
+		dispatch_trigger("on_sword_sheathed", {"count": moved}, events)
+	return moved
+
+
+func forge_new_swords(count: int, unsheathe_now: bool, events: Array[Dictionary]) -> int:
+	if state == null or count <= 0:
+		return 0
+	state.swordbox_ui_unlocked = true
+	var forged: int = 0
+	for _fi in range(count):
+		var cur_total: int = state.get_total_intact_swords()
+		if cur_total >= state.max_swords and state.max_swords < CombatState.MAX_SWORDBOX_SLOTS:
+			state.max_swords += 1
+		if state.get_total_intact_swords() < state.max_swords:
+			if unsheathe_now:
+				state.unsheathed_swords += 1
+				state.swords_unsheathed_turn += 1
+			else:
+				state.sheathed_swords += 1
+			forged += 1
+	if forged > 0:
+		events.append({
+			"type": "swordbox_changed",
+			"action": "forge",
+			"count": forged,
+			"sheathed": state.sheathed_swords,
+			"unsheathed": state.unsheathed_swords,
+			"max_swords": state.max_swords
+		})
+	return forged
+
+
+func shatter_swords(count: int, fragment_pile: String, fragment_count: int, events: Array[Dictionary]) -> int:
+	if state == null or count <= 0:
+		return 0
+	state.swordbox_ui_unlocked = true
+	var broken: int = 0
+	for _si in range(count):
+		if state.unsheathed_swords > 0:
+			state.unsheathed_swords -= 1
+			broken += 1
+		elif state.sheathed_swords > 0:
+			state.sheathed_swords -= 1
+			broken += 1
+		else:
+			break
+	if broken <= 0:
+		return 0
+	state.swords_shattered_turn += broken
+	state.swords_shattered_combat += broken
+	events.append({
+		"type": "swordbox_changed",
+		"action": "shatter",
+		"count": broken,
+		"sheathed": state.sheathed_swords,
+		"unsheathed": state.unsheathed_swords,
+		"max_swords": state.max_swords
+	})
+	if card_db != null and fragment_count > 0:
+		var frag_def: CardDefinition = card_db.get_card("m2_broken_blade")
+		if frag_def != null:
+			for _fk in range(broken * fragment_count):
+				create_card_into_pile(frag_def, fragment_pile, false, events, false)
+	if state.player != null and not state.is_combat_over():
+		var st_dmg: int = state.player.get_status("shatter_storm")
+		if st_dmg > 0:
+			for esh in state.enemies:
+				if esh.is_alive():
+					apply_attack_damage(state.player, esh, st_dmg * broken, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "shatter_storm"})
+					if esh.is_alive():
+						apply_status_to_unit(esh, "sword_mark", 2 * broken, "shatter_storm", events)
+	if not state.is_combat_over():
+		dispatch_trigger("on_sword_shattered", {"count": broken}, events)
+	return broken
+
+
+func _trigger_unsheathed_sword_chase(preferred_target: UnitState, events: Array[Dictionary]) -> void:
+	if state == null or state.unsheathed_swords <= 0 or state.player == null or state.is_combat_over():
+		return
+	var chase_cnt: int = state.unsheathed_swords
+	var base_chase: int = 2 + state.player.get_status("sword_chase_bonus")
+	var seeker_v: int = state.player.get_status("sword_seeker")
+	var first_tid: String = ""
+	for i in range(chase_cnt):
+		if state.is_combat_over():
+			break
+		var tgt: UnitState = preferred_target if (preferred_target != null and preferred_target.is_alive()) else _pick_random_alive_enemy()
+		if tgt == null:
+			break
+		if first_tid.is_empty():
+			first_tid = tgt.id
+		var dmg: float = float(maxi(1, base_chase))
+		if tgt.get_status("vulnerable") > 0:
+			var vuln_mult: float = 1.5 + float(state.get_relic_effect_int("vulnerable_extra_pct")) / 100.0
+			dmg *= vuln_mult
+		var final_chase: int = maxi(1, int(floor(dmg)))
+		apply_attack_damage(state.player, tgt, final_chase, events, {"is_sword_chase": true, "sword_idx": i})
+		if seeker_v > 0 and tgt.is_alive() and not state.is_combat_over():
+			apply_status_to_unit(tgt, "sword_mark", seeker_v, "sword_seeker", events)
+	if not first_tid.is_empty():
+		events.append({"type": "flying_sword_chase", "target_id": first_tid, "sword_count": chase_cnt})
+
+
+func _trigger_end_of_turn_swordbox(events: Array[Dictionary]) -> void:
+	if state == null or state.player == null or state.is_combat_over():
+		return
+	var boundless: bool = (state.player.get_status("boundless_sword_domain") > 0)
+	var eff_sheathed: int = state.sheathed_swords + (state.unsheathed_swords if boundless else 0)
+	if eff_sheathed > 0:
+		var hid_v: int = state.player.get_status("hidden_edge")
+		var ward_blk: int = eff_sheathed * 2 + (eff_sheathed if hid_v > 0 else 0)
+		state.player.block += ward_blk
+		events.append({"type": "block_gained", "unit_id": state.player.id, "amount": ward_blk, "total_block": state.player.block})
+		if hid_v > 0:
+			apply_status_to_unit(state.player, "vigor", eff_sheathed * hid_v, "hidden_edge", events)
+	var furnace_v: int = state.player.get_status("furnace_sword_heart")
+	if furnace_v > 0 and state.swords_shattered_turn > 0:
+		var missing_s: int = maxi(0, state.max_swords - state.get_total_intact_swords())
+		if missing_s > 0:
+			forge_new_swords(mini(furnace_v, missing_s), false, events)
 
 
 func clone_for_search() -> CombatController:

@@ -103,14 +103,14 @@ func _build_ui() -> void:
 	# 四大模式入口卡片并排展示（标准模式一 / 标准模式二 / 套牌模式 / 联机对战）
 	var cards_row := HBoxContainer.new()
 	cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	cards_row.add_theme_constant_override("separation", 12)
+	cards_row.add_theme_constant_override("separation", 10)
 	main_vbox.add_child(cards_row)
 
 	var standard_card: PanelContainer = _build_standard_mode_card()
 	cards_row.add_child(standard_card)
 
 	_standard2_card = _build_standard_mode2_card()
-	_standard2_card.visible = false
+	_standard2_card.visible = true
 	cards_row.add_child(_standard2_card)
 
 	var deck_card: PanelContainer = _build_deck_mode_card()
@@ -122,7 +122,7 @@ func _build_ui() -> void:
 
 func _build_standard_mode_card() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(364, 290)
+	panel.custom_minimum_size = Vector2(346, 290)
 	var st := StyleBoxEmpty.new()
 	st.content_margin_left = 12
 	st.content_margin_right = 12
@@ -205,23 +205,23 @@ func _build_standard_mode_card() -> PanelContainer:
 
 func _build_standard_mode2_card() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(310, 290)
+	panel.custom_minimum_size = Vector2(246, 290)
 	var st := StyleBoxEmpty.new()
-	st.content_margin_left = 12
-	st.content_margin_right = 12
+	st.content_margin_left = 10
+	st.content_margin_right = 10
 	st.content_margin_top = 16
 	st.content_margin_bottom = 16
 	panel.add_theme_stylebox_override("panel", st)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 14)
+	vbox.add_theme_constant_override("separation", 12)
 	panel.add_child(vbox)
 
 	var title := Label.new()
 	title.text = "标准模式二"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", Color("#f5d0fe"))
+	title.add_theme_color_override("font_color", Color("#ccfbf1"))
 	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.96))
 	title.add_theme_constant_override("outline_size", 5)
 	vbox.add_child(title)
@@ -230,23 +230,23 @@ func _build_standard_mode2_card() -> PanelContainer:
 	if _synergy_svc_mode2 != null:
 		roles2 = _synergy_svc_mode2.get_roles()
 
-	# 模式二原创英雄缩略矩阵（4 英雄为对称 2×2，3 英雄为 1×3，其余自适应最多 5 列）
+	# 模式二原创英雄展示（单精品角色【剑匣剑尊 · 藏锋】居中大幅特写肖像框；多角色自适应网格）
 	var portrait_grid := GridContainer.new()
 	var cols2: int = 2 if roles2.size() == 4 else maxi(1, mini(5, roles2.size()))
 	portrait_grid.columns = cols2
 	portrait_grid.add_theme_constant_override("h_separation", 8 if cols2 <= 3 else 5)
 	portrait_grid.add_theme_constant_override("v_separation", 6 if roles2.size() == 4 else 4)
 	portrait_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	portrait_grid.custom_minimum_size = Vector2(0, 128)
+	portrait_grid.custom_minimum_size = Vector2(0, 122)
 	vbox.add_child(portrait_grid)
 
-	var frame_sz: Vector2 = Vector2(96, 58) if roles2.size() == 4 else (Vector2(86, 118) if cols2 <= 3 else Vector2(50, 56))
+	var frame_sz: Vector2 = Vector2(112, 118) if roles2.size() <= 1 else (Vector2(96, 58) if roles2.size() == 4 else (Vector2(82, 114) if cols2 <= 3 else Vector2(50, 56)))
 	for role in roles2:
 		var frame := PanelContainer.new()
 		frame.custom_minimum_size = frame_sz
 		var fst := StyleBoxFlat.new()
-		fst.bg_color = Color("#1e1033")
-		fst.border_color = Color(str(role.get("theme_color", role.get("accent_color", "#c084fc"))))
+		fst.bg_color = Color("#082026")
+		fst.border_color = Color(str(role.get("theme_color", role.get("accent_color", "#2dd4bf"))))
 		fst.set_border_width_all(2)
 		fst.set_corner_radius_all(6)
 		frame.add_theme_stylebox_override("panel", fst)
@@ -261,7 +261,17 @@ func _build_standard_mode2_card() -> PanelContainer:
 		frame.add_child(tex)
 		portrait_grid.add_child(frame)
 
-	_standard2_btn = _make_styled_button("原创 200 精品 · %d 英雄" % maxi(1, roles2.size()), Vector2(0, 48), Color("#7e22ce"), Color("#f0abfc"))
+	var sub_hint2 := Label.new()
+	sub_hint2.text = "青铜剑匣 · 居合剑意 · 碎剑重铸"
+	sub_hint2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_hint2.add_theme_font_size_override("font_size", 13)
+	sub_hint2.add_theme_color_override("font_color", Color("#99f6e4"))
+	sub_hint2.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.94))
+	sub_hint2.add_theme_constant_override("outline_size", 3)
+	vbox.add_child(sub_hint2)
+
+	var btn_label2: String = "剑匣剑尊 · 62 专属卡" if roles2.size() <= 1 else ("原创精品 · %d 英雄" % roles2.size())
+	_standard2_btn = _make_styled_button(btn_label2, Vector2(0, 48), Color("#115e59"), Color("#5eead4"))
 	_standard2_btn.add_theme_font_size_override("font_size", 17)
 	_standard2_btn.pressed.connect(func() -> void: standard_mode2_requested.emit())
 	vbox.add_child(_standard2_btn)
@@ -271,7 +281,7 @@ func _build_standard_mode2_card() -> PanelContainer:
 
 func _build_deck_mode_card() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(276, 290)
+	panel.custom_minimum_size = Vector2(236, 290)
 	var st := StyleBoxEmpty.new()
 	st.content_margin_left = 12
 	st.content_margin_right = 12
@@ -318,7 +328,7 @@ func _build_deck_mode_card() -> PanelContainer:
 
 func _build_coop_mode_card() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(276, 290)
+	panel.custom_minimum_size = Vector2(236, 290)
 	var st := StyleBoxEmpty.new()
 	st.content_margin_left = 12
 	st.content_margin_right = 12

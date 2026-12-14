@@ -135,7 +135,7 @@ func decrement_end_of_turn_statuses() -> Dictionary:
 	for one_turn in [
 		"no_draw", "next_attack_free", "next_skill_free", "double_damage",
 		"double_block_turn", "strangle", "conqueror_double", "borrowed_time_cost",
-		"oblivion", "sic_em", "monologue", "retain_hand_turn"
+		"oblivion", "sic_em", "monologue", "retain_hand_turn", "half_vigor_retain"
 	]:
 		if get_status(one_turn) > 0:
 			set_status(one_turn, 0)

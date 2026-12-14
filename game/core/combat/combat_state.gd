@@ -16,6 +16,8 @@ const DEFAULT_HAND_DRAW: int = 5
 const DEFAULT_ORB_SLOTS: int = 1
 const MAX_ORB_SLOTS: int = 10
 const MAX_RUNE_SLOTS: int = 7
+const DEFAULT_SWORDBOX_SLOTS: int = 3
+const MAX_SWORDBOX_SLOTS: int = 6
 
 var phase: Phase = Phase.NOT_STARTED
 var turn_number: int = 0
@@ -158,6 +160,18 @@ var divine_scale_procs_this_turn: int = 0
 
 var crust_consumed_combat: int = 0
 
+## === Phase 19.0 标准模式二【剑匣剑尊 · 藏锋】剑匣权威状态字段 ===
+var swordbox_ui_unlocked: bool = false
+var max_swords: int = DEFAULT_SWORDBOX_SLOTS
+var sheathed_swords: int = DEFAULT_SWORDBOX_SLOTS
+var unsheathed_swords: int = 0
+var swords_unsheathed_turn: int = 0
+var swords_sheathed_turn: int = 0
+var swords_shattered_turn: int = 0
+var swords_shattered_combat: int = 0
+var broken_blades_played_turn: int = 0
+var resonance_draws_this_turn: int = 0
+
 ## 挂起的手牌选择上下文（通用：支持消耗 / 升级 / 弃牌 / 夜魇复制 / 赋予奇巧等交互）
 var pending_hand_choice: Dictionary = {}
 
@@ -207,6 +221,11 @@ func reset_turn_counters() -> void:
 	foresight_count_this_turn = 0
 	foresight_discarded_this_turn = 0
 	divine_scale_procs_this_turn = 0
+	swords_unsheathed_turn = 0
+	swords_sheathed_turn = 0
+	swords_shattered_turn = 0
+	broken_blades_played_turn = 0
+	resonance_draws_this_turn = 0
 	for pile in [draw_pile, hand, discard_pile, exhaust_pile]:
 		for item in pile:
 			var ci: CardInstance = item
@@ -215,6 +234,10 @@ func reset_turn_counters() -> void:
 
 func is_osty_alive() -> bool:
 	return osty_summoned and osty_hp > 0
+
+
+func get_total_intact_swords() -> int:
+	return maxi(0, sheathed_swords) + maxi(0, unsheathed_swords)
 
 
 func get_relic_effect_int(effect_key: String) -> int:
@@ -473,5 +496,15 @@ func clone() -> CombatState:
 	c.foresight_discarded_this_turn = foresight_discarded_this_turn
 	c.divine_scale_procs_this_turn = divine_scale_procs_this_turn
 	c.crust_consumed_combat = crust_consumed_combat
+	c.swordbox_ui_unlocked = swordbox_ui_unlocked
+	c.max_swords = max_swords
+	c.sheathed_swords = sheathed_swords
+	c.unsheathed_swords = unsheathed_swords
+	c.swords_unsheathed_turn = swords_unsheathed_turn
+	c.swords_sheathed_turn = swords_sheathed_turn
+	c.swords_shattered_turn = swords_shattered_turn
+	c.swords_shattered_combat = swords_shattered_combat
+	c.broken_blades_played_turn = broken_blades_played_turn
+	c.resonance_draws_this_turn = resonance_draws_this_turn
 	c.pending_hand_choice = pending_hand_choice.duplicate(true)
 	return c

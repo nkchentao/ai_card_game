@@ -608,6 +608,8 @@ func _draw() -> void:
 				_draw_attack_projectile(t, fx)
 			"arrow_flight":
 				_draw_arrow_flight(t, fx)
+			"flying_sword_chase":
+				_draw_flying_sword_chase(t, fx)
 			"aoe_sweep":
 				_draw_aoe_sweep(t, fx)
 			"slash":
@@ -1624,3 +1626,74 @@ func _draw_arrow_flight(t: float, fx: Dictionary) -> void:
 		var ring_r: float = lerpf(10.0, 36.0, et)
 		var ring_col: Color = Color(0.20, 0.83, 0.60, ea * 0.88) if is_ret else Color(0.99, 0.88, 0.28, ea * 0.92)
 		draw_arc(p2, ring_r, 0.0, TAU, 20, ring_col, 3.0, false)
+
+
+func play_flying_sword_chase(from_global: Vector2, to_global: Vector2, sword_count: int = 1) -> void:
+	## 剑匣剑尊 · 藏锋：出鞘悬浮飞剑随攻击自动错峰破空穿刺追击特效（全程 antialiased=false 严守移动 WebGL2 规范）
+	var n: int = clampi(sword_count, 1, 6)
+	var p0: Vector2 = from_global - global_position
+	var p2: Vector2 = to_global - global_position
+	for i in range(n):
+		var arc_off: float = (float(i) - float(n - 1) * 0.5) * 34.0
+		_fx_list.append({
+			"kind": "flying_sword_chase",
+			"pos": p2,
+			"from_pos": p0 + Vector2(0.0, arc_off * 0.45),
+			"to_pos": p2 + Vector2(0.0, arc_off * 0.28),
+			"arc_lift": -arc_off * 1.15 - 24.0,
+			"delay": float(i) * 0.045,
+			"elapsed": 0.0,
+			"duration": 0.28
+		})
+	queue_redraw()
+
+
+func _draw_flying_sword_chase(t: float, fx: Dictionary) -> void:
+	var p0: Vector2 = fx["from_pos"]
+	var p2: Vector2 = fx["to_pos"]
+	var mid: Vector2 = (p0 + p2) * 0.5
+	var p1 := Vector2(mid.x, mid.y + float(fx.get("arc_lift", -28.0)))
+
+	var u: float = 1.0 - t
+	var cur: Vector2 = (u * u) * p0 + (2.0 * u * t) * p1 + (t * t) * p2
+	var t_prev: float = maxf(0.0, t - 0.16)
+	var u_prev: float = 1.0 - t_prev
+	var prev: Vector2 = (u_prev * u_prev) * p0 + (2.0 * u_prev * t_prev) * p1 + (t_prev * t_prev) * p2
+	var dir: Vector2 = (cur - prev).normalized()
+	if dir.length_squared() < 0.001:
+		dir = (p2 - p0).normalized()
+	if dir.length_squared() < 0.001:
+		dir = Vector2.RIGHT
+	var perp := Vector2(-dir.y, dir.x)
+
+	# 1. 青金剑气拖尾流光
+	var trail_pts := PackedVector2Array()
+	for s in range(7):
+		var ts: float = lerpf(maxf(0.0, t - 0.34), t, float(s) / 6.0)
+		var us: float = 1.0 - ts
+		trail_pts.append((us * us) * p0 + (2.0 * us * ts) * p1 + (ts * ts) * p2)
+	if trail_pts.size() >= 2:
+		draw_polyline(trail_pts, Color(0.18, 0.83, 0.75, 0.52), 10.0, false)
+		draw_polyline(trail_pts, Color(0.94, 0.99, 0.98, 0.92), 3.4, false)
+
+	# 2. 破空实体青金飞剑
+	var tip: Vector2 = cur + dir * 24.0
+	var base: Vector2 = cur - dir * 16.0
+	draw_colored_polygon(PackedVector2Array([
+		tip,
+		cur + dir * 6.0 + perp * 5.0,
+		base + perp * 3.2,
+		base - perp * 3.2,
+		cur + dir * 6.0 - perp * 5.0
+	]), Color("#5eead4"))
+	draw_line(base, tip, Color("#ffffff"), 2.0, false)
+	draw_line(base + perp * 8.0, base - perp * 8.0, Color("#fbbf24"), 2.8, false)
+
+	# 3. 穿刺命中瞬间的青金十字剑星爆裂
+	if t >= 0.74:
+		var et: float = clampf((t - 0.74) / 0.26, 0.0, 1.0)
+		var ea: float = 1.0 - et
+		var sl: float = lerpf(12.0, 34.0, et)
+		draw_line(p2 + Vector2(-sl, -sl * 0.6), p2 + Vector2(sl, sl * 0.6), Color(0.37, 0.92, 0.83, ea), 3.2, false)
+		draw_line(p2 + Vector2(sl * 0.6, -sl), p2 + Vector2(-sl * 0.6, sl), Color(0.99, 0.94, 0.54, ea), 2.8, false)
+		draw_arc(p2, lerpf(8.0, 30.0, et), 0.0, TAU, 18, Color(0.18, 0.83, 0.75, ea * 0.88), 2.4, false)
