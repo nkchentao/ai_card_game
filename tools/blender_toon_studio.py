@@ -490,9 +490,10 @@ def sync_sword_pivot_to_hand(
         return
     world_head = armature.matrix_world @ pb.head
     world_tail = armature.matrix_world @ pb.tail
-    palm_pos = world_head.lerp(world_tail, 0.50)
-    # 构造纯旋转正交基（彻底剥离 Mixamo Armature 的 0.01 缩放）：
-    # Mixamo RightHand: Y 轴沿手腕->中指方向，Z 轴从掌心穿出虎口上方（即握剑剑刃指向！）
+    # glTF 导入的 Mixamo 骨骼 tail 长度可能被拉长到 1 米，绝不能用 0.5 lerp！
+    # 精准取手腕关节 world_head 沿手掌轴向前 6 厘米（0.06m）即为真实握剑拳心！
+    hand_dir = (world_tail - world_head).normalized() if (world_tail - world_head).length > 1e-5 else Vector((0.0, 1.0, 0.0))
+    palm_pos = world_head + hand_dir * 0.06
     hand_mat = (armature.matrix_world @ pb.matrix).to_3x3().normalized().to_4x4()
     final_mw = Matrix.Translation(palm_pos) @ hand_mat
     for m in sw_meshes:
