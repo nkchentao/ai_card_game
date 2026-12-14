@@ -969,7 +969,7 @@ static func _solve_two_bone_limb_deltas(
 	var bind_a2: float = (bind_ankle - bind_knee).angle()
 
 	var diff: Vector2 = target_ankle - cur_hip
-	var dist: float = clampf(diff.length(), fabsf(l1 - l2) + 4.0, l1 + l2 - 1.5)
+	var dist: float = clampf(diff.length(), absf(l1 - l2) + 4.0, l1 + l2 - 1.5)
 	var base_ang: float = diff.angle()
 	var cos1: float = clampf((l1 * l1 + dist * dist - l2 * l2) / (2.0 * l1 * dist), -1.0, 1.0)
 	var side_sign: float = 1.0 if bend_left else -1.0
