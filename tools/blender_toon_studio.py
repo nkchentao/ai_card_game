@@ -76,6 +76,8 @@ def reset_scene() -> None:
     ls.select_external_contour = True
     ls.select_material_boundary = False
     ls.select_edge_mark = False
+    if ls.linestyle is None:
+        ls.linestyle = bpy.data.linestyles.new("STS2_InkStyle")
     lstyle = ls.linestyle
     # 柔和深暖紫褐墨线（而非死黑），100% 贴近《杀戮尖塔 2》官方勾线质感
     lstyle.color = (0.11, 0.08, 0.13)
