@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Blender 三渲二商业渲染棚 · 实时动作与实机光影验收页</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0f19;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 16px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    h1 {
+      font-size: 22px;
+      color: #fef08a;
+      margin-bottom: 6px;
+    }
+    .sub {
+      color: #94a3b8;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      font-size: 16px;
+      color: #fde68a;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #38bdf8;
+    }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #475569;
+      background: #020617;
+    }
+    canvas#stage {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+    }
+    .btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn.active {
+      background: #b91c1c;
+      border-color: #fde047;
+      color: #fffbeb;
+      font-weight: 600;
+    }
+    .slider-box {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    img.preview-img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      display: block;
+    }
+    .note {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 8px;
+    }
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 820px) {
+      .grid2 { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Blender 5.0 三渲二商业渲染棚 · 实机光影与全动作预览</h1>
+    <p class="sub">
+      技术栈：免费商用 CC0 3D 骨骼模型 → 云端无头 Blender Standard 色彩管理 + 正面左上方舞台三阶赛璐璐主光 + Freestyle 手绘细墨线 → 压暗 42%《杀戮尖塔 2》幽暗石窟氛围
+    </p>
+
+    <div class="card">
+      <h2>
+        <span>1. 实时互动动作舞台（点击按钮切换 5 套真实 3D 渲染动作）</span>
+        <span class="badge">CC0 可商用 · 零发黑 · 双臂完整</span>
+      </h2>
+      <div class="stage-wrap">
+        <canvas id="stage" width="1280" height="720"></canvas>
+      </div>
+      <div class="controls">
+        <button class="btn active" data-act="0">待机呼吸 (Idle)</button>
+        <button class="btn" data-act="1">双臂挥剑斜劈 (Slash)</button>
+        <button class="btn" data-act="2">高举过顶重砸 (Heavy)</button>
+        <button class="btn" data-act="3">十字重盾格挡 (Defend)</button>
+        <button class="btn" data-act="4">受击后仰硬直 (Hit)</button>
+        <div class="slider-box">
+          <span>背景明度</span>
+          <input id="bgDim" type="range" min="25" max="85" value="42" />
+          <span id="bgDimVal">42%</span>
+        </div>
+      </div>
+      <p class="note">
+        提示：上述实时动图直接驱动自 Blender 输出的 5 套动作 × 8 帧透明序列，可拖动右侧滑杆直观对比“压暗背景（42%《杀戮尖塔 2》标准）”与“过亮背景（80%）”对主角立体通透感的影响。
+      </p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>
+          <span>2. 推荐样板：KayKit CC0 骑士（三渲二成片）</span>
+          <span class="badge">76 套原生战斗动作</span>
+        </h2>
+        <img class="preview-img" src="preview_3d/kaykit_battle.png" alt="KayKit CC0 三渲二战斗合成图" />
+        <p class="note">亮银护甲 + 鲜红披风 + 十字尖刺重盾 + 柔和深紫褐 Freestyle 手绘细描边，脚底稳踩地面投影，双臂剪影清晰流畅。</p>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>3. 对照样板：Quaternius CC0 素模骑士</span>
+          <span class="badge">高挑比例对照组</span>
+        </h2>
+        <img class="preview-img" src="preview_3d/quaternius_battle.png" alt="Quaternius CC0 三渲二战斗合成图" />
+        <p class="note">该免费包本身是低面数无脸素模，细节不及 KayKit；若需高挑写实比例，可将混元 3D / Tripo3D 生成的 .glb 接入同一套 Blender 渲染棚一键出帧。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>4. 全套 5 动作 × 8 帧高清接触表（共 40 帧）</span>
+        <span class="badge">可双指放大逐帧检查描边与双臂透视</span>
+      </h2>
+      <img class="preview-img" src="preview_3d/kaykit_sheet.png" alt="KayKit 三渲二 40 帧接触表" />
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+    const bgImg = new Image();
+    const sheetImg = new Image();
+    bgImg.crossOrigin = "anonymous";
+    sheetImg.crossOrigin = "anonymous";
+
+    const FRAME_W = 240;
+    const FRAME_H = 240;
+    const COLS = 8;
+    const ROWS = 5;
+    const FPS_BY_ACT = [8, 12, 11, 10, 11];
+
+    let curAct = 0;
+    let curFrame = 0;
+    let accum = 0;
+    let lastTs = 0;
+    let bgBright = 0.42;
+    let cleanFrames = null;
+
+    // 从接触表精确裁切 5×8 帧并做边缘泛洪去纯色底 (32, 38, 52)，100% 保护角色内部像素
+    function extractFrames(img) {
+      const result = [];
+      for (let r = 0; r < ROWS; r++) {
+        const rowFrames = [];
+        for (let c = 0; c < COLS; c++) {
+          const sx = 140 + c * 252 + 2;
+          const sy = 56 + r * 252 + 2;
+          const fw = FRAME_W - 4;
+          const fh = FRAME_H - 4;
+          const off = document.createElement("canvas");
+          off.width = fw;
+          off.height = fh;
+          const octx = off.getContext("2d");
+          octx.drawImage(img, sx, sy, fw, fh, 0, 0, fw, fh);
+          const idata = octx.getImageData(0, 0, fw, fh);
+          const d = idata.data;
+          const visited = new Uint8Array(fw * fh);
+          const queue = [];
+          const isBg = (idx) => {
+            const p = idx * 4;
+            return (
+              Math.abs(d[p] - 32) +
+              Math.abs(d[p + 1] - 38) +
+              Math.abs(d[p + 2] - 52) < 28
+            );
+          };
+          for (let x = 0; x < fw; x++) {
+            for (const y of [0, fh - 1]) {
+              const i = y * fw + x;
+              if (!visited[i] && isBg(i)) { visited[i] = 1; queue.push(i); }
+            }
+          }
+          for (let y = 0; y < fh; y++) {
+            for (const x of [0, fw - 1]) {
+              const i = y * fw + x;
+              if (!visited[i] && isBg(i)) { visited[i] = 1; queue.push(i); }
+            }
+          }
+          let head = 0;
+          while (head < queue.length) {
+            const cur = queue[head++];
+            d[cur * 4 + 3] = 0;
+            const cx = cur % fw;
+            const cy = (cur - cx) / fw;
+            const ns = [
+              cx > 0 ? cur - 1 : -1,
+              cx < fw - 1 ? cur + 1 : -1,
+              cy > 0 ? cur - fw : -1,
+              cy < fh - 1 ? cur + fw : -1,
+            ];
+            for (const ni of ns) {
+              if (ni >= 0 && !visited[ni] && isBg(ni)) {
+                visited[ni] = 1;
+                queue.push(ni);
+              }
+            }
+          }
+          octx.putImageData(idata, 0, 0);
+          rowFrames.push(off);
+        }
+        result.push(rowFrames);
+      }
+      return result;
+    }
+
+    function render(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      const fps = FPS_BY_ACT[curAct] || 10;
+      accum += dt;
+      if (accum >= 1 / fps) {
+        accum -= 1 / fps;
+        curFrame = (curFrame + 1) % COLS;
+      }
+
+      ctx.clearRect(0, 0, 1280, 720);
+      // 1. 绘制压暗氛围背景
+      if (bgImg.complete && bgImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.filter = `brightness(${Math.round(bgBright * 100)}%) saturate(75%)`;
+        ctx.drawImage(bgImg, 0, 0, 1280, 720);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = "#111827";
+        ctx.fillRect(0, 0, 1280, 720);
+      }
+
+      // 2. 地面投影椭圆
+      ctx.save();
+      ctx.fillStyle = "rgba(0, 0, 0, 0.56)";
+      ctx.beginPath();
+      ctx.ellipse(315, 480, 108, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 3. 实时播放三渲二角色动作帧（同时在右侧放一个 1.35× 特写镜头方便手机端细看）
+      if (cleanFrames && cleanFrames[curAct]) {
+        const frameC = cleanFrames[curAct][curFrame];
+        // 左侧实机站位尺寸
+        ctx.drawImage(frameC, 130, 178, 370, 370);
+        // 右侧放大细节审视窗口
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(740, 110, 440, 440, 18);
+        ctx.fill();
+        ctx.stroke();
+        ctx.drawImage(frameC, 750, 120, 420, 420);
+        ctx.fillStyle = "#fde68a";
+        ctx.font = "bold 18px sans-serif";
+        ctx.fillText("细节放大实时检视 (1.35×)", 848, 535);
+        ctx.restore();
+      }
+
+      // 4. 纤细 10px 杀戮尖塔风格血条
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(216, 514, 198, 12);
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(218, 516, 194, 8);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("80 / 80", 315, 525);
+      ctx.textAlign = "left";
+
+      requestAnimationFrame(render);
+    }
+
+    document.querySelectorAll(".btn[data-act]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn[data-act]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        curAct = parseInt(btn.dataset.act, 10);
+        curFrame = 0;
+        accum = 0;
+      });
+    });
+
+    const bgDim = document.getElementById("bgDim");
+    const bgDimVal = document.getElementById("bgDimVal");
+    bgDim.addEventListener("input", () => {
+      bgBright = parseInt(bgDim.value, 10) / 100;
+      bgDimVal.textContent = `${bgDim.value}%`;
+    });
+
+    sheetImg.onload = () => {
+      cleanFrames = extractFrames(sheetImg);
+    };
+    bgImg.src = "art/bg_spire_arena.jpg";
+    sheetImg.src = "preview_3d/kaykit_sheet.png";
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
