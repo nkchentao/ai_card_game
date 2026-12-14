@@ -2301,7 +2301,7 @@ func _on_combat_events(events: Array) -> void:
 					_vfx_layer.play_flying_sword_chase(launch_pos, t_pos_c, ch_cnt)
 				)
 			"sword_mark_burst":
-				var bm_tid: String = str(ev.get("unit_id", ""))
+				var bm_tid: String = str(ev.get("target_id", ev.get("unit_id", "")))
 				var bm_dmg: int = int(ev.get("damage", 12))
 				var bm_en: int = int(ev.get("energy_gained", 1))
 				_push_log("【剑痕崩裂】无视格挡直伤 %d 点，恢复 %d 点能量！" % [bm_dmg, bm_en])

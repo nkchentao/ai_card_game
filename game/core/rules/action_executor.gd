@@ -1792,6 +1792,14 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 					var r_dr: int = int(eff.get("draw_per_stack", 0))
 					if r_dr > 0:
 						controller.draw_cards(used_r * r_dr, events)
+					var r_str: int = int(eff.get("str_per_stack", 0))
+					if r_str > 0:
+						controller.apply_status_to_unit(st.player, "strength", used_r * r_str, "consume_ritual", events)
+					var ba_r: int = st.player.get_status("blood_altar")
+					if ba_r > 0:
+						for e_bar in st.enemies:
+							if e_bar.is_alive():
+								controller.apply_attack_damage(st.player, e_bar, ba_r, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "blood_altar"})
 
 		"unsheathe_sword":
 			var u_cnt: int = maxi(0, ValueResolver.resolve_int(eff.get("amount", 1), st, ctx))
@@ -1881,14 +1889,6 @@ static func _execute_single(eff: Dictionary, remaining_actions: Array, controlle
 				var kept_v2: int = int(cur_v2 / 2) if st.player.get_status("half_vigor_retain") > 0 else 0
 				st.player.set_status("vigor", kept_v2)
 				events.append({"type": "status_changed", "unit_id": st.player.id, "status": "vigor", "delta": kept_v2 - cur_v2, "value": kept_v2, "trigger": "vigor_consumed"})
-					var r_str: int = int(eff.get("str_per_stack", 0))
-					if r_str > 0:
-						controller.apply_status_to_unit(st.player, "strength", used_r * r_str, "consume_ritual", events)
-					var ba_r: int = st.player.get_status("blood_altar")
-					if ba_r > 0:
-						for e_bar in st.enemies:
-							if e_bar.is_alive():
-								controller.apply_attack_damage(st.player, e_bar, ba_r, events, {"is_aoe": true, "aoe_wave": 0, "aoe_card_id": "blood_altar"})
 
 		"perform_sacrifice":
 			if st.player != null:
