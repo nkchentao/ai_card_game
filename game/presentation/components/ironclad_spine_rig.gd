@@ -437,6 +437,7 @@ func _enter_state(new_state: AnimState, duration: float) -> void:
 	_state = new_state
 	_state_time = 0.0
 	_state_dur = maxf(0.05, duration)
+	_hitstop_left = 0.0
 	_impact_fired_in_state = false
 	if new_state in [AnimState.ATTACK_SLASH, AnimState.ATTACK_HEAVY_SLAM, AnimState.ATTACK_FLASH_DASH, AnimState.ATTACK_WHIRLWIND]:
 		_slash_samples.clear()
@@ -596,7 +597,8 @@ func _solve_and_deform_meshes(_dt: float) -> void:
 				ba_el_deg = lerpf(8.0, -24.0, u)
 			elif t < 0.44:
 				# 2. 踏步拧腰 155° 鞭打爆发劈落 + 刀面速度拉伸 Smear FFD！
-				var u: float = _ease_in_expo((t - 0.24) / 0.20)
+				var lin_s: float = (t - 0.24) / 0.20
+				var u: float = _ease_in_expo(lin_s)
 				pelvis_dx = lerpf(-32.0 * _dir_x, 112.0 * _dir_x, u)
 				crouch_dy = lerpf(22.0, 28.0, u)
 				foot_r_dx = lerpf(-18.0, 88.0, u)
@@ -608,14 +610,18 @@ func _solve_and_deform_meshes(_dt: float) -> void:
 				fa_wr_deg = lerpf(-36.0, 56.0, u)
 				ba_sh_deg = lerpf(-38.0, 48.0, u)
 				ba_el_deg = lerpf(-24.0, 16.0, u)
-				_sword_smear_ffd = sin(u * PI) * 1.0
+				_sword_smear_ffd = sin(lin_s * PI) * 1.0
 				record_slash = true
-				if u >= 0.88 and not _impact_fired_in_state:
+				if lin_s >= 0.78 and not _impact_fired_in_state:
 					_impact_fired_in_state = true
 					_hitstop_left = 0.046
 					_spawn_sparks(_cur_blade_tip, 14, Color("#fde047"), 230.0, 450.0)
 					_spawn_foot_dust(BIND_ANKLE_R + Vector2(foot_r_dx, 8.0), 6)
 			else:
+				if not _impact_fired_in_state:
+					_impact_fired_in_state = true
+					_hitstop_left = 0.046
+					_spawn_sparks(_cur_blade_tip, 14, Color("#fde047"), 230.0, 450.0)
 				# 3. 沉重惯性下压（Overshoot）与提剑归位
 				var u: float = _ease_out_back((t - 0.44) / 0.56)
 				pelvis_dx = lerpf(112.0 * _dir_x, 0.0, u)
@@ -659,7 +665,8 @@ func _solve_and_deform_meshes(_dt: float) -> void:
 				record_slash = (u > 0.50)
 			elif t < 0.47:
 				# 3. 千钧坠地猛砸裂地（0.30s 与 CombatView 扣血屏震帧毫秒重合！）
-				var u: float = _ease_in_expo((t - 0.34) / 0.13)
+				var lin_h: float = (t - 0.34) / 0.13
+				var u: float = _ease_in_expo(lin_h)
 				pelvis_dx = lerpf(66.0 * _dir_x, 138.0 * _dir_x, u)
 				air_lift_y = lerpf(-78.0, 0.0, u)
 				crouch_dy = lerpf(6.0, 36.0, u)
@@ -672,15 +679,21 @@ func _solve_and_deform_meshes(_dt: float) -> void:
 				fa_wr_deg = lerpf(-32.0, 62.0, u)
 				ba_sh_deg = lerpf(-112.0, 24.0, u)
 				ba_el_deg = lerpf(-26.0, 18.0, u)
-				_sword_smear_ffd = sin(u * PI) * 1.35
+				_sword_smear_ffd = sin(lin_h * PI) * 1.35
 				record_slash = true
-				if u >= 0.84 and not _impact_fired_in_state:
+				if lin_h >= 0.76 and not _impact_fired_in_state:
 					_impact_fired_in_state = true
 					_hitstop_left = 0.068
 					_ground_crack_alpha = 1.0
 					_spawn_sparks(Vector2(246.0, -18.0), 22, Color("#fb923c"), 280.0, 560.0)
 					_spawn_foot_dust(Vector2(182.0, -6.0), 10)
 			else:
+				if not _impact_fired_in_state:
+					_impact_fired_in_state = true
+					_hitstop_left = 0.068
+					_ground_crack_alpha = 1.0
+					_spawn_sparks(Vector2(246.0, -18.0), 22, Color("#fb923c"), 280.0, 560.0)
+					_spawn_foot_dust(Vector2(182.0, -6.0), 10)
 				# 4. 发力从裂地拔起巨剑沉稳跳回
 				var u: float = _ease_out_back((t - 0.47) / 0.53)
 				pelvis_dx = lerpf(138.0 * _dir_x, 0.0, u)
