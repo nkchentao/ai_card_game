@@ -214,7 +214,8 @@ static func evaluate_one(cond: Dictionary, state: CombatState, ctx: Dictionary =
 		"shattered_this_turn":
 			return state != null and state.swords_shattered_turn >= int(cond.get("min", 1))
 		"broken_blades_played_gte":
-			return state != null and state.broken_blades_played_turn >= int(cond.get("min", 2))
+			var step_n: int = maxi(1, int(cond.get("min", 2)))
+			return state != null and state.broken_blades_played_turn > 0 and (state.broken_blades_played_turn % step_n == 0)
 		"always":
 			return true
 		_:

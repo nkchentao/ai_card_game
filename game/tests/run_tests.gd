@@ -741,8 +741,8 @@ func _test_all_card_art_loaded() -> void:
 				_assert_true(false, "卡牌 %s 插画纹理尺寸无效: %s" % [def.id, def.art_path])
 		else:
 			_assert_true(false, "卡牌 %s 插画无法加载为 Texture2D: %s" % [def.id, def.art_path])
-	_assert_eq(std_total, 881, "标准模式一全 12 职业 + 32 衍生 + 20 联机卡牌总数应保持 881 张不变")
-	_assert_eq(mode2_total, 63, "标准模式二【剑匣剑尊·藏锋】应精确包含 62 张正式牌 + 1 张《断剑残片》= 63 张")
+	_assert_eq(std_total, 882, "标准模式一 881 张 + token 池新增《断剑残片》1 张应为 882 张")
+	_assert_eq(mode2_total, 62, "标准模式二【剑匣剑尊·藏锋】mode2_swordbox 正式卡牌应精确为 62 张")
 	_assert_eq(loaded_ok, all_with_tokens.size(), "全库 %d 张卡牌的独立 SVG 插画必须 100%% 加载成功" % all_with_tokens.size())
 
 
@@ -4165,7 +4165,9 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 		else:
 			std_names[def.name] = def.id
 	_assert_eq(mode2_cards.size(), 62, "【剑匣剑尊·藏锋】正式卡牌总数必须精确为 62 张（严控在 70 张以内）")
-	_assert_eq(mode2_tokens, 1, "【剑匣剑尊·藏锋】专属衍生牌应精确为 1 张（《断剑残片》m2_broken_blade）")
+	_assert_eq(mode2_tokens, 0, "mode2_swordbox 正式卡池内不含 token（衍生牌《断剑残片》归属 token 池）")
+	var bb_def: CardDefinition = card_db.get_card("m2_broken_blade")
+	_assert_true(bb_def != null and bb_def.rarity == "token", "专属衍生牌《断剑残片》m2_broken_blade 必须在 token 池中存在")
 	_assert_eq(int(rar_cnt["basic"]), 4, "藏锋基础牌必须精确为 4 张（匣剑斩/剑匣御/拔剑斩/归匣守）")
 	_assert_eq(int(rar_cnt["common"]), 20, "藏锋白卡总数必须精确为 20 张")
 	_assert_eq(int(rar_cnt["uncommon"]), 24, "藏锋蓝卡总数必须精确为 24 张")
@@ -4321,19 +4323,20 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	c_vig.state.enemies[0].max_hp = 200
 	c_vig.state.enemies[0].hp = 200
 	c_vig.state.energy = 10
-	c_vig.state.hand.append(CardInstance.new(92201, card_db.get_card("m2_sb_u08_unity_of_sword"), false)) # 获 5 活力 + half_vigor_retain
+	c_vig.state.hand.append(CardInstance.new(92201, card_db.get_card("m2_sb_u06_unity_of_blade"), false)) # 赋予 half_vigor_retain 并抽 1 牌
 	c_vig.play_card(92201, -1)
-	c_vig.state.player.add_status("vigor", 5) # 合共 10 点活力
+	c_vig.state.player.add_status("vigor", 10) # 积蓄 10 点活力
 	var hp_v0: int = c_vig.state.enemies[0].hp
-	c_vig.state.hand.append(CardInstance.new(92202, card_db.get_card("m2_sb_r01_sky_sever"), false)) # 14 + 3×10 = 44 伤
+	c_vig.state.hand.append(CardInstance.new(92202, card_db.get_card("m2_sb_r03_heaven_sever"), false)) # 18 + 3×10 = 48 伤
 	c_vig.play_card(92202, 0)
-	_assert_eq(hp_v0 - c_vig.state.enemies[0].hp, 44, "10 点活力下打出《一剑开天》(14 + 3×活力) 必须精确造成 44 点巨额居合伤害")
+	_assert_eq(hp_v0 - c_vig.state.enemies[0].hp, 48, "10 点活力下打出《一剑开天》(18 + 3×活力) 必须精确造成 48 点巨额居合伤害")
 	_assert_eq(c_vig.state.player.get_status("vigor"), 5, "《人剑合一》生效时攻击消耗 10 点活力后必须精准保留一半（5 点）活力！")
 
 	# 6.3 【碎剑 / 铸剑轴】：碎剑超模爆发产《断剑残片》+ 同回合打出第 2 张残片自动重铸新剑归匣
 	var c_shat := CombatController.new(card_db, enemy_db)
 	c_shat.start_combat(m2_deck, ["bygone_effigy"], 92003, "碎剑轴", 3, 80, 80, {"allowed_card_pools": ["mode2_swordbox"]})
 	c_shat.state.hand.clear()
+	c_shat.state.discard_pile.clear()
 	c_shat.state.enemies[0].set_status("slow", 0)
 	c_shat.state.energy = 10
 	var hp_s0: int = c_shat.state.enemies[0].hp
@@ -4341,13 +4344,16 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	c_shat.play_card(92301, 0)
 	_assert_eq(hp_s0 - c_shat.state.enemies[0].hp, 15, "有飞剑时 1 费《弃剑强袭》碎剑 1 把必须爆发造成 15 点伤害")
 	_assert_eq(c_shat.state.get_total_intact_swords(), 2, "碎剑 1 把后完整飞剑总数应从 3 降至 2")
-	_assert_eq(c_shat.state.hand.size(), 1, "碎剑必须自动生成 1 张 0 费《断剑残片》入手")
-	_assert_eq(c_shat.state.hand[0].definition.id, "m2_broken_blade", "碎剑生成的衍生手牌必须为 m2_broken_blade")
+	var found_bb_in_discard: bool = false
+	for dc_it in c_shat.state.discard_pile:
+		if dc_it.definition.id == "m2_broken_blade":
+			found_bb_in_discard = true
+	_assert_true(found_bb_in_discard, "《弃剑强袭》碎剑后必须生成 1 张 0 费《断剑残片》置入弃牌堆")
 	c_shat.state.hand.append(CardInstance.new(92302, card_db.get_card("m2_broken_blade"), false))
-	var uid_bb1: int = c_shat.state.hand[0].uid
-	c_shat.play_card(uid_bb1, -1)
-	_assert_eq(c_shat.state.get_total_intact_swords(), 2, "打出第 1 张断剑残片时尚未满 2 张，飞剑数仍为 2")
+	c_shat.state.hand.append(CardInstance.new(92303, card_db.get_card("m2_broken_blade"), false))
 	c_shat.play_card(92302, -1)
+	_assert_eq(c_shat.state.get_total_intact_swords(), 2, "打出第 1 张断剑残片时尚未满 2 张，飞剑数仍为 2")
+	c_shat.play_card(92303, -1)
 	_assert_eq(c_shat.state.player.get_status("vigor"), 8, "连续打出 2 张 0 费《断剑残片》必须累计获得 4+4 = 8 点活力")
 	_assert_eq(c_shat.state.get_total_intact_swords(), 3, "同回合打满 2 张《断剑残片》必须自动重铸 1 把飞剑归入剑匣（2 -> 3）！")
 
@@ -4372,7 +4378,8 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	var ctrl_r2 := CombatController.new(card_db, enemy_db)
 	ctrl_r2.start_combat(m2_deck, ["phrog_parasite"], 90914, "藏锋", 3, 80, 80, {"allowed_card_pools": expected_pools, "relics": [rdb2.get_relic_for_role("m2_role_swordbox")]})
 	_assert_eq(ctrl_r2.state.hand.size(), 6, "《青铜剑穗》第 1 回合必须额外抽 1 张牌（共 6 张）")
-	_assert_eq(ctrl_r2.state.player.get_status("vigor"), 3, "《青铜剑穗》开局必须提供 3 点初始活力")
+	_assert_eq(ctrl_r2.state.player.block, 4, "《青铜剑穗》开局必须提供 4 点初始格挡")
+	_assert_eq(ctrl_r2.state.player.get_status("vigor"), 2, "《青铜剑穗》开局必须提供 2 点初始活力")
 
 	var hv := HomeView.new()
 	hv.setup(syn1, syn2)
@@ -4392,7 +4399,7 @@ func _test_standard_mode2_500_cards_and_10_roles() -> void:
 	sb_w.free()
 
 	var cv_card := CardView.new()
-	cv_card.setup_static(card_db.get_card("m2_sb_r01_sky_sever"), false)
+	cv_card.setup_static(card_db.get_card("m2_sb_r03_heaven_sever"), false)
 	cv_card.free()
 
 
