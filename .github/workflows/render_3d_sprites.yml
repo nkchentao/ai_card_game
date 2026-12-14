@@ -19,10 +19,10 @@ jobs:
       - name: 拉取代码仓库
         uses: actions/checkout@v4
 
-      - name: 安装无头 Blender 4.x 与 Pillow
+      - name: 安装无头 Blender 与 Python 依赖（numpy / pillow）
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends blender python3-pil
+          sudo apt-get install -y --no-install-recommends blender python3-pil python3-numpy
           blender --version
 
       - name: 下载 CC0 免费商用 3D 角色与装备（Quaternius 骑士套 + KayKit 骑士套）
@@ -47,7 +47,7 @@ jobs:
         run: |
           RES="${{ github.event.inputs.res || '512' }}"
           FPA="${{ github.event.inputs.frames_per_action || '8' }}"
-          blender --background --python tools/blender_toon_studio.py -- \
+          blender --background --python-exit-code 1 --python tools/blender_toon_studio.py -- \
             --preset quaternius_knight \
             --input-dir /tmp/cc0_3d/quaternius \
             --out-dir build/render_3d/quaternius_ironclad \
@@ -63,7 +63,7 @@ jobs:
         run: |
           RES="${{ github.event.inputs.res || '512' }}"
           FPA="${{ github.event.inputs.frames_per_action || '8' }}"
-          blender --background --python tools/blender_toon_studio.py -- \
+          blender --background --python-exit-code 1 --python tools/blender_toon_studio.py -- \
             --preset kaykit_knight \
             --input-dir /tmp/cc0_3d/kaykit \
             --out-dir build/render_3d/kaykit_ironclad \
