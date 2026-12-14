@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 132" width="100" height="132">
+  <defs>
+    <linearGradient id="buaSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4a664e"/>
+      <stop offset="55%" stop-color="#2e4232"/>
+      <stop offset="100%" stop-color="#18241b"/>
+    </linearGradient>
+    <linearGradient id="buaSteel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#94a3b8"/>
+      <stop offset="48%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+  <!-- 左肩枢轴 (Pivot: 46, 28) -->
+  <!-- 异变暗橄榄绿左大臂肌肉 -->
+  <path d="M28,26 C22,54 26,84 36,108 L70,106 C78,80 76,52 66,26 Z" fill="url(#buaSkin)" stroke="#08060a" stroke-width="4.8" stroke-linejoin="round"/>
+  <!-- 肱二头肌厚涂阴影 -->
+  <path d="M40,52 Q54,70 50,96" fill="none" stroke="#162118" stroke-width="4" stroke-linecap="round"/>
+  <rect x="29" y="76" width="44" height="10" rx="2" fill="#3b2314" stroke="#08060a" stroke-width="3.5"/>
+  <!-- 不对称轻型左肩甲（STS标志性单侧轻甲+皮带） -->
+  <path d="M18,22 C24,4 66,4 80,26 L74,56 C54,48 32,50 16,46 Z" fill="url(#buaSteel)" stroke="#08060a" stroke-width="4.8" stroke-linejoin="round"/>
+  <path d="M24,18 Q50,10 74,24" fill="none" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="30" cy="34" r="2.6" fill="#cbd5e1"/>
+  <circle cx="64" cy="38" r="2.6" fill="#cbd5e1"/>
+</svg>

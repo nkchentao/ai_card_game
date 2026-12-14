@@ -19,6 +19,7 @@ var _impaled_arrow_overlay: _ImpaledArrowOverlay = null
 var _impaled_hit_counter: int = 0
 var _visual_pivot: Control = null
 var _character_tex: TextureRect = null
+var _ironclad_rig: IroncladSpineRig = null
 var _standee_mat: ShaderMaterial = null
 var _name_label: Label = null
 
@@ -126,6 +127,7 @@ func _build_ui(body_tex_path: String, compact_mode: bool = false, crowd_count: i
 			_standee_mat.set_shader_parameter("target_tint", 0.0)
 			_character_tex.material = _standee_mat
 	_visual_pivot.add_child(_character_tex)
+	_sync_skeletal_rig_mode(body_tex_path)
 
 	# 怪物头顶明牌意图徽章：直接紧贴怪物头顶悬浮，杜绝高高飘在远处
 	if not is_player_unit:
@@ -318,6 +320,8 @@ func apply_visual_status_delta(status_id: String, new_value: int, meta: Dictiona
 			_visual_status_meta[status_id] = meta.duplicate(true)
 	if _status_bar != null:
 		_status_bar.update_statuses(_visual_statuses, _visual_status_meta)
+	if _ironclad_rig != null and _ironclad_rig.visible:
+		_ironclad_rig.sync_combat_statuses(_visual_statuses, _last_block)
 	if status_id == "impaled_arrows":
 		_sync_impaled_arrow_visual(_last_hp > 0)
 	if (status_id == "poison" or status_id == "doom") and unit_ref != null and _last_hp >= 0:
@@ -405,7 +409,12 @@ func apply_visual_vitals(
 				_visual_pivot.position = Vector2(6.0, 0.0)
 				_visual_pivot.rotation_degrees = 0.0
 				_visual_pivot.scale = Vector2.ONE
+			if _ironclad_rig != null:
+				_ironclad_rig.reset_to_idle()
 		_character_tex.modulate = Color.WHITE
+
+	if _ironclad_rig != null and _ironclad_rig.visible:
+		_ironclad_rig.sync_combat_statuses(_visual_statuses, safe_blk)
 
 	var has_block: bool = safe_blk > 0
 	_block_badge.visible = has_block
@@ -528,10 +537,43 @@ func get_vfx_center_global() -> Vector2:
 	return r.position + Vector2(r.size.x * 0.5, r.size.y * 0.48)
 
 
+static func is_ironclad_rig_texture(tex_path: String) -> bool:
+	return tex_path.ends_with("battle_classic_ironclad.svg")
+
+
+func has_ironclad_spine_rig() -> bool:
+	return _ironclad_rig != null and _ironclad_rig.visible
+
+
+func get_ironclad_spine_rig() -> IroncladSpineRig:
+	return _ironclad_rig
+
+
+func _sync_skeletal_rig_mode(body_tex_path: String) -> void:
+	var use_ic_rig: bool = is_player_unit and is_ironclad_rig_texture(body_tex_path)
+	if use_ic_rig:
+		if _ironclad_rig == null and _visual_pivot != null:
+			_ironclad_rig = IroncladSpineRig.new()
+			_ironclad_rig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_visual_pivot.add_child(_ironclad_rig)
+		if _ironclad_rig != null:
+			_ironclad_rig.visible = true
+			_ironclad_rig.reset_to_idle()
+			_ironclad_rig.sync_combat_statuses(_visual_statuses, _last_block)
+		if _character_tex != null:
+			_character_tex.visible = false
+	else:
+		if _ironclad_rig != null:
+			_ironclad_rig.visible = false
+		if _character_tex != null:
+			_character_tex.visible = true
+
+
 func set_hero_appearance(body_tex_path: String, accent_color: Color, chroma_key_mode: int = 0) -> void:
-	## Phase 7.1：按所选角色动态切换《杀戮尖塔 2》风格手绘全身立绘（支持绿幕/品红幕/纯黑底三色精准羽化抠图，零方框！）
+	## Phase 7.1 & Phase 19.1：按所选角色动态切换全身外观；铁甲战士自动启用《杀戮尖塔 2》14 关节分层骨骼网格模型！
 	if _character_tex != null and not body_tex_path.is_empty() and ResourceLoader.exists(body_tex_path):
 		_character_tex.texture = load(body_tex_path)
+	_sync_skeletal_rig_mode(body_tex_path)
 	if _standee_mat != null:
 		_standee_mat.set_shader_parameter("key_mode", chroma_key_mode)
 		if body_tex_path.ends_with(".svg") or body_tex_path.ends_with(".png"):
@@ -555,6 +597,13 @@ func play_melee_heavy_slam(dir_x: float, glow_col: Color = Color(1.0, 0.45, 0.22
 	## 重装巨锤/重击大牌专属动作：沉蹲蓄力 -> 高高跃起腾空(-56px) -> 凌厉俯冲猛砸震地 -> 沉稳回位
 	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
 		return
+	if has_ironclad_spine_rig():
+		_kill_motion_tween()
+		_visual_pivot.position = Vector2(6.0, 0.0)
+		_visual_pivot.rotation_degrees = 0.0
+		_visual_pivot.scale = Vector2.ONE
+		_ironclad_rig.play_heavy_slam(dir_x)
+		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
 	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.90)
@@ -577,6 +626,13 @@ func play_melee_flash_dash(dir_x: float, glow_col: Color = Color(1.0, 0.28, 0.45
 	## 浪人瞬影斩/背刺/刺杀/终结技专属动作：压低伏身化影(半透明瞬闪) -> 136px 极速折返穿刺 -> 利落收刀归位
 	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
 		return
+	if has_ironclad_spine_rig():
+		_kill_motion_tween()
+		_visual_pivot.position = Vector2(6.0, 0.0)
+		_visual_pivot.rotation_degrees = 0.0
+		_visual_pivot.scale = Vector2.ONE
+		_ironclad_rig.play_flash_dash(dir_x)
+		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
 	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
@@ -598,6 +654,21 @@ func play_melee_flash_dash(dir_x: float, glow_col: Color = Color(1.0, 0.28, 0.45
 func play_special_card_action(special_kind: String, glow_col: Color = Color(1.0, 0.84, 0.28, 1.0)) -> void:
 	## 特殊卡牌专属演出动作：形态/强能力觉醒(form_awaken)、全屏旋风核弹(aoe_whirl)、血祭献祭(blood_ritual)
 	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
+		return
+	if has_ironclad_spine_rig():
+		_kill_motion_tween()
+		_visual_pivot.position = Vector2(6.0, 0.0)
+		_visual_pivot.rotation_degrees = 0.0
+		_visual_pivot.scale = Vector2.ONE
+		match special_kind:
+			"form_awaken":
+				_ironclad_rig.play_power_roar()
+			"aoe_whirl":
+				_ironclad_rig.play_whirlwind_aoe()
+			"blood_ritual":
+				_ironclad_rig.play_blood_pact()
+			_:
+				_ironclad_rig.play_cast_skill(true)
 		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
@@ -657,6 +728,9 @@ func play_ranged_attack(dir_x: float, glow_col: Color = Color(0.55, 0.92, 1.0, 1
 	## 远程英雄专属动作：立定微后仰蓄力释放 -> 瞬发微前倾 + 武器主题光晕脉冲 -> 后坐力弹性归位（与近战 88px 冲锋鲜明区分！）
 	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
 		return
+	if has_ironclad_spine_rig():
+		_ironclad_rig.play_attack_slash(dir_x)
+		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
 	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
@@ -687,6 +761,13 @@ func play_ranged_attack(dir_x: float, glow_col: Color = Color(0.55, 0.92, 1.0, 1
 func play_attack_lunge(dir_x: float) -> void:
 	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
 		return
+	if has_ironclad_spine_rig():
+		_kill_motion_tween()
+		_visual_pivot.position = Vector2(6.0, 0.0)
+		_visual_pivot.rotation_degrees = 0.0
+		_visual_pivot.scale = Vector2.ONE
+		_ironclad_rig.play_attack_slash(dir_x)
+		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
 	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.88)
@@ -706,6 +787,13 @@ func play_attack_lunge(dir_x: float) -> void:
 func play_defend_stance() -> void:
 	## 动作二【防御举盾】：沉稳下蹲收拢架势 + 冰蓝护盾轮廓辉光 + 稳重弹起归位
 	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
+		return
+	if has_ironclad_spine_rig():
+		_kill_motion_tween()
+		_visual_pivot.position = Vector2(6.0, 0.0)
+		_visual_pivot.rotation_degrees = 0.0
+		_visual_pivot.scale = Vector2.ONE
+		_ironclad_rig.play_defend_brace()
 		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
@@ -738,6 +826,13 @@ func play_defend_stance() -> void:
 func play_cast_motion(is_power: bool = false) -> void:
 	## 动作三【施法/释放技能与能力】：昂首悬浮升腾蓄能 + 璀璨金/紫奥术辉光 + 释放微震落地回位
 	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
+		return
+	if has_ironclad_spine_rig():
+		_kill_motion_tween()
+		_visual_pivot.position = Vector2(6.0, 0.0)
+		_visual_pivot.rotation_degrees = 0.0
+		_visual_pivot.scale = Vector2.ONE
+		_ironclad_rig.play_cast_skill(is_power)
 		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
@@ -777,6 +872,13 @@ func play_cast_motion(is_power: bool = false) -> void:
 func play_hit_shake(heavy: bool = false, flash_color: Color = Color(1.0, 0.96, 0.92, 1.0), is_blocked: bool = false) -> void:
 	## 差异化受击动作：格挡弹开(稳住微缩盾闪) / 轻伤(急促后仰白闪) / 重伤(大幅踉跄倾倒15度+猩红重闪)
 	if _visual_pivot == null or not is_inside_tree() or _death_anim_played:
+		return
+	if has_ironclad_spine_rig():
+		_kill_motion_tween()
+		_visual_pivot.position = Vector2(6.0, 0.0)
+		_visual_pivot.rotation_degrees = 0.0
+		_visual_pivot.scale = Vector2.ONE
+		_ironclad_rig.play_hit_react(heavy, is_blocked)
 		return
 	_kill_motion_tween()
 	var base_pos := Vector2(6.0, 0.0)
@@ -818,6 +920,12 @@ func play_death_animation() -> void:
 	_kill_motion_tween()
 	if _intent_badge != null:
 		_intent_badge.visible = false
+	if has_ironclad_spine_rig():
+		_visual_pivot.position = Vector2(6.0, 0.0)
+		_visual_pivot.rotation_degrees = 0.0
+		_visual_pivot.scale = Vector2.ONE
+		_ironclad_rig.play_death_collapse()
+		return
 	var base_pos := Vector2(6.0, 0.0)
 	var fall_dir: float = -1.0 if is_player_unit else 1.0
 	_visual_pivot.pivot_offset = Vector2(_visual_pivot.size.x * 0.5, _visual_pivot.size.y * 0.90)

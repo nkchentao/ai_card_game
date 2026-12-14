@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 128" width="136" height="128">
+  <defs>
+    <linearGradient id="fpMain" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="28%" stop-color="#94a3b8"/>
+      <stop offset="68%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="fpSub" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="60%" stop-color="#273449"/>
+      <stop offset="100%" stop-color="#0b111e"/>
+    </linearGradient>
+    <linearGradient id="fpGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="55%" stop-color="#b45309"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+  </defs>
+  <!-- 独立次级弹性随动重肩甲枢轴 (Pivot: 68, 34) -->
+  <!-- 下层第 3 叠护臂副甲片 -->
+  <path d="M22,74 L112,72 L106,106 C78,116 46,114 26,102 Z" fill="url(#fpSub)" stroke="#08060a" stroke-width="4.8" stroke-linejoin="round"/>
+  <!-- 中层第 2 叠甲片 -->
+  <path d="M16,52 L118,50 L114,84 C84,94 44,92 20,80 Z" fill="url(#fpSub)" stroke="#08060a" stroke-width="4.8" stroke-linejoin="round"/>
+  <path d="M24,78 Q68,88 110,80" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+  <!-- STS2 标志性顶层厚重棱角主肩甲 (Heavy Beveled Pauldron) + 赤金镶边 -->
+  <path d="M12,38 C20,8 78,4 122,30 L124,62 C86,72 42,70 14,58 Z" fill="url(#fpMain)" stroke="#08060a" stroke-width="5.2" stroke-linejoin="round"/>
+  <!-- 顶部冷钢倒角亮边 -->
+  <path d="M22,30 C44,14 82,14 114,32" fill="none" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/>
+  <!-- 古铜金边缘护条 -->
+  <path d="M16,55 C44,67 86,69 121,59" fill="none" stroke="url(#fpGold)" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- 两道深邃战损劈砍伤痕与大铆钉 -->
+  <path d="M52,18 L68,44" stroke="#090d16" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M54,17 L70,43" stroke="#f8fafc" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M82,24 L92,42" stroke="#090d16" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="30" cy="44" r="3.4" fill="#f8fafc" stroke="#08060a" stroke-width="2"/>
+  <circle cx="106" cy="46" r="3.4" fill="#f8fafc" stroke="#08060a" stroke-width="2"/>
+  <circle cx="34" cy="94" r="2.8" fill="#cbd5e1" stroke="#08060a" stroke-width="1.8"/>
+  <circle cx="98" cy="94" r="2.8" fill="#cbd5e1" stroke="#08060a" stroke-width="1.8"/>
+</svg>

@@ -1,18 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <ellipse cx="236" cy="476" rx="118" ry="15" fill="#030712" opacity="0.38"/>
-  <path d="M196,174 C134,198 84,254 52,334 L104,322 L92,384 L168,348 L214,324 Z" fill="#7f1d1d" stroke="#09060a" stroke-width="5" stroke-linejoin="round"/>
-  <polygon points="192,318 228,324 198,468 154,474 166,404" fill="#1e293b" stroke="#09060a" stroke-width="5"/>
-  <polygon points="248,318 286,322 316,472 268,474 252,402" fill="#334155" stroke="#09060a" stroke-width="5"/>
-  <polygon points="184,182 292,182 282,326 194,326" fill="#1e293b" stroke="#ef4444" stroke-width="4.5"/>
-  <polygon points="238,208 258,244 238,282 218,244" fill="#fca5a5"/>
-  <polygon points="158,196 204,178 206,228 164,238" fill="#334155" stroke="#ef4444" stroke-width="3.5"/>
-  <polygon points="274,178 324,196 314,242 272,228" fill="#334155" stroke="#ef4444" stroke-width="3.5"/>
-<polygon points="197.5,90.6 282.5,90.6 289.6,144.9 240.0,177.9 190.4,144.9" fill="#334155" stroke="#09060a" stroke-width="4"/>
-<polygon points="199.9,100.0 166.8,57.6 221.1,85.9" fill="#cbd5e1" stroke="#09060a" stroke-width="3"/>
-<polygon points="280.1,100.0 299.0,76.4 261.2,85.9" fill="#94a3b8" stroke="#09060a" stroke-width="3"/>
-<polygon points="209.3,123.6 232.9,130.7 214.0,137.8" fill="#fca5a5"/>
-<polygon points="270.7,123.6 247.1,130.7 266.0,137.8" fill="#fca5a5"/>
-<polygon points="306.0,289.0 426.8,147.2 444.6,125.2 406.8,137.8 291.3,272.2" fill="#cbd5e1" stroke="#09060a" stroke-width="4"/>
-<line x1="312.3" y1="270.1" x2="423.6" y2="146.2" stroke="#ef4444" stroke-width="4.2"/>
-<line x1="278.7" y1="257.5" x2="324.9" y2="303.7" stroke="#fbbf24" stroke-width="8.4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bicCape" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b91c1c"/>
+      <stop offset="55%" stop-color="#6b1116"/>
+      <stop offset="100%" stop-color="#240407"/>
+    </linearGradient>
+    <linearGradient id="bicSteel" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="32%" stop-color="#94a3b8"/>
+      <stop offset="72%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="bicDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="55%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <linearGradient id="bicSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#658a6b"/>
+      <stop offset="55%" stop-color="#3a523e"/>
+      <stop offset="100%" stop-color="#1a261c"/>
+    </linearGradient>
+    <linearGradient id="bicBlade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="50%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+  </defs>
+  <!-- 静态预览兜底全身图（战斗运行时由 13 部件 IroncladSpineRig 实时骨骼网格接管） -->
+  <ellipse cx="242" cy="474" rx="116" ry="18" fill="#04070f" opacity="0.52"/>
+  <!-- 残破猩红披风 -->
+  <path d="M196,170 C118,204 62,286 38,386 L86,364 L72,432 L138,396 L156,442 L226,330 Z" fill="url(#bicCape)" stroke="#08060a" stroke-width="5" stroke-linejoin="round"/>
+  <!-- 双腿猩红战裤与包铁护胫重靴 -->
+  <path d="M194,316 L232,320 L214,408 L174,404 Z" fill="#5c1115" stroke="#08060a" stroke-width="5"/>
+  <path d="M172,400 L214,404 L216,468 L156,470 L162,448 Z" fill="url(#bicDark)" stroke="#08060a" stroke-width="5"/>
+  <path d="M250,314 L294,318 L314,408 L268,410 Z" fill="#991b1b" stroke="#08060a" stroke-width="5"/>
+  <path d="M268,404 L314,404 L344,468 L272,472 Z" fill="url(#bicSteel)" stroke="#08060a" stroke-width="5"/>
+  <!-- 躯干重装胸甲与武装皮带 -->
+  <path d="M184,178 L296,178 L304,248 L286,318 L194,318 L178,248 Z" fill="url(#bicDark)" stroke="#08060a" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M192,174 L218,170 L294,308 L270,316 Z" fill="#5c361c" stroke="#08060a" stroke-width="4.5"/>
+  <rect x="184" y="302" width="112" height="24" rx="4" fill="#4d2c16" stroke="#08060a" stroke-width="4.5"/>
+  <rect x="230" y="298" width="26" height="32" rx="3" fill="#ca8a04" stroke="#08060a" stroke-width="4"/>
+  <!-- 银白炸裂刺发 + STS2 立体喙脊面具 + 炽绿魔瞳 -->
+  <path d="M204,98 L156,66 L180,108 L142,96 L176,130 L146,142 L192,152 Z" fill="#e2e8f0" stroke="#08060a" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M202,96 C208,62 282,62 296,98 L294,148 L272,178 L244,184 L204,162 Z" fill="url(#bicSteel)" stroke="#08060a" stroke-width="5.2" stroke-linejoin="round"/>
+  <polygon points="220,118 258,128 254,138 222,130" fill="#a3e635" stroke="#08060a" stroke-width="2"/>
+  <polygon points="270,128 292,118 290,130 272,136" fill="#a3e635" stroke="#08060a" stroke-width="2"/>
+  <!-- 宽刃微曲斩首巨剑 -->
+  <g transform="translate(316,282) rotate(42)">
+    <path d="M-16,-24 L-16,-218 C-10,-252 6,-272 26,-284 C38,-254 40,-212 34,-34 L28,-24 Z" fill="url(#bicBlade)" stroke="#08060a" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="-42" y="-28" width="102" height="14" rx="3" fill="#ca8a04" stroke="#08060a" stroke-width="4.5"/>
+    <rect x="0" y="-14" width="16" height="54" rx="3" fill="#7f1d1d" stroke="#08060a" stroke-width="4.5"/>
+  </g>
+  <!-- 三层叠片重肩甲与右臂 -->
+  <path d="M152,194 C162,164 214,162 246,184 L244,224 C208,234 170,232 150,218 Z" fill="url(#bicSteel)" stroke="#08060a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M174,222 L208,218 L248,274 L318,272 L316,300 L232,302 Z" fill="url(#bicSkin)" stroke="#08060a" stroke-width="5" stroke-linejoin="round"/>
 </svg>

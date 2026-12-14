@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 158" width="116" height="158">
+  <defs>
+    <linearGradient id="fsSteel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="32%" stop-color="#64748b"/>
+      <stop offset="78%" stop-color="#273449"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="fsLeather" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7c4d2f"/>
+      <stop offset="52%" stop-color="#452715"/>
+      <stop offset="100%" stop-color="#1e0f07"/>
+    </linearGradient>
+  </defs>
+  <!-- 膝关节叠盖球 (Pivot: 46, 22) -->
+  <circle cx="46" cy="22" r="18" fill="#361e11" stroke="#08060a" stroke-width="4.5"/>
+  <!-- 小腿重皮护胫与锻铁前胫甲 -->
+  <path d="M26,24 L22,110 L64,112 L66,26 Z" fill="url(#fsLeather)" stroke="#08060a" stroke-width="5" stroke-linejoin="round"/>
+  <!-- 前侧锻铁护胫板 (Greave Plate) -->
+  <path d="M44,36 L66,34 L64,106 L42,106 Z" fill="url(#fsSteel)" stroke="#08060a" stroke-width="4.2" stroke-linejoin="round"/>
+  <line x1="58" y1="40" x2="56" y2="102" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- 横向固定皮带与黄铜扣 -->
+  <rect x="22" y="56" width="44" height="8" rx="2" fill="#29150a" stroke="#08060a" stroke-width="3"/>
+  <rect x="46" y="54" width="9" height="12" rx="1.5" fill="#d97706" stroke="#08060a" stroke-width="2.2"/>
+  <rect x="21" y="84" width="43" height="8" rx="2" fill="#29150a" stroke="#08060a" stroke-width="3"/>
+  <!-- STS2 尖锐棱脊锻铁护膝 (Spiked Poleyn) -->
+  <path d="M28,10 L60,6 L76,25 L60,50 L28,44 Z" fill="url(#fsSteel)" stroke="#08060a" stroke-width="4.8" stroke-linejoin="round"/>
+  <path d="M58,9 L71,25 L58,46" fill="none" stroke="#f1f5f9" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- 战损划痕与铆钉 -->
+  <line x1="38" y1="20" x2="52" y2="31" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="39" y1="19" x2="53" y2="30" stroke="#e2e8f0" stroke-width="1.2" stroke-linecap="round"/>
+  <circle cx="35" cy="28" r="2.5" fill="#e2e8f0"/>
+  <!-- 近侧重装包铁战靴 (接地线 y=146) -->
+  <path d="M20,108 L66,108 L86,125 L104,134 C108,137 107,146 100,147 L16,147 C12,145 13,128 20,108 Z" fill="url(#fsLeather)" stroke="#08060a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M62,116 L88,124 L105,134 L101,145 L58,145 Z" fill="url(#fsSteel)" stroke="#08060a" stroke-width="4.2" stroke-linejoin="round"/>
+  <path d="M68,121 L97,133" stroke="#f1f5f9" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="68" cy="134" r="2.2" fill="#cbd5e1"/>
+  <circle cx="80" cy="136" r="2.2" fill="#cbd5e1"/>
+  <!-- 防滑齿纹厚铁靴底 -->
+  <path d="M14,140 L103,140 L101,148 L14,148 Z" fill="#1e293b" stroke="#08060a" stroke-width="3.8" stroke-linejoin="round"/>
+</svg>

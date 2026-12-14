@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 168" width="168" height="168">
+  <defs>
+    <linearGradient id="hhSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#58785d"/>
+      <stop offset="58%" stop-color="#354c39"/>
+      <stop offset="100%" stop-color="#1c291e"/>
+    </linearGradient>
+    <linearGradient id="hhHair" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="52%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="hhHelmTop" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="28%" stop-color="#94a3b8"/>
+      <stop offset="68%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="hhMaskPlate" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="40%" stop-color="#78879b"/>
+      <stop offset="82%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#161f2e"/>
+    </linearGradient>
+  </defs>
+  <!-- 颈椎枢轴 (Pivot: 82, 138) -->
+  <!-- 狂野炸裂的后脑银白灰刺状乱发（STS铁甲战士灵魂特征） -->
+  <path d="M68,46 L34,20 L50,52 L16,38 L42,68 L12,66 L42,88 L20,98 L52,106 L36,122 L68,114 Z" fill="url(#hhHair)" stroke="#08060a" stroke-width="4.6" stroke-linejoin="round"/>
+  <path d="M56,36 L82,12 L86,34 L108,16 L104,38 Z" fill="url(#hhHair)" stroke="#08060a" stroke-width="4.4" stroke-linejoin="round"/>
+
+  <!-- 异变暗橄榄绿粗壮脖颈与下颌 -->
+  <path d="M58,108 L104,106 L108,144 C92,152 70,152 54,144 Z" fill="url(#hhSkin)" stroke="#08060a" stroke-width="4.8" stroke-linejoin="round"/>
+  <path d="M74,118 L72,142 M90,116 L92,140" stroke="#1e2e21" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- STS2 重塑立体锻铁头盔颅顶与耳侧护板 -->
+  <path d="M50,54 C52,26 112,24 126,54 L128,92 L52,96 Z" fill="url(#hhHelmTop)" stroke="#08060a" stroke-width="5" stroke-linejoin="round"/>
+  <!-- 鬓角探出的两簇锐利白发 -->
+  <path d="M54,76 L26,82 L48,94 L28,108 L58,104 Z" fill="url(#hhHair)" stroke="#08060a" stroke-width="4" stroke-linejoin="round"/>
+
+  <!-- STS2 标志性棱线喙脊锻铁冷酷面具 (Structured Beaked Visor Mask) -->
+  <path d="M56,58 L104,48 L134,60 L132,96 L116,126 L98,134 L66,118 L54,90 Z" fill="url(#hhMaskPlate)" stroke="#08060a" stroke-width="5" stroke-linejoin="round"/>
+  <!-- 额头 V 形眉骨装甲棱线与鼻梁中脊喙尖 (Beak Ridge) -->
+  <path d="M64,62 L110,74 L132,64" fill="none" stroke="#0b0f19" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M66,59 L110,70 L130,61" fill="none" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- 立体中脊高光面（右侧受光亮钢面，左侧背光深铁面） -->
+  <polygon points="110,50 131,61 129,95 115,123 108,96" fill="#e2e8f0" opacity="0.32"/>
+  <line x1="110" y1="51" x2="114" y2="124" stroke="#f8fafc" stroke-width="2.6" stroke-linecap="round"/>
+
+  <!-- 深陷黑铁眼眶斜缝 + 燃烧的炽绿偏黄恶魔契约魔瞳 -->
+  <polygon points="72,72 106,80 102,90 74,83" fill="#05070b" stroke="#08060a" stroke-width="2.5"/>
+  <polygon points="78,75 103,81 100,87 80,82" fill="#84cc16"/>
+  <polygon points="85,77 101,81 99,85 87,82" fill="#fef08a"/>
+
+  <polygon points="116,80 131,73 130,83 117,89" fill="#05070b" stroke="#08060a" stroke-width="2.2"/>
+  <polygon points="118,81 129,76 128,82 119,86" fill="#a3e635"/>
+  <circle cx="123" cy="81" r="2.2" fill="#fef9c3"/>
+
+  <!-- 面甲深刻战损刀疤、呼吸竖孔与铆钉 -->
+  <line x1="74" y1="92" x2="96" y2="114" stroke="#0b0f19" stroke-width="3.2" stroke-linecap="round"/>
+  <line x1="76" y1="91" x2="98" y2="113" stroke="#e2e8f0" stroke-width="1.3" stroke-linecap="round"/>
+  <line x1="96" y1="112" x2="96" y2="124" stroke="#0b0f19" stroke-width="3" stroke-linecap="round"/>
+  <line x1="104" y1="114" x2="104" y2="127" stroke="#0b0f19" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="64" cy="86" r="2.4" fill="#cbd5e1"/>
+  <circle cx="68" cy="108" r="2.4" fill="#94a3b8"/>
+</svg>

@@ -53,8 +53,8 @@ const ROLE_BATTLE_VISUALS: Dictionary = {
 	"m2_role_10": {"sprite": "res://assets/art/heroes_mode2/battle_m2_10.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#eab308"},
 	# 标准模式二 · 全新单精品原创角色【剑匣剑尊 · 藏锋】
 	"m2_role_swordbox": {"sprite": "res://assets/art/heroes_mode2/battle_m2_swordbox.svg", "fallback_svg": "res://assets/art/heroes/battle_setsuna.svg", "key_mode": 0, "style": "melee_slash", "color": "#2dd4bf"},
-	# 标准模式一 · 12 位原有职业角色（STS2 原版 5 职业 + 愚者 + 6 大经典 Mod 职业专属矢量全身战斗立绘）
-	"classic_ironclad": {"sprite": "res://assets/art/heroes_classic/battle_classic_ironclad.svg", "fallback_svg": "res://assets/art/heroes/battle_asura.svg", "key_mode": 0, "style": "melee_heavy", "color": "#ef4444"},
+	# 标准模式一 · 12 位原有职业角色（STS2 原版 5 职业 + 愚者 + 6 大经典 Mod 职业专属矢量全身战斗立绘；铁甲战士启用 14 关节 Spine 分层骨骼网格模型！）
+	"classic_ironclad": {"sprite": "res://assets/art/heroes_classic/battle_classic_ironclad.svg", "fallback_svg": "res://assets/art/heroes/battle_asura.svg", "key_mode": 0, "style": "melee_cleave", "color": "#ef4444"},
 	"classic_silent": {"sprite": "res://assets/art/heroes_classic/battle_classic_silent.svg", "fallback_svg": "res://assets/art/heroes/battle_rinya.svg", "key_mode": 0, "style": "ranged_dagger", "color": "#22c55e"},
 	"classic_defect": {"sprite": "res://assets/art/heroes_classic/battle_classic_defect.svg", "fallback_svg": "res://assets/art/heroes/battle_cangqiong.svg", "key_mode": 0, "style": "ranged_arcane", "color": "#38bdf8"},
 	"classic_regent": {"sprite": "res://assets/art/heroes_classic/battle_classic_regent.svg", "fallback_svg": "res://assets/art/heroes/battle_raine.svg", "key_mode": 0, "style": "melee_cleave", "color": "#f59e0b"},
@@ -88,7 +88,8 @@ const SPECIAL_BLOOD_CARDS: Array[String] = [
 	"deaths_door", "bone_shards", "soul_storm", "sacrifice"
 ]
 const SPECIAL_HEAVY_SLAM_CARDS: Array[String] = [
-	"bludgeon", "body_slam", "thrash", "uppercut", "mangle", "giant_rock", "stomp", "break", "feed",
+	"bash", "bludgeon", "body_slam", "thrash", "uppercut", "mangle", "giant_rock", "stomp", "break", "feed",
+	"carnage", "clothesline", "heavy_blade", "perfected_strike", "sever_soul", "hemokinesis", "immolate", "fiend_fire",
 	"sunder", "meteor_strike", "sovereign_blade", "kingly_kick", "crash_landing", "bury", "rattle"
 ]
 const SPECIAL_FLASH_DASH_CARDS: Array[String] = [
@@ -2685,12 +2686,15 @@ func _apply_hero_role_visuals(role_id: String, deck_ids: Array[String]) -> void:
 		var block_c: int = 0
 		var exhaust_c: int = 0
 		var silent_c: int = 0
+		var ironclad_c: int = 0
 		if _card_db != null:
 			for raw_id in deck_ids:
 				var cid: String = CardSynergyService.strip_upgrade_suffix(raw_id)
 				var d: CardDefinition = _card_db.get_card(cid)
 				if d == null:
 					continue
+				if d.get_card_pool() == "ironclad":
+					ironclad_c += 1
 				if d.get_card_pool() == "silent":
 					silent_c += 1
 				if d.has_tag("poison"):
@@ -2707,12 +2711,14 @@ func _apply_hero_role_visuals(role_id: String, deck_ids: Array[String]) -> void:
 			resolved_id = "serpent_reaper"
 		elif block_c >= 3 and silent_c > deck_ids.size() / 2:
 			resolved_id = "aegis_phantom"
+		elif ironclad_c > deck_ids.size() / 2:
+			resolved_id = "classic_ironclad"
 		elif exhaust_c >= 2:
 			resolved_id = "inferno_warden"
 		elif silent_c > deck_ids.size() / 2:
 			resolved_id = "shadow_blade"
 		else:
-			resolved_id = "cinder_breaker"
+			resolved_id = "classic_ironclad"
 
 	var cfg: Dictionary = ROLE_BATTLE_VISUALS.get(resolved_id, ROLE_BATTLE_VISUALS["cinder_breaker"])
 	_hero_combat_style = str(cfg.get("style", "melee_cleave"))

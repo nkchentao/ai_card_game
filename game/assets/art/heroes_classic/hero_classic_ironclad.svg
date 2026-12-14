@@ -1,31 +1,157 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768" width="512" height="768">
   <defs>
-    <radialGradient id="bg_ironclad" cx="50%" cy="36%" r="70%">
-      <stop offset="0%" stop-color="#7f1d1d"/>
-      <stop offset="58%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#030712"/>
+    <radialGradient id="icBg" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#6b141a"/>
+      <stop offset="38%" stop-color="#2a0a10"/>
+      <stop offset="76%" stop-color="#0d070c"/>
+      <stop offset="100%" stop-color="#040306"/>
     </radialGradient>
-    <radialGradient id="halo_ironclad" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#fca5a5" stop-opacity="0.75"/>
-      <stop offset="45%" stop-color="#ef4444" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+    <radialGradient id="icFireHalo" cx="52%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.58"/>
+      <stop offset="34%" stop-color="#ea580c" stop-opacity="0.38"/>
+      <stop offset="70%" stop-color="#991b1b" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="icCape" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b91c1c"/>
+      <stop offset="52%" stop-color="#6b1116"/>
+      <stop offset="100%" stop-color="#240407"/>
+    </linearGradient>
+    <linearGradient id="icSteel" x1="12%" y1="0%" x2="88%" y2="100%">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="30%" stop-color="#94a3b8"/>
+      <stop offset="70%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="icDarkArmor" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="52%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <linearGradient id="icSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#658a6b"/>
+      <stop offset="55%" stop-color="#3a523e"/>
+      <stop offset="100%" stop-color="#1a261c"/>
+    </linearGradient>
+    <linearGradient id="icLeather" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#855231"/>
+      <stop offset="52%" stop-color="#4d2c16"/>
+      <stop offset="100%" stop-color="#1e0f07"/>
+    </linearGradient>
+    <linearGradient id="icBlade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="48%" stop-color="#94a3b8"/>
+      <stop offset="86%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
   </defs>
-  <rect width="512" height="768" fill="url(#bg_ironclad)"/>
-  <circle cx="256" cy="286" r="210" fill="url(#halo_ironclad)"/>
-  <circle cx="256" cy="286" r="156" fill="none" stroke="#ef4444" stroke-width="2.5" opacity="0.35"/>
-  <path d="M104,768 L138,412 L256,368 L374,412 L408,768 Z" fill="#7f1d1d" stroke="#09060a" stroke-width="6"/>
-  <polygon points="162,424 256,386 350,424 328,636 256,678 184,636" fill="#1e293b" stroke="#ef4444" stroke-width="4"/>
-  <polygon points="256,442 284,492 256,546 228,492" fill="#fca5a5" opacity="0.9"/>
-  <polygon points="112,446 184,396 196,464 126,496" fill="#334155" stroke="#ef4444" stroke-width="3.5"/>
-  <polygon points="400,446 328,396 316,464 386,496" fill="#334155" stroke="#ef4444" stroke-width="3.5"/>
-<polygon points="189.4,230.5 322.6,230.5 333.7,315.6 256.0,367.4 178.3,315.6" fill="#334155" stroke="#09060a" stroke-width="4"/>
-<polygon points="193.1,245.3 141.3,178.7 226.4,223.1" fill="#cbd5e1" stroke="#09060a" stroke-width="3"/>
-<polygon points="318.9,245.3 348.5,208.3 289.3,223.1" fill="#94a3b8" stroke="#09060a" stroke-width="3"/>
-<polygon points="207.9,282.3 244.9,293.4 215.3,304.5" fill="#fca5a5"/>
-<polygon points="304.1,282.3 267.1,293.4 296.7,304.5" fill="#fca5a5"/>
-<polygon points="316.0,515.0 471.2,332.8 494.2,304.4 445.6,320.6 297.1,493.4" fill="#cbd5e1" stroke="#09060a" stroke-width="4"/>
-<line x1="324.1" y1="490.7" x2="467.2" y2="331.4" stroke="#ef4444" stroke-width="5.4"/>
-<line x1="280.9" y1="474.5" x2="340.3" y2="533.9" stroke="#fbbf24" stroke-width="10.8" stroke-linecap="round"/>
-  <rect width="512" height="768" fill="none" stroke="#ef4444" stroke-width="10" opacity="0.42"/>
+
+  <!-- 暗黑炼狱尖塔背景与恶魔契约火光 -->
+  <rect width="512" height="768" fill="url(#icBg)"/>
+  <circle cx="264" cy="316" r="245" fill="url(#icFireHalo)"/>
+  <!-- 背景隐约浮现的恶魔契约暗红角冠虚影 -->
+  <path d="M138,244 C92,158 124,84 196,112 C156,136 154,186 184,232 Z" fill="#dc2626" opacity="0.24"/>
+  <path d="M374,244 C420,158 388,84 316,112 C356,136 358,186 328,232 Z" fill="#dc2626" opacity="0.24"/>
+
+  <!-- 猎猎飞扬的残破焦边猩红战损大披风 -->
+  <path d="M156,318 C78,368 34,478 20,618 L76,584 L58,694 L132,646 L118,768 L416,768 L382,344 Z" fill="url(#icCape)" stroke="#08060a" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M136,396 C92,468 74,554 68,644" fill="none" stroke="#2d0508" stroke-width="6" stroke-linecap="round"/>
+  <path d="M174,424 C144,512 136,612 142,730" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" opacity="0.38"/>
+
+  <!-- 狂野炸裂的后脑银白灰刺状乱发 -->
+  <g stroke="#08060a" stroke-width="5.5" stroke-linejoin="round">
+    <path d="M208,186 L138,136 L172,198 L108,176 L158,232 L104,236 L160,270 L126,296 L186,304 Z" fill="#cbd5e1"/>
+    <path d="M198,166 L236,112 L252,154 L296,114 L292,162 L336,136 L318,182 Z" fill="#f1f5f9"/>
+  </g>
+
+  <!-- 躯干重装暗铁高领胸甲与异变暗绿肌肉左臂 -->
+  <path d="M332,346 C382,362 422,420 434,504 L366,522 C354,458 334,414 306,392 Z" fill="url(#icSkin)" stroke="#08060a" stroke-width="6" stroke-linejoin="round"/>
+  <!-- 左肩不对称锻铁护肩 -->
+  <path d="M316,326 C356,310 410,330 428,372 L348,402 Z" fill="url(#icSteel)" stroke="#08060a" stroke-width="5.5" stroke-linejoin="round"/>
+
+  <!-- 高领内甲与 STS2 重装锻铁立体胸甲 -->
+  <path d="M154,328 L358,328 L374,464 L340,606 L256,632 L172,606 L138,464 Z" fill="url(#icDarkArmor)" stroke="#08060a" stroke-width="6.5" stroke-linejoin="round"/>
+  <line x1="262" y1="344" x2="262" y2="618" stroke="#94a3b8" stroke-width="3.5"/>
+  <path d="M152,462 Q210,486 262,466 Q314,486 368,460" fill="none" stroke="#090d16" stroke-width="6"/>
+  <path d="M154,457 Q210,480 262,461 Q314,480 366,455" fill="none" stroke="#cbd5e1" stroke-width="2.4" opacity="0.72"/>
+  <!-- 胸口恶魔契约熔岩裂纹 -->
+  <path d="M248,396 L266,428 L252,462 L274,496" fill="none" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M248,396 L266,428 L252,462" fill="none" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- 斜跨宽厚旧皮武装带 (Bandolier) 与黄铜日字扣 -->
+  <path d="M166,322 L208,314 L352,576 L312,592 Z" fill="url(#icLeather)" stroke="#08060a" stroke-width="5.5" stroke-linejoin="round"/>
+  <line x1="176" y1="326" x2="320" y2="584" stroke="#b0754b" stroke-width="2.2" stroke-dasharray="8 6"/>
+  <g transform="translate(256,446) rotate(60)">
+    <rect x="-22" y="-26" width="44" height="52" rx="5" fill="#eab308" stroke="#08060a" stroke-width="5"/>
+    <rect x="-12" y="-15" width="24" height="30" rx="2" fill="#3b2110" stroke="#08060a" stroke-width="3"/>
+    <line x1="-22" y1="0" x2="22" y2="0" stroke="#fef08a" stroke-width="4.5"/>
+  </g>
+
+  <!-- 宽皮腰带、恶魔金方扣与猩红宽腿战裤 -->
+  <path d="M152,616 L360,616 L384,768 L280,768 L256,698 L232,768 L128,768 Z" fill="#7f1d1d" stroke="#08060a" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="150" y="590" width="212" height="44" rx="5" fill="url(#icLeather)" stroke="#08060a" stroke-width="5.5"/>
+  <rect x="230" y="582" width="56" height="58" rx="6" fill="#ca8a04" stroke="#08060a" stroke-width="5"/>
+  <polygon points="258,596 272,611 258,626 244,611" fill="#ef4444"/>
+
+  <!-- 领口破损猩红围巾与脖颈 -->
+  <path d="M158,308 C206,348 308,348 354,308 L338,354 C290,376 222,376 172,354 Z" fill="#991b1b" stroke="#08060a" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M212,272 L300,270 L308,332 C276,346 236,346 204,332 Z" fill="url(#icSkin)" stroke="#08060a" stroke-width="5.5"/>
+
+  <!-- STS2 标志性立体棱线喙脊锻铁面具头盔 + 炽绿魔瞳 -->
+  <path d="M188,186 C194,132 308,130 330,186 L334,254 L190,260 Z" fill="url(#icSteel)" stroke="#08060a" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M196,196 L278,176 L342,198 L338,266 L308,318 L272,332 L212,302 L192,250 Z" fill="url(#icSteel)" stroke="#08060a" stroke-width="6.5" stroke-linejoin="round"/>
+  <!-- 眉骨 V 棱线与鼻梁中脊亮钢折面 -->
+  <polygon points="284,180 338,200 334,264 306,314 282,266" fill="#f8fafc" opacity="0.28"/>
+  <path d="M208,204 L286,226 L338,206" fill="none" stroke="#090d16" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M210,199 L286,220 L336,201" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="286" y1="182" x2="294" y2="318" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- 炽绿偏黄恶魔契约魔瞳 + 眼角绿焰流光 -->
+  <polygon points="222,222 278,236 272,252 226,240" fill="#05070b"/>
+  <polygon points="230,226 274,237 270,247 234,238" fill="#84cc16"/>
+  <polygon points="244,230 270,237 267,244 247,239" fill="#fef08a"/>
+  <path d="M230,232 Q188,224 156,204" fill="none" stroke="#a3e635" stroke-width="4" stroke-linecap="round" opacity="0.72"/>
+  <polygon points="302,236 334,222 332,240 304,250" fill="#05070b"/>
+  <polygon points="306,237 330,227 328,238 308,245" fill="#a3e635"/>
+  <!-- 面甲深刻刀疤 -->
+  <line x1="224" y1="258" x2="264" y2="296" stroke="#090d16" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="227" y1="256" x2="267" y2="294" stroke="#f8fafc" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- 右肩三层叠片战损大肩甲与粗壮右臂 -->
+  <path d="M104,404 C90,468 102,540 134,590 L196,570 C178,516 174,458 184,410 Z" fill="url(#icSkin)" stroke="#08060a" stroke-width="6" stroke-linejoin="round"/>
+  <g transform="translate(142,356) rotate(-10)">
+    <path d="M-64,46 L68,44 L60,92 C18,106 -28,104 -58,86 Z" fill="url(#icDarkArmor)" stroke="#08060a" stroke-width="5.5" stroke-linejoin="round"/>
+    <path d="M-74,14 L78,12 L72,60 C22,74 -34,72 -68,54 Z" fill="url(#icDarkArmor)" stroke="#08060a" stroke-width="5.5" stroke-linejoin="round"/>
+    <path d="M-82,-12 C-68,-54 22,-60 84,-20 L86,26 C28,40 -38,38 -78,20 Z" fill="url(#icSteel)" stroke="#08060a" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M-66,-22 C-32,-44 26,-44 72,-18" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M-76,16 C-34,34 28,36 82,22" fill="none" stroke="#d97706" stroke-width="5.5" stroke-linecap="round"/>
+    <line x1="-18" y1="-38" x2="6" y2="0" stroke="#090d16" stroke-width="4.8" stroke-linecap="round"/>
+    <circle cx="-52" cy="0" r="4.5" fill="#f8fafc" stroke="#08060a" stroke-width="2"/>
+    <circle cx="58" cy="4" r="4.5" fill="#f8fafc" stroke="#08060a" stroke-width="2"/>
+  </g>
+
+  <!-- 前景斜扛的 STS2 重型宽刃微曲斩首巨剑 + 包铁护手战拳 -->
+  <g transform="translate(242,542) rotate(36)">
+    <!-- 宽厚剑刃 -->
+    <path d="M-24,-38 L-26,-230 L-16,-238 L-26,-246 L-24,-370 C-18,-418 6,-446 36,-462 C54,-422 58,-364 52,-282 L40,-272 L52,-262 L44,-38 Z" fill="url(#icBlade)" stroke="#08060a" stroke-width="6.5" stroke-linejoin="round"/>
+    <path d="M-6,-58 L-6,-356" fill="none" stroke="#090d16" stroke-width="9" stroke-linecap="round"/>
+    <path d="M-6,-60 L-6,-354" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
+    <!-- 恶魔双角古铜护手 -->
+    <path d="M-68,-48 C-40,-36 -18,-36 10,-38 C38,-36 60,-36 88,-52 L76,-22 C50,-14 30,-14 10,-14 C-10,-14 -32,-14 -58,-22 Z" fill="#ca8a04" stroke="#08060a" stroke-width="5.5" stroke-linejoin="round"/>
+    <polygon points="10,-42 22,-26 10,-10 -2,-26" fill="#dc2626" stroke="#08060a" stroke-width="3"/>
+    <!-- 剑柄与包铁重甲战拳 -->
+    <rect x="-2" y="-14" width="24" height="92" rx="4" fill="#7f1d1d" stroke="#08060a" stroke-width="5.5"/>
+    <polygon points="10,74 30,92 10,112 -10,92" fill="#ca8a04" stroke="#08060a" stroke-width="5.5"/>
+    <rect x="-18" y="8" width="56" height="48" rx="10" fill="url(#icSteel)" stroke="#08060a" stroke-width="5.5"/>
+    <line x1="-10" y1="24" x2="30" y2="24" stroke="#0f172a" stroke-width="3.5"/>
+    <line x1="-10" y1="38" x2="30" y2="38" stroke="#0f172a" stroke-width="3.5"/>
+  </g>
+
+  <!-- 前景升腾的炼狱火星余烬 -->
+  <g fill="#fde047">
+    <circle cx="96" cy="486" r="4.5" opacity="0.85"/>
+    <circle cx="416" cy="542" r="5" fill="#fb923c" opacity="0.88"/>
+    <circle cx="388" cy="248" r="3.8" opacity="0.78"/>
+    <circle cx="142" cy="648" r="5.5" fill="#ef4444" opacity="0.82"/>
+    <circle cx="332" cy="686" r="4" opacity="0.85"/>
+  </g>
 </svg>
