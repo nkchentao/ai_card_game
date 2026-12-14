@@ -1,4 +1,4 @@
-name: 云端无头 Blender 三渲二商业渲染棚（样板出帧与审图）
+name: 云端无头 Blender 西方魔幻手绘风三渲二商业渲染棚
 
 on:
   workflow_dispatch:
@@ -25,59 +25,36 @@ jobs:
           sudo apt-get install -y --no-install-recommends blender python3-pil python3-numpy
           blender --version
 
-      - name: 下载 CC0 免费商用 3D 角色与装备（Quaternius 骑士套 + KayKit 骑士套）
+      - name: 下载 7 头身成人西方魔幻重甲战士（Mixamo Paladin J Nordstrom 全套战斗动画 GLB）
         run: |
-          mkdir -p /tmp/cc0_3d/quaternius /tmp/cc0_3d/kaykit
-          # 1. Quaternius CC0 正常比例骑士包（角色 + 头盔 + 肩甲 + 大剑）
-          Q_BASE="https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/single_knight_pack"
-          curl -fSL "$Q_BASE/KnightCharacter.glb" -o /tmp/cc0_3d/quaternius/KnightCharacter.glb
-          curl -fSL "$Q_BASE/Helmet1.glb" -o /tmp/cc0_3d/quaternius/Helmet1.glb
-          curl -fSL "$Q_BASE/ShoulderPads.glb" -o /tmp/cc0_3d/quaternius/ShoulderPads.glb
-          curl -fSL "$Q_BASE/Sword.glb" -o /tmp/cc0_3d/quaternius/Sword.glb
+          mkdir -p /tmp/paladin_3d
+          P_BASE="https://raw.githubusercontent.com/kicknwing913/holtburg-assets/main/character"
+          for f in character_male.glb anim_idle_combat.glb anim_attack_slash.glb anim_cast.glb anim_idle.glb anim_hit_heavy.glb anim_death.glb; do
+            curl -fSL "$P_BASE/$f" -o "/tmp/paladin_3d/$f"
+          done
+          # 备用 CC0 西方魔幻重剑（若模型本身未带武器则自动挂载右手）
+          curl -fSL "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/single_knight_pack/Sword.glb" -o /tmp/paladin_3d/Sword.glb
+          ls -lh /tmp/paladin_3d
 
-          # 2. KayKit CC0 风格化骑士包（角色 + 贴图 + 双手大剑）
-          K_BASE="https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/main/addons/kaykit_character_pack_adventures"
-          curl -fSL "$K_BASE/Characters/gltf/Knight.glb" -o /tmp/cc0_3d/kaykit/Knight.glb
-          curl -fSL "$K_BASE/Assets/gltf/sword_2handed.gltf" -o /tmp/cc0_3d/kaykit/sword_2handed.gltf
-          curl -fSL "$K_BASE/Assets/gltf/sword_2handed.bin" -o /tmp/cc0_3d/kaykit/sword_2handed.bin || true
-          curl -fSL "$K_BASE/Characters/gltf/knight_texture.png" -o /tmp/cc0_3d/kaykit/knight_texture.png || true
-          ls -lh /tmp/cc0_3d/quaternius /tmp/cc0_3d/kaykit
-
-      - name: 运行无头 Blender 三渲二渲染棚（样板 A：Quaternius 正常比例骑士 -> 铁甲战士主题）
+      - name: 运行无头 Blender 西方魔幻手绘风渲染棚（7 头身成人铁甲战士）
         run: |
           RES="${{ github.event.inputs.res || '512' }}"
           FPA="${{ github.event.inputs.frames_per_action || '8' }}"
           blender --background --python-exit-code 1 --python tools/blender_toon_studio.py -- \
-            --preset quaternius_knight \
-            --input-dir /tmp/cc0_3d/quaternius \
-            --out-dir build/render_3d/quaternius_ironclad \
+            --preset paladin_sts2 \
+            --input-dir /tmp/paladin_3d \
+            --out-dir build/render_3d/paladin_ironclad \
             --res "$RES" \
             --frames-per-action "$FPA" \
             --ironclad-recolor
           python3 tools/compose_toon_preview.py \
-            --out-dir build/render_3d/quaternius_ironclad \
+            --out-dir build/render_3d/paladin_ironclad \
             --bg-image game/assets/art/bg_spire_arena.jpg \
-            --title "Quaternius CC0 Knight (Ironclad STS2 Toon)"
+            --title "Mixamo Paladin 7-Head Western Fantasy Painterly (Ironclad STS2)"
 
-      - name: 运行无头 Blender 三渲二渲染棚（样板 B：KayKit 风格化骑士 -> 铁甲战士主题）
-        run: |
-          RES="${{ github.event.inputs.res || '512' }}"
-          FPA="${{ github.event.inputs.frames_per_action || '8' }}"
-          blender --background --python-exit-code 1 --python tools/blender_toon_studio.py -- \
-            --preset kaykit_knight \
-            --input-dir /tmp/cc0_3d/kaykit \
-            --out-dir build/render_3d/kaykit_ironclad \
-            --res "$RES" \
-            --frames-per-action "$FPA" \
-            --ironclad-recolor
-          python3 tools/compose_toon_preview.py \
-            --out-dir build/render_3d/kaykit_ironclad \
-            --bg-image game/assets/art/bg_spire_arena.jpg \
-            --title "KayKit CC0 Knight (Ironclad STS2 Toon)"
-
-      - name: 上传三渲二高清渲染样板包与战场合成预览图
+      - name: 上传 7 头身西方魔幻手绘风渲染样板包
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: blender-toon-samples
+          name: blender-paladin-samples
           path: build/render_3d

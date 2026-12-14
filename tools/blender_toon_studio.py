@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-《杀戮尖塔 2》风格商业级三渲二（3D-to-2D Toon Shading）云端无头 Blender 自动化渲染棚 v2
-核心商业级美术保证：
-  1. 严格使用 Standard 色彩管理 + 绑定相机正面左上方 35° 的三阶赛璐璐主光（正面绝对通透明亮，绝不发黑发灰）
-  2. 原生 Blender Freestyle 手绘级柔和深褐细轮廓线（0 尖刺、0 破面、完全对齐《杀戮尖塔 2》干净勾线）
-  3. 自动修复大尺寸单位远裁剪面（clip_end）、自动清理重叠多余武器子网格、按脚底精确对齐地面锚点
-  4. 完整输出高清透明 PNG 序列帧 + manifest.json，配合 compose_toon_preview.py 生成接触表与实机战场合成图
+《杀戮尖塔 2》西方魔幻手绘风（Painterly Dark Fantasy）7 头身成人比例 3D-to-2D 云端无头 Blender 商业渲染棚 v3
+专为成人硬朗比例（如 Mixamo Paladin / 混元 3D / Tripo3D 7 头身写实奇幻角色）打造：
+  1. 完整保留并强化高精贴图纹理 + 法线贴图（Normal Map）装甲雕刻立体感 + 程序化手绘油画笔触微颗粒（Painterly Grain）
+  2. 绑定相机正面左上方 32° 暖金火把主光 + 冷蓝紫尖塔环境暗部 + 金属高光锐点（Blinn-Phong Specular），彻底杜绝黑糊与低幼扁平卡通感
+  3. 1.45px 精致柔和深褐 Freestyle 手绘墨线（只勾勒外轮廓与主要装甲折痕，极度耐看）
+  4. 自动合并多文件独立动作 GLB（anim_idle_combat / anim_attack_slash / anim_cast / anim_hit_heavy / anim_death）至同一骨架，
+     自动校验是否自带武器或精准挂载西方魔幻重剑，稳定输出高清透明 PNG 序列帧与 manifest.json
 """
 
 import argparse
@@ -24,22 +25,22 @@ def parse_args() -> argparse.Namespace:
         argv = argv[argv.index("--") + 1 :]
     else:
         argv = []
-    parser = argparse.ArgumentParser(description="STS2 风格 Blender 三渲二渲染棚 v2")
-    parser.add_argument("--preset", required=True, choices=["quaternius_knight", "kaykit_knight", "generic_glb"])
-    parser.add_argument("--input-dir", required=True, help="包含 .glb/.gltf 资产的目录")
-    parser.add_argument("--out-dir", required=True, help="输出渲染帧与预览图的目录")
-    parser.add_argument("--res", type=int, default=512, help="单帧渲染分辨率（正方形）")
-    parser.add_argument("--frames-per-action", type=int, default=8, help="每个动作采样输出帧数")
-    parser.add_argument("--ironclad-recolor", action="store_true", help="重着色为《杀戮尖塔 2》铁甲战士明快配色")
+    parser = argparse.ArgumentParser(description="STS2 西方魔幻手绘风 Blender 渲染棚 v3")
+    parser.add_argument("--preset", required=True, choices=["paladin_sts2", "quaternius_knight", "kaykit_knight", "generic_glb"])
+    parser.add_argument("--input-dir", required=True, help="包含主角色与动作 .glb 的目录")
+    parser.add_argument("--out-dir", required=True, help="输出渲染帧与 manifest.json 的目录")
+    parser.add_argument("--res", type=int, default=512, help="单帧渲染分辨率")
+    parser.add_argument("--frames-per-action", type=int, default=8, help="每套动作采样帧数")
+    parser.add_argument("--ironclad-recolor", action="store_true", help="调色为《杀戮尖塔 2》铁甲战士西方魔幻红银金战甲配色")
     return parser.parse_args(argv)
 
 
-def reset_scene() -> None:
+def reset_scene(line_thickness: float = 1.45) -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 16
+    scene.cycles.samples = 20
     scene.cycles.use_adaptive_sampling = False
     scene.cycles.use_denoising = False
     scene.cycles.max_bounces = 2
@@ -52,24 +53,21 @@ def reset_scene() -> None:
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.image_settings.color_depth = "8"
 
-    # Standard 色彩管理：100% 保持《杀戮尖塔 2》鲜明干净的手绘色彩，绝不被 Filmic/AgX 压暗发灰！
+    # Standard 色彩管理：让西方魔幻手绘质感色彩饱满通透，不被 Filmic 压成死灰
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "None"
-    scene.view_settings.exposure = 0.0
+    scene.view_settings.exposure = 0.04
     scene.view_settings.gamma = 1.0
 
-    # 开启 Blender 原生 Freestyle 商业级 2D 手绘轮廓墨线（干净利落、绝无 Solidify 尖刺！）
+    # 精致细腻的西方魔幻手绘墨线（1.45px 深暖褐，只勾外部剪影与锐利大折痕，绝不糊脸！）
     scene.render.use_freestyle = True
     scene.render.line_thickness_mode = "ABSOLUTE"
-    scene.render.line_thickness = 2.0
+    scene.render.line_thickness = line_thickness
     vl = scene.view_layers[0]
     vl.use_freestyle = True
     fs = vl.freestyle_settings
-    fs.crease_angle = math.radians(135.0)
-    if len(fs.linesets) == 0:
-        ls = fs.linesets.new("STS2_InkLines")
-    else:
-        ls = fs.linesets[0]
+    fs.crease_angle = math.radians(142.0)
+    ls = fs.linesets.new("STS2_PainterlyInk") if len(fs.linesets) == 0 else fs.linesets[0]
     ls.select_silhouette = True
     ls.select_border = True
     ls.select_crease = True
@@ -77,72 +75,88 @@ def reset_scene() -> None:
     ls.select_material_boundary = False
     ls.select_edge_mark = False
     if ls.linestyle is None:
-        ls.linestyle = bpy.data.linestyles.new("STS2_InkStyle")
+        ls.linestyle = bpy.data.linestyles.new("STS2_PainterlyInkStyle")
     lstyle = ls.linestyle
-    # 柔和深暖紫褐墨线（而非死黑），100% 贴近《杀戮尖塔 2》官方勾线质感
-    lstyle.color = (0.11, 0.08, 0.13)
-    lstyle.alpha = 0.92
-    lstyle.thickness = 2.0
+    lstyle.color = (0.09, 0.06, 0.08)
+    lstyle.alpha = 0.86
+    lstyle.thickness = line_thickness
     lstyle.caps = "ROUND"
 
 
-def build_sts2_toon_material(
+def build_painterly_fantasy_material(
     src_mat: bpy.types.Material | None,
     key_light_dir: Vector,
+    cam_dir: Vector,
     override_color: tuple[float, float, float] | None = None,
     tint_strength: float = 0.0,
     is_metal: bool = False,
 ) -> bpy.types.Material:
-    """《杀戮尖塔 2》干净明快三阶赛璐璐材质（主光严格锁定正面左上方，亮面通透、暗部柔和彩色、绝不发黑）。"""
-    name = f"STS2_Toon_{src_mat.name if src_mat else 'Default'}"
+    """《杀戮尖塔 2》西方魔幻厚涂手绘材质：保留原始高精贴图与法线凹凸 + 油画笔触微噪 + 四阶柔和明暗 + 金属暖金高光闪点。"""
+    name = f"STS2_Painterly_{src_mat.name if src_mat else 'Default'}"
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
 
     base_img = None
-    base_col = (0.76, 0.72, 0.68, 1.0)
+    norm_img = None
+    base_col = (0.70, 0.66, 0.64, 1.0)
     if src_mat and src_mat.use_nodes and src_mat.node_tree:
         for n in src_mat.node_tree.nodes:
-            if n.type == "TEX_IMAGE" and n.image is not None:
-                base_img = n.image
-                break
-        for n in src_mat.node_tree.nodes:
             if n.type == "BSDF_PRINCIPLED":
-                inp = n.inputs.get("Base Color")
-                if inp and not inp.is_linked:
-                    base_col = tuple(inp.default_value)
+                bc = n.inputs.get("Base Color")
+                if bc:
+                    if bc.is_linked:
+                        src_n = bc.links[0].from_node
+                        if src_n.type == "TEX_IMAGE" and src_n.image:
+                            base_img = src_n.image
+                    else:
+                        base_col = tuple(bc.default_value)
+                nm = n.inputs.get("Normal")
+                if nm and nm.is_linked:
+                    nm_node = nm.links[0].from_node
+                    if nm_node.type == "NORMAL_MAP" and nm_node.inputs.get("Color") and nm_node.inputs["Color"].is_linked:
+                        tn = nm_node.inputs["Color"].links[0].from_node
+                        if tn.type == "TEX_IMAGE" and tn.image:
+                            norm_img = tn.image
                 break
+        if base_img is None:
+            for n in src_mat.node_tree.nodes:
+                if n.type == "TEX_IMAGE" and n.image is not None:
+                    if "norm" not in n.image.name.lower() and "rough" not in n.image.name.lower():
+                        base_img = n.image
+                        break
 
     out_node = nt.nodes.new("ShaderNodeOutputMaterial")
-    out_node.location = (960, 0)
+    out_node.location = (1180, 0)
 
+    # 1. 基础纹理 + 西方魔幻手绘质感调色（通透明快、保留雕刻层次）
     if base_img is not None:
         tex_node = nt.nodes.new("ShaderNodeTexImage")
         tex_node.image = base_img
-        tex_node.location = (-780, 220)
+        tex_node.location = (-920, 260)
         raw_col_out = tex_node.outputs["Color"]
     else:
         rgb_node = nt.nodes.new("ShaderNodeRGB")
         rgb_node.outputs["Color"].default_value = base_col
-        rgb_node.location = (-780, 220)
+        rgb_node.location = (-920, 260)
         raw_col_out = rgb_node.outputs["Color"]
 
-    # 明快底色提亮与适度提饱和
+    # 提亮原贴图暗部并增加暖色厚涂饱和度（杜绝发黑成炭块！）
     hsv = nt.nodes.new("ShaderNodeHueSaturation")
-    hsv.inputs["Saturation"].default_value = 1.18
-    hsv.inputs["Value"].default_value = 1.38
-    hsv.location = (-520, 220)
+    hsv.inputs["Saturation"].default_value = 1.16
+    hsv.inputs["Value"].default_value = 1.42
+    hsv.location = (-660, 260)
     nt.links.new(raw_col_out, hsv.inputs["Color"])
     base_out = hsv.outputs["Color"]
 
-    # 暗部抬底（防止原贴图里的纯黑像素死黑，保留清晰色相与结构层次）
+    # 暗部抬底（保留清晰的暗铁与暗红质感）
     lift_add = nt.nodes.new("ShaderNodeMix")
     lift_add.data_type = "RGBA"
     lift_add.blend_type = "ADD"
     lift_add.inputs["Factor"].default_value = 1.0
-    lift_add.inputs["B"].default_value = (0.07, 0.06, 0.08, 1.0)
-    lift_add.location = (-320, 220)
+    lift_add.inputs["B"].default_value = (0.06, 0.05, 0.07, 1.0)
+    lift_add.location = (-460, 260)
     nt.links.new(base_out, lift_add.inputs["A"])
     base_out = lift_add.outputs["Result"]
 
@@ -152,100 +166,171 @@ def build_sts2_toon_material(
         mix_tint.blend_type = "MIX"
         mix_tint.inputs["Factor"].default_value = tint_strength
         mix_tint.inputs["B"].default_value = (*override_color, 1.0)
-        mix_tint.location = (-120, 220)
+        mix_tint.location = (-240, 260)
         nt.links.new(base_out, mix_tint.inputs["A"])
         base_out = mix_tint.outputs["Result"]
 
-    # 2. 相机正面左上方主光点积（保证面向镜头的人物正面、胸甲、双臂 100% 沐浴在亮部与中间调里！）
+    # 2. 法线输入（若有原高精法线贴图，直接注入让铠甲浮雕与布料褶皱立体跃出！）
     geom = nt.nodes.new("ShaderNodeNewGeometry")
-    geom.location = (-780, -160)
+    geom.location = (-920, -140)
+    normal_out = geom.outputs["Normal"]
 
+    if norm_img is not None:
+        ntex = nt.nodes.new("ShaderNodeTexImage")
+        ntex.image = norm_img
+        ntex.location = (-920, -340)
+        nmap = nt.nodes.new("ShaderNodeNormalMap")
+        nmap.inputs["Strength"].default_value = 1.15
+        nmap.location = (-660, -280)
+        nt.links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+        normal_out = nmap.outputs["Normal"]
+
+    # 程序化微妙手绘油画笔触扰动（给明暗边界加入轻微手工画笔肌理，消除冷冰冰的 3D 塑料平滑感！）
+    tex_coord = nt.nodes.new("ShaderNodeTexCoord")
+    tex_coord.location = (-920, -560)
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 26.0
+    noise.inputs["Detail"].default_value = 6.0
+    noise.inputs["Roughness"].default_value = 0.62
+    noise.location = (-680, -560)
+    nt.links.new(tex_coord.outputs["Object"], noise.inputs["Vector"])
+
+    # 3. 正面左上方舞台主光点积 + 笔触肌理柔和微调
     light_dir = nt.nodes.new("ShaderNodeCombineXYZ")
-    v_l = key_light_dir.normalized()
-    light_dir.inputs["X"].default_value = v_l.x
-    light_dir.inputs["Y"].default_value = v_l.y
-    light_dir.inputs["Z"].default_value = v_l.z
-    light_dir.location = (-780, -340)
+    vl = key_light_dir.normalized()
+    light_dir.inputs["X"].default_value = vl.x
+    light_dir.inputs["Y"].default_value = vl.y
+    light_dir.inputs["Z"].default_value = vl.z
+    light_dir.location = (-660, -80)
 
     dot = nt.nodes.new("ShaderNodeVectorMath")
     dot.operation = "DOT_PRODUCT"
-    dot.location = (-540, -200)
-    nt.links.new(geom.outputs["Normal"], dot.inputs[0])
+    dot.location = (-440, -140)
+    nt.links.new(normal_out, dot.inputs[0])
     nt.links.new(light_dir.outputs["Vector"], dot.inputs[1])
 
-    # Half-Lambert 柔和包裹光（0.5 * dot + 0.5），商业手绘赛璐璐最经典的柔美受光曲线！
+    # 给点积叠入极轻微 ±0.045 手绘笔触肌理
+    grain_map = nt.nodes.new("ShaderNodeMapRange")
+    grain_map.inputs["From Min"].default_value = 0.0
+    grain_map.inputs["From Max"].default_value = 1.0
+    grain_map.inputs["To Min"].default_value = -0.05
+    grain_map.inputs["To Max"].default_value = 0.05
+    grain_map.location = (-440, -480)
+    nt.links.new(noise.outputs["Fac"], grain_map.inputs["Value"])
+
+    dot_grain = nt.nodes.new("ShaderNodeMath")
+    dot_grain.operation = "ADD"
+    dot_grain.location = (-240, -180)
+    nt.links.new(dot.outputs["Value"], dot_grain.inputs[0])
+    nt.links.new(grain_map.outputs["Result"], dot_grain.inputs[1])
+
     map_r = nt.nodes.new("ShaderNodeMapRange")
-    map_r.inputs["From Min"].default_value = -0.75
-    map_r.inputs["From Max"].default_value = 0.92
+    map_r.inputs["From Min"].default_value = -0.78
+    map_r.inputs["From Max"].default_value = 0.94
     map_r.inputs["To Min"].default_value = 0.0
     map_r.inputs["To Max"].default_value = 1.0
     map_r.clamp = True
-    map_r.location = (-340, -200)
-    nt.links.new(dot.outputs["Value"], map_r.inputs["Value"])
+    map_r.location = (-60, -180)
+    nt.links.new(dot_grain.outputs["Value"], map_r.inputs["Value"])
 
-    # 三阶明快手绘色阶（彩色蓝紫柔和阴影 0.56 -> 清透中调 0.94 -> 温暖高光 1.18~1.30）
+    # 西方魔幻手绘四阶柔和色阶（比卡通更立体细腻：冷蓝紫暗部 -> 暖灰过渡 -> 清透主调 -> 暖金受光亮面）
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.interpolation = "LINEAR"
-    ramp.location = (-100, -200)
+    ramp.color_ramp.interpolation = "B_SPLINE"
+    ramp.location = (140, -180)
     e0 = ramp.color_ramp.elements[0]
-    e0.position = 0.22
-    e0.color = (0.54, 0.52, 0.68, 1.0)
+    e0.position = 0.16
+    e0.color = (0.46, 0.44, 0.62, 1.0)
     e1 = ramp.color_ramp.elements[1]
-    e1.position = 0.42
-    e1.color = (0.95, 0.93, 0.92, 1.0)
-    e2 = ramp.color_ramp.elements.new(0.74)
-    e2.color = (1.26, 1.21, 1.12, 1.0) if is_metal else (1.14, 1.10, 1.02, 1.0)
+    e1.position = 0.46
+    e1.color = (0.88, 0.85, 0.86, 1.0)
+    e2 = ramp.color_ramp.elements.new(0.72)
+    e2.color = (1.10, 1.06, 0.98, 1.0)
+    e3 = ramp.color_ramp.elements.new(0.92)
+    e3.color = (1.30, 1.24, 1.12, 1.0) if is_metal else (1.18, 1.13, 1.04, 1.0)
     nt.links.new(map_r.outputs["Result"], ramp.inputs["Fac"])
 
     mul_lit = nt.nodes.new("ShaderNodeMix")
     mul_lit.data_type = "RGBA"
     mul_lit.blend_type = "MULTIPLY"
     mul_lit.inputs["Factor"].default_value = 1.0
-    mul_lit.location = (240, 120)
+    mul_lit.location = (440, 120)
     nt.links.new(base_out, mul_lit.inputs["A"])
     nt.links.new(ramp.outputs["Color"], mul_lit.inputs["B"])
 
-    # 克制优雅的暖金边缘高光（仅在外轮廓极边缘出现，绝不把内部多边形棱线染成线框！）
+    cur_col = mul_lit.outputs["Result"]
+
+    # 4. 金属盔甲/巨剑专属 Blinn-Phong 手绘高光笔触闪点（让西方魔幻金属铠甲真正有铁质感，而非塑料！）
+    if is_metal:
+        half_v = (key_light_dir.normalized() + cam_dir.normalized()).normalized()
+        hv_node = nt.nodes.new("ShaderNodeCombineXYZ")
+        hv_node.inputs["X"].default_value = half_v.x
+        hv_node.inputs["Y"].default_value = half_v.y
+        hv_node.inputs["Z"].default_value = half_v.z
+        hv_node.location = (140, -440)
+
+        spec_dot = nt.nodes.new("ShaderNodeVectorMath")
+        spec_dot.operation = "DOT_PRODUCT"
+        spec_dot.location = (320, -440)
+        nt.links.new(normal_out, spec_dot.inputs[0])
+        nt.links.new(hv_node.outputs["Vector"], spec_dot.inputs[1])
+
+        spec_ramp = nt.nodes.new("ShaderNodeValToRGB")
+        spec_ramp.location = (500, -440)
+        spec_ramp.color_ramp.elements[0].position = 0.86
+        spec_ramp.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
+        spec_ramp.color_ramp.elements[1].position = 0.94
+        spec_ramp.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
+        nt.links.new(spec_dot.outputs["Value"], spec_ramp.inputs["Fac"])
+
+        spec_add = nt.nodes.new("ShaderNodeMix")
+        spec_add.data_type = "RGBA"
+        spec_add.blend_type = "ADD"
+        spec_add.inputs["B"].default_value = (0.38, 0.34, 0.28, 1.0)
+        spec_add.location = (680, 120)
+        nt.links.new(spec_ramp.outputs["Color"], spec_add.inputs["Factor"])
+        nt.links.new(cur_col, spec_add.inputs["A"])
+        cur_col = spec_add.outputs["Result"]
+
+    # 5. 克制优雅的暖金边缘轮廓光（使角色在幽暗尖塔背景前清晰跃出）
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.16
-    lw.location = (-100, -440)
+    lw.inputs["Blend"].default_value = 0.14
+    lw.location = (320, -640)
 
     rim_ramp = nt.nodes.new("ShaderNodeValToRGB")
-    rim_ramp.location = (120, -440)
-    rim_ramp.color_ramp.elements[0].position = 0.74
+    rim_ramp.location = (520, -640)
+    rim_ramp.color_ramp.elements[0].position = 0.78
     rim_ramp.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
-    rim_ramp.color_ramp.elements[1].position = 0.92
+    rim_ramp.color_ramp.elements[1].position = 0.94
     rim_ramp.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
     nt.links.new(lw.outputs["Facing"], rim_ramp.inputs["Fac"])
 
-    # 只在上方/受光侧叠加细腻暖金边缘光
     rim_add = nt.nodes.new("ShaderNodeMix")
     rim_add.data_type = "RGBA"
     rim_add.blend_type = "ADD"
-    rim_add.inputs["B"].default_value = (0.28, 0.22, 0.14, 1.0) if is_metal else (0.18, 0.14, 0.09, 1.0)
-    rim_add.location = (480, 80)
+    rim_add.inputs["B"].default_value = (0.28, 0.21, 0.13, 1.0) if is_metal else (0.18, 0.13, 0.08, 1.0)
+    rim_add.location = (840, 80)
     nt.links.new(rim_ramp.outputs["Color"], rim_add.inputs["Factor"])
-    nt.links.new(mul_lit.outputs["Result"], rim_add.inputs["A"])
+    nt.links.new(cur_col, rim_add.inputs["A"])
 
     emis = nt.nodes.new("ShaderNodeEmission")
     emis.inputs["Strength"].default_value = 1.0
-    emis.location = (720, 80)
+    emis.location = (1000, 80)
     nt.links.new(rim_add.outputs["Result"], emis.inputs["Color"])
     nt.links.new(emis.outputs["Emission"], out_node.inputs["Surface"])
 
     return mat
 
 
-def apply_toon_materials(
+def apply_painterly_materials(
     meshes: list[bpy.types.Object],
     key_light_dir: Vector,
+    cam_dir: Vector,
     ironclad_recolor: bool = True,
 ) -> None:
     mat_cache: dict[str, bpy.types.Material] = {}
     for obj in meshes:
         if obj.type != "MESH" or obj.hide_render or not obj.data.polygons:
             continue
-        # 平滑着色消除低模棱角碎面感，让赛璐璐明暗块面像手绘一样流畅干净！
         for p in obj.data.polygons:
             p.use_smooth = True
 
@@ -263,26 +348,28 @@ def apply_toon_materials(
                 if any(k in m_name or k in mesh_name_low for k in ["sword", "blade", "weapon", "axe", "katana"]):
                     is_metal = True
                     if ironclad_recolor:
-                        override_col = (0.84, 0.85, 0.90)
-                        tint = 0.50
-                elif any(k in m_name or k in mesh_name_low for k in ["cape", "cloth", "red", "tunic", "pants", "shirt", "robe", "plume", "accent", "blue", "ribbon", "scarf"]):
+                        override_col = (0.82, 0.84, 0.88)
+                        tint = 0.35
+                elif any(k in m_name or k in mesh_name_low for k in ["cape", "cloth", "red", "tunic", "pants", "shirt", "robe", "skirt", "tabard", "plume", "scarf"]):
                     if ironclad_recolor:
-                        override_col = (0.86, 0.18, 0.18)
-                        tint = 0.58
-                elif any(k in m_name or k in mesh_name_low for k in ["helmet", "helm", "armor", "metal", "shoulder", "pad", "plate", "shield", "iron", "steel", "silver", "grey", "gray", "knight"]):
+                        # 西方魔幻浓郁猩红战袍/裙甲
+                        override_col = (0.78, 0.14, 0.14)
+                        tint = 0.45
+                elif any(k in m_name or k in mesh_name_low for k in ["helmet", "helm", "armor", "metal", "shoulder", "pad", "plate", "shield", "iron", "steel", "silver", "paladin", "knight", "prop"]):
                     is_metal = True
                     if ironclad_recolor:
-                        # 明亮暖银铁灰重甲（高明度 0.72，绝不发黑！）
-                        override_col = (0.74, 0.71, 0.74)
-                        tint = 0.30
+                        # 保留 Mixamo Paladin 原生盔甲浮雕贴图细节，轻微叠暖铁银与红金感（tint 仅 0.14 保护手绘细节！）
+                        override_col = (0.76, 0.68, 0.66)
+                        tint = 0.14
                 elif any(k in m_name or k in mesh_name_low for k in ["leather", "belt", "boot", "brown", "wood"]):
                     if ironclad_recolor:
-                        override_col = (0.62, 0.40, 0.24)
-                        tint = 0.35
+                        override_col = (0.56, 0.34, 0.20)
+                        tint = 0.22
 
-                mat_cache[cache_key] = build_sts2_toon_material(
+                mat_cache[cache_key] = build_painterly_fantasy_material(
                     orig_mat,
                     key_light_dir=key_light_dir,
+                    cam_dir=cam_dir,
                     override_color=override_col,
                     tint_strength=tint,
                     is_metal=is_metal,
@@ -295,6 +382,27 @@ def import_glb(filepath: Path) -> list[bpy.types.Object]:
     bpy.ops.import_scene.gltf(filepath=str(filepath))
     after = set(bpy.data.objects)
     return list(after - before)
+
+
+def import_action_from_glb(filepath: Path, target_name: str) -> bpy.types.Action | None:
+    """从独立动画 .glb 文件中提取主 Action，然后干净删除该动画文件里的临时网格与临时骨架。"""
+    if not filepath.exists():
+        return None
+    before_objs = set(bpy.data.objects)
+    before_acts = set(bpy.data.actions)
+    bpy.ops.import_scene.gltf(filepath=str(filepath))
+    new_objs = list(set(bpy.data.objects) - before_objs)
+    new_acts = list(set(bpy.data.actions) - before_acts)
+
+    chosen = None
+    if new_acts:
+        # 选关键帧最长的有效动作
+        chosen = max(new_acts, key=lambda a: (a.frame_range[1] - a.frame_range[0]))
+        chosen.name = target_name
+        chosen.use_fake_user = True
+    for o in new_objs:
+        bpy.data.objects.remove(o, do_unlink=True)
+    return chosen
 
 
 def find_bone_by_keywords(armature: bpy.types.Object, keywords: list[str]) -> str | None:
@@ -352,14 +460,13 @@ def compute_world_bounds(meshes: list[bpy.types.Object]) -> tuple[Vector, Vector
     return min_v, max_v
 
 
-def setup_camera_and_light_dir(
+def setup_camera_and_light(
     min_v: Vector,
     max_v: Vector,
     res: int,
     yaw_deg: float = -48.0,
-    pitch_deg: float = 10.0,
-) -> tuple[bpy.types.Object, Vector]:
-    """设置 3/4 朝右微微俯视正交战斗机位，自动适配任意单位缩放并防远裁剪，并返回绑定相机正面左上方的理想主光向量。"""
+    pitch_deg: float = 9.0,
+) -> tuple[bpy.types.Object, Vector, Vector]:
     center = (min_v + max_v) * 0.5
     height = max(0.2, max_v.z - min_v.z)
     width = max(0.2, max_v.x - min_v.x)
@@ -368,11 +475,10 @@ def setup_camera_and_light_dir(
 
     cam_data = bpy.data.cameras.new("STS2_Cam")
     cam_data.type = "ORTHO"
-    # 留足挥剑动作余量，同时脚底精准落在贴图 y ≈ 86% 处！
-    ortho_sc = span * 1.44
-    cam_data.ortho_scale = ortho_sc
+    # 7 头身成人战士留足头顶与挥剑动作安全余量，且脚底精准踩实底部 86%！
+    cam_data.ortho_scale = span * 1.38
 
-    dist = max(10.0, span * 4.0)
+    dist = max(10.0, span * 4.2)
     cam_data.clip_start = max(0.01, dist * 0.005)
     cam_data.clip_end = max(10000.0, dist * 6.0)
 
@@ -388,13 +494,11 @@ def setup_camera_and_light_dir(
         math.sin(pitch),
     )).normalized()
 
-    # 将画面中心放在脚底上方 0.52 * height，使脚底严格落于画面底部 85% 处、稳踩地面阴影！
-    target = Vector((center.x, center.y, min_v.z + height * 0.52))
+    target = Vector((center.x, center.y, min_v.z + height * 0.51))
     cam_obj.location = target + cam_dir_from_target * dist
     view_forward = (target - cam_obj.location).normalized()
     cam_obj.rotation_euler = view_forward.to_track_quat("-Z", "Y").to_euler()
 
-    # 关键：主光方向严格绑定到“相机位置略向左上方偏移 28°”，确保角色正面永远清晰通透明亮！
     cam_right = view_forward.cross(Vector((0.0, 0.0, 1.0))).normalized()
     cam_up = cam_right.cross(view_forward).normalized()
     key_light_dir = (cam_dir_from_target * 0.78 - cam_right * 0.34 + cam_up * 0.52).normalized()
@@ -403,37 +507,7 @@ def setup_camera_and_light_dir(
     scene.render.resolution_x = res
     scene.render.resolution_y = res
     scene.render.resolution_percentage = 100
-    return cam_obj, key_light_dir
-
-
-def pick_best_actions(all_actions: list[bpy.types.Action], preset: str) -> dict[str, bpy.types.Action | None]:
-    def find_match(patterns: list[str]) -> bpy.types.Action | None:
-        for pat in patterns:
-            for act in all_actions:
-                if act.name.lower() == pat:
-                    return act
-        for pat in patterns:
-            for act in all_actions:
-                if pat in act.name.lower():
-                    return act
-        return None
-
-    if preset == "quaternius_knight":
-        return {
-            "idle": find_match(["idle_swordright", "idle_swordleft", "idle"]),
-            "attack_slash": find_match(["run_swordattack", "swordattack"]),
-            "attack_heavy": find_match(["swordattackjump", "jump"]),
-            "defend": find_match(["roll_sword", "roll"]),
-            "hit": find_match(["death"]),
-        }
-    # KayKit 铁甲战士默认使用 1H_Melee_Idle / Idle（单手剑+尖刺盾清晰展开双臂姿态），避免双手剑与盾牌穿模
-    return {
-        "idle": find_match(["idle", "1h_melee_idle"]),
-        "attack_slash": find_match(["1h_melee_attack_slice_diagonal", "1h_melee_attack_chop", "attack"]),
-        "attack_heavy": find_match(["1h_melee_attack_chop", "2h_melee_attack_chop", "heavy"]),
-        "defend": find_match(["block", "blocking", "defend"]),
-        "hit": find_match(["hit_a", "hit_b", "hit", "death_a"]),
-    }
+    return cam_obj, key_light_dir, cam_dir_from_target
 
 
 def main() -> int:
@@ -442,9 +516,11 @@ def main() -> int:
     out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    reset_scene()
+    reset_scene(line_thickness=1.45 if args.preset == "paladin_sts2" else 1.85)
 
-    if args.preset == "quaternius_knight":
+    if args.preset == "paladin_sts2":
+        main_glb = in_dir / "character_male.glb"
+    elif args.preset == "quaternius_knight":
         main_glb = in_dir / "KnightCharacter.glb"
     elif args.preset == "kaykit_knight":
         main_glb = in_dir / "Knight.glb"
@@ -456,65 +532,60 @@ def main() -> int:
 
     print(f"[blender_toon_studio] 加载主角色模型: {main_glb}")
     imported = import_glb(main_glb)
-
     armature = next((o for o in imported if o.type == "ARMATURE"), None)
     all_meshes = [o for o in imported if o.type == "MESH"]
 
-    print(f"[blender_toon_studio] 主模型子网格清单 ({len(all_meshes)}):", [m.name for m in all_meshes])
-    all_actions = list(bpy.data.actions)
-    print(f"[blender_toon_studio] 内置动作数={len(all_actions)}")
-
-    # 全局清除 glTF 导入时附带的辅助参考球体 Icosphere（它会把包围盒底部拉到 Z=-1 导致角色脚底悬空！）
     for m in all_meshes:
         if "icosphere" in m.name.lower():
             m.hide_render = True
             m.hide_viewport = True
 
-    # 清理 KayKit 自带的多余重叠武器/盾牌：铁甲战士招牌配置 = 仅保留【1H_Sword + Spike_Shield】（或双手重剑 2H_Sword），绝不重叠！
-    if args.preset == "kaykit_knight":
-        for m in all_meshes:
-            ml = m.name.lower()
-            if any(k in ml for k in ["1h_sword_offhand", "2h_sword", "badge_shield", "round_shield", "rectangle_shield", "crossbow", "axe", "dagger", "staff"]):
-                m.hide_render = True
-                m.hide_viewport = True
-                print(f"[blender_toon_studio] 隐藏重叠多余装备网格: {m.name}")
+    print(f"[blender_toon_studio] 主模型子网格 ({len(all_meshes)}):", [m.name for m in all_meshes])
+    print(f"[blender_toon_studio] 主模型材质清单:", [m.name for m in bpy.data.materials])
+    if armature:
+        print(f"[blender_toon_studio] 骨架={armature.name}, 骨骼数={len(armature.data.bones)}, 示例:", [b.name for b in armature.data.bones][:16])
 
-    # Quaternius 正常比例骑士：穿戴头盔 + 重肩甲 + 重剑（精确匹配 100x 骨架缩放，不再光头小剑！）
-    if armature and args.preset == "quaternius_knight":
-        bpy.context.view_layer.update()
-        bmin, bmax = compute_world_bounds(all_meshes)
-        raw_h = max(0.01, bmax.z - bmin.z)
-        print(f"[blender_toon_studio] Quaternius 真实身高={raw_h:.3f}, min={tuple(round(x,2) for x in bmin)}, max={tuple(round(x,2) for x in bmax)}")
+    picked: dict[str, bpy.types.Action | None] = {}
 
-        hand_r_b = find_bone_by_keywords(armature, ["MiddleHand.R", "hand.r", "righthand"])
-        head_b = find_bone_by_keywords(armature, ["Head", "head"])
-        chest_b = find_bone_by_keywords(armature, ["Torso", "Chest", "Spine2"])
-        arm_scale = max(0.0001, armature.matrix_world.to_scale().z)
+    if args.preset == "paladin_sts2" and armature:
+        # 导入全套 Mixamo Paladin 独立动作 .glb（同源骨架无缝切换！）
+        anim_files = [
+            ("idle", "anim_idle_combat.glb"),
+            ("attack_slash", "anim_attack_slash.glb"),
+            ("attack_heavy", "anim_cast.glb"),
+            ("defend", "anim_idle.glb"),
+            ("hit", "anim_hit_heavy.glb"),
+        ]
+        for key, fname in anim_files:
+            act = import_action_from_glb(in_dir / fname, f"Paladin_{key}")
+            if act is not None:
+                picked[key] = act
+                print(f"[blender_toon_studio] 加载 Mixamo 动作 {key} <- {fname} (range={act.frame_range})")
 
-        def mount_q_prop(fname: str, bone_n: str | None, desired_world_size: float, rot_deg=(0.0, 0.0, 0.0), loc=(0.0, 0.0, 0.0)):
-            fp = in_dir / fname
-            if not fp.exists() or not bone_n:
-                return
-            p_objs = import_glb(fp)
-            p_meshes = [o for o in p_objs if o.type == "MESH" and "icosphere" not in o.name.lower()]
-            for o in p_objs:
-                if o.type == "MESH" and "icosphere" in o.name.lower():
-                    o.hide_render = True
-                    o.hide_viewport = True
-            bpy.context.view_layer.update()
-            smin, smax = compute_world_bounds(p_meshes)
-            raw_sz = max(0.01, max(smax.x - smin.x, smax.y - smin.y, smax.z - smin.z))
-            rel_s = (desired_world_size / raw_sz) / arm_scale
-            attach_prop_to_bone(p_objs, armature, bone_n, loc_offset=loc, rot_deg=rot_deg, scale=rel_s)
-            all_meshes.extend(p_meshes)
-
-        # 按角色真实身高 raw_h 等比例穿戴大剑、全罩骑士重盔与重肩甲
-        mount_q_prop("Sword.glb", hand_r_b, raw_h * 0.68, rot_deg=(90.0, 0.0, 0.0), loc=(0.0, 0.0, 0.0))
-        mount_q_prop("Helmet1.glb", head_b, raw_h * 0.27, rot_deg=(0.0, 0.0, 0.0), loc=(0.0, -0.002, 0.0))
-        mount_q_prop("ShoulderPads.glb", chest_b, raw_h * 0.36, rot_deg=(0.0, 0.0, 0.0), loc=(0.0, 0.001, 0.0))
-
-    picked = pick_best_actions(all_actions, args.preset)
-    print("[blender_toon_studio] 自动匹配动作映射:", {k: (v.name if v else None) for k, v in picked.items()})
+        # 检查是否自带剑/盾，如果模型本身没带剑则自动为右手挂载西方魔幻重剑！
+        has_weapon = any(any(w in m.name.lower() for w in ["sword", "blade", "weapon", "prop"]) for m in all_meshes)
+        print(f"[blender_toon_studio] Paladin 自带武器检测 has_weapon={has_weapon}")
+        if not has_weapon:
+            hand_r = find_bone_by_keywords(armature, ["mixamorig:RightHand", "RightHand", "hand.r"])
+            sword_fp = in_dir / "Sword.glb"
+            if hand_r and sword_fp.exists():
+                bpy.context.view_layer.update()
+                bmin, bmax = compute_world_bounds(all_meshes)
+                hero_h = max(0.5, bmax.z - bmin.z)
+                arm_sc = max(0.0001, armature.matrix_world.to_scale().z)
+                sw_objs = import_glb(sword_fp)
+                sw_meshes = [o for o in sw_objs if o.type == "MESH" and "icosphere" not in o.name.lower()]
+                for o in sw_objs:
+                    if o.type == "MESH" and "icosphere" in o.name.lower():
+                        o.hide_render = True
+                        o.hide_viewport = True
+                bpy.context.view_layer.update()
+                smin, smax = compute_world_bounds(sw_meshes)
+                sw_len = max(0.01, max(smax.x - smin.x, smax.y - smin.y, smax.z - smin.z))
+                rel_s = (hero_h * 0.62 / sw_len) / arm_sc
+                attach_prop_to_bone(sw_objs, armature, hand_r, loc_offset=(0.0, 0.0, 0.0), rot_deg=(85.0, 0.0, 0.0), scale=rel_s)
+                all_meshes.extend(sw_meshes)
+                print(f"[blender_toon_studio] 已为右手 {hand_r} 挂载西方魔幻重剑 (rel_s={rel_s:.4f})")
 
     if armature and picked.get("idle") is not None:
         if armature.animation_data is None:
@@ -523,18 +594,16 @@ def main() -> int:
         bpy.context.scene.frame_set(int(picked["idle"].frame_range[0]))
         bpy.context.view_layer.update()
 
-    # 基于待机核心身体网格（排除过宽武器外溢）计算精确相机框，保证人物占画面充实且脚踩底部 86%！
-    body_meshes = [m for m in all_meshes if not m.hide_render and not any(w in m.name.lower() for w in ["sword", "blade", "weapon"])]
+    body_meshes = [m for m in all_meshes if not m.hide_render and not any(w in m.name.lower() for w in ["sword", "blade"])]
     min_v, max_v = compute_world_bounds(body_meshes if body_meshes else all_meshes)
     char_h = max(0.2, max_v.z - min_v.z)
-    print(f"[blender_toon_studio] 对齐后角色包围盒: min={tuple(round(x, 3) for x in min_v)}, max={tuple(round(x, 3) for x in max_v)}, h={char_h:.3f}")
+    print(f"[blender_toon_studio] 7头身角色包围盒: min={tuple(round(x, 3) for x in min_v)}, max={tuple(round(x, 3) for x in max_v)}, h={char_h:.3f}")
 
-    # 经首轮渲染实测验证：yaw_deg = -46° 时 glTF 角色呈完美 3/4 正面朝向屏幕右侧敌阵，双臂完整展开！
-    yaw_deg = -46.0
-    _, key_light_dir = setup_camera_and_light_dir(min_v, max_v, args.res, yaw_deg=yaw_deg, pitch_deg=10.0)
-    print(f"[blender_toon_studio] 绑定正面左上方主光向量: {tuple(round(x, 3) for x in key_light_dir)}")
+    # Mixamo Paladin 在 glTF 导入后默认面向 +Y 或 -Y，先以 -48° 3/4 视角拍摄，审图确认朝向与双臂展开度
+    _, key_light_dir, cam_dir = setup_camera_and_light(min_v, max_v, args.res, yaw_deg=-48.0, pitch_deg=9.0)
+    print(f"[blender_toon_studio] 舞台正面左上方主光: {tuple(round(x, 3) for x in key_light_dir)}")
 
-    apply_toon_materials(all_meshes, key_light_dir=key_light_dir, ironclad_recolor=args.ironclad_recolor)
+    apply_painterly_materials(all_meshes, key_light_dir=key_light_dir, cam_dir=cam_dir, ironclad_recolor=args.ironclad_recolor)
 
     rendered_map: dict[str, list[Path]] = {}
     meta_actions: dict[str, dict] = {}
@@ -569,12 +638,11 @@ def main() -> int:
         "preset": args.preset,
         "char_height": char_h,
         "meshes": [m.name for m in all_meshes if not m.hide_render],
-        "all_source_actions": [a.name for a in all_actions],
         "exported_actions": meta_actions,
         "rendered_map": {k: [str(p.relative_to(out_dir)) for p in v] for k, v in rendered_map.items()},
     }
     (out_dir / "manifest.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"[blender_toon_studio] v2 渲染全部完成！输出目录: {out_dir}")
+    print(f"[blender_toon_studio] v3 西方魔幻手绘风 7 头身渲染全部完成！输出目录: {out_dir}")
     return 0
 
 

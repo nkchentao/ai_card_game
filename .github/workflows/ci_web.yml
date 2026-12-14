@@ -3,6 +3,16 @@ name: Godot 4.3 自动化测试与 HTML5 部署
 on:
   push:
     branches: ["main"]
+    paths:
+      - "game/**"
+      - "tools/gallery.html"
+      - "tools/gallery_3d.html"
+      - "tools/preview_3d/**"
+      - "tools/synergy_report.html"
+      - "tools/e2e_web_verify.py"
+      - "tools/optimize_web_assets.py"
+      - "tools/postprocess_web.py"
+      - ".github/workflows/ci_web.yml"
   workflow_dispatch:
 
 permissions:
