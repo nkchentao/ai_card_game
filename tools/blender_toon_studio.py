@@ -368,8 +368,8 @@ def setup_camera_and_light_dir(
 
     cam_data = bpy.data.cameras.new("STS2_Cam")
     cam_data.type = "ORTHO"
-    # 留足挥剑动作余量，同时脚底对齐画面下方约 88% 处！
-    ortho_sc = span * 1.48
+    # 留足挥剑动作余量，同时脚底精准落在贴图 y ≈ 86% 处！
+    ortho_sc = span * 1.44
     cam_data.ortho_scale = ortho_sc
 
     dist = max(10.0, span * 4.0)
@@ -382,15 +382,14 @@ def setup_camera_and_light_dir(
 
     yaw = math.radians(yaw_deg)
     pitch = math.radians(pitch_deg)
-    # 相机从角色右前方（或左前方）斜看过去，确保角色面向屏幕右侧敌阵且双臂剪影清晰展开
     cam_dir_from_target = Vector((
         math.cos(pitch) * math.sin(yaw),
         -math.cos(pitch) * math.cos(yaw),
         math.sin(pitch),
     )).normalized()
 
-    # 将画面中心略微放在身高 56% 处，这样脚底稳定落在贴图 y ≈ 86% 处，头顶与高举重剑不裁切！
-    target = Vector((center.x, center.y, min_v.z + height * 0.56))
+    # 将画面中心放在脚底上方 0.52 * height，使脚底严格落于画面底部 85% 处、稳踩地面阴影！
+    target = Vector((center.x, center.y, min_v.z + height * 0.52))
     cam_obj.location = target + cam_dir_from_target * dist
     view_forward = (target - cam_obj.location).normalized()
     cam_obj.rotation_euler = view_forward.to_track_quat("-Z", "Y").to_euler()
@@ -411,6 +410,10 @@ def pick_best_actions(all_actions: list[bpy.types.Action], preset: str) -> dict[
     def find_match(patterns: list[str]) -> bpy.types.Action | None:
         for pat in patterns:
             for act in all_actions:
+                if act.name.lower() == pat:
+                    return act
+        for pat in patterns:
+            for act in all_actions:
                 if pat in act.name.lower():
                     return act
         return None
@@ -423,10 +426,11 @@ def pick_best_actions(all_actions: list[bpy.types.Action], preset: str) -> dict[
             "defend": find_match(["roll_sword", "roll"]),
             "hit": find_match(["death"]),
         }
+    # KayKit 铁甲战士默认使用 1H_Melee_Idle / Idle（单手剑+尖刺盾清晰展开双臂姿态），避免双手剑与盾牌穿模
     return {
-        "idle": find_match(["1h_melee_idle", "idle", "2h_melee_idle"]),
+        "idle": find_match(["idle", "1h_melee_idle"]),
         "attack_slash": find_match(["1h_melee_attack_slice_diagonal", "1h_melee_attack_chop", "attack"]),
-        "attack_heavy": find_match(["2h_melee_attack_chop", "1h_melee_attack_slice_horizontal", "heavy"]),
+        "attack_heavy": find_match(["1h_melee_attack_chop", "2h_melee_attack_chop", "heavy"]),
         "defend": find_match(["block", "blocking", "defend"]),
         "hit": find_match(["hit_a", "hit_b", "hit", "death_a"]),
     }
@@ -460,50 +464,54 @@ def main() -> int:
     all_actions = list(bpy.data.actions)
     print(f"[blender_toon_studio] 内置动作数={len(all_actions)}")
 
-    # 清理 KayKit 自带的多余重叠武器（仅保留 1 把大剑 + 1 面圆盾，彻底告别“手拿三把剑”！）
+    # 全局清除 glTF 导入时附带的辅助参考球体 Icosphere（它会把包围盒底部拉到 Z=-1 导致角色脚底悬空！）
+    for m in all_meshes:
+        if "icosphere" in m.name.lower():
+            m.hide_render = True
+            m.hide_viewport = True
+
+    # 清理 KayKit 自带的多余重叠武器/盾牌：铁甲战士招牌配置 = 仅保留【1H_Sword + Spike_Shield】（或双手重剑 2H_Sword），绝不重叠！
     if args.preset == "kaykit_knight":
         for m in all_meshes:
             ml = m.name.lower()
-            # KayKit Knight.glb 内置有 1H_Sword, 2H_Sword, 1H_Sword_Offhand, Knight_Shield_Round, Knight_Shield_Badge 等
-            if any(k in ml for k in ["1h_sword_offhand", "2h_sword", "shield_badge", "crossbow", "axe", "dagger", "staff"]):
+            if any(k in ml for k in ["1h_sword_offhand", "2h_sword", "badge_shield", "round_shield", "rectangle_shield", "crossbow", "axe", "dagger", "staff"]):
                 m.hide_render = True
                 m.hide_viewport = True
-                print(f"[blender_toon_studio] 隐藏重叠多余武器网格: {m.name}")
+                print(f"[blender_toon_studio] 隐藏重叠多余装备网格: {m.name}")
 
-    # Quaternius 正常比例骑士：检查主体尺度后再精准挂大剑/头盔/肩甲（若模型主体已带头盔与完整装甲则仅配大剑）
+    # Quaternius 正常比例骑士：穿戴头盔 + 重肩甲 + 重剑（精确匹配 100x 骨架缩放，不再光头小剑！）
     if armature and args.preset == "quaternius_knight":
-        # 先把主体归一化：如果主体高度 > 10（厘米级模型），整体缩放到标准 2.0 米级，避免任何单位错位！
         bpy.context.view_layer.update()
         bmin, bmax = compute_world_bounds(all_meshes)
         raw_h = max(0.01, bmax.z - bmin.z)
-        print(f"[blender_toon_studio] Quaternius 主体原始高度={raw_h:.3f}, min={tuple(round(x,2) for x in bmin)}, max={tuple(round(x,2) for x in bmax)}")
-        # 将根对象整体缩放到约 2.0m 且把脚底归零到 Z=0
-        if raw_h > 10.0:
-            norm_s = 2.0 / raw_h
-            for r in [o for o in imported if o.parent is None]:
-                r.scale = r.scale * norm_s
-            bpy.context.view_layer.update()
-            bmin, bmax = compute_world_bounds(all_meshes)
-            for r in [o for o in imported if o.parent is None]:
-                r.location.z -= bmin.z
-            bpy.context.view_layer.update()
+        print(f"[blender_toon_studio] Quaternius 真实身高={raw_h:.3f}, min={tuple(round(x,2) for x in bmin)}, max={tuple(round(x,2) for x in bmax)}")
 
-        # 看看主体是否已经自带骨骼与头盔；挂载 Sword.glb 到右手，缩放与主体对齐
         hand_r_b = find_bone_by_keywords(armature, ["MiddleHand.R", "hand.r", "righthand"])
         head_b = find_bone_by_keywords(armature, ["Head", "head"])
-        sword_p = in_dir / "Sword.glb"
-        if sword_p.exists() and hand_r_b:
-            sw_objs = import_glb(sword_p)
-            sw_meshes = [o for o in sw_objs if o.type == "MESH"]
+        chest_b = find_bone_by_keywords(armature, ["Torso", "Chest", "Spine2"])
+        arm_scale = max(0.0001, armature.matrix_world.to_scale().z)
+
+        def mount_q_prop(fname: str, bone_n: str | None, desired_world_size: float, rot_deg=(0.0, 0.0, 0.0), loc=(0.0, 0.0, 0.0)):
+            fp = in_dir / fname
+            if not fp.exists() or not bone_n:
+                return
+            p_objs = import_glb(fp)
+            p_meshes = [o for o in p_objs if o.type == "MESH" and "icosphere" not in o.name.lower()]
+            for o in p_objs:
+                if o.type == "MESH" and "icosphere" in o.name.lower():
+                    o.hide_render = True
+                    o.hide_viewport = True
             bpy.context.view_layer.update()
-            smin, smax = compute_world_bounds(sw_meshes)
-            sw_len = max(0.01, max(smax.x - smin.x, smax.y - smin.y, smax.z - smin.z))
-            # 期望重剑在 2.0m 角色手中长度约 1.15m（相对父骨缩放）
-            arm_scale = max(0.0001, armature.matrix_world.to_scale().z)
-            rel_s = (1.15 / sw_len) / arm_scale
-            print(f"[blender_toon_studio] Sword.glb 原始长={sw_len:.3f}, arm_scale={arm_scale:.5f}, rel_s={rel_s:.4f}")
-            attach_prop_to_bone(sw_objs, armature, hand_r_b, loc_offset=(0.0, 0.0, 0.0), rot_deg=(0.0, 0.0, 0.0), scale=rel_s)
-            all_meshes.extend(sw_meshes)
+            smin, smax = compute_world_bounds(p_meshes)
+            raw_sz = max(0.01, max(smax.x - smin.x, smax.y - smin.y, smax.z - smin.z))
+            rel_s = (desired_world_size / raw_sz) / arm_scale
+            attach_prop_to_bone(p_objs, armature, bone_n, loc_offset=loc, rot_deg=rot_deg, scale=rel_s)
+            all_meshes.extend(p_meshes)
+
+        # 按角色真实身高 raw_h 等比例穿戴大剑、全罩骑士重盔与重肩甲
+        mount_q_prop("Sword.glb", hand_r_b, raw_h * 0.68, rot_deg=(90.0, 0.0, 0.0), loc=(0.0, 0.0, 0.0))
+        mount_q_prop("Helmet1.glb", head_b, raw_h * 0.27, rot_deg=(0.0, 0.0, 0.0), loc=(0.0, -0.002, 0.0))
+        mount_q_prop("ShoulderPads.glb", chest_b, raw_h * 0.36, rot_deg=(0.0, 0.0, 0.0), loc=(0.0, 0.001, 0.0))
 
     picked = pick_best_actions(all_actions, args.preset)
     print("[blender_toon_studio] 自动匹配动作映射:", {k: (v.name if v else None) for k, v in picked.items()})
