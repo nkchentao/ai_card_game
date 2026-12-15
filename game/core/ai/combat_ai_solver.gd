@@ -407,7 +407,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	var st: CombatState = ctrl.state
 	var p: UnitState = st.player
 	if st.phase == CombatState.Phase.VICTORY:
-		return 100000.0 + float(p.hp) * 65.0 - float(st.cards_played_turn) * 0.05
+		return 100000.0 + float(p.hp) * 65.0 - float(st.cards_played_this_turn) * 0.05
 	if st.phase == CombatState.Phase.DEFEAT or p == null or not p.is_alive():
 		return -100000.0
 
@@ -464,7 +464,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	score += enemy_vuln_bonus + enemy_weak_bonus
 
 	# 3. 保留护甲与防溢出护甲（壁垒/卡尺保留格挡高价计分，普通溢出格挡不浪费能量！）
-	var keeps_block: bool = (p.get_status("barricade") > 0 or p.get_status("blur") > 0 or st.has_relic_flag("calipers_keep_block"))
+	var keeps_block: bool = (p.get_status("barricade") > 0 or p.get_status("blur") > 0 or st.has_relic_effect_flag("calipers_keep_block"))
 	if keeps_block:
 		score += float(int(inc["rem_block"])) * 1.40
 	else:
@@ -520,9 +520,9 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	# 6. 下回合铺垫（额外能量、额外抽牌、冰激凌保留能量、干净牌库）
 	score += float(p.get_status("next_turn_energy")) * 9.0
 	score += float(p.get_status("next_turn_draw")) * 5.5
-	score += float(st.next_turn_bonus_energy) * 9.0
-	score += float(st.next_turn_bonus_draw) * 5.5
-	if st.has_relic_flag("conserve_energy"):
+	score += float(st.next_turn_relic_energy) * 9.0
+	score += float(st.next_turn_relic_draw) * 5.5
+	if st.has_relic_effect_flag("conserve_energy"):
 		score += float(st.energy) * 5.0
 	else:
 		# 略微鼓励在同样安全的前提下充分利用多余能量做正向铺垫

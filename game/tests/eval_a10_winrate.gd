@@ -33,7 +33,7 @@ func _init() -> void:
 	relic_db.load_from_json("res://data/classic_roles.json")
 	relic_db.load_sts2_pool()
 	var syn_svc := CardSynergyService.new()
-	syn_svc.load_from_json("res://data/card_synergy_clusters.json")
+	syn_svc.load_from_file("res://data/card_synergy_clusters.json")
 
 	var classic_roles_map: Dictionary = _load_classic_roles()
 	var total_runs: int = 0
