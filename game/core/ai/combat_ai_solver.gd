@@ -79,15 +79,19 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 					sim.submit_hand_selections(pick_uids)
 
 				var step_score: float = evaluate_end_of_turn_state(sim, init_hp)
+				# Information-First（信息先行原则）：第一步若是抽牌/发现/生成手牌类卡牌，在真实战斗中能提前暴露新牌信息，给予先手微偏置
 				var first_act: Dictionary = node["first_action"]
 				if first_act.is_empty():
+					var info_bonus: float = 2.6 if bool(mv.get("is_info_play", false)) else 0.0
 					first_act = {
 						"type": "play_card",
 						"card_uid": uid,
 						"target_idx": tgt_idx,
 						"card_name": str(mv.get("card_name", "")),
-						"score": step_score
+						"score": step_score + info_bonus,
+						"info_bonus": info_bonus
 					}
+				var eff_step_score: float = step_score + float(first_act.get("info_bonus", 0.0))
 
 				# 发现必胜斩杀路径：优先选取最省血的斩杀顺序
 				var is_win: bool = (sim.state.phase == CombatState.Phase.VICTORY)
@@ -100,10 +104,10 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 					found_lethal = true
 					continue
 
-				if step_score > best_score + 0.05:
-					best_score = step_score
+				if eff_step_score > best_score + 0.05:
+					best_score = eff_step_score
 					best_first_action = first_act.duplicate()
-					best_first_action["score"] = step_score
+					best_first_action["score"] = eff_step_score
 					best_first_action["reason"] = "束搜索最优出牌序列"
 
 				if sim.state.is_combat_over() or sim.state.phase != CombatState.Phase.PLAYER_TURN:
@@ -281,6 +285,7 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 		seen_card_sig[sig] = true
 
 		var prio: int = _move_order_priority(def, is_upg, eff_cost)
+		var is_info_play: bool = _is_info_gain_card(def, is_upg)
 		if def.target == "enemy":
 			for ti in targetable_indices:
 				# 优先探索血量更低/威胁更高的目标
@@ -290,14 +295,16 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 					"card_uid": ci.uid,
 					"target_idx": ti,
 					"card_name": def.name,
-					"prio": tgt_prio
+					"prio": tgt_prio,
+					"is_info_play": is_info_play
 				})
 		else:
 			moves.append({
 				"card_uid": ci.uid,
 				"target_idx": targetable_indices[0] if not targetable_indices.is_empty() else 0,
 				"card_name": def.name,
-				"prio": prio
+				"prio": prio,
+				"is_info_play": is_info_play
 			})
 
 	moves.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -327,6 +334,14 @@ static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: in
 	if def.rarity == "basic" and def.type == "skill":
 		p -= 15
 	return p
+
+
+static func _is_info_gain_card(def: CardDefinition, is_upg: bool) -> bool:
+	for ef in def.get_effects(is_upg):
+		var et: String = str(ef.get("type", ""))
+		if et in ["draw", "gain_energy", "discover_card", "scry"]:
+			return true
+	return false
 
 
 static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
@@ -407,7 +422,7 @@ static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
 			var hits: int = maxi(1, int(act.get("hits", 1)))
 			if bool(act.get("scaling_hits", false)):
 				hits += e.multi_claw_uses
-			var per_hit: int = DamageCalculator.calculate_attack_damage(base_dmg, e, p)
+			var per_hit: int = DamageCalculator.calculate_attack_damage(base_dmg, e, p, null, st)
 			if intangible and per_hit > 1:
 				per_hit = 1
 			for _h in range(hits):
@@ -486,7 +501,14 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	var net_loss: int = int(inc["net_hp_loss"])
 	var final_hp: int = p.hp - net_loss
 	if bool(inc["lethal"]) or final_hp <= 0:
-		return -85000.0 + float(final_hp) * 100.0
+		# 绝境不摆烂：即便当前可见手牌预计致命，仍优先抢伤/减员/抽牌搏生机！
+		var desperation_tiebreak: float = float(final_hp) * 100.0 + float(st.hand.size()) * 12.0
+		for e_d in st.enemies:
+			if not e_d.is_alive():
+				desperation_tiebreak += 400.0
+			else:
+				desperation_tiebreak -= float(e_d.hp) * 2.5
+		return -85000.0 + desperation_tiebreak
 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	# 平衡节拍的血量权重：防止高血量时过度当乌龟拖死，低血量时果断保命！
@@ -616,11 +638,25 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	if st.swordbox_ui_unlocked:
 		score += float(st.unsheathed_swords) * 5.2 + float(st.sheathed_swords) * 4.0
 
-	# 6. 下回合铺垫（额外能量、额外抽牌、冰激凌保留能量）
+	# 6. 下回合铺垫（额外能量、额外抽牌、冰激凌保留能量）+ 牌库状态/诅咒污染清理（黏液/灼伤/伤口）
 	score += float(p.get_status("next_turn_energy")) * 13.0
 	score += float(p.get_status("next_turn_draw")) * 7.5
 	score += float(st.next_turn_relic_energy) * 13.0
 	score += float(st.next_turn_relic_draw) * 7.5
+
+	# 清理黏液/灼伤等牌库污染：只要花 1 费烧掉黏液，未来每轮循环少卡 1 个抽牌位，防止 T6~T8 满手黏液卡死！
+	var junk_pen: float = 0.0
+	for jc in st.hand:
+		if jc.definition != null and jc.definition.type in ["status", "curse"]:
+			junk_pen += 14.0 if jc.definition.id == "slimed" else (9.0 if jc.definition.id in ["burn", "decay"] else 4.0)
+	for jc2 in st.discard_pile:
+		if jc2.definition != null and jc2.definition.type in ["status", "curse"]:
+			junk_pen += 12.0 if jc2.definition.id == "slimed" else 4.0
+	for jc3 in st.draw_pile:
+		if jc3.definition != null and jc3.definition.type in ["status", "curse"]:
+			junk_pen += 12.0 if jc3.definition.id == "slimed" else 4.0
+	score -= junk_pen
+
 	if st.has_relic_effect_flag("conserve_energy"):
 		score += float(st.energy) * 7.0
 	else:

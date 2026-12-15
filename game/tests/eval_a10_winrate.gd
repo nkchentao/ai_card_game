@@ -34,8 +34,7 @@ func _init() -> void:
 		quit(2)
 		return
 	var relic_db := RelicDatabase.new()
-	relic_db.load_from_json("res://data/classic_roles.json")
-	relic_db.load_sts2_pool()
+	relic_db.load_default_data()
 	var syn_svc := CardSynergyService.new()
 	syn_svc.load_from_file("res://data/card_synergy_clusters.json")
 
@@ -64,6 +63,8 @@ func _init() -> void:
 			for cid in role_cfg.get("starter_deck", []):
 				starter_deck.append(str(cid))
 			var starter_relic: Dictionary = relic_db.get_relic_for_role(role_id)
+			if diff_lv == DIFFICULTY_LEVELS_TO_TEST[0]:
+				print("  [角色初始宝物核验] %s -> %s (%s)" % [role_name, str(starter_relic.get("name", "NONE")), str(starter_relic.get("id", ""))])
 
 			var role_wins: int = 0
 			for run_i in range(RUNS_PER_ROLE):
