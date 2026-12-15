@@ -430,14 +430,56 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 			"gain_energy", "gain_energy_next_turn":
 				energy_gain += amt
 			"channel_orb":
-				utility_val += 6.0 + float(mini(4, orb_density)) * 1.3
-				if str(ef.get("orb_type", "")) == "frost":
-					blk_total += 4.5
-				elif str(ef.get("orb_type", "")) in ["dark", "plasma"]:
+				var otype_c: String = str(ef.get("orb_type", ""))
+				var o_cnt: float = maxf(1.0, amt)
+				utility_val += (7.5 + float(mini(5, orb_density)) * 1.4) * o_cnt
+				if otype_c == "frost":
+					blk_total += 6.5 * o_cnt
+				elif otype_c == "lightning":
+					dmg_total += 5.5 * o_cnt
+				elif otype_c in ["dark", "plasma"]:
 					is_scaling = true
-					utility_val += 3.0
+					utility_val += 5.0 * o_cnt
 			"evoke_orb":
-				utility_val += 6.5 + float(mini(4, orb_density)) * 1.2
+				utility_val += 8.0 + float(mini(5, orb_density)) * 1.5
+			"add_orb_slots":
+				is_scaling = true
+				utility_val += maxf(1.0, amt) * 7.2 + float(mini(4, orb_density)) * 1.2
+			"trigger_orb_passives":
+				utility_val += 6.5 + float(mini(5, orb_density)) * 1.6
+			"forge":
+				is_scaling = true
+				dmg_total += maxf(3.0, amt) * 1.95
+			"summon_sovereign_blade":
+				dmg_total += 12.0 + float(mini(5, int(tag_counts.get("forge", 0)))) * 2.4
+			"gain_stars", "schedule_next_turn_stars":
+				utility_val += maxf(1.0, amt) * 4.8
+			"retain_hand_turn":
+				utility_val += 7.5
+				blk_total += 3.0
+			"summon_osty", "schedule_next_turn_summon":
+				var osty_amt: float = maxf(2.0, amt)
+				blk_total += osty_amt * 1.35
+				utility_val += osty_amt * 0.95
+			"osty_damage":
+				dmg_total += (amt + 6.0) * hits_val
+			"trigger_doom_execute":
+				is_scaling = true
+				dmg_total += 14.0 + float(mini(5, int(tag_counts.get("doom", 0)))) * 2.8
+			"add_copy_to_pile":
+				var c_add_id: String = str(ef.get("card_id", ""))
+				var c_add_n: float = maxf(1.0, _resolve_static_amount(ef.get("count", ef.get("amount", 1))))
+				if c_add_id == "soul":
+					draw_total += c_add_n * 0.95
+					utility_val += c_add_n * 3.0
+				elif c_add_id == "shiv":
+					dmg_total += c_add_n * (4.5 + float(mini(4, shiv_density)) * 1.0)
+				else:
+					utility_val += c_add_n * 4.0
+			"scrape_draw":
+				draw_total += maxf(1.0, amt) * 0.75
+			"return_zero_cost_from_discard":
+				utility_val += 9.5 + float(mini(4, int(tag_counts.get("zero_cost", 0)))) * 2.2
 			"add_card_to_hand", "create_card":
 				var cid_add: String = str(ef.get("card_id", ""))
 				var cnt_add: float = maxf(1.0, _resolve_static_amount(ef.get("count", ef.get("amount", 1))))

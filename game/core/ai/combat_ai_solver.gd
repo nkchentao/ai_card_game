@@ -54,7 +54,12 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 
 	var found_lethal: bool = false
 
-	var max_depth: int = 1 if (st.player != null and st.player.get_status("ringing") > 0) else MAX_SEARCH_DEPTH
+	var max_depth: int = MAX_SEARCH_DEPTH
+	if st.player != null:
+		if st.player.get_status("ringing") > 0:
+			max_depth = maxi(1, 1 - st.cards_played_this_turn)
+		elif st.player.get_status("sloth") > 0:
+			max_depth = maxi(1, 3 - st.cards_played_this_turn)
 	for _depth in range(max_depth):
 		if beam.is_empty():
 			break
@@ -804,9 +809,10 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		enemy_debuff_score += float(weak_v) * (6.2 + threat_e * 0.18)
 		if e_str < 0:
 			# 缴械/萎靡/尖啸把怪打到负力量，按剩余战斗回合给予高额奖励！
-			enemy_debuff_score += float(-e_str) * (10.5 if e.hp >= 40 else 5.0)
+			enemy_debuff_score += float(-e_str) * (12.5 if e.hp >= 40 else 6.0)
 		elif e_str > 0:
-			enemy_debuff_score -= float(e_str) * 4.5
+			# 敌方力量（尤其激怒 enrage / 仪式 / 女王全体加力）极度危险，严防乱打低效技能喂饱激怒怪！
+			enemy_debuff_score -= float(e_str) * (9.5 if e.hp >= 40 else 4.5)
 		score += float(e.get_status("sword_mark")) * 3.6
 
 	score -= total_enemy_block * 0.75
@@ -846,23 +852,26 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	score += float(p.get_status("intangible")) * 32.0
 	score += float(p.get_status("buffer")) * 18.0
 
-	# 5. 职业特色资源估值（充能球 / 星星 / 奥斯提 / 剑匣飞剑）
-	if not st.orbs.is_empty():
+	# 5. 职业特色资源估值（充能球多回合总产值 / 星星与君王之剑铸造 / 奥斯提超级血盾 / 剑匣飞剑）
+	if st.orb_ui_unlocked:
 		var f_v: int = p.get_status("focus")
+		var orb_turns: float = clampf(fight_horizon * 2.2, 1.0, 3.6)
+		score += float(st.orb_slots) * 14.0 * clampf(fight_horizon, 0.5, 1.6)
 		for orb in st.orbs:
 			var ot: String = str(orb.get("type", ""))
 			if ot == "lightning":
-				score += float(maxi(1, 3 + f_v)) * 3.4
+				score += float(maxi(1, 3 + f_v)) * 2.4 * orb_turns + float(maxi(2, 8 + f_v)) * 2.1
 			elif ot == "frost":
-				score += float(maxi(1, 2 + f_v)) * 3.8
+				score += float(maxi(1, 2 + f_v)) * 4.1 * orb_turns + float(maxi(2, 5 + f_v)) * 2.2
 			elif ot == "dark":
-				score += float(int(orb.get("charge", 6))) * 1.8
+				score += float(int(orb.get("charge", 6))) * 2.6 + 16.0 * clampf(fight_horizon, 0.5, 1.5)
 			elif ot == "plasma":
-				score += 20.0
+				score += 42.0 * clampf(fight_horizon, 0.6, 2.0)
 	if st.stars_ui_unlocked:
-		score += float(st.stars) * 6.5
+		score += float(st.stars) * 7.8
+		score += float(st.sovereign_blade_bonus) * 2.5 * fight_horizon
 	if st.is_osty_alive():
-		score += float(st.osty_hp) * 2.45
+		score += float(st.osty_hp) * 3.8
 	if st.swordbox_ui_unlocked:
 		score += float(st.unsheathed_swords) * 5.2 + float(st.sheathed_swords) * 4.0
 
