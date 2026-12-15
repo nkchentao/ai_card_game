@@ -272,7 +272,7 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 			def.id,
 			1 if ci.is_effectively_upgraded(st) else 0,
 			ci.get_effective_cost(st),
-			ci.runtime_enhance_stacks
+			ci.enhance_stacks
 		]
 		if seen_card_sig.has(sig):
 			continue
@@ -317,7 +317,7 @@ static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
 				auto_block += maxi(0, 2 + focus_v)
 
 	var rem_block: int = p.block + auto_block
-	var rem_osty: int = st.osty_hp if st.osty_alive else 0
+	var rem_osty: int = st.osty_hp if st.is_osty_alive() else 0
 	var rem_buffer: int = p.get_status("buffer")
 	var intangible: bool = p.get_status("intangible") > 0
 	var total_hp_loss: int = 0
@@ -512,7 +512,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 				score += 14.0
 	if st.stars_ui_unlocked:
 		score += float(st.stars) * 4.2
-	if st.osty_alive:
+	if st.is_osty_alive():
 		score += float(st.osty_hp) * 1.25
 	if st.swordbox_ui_unlocked:
 		score += float(st.unsheathed_swords) * 3.8 + float(st.sheathed_swords) * 3.0

@@ -1,0 +1,37 @@
+name: 云端最高难度三幕AI胜率压测（手动按需触发）
+
+on:
+  workflow_dispatch:
+
+jobs:
+  eval_winrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 拉取代码仓库
+        uses: actions/checkout@v4
+
+      - name: 缓存 Godot 4.3 引擎
+        id: godot_cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/godot_bin
+          key: godot-headless-4.3-stable
+
+      - name: 安装 Godot 4.3-stable
+        if: steps.godot_cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot_bin
+          curl -sSL "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot_bin
+          mv /tmp/godot_bin/Godot_v4.3-stable_linux.x86_64 /tmp/godot_bin/godot
+          chmod +x /tmp/godot_bin/godot
+          rm -f /tmp/godot.zip
+
+      - name: Godot 4.3 预导入脚本类缓存
+        run: |
+          /tmp/godot_bin/godot --headless --path game --import --quit || true
+
+      - name: 运行最高难度 Lv.5 三幕完整爬塔胜率压测
+        run: |
+          /tmp/godot_bin/godot --headless --path game -s res://tests/eval_a10_winrate.gd

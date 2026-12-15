@@ -1859,7 +1859,7 @@ func _process_ai_auto_combat(delta: float) -> void:
 		_set_ai_auto_combat(false)
 		return
 	# 等待敌方回合/结算弹窗/卡组或战报浮层关闭后再出牌
-	if _pile_overlay.visible or _log_overlay.visible or _abandon_confirm_overlay.visible:
+	if _pile_overlay.visible:
 		return
 	if _hand_arc != null and _hand_arc.get_pending_draw_flight_count() > 0:
 		return
