@@ -7,8 +7,8 @@ extends SceneTree
 ## 2. 每场战斗 100% 由 CombatAISolver 自动打牌，每次奖励选牌与商店买牌 100% 由 DeckDraftAdvisor 决定；
 ## 3. 输出完整胜率、各幕通关率、死因统计、平均耗时与调优诊断。
 
-const DIFFICULTY_LEVELS_TO_TEST: Array[int] = [3, 4, 5] # 同步对照：Lv.3标准(100%/100%) / Lv.4精英(125%/120%) / Lv.5噩梦(155%/140%)
-const RUNS_PER_ROLE: int = 2    # 每难度 5 职业 × 2 局 = 10 局完整三幕（外加首战逐回合显微诊断）
+const DIFFICULTY_LEVELS_TO_TEST: Array[int] = [1, 2, 3, 4, 5] # 全 5 级难度对照摸底（Lv.1~Lv.5）+ Lv.3 选牌/出牌显微诊断
+const RUNS_PER_ROLE: int = 2    # 每难度 5 职业 × 2 局 = 10 局完整三幕
 const TEST_ROLES: Array[String] = [
 	"classic_ironclad",
 	"classic_silent",
@@ -34,7 +34,7 @@ func _init() -> void:
 		quit(2)
 		return
 	var relic_db := RelicDatabase.new()
-	relic_db.load_default_data()
+	relic_db.load_from_json("res://data/classic_roles.json")
 	var syn_svc := CardSynergyService.new()
 	syn_svc.load_from_file("res://data/card_synergy_clusters.json")
 
@@ -70,7 +70,7 @@ func _init() -> void:
 			for run_i in range(RUNS_PER_ROLE):
 				total_runs += 1
 				var seed_val: int = 50000 + r_idx * 1000 + run_i * 73
-				var trace_first: bool = (diff_lv == 5 and run_i == 0 and (role_id == "classic_ironclad" or role_id == "classic_defect"))
+				var trace_first: bool = (diff_lv == 3 and run_i == 0 and role_id == "classic_ironclad")
 				var res: Dictionary = _simulate_full_3_act_run(
 					card_db, enemy_db, relic_db, syn_svc,
 					role_id, role_name, role_pool, starter_deck, starter_relic,
@@ -331,6 +331,13 @@ func _simulate_full_3_act_run(
 					var pdef: CardDefinition = picked["def"]
 					var pupg: bool = bool(picked.get("upgraded", false))
 					deck.append(pdef.id + ("+" if pupg else ""))
+				if trace_first:
+					var offer_txts: Array[String] = []
+					for oi in range(rew_cards.size()):
+						var odef: CardDefinition = rew_cards[oi]["def"]
+						offer_txts.append("%s(T%d/%.1f)" % [odef.name, int(advs[oi]["tier"]), float(advs[oi]["score"])])
+					var pick_nm: String = (rew_cards[best_idx]["def"] as CardDefinition).name if best_idx >= 0 else "跳过"
+					print("    [DRAFT 战#%d] 候选=[%s] -> 选:%s | HP=%d/%d | 牌数=%d" % [battles_fought, ", ".join(offer_txts), pick_nm, hp, max_hp, deck.size()])
 
 				global_stage += 1
 			elif nkind == "shop":
