@@ -366,7 +366,7 @@ static func apply_pickup_effects(
 static func _collect_pool_cards(card_db: CardDatabase, allowed_pools: Array[String], rarity_filter: String) -> Array[CardDefinition]:
 	var out: Array[CardDefinition] = []
 	for c in card_db.get_all_cards(false):
-		if c.rarity in ["basic", "status", "curse", "token"] or c.is_coop_only:
+		if c.rarity in ["basic", "status", "curse", "token"] or c.multiplayer_only:
 			continue
 		if not allowed_pools.is_empty() and not allowed_pools.has(c.get_card_pool()):
 			continue

@@ -548,8 +548,8 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 	if draw_total >= 1.0:
 		utility_val += draw_total * 2.2
 
-	# 统一折算为标准价值分 V（1 伤 = 1.0，1 甲 = 1.2，1 回费 = 6.2）
-	var total_v: float = dmg_total + blk_total * 1.2 + energy_gain * 6.2 + utility_val
+	# 统一折算为标准价值分 V（A10 生存核心：1 伤 = 1.0，1 甲 = 1.35，1 回费 = 6.5）
+	var total_v: float = dmg_total + blk_total * 1.35 + energy_gain * 6.5 + utility_val
 
 	return {
 		"v": total_v,
@@ -599,11 +599,11 @@ static func _evaluate_stage_and_archetype_need(
 		bonus += 4.2 if aoe_cnt == 0 else 2.0
 		reasons.append("填补群体清场缺口")
 
-	var target_blk_cnt: int = 4 if stage_index < 16 else (6 if stage_index < 32 else 7)
-	if (non_basic_blk < target_blk_cnt or hp_ratio < 0.62) and bool(m["has_block"]):
-		var blk_need: float = 3.6 if hp_ratio < 0.55 else 2.5
+	var target_blk_cnt: int = 5 if stage_index < 16 else (7 if stage_index < 32 else 8)
+	if (non_basic_blk < target_blk_cnt or hp_ratio < 0.68) and bool(m["has_block"]):
+		var blk_need: float = 4.2 if hp_ratio < 0.58 else 3.0
 		bonus += blk_need
-		reasons.append("补强高难生存防御")
+		reasons.append("补强A10生存防御")
 
 	# 3. Act 1 末 ~ Act 3（第 10 层起）：急需终局指数成长 Scaling 战胜精英与守关 Boss
 	if stage_index >= 10 and scaling_cnt < 3 and bool(m["is_scaling"]):

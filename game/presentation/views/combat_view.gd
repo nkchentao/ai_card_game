@@ -501,12 +501,12 @@ func _build_ui() -> void:
 	# Phase 21.0：STS2 顶栏药水腰带（3~5 槽位，悬停看详情，玩家回合点击即饮！）
 	_potions_bar = HBoxContainer.new()
 	_potions_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	_potions_bar.add_theme_constant_override("separation", 4)
+	_potions_bar.add_theme_constant_override("separation", 3)
 	top_hbox.add_child(_potions_bar)
 
 	var relics_scroll := ScrollContainer.new()
 	relics_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	relics_scroll.custom_minimum_size = Vector2(120, 36)
+	relics_scroll.custom_minimum_size = Vector2(72, 36)
 	relics_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	relics_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	top_hbox.add_child(relics_scroll)
@@ -3419,7 +3419,7 @@ func _rebuild_potions_bar() -> void:
 		max_slots = _controller.state.max_potion_slots
 	for i in range(max_slots):
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(30, 30)
+		btn.custom_minimum_size = Vector2(26, 28)
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var st := StyleBoxFlat.new()
 		st.set_corner_radius_all(8)

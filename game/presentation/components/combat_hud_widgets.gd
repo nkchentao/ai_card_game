@@ -454,7 +454,7 @@ class TopIconButton extends Control:
 	func _init(p_kind: String, p_text: String) -> void:
 		icon_kind = p_kind
 		label_text = p_text
-		var btn_w: float = 84.0 if p_kind == "ai" else 74.0
+		var btn_w: float = 70.0 if p_kind == "ai" else 60.0
 		custom_minimum_size = Vector2(btn_w, 34)
 		size = Vector2(btn_w, 34)
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -463,12 +463,12 @@ class TopIconButton extends Control:
 		mouse_exited.connect(func() -> void: _hovered = false; _pressed_down = false; queue_redraw())
 
 		_lbl = Label.new()
-		_lbl.position = Vector2(26, 0)
-		_lbl.size = Vector2(btn_w - 28.0, 34)
+		_lbl.position = Vector2(23, 0)
+		_lbl.size = Vector2(btn_w - 25.0, 34)
 		_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_lbl.text = p_text
-		_lbl.add_theme_font_size_override("font_size", 13)
+		_lbl.add_theme_font_size_override("font_size", 12)
 		_lbl.add_theme_color_override("font_color", Color("#e2e8f0"))
 		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_lbl)

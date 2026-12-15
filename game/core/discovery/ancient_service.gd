@@ -142,7 +142,11 @@ static func calc_ancient_heal(hp: int, max_hp: int, difficulty_level: int = 3) -
 static func pick_ancient_for_act(act_num: int, rng: SeededRNG) -> Dictionary:
 	if act_num <= 1:
 		return (ANCIENTS_DATA["neow"] as Dictionary).duplicate(true)
-	var pool_ids: Array[String] = ["orobas", "pael", "tezcatara", "darv"] if act_num == 2 else ["nonupeipe", "tanx", "vakuu", "darv"]
+	var pool_ids: Array[String] = []
+	if act_num == 2:
+		pool_ids = ["orobas", "pael", "tezcatara", "darv"]
+	else:
+		pool_ids = ["nonupeipe", "tanx", "vakuu", "darv"]
 	var chosen_id: String = pool_ids[rng.randi_range(0, pool_ids.size() - 1)]
 	return (ANCIENTS_DATA[chosen_id] as Dictionary).duplicate(true)
 

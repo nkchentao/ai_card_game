@@ -29,9 +29,17 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 	var start_ms: int = Time.get_ticks_msec()
 	var init_hp: int = st.player.hp if st.player != null else 80
 
+	# Phase 21.0 v6：回合初期若处于精英/Boss战且手持强力增益/抽牌/能量药水，先评估开局抢喝红利！
+	if not st.active_potions.is_empty():
+		var early_pot: Dictionary = _evaluate_early_strategic_potion(controller, init_hp)
+		if not early_pot.is_empty():
+			return early_pot
+
 	# 基线：立刻结束本回合的局面评分
 	var best_score: float = evaluate_end_of_turn_state(controller, init_hp)
 	var best_first_action: Dictionary = {"type": "end_turn", "score": best_score, "reason": "当前局面最优为结束回合"}
+	var best_terminal_ctrl: CombatController = controller.clone_for_search()
+	var top_terminals: Array[Dictionary] = []
 
 	# 束搜索（Turn Beam Search）：真实推演多步出牌顺序（先易伤后重击 / 先力量后多段 / 集火秒杀降伤 / 精准叠甲）
 	var beam: Array[Dictionary] = [{
@@ -110,6 +118,9 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 					best_first_action = first_act.duplicate()
 					best_first_action["score"] = eff_step_score
 					best_first_action["reason"] = "束搜索最优出牌序列"
+					best_terminal_ctrl = sim
+				if top_terminals.size() < 24:
+					top_terminals.append({"ctrl": sim, "first_action": first_act.duplicate(), "score": eff_step_score})
 
 				if sim.state.is_combat_over() or sim.state.phase != CombatState.Phase.PLAYER_TURN:
 					continue
@@ -145,6 +156,38 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 			return pot_act
 
 	return best_first_action
+
+
+static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: int) -> Dictionary:
+	## 回合初期优先评估“早喝早享受”的永久成长/高爆发药水（果汁随时喝；精英/Boss前2回合喝力量/敏捷/集中/甲虫汁/骨酿/钢铁之心/锻炉祝福/能力药）
+	var st: CombatState = ctrl.state
+	if st == null or st.active_potions.is_empty() or st.player == null:
+		return {}
+	for pi0 in range(st.active_potions.size()):
+		if str(st.active_potions[pi0].get("id", "")) == "fruit_juice":
+			return {"type": "use_potion", "slot_idx": pi0, "target_idx": 0, "reason": "饮用果汁永久提升最大生命"}
+
+	var is_hard: bool = (st.encounter_tier in ["elite", "boss"])
+	if not is_hard or st.turn_number > 2:
+		return {}
+	var alive_hp: int = 0
+	var main_tgt: int = 0
+	var max_hp_e: int = -1
+	for ei in range(st.enemies.size()):
+		if st.enemies[ei].is_targetable():
+			alive_hp += st.enemies[ei].hp
+			if st.enemies[ei].hp > max_hp_e:
+				max_hp_e = st.enemies[ei].hp
+				main_tgt = ei
+	if alive_hp < 65:
+		return {}
+	for pi in range(st.active_potions.size()):
+		var pid: String = str(st.active_potions[pi].get("id", ""))
+		if pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir"]:
+			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
+				continue
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "精英/Boss开局先手饮用核心增益药水"}
+	return {}
 
 
 static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: float, cur_best_act: Dictionary, init_hp: int) -> Dictionary:
@@ -669,17 +712,18 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		return -85000.0 + desperation_tiebreak
 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
-	# 平衡节拍的血量权重：防止高血量时过度当乌龟拖死，低血量时果断保命！
-	var hp_weight: float = 2.65 if hp_ratio >= 0.62 else (3.85 if hp_ratio >= 0.35 else (6.20 if hp_ratio >= 0.18 else 9.50))
+	# Phase 21.0 v6 黄金攻防均衡比：
+	# 有效挡 5 甲（+20.5~+27）> 白板 6 伤打击（+15~+19），但高效直伤/AOE/易伤/击杀减员远高于防御，且打荆棘怪净赚绝不拖死！
+	var hp_weight: float = 4.10 if hp_ratio >= 0.65 else (5.40 if hp_ratio >= 0.35 else (8.40 if hp_ratio >= 0.18 else 12.0))
 
 	# 战后免费回血缓冲（如燃烧之血 +6 HP）：只要损失在战后自动回血覆盖内且血线健康，大幅降低“卖血换节奏”的惩罚！
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var total_hp_delta: int = final_hp - init_hp
-	if total_hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.42:
+	if total_hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.48:
 		var raw_drop: int = -total_hp_delta
 		var covered: int = mini(raw_drop, post_heal)
 		var uncovered: int = raw_drop - covered
-		score -= float(covered) * (hp_weight * 0.32) + float(uncovered) * hp_weight
+		score -= float(covered) * (hp_weight * 0.30) + float(uncovered) * hp_weight
 	else:
 		score += float(total_hp_delta) * hp_weight
 
@@ -716,11 +760,22 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		total_enemy_hp += e_hp
 		total_enemy_block += float(e.block)
 
-		# 动态伤害价值：敌方每回合威胁越高、该怪越脆越容易早 1 回合秒杀，打掉它的每 1 点血就越值钱！
-		var focus_mult: float = 1.0 + clampf(threat_e / 28.0, 0.0, 0.55)
+		# 动态伤害价值（黄金均衡比：2.45 ~ 3.38/伤）：既不卖血暴毙，也绝不当乌龟！
+		var focus_mult: float = 1.0 + clampf(threat_e / 36.0, 0.0, 0.38)
 		if e.get_status("thorns") > 0:
-			focus_mult += 0.25 # 对荆棘怪必须加速击杀，彻底消灭“怕反伤不敢打”的死锁！
-		score -= e_hp * (3.05 * focus_mult)
+			focus_mult += 0.28 # 对荆棘怪必须加速击杀，彻底消灭“怕反伤不敢打”的死锁！
+		score -= e_hp * (2.45 * focus_mult)
+
+		# 乐加维林族母【沉睡(asleep)】机制精通：敌方沉睡期间给高额安睡红利，鼓励前 2 回合先铺能力/叠力/攒球攒星，绝不用 6 伤白板打击提前吵醒！
+		if e.get_status("asleep") > 0:
+			score += 36.0
+
+		# 瀑布巨兽【蒸汽喷发(steam_eruption)】防临死自爆预警：即将击杀高蒸汽巨兽时，鼓励留足格挡吃下蒸汽爆炸！
+		var steam_v: int = e.get_status("steam_eruption")
+		if steam_v >= 14 and e.hp <= 42:
+			var safe_margin: int = (p.hp + int(inc["eff_block"])) - steam_v
+			if safe_margin <= 8:
+				score += float(mini(int(inc["eff_block"]), steam_v)) * 2.2
 
 		# 残血集火梯度奖励（强烈鼓励把同一只怪打穿秒杀，而不是雨露均沾）
 		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)
