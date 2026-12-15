@@ -5907,7 +5907,38 @@ func _test_steam_commercial_art_pipeline_and_combat_feel() -> void:
 	_assert_true(vfx_fallback != null and not vfx_fallback.is_using_sprite_frames(), "暂缺贴图的特效必须平滑回退至高质感发光渐变 GPUParticles2D 占位且零报错")
 	_assert_true(vfx_fallback._fallback_particles != null and vfx_fallback._fallback_particles.texture != null, "粒子占位必须装配发光径向渐变纹理")
 
-	# 6. 校验顿帧离场兜底确保 Engine.time_scale 严格恢复为 1.0
+	# 6. 校验全量卡牌关键字自动飘黄(#fde047)与悬停/选中旁侧独立解释小卡片（完整覆盖藏锋出鞘/归鞘/碎剑/剑痕/活力/断剑残片）
+	var m2_draw_slash: CardDefinition = card_db.get_card("m2_sb_draw_slash")
+	_assert_true(m2_draw_slash != null, "模式二基础牌《拔剑斩》必须可加载")
+	if m2_draw_slash != null:
+		var cv_kw := CardView.new()
+		cv_kw.setup(m2_draw_slash, card_db, "造成 [color=#4ade80]9[/color] 点伤害。\n出鞘 1 把飞剑。")
+		var bb: String = cv_kw.get_rendered_desc_bbcode()
+		_assert_true(bb.contains("[color=#fde047]出鞘[/color]"), "卡面正文中的「出鞘」必须自动飘金黄高亮")
+		_assert_true(bb.contains("[color=#4ade80]9[/color]"), "关键字飘黄严禁破坏已有的动态数值颜色标签")
+		var tip_txt: String = cv_kw.get_keyword_tooltip_text()
+		_assert_true(tip_txt.contains("【出鞘】") and tip_txt.contains("追击造成 2 点伤害"), "拔剑斩旁侧小卡片必须清晰解释【出鞘】的飞剑追击伤害")
+		_assert_true(not cv_kw._keyword_popup.visible, "未悬停未选中时旁侧小卡片默认隐藏")
+		cv_kw._on_card_mouse_entered()
+		_assert_true(cv_kw._keyword_popup.visible, "悬停卡牌时必须自动弹出旁侧关键词解释小卡片")
+		cv_kw._on_card_mouse_exited()
+		_assert_true(not cv_kw._keyword_popup.visible, "鼠标移出卡牌后旁侧关键词小卡片必须自动隐藏")
+		cv_kw.set_card_state(true, true, "", false, false, false)
+		_assert_true(cv_kw._keyword_popup.visible, "点击选中卡牌时必须自动弹出旁侧关键词解释小卡片")
+		cv_kw.set_card_state(true, true, "", false, true, false)
+		_assert_true(not cv_kw._keyword_popup.visible, "开始拖拽出牌时旁侧关键词小卡片必须立即隐藏防遮挡")
+		cv_kw.free()
+
+	var m2_shatter: CardDefinition = card_db.get_card("m2_sb_u07_shatter_thunder")
+	if m2_shatter != null:
+		var cv_sh := CardView.new()
+		cv_sh.setup(m2_shatter, card_db)
+		var sh_tip: String = cv_sh.get_keyword_tooltip_text()
+		_assert_true(sh_tip.contains("【碎剑】") and sh_tip.contains("【剑痕】") and sh_tip.contains("叠满 5 层"), "裂剑惊雷必须同时自动生成【碎剑】与【剑痕】两张独立解释小卡片")
+		_assert_true(cv_sh._keyword_popup.get_child_count() >= 2, "多个关键字必须以独立堆叠小卡片形式展示")
+		cv_sh.free()
+
+	# 7. 校验顿帧离场兜底确保 Engine.time_scale 严格恢复为 1.0
 	Engine.time_scale = 0.08
 	cv._exit_tree()
 	_assert_true(is_equal_approx(Engine.time_scale, 1.0), "离开战斗视图后 Engine.time_scale 必须严格兜底恢复为 1.0")

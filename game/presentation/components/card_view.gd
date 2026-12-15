@@ -20,12 +20,45 @@ var is_dragging: bool = false
 var is_bonus_highlighted: bool = false
 var is_upgraded: bool = false
 var is_cost_reduced: bool = false
+var _is_hovered: bool = false
+var _pre_hover_z: int = 0
+var _hover_z_boosted: bool = false
 var _bonus_pulse_t: float = 0.0
 var show_keyword_tooltip_on_select: bool = true
 var enable_hover_zoom: bool = false
 var scroll_friendly_click: bool = false
 var _press_global_pos: Vector2 = Vector2.ZERO
 var _press_tracking: bool = false
+
+const KEYWORD_HIGHLIGHT_COLOR: String = "#fde047"
+const KEYWORD_GLOSSARY: Array[Dictionary] = [
+	{"term": "断剑残片", "aliases": ["《断剑残片》"], "id": "broken_blade", "title": "断剑残片", "desc": "0 费【保留】【消耗】技能牌：获得 4 点活力；同回合每打出 2 张，重铸 1 把飞剑并抽 1 张牌。"},
+	{"term": "出鞘", "aliases": [], "id": "unsheathe", "title": "出鞘", "desc": "将剑匣中的飞剑拔出悬空；每打出 1 张攻击牌，每把出鞘飞剑自动追击造成 2 点伤害（受易伤加成）。"},
+	{"term": "归鞘", "aliases": [], "id": "sheathe", "title": "归鞘", "desc": "将空中出鞘的飞剑收回剑匣；回合结束时，剑匣中每把飞剑自动为你提供 2 点格挡。"},
+	{"term": "碎剑", "aliases": [], "id": "shatter", "title": "碎剑", "desc": "折断 1 把飞剑（优先折断已出鞘飞剑）换取强力效果，并生成 1 张《断剑残片》。"},
+	{"term": "铸剑", "aliases": [], "id": "forge_sword", "title": "铸剑", "desc": "锻造 1 把新飞剑补入剑匣（飞剑上限最高可扩充至 6 把）。"},
+	{"term": "剑匣", "aliases": ["匣中"], "id": "swordbox", "title": "剑匣", "desc": "藏锋开局装有 3 把飞剑（上限 6 把）；回合结束时，留在匣中的每把飞剑自动提供 2 点格挡。"},
+	{"term": "剑痕", "aliases": [], "id": "sword_mark", "title": "剑痕", "desc": "敌人叠满 5 层时立刻崩裂：无视格挡直伤 12 点，并立刻回复 1 点能量！"},
+	{"term": "活力", "aliases": [], "id": "vigor", "title": "活力", "desc": "下一次打出的攻击牌额外造成对应数值的伤害，攻击后清零。"},
+	{"term": "易伤", "aliases": [], "id": "vulnerable", "title": "易伤", "desc": "受到的攻击伤害提高 50%，每回合结束减少 1 层。"},
+	{"term": "虚弱", "aliases": [], "id": "weak", "title": "虚弱", "desc": "造成的攻击伤害降低 25%，每回合结束减少 1 层。"},
+	{"term": "力量", "aliases": [], "id": "strength", "title": "力量", "desc": "每次攻击造成的伤害永久增加对应数值。"},
+	{"term": "敏捷", "aliases": [], "id": "dexterity", "title": "敏捷", "desc": "从卡牌获得的格挡永久增加对应数值。"},
+	{"term": "中毒", "aliases": [], "id": "poison", "title": "中毒", "desc": "回合开始时无视格挡失去等量生命，随后层数减 1。"},
+	{"term": "灾厄", "aliases": [], "id": "doom", "title": "灾厄", "desc": "敌人回合结束时，若灾厄层数不少于其当前生命，立即斩杀该敌人。"},
+	{"term": "小刀", "aliases": [], "id": "shiv", "title": "小刀", "desc": "0 费造成 4 点伤害的消耗攻击衍生牌。"},
+	{"term": "保留", "aliases": [], "id": "retain", "title": "保留", "desc": "回合结束时不会被自动弃置，留在手牌中。"},
+	{"term": "消耗", "aliases": [], "id": "exhaust", "title": "消耗", "desc": "移出本场战斗的牌堆循环，进入消耗堆。"},
+	{"term": "固有", "aliases": [], "id": "innate", "title": "固有", "desc": "每场战斗开局必定出现在你的起始手牌中。"},
+	{"term": "奇巧", "aliases": [], "id": "sly", "title": "奇巧", "desc": "在你的回合内从手牌被丢弃时，自动免费打出。"},
+	{"term": "荆棘", "aliases": [], "id": "thorns", "title": "荆棘", "desc": "受到敌人攻击时，对攻击者反击造成等量伤害。"},
+	{"term": "失去生命", "aliases": [], "id": "self_damage", "title": "失去生命", "desc": "无视护甲直接扣血，可触发「撕裂」等自残联动。"},
+	{"term": "血染", "aliases": [], "id": "blood_stained", "title": "血染", "desc": "能量不足时仍可打出：每缺少 1 点能量，消耗 1 点最大生命。"},
+	{"term": "羽箭", "aliases": [], "id": "arrow", "title": "羽箭", "desc": "射出后钉在敌人身上，攻击满 3 次或拔箭即可回收至箭袋。"},
+	{"term": "符文", "aliases": [], "id": "rune", "title": "符文", "desc": "铭刻在头顶符文环中，可被锻造强化或激发释放强力效果。"},
+	{"term": "预言", "aliases": [], "id": "prophecy", "title": "预言", "desc": "叠满 10 层立刻降下全体神罚并赐予 1 张《启示》。"},
+	{"term": "地壳", "aliases": [], "id": "crust", "title": "地壳", "desc": "回合结束时自动获得等同于地壳层数的格挡。"}
+]
 
 var _frame_panel: PanelContainer = null
 var _frame_style: StyleBoxFlat = null
@@ -51,8 +84,9 @@ var _charge_bar_badge: _ChargeBarBadge = null
 var _upgrade_badge: _UpgradeStarBadge = null
 var _tier_badge_panel: PanelContainer = null
 var _tier_badge_label: Label = null
-var _keyword_popup: PanelContainer = null
-var _keyword_label: Label = null
+var _keyword_popup: VBoxContainer = null
+var _keyword_plain_text: String = ""
+var _last_raw_desc: String = ""
 
 
 func _init() -> void:
@@ -315,37 +349,15 @@ func _build_ui() -> void:
 	_sheen_overlay.visible = false
 	add_child(_sheen_overlay)
 
-	# 3. 选中静止检视时旁侧弹出的高清晰机制关键词气泡（拖拽/打出时自动隐藏）
-	_keyword_popup = PanelContainer.new()
-	_keyword_popup.custom_minimum_size = Vector2(246, 0)
-	_keyword_popup.size = Vector2(246, 0)
+	# 3. 悬停 / 选中检视时旁侧弹出的《杀戮尖塔 2》同款独立堆叠关键词小卡片组（拖拽/打出时自动隐藏）
+	_keyword_popup = VBoxContainer.new()
+	_keyword_popup.custom_minimum_size = Vector2(256, 0)
+	_keyword_popup.size = Vector2(256, 0)
+	_keyword_popup.add_theme_constant_override("separation", 6)
 	_keyword_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_keyword_popup.visible = false
-	_keyword_popup.z_index = 6
-	var kw_style := StyleBoxFlat.new()
-	kw_style.bg_color = Color(0.04, 0.07, 0.13, 0.97)
-	kw_style.border_color = Color("#7dd3fc")
-	kw_style.set_border_width_all(2)
-	kw_style.set_corner_radius_all(9)
-	kw_style.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
-	kw_style.shadow_size = 8
-	kw_style.content_margin_left = 12
-	kw_style.content_margin_right = 12
-	kw_style.content_margin_top = 8
-	kw_style.content_margin_bottom = 8
-	_keyword_popup.add_theme_stylebox_override("panel", kw_style)
+	_keyword_popup.z_index = 20
 	add_child(_keyword_popup)
-
-	_keyword_label = Label.new()
-	_keyword_label.custom_minimum_size = Vector2(222, 0)
-	_keyword_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_keyword_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_keyword_label.add_theme_font_size_override("font_size", 15)
-	_keyword_label.add_theme_color_override("font_color", Color("#ffffff"))
-	_keyword_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
-	_keyword_label.add_theme_constant_override("outline_size", 3)
-	_keyword_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_keyword_popup.add_child(_keyword_label)
 
 	_update_overlay_positions()
 
@@ -357,19 +369,27 @@ func _update_overlay_positions() -> void:
 	if _upgrade_badge != null:
 		_upgrade_badge.position = Vector2(size.x - 21.0, -9.0)
 	if _keyword_popup != null:
-		# 紧贴文字重新收紧尺寸，杜绝纵向拉伸成大长框
-		_keyword_popup.size = Vector2(246.0, 0.0)
+		_keyword_popup.size = Vector2(256.0, 0.0)
 		_keyword_popup.reset_size()
-		# 默认弹出在卡牌右侧；若靠近视口右缘则自动换至左侧防裁切
+		var popup_sz: Vector2 = _keyword_popup.get_combined_minimum_size()
 		var place_left: bool = false
+		var y_local: float = 8.0
 		if is_inside_tree():
-			var vp_w: float = get_viewport_rect().size.x
-			if global_position.x + size.x * scale.x + 258.0 > vp_w:
+			var vp_sz: Vector2 = get_viewport_rect().size
+			var eff_sx: float = maxf(0.5, absf(scale.x))
+			var eff_sy: float = maxf(0.5, absf(scale.y))
+			if global_position.x + size.x * eff_sx + (popup_sz.x + 14.0) * eff_sx > vp_sz.x - 8.0:
 				place_left = true
+			var bottom_global: float = global_position.y + (y_local + popup_sz.y) * eff_sy
+			if bottom_global > vp_sz.y - 10.0:
+				y_local -= (bottom_global - (vp_sz.y - 10.0)) / eff_sy
+			var top_global: float = global_position.y + y_local * eff_sy
+			if top_global < 56.0:
+				y_local += (56.0 - top_global) / eff_sy
 		if place_left:
-			_keyword_popup.position = Vector2(-254.0, 28.0)
+			_keyword_popup.position = Vector2(-(popup_sz.x + 10.0), y_local)
 		else:
-			_keyword_popup.position = Vector2(size.x + 8.0, 28.0)
+			_keyword_popup.position = Vector2(size.x + 10.0, y_local)
 
 
 func setup(
@@ -441,12 +461,13 @@ func setup(
 	var raw_desc: String = description_override
 	if raw_desc.is_empty():
 		raw_desc = DamageCalculator.format_card_description(def, null, null, null, null, is_upgraded)
+	_last_raw_desc = raw_desc
 	_set_desc_bbcode(raw_desc)
 
 	_tags_label.text = ""
 	_tags_label.visible = false
 
-	_keyword_label.text = _build_keyword_text(def)
+	_rebuild_keyword_cards(def, raw_desc)
 	_refresh_visual_state()
 
 
@@ -572,11 +593,75 @@ func _set_desc_bbcode(raw_text: String) -> void:
 	elif visual_len > 20:
 		fsize = 17
 	_desc_label.add_theme_font_size_override("normal_font_size", fsize)
-	_desc_label.text = "[center]%s[/center]" % raw_text
+	_desc_label.add_theme_font_size_override("bold_font_size", fsize)
+	var highlighted: String = highlight_keywords_bbcode(raw_text)
+	_desc_label.text = "[center]%s[/center]" % highlighted
+
+
+static func highlight_keywords_bbcode(raw_text: String) -> String:
+	## 仅对非 BBCode 标签的纯文本片段进行关键字金黄高亮，绝不破坏已有动态绿/红数值颜色标签
+	if raw_text.is_empty():
+		return raw_text
+	var out: String = ""
+	var i: int = 0
+	var n: int = raw_text.length()
+	while i < n:
+		var lb: int = raw_text.find("[", i)
+		if lb == -1:
+			out += _highlight_plain_segment(raw_text.substr(i))
+			break
+		if lb > i:
+			out += _highlight_plain_segment(raw_text.substr(i, lb - i))
+		var rb: int = raw_text.find("]", lb)
+		if rb == -1:
+			out += _highlight_plain_segment(raw_text.substr(lb))
+			break
+		out += raw_text.substr(lb, rb - lb + 1)
+		i = rb + 1
+	return out
+
+
+static func _highlight_plain_segment(seg: String) -> String:
+	if seg.is_empty():
+		return seg
+	var res: String = ""
+	var i: int = 0
+	var n: int = seg.length()
+	while i < n:
+		var matched_str: String = ""
+		for item in KEYWORD_GLOSSARY:
+			var t: String = str(item["term"])
+			if not t.is_empty() and seg.substr(i, t.length()) == t:
+				if t.length() > matched_str.length():
+					matched_str = t
+			var aliases: Array = item.get("aliases", [])
+			for al in aliases:
+				var al_s: String = str(al)
+				if not al_s.is_empty() and seg.substr(i, al_s.length()) == al_s:
+					if al_s.length() > matched_str.length():
+						matched_str = al_s
+		if not matched_str.is_empty():
+			res += "[color=%s]%s[/color]" % [KEYWORD_HIGHLIGHT_COLOR, matched_str]
+			i += matched_str.length()
+		else:
+			res += seg.substr(i, 1)
+			i += 1
+	return res
 
 
 func update_description(text: String) -> void:
+	_last_raw_desc = text
 	_set_desc_bbcode(text)
+	if card_def != null:
+		_rebuild_keyword_cards(card_def, text)
+
+
+func get_keyword_tooltip_text() -> String:
+	return _keyword_plain_text
+
+
+func get_rendered_desc_bbcode() -> String:
+	return _desc_label.text if _desc_label != null else ""
 
 
 func set_card_state(selected: bool, playable: bool, hint_text: String = "", ready_to_play: bool = false, dragging: bool = false, bonus_highlighted: bool = false) -> void:
@@ -610,6 +695,8 @@ func _layout_left_sub_badges() -> void:
 
 
 func _process(delta: float) -> void:
+	if _keyword_popup != null and _keyword_popup.visible:
+		_update_overlay_positions()
 	if is_bonus_highlighted and is_playable and not is_ready_to_play and _frame_style != null:
 		_bonus_pulse_t += delta * 4.5
 		var glow: float = 0.5 + 0.5 * sin(_bonus_pulse_t)
@@ -689,13 +776,19 @@ func _refresh_visual_state() -> void:
 		_frame_style.shadow_size = 10
 		modulate = Color(1.0, 1.0, 1.0, 1.0)
 
-	# 仅在静止选中阅读时显示精巧关键词气泡；拖拽或准备打出时绝不弹出
+	_sync_keyword_popup_visibility()
+
+
+func _sync_keyword_popup_visibility() -> void:
+	if _keyword_popup == null:
+		return
+	# 悬停或选中静止阅读时弹出旁侧独立关键词解释小卡片；拖拽或准备打出时自动隐藏防遮挡
 	var show_kw: bool = (
-		is_selected
+		(is_selected or _is_hovered)
 		and not is_dragging
 		and not is_ready_to_play
 		and show_keyword_tooltip_on_select
-		and not _keyword_label.text.is_empty()
+		and not _keyword_plain_text.is_empty()
 	)
 	_keyword_popup.visible = show_kw
 	if show_kw:
@@ -780,55 +873,126 @@ func _card_frame_palette(t: String, rarity: String) -> Dictionary:
 			}
 
 
-func _build_keyword_text(def: CardDefinition) -> String:
-	var lines: Array[String] = []
+func _collect_keyword_entries(def: CardDefinition, raw_desc: String) -> Array[Dictionary]:
+	## 自动双重收集关键词条目：既扫描卡面正文里实际出现的中文机制关键字，也读取 def.keywords 与职业特殊徽章
+	var entries: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	var plain_desc: String = raw_desc
+	var re := RegEx.new()
+	if re.compile("\\[[^\\]]*\\]") == OK:
+		plain_desc = re.sub(plain_desc, "", true)
+
+	# 1. 按正文中出现的关键字自动收录（确保任何牌面写了“出鞘/归鞘/碎剑/剑痕/活力”等词就 100% 弹出对应小卡片！）
+	for item in KEYWORD_GLOSSARY:
+		var kid: String = str(item["id"])
+		if seen.has(kid):
+			continue
+		var matched: bool = false
+		var term: String = str(item["term"])
+		if not term.is_empty() and plain_desc.contains(term):
+			matched = true
+		if not matched:
+			for al in item.get("aliases", []):
+				if plain_desc.contains(str(al)):
+					matched = true
+					break
+		if matched:
+			seen[kid] = true
+			entries.append({"title": str(item["title"]), "desc": str(item["desc"])})
+
+	# 2. 补充 def.keywords 显式声明的词条（防正文简称漏掉）
 	for kw in def.keywords:
-		match kw:
-			"vulnerable":
-				lines.append("【易伤】受到的攻击伤害提高 50%，每回合结束减少 1 层。")
-			"weak":
-				lines.append("【虚弱】造成的攻击伤害降低 25%，每回合结束减少 1 层。")
-			"strength":
-				lines.append("【力量】每次攻击造成的伤害永久增加对应数值。")
-			"dexterity":
-				lines.append("【敏捷】从卡牌获得的格挡永久增加对应数值。")
-			"poison":
-				lines.append("【中毒】回合开始时无视格挡失去等量生命，随后层数减 1。")
-			"shiv":
-				lines.append("【小刀】0 费 4 点伤害的消耗攻击衍生牌。")
-			"retain":
-				lines.append("【保留】回合结束时不会被自动弃置，留在手牌中。")
-			"sly":
-				lines.append("【奇巧】在你的回合内从手牌被丢弃时，自动免费打出。")
-			"thorns":
-				lines.append("【荆棘】受到敌人攻击时，对攻击者反击造成等量伤害。")
-			"innate":
-				lines.append("【固有】每场战斗开局必定出现在你的起始手牌中。")
-			"exhaust":
-				lines.append("【消耗】移出本场战斗的牌堆循环，进入消耗堆。")
-			"power":
-				lines.append("【能力】打出后在本场战斗中持续生效，不进弃牌堆。")
-			"self_damage":
-				lines.append("【失去生命】无视护甲直接扣血，可触发「撕裂」等自残联动。")
-			"block":
-				lines.append("【护甲】在下次回合开始前抵挡等量攻击伤害。")
-	if def.is_blood_stained(is_upgraded):
-		lines.append("【血染】能量不足时仍可打出：每缺少 1 点能量，消耗 1 点最大生命。")
-	if def.requires_arrow_to_play(is_upgraded):
-		lines.append("【需箭矢】需箭袋中有可用羽箭；射出后钉在敌人身上，攻击满 3 次或拔箭即可回收。")
+		var kw_s: String = str(kw)
+		if seen.has(kw_s):
+			continue
+		for item in KEYWORD_GLOSSARY:
+			if str(item["id"]) == kw_s:
+				seen[kw_s] = true
+				entries.append({"title": str(item["title"]), "desc": str(item["desc"])})
+				break
+
+	# 3. 职业特殊角标补充说明
+	if def.is_blood_stained(is_upgraded) and not seen.has("blood_stained"):
+		seen["blood_stained"] = true
+		entries.append({"title": "血染", "desc": "能量不足时仍可打出：每缺少 1 点能量，消耗 1 点最大生命。"})
+	if def.requires_arrow_to_play(is_upgraded) and not seen.has("arrow"):
+		seen["arrow"] = true
+		entries.append({"title": "需箭矢", "desc": "需箭袋中有可用羽箭；射出后钉在敌人身上，攻击满 3 次或拔箭即可回收。"})
 	var suit_kw: String = def.get_suit(is_upgraded)
 	if not suit_kw.is_empty():
 		var suit_desc_map: Dictionary = {
-			"spade": "【花色：♠黑桃】单回合打出 3 张黑桃触发同花（8点飞牌伤害）；集齐四花色获大满贯彩金！",
-			"heart": "【花色：♥红桃】单回合打出 3 张红桃触发同花（+7格挡）；集齐四花色获大满贯彩金！",
-			"club": "【花色：♣梅花】单回合打出 3 张梅花触发同花（抽1牌&诡器+2伤）；集齐四花色获大满贯彩金！",
-			"diamond": "【花色：♦方块】单回合打出 3 张方块触发同花（+4赌金&+1能量）；集齐四花色获大满贯彩金！"
+			"spade": {"title": "花色：♠黑桃", "desc": "单回合打出 3 张黑桃触发同花（8点飞牌伤害）；集齐四花色获大满贯彩金！"},
+			"heart": {"title": "花色：♥红桃", "desc": "单回合打出 3 张红桃触发同花（+7格挡）；集齐四花色获大满贯彩金！"},
+			"club": {"title": "花色：♣梅花", "desc": "单回合打出 3 张梅花触发同花（抽1牌&诡器+2伤）；集齐四花色获大满贯彩金！"},
+			"diamond": {"title": "花色：♦方块", "desc": "单回合打出 3 张方块触发同花（+4赌金&+1能量）；集齐四花色获大满贯彩金！"}
 		}
 		if suit_desc_map.has(suit_kw):
-			lines.append(str(suit_desc_map[suit_kw]))
+			entries.append(suit_desc_map[suit_kw])
 	if def.get_charge_max(is_upgraded) > 0:
-		lines.append("【武器充能】每消耗 1 份材料，牌库所有充能卡进度 +1；蓄满即可激发超载效果。")
-	return "\n".join(lines)
+		entries.append({"title": "武器充能", "desc": "每消耗 1 份材料，牌库所有充能卡进度 +1；蓄满即可激发超载效果。"})
+
+	# 最多保留 5 张独立小卡片，确保信息聚焦不挡屏
+	if entries.size() > 5:
+		entries = entries.slice(0, 5)
+	return entries
+
+
+func _rebuild_keyword_cards(def: CardDefinition, raw_desc: String) -> void:
+	if _keyword_popup == null:
+		return
+	for ch in _keyword_popup.get_children():
+		ch.queue_free()
+	var entries: Array[Dictionary] = _collect_keyword_entries(def, raw_desc)
+	var plain_lines: Array[String] = []
+	for ent in entries:
+		var t: String = str(ent["title"])
+		var d: String = str(ent["desc"])
+		plain_lines.append("【%s】%s" % [t, d])
+
+		var tip_card := PanelContainer.new()
+		tip_card.custom_minimum_size = Vector2(256, 0)
+		tip_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tip_st := StyleBoxFlat.new()
+		tip_st.bg_color = Color(0.06, 0.08, 0.14, 0.96)
+		tip_st.border_color = Color("#eab308")
+		tip_st.set_border_width_all(2)
+		tip_st.set_corner_radius_all(9)
+		tip_st.shadow_color = Color(0.0, 0.0, 0.0, 0.58)
+		tip_st.shadow_size = 7
+		tip_st.shadow_offset = Vector2(0, 3)
+		tip_st.content_margin_left = 11
+		tip_st.content_margin_right = 11
+		tip_st.content_margin_top = 7
+		tip_st.content_margin_bottom = 7
+		tip_card.add_theme_stylebox_override("panel", tip_st)
+
+		var tip_vbox := VBoxContainer.new()
+		tip_vbox.add_theme_constant_override("separation", 2)
+		tip_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tip_card.add_child(tip_vbox)
+
+		var title_lbl := Label.new()
+		title_lbl.text = "◆ %s" % t
+		title_lbl.add_theme_font_size_override("font_size", 15)
+		title_lbl.add_theme_color_override("font_color", Color("#fde047"))
+		title_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 1.0))
+		title_lbl.add_theme_constant_override("outline_size", 3)
+		title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tip_vbox.add_child(title_lbl)
+
+		var body_lbl := Label.new()
+		body_lbl.text = d
+		body_lbl.custom_minimum_size = Vector2(230, 0)
+		body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body_lbl.add_theme_font_size_override("font_size", 13)
+		body_lbl.add_theme_color_override("font_color", Color("#f8fafc"))
+		body_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+		body_lbl.add_theme_constant_override("outline_size", 2)
+		body_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tip_vbox.add_child(body_lbl)
+
+		_keyword_popup.add_child(tip_card)
+	_keyword_plain_text = "\n".join(plain_lines)
 
 
 func play_transform_flip() -> void:
@@ -913,12 +1077,18 @@ class _CostGemBadge extends Control:
 
 
 func _on_card_mouse_entered() -> void:
+	_is_hovered = true
 	card_hover_started.emit(self)
+	if not _hover_z_boosted and z_index < 20:
+		_pre_hover_z = z_index
+		z_index = 45
+		_hover_z_boosted = true
+	_sync_keyword_popup_visibility()
 	if not enable_hover_zoom or not is_inside_tree():
 		return
 	if _hover_base_scale == Vector2.ZERO:
 		_hover_base_scale = scale
-	z_index = 24
+	z_index = 45
 	pivot_offset = size * 0.5
 	if _hover_tween != null and _hover_tween.is_valid():
 		_hover_tween.kill()
@@ -927,7 +1097,12 @@ func _on_card_mouse_entered() -> void:
 
 
 func _on_card_mouse_exited() -> void:
+	_is_hovered = false
 	card_hover_ended.emit(self)
+	_sync_keyword_popup_visibility()
+	if _hover_z_boosted:
+		z_index = _pre_hover_z
+		_hover_z_boosted = false
 	if not enable_hover_zoom or not is_inside_tree():
 		return
 	var restore_scale: Vector2 = _hover_base_scale if _hover_base_scale != Vector2.ZERO else Vector2.ONE

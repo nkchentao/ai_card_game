@@ -15,7 +15,7 @@
 | 04 | 关卡与地图节点 | [04_level_and_map.md](./design/04_level_and_map.md) | Phase 18.1 定稿 | [04_level_and_map_impl.md](./implementation/04_level_and_map_impl.md) | Phase 18.1 定稿 | Phase 18.1 已同步（STS1:1纵向15层+Boss地图 + 营火休息处邪教徒【献祭】删牌获永久开局仪式与金色羽毛+） |
 | 05 | 难度曲线与敌人 AI | [05_difficulty_scaling.md](./design/05_difficulty_scaling.md) | Phase 1 定稿（远期待深化） | [05_difficulty_scaling_impl.md](./implementation/05_difficulty_scaling_impl.md) | Phase 5.4 定稿 | Phase 5.4 已同步（三幕四版81场遭遇+全精英/Boss官方特性1:1精准对齐） |
 | 06 | 遗物、成长与存档 | [06_relics_and_progression.md](./design/06_relics_and_progression.md) | Phase 19.0 定稿 | [06_progression_and_save_impl.md](./implementation/06_progression_and_save_impl.md) | Phase 19.0 定稿 | Phase 19.0 已同步（全库 STS2 宝物 + 模式一聚类/原有各12宝物 + 模式二藏锋专属【青铜剑穗】） |
-| 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | Phase 20.0 定稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | Phase 20.0 定稿 | Phase 20.0 已同步（Steam商业级鲜亮明快手绘战斗UI、六大标准资产自动绑定管线、全角色单张立绘通用打击感与VFXPlayer序列帧系统） |
+| 07 | 美术规范与三端 UI | [07_art_and_ui.md](./design/07_art_and_ui.md) | Phase 20.1 定稿 | [07_ui_and_assets_impl.md](./implementation/07_ui_and_assets_impl.md) | Phase 20.1 定稿 | Phase 20.1 已同步（Steam商业级鲜亮手绘战斗UI、六大标准资产自动绑定、全角色通用打击感与VFXPlayer、全量卡牌关键字自动飘黄与独立堆叠解释小卡片） |
 | 08 | 局域网联机合作模式 | [08_lan_coop_multiplayer.md](./design/08_lan_coop_multiplayer.md) | Phase 8.0 定稿 | [08_lan_coop_multiplayer_impl.md](./implementation/08_lan_coop_multiplayer_impl.md) | Phase 16.1 定稿 | Phase 16.1 已同步（高对比双栏联机大厅 + 内置全触屏大按钮 IP:端口数字小键盘 + 剪贴板智能粘贴 + 局域网 UDP 房间自动发现一键直连 + 2~4人STS2全规则） |
 
 ---
