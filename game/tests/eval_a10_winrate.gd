@@ -373,7 +373,7 @@ func _simulate_full_3_act_run(
 
 				global_stage += 1
 			elif nkind == "shop":
-				# 商店 AI（1:1 对齐真实商店：删牌 + 强推卡 + 药水货架 + 遗物货架）
+				# 商店 AI（A10 大师级黄金消费顺序：1.删基础打击 → 2.买 S 级强推卡 → 3.补齐救命/Boss顶级药水 → 4.买顶级遗物 → 5.余钱看一般推荐卡）
 				if gold >= remove_cost:
 					var rm_idx: int = _find_worst_basic_index(deck)
 					if rm_idx >= 0:
@@ -384,7 +384,8 @@ func _simulate_full_3_act_run(
 					card_db, rng, DIFFICULTY_LEVEL, RunMapService.DEFAULT_SHOP_CARD_COUNT,
 					deck, syn_svc, role_id, allowed_pools
 				)
-				for _buy_round in range(2):
+				# 第 1 轮只买真正 S 级强推卡（tier == 2）
+				for _buy_s in range(2):
 					var s_advs: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
 						shop_stock, deck, card_db, syn_svc,
 						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "owned_relics": owned_relics, "role_id": role_id}
@@ -394,10 +395,8 @@ func _simulate_full_3_act_run(
 					for si in range(s_advs.size()):
 						if bool(shop_stock[si].get("sold", false)):
 							continue
-						var t_s: int = int(s_advs[si]["tier"])
-						var sc_s: float = float(s_advs[si]["score"])
-						if t_s > 0 and sc_s > b_sc and gold >= int(shop_stock[si].get("price", 999)):
-							b_sc = sc_s
+						if int(s_advs[si]["tier"]) >= 2 and float(s_advs[si]["score"]) > b_sc and gold >= int(shop_stock[si].get("price", 999)):
+							b_sc = float(s_advs[si]["score"])
 							b_idx = si
 					if b_idx < 0:
 						break
@@ -408,7 +407,7 @@ func _simulate_full_3_act_run(
 					var sdef: CardDefinition = chosen_it["def"]
 					deck.append(sdef.id + ("+" if bool(chosen_it.get("upgraded", false)) else ""))
 
-				# 商店药水购买：药水槽空且缺保命/强力药水时优先买入高性价比药水（如火焰/格挡/力量/敏捷/集中/瓶装精灵/甲虫汁/罐装幽灵）
+				# 商店药水购买：优先配齐 2~3 瓶顶级救命/Boss 药水（瓶装精灵/罐装幽灵/甲虫汁/力量/敏捷/集中/恐惧/火焰/格挡/先古）
 				var max_ps_s: int = PotionDatabase.calc_max_potion_slots(owned_relics)
 				if potions.size() < max_ps_s and gold >= 50 and not PotionDatabase.has_sozu(owned_relics):
 					var shop_pots: Array[Dictionary] = potion_db.roll_shop_potions(rng, 3, allowed_pools)
@@ -418,17 +417,15 @@ func _simulate_full_3_act_run(
 						var sp_price: int = int(sp.get("price", 50))
 						var sp_pot: Dictionary = sp.get("potion", {})
 						var sp_id: String = str(sp_pot.get("id", ""))
-						if gold >= sp_price and sp_id in ["fairy_in_a_bottle", "ghost_in_a_jar", "beetle_juice", "strength_potion", "dexterity_potion", "focus_potion", "fire_potion", "block_potion", "fortify_potion", "bone_brew", "fruit_juice", "blood_potion", "heart_of_iron", "explosive_potion"]:
+						if gold >= sp_price and sp_id in ["fairy_in_a_bottle", "ghost_in_a_jar", "beetle_juice", "strength_potion", "dexterity_potion", "focus_potion", "fear_potion", "fire_potion", "block_potion", "fortify_potion", "bone_brew", "fruit_juice", "blood_potion", "heart_of_iron", "explosive_potion", "ancient_potion", "weak_potion", "duplication_potion"]:
 							gold -= sp_price
 							potions.append(sp_pot.duplicate(true))
-							if potions.size() >= mini(2, max_ps_s):
-								break
 
 				if gold >= 150:
 					var rolled_rel: Array[Dictionary] = relic_db.roll_shop_relics(rng, _extract_relic_ids(owned_relics), 3, deck, card_db)
 					var best_rel: Dictionary = {}
 					var best_rel_mp: int = 0
-					var best_rel_val: float = 28.0 # 只有真正强力的 A/S 级遗物才花 150~300 金购买，绝不盲买垃圾遗物！
+					var best_rel_val: float = 30.0
 					for rel in rolled_rel:
 						var mp: int = int(rel.get("merchant_price", rel.get("price", 0)))
 						if mp <= 0:
@@ -454,13 +451,34 @@ func _simulate_full_3_act_run(
 						gold = int(run_state["gold"])
 						deck = _sync_deck_from_run_state(run_state)
 						potions = _sync_potions_from_run_state(run_state)
+
+				# 若牌组还很精简(< 20 张)且有余钱，允许补 1 张一般推荐卡
+				if deck.size() < 20 and gold >= 75:
+					var s_advs2: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
+						shop_stock, deck, card_db, syn_svc,
+						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "owned_relics": owned_relics, "role_id": role_id}
+					)
+					var b2_idx: int = -1
+					var b2_sc: float = -999.0
+					for si2 in range(s_advs2.size()):
+						if bool(shop_stock[si2].get("sold", false)):
+							continue
+						if int(s_advs2[si2]["tier"]) >= 1 and float(s_advs2[si2]["score"]) > b2_sc and gold >= int(shop_stock[si2].get("price", 999)):
+							b2_sc = float(s_advs2[si2]["score"])
+							b2_idx = si2
+					if b2_idx >= 0:
+						var chosen_it2: Dictionary = shop_stock[b2_idx]
+						gold -= int(chosen_it2.get("price", 50))
+						var sdef2: CardDefinition = chosen_it2["def"]
+						deck.append(sdef2.id + ("+" if bool(chosen_it2.get("upgraded", false)) else ""))
+
 				run_state["gold"] = gold
 				run_state["deck_ids"] = deck
 				run_state["potions"] = potions
 				global_stage += 1
 			elif nkind == "rest":
 				var floor_num: int = int(node.get("floor", 0))
-				var heal_th: float = 0.80 if floor_num >= 13 else 0.65
+				var heal_th: float = 0.86 if floor_num >= 13 else 0.72
 				if float(hp) / float(max_hp) < heal_th:
 					hp = mini(max_hp, hp + RunMapService.calc_rest_heal_amount(max_hp))
 				else:
@@ -601,11 +619,6 @@ func _pick_average_natural_path(graph: Dictionary, rng: SeededRNG) -> Array[Dict
 					non_elites.append(ci)
 			if not non_elites.is_empty():
 				picked_idx = non_elites[rng.randi_range(0, non_elites.size() - 1)]
-		elif elites_taken < 2 and int(cur.get("floor", 0)) >= 5:
-			for ci in cand_idxs:
-				if str((nodes_arr[ci] as Dictionary).get("tier", "")) == "elite":
-					picked_idx = ci
-					break
 		var picked_nd: Dictionary = nodes_arr[picked_idx]
 		if str(picked_nd.get("tier", "")) == "elite":
 			elites_taken += 1

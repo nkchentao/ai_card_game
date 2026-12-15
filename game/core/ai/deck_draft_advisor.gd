@@ -13,10 +13,10 @@ const TIER_NONE: int = 0
 const TIER_MEDIUM: int = 1
 const TIER_STRONG: int = 2
 
-const REWARD_STRONG_THRESHOLD: float = 12.2
-const REWARD_MEDIUM_THRESHOLD: float = 7.4
-const SHOP_STRONG_THRESHOLD: float = 13.5
-const SHOP_MEDIUM_THRESHOLD: float = 8.4
+const REWARD_STRONG_THRESHOLD: float = 12.6
+const REWARD_MEDIUM_THRESHOLD: float = 8.4
+const SHOP_STRONG_THRESHOLD: float = 13.8
+const SHOP_MEDIUM_THRESHOLD: float = 9.2
 
 # 唯一开关/高费不可重复盲抓能力牌（已有 1 张后第 2 张严禁再抓）
 const UNIQUE_NO_DUP_POWERS: Array[String] = [
@@ -145,25 +145,30 @@ static func evaluate_offer_cards(
 		if S_TIER_ANCHOR_IDS.has(def.id):
 			syn_bonus += 3.6
 
-		# 4. 牌库臃肿、高费卡手、空城条件牌与重复冗余严格惩罚（把通关卡组精控在 17~23 张高纯度精锐！）
+		# 4. 铁腕卡组精简控制（以真实总牌数 deck_size 为准，把通关卡组严格压在 17~22 张高纯度精锐！）
+		var deck_size_i: int = int(profile["deck_size"])
+		var is_zero_draw_god: bool = (c_card <= 0.0 and (d_card >= 1.0 or bool(m["generates_energy"])))
 		var penalty: float = 0.0
-		if net_size >= 14.0 and d_card <= 0.0 and not is_one_shot:
-			penalty += (net_size - 13.0) * 0.88
-		if net_size >= 20.0 and d_card < 1.5:
-			penalty += (net_size - 19.0) * 1.75
+		if deck_size_i >= 17 and not is_zero_draw_god:
+			penalty += float(deck_size_i - 16) * (0.65 if is_one_shot else 1.05)
+		if deck_size_i >= 21 and not is_zero_draw_god:
+			penalty += float(deck_size_i - 20) * (1.25 if is_one_shot else 2.15)
+		if deck_size_i >= 25 and not is_zero_draw_god:
+			penalty += float(deck_size_i - 24) * 2.80
 		var copies: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
 		if def.type == "power":
 			if copies >= 1 and UNIQUE_NO_DUP_POWERS.has(def.id):
-				penalty += 18.0 # 唯一性关键能力牌绝不重复抓第 2 张！
-			elif copies >= 2:
-				penalty += float(copies - 1) * 9.0
+				penalty += 20.0 # 唯一性关键能力牌绝不重复抓第 2 张！
+			elif copies >= 1:
+				penalty += float(copies) * 4.5
 			# 3 费超高费慢热大能力在 Act 1 只有 3 费时极易卡死暴毙
 			if c_card >= 3.0 and base_e <= 3.0 and stage_index < 12:
-				penalty += 6.8
-		elif copies >= 2 and d_card <= 0.0:
-			penalty += float(copies - 1) * 2.8
+				penalty += 7.5
+		elif copies >= 1 and not is_zero_draw_god:
+			# 严防 3 张战鼓 / 3 张领会 / 3 张编译驱动器污染卡组！
+			penalty += 3.2 if copies == 1 else (9.5 + float(copies - 2) * 5.0)
 		if c_card >= 2.0 and base_e <= 3.0 and float(profile["high_cost_ratio"]) >= 0.24 and not bool(m["generates_energy"]):
-			penalty += 3.5
+			penalty += 3.8
 
 		# 空城条件牌严防：没有足够前置配合件时，绝不盲抓依赖型 Payoff 牌！
 		var tag_counts_p: Dictionary = profile["tag_counts"]
@@ -544,6 +549,9 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 						draw_total += amt * 0.85
 					"next_turn_energy":
 						energy_gain += amt * 0.85
+					"borrowed_time_cost":
+						# 《预借时间》让本回合全牌费 +1，极高负面代价，严防 AI 当成无代价 +4 费神卡狂抓！
+						utility_val -= 24.0
 					_:
 						if def.type == "power":
 							is_scaling = true
@@ -630,14 +638,16 @@ static func _evaluate_stage_and_archetype_need(
 	var base_e: float = float(profile["base_energy"])
 	var tag_counts: Dictionary = profile["tag_counts"]
 
-	# 1. Act 1 前期（第 0~10 层）：极度渴求高效前置爆发输出（秒杀小怪/防拖死）+ 优质低费防/AOE；拒接慢热高费牌
+	# 1. Act 1 前期（第 0~10 层）：极度渴求高效前置爆发输出（秒杀小怪/异蛙扭动虫/防拖死）+ 优质低费防/AOE；拒接纯技能/慢热高费牌
 	if stage_index <= 10:
-		if non_basic_atk < 5 and float(m["dmg"]) >= 9.0 and float(m["c"]) <= 2.0:
+		if non_basic_atk < 4 and float(m["dmg"]) >= 8.0 and float(m["c"]) <= 2.0:
 			var eff_dmg: float = float(m["dmg"]) / maxf(0.8, float(m["c"]))
-			bonus += 3.6 if eff_dmg >= 11.0 else 2.6
+			bonus += 6.2 if non_basic_atk < 2 else (4.5 if eff_dmg >= 10.0 else 3.2)
 			reasons.append("补足前期抢杀爆发")
+		elif non_basic_atk < 2 and def.type != "attack" and float(m["dmg"]) < 5.0 and not bool(m["has_block"]):
+			bonus -= 4.5
 		if def.type == "power" and float(m["c"]) >= 2.0 and non_basic_atk < 3:
-			bonus -= 2.2
+			bonus -= 3.2
 
 	# 2. Act 1 中段 ~ Act 2 全程（第 3~31 层）：群体清场 AOE（对抗史莱姆/蛞蝓/地精/异螨）与高效防/虚弱极其关键
 	if stage_index >= 2 and stage_index <= 31 and aoe_cnt < 2 and bool(m["is_aoe"]):
@@ -790,7 +800,7 @@ static func score_relic(
 		"ectoplasm":
 			sc -= 18.0 if act_num <= 2 else 4.0
 		"velvet_choker":
-			sc -= 20.0 if role_id in ["classic_silent", "classic_defect"] else 4.0
+			sc -= 42.0
 		"cursed_pearl", "hefty_tablet", "sere_talon", "calling_bell":
 			sc -= 6.0
 

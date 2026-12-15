@@ -233,11 +233,17 @@ static func _verify_terminal_via_real_end_turn(sim_ctrl: CombatController, init_
 			continue
 		if e.is_dormant:
 			score += 36.0
+			# 休眠待重生 Boss（如实验体多形态进化 / 千足虫接续）后续还有巨量血条，必须计入 fight_horizon 鼓励免费回合狂铺能力！
+			var dorm_adapt: int = e.get_status("adaptable")
+			if dorm_adapt > 0:
+				total_enemy_hp += float(dorm_adapt) * 220.0
+			elif e.get_status("reattach") > 0:
+				total_enemy_hp += float(e.get_status("reattach"))
 			continue
 		alive_enemies += 1
 		var th: float = _estimate_enemy_turn_threat(e, p, sim_ctrl)
 		var e_hp: float = maxf(0.0, float(e.hp) - float(e.get_status("poison")) * 1.65 - float(e.get_status("doom")) * 1.05)
-		total_enemy_hp += e_hp
+		total_enemy_hp += e_hp + float(e.get_status("adaptable")) * 220.0
 		var focus_m: float = 1.0 + clampf(th / 36.0, 0.0, 0.42)
 		if e.get_status("thorns") > 0:
 			focus_m += 0.25
@@ -347,25 +353,35 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 			return {"type": "use_potion", "slot_idx": pi0, "target_idx": 0, "reason": "饮用果汁永久提升最大生命"}
 
 	var is_hard: bool = (st.encounter_tier in ["elite", "boss"])
-	if not is_hard or st.turn_number > 2:
+	if not is_hard:
 		return {}
 	var alive_hp: int = 0
 	var main_tgt: int = 0
 	var max_hp_e: int = -1
 	for ei in range(st.enemies.size()):
 		if st.enemies[ei].is_targetable():
-			alive_hp += st.enemies[ei].hp
+			alive_hp += st.enemies[ei].hp + st.enemies[ei].get_status("adaptable") * 200
 			if st.enemies[ei].hp > max_hp_e:
 				max_hp_e = st.enemies[ei].hp
 				main_tgt = ei
-	if alive_hp < 65:
+	if alive_hp < 45:
 		return {}
 	for pi in range(st.active_potions.size()):
 		var pid: String = str(st.active_potions[pi].get("id", ""))
-		if pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir"]:
+		# 永久/长线增益药：开局前 3 回合抢喝吃满全战收益
+		if st.turn_number <= 3 and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
 				continue
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "精英/Boss开局先手饮用核心增益药水"}
+		# 恐惧药水(3层易伤)/虚弱药水/攻击技能药：精英/Boss 只要敌人还活着且没上满该减益，先手直接喝！绝不揣到死！
+		if pid == "fear_potion" and st.enemies[main_tgt].get_status("vulnerable") <= 0:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "精英/Boss先手饮用恐惧药水挂3层易伤"}
+		if pid == "weak_potion" and st.enemies[main_tgt].get_status("weak") <= 0 and st.turn_number <= 5:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "精英/Boss饮用虚弱药水压低伤害"}
+		if pid in ["attack_potion", "skill_potion", "cunning_potion", "swift_potion", "energy_potion", "duplication_potion", "liquid_memories"] and st.turn_number <= 4:
+			if pid in ["energy_potion", "duplication_potion"] and st.hand.size() < 3:
+				continue
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "精英/Boss饮用强力战术展开药水"}
 	return {}
 
 
@@ -403,27 +419,27 @@ static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: fl
 				best_tgt_threat = th
 				primary_tgt = ei
 
-	# 决定是否值得考虑喝药水以及所需最低收益门槛（小怪战严控省药，确保精英/Boss 战满兜决战！）
+	# 决定是否值得考虑喝药水以及所需最低收益门槛（小怪战严控省药，精英/Boss 战全程绝不揣药进棺材！）
 	var should_consider: bool = false
 	var min_gain: float = 55.0
 	if is_lethal_danger:
 		should_consider = true
-		min_gain = 10.0
-	elif hp_ratio < 0.35 and raw_inc >= 12:
+		min_gain = 8.0
+	elif hp_ratio < 0.42 and raw_inc >= 10:
+		should_consider = true
+		min_gain = 22.0
+	elif raw_inc >= 20 and hp_ratio < 0.62 and not is_hard_fight:
+		should_consider = true
+		min_gain = 40.0
+	elif is_boss and alive_hp_sum >= 30:
+		should_consider = true
+		min_gain = 20.0
+	elif is_hard_fight and alive_hp_sum >= 35:
 		should_consider = true
 		min_gain = 26.0
-	elif raw_inc >= 22 and hp_ratio < 0.55 and not is_hard_fight:
+	elif slots_full and alive_hp_sum >= 35 and raw_inc >= 10:
 		should_consider = true
-		min_gain = 44.0
-	elif is_boss and st.turn_number <= 4 and alive_hp_sum >= 45:
-		should_consider = true
-		min_gain = 24.0
-	elif is_hard_fight and st.turn_number <= 3 and alive_hp_sum >= 50:
-		should_consider = true
-		min_gain = 30.0
-	elif slots_full and alive_hp_sum >= 40 and raw_inc >= 12:
-		should_consider = true
-		min_gain = 38.0
+		min_gain = 32.0
 
 	if not should_consider:
 		return {}
@@ -921,6 +937,11 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			continue
 		if e.is_dormant:
 			score += 36.0
+			var dorm_adapt2: int = e.get_status("adaptable")
+			if dorm_adapt2 > 0:
+				total_enemy_hp += float(dorm_adapt2) * 220.0
+			elif e.get_status("reattach") > 0:
+				total_enemy_hp += float(e.get_status("reattach"))
 			continue
 		alive_enemies += 1
 		var threat_e: float = _estimate_enemy_turn_threat(e, p, ctrl)
@@ -936,7 +957,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		else:
 			e_hp = maxf(0.0, e_hp - float(poison_v) * 1.65 - float(doom_v) * 1.05)
 
-		total_enemy_hp += e_hp
+		total_enemy_hp += e_hp + float(e.get_status("adaptable")) * 220.0
 		total_enemy_block += float(e.block)
 
 		# 动态伤害价值（黄金均衡比：2.45 ~ 3.38/伤）：既不卖血暴毙，也绝不当乌龟！

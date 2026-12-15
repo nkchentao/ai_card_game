@@ -1088,11 +1088,11 @@
       "max_hp": 400,
       "strict_cycle": true,
       "portrait_path": "res://assets/art/monsters/queen.svg",
-      "description": "《杀戮尖塔 2》女王：首回合傀儡丝线束缚限牌 → 次回合「你是我的了」施加 99 层脆弱/虚弱/易伤 → 持续为自己叠甲并给火炬头聚合体全体加力量。",
+      "description": "《杀戮尖塔 2》女王：首回合傀儡丝线塞入负面状态牌 → 次回合「你是我的了」施加脆弱/虚弱/易伤 → 持续为自己叠甲并给火炬头聚合体全体加力量。",
       "innate_statuses": {},
       "moves": [
-        {"id": "puppet_strings", "name": "傀儡丝线", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "sloth", "amount": 1}]},
-        {"id": "you_are_mine", "name": "你是我的了", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "frail", "amount": 99}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 99}, {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 99}]},
+        {"id": "puppet_strings", "name": "傀儡丝线", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "dazed", "pile": "discard", "amount": 2}]},
+        {"id": "you_are_mine", "name": "你是我的了", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "frail", "amount": 2}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 2}, {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 2}]},
         {"id": "burn_bright_for_me", "name": "为我尽力燃烧吧", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 20}, {"type": "apply_status", "target": "all_enemies", "status": "strength", "amount": 3}]},
         {"id": "off_with_your_head", "name": "将头砍下", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 5}]},
         {"id": "execution", "name": "处决", "intent_type": "attack", "actions": [{"type": "damage", "amount": 15, "hits": 1}]}
@@ -1673,11 +1673,11 @@
       "description": "《杀戮尖塔 2》瀑布巨兽：持续积蓄【蒸汽喷发】层数，被击杀瞬间引爆全部蒸汽造成等额伤害（可被格挡抵消）！",
       "innate_statuses": {"steam_eruption": 12},
       "moves": [
-        {"id": "pressurize", "name": "增压蓄汽", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "steam_eruption", "amount": 8}]},
-        {"id": "stomp", "name": "践踏", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 15, "hits": 1}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 1}, {"type": "apply_status", "target": "self", "status": "steam_eruption", "amount": 5}]},
-        {"id": "ram", "name": "撞击", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 12, "hits": 1}, {"type": "apply_status", "target": "self", "status": "steam_eruption", "amount": 5}]},
-        {"id": "siphon", "name": "虹吸", "intent_type": "buff", "actions": [{"type": "heal_self", "amount": 28}, {"type": "apply_status", "target": "self", "status": "steam_eruption", "amount": 6}]},
-        {"id": "pressure_gun", "name": "压力炮", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 14, "hits": 1}, {"type": "apply_status", "target": "self", "status": "steam_eruption", "amount": 6}]}
+        {"id": "pressurize", "name": "增压蓄汽", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "steam_eruption", "amount": 4}]},
+        {"id": "stomp", "name": "践踏", "intent_type": "attack_debuff", "actions": [{"type": "damage", "amount": 15, "hits": 1}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 1}, {"type": "apply_status", "target": "self", "status": "steam_eruption", "amount": 3}]},
+        {"id": "ram", "name": "撞击", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 12, "hits": 1}, {"type": "apply_status", "target": "self", "status": "steam_eruption", "amount": 3}]},
+        {"id": "siphon", "name": "虹吸", "intent_type": "buff", "actions": [{"type": "heal_self", "amount": 22}, {"type": "apply_status", "target": "self", "status": "steam_eruption", "amount": 3}]},
+        {"id": "pressure_gun", "name": "压力炮", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 14, "hits": 1}, {"type": "apply_status", "target": "self", "status": "steam_eruption", "amount": 3}]}
       ],
       "pattern_opening": ["pressurize"],
       "pattern_loop": ["stomp", "ram", "siphon", "pressure_gun", "pressurize"]
