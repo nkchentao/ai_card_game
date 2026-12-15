@@ -7,8 +7,8 @@ extends SceneTree
 ## 2. 每场战斗 100% 由 CombatAISolver 自动打牌，每次奖励选牌与商店买牌 100% 由 DeckDraftAdvisor 决定；
 ## 3. 输出完整胜率、各幕通关率、死因统计、平均耗时与调优诊断。
 
-const DIFFICULTY_LEVEL: int = 5 # 当前游戏最高难度：Lv.5 噩梦（敌血 155% · 敌攻 140%）
-const RUNS_PER_ROLE: int = 4    # 5 位原版主职业 × 4 局 = 20 局完整三幕（总计 ~550 场真实高难战斗）
+const DIFFICULTY_LEVELS_TO_TEST: Array[int] = [3, 4, 5] # 同步对照：Lv.3标准(100%/100%) / Lv.4精英(125%/120%) / Lv.5噩梦(155%/140%)
+const RUNS_PER_ROLE: int = 2    # 每难度 5 职业 × 2 局 = 10 局完整三幕（外加首战逐回合显微诊断）
 const TEST_ROLES: Array[String] = [
 	"classic_ironclad",
 	"classic_silent",
@@ -21,7 +21,7 @@ const TEST_ROLES: Array[String] = [
 func _init() -> void:
 	var t0: int = Time.get_ticks_msec()
 	print("=================================================================")
-	print("  开始最高难度 Lv.%d（噩梦：敌血155%%·敌攻140%%）三幕全流程胜率压测" % DIFFICULTY_LEVEL)
+	print("  开始多难度（Lv.3标准 / Lv.4精英 / Lv.5噩梦）三幕全流程胜率诊断压测")
 	print("  路线策略：不挑神图，每幕走平均自然路线（小怪+精英+商店+火堆+宝箱+Boss）")
 	print("=================================================================")
 
@@ -40,89 +40,95 @@ func _init() -> void:
 	syn_svc.load_from_file("res://data/card_synergy_clusters.json")
 
 	var classic_roles_map: Dictionary = _load_classic_roles()
-	var total_runs: int = 0
-	var total_wins: int = 0
-	var act1_clears: int = 0
-	var act2_clears: int = 0
-	var total_battles: int = 0
-	var total_elites: int = 0
-	var total_bosses: int = 0
-	var total_turns_all: int = 0
-	var total_cards_all: int = 0
-	var death_reasons: Dictionary = {}
+	for diff_lv in DIFFICULTY_LEVELS_TO_TEST:
+		print("=================================================================")
+		print("  >>> 开始 Lv.%d 三幕全流程胜率实测（平均自然路线） <<<" % diff_lv)
+		print("=================================================================")
+		var total_runs: int = 0
+		var total_wins: int = 0
+		var act1_clears: int = 0
+		var act2_clears: int = 0
+		var total_battles: int = 0
+		var total_elites: int = 0
+		var total_bosses: int = 0
+		var total_turns_all: int = 0
+		var total_cards_all: int = 0
+		var death_reasons: Dictionary = {}
 
-	for r_idx in range(TEST_ROLES.size()):
-		var role_id: String = TEST_ROLES[r_idx]
-		var role_cfg: Dictionary = classic_roles_map.get(role_id, {})
-		var role_name: String = str(role_cfg.get("name", role_id))
-		var role_pool: String = str(role_cfg.get("card_pool", "ironclad"))
-		var starter_deck: Array[String] = []
-		for cid in role_cfg.get("starter_deck", []):
-			starter_deck.append(str(cid))
-		var starter_relic: Dictionary = relic_db.get_relic_for_role(role_id)
+		for r_idx in range(TEST_ROLES.size()):
+			var role_id: String = TEST_ROLES[r_idx]
+			var role_cfg: Dictionary = classic_roles_map.get(role_id, {})
+			var role_name: String = str(role_cfg.get("name", role_id))
+			var role_pool: String = str(role_cfg.get("card_pool", "ironclad"))
+			var starter_deck: Array[String] = []
+			for cid in role_cfg.get("starter_deck", []):
+				starter_deck.append(str(cid))
+			var starter_relic: Dictionary = relic_db.get_relic_for_role(role_id)
 
-		var role_wins: int = 0
-		for run_i in range(RUNS_PER_ROLE):
-			total_runs += 1
-			var seed_val: int = 50000 + r_idx * 1000 + run_i * 73
-			var res: Dictionary = _simulate_full_3_act_run(
-				card_db, enemy_db, relic_db, syn_svc,
-				role_id, role_name, role_pool, starter_deck, starter_relic,
-				seed_val
-			)
-			var bf: int = int(res.get("battles_fought", 0))
-			var ef: int = int(res.get("elites_fought", 0))
-			var bsf: int = int(res.get("bosses_fought", 0))
-			var turns_r: int = int(res.get("turns_played", 0))
-			var cards_r: int = int(res.get("cards_played", 0))
-			total_battles += bf
-			total_elites += ef
-			total_bosses += bsf
-			total_turns_all += turns_r
-			total_cards_all += cards_r
-			if bool(res["victory"]) and (bf < 15 or bsf < 3 or turns_r < 35 or cards_r < 80):
-				printerr("FATAL: 检测到无效假通关（战斗=%d, Boss=%d, 回合=%d, 出牌=%d），中止压测！" % [bf, bsf, turns_r, cards_r])
-				quit(2)
-				return
-			if bool(res["act1_clear"]):
-				act1_clears += 1
-			if bool(res["act2_clear"]):
-				act2_clears += 1
-			if bool(res["victory"]):
-				total_wins += 1
-				role_wins += 1
-			else:
-				var dr: String = str(res["death_stage"])
-				death_reasons[dr] = int(death_reasons.get(dr, 0)) + 1
-			print("  [%s #%d] %s | 抵达=%s | 战=%d(精%d/B%d) | 回合=%d 出牌=%d | HP=%d/%d(最低%d) | 牌=%d 宝=%d" % [
-				role_name, run_i + 1,
-				"WIN " if bool(res["victory"]) else "LOSS",
-				str(res["death_stage"]),
-				bf, ef, bsf, turns_r, cards_r,
-				int(res["hp"]), int(res["max_hp"]), int(res.get("min_hp", 0)),
-				int(res["deck_size"]), int(res["relic_count"])
-			])
-		print("  >>> 角色汇总 [%s]：%d / %d 胜 (%.1f%%)" % [role_name, role_wins, RUNS_PER_ROLE, 100.0 * float(role_wins) / float(RUNS_PER_ROLE)])
+			var role_wins: int = 0
+			for run_i in range(RUNS_PER_ROLE):
+				total_runs += 1
+				var seed_val: int = 50000 + r_idx * 1000 + run_i * 73
+				var trace_first: bool = (diff_lv == 5 and run_i == 0 and (role_id == "classic_ironclad" or role_id == "classic_defect"))
+				var res: Dictionary = _simulate_full_3_act_run(
+					card_db, enemy_db, relic_db, syn_svc,
+					role_id, role_name, role_pool, starter_deck, starter_relic,
+					seed_val, diff_lv, trace_first
+				)
+				var bf: int = int(res.get("battles_fought", 0))
+				var ef: int = int(res.get("elites_fought", 0))
+				var bsf: int = int(res.get("bosses_fought", 0))
+				var turns_r: int = int(res.get("turns_played", 0))
+				var cards_r: int = int(res.get("cards_played", 0))
+				total_battles += bf
+				total_elites += ef
+				total_bosses += bsf
+				total_turns_all += turns_r
+				total_cards_all += cards_r
+				if bool(res["victory"]) and (bf < 15 or bsf < 3 or turns_r < 35 or cards_r < 80):
+					printerr("FATAL: 检测到无效假通关（战斗=%d, Boss=%d, 回合=%d, 出牌=%d），中止压测！" % [bf, bsf, turns_r, cards_r])
+					quit(2)
+					return
+				if bool(res["act1_clear"]):
+					act1_clears += 1
+				if bool(res["act2_clear"]):
+					act2_clears += 1
+				if bool(res["victory"]):
+					total_wins += 1
+					role_wins += 1
+				else:
+					var dr: String = str(res["death_stage"])
+					death_reasons[dr] = int(death_reasons.get(dr, 0)) + 1
+				print("  [Lv.%d %s #%d] %s | 抵达=%s | 战=%d(精%d/B%d) | 回合=%d 出牌=%d | HP=%d/%d(最低%d) | 牌=%d 宝=%d" % [
+					diff_lv, role_name, run_i + 1,
+					"WIN " if bool(res["victory"]) else "LOSS",
+					str(res["death_stage"]),
+					bf, ef, bsf, turns_r, cards_r,
+					int(res["hp"]), int(res["max_hp"]), int(res.get("min_hp", 0)),
+					int(res["deck_size"]), int(res["relic_count"])
+				])
+			print("  >>> Lv.%d 角色汇总 [%s]：%d / %d 胜 (%.1f%%)" % [diff_lv, role_name, role_wins, RUNS_PER_ROLE, 100.0 * float(role_wins) / float(RUNS_PER_ROLE)])
 
+		var win_rate: float = 100.0 * float(total_wins) / float(maxi(1, total_runs))
+		print("-----------------------------------------------------------------")
+		print("  总战绩（Lv.%d）：%d / %d 胜  |  三幕通关胜率 = %.1f%%" % [diff_lv, total_wins, total_runs, win_rate])
+		print("  第1幕通关率 = %.1f%%  |  第2幕通关率 = %.1f%%" % [
+			100.0 * float(act1_clears) / float(maxi(1, total_runs)),
+			100.0 * float(act2_clears) / float(maxi(1, total_runs))
+		])
+		print("  真实战斗总量 = %d 场（平均每局 %.1f 战 / %.1f 精英 / %.1f Boss / %.1f 回合 / %.1f 张出牌）" % [
+			total_battles,
+			float(total_battles) / float(maxi(1, total_runs)),
+			float(total_elites) / float(maxi(1, total_runs)),
+			float(total_bosses) / float(maxi(1, total_runs)),
+			float(total_turns_all) / float(maxi(1, total_runs)),
+			float(total_cards_all) / float(maxi(1, total_runs))
+		])
+		if not death_reasons.is_empty():
+			print("  Lv.%d 阵亡节点分布：%s" % [diff_lv, JSON.stringify(death_reasons)])
 	var elapsed_s: float = float(Time.get_ticks_msec() - t0) / 1000.0
-	var win_rate: float = 100.0 * float(total_wins) / float(maxi(1, total_runs))
 	print("=================================================================")
-	print("  总战绩（Lv.%d 最高难度）：%d / %d 胜  |  三幕通关胜率 = %.1f%%" % [DIFFICULTY_LEVEL, total_wins, total_runs, win_rate])
-	print("  第1幕通关率 = %.1f%%  |  第2幕通关率 = %.1f%%  |  耗时 = %.1fs" % [
-		100.0 * float(act1_clears) / float(maxi(1, total_runs)),
-		100.0 * float(act2_clears) / float(maxi(1, total_runs)),
-		elapsed_s
-	])
-	print("  真实战斗总量 = %d 场（平均每局 %.1f 战 / %.1f 精英 / %.1f Boss / %.1f 回合 / %.1f 张出牌）" % [
-		total_battles,
-		float(total_battles) / float(maxi(1, total_runs)),
-		float(total_elites) / float(maxi(1, total_runs)),
-		float(total_bosses) / float(maxi(1, total_runs)),
-		float(total_turns_all) / float(maxi(1, total_runs)),
-		float(total_cards_all) / float(maxi(1, total_runs))
-	])
-	if not death_reasons.is_empty():
-		print("  阵亡节点分布：%s" % JSON.stringify(death_reasons))
+	print("  全部对照压测完成，总耗时 = %.1fs" % elapsed_s)
 	print("=================================================================")
 	quit(0)
 
@@ -137,7 +143,9 @@ func _simulate_full_3_act_run(
 		role_pool: String,
 		starter_deck: Array[String],
 		starter_relic: Dictionary,
-		seed_val: int
+		seed_val: int,
+		diff_lv: int = 5,
+		trace_first: bool = false
 	) -> Dictionary:
 	var rng := SeededRNG.new(seed_val)
 	var deck: Array[String] = starter_deck.duplicate()
@@ -205,16 +213,30 @@ func _simulate_full_3_act_run(
 				bonuses["encounter_tier"] = tier
 				bonuses["allowed_card_pools"] = allowed_pools.duplicate()
 				var ctrl := CombatController.new(card_db, enemy_db)
-				ctrl.start_combat(deck, enemy_ids, seed_val + global_stage * 37, role_name, DIFFICULTY_LEVEL, hp, max_hp, bonuses)
+				ctrl.start_combat(deck, enemy_ids, seed_val + global_stage * 37, role_name, diff_lv, hp, max_hp, bonuses)
 				if ctrl.state.enemies.is_empty():
 					printerr("FATAL: 战斗 %s 未加载任何敌人（enemy_ids=%s）！" % [title, str(enemy_ids)])
 					quit(2)
 					return {}
+				var do_trace: bool = trace_first and battles_fought == 1
+				if do_trace:
+					var e_info: Array[String] = []
+					for ee in ctrl.state.enemies:
+						e_info.append("%s(%dHP)" % [ee.name, ee.hp])
+					print("    [TRACE %s 首战 %s] 敌人=%s" % [role_name, title, ", ".join(e_info)])
 				var turn_guard: int = 0
 				while not ctrl.state.is_combat_over() and turn_guard < 320:
 					turn_guard += 1
 					var act_mv: Dictionary = CombatAISolver.choose_next_action(ctrl)
 					var mt: String = str(act_mv.get("type", "end_turn"))
+					if do_trace and turn_guard <= 36:
+						var h_names: Array[String] = []
+						for hc in ctrl.state.hand:
+							h_names.append("%s(%d)" % [hc.definition.name, hc.get_effective_cost(ctrl.state)])
+						print("      T%d E=%d HP=%d BLK=%d 手牌=[%s] -> %s %s" % [
+							ctrl.state.turn_number, ctrl.state.energy, ctrl.state.player.hp, ctrl.state.player.block,
+							",".join(h_names), mt, str(act_mv.get("card_name", ""))
+						])
 					if mt == "hand_selection":
 						var uids: Array[int] = []
 						for u in act_mv.get("uids", []):
@@ -255,7 +277,7 @@ func _simulate_full_3_act_run(
 				var post_heal: int = RelicEffectEngine.get_run_relic_int(owned_relics, "post_combat_heal")
 				if post_heal > 0:
 					hp = mini(max_hp, hp + post_heal)
-				gold += RunMapService.roll_combat_gold_reward(tier, DIFFICULTY_LEVEL, rng)
+				gold += RunMapService.roll_combat_gold_reward(tier, diff_lv, rng)
 				run_state["hp"] = hp
 				run_state["max_hp"] = max_hp
 				run_state["gold"] = gold
@@ -287,13 +309,13 @@ func _simulate_full_3_act_run(
 
 				# 怪物卡牌奖励（完全使用 DeckDraftAdvisor 双档推荐决策：红标必拿 > 橙标择优 > 全零标果断跳过！）
 				var rew_cards: Array[Dictionary] = CardRewardService.roll_reward_cards(
-					card_db, rng, global_stage, DIFFICULTY_LEVEL,
+					card_db, rng, global_stage, diff_lv,
 					CardRewardService.DEFAULT_REWARD_COUNT, deck, syn_svc, role_id,
 					false, false, allowed_pools, tier
 				)
 				var advs: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
 					rew_cards, deck, card_db, syn_svc,
-					{"is_shop": false, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "role_id": role_id}
+					{"is_shop": false, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": diff_lv, "owned_relics": owned_relics, "role_id": role_id}
 				)
 				var best_idx: int = -1
 				var best_sc: float = -999.0
@@ -319,7 +341,7 @@ func _simulate_full_3_act_run(
 						gold -= remove_cost
 						remove_cost += 25
 				var shop_stock: Array[Dictionary] = RunMapService.roll_shop_cards(
-					card_db, rng, DIFFICULTY_LEVEL, RunMapService.DEFAULT_SHOP_CARD_COUNT,
+					card_db, rng, diff_lv, RunMapService.DEFAULT_SHOP_CARD_COUNT,
 					deck, syn_svc, role_id, allowed_pools
 				)
 				for _buy_round in range(2):
