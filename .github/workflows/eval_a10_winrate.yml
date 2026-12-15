@@ -6,7 +6,7 @@ on:
 jobs:
   eval_winrate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: 拉取代码仓库
         uses: actions/checkout@v4

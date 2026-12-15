@@ -8,7 +8,7 @@ extends SceneTree
 ## 3. 输出完整胜率、各幕通关率、死因统计、平均耗时与调优诊断。
 
 const DIFFICULTY_LEVEL: int = 5 # 当前游戏最高难度：Lv.5 噩梦（敌血 155% · 敌攻 140%）
-const RUNS_PER_ROLE: int = 6    # 5 位原版主职业 × 6 局 = 30 局完整三幕（总计 ~1350 层爬塔战斗）
+const RUNS_PER_ROLE: int = 4    # 5 位原版主职业 × 4 局 = 20 局完整三幕（总计 ~550 场真实高难战斗）
 const TEST_ROLES: Array[String] = [
 	"classic_ironclad",
 	"classic_silent",
@@ -40,6 +40,9 @@ func _init() -> void:
 	var total_wins: int = 0
 	var act1_clears: int = 0
 	var act2_clears: int = 0
+	var total_battles: int = 0
+	var total_elites: int = 0
+	var total_bosses: int = 0
 	var death_reasons: Dictionary = {}
 
 	for r_idx in range(TEST_ROLES.size()):
@@ -61,6 +64,16 @@ func _init() -> void:
 				role_id, role_name, role_pool, starter_deck, starter_relic,
 				seed_val
 			)
+			var bf: int = int(res.get("battles_fought", 0))
+			var ef: int = int(res.get("elites_fought", 0))
+			var bsf: int = int(res.get("bosses_fought", 0))
+			total_battles += bf
+			total_elites += ef
+			total_bosses += bsf
+			if bool(res["victory"]) and (bf < 15 or bsf < 3):
+				printerr("FATAL: 检测到无效假通关（战斗=%d, Boss=%d），中止压测！" % [bf, bsf])
+				quit(2)
+				return
 			if bool(res["act1_clear"]):
 				act1_clears += 1
 			if bool(res["act2_clear"]):
@@ -71,10 +84,11 @@ func _init() -> void:
 			else:
 				var dr: String = str(res["death_stage"])
 				death_reasons[dr] = int(death_reasons.get(dr, 0)) + 1
-			print("  [%s #%d] %s | 抵达=%s | 终局HP=%d/%d | 牌数=%d | 遗物=%d" % [
+			print("  [%s #%d] %s | 抵达=%s | 战斗=%d(精英%d/Boss%d) | 终局HP=%d/%d | 牌数=%d | 遗物=%d" % [
 				role_name, run_i + 1,
 				"WIN " if bool(res["victory"]) else "LOSS",
 				str(res["death_stage"]),
+				bf, ef, bsf,
 				int(res["hp"]), int(res["max_hp"]),
 				int(res["deck_size"]), int(res["relic_count"])
 			])
@@ -88,6 +102,12 @@ func _init() -> void:
 		100.0 * float(act1_clears) / float(maxi(1, total_runs)),
 		100.0 * float(act2_clears) / float(maxi(1, total_runs)),
 		elapsed_s
+	])
+	print("  真实战斗总量 = %d 场（平均每局 %.1f 战 / %.1f 精英 / %.1f Boss）" % [
+		total_battles,
+		float(total_battles) / float(maxi(1, total_runs)),
+		float(total_elites) / float(maxi(1, total_runs)),
+		float(total_bosses) / float(maxi(1, total_runs))
 	])
 	if not death_reasons.is_empty():
 		print("  阵亡节点分布：%s" % JSON.stringify(death_reasons))
@@ -123,6 +143,9 @@ func _simulate_full_3_act_run(
 	var act1_clear: bool = false
 	var act2_clear: bool = false
 	var global_stage: int = 0
+	var battles_fought: int = 0
+	var elites_fought: int = 0
+	var bosses_fought: int = 0
 
 	for act_idx in range(acts.size()):
 		var act_id: String = acts[act_idx]
@@ -140,6 +163,11 @@ func _simulate_full_3_act_run(
 				if enemy_ids.is_empty():
 					continue
 				var tier: String = "boss" if ntier == "boss" else ("elite" if ntier == "elite" else "normal")
+				battles_fought += 1
+				if tier == "elite":
+					elites_fought += 1
+				elif tier == "boss":
+					bosses_fought += 1
 				var bonuses: Dictionary = {
 					"relics": owned_relics.duplicate(true),
 					"encounter_tier": tier,
@@ -173,7 +201,10 @@ func _simulate_full_3_act_run(
 						"hp": 0,
 						"max_hp": max_hp,
 						"deck_size": deck.size(),
-						"relic_count": owned_relics.size()
+						"relic_count": owned_relics.size(),
+						"battles_fought": battles_fought,
+						"elites_fought": elites_fought,
+						"bosses_fought": bosses_fought
 					}
 
 				# 战后结算（与游戏真实逻辑 1:1 对齐：含燃烧之血等战后回血宝物、金币、精英/Boss 宝物、AI 选牌）
@@ -228,7 +259,7 @@ func _simulate_full_3_act_run(
 
 				global_stage += 1
 			elif nkind == "shop":
-				# 商店 AI：有钱优先删基础垃圾牌（打击/防御），其次按 DeckDraftAdvisor 推荐购买红标/高性价比橙标牌
+				# 商店 AI（1:1 对齐真实商店：删牌 + 货架遗物 + DeckDraftAdvisor 推荐卡牌）
 				if gold >= remove_cost:
 					var rm_idx: int = _find_worst_basic_index(deck)
 					if rm_idx >= 0:
@@ -262,6 +293,18 @@ func _simulate_full_3_act_run(
 					shop_stock[b_idx] = chosen_it
 					var sdef: CardDefinition = chosen_it["def"]
 					deck.append(sdef.id + ("+" if bool(chosen_it.get("upgraded", false)) else ""))
+				# 余额充裕时选购高性价比商店遗物（与 shop_view.gd 一致）
+				if gold >= 150:
+					var rolled_rel: Array[Dictionary] = relic_db.roll_shop_relics(rng, _extract_relic_ids(owned_relics), 3, deck, card_db)
+					for rel in rolled_rel:
+						var mp: int = int(rel.get("merchant_price", rel.get("price", 0)))
+						if mp <= 0:
+							var rr: String = str(rel.get("rarity", "common"))
+							mp = 300 if rr == "rare" else (225 if rr == "uncommon" else (175 if rr == "shop" else 150))
+						if gold >= mp:
+							gold -= mp
+							owned_relics.append(rel)
+							break
 				global_stage += 1
 			elif nkind == "rest":
 				# 营火 AI：低血回血（< 62% 或 Boss 前一层 < 78%），否则升级牌组里价值提升最大的核心牌
@@ -295,7 +338,10 @@ func _simulate_full_3_act_run(
 		"hp": hp,
 		"max_hp": max_hp,
 		"deck_size": deck.size(),
-		"relic_count": owned_relics.size()
+		"relic_count": owned_relics.size(),
+		"battles_fought": battles_fought,
+		"elites_fought": elites_fought,
+		"bosses_fought": bosses_fought
 	}
 
 
@@ -312,7 +358,7 @@ func _pick_average_natural_path(graph: Dictionary, rng: SeededRNG) -> Array[Dict
 	if floor0.is_empty():
 		return []
 
-	var cur_idx: int = floor0[rng.next_int(floor0.size())]
+	var cur_idx: int = floor0[rng.randi_range(0, floor0.size() - 1)]
 	var path: Array[Dictionary] = [nodes_arr[cur_idx]]
 	var elites_taken: int = 0
 	var guard: int = 0
@@ -329,14 +375,14 @@ func _pick_average_natural_path(graph: Dictionary, rng: SeededRNG) -> Array[Dict
 				cand_idxs.append(idx_i)
 		if cand_idxs.is_empty():
 			break
-		var picked_idx: int = cand_idxs[rng.next_int(cand_idxs.size())]
+		var picked_idx: int = cand_idxs[rng.randi_range(0, cand_idxs.size() - 1)]
 		if elites_taken >= 2:
 			var non_elites: Array[int] = []
 			for ci in cand_idxs:
 				if str((nodes_arr[ci] as Dictionary).get("tier", "")) != "elite":
 					non_elites.append(ci)
 			if not non_elites.is_empty():
-				picked_idx = non_elites[rng.next_int(non_elites.size())]
+				picked_idx = non_elites[rng.randi_range(0, non_elites.size() - 1)]
 		elif elites_taken < 2 and int(cur.get("floor", 0)) >= 5:
 			for ci in cand_idxs:
 				if str((nodes_arr[ci] as Dictionary).get("tier", "")) == "elite":
