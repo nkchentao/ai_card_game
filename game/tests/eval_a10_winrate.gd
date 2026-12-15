@@ -109,6 +109,8 @@ func _init() -> void:
 				int(res["hp"]), int(res["max_hp"]), int(res.get("min_hp", 0)),
 				int(res["deck_size"]), int(res["relic_count"])
 			])
+			if not bool(res["victory"]) and run_i < 2 and not str(res.get("forensic", "")).is_empty():
+				print("      [法医尸检] %s" % str(res["forensic"]))
 		print("  >>> 角色汇总 [%s]：%d / %d 胜 (%.1f%%)" % [role_name, role_wins, RUNS_PER_ROLE, 100.0 * float(role_wins) / float(RUNS_PER_ROLE)])
 
 	var elapsed_s: float = float(Time.get_ticks_msec() - t0) / 1000.0
@@ -265,11 +267,27 @@ func _simulate_full_3_act_run(
 					turns_played += 1
 
 				if ctrl.state.phase != CombatState.Phase.VICTORY:
+					var rem_e_strs: Array[String] = []
+					for re_u in ctrl.state.enemies:
+						if re_u.is_alive():
+							rem_e_strs.append("%s(%d/%d)" % [re_u.name, re_u.hp, re_u.max_hp])
+					var rel_names: Array[String] = []
+					for rr_f in owned_relics:
+						if rr_f is Dictionary:
+							rel_names.append(str((rr_f as Dictionary).get("name", (rr_f as Dictionary).get("id", ""))))
+					var pot_names: Array[String] = []
+					for pp_f in ctrl.state.active_potions:
+						pot_names.append(str(pp_f.get("name", "")))
+					var forensic_str: String = "进战HP=%d/%d, 撑到T%d, 残敌=[%s], 剩药=[%s], 牌组=[%s], 宝物=[%s]" % [
+						hp, max_hp, ctrl.state.turn_number,
+						",".join(rem_e_strs), ",".join(pot_names), ",".join(deck), ",".join(rel_names)
+					]
 					return {
 						"victory": false,
 						"act1_clear": act1_clear,
 						"act2_clear": act2_clear,
 						"death_stage": "Act%d_%s_%s" % [act_num, tier, title],
+						"forensic": forensic_str,
 						"hp": 0,
 						"max_hp": max_hp,
 						"min_hp": 0,
@@ -408,25 +426,34 @@ func _simulate_full_3_act_run(
 
 				if gold >= 150:
 					var rolled_rel: Array[Dictionary] = relic_db.roll_shop_relics(rng, _extract_relic_ids(owned_relics), 3, deck, card_db)
+					var best_rel: Dictionary = {}
+					var best_rel_mp: int = 0
+					var best_rel_val: float = 28.0 # 只有真正强力的 A/S 级遗物才花 150~300 金购买，绝不盲买垃圾遗物！
 					for rel in rolled_rel:
 						var mp: int = int(rel.get("merchant_price", rel.get("price", 0)))
 						if mp <= 0:
 							var rr: String = str(rel.get("rarity", "common"))
 							mp = 300 if rr == "rare" else (225 if rr == "uncommon" else (175 if rr == "shop" else 150))
-						if gold >= mp:
-							gold -= mp
-							run_state["hp"] = hp
-							run_state["max_hp"] = max_hp
-							run_state["gold"] = gold
-							run_state["deck_ids"] = deck
-							run_state["potions"] = potions
-							_grant_relic_in_sim(rel, run_state, card_db, relic_db, potion_db, rng, allowed_pools)
-							hp = int(run_state["hp"])
-							max_hp = int(run_state["max_hp"])
-							gold = int(run_state["gold"])
-							deck = _sync_deck_from_run_state(run_state)
-							potions = _sync_potions_from_run_state(run_state)
-							break
+						if gold < mp:
+							continue
+						var r_sc: float = DeckDraftAdvisor.score_relic(rel, deck, card_db, {"act_num": act_num, "role_id": role_id, "hp": hp, "max_hp": max_hp})
+						if r_sc > best_rel_val:
+							best_rel_val = r_sc
+							best_rel = rel
+							best_rel_mp = mp
+					if not best_rel.is_empty():
+						gold -= best_rel_mp
+						run_state["hp"] = hp
+						run_state["max_hp"] = max_hp
+						run_state["gold"] = gold
+						run_state["deck_ids"] = deck
+						run_state["potions"] = potions
+						_grant_relic_in_sim(best_rel, run_state, card_db, relic_db, potion_db, rng, allowed_pools)
+						hp = int(run_state["hp"])
+						max_hp = int(run_state["max_hp"])
+						gold = int(run_state["gold"])
+						deck = _sync_deck_from_run_state(run_state)
+						potions = _sync_potions_from_run_state(run_state)
 				run_state["gold"] = gold
 				run_state["deck_ids"] = deck
 				run_state["potions"] = potions

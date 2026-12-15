@@ -228,7 +228,7 @@ static func apply_pickup_effects(
 		if upgraded_cnt > 0:
 			notes.append("随机升级 %d 张牌" % upgraded_cnt)
 
-	# 6. 移除 N 张初始基础牌
+	# 6. 移除 N 张初始基础牌（优先移除各职业基础打击，其次移除基础防御）
 	var rm_starter: int = int(e.get("pickup_remove_random_starter", 0))
 	if rm_starter > 0:
 		var removed: int = 0
@@ -236,9 +236,15 @@ static func apply_pickup_effects(
 			var rm_idx: int = -1
 			for i in range(deck_ids.size()):
 				var clean: String = deck_ids[i].trim_suffix("+")
-				if clean in ["strike", "defend", "m2_strike", "m2_defend"]:
+				if clean.begins_with("strike") or clean == "m2_strike":
 					rm_idx = i
 					break
+			if rm_idx < 0:
+				for i in range(deck_ids.size()):
+					var clean2: String = deck_ids[i].trim_suffix("+")
+					if clean2.begins_with("defend") or clean2 == "m2_defend":
+						rm_idx = i
+						break
 			if rm_idx >= 0 and deck_ids.size() > 5:
 				deck_ids.remove_at(rm_idx)
 				removed += 1

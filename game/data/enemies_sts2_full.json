@@ -1181,8 +1181,8 @@
       "max_hp": 75,
       "strict_cycle": true,
       "portrait_path": "res://assets/art/monsters/skulking_colony.svg",
-      "description": "《杀戮尖塔 2》鬼祟珊瑚群（猛冲 → 猛冲 → 惯性 → 穿刺戳击 → repeat）",
-      "innate_statuses": {"metallicize": 18},
+      "description": "《杀戮尖塔 2》鬼祟珊瑚群：自带 12 层护甲镀层（受血伤减层），猛冲 → 猛冲 → 惯性 → 穿刺戳击 → repeat",
+      "innate_statuses": {"plating": 12},
       "moves": [
         {"id": "zoom", "name": "猛冲", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
         {"id": "zoom_move_2", "name": "猛冲", "intent_type": "attack", "actions": [{"type": "damage", "amount": 14, "hits": 1}]},
@@ -1361,11 +1361,11 @@
       "max_hp": 140,
       "strict_cycle": true,
       "portrait_path": "res://assets/art/monsters/terror_eel.svg",
-      "description": "《杀戮尖塔 2》骇鳗（撞击 → 撕扯 → repeat）",
-      "innate_statuses": {},
+      "description": "《杀戮尖塔 2》骇鳗：撞击 → 撕扯（获得 6 点活力）循环；血量降至 ≤70 时触发破防眩晕！",
+      "innate_statuses": {"plow": 70},
       "moves": [
         {"id": "crash", "name": "撞击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 16, "hits": 1}]},
-        {"id": "thrash", "name": "撕扯", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 3, "hits": 3}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 6}]},
+        {"id": "thrash", "name": "撕扯", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 3, "hits": 3}, {"type": "apply_status", "target": "self", "status": "vigor", "amount": 6}]},
         {"id": "stun", "name": "眩晕", "intent_type": "stun", "actions": []},
         {"id": "terror", "name": "恐吓", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 3}]}
       ],

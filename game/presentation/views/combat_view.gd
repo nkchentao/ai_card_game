@@ -461,8 +461,8 @@ func _build_ui() -> void:
 	top_style.border_width_bottom = 2
 	top_style.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
 	top_style.shadow_size = 8
-	top_style.content_margin_left = 18
-	top_style.content_margin_right = 16
+	top_style.content_margin_left = 10
+	top_style.content_margin_right = 10
 	top_style.content_margin_top = 4
 	top_style.content_margin_bottom = 4
 	top_bar_bg.add_theme_stylebox_override("panel", top_style)
@@ -470,13 +470,18 @@ func _build_ui() -> void:
 
 	var top_hbox := HBoxContainer.new()
 	top_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	top_hbox.add_theme_constant_override("separation", 10)
+	top_hbox.add_theme_constant_override("separation", 6)
 	top_bar_bg.add_child(top_hbox)
 
 	_hero_name_label = Label.new()
 	_hero_name_label.text = "无名旅者"
 	_hero_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hero_name_label.add_theme_font_size_override("font_size", 17)
+	_hero_name_label.clip_text = true
+	_hero_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_hero_name_label.custom_minimum_size = Vector2(210, 0)
+	_hero_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hero_name_label.size_flags_stretch_ratio = 1.8
+	_hero_name_label.add_theme_font_size_override("font_size", 15)
 	_hero_name_label.add_theme_color_override("font_color", Color("#fef3c7"))
 	_hero_name_label.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 1.0))
 	_hero_name_label.add_theme_constant_override("outline_size", 3)

@@ -6,8 +6,9 @@ extends RefCounted
 ## + 动态威胁感知局面估值（精准斩杀优先 / 精确来袭伤害与防溢甲 / 集火点杀 / 长线成长 Scaling / 状态去重剪枝）。
 
 const MAX_SEARCH_DEPTH: int = 10
-const BEAM_WIDTH: int = 16
-const TIME_BUDGET_MSEC: int = 55
+const BEAM_WIDTH: int = 20
+const TIME_BUDGET_MSEC: int = 90
+const REAL_END_TURN_VERIFY_TOP_K: int = 5
 
 
 static func choose_next_action(controller: CombatController) -> Dictionary:
@@ -38,8 +39,10 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 	# 基线：立刻结束本回合的局面评分
 	var best_score: float = evaluate_end_of_turn_state(controller, init_hp)
 	var best_first_action: Dictionary = {"type": "end_turn", "score": best_score, "reason": "当前局面最优为结束回合"}
-	var best_terminal_ctrl: CombatController = controller.clone_for_search()
-	var top_terminals: Array[Dictionary] = []
+	# 记录每个唯一首步动作对应的最高分终局（用于搜索结束后做 Top-K 真实 end_player_turn 引擎终局验真！）
+	var best_terminal_by_first: Dictionary = {
+		"end_turn": {"ctrl": controller.clone_for_search(), "first_action": best_first_action.duplicate(), "score": best_score}
+	}
 
 	# 束搜索（Turn Beam Search）：真实推演多步出牌顺序（先易伤后重击 / 先力量后多段 / 集火秒杀降伤 / 精准叠甲）
 	var beam: Array[Dictionary] = [{
@@ -123,9 +126,9 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 					best_first_action = first_act.duplicate()
 					best_first_action["score"] = eff_step_score
 					best_first_action["reason"] = "束搜索最优出牌序列"
-					best_terminal_ctrl = sim
-				if top_terminals.size() < 24:
-					top_terminals.append({"ctrl": sim, "first_action": first_act.duplicate(), "score": eff_step_score})
+				var fa_key: String = "%d:%d" % [int(first_act.get("card_uid", -1)), int(first_act.get("target_idx", 0))]
+				if not best_terminal_by_first.has(fa_key) or eff_step_score > float((best_terminal_by_first[fa_key] as Dictionary)["score"]):
+					best_terminal_by_first[fa_key] = {"ctrl": sim, "first_action": first_act.duplicate(), "score": eff_step_score}
 
 				if sim.state.is_combat_over() or sim.state.phase != CombatState.Phase.PLAYER_TURN:
 					continue
@@ -155,12 +158,183 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		)
 		beam = next_candidates.slice(0, mini(BEAM_WIDTH, next_candidates.size()))
 
+	# Phase 21.0 v8：Top-K 真实 end_player_turn() 引擎终局验真！
+	# 彻底消灭静态估算盲区（精确结算充能球被动、遗物回合末钩子、能力自动护甲、中毒/灾厄处决、瀑布巨兽蒸汽自爆、仪式兽/骇鳗破防眩晕与敌方真实出招）！
+	if not found_lethal and best_terminal_by_first.size() > 1:
+		var cand_list: Array[Dictionary] = []
+		for fk in best_terminal_by_first.keys():
+			cand_list.append(best_terminal_by_first[fk])
+		cand_list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return float(a["score"]) > float(b["score"])
+		)
+		var verify_n: int = mini(REAL_END_TURN_VERIFY_TOP_K, cand_list.size())
+		var verified_best_score: float = -999999.0
+		var verified_best_act: Dictionary = best_first_action
+		for vi in range(verify_n):
+			var item_v: Dictionary = cand_list[vi]
+			var v_ctrl: CombatController = (item_v["ctrl"] as CombatController).clone_for_search()
+			var v_act: Dictionary = item_v["first_action"]
+			var v_score: float = _verify_terminal_via_real_end_turn(v_ctrl, init_hp) + float(v_act.get("info_bonus", 0.0))
+			if v_score > verified_best_score:
+				verified_best_score = v_score
+				verified_best_act = v_act.duplicate()
+				verified_best_act["score"] = v_score
+		best_score = verified_best_score
+		best_first_action = verified_best_act
+
 	if not found_lethal and not st.active_potions.is_empty():
 		var pot_act: Dictionary = _evaluate_potion_override(controller, best_score, best_first_action, init_hp)
 		if not pot_act.is_empty():
 			return pot_act
 
 	return best_first_action
+
+
+static func _verify_terminal_via_real_end_turn(sim_ctrl: CombatController, init_hp: int) -> float:
+	## 真实调用 sim_ctrl.end_player_turn()，走完完整回合末+敌方回合+下回合初真实状态，彻底零盲区打分！
+	if sim_ctrl == null or sim_ctrl.state == null:
+		return -100000.0
+	if sim_ctrl.state.phase == CombatState.Phase.VICTORY:
+		return 100000.0 + float(sim_ctrl.state.player.hp) * 75.0
+	if sim_ctrl.state.phase == CombatState.Phase.DEFEAT:
+		return -100000.0
+
+	var pre_turn: int = sim_ctrl.state.turn_number
+	sim_ctrl.end_player_turn()
+	var st: CombatState = sim_ctrl.state
+	var p: UnitState = st.player
+	if st.phase == CombatState.Phase.VICTORY:
+		return 100000.0 + float(p.hp) * 75.0
+	if st.phase == CombatState.Phase.DEFEAT or p == null or not p.is_alive():
+		return -95000.0
+
+	var score: float = 0.0
+	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
+	var hp_weight: float = 4.20 if hp_ratio >= 0.65 else (5.60 if hp_ratio >= 0.35 else (8.80 if hp_ratio >= 0.18 else 13.0))
+	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
+	var hp_delta: int = p.hp - init_hp
+	if hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.48:
+		var raw_d: int = -hp_delta
+		var cov: int = mini(raw_d, post_heal)
+		score -= float(cov) * (hp_weight * 0.30) + float(raw_d - cov) * hp_weight
+	else:
+		score += float(hp_delta) * hp_weight
+
+	# 若触发额外回合（如佩尔之眼/跳转等），给巨大节奏奖
+	if st.turn_number == pre_turn and st.phase == CombatState.Phase.PLAYER_TURN:
+		score += 40.0
+
+	# 评估下回合初的真实敌方存活状态与血量/减益/成长
+	var alive_enemies: int = 0
+	var total_enemy_hp: float = 0.0
+	for e in st.enemies:
+		if not e.is_alive():
+			score += 125.0 + clampf(float(e.max_hp) * 0.85, 20.0, 90.0)
+			continue
+		if e.is_dormant:
+			score += 36.0
+			continue
+		alive_enemies += 1
+		var th: float = _estimate_enemy_turn_threat(e, p, sim_ctrl)
+		var e_hp: float = maxf(0.0, float(e.hp) - float(e.get_status("poison")) * 1.65 - float(e.get_status("doom")) * 1.05)
+		total_enemy_hp += e_hp
+		var focus_m: float = 1.0 + clampf(th / 36.0, 0.0, 0.42)
+		if e.get_status("thorns") > 0:
+			focus_m += 0.25
+		score -= e_hp * (2.50 * focus_m)
+		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)
+		score += (1.0 - e_hp_pct) * (28.0 + th * 0.80)
+		if e.get_status("asleep") > 0:
+			score += 34.0
+		var plow_v: int = e.get_status("plow")
+		if plow_v > 0 and e.hp - plow_v <= 24:
+			score += float(25 - maxi(0, e.hp - plow_v)) * 2.0
+		score += float(mini(5, e.get_status("vulnerable"))) * (7.5 if e.hp >= 24 else 3.5)
+		score += float(mini(5, e.get_status("weak"))) * (6.2 + th * 0.16)
+		var e_str: int = e.get_status("strength")
+		if e_str < 0:
+			score += float(-e_str) * (12.5 if e.hp >= 40 else 6.0)
+		elif e_str > 0:
+			var str_pen: float = 7.5 if e.get_status("enrage") > 0 else 4.8
+			score -= float(e_str) * (str_pen if e.hp >= 40 else 3.0)
+		score -= float(e.block) * 0.65
+
+	# 我方持续保留甲、永久成长 Scaling 与职业资源
+	score += float(p.block) * 2.0
+	var fight_horizon: float = clampf(total_enemy_hp / 55.0, 0.30, 2.20)
+	score += float(p.get_status("strength")) * 14.0 * fight_horizon
+	score += float(p.get_status("dexterity")) * 12.5 * fight_horizon
+	score += float(p.get_status("focus")) * 15.5 * fight_horizon
+	score += float(p.get_status("metallicize")) * 6.5 * fight_horizon
+	score += float(p.get_status("plating")) * 6.0 * fight_horizon
+	score += float(p.get_status("demon_form")) * 28.0 * fight_horizon
+	score += float(p.get_status("barricade")) * 22.0 * fight_horizon
+	score += float(p.get_status("corruption")) * 22.0 * fight_horizon
+	score += float(p.get_status("echo_form")) * 30.0 * fight_horizon
+	score += float(p.get_status("afterimage")) * 20.0 * fight_horizon
+	score += float(p.get_status("accuracy")) * 12.0 * fight_horizon
+	score += float(p.get_status("rupture")) * 14.0 * fight_horizon
+	score += float(p.get_status("noxious_fumes")) * 14.0 * fight_horizon
+	score += float(p.get_status("juggernaut")) * 11.0 * fight_horizon
+	score += float(p.get_status("feel_no_pain")) * 12.0 * fight_horizon
+	score += float(p.get_status("dark_embrace")) * 15.0 * fight_horizon
+	score += float(p.get_status("creative_ai")) * 18.0 * fight_horizon
+	score += float(p.get_status("well_laid_plans")) * 13.0 * fight_horizon
+	score += float(p.get_status("ritual")) * 16.0 * fight_horizon
+	score += float(p.get_status("thorns")) * 4.5 * float(maxi(1, alive_enemies))
+	score += float(p.get_status("vigor")) * 1.65
+	score += float(p.get_status("blur")) * 9.5
+	score += float(p.get_status("intangible")) * 30.0
+	score += float(p.get_status("buffer")) * 18.0
+	score -= float(mini(6, p.get_status("vulnerable"))) * 6.5
+	score -= float(mini(6, p.get_status("weak"))) * 5.0
+	score -= float(mini(6, p.get_status("frail"))) * 5.0
+
+	if st.orb_ui_unlocked:
+		var f_v: int = p.get_status("focus")
+		var orb_turns: float = clampf(fight_horizon * 2.1, 1.0, 3.4)
+		score += float(st.orb_slots) * 14.0 * clampf(fight_horizon, 0.5, 1.6)
+		for orb in st.orbs:
+			var ot: String = str(orb.get("type", ""))
+			if ot == "lightning":
+				score += float(maxi(1, 3 + f_v)) * 2.4 * orb_turns + float(maxi(2, 8 + f_v)) * 2.1
+			elif ot == "frost":
+				score += float(maxi(1, 2 + f_v)) * 4.1 * orb_turns + float(maxi(2, 5 + f_v)) * 2.2
+			elif ot == "dark":
+				score += float(int(orb.get("charge", 6))) * 2.6 + 16.0 * clampf(fight_horizon, 0.5, 1.5)
+			elif ot == "plasma":
+				score += 42.0 * clampf(fight_horizon, 0.6, 2.0)
+	if st.stars_ui_unlocked:
+		score += float(st.stars) * 7.8 + float(st.sovereign_blade_bonus) * 2.5 * fight_horizon
+	if st.is_osty_alive():
+		score += float(st.osty_hp) * 3.8
+	if st.swordbox_ui_unlocked:
+		score += float(st.unsheathed_swords) * 5.2 + float(st.sheathed_swords) * 4.0
+
+	# 下回合实际起手能量与手牌数收益（精确体现下回合回能/下回合抽牌/保留冰激凌！）
+	score += float(st.energy) * 7.5 + float(mini(st.hand.size(), 9)) * 4.2
+	var junk_pen: float = 0.0
+	for jc in st.hand:
+		if jc.definition != null and jc.definition.type in ["status", "curse"]:
+			junk_pen += 14.0 if jc.definition.id == "slimed" else (9.5 if jc.definition.id in ["burn", "decay"] else 4.5)
+	for jc2 in st.discard_pile:
+		if jc2.definition != null and jc2.definition.type in ["status", "curse"]:
+			junk_pen += 12.0 if jc2.definition.id == "slimed" else 4.0
+	for jc3 in st.draw_pile:
+		if jc3.definition != null and jc3.definition.type in ["status", "curse"]:
+			junk_pen += 12.0 if jc3.definition.id == "slimed" else 4.0
+	score -= junk_pen
+
+	if total_enemy_hp > 55.0 and not st.exhaust_pile.is_empty():
+		for ex_c in st.exhaust_pile:
+			if ex_c.definition == null:
+				continue
+			var ex_def: CardDefinition = ex_c.definition
+			if ex_def.type in ["status", "curse"] or ex_def.exhaust_self or ex_def.rarity == "basic":
+				continue
+			score -= 12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)
+
+	return score
 
 
 static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: int) -> Dictionary:
@@ -229,27 +403,27 @@ static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: fl
 				best_tgt_threat = th
 				primary_tgt = ei
 
-	# 决定是否值得考虑喝药水以及所需最低收益门槛
+	# 决定是否值得考虑喝药水以及所需最低收益门槛（小怪战严控省药，确保精英/Boss 战满兜决战！）
 	var should_consider: bool = false
-	var min_gain: float = 42.0
+	var min_gain: float = 55.0
 	if is_lethal_danger:
 		should_consider = true
 		min_gain = 10.0
-	elif hp_ratio < 0.38 and raw_inc >= 10:
+	elif hp_ratio < 0.35 and raw_inc >= 12:
 		should_consider = true
 		min_gain = 26.0
-	elif raw_inc >= 24 and not is_hard_fight:
+	elif raw_inc >= 22 and hp_ratio < 0.55 and not is_hard_fight:
 		should_consider = true
-		min_gain = 38.0
+		min_gain = 44.0
 	elif is_boss and st.turn_number <= 4 and alive_hp_sum >= 45:
 		should_consider = true
-		min_gain = 22.0
+		min_gain = 24.0
 	elif is_hard_fight and st.turn_number <= 3 and alive_hp_sum >= 50:
 		should_consider = true
-		min_gain = 26.0
-	elif slots_full and alive_hp_sum >= 35:
+		min_gain = 30.0
+	elif slots_full and alive_hp_sum >= 40 and raw_inc >= 12:
 		should_consider = true
-		min_gain = 28.0
+		min_gain = 38.0
 
 	if not should_consider:
 		return {}
@@ -811,8 +985,9 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			# 缴械/萎靡/尖啸把怪打到负力量，按剩余战斗回合给予高额奖励！
 			enemy_debuff_score += float(-e_str) * (12.5 if e.hp >= 40 else 6.0)
 		elif e_str > 0:
-			# 敌方力量（尤其激怒 enrage / 仪式 / 女王全体加力）极度危险，严防乱打低效技能喂饱激怒怪！
-			enemy_debuff_score -= float(e_str) * (9.5 if e.hp >= 40 else 4.5)
+			# 敌方力量（尤其激怒 enrage 喂养）惩罚：激怒怪加严惩，常规力量怪合理扣分不误判
+			var str_w: float = 7.5 if e.get_status("enrage") > 0 else 4.8
+			enemy_debuff_score -= float(e_str) * (str_w if e.hp >= 40 else 3.0)
 		score += float(e.get_status("sword_mark")) * 3.6
 
 	score -= total_enemy_block * 0.75
