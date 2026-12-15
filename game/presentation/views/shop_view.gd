@@ -8,12 +8,14 @@ extends Control
 ## - 右下角固定全站统一的【离开 →】大按钮返回地图。
 signal shop_closed(new_gold: int, new_hp: int, new_deck_ids: Array[String], remove_used: bool)
 signal relic_purchased(relic_data: Dictionary, cost: int)
+signal potion_purchased(potion_data: Dictionary, cost: int)
 signal card_purchased(entry_id: String, cost: int)
 signal retry_shop_requested()
 
 var _card_db: CardDatabase = null
 var _synergy_svc: CardSynergyService = null
 var _relic_db: RelicDatabase = null
+var _potion_db: PotionDatabase = null
 var _active_role_id: String = ""
 var _deck_ids: Array[String] = []
 var _allowed_card_pools: Array[String] = CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
@@ -26,10 +28,13 @@ var _remove_used: bool = false
 var _stock: Array[Dictionary] = []
 var _shop_ai_advice: Array[Dictionary] = []
 var _relic_stock: Array[Dictionary] = []
+var _potion_stock: Array[Dictionary] = []
 var _owned_relics: Array = []
+var _owned_potions_count: int = 0
 var _local_cards_added_cnt: int = 0
 var _pending_remove_deck_idx: int = -1
 var _relic_shelf_row: HBoxContainer = null
+var _potion_shelf_row: HBoxContainer = null
 var _relics_bar: HBoxContainer = null
 var _relic_toast_panel: PanelContainer = null
 var _relic_toast_label: Label = null
@@ -81,6 +86,14 @@ func set_relic_database(relic_db: RelicDatabase) -> void:
 	_relic_db = relic_db
 
 
+func set_potion_database(potion_db: PotionDatabase) -> void:
+	_potion_db = potion_db
+
+
+func set_owned_potions_count(cnt: int) -> void:
+	_owned_potions_count = maxi(0, cnt)
+
+
 func open_shop(
 		deck_ids: Array[String],
 		gold: int,
@@ -124,6 +137,10 @@ func open_shop(
 				var r_rar: String = str(rel.get("rarity", "common"))
 				raw_mp = 300 if r_rar == "rare" else (225 if r_rar == "uncommon" else (175 if r_rar == "shop" else 150))
 			_relic_stock.append({"relic": rel, "base_price": raw_mp, "price": raw_mp, "sold": false})
+	_potion_stock.clear()
+	if _potion_db != null and _potion_db.get_potion_count() > 0:
+		var p_rng := SeededRNG.new(seed_value * 31 + 13)
+		_potion_stock = _potion_db.roll_shop_potions(p_rng, 3, _allowed_card_pools)
 	_recompute_shelf_discounts_and_upgrades()
 	_buy_confirm_overlay.visible = false
 	_remove_overlay.visible = false
@@ -317,6 +334,12 @@ func _build_ui() -> void:
 	_relic_shelf_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_relic_shelf_row.add_theme_constant_override("separation", 14)
 	rug_vb.add_child(_relic_shelf_row)
+
+	# Phase 21.0：商店药水货架（3 瓶在售《杀戮尖塔 2》官方药水，对齐原版商店布局！）
+	_potion_shelf_row = HBoxContainer.new()
+	_potion_shelf_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_potion_shelf_row.add_theme_constant_override("separation", 14)
+	rug_vb.add_child(_potion_shelf_row)
 
 	# 严格对齐《杀戮尖塔 2》全站统一：右下角悬浮【离开 →】大按钮（与营火/战利品【前进 →】完全同位）
 	_leave_btn = _make_btn("离开 →", Vector2(180, 52), Color("#166534"), Color("#fde047"))
@@ -646,6 +669,9 @@ func _refresh_ui() -> void:
 	if _relic_shelf_row != null:
 		for c in _relic_shelf_row.get_children():
 			c.queue_free()
+	if _potion_shelf_row != null:
+		for c in _potion_shelf_row.get_children():
+			c.queue_free()
 
 	# 实时基于最新卡组、金币、血量与遗物执行 A10 级选牌 AI 评估（买卡或删牌后自动重算！）
 	_shop_ai_advice = DeckDraftAdvisor.evaluate_offer_cards(
@@ -677,6 +703,10 @@ func _refresh_ui() -> void:
 	if _relic_shelf_row != null:
 		for ri in range(_relic_stock.size()):
 			_relic_shelf_row.add_child(_build_shop_relic_slot(ri))
+	# 底部药水货架：3 瓶在售 STS2 药水
+	if _potion_shelf_row != null:
+		for pi in range(_potion_stock.size()):
+			_potion_shelf_row.add_child(_build_shop_potion_slot(pi))
 
 
 func _build_shop_relic_slot(idx: int) -> PanelContainer:
@@ -776,6 +806,122 @@ func _buy_relic(idx: int) -> void:
 	_recompute_shelf_discounts_and_upgrades()
 	_rebuild_relics_bar()
 	relic_purchased.emit(rel, price)
+	_refresh_ui()
+
+
+func _build_shop_potion_slot(idx: int) -> PanelContainer:
+	var item: Dictionary = _potion_stock[idx]
+	var pot: Dictionary = item.get("potion", {})
+	var base_p: int = int(item.get("base_price", 50))
+	var disc_pct: int = clampi(RelicEffectEngine.get_run_relic_int(_owned_relics, "shop_discount_pct"), 0, 75)
+	var price: int = maxi(10, int(round(float(base_p) * (1.0 - float(disc_pct) / 100.0))))
+	item["price"] = price
+	_potion_stock[idx] = item
+	var sold: bool = bool(item.get("sold", false))
+	var max_slots: int = PotionDatabase.calc_max_potion_slots(_owned_relics)
+	var slot_full: bool = (_owned_potions_count >= max_slots)
+	var can_buy: bool = (not sold and _gold >= price and not slot_full and not PotionDatabase.has_sozu(_owned_relics))
+	var pcol := Color(str(pot.get("color", "#38bdf8")))
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(280, 68)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.12, 0.19, 0.94) if not sold else Color(0.08, 0.08, 0.11, 0.55)
+	st.border_color = pcol if can_buy else Color("#475569")
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 10
+	st.content_margin_right = 10
+	st.content_margin_top = 5
+	st.content_margin_bottom = 5
+	card.add_theme_stylebox_override("panel", st)
+
+	var wrap := Control.new()
+	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card.add_child(wrap)
+
+	var hb := HBoxContainer.new()
+	hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hb.add_theme_constant_override("separation", 8)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(hb)
+
+	var icon_lbl := Label.new()
+	icon_lbl.text = str(pot.get("name", "药")).substr(0, 1)
+	icon_lbl.custom_minimum_size = Vector2(32, 32)
+	icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	icon_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	icon_lbl.add_theme_font_size_override("font_size", 16)
+	icon_lbl.add_theme_color_override("font_color", Color.WHITE)
+	var ic_bg := StyleBoxFlat.new()
+	ic_bg.bg_color = pcol.darkened(0.32) if not sold else Color(0.25, 0.25, 0.30, 0.7)
+	ic_bg.border_color = pcol
+	ic_bg.set_border_width_all(2)
+	ic_bg.set_corner_radius_all(8)
+	icon_lbl.add_theme_stylebox_override("normal", ic_bg)
+	icon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(icon_lbl)
+
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 1)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(vb)
+
+	var title_lbl := Label.new()
+	var status_s: String = "已售罄" if sold else ("槽已满" if slot_full else "%d G" % price)
+	title_lbl.text = "%s · %s" % [str(pot.get("name", "药水")), status_s]
+	title_lbl.add_theme_font_size_override("font_size", 13)
+	title_lbl.add_theme_color_override("font_color", pcol.lightened(0.28) if can_buy else Color("#94a3b8"))
+	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(title_lbl)
+
+	var desc_lbl := Label.new()
+	desc_lbl.text = str(pot.get("description", ""))
+	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_lbl.add_theme_font_size_override("font_size", 11)
+	desc_lbl.add_theme_color_override("font_color", Color("#cbd5e1") if not sold else Color("#64748b"))
+	desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(desc_lbl)
+
+	if not sold:
+		var hit := Button.new()
+		hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		hit.flat = true
+		hit.disabled = not can_buy
+		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if can_buy else Control.CURSOR_ARROW
+		var emp := StyleBoxEmpty.new()
+		hit.add_theme_stylebox_override("normal", emp)
+		hit.add_theme_stylebox_override("hover", emp)
+		hit.add_theme_stylebox_override("pressed", emp)
+		hit.add_theme_stylebox_override("disabled", emp)
+		hit.add_theme_stylebox_override("focus", emp)
+		var cap_pi: int = idx
+		hit.pressed.connect(func() -> void: _buy_potion(cap_pi))
+		wrap.add_child(hit)
+	return card
+
+
+func _buy_potion(idx: int) -> void:
+	if idx < 0 or idx >= _potion_stock.size():
+		return
+	var item: Dictionary = _potion_stock[idx]
+	if bool(item.get("sold", false)):
+		return
+	var max_slots: int = PotionDatabase.calc_max_potion_slots(_owned_relics)
+	if _owned_potions_count >= max_slots or PotionDatabase.has_sozu(_owned_relics):
+		return
+	var price: int = int(item.get("price", 50))
+	if _gold < price:
+		return
+	_gold -= price
+	item["sold"] = true
+	_potion_stock[idx] = item
+	_owned_potions_count += 1
+	var pot: Dictionary = (item.get("potion", {}) as Dictionary).duplicate(true)
+	potion_purchased.emit(pot, price)
 	_refresh_ui()
 
 

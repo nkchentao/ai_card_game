@@ -186,10 +186,17 @@ def main() -> int:
                 page.mouse.click(106, 180)
                 time.sleep(0.6)
 
-                # 点击右下角悬浮【战斗 →】按钮进入极简纯图标分支爬塔地图
-                print("[e2e] 确认角色点击右下角悬浮【战斗 →】进入极简纯图标地图...")
+                # 点击右下角悬浮【战斗 →】按钮进入 Act 1 先古之民（涅奥）赐福三选一弹窗
+                print("[e2e] 确认角色点击右下角悬浮【战斗 →】触发 Act 1 先古之民（涅奥）赐福...")
                 page.mouse.click(1201, 682)
-                time.sleep(2.0)
+                time.sleep(1.8)
+                shot_neow = out_dir / "e2e_04a_ancient_neow.png"
+                page.screenshot(path=str(shot_neow))
+                # 选中中央第 2 张涅奥赐福卡，并点击右下角【确认】进入极简纯图标分支爬塔地图
+                page.mouse.click(640, 410)
+                time.sleep(0.5)
+                page.mouse.click(1162, 668)
+                time.sleep(1.5)
 
                 shot_map = out_dir / "e2e_04_map.png"
                 page.screenshot(path=str(shot_map))

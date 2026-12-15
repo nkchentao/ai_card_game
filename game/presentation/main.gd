@@ -11,6 +11,7 @@ var _synergy_svc_mode2: CardSynergyService = null
 var _relic_db: RelicDatabase = null
 var _relic_db_classic: RelicDatabase = null
 var _relic_db_mode2: RelicDatabase = null
+var _potion_db: PotionDatabase = null
 var _lan_net: LanNetworkService = null
 var _sound_mgr: SoundManager = null
 var _audio_dock: PanelContainer = null
@@ -52,6 +53,8 @@ var _run_max_hp: int = 80
 var _run_gold: int = RunMapService.STARTING_GOLD
 var _card_remove_cost: int = RunMapService.BASE_CARD_REMOVE_COST
 var _run_bonuses: Dictionary = {}
+var _run_potions: Array[Dictionary] = []
+var _potion_drop_chance: int = PotionDatabase.BASE_DROP_CHANCE
 var _stage_start_hp: int = 80
 var _stage_start_max_hp: int = 80
 var _battle_seed_counter: int = 20261203
@@ -101,6 +104,9 @@ func _ready() -> void:
 
 	_relic_db_mode2 = RelicDatabase.new()
 	_relic_db_mode2.load_from_json(RelicDatabase.MODE2_PATH)
+
+	_potion_db = PotionDatabase.new()
+	_potion_db.load_default_data()
 
 	_lan_net = LanNetworkService.new()
 
@@ -164,6 +170,7 @@ func _ready() -> void:
 	_combat_view = CombatView.new()
 	_combat_view.setup(_card_db, _enemy_db, null, _synergy_svc)
 	_combat_view.set_relic_database(_relic_db)
+	_combat_view.set_potion_database(_potion_db)
 	_combat_view.return_to_draft_requested.connect(_on_return_to_draft_requested)
 	_combat_view.retry_battle_requested.connect(_on_retry_battle_requested)
 	_combat_view.next_stage_requested.connect(_on_proceed_to_map_requested)
@@ -171,6 +178,7 @@ func _ready() -> void:
 	_combat_view.reward_card_chosen.connect(_on_reward_card_chosen)
 	_combat_view.gold_reward_claimed.connect(_on_gold_reward_claimed)
 	_combat_view.relic_reward_claimed.connect(_on_relic_reward_claimed)
+	_combat_view.potion_reward_claimed.connect(_on_potion_reward_claimed)
 	_combat_view.open_map_requested.connect(_on_open_combat_peek_map)
 	_combat_view.visible = false
 	add_child(_combat_view)
@@ -185,8 +193,10 @@ func _ready() -> void:
 	_shop_view = ShopView.new()
 	_shop_view.setup(_card_db, _synergy_svc)
 	_shop_view.set_relic_database(_relic_db)
+	_shop_view.set_potion_database(_potion_db)
 	_shop_view.shop_closed.connect(_on_shop_closed)
 	_shop_view.relic_purchased.connect(_on_shop_relic_purchased)
+	_shop_view.potion_purchased.connect(_on_shop_potion_purchased)
 	_shop_view.card_purchased.connect(_on_shop_card_purchased)
 	_shop_view.retry_shop_requested.connect(_on_retry_shop_requested)
 	_shop_view.visible = false
@@ -414,13 +424,16 @@ func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int =
 		var starter_relic: Dictionary = active_rdb.get_relic_for_role(_active_role_id)
 		if not starter_relic.is_empty():
 			starter_relics.append(starter_relic)
+	_run_potions.clear()
+	_potion_drop_chance = PotionDatabase.BASE_DROP_CHANCE
 	_run_bonuses = {
 		"max_energy": 3,
 		"start_strength": 0,
 		"start_dexterity": 0,
 		"start_ritual": 0,
 		"bonus_draw": 0,
-		"relics": starter_relics
+		"relics": starter_relics,
+		"potions": []
 	}
 	_stage_start_hp = 80
 	_stage_start_max_hp = 80
@@ -431,6 +444,8 @@ func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int =
 	_draft_view.release_pool_cards()
 	_init_act_graph(_current_act_id)
 	_show_run_map(false)
+	# Phase 21.0：完全对齐《杀戮尖塔 2》开局流程——进入第一幕前必遇先古之民【涅奥（复活之母）】三选一赐福！
+	_open_ancient_encounter_for_act(1, false, 0)
 
 
 func _init_act_graph(act_id: String, preserve_last_room_snapshot: bool = false) -> void:
@@ -498,6 +513,8 @@ func _capture_room_entry_snapshot(node_id: int, kind: String, room_seed: int, ti
 		"gold": _run_gold,
 		"remove_cost": _card_remove_cost,
 		"bonuses": _run_bonuses.duplicate(true),
+		"potions": _run_potions.duplicate(true),
+		"potion_drop_chance": _potion_drop_chance,
 		"seen_counts": _get_active_synergy_svc().get_run_seen_snapshot() if _get_active_synergy_svc() != null else {},
 		"room_seed": room_seed,
 		"act_id": _current_act_id,
@@ -521,6 +538,13 @@ func _restore_room_entry_snapshot() -> void:
 	var b_snap: Variant = _room_entry_snapshot.get("bonuses", {})
 	if b_snap is Dictionary:
 		_run_bonuses = (b_snap as Dictionary).duplicate(true)
+	_run_potions.clear()
+	var p_snap: Variant = _room_entry_snapshot.get("potions", [])
+	if p_snap is Array:
+		for ps_it in (p_snap as Array):
+			if ps_it is Dictionary:
+				_run_potions.append((ps_it as Dictionary).duplicate(true))
+	_potion_drop_chance = int(_room_entry_snapshot.get("potion_drop_chance", PotionDatabase.BASE_DROP_CHANCE))
 	var active_syn_r: CardSynergyService = _get_active_synergy_svc()
 	if active_syn_r != null:
 		var s_snap: Variant = _room_entry_snapshot.get("seen_counts", {})
@@ -584,6 +608,7 @@ func _on_enter_graph_node(node_id: int) -> void:
 		var meal_heal: int = RelicEffectEngine.get_run_relic_int(owned_rel_s, "shop_enter_heal")
 		if meal_heal > 0:
 			_run_hp = mini(_run_max_hp, _run_hp + meal_heal)
+		_shop_view.set_owned_potions_count(_run_potions.size())
 		_shop_view.visible = true
 		_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, s_seed, _difficulty_level, _active_role_id, owned_rel_s)
 	else:
@@ -651,7 +676,18 @@ func _on_retry_shop_requested() -> void:
 	_shop_view.visible = true
 	var s_seed: int = int(_room_entry_snapshot.get("room_seed", _battle_seed_counter * 17))
 	var owned_rel_s: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+	_shop_view.set_owned_potions_count(_run_potions.size())
 	_shop_view.open_shop(_last_deck_ids, _run_gold, _run_hp, _run_max_hp, _card_remove_cost, s_seed, _difficulty_level, _active_role_id, owned_rel_s)
+
+
+func _on_shop_potion_purchased(potion_data: Dictionary, cost: int) -> void:
+	SoundManager.sfx("relic_trigger")
+	_run_gold = maxi(0, _run_gold - cost)
+	var owned_rels: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+	var max_slots: int = PotionDatabase.calc_max_potion_slots(owned_rels)
+	if _run_potions.size() < max_slots and not potion_data.is_empty():
+		_run_potions.append(potion_data.duplicate(true))
+	_run_bonuses["potions"] = _run_potions.duplicate(true)
 
 
 func _on_shop_relic_purchased(relic_data: Dictionary, cost: int) -> void:
@@ -800,8 +836,30 @@ func _grant_relic_to_run(relic_data: Dictionary) -> Array[String]:
 	for cid in run_state.get("deck_ids", []):
 		_last_deck_ids.append(str(cid))
 	_run_bonuses = (run_state.get("bonuses", _run_bonuses) as Dictionary).duplicate(true)
+	# Phase 21.0：先古与药水联动宝物拾起自动赠送药水（失物盒 / 炼金箱 / 药瓶皮套）
+	if _potion_db != null and not PotionDatabase.has_sozu(_run_bonuses.get("relics", [])):
+		var max_p_s: int = PotionDatabase.calc_max_potion_slots(_run_bonuses.get("relics", []))
+		if new_id == "lost_coffer" and _run_potions.size() < max_p_s:
+			_run_potions.append(_potion_db.roll_random_potion(SeededRNG.new(_battle_seed_counter + 7), allowed_p))
+		elif new_id in ["alchemical_coffer", "phial_holster"]:
+			var fill_rng := SeededRNG.new(_battle_seed_counter + 13)
+			while _run_potions.size() < max_p_s:
+				var np: Dictionary = _potion_db.roll_random_potion(fill_rng, allowed_p)
+				if np.is_empty():
+					break
+				_run_potions.append(np)
+	_run_bonuses["potions"] = _run_potions.duplicate(true)
 	_refresh_hero_title()
 	return notes
+
+
+func _on_potion_reward_claimed(potion_data: Dictionary) -> void:
+	SoundManager.sfx("relic_trigger")
+	var owned_rels: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+	var max_slots: int = PotionDatabase.calc_max_potion_slots(owned_rels)
+	if _run_potions.size() < max_slots and not potion_data.is_empty():
+		_run_potions.append(potion_data.duplicate(true))
+	_run_bonuses["potions"] = _run_potions.duplicate(true)
 
 
 func _on_relic_reward_claimed(relic_data: Dictionary) -> void:
@@ -859,9 +917,12 @@ func _on_reward_card_chosen(entry_id: String) -> void:
 
 
 func _on_proceed_to_map_requested() -> void:
-	# 继承战后剩余血量（普通关不回满！）
+	# 继承战后剩余血量（普通关不回满！）与药水状态及动态保底掉落率
 	_run_max_hp = maxi(1, _combat_view.get_player_max_hp())
 	_run_hp = clampi(_combat_view.get_player_hp(), 1, _run_max_hp)
+	_run_potions = _combat_view.get_remaining_potions()
+	_potion_drop_chance = _combat_view.get_next_potion_drop_chance()
+	_run_bonuses["potions"] = _run_potions.duplicate(true)
 	var cleared_node: Dictionary = _get_graph_node(_active_node_id)
 	var tier: String = str(cleared_node.get("tier", "normal"))
 	_mark_active_node_cleared()
@@ -875,39 +936,55 @@ func _on_proceed_to_map_requested() -> void:
 			_is_run_victory = true
 			_show_run_map(false)
 			return
-		# 第 1 / 2 幕过幕：自动恢复 75% 已损生命 + 弹出《杀戮尖塔 2》首领/先古宝物三选一宝箱！
-		var heal_amt: int = RunMapService.calc_act_transition_heal(_run_hp, _run_max_hp)
+		# Phase 21.0：完全对齐《杀戮尖塔 2》跨幕先古之民降临（Lv.1~2 回满，Lv.3~5 恢复 80% 已损 + 重置药水掉率 40%）
+		var heal_amt: int = AncientService.calc_ancient_heal(_run_hp, _run_max_hp, _difficulty_level)
 		_run_hp = mini(_run_max_hp, _run_hp + heal_amt)
+		_potion_drop_chance = PotionDatabase.BASE_DROP_CHANCE
+		var next_act_num: int = 2 if next_act == "hive" else 3
 		_show_run_map(false)
-		var next_info: Dictionary = _enemy_db.get_act_info(next_act)
-		var sub: String = "幕间休整已恢复 +%d 生命（当前 %d/%d）！从首领宝箱挑选 1 件《杀戮尖塔 2》珍稀宝物，踏入【%s】：" % [
-			heal_amt, _run_hp, _run_max_hp, str(next_info.get("name", next_act))
-		]
-		var boss_options: Array[Dictionary] = []
-		if _relic_db != null and _relic_db.get_sts2_relic_count() > 0:
-			var owned_ids: Array[String] = []
-			var raw_r: Variant = _run_bonuses.get("relics", [])
-			if raw_r is Array:
-				for rr in (raw_r as Array):
-					if rr is Dictionary:
-						owned_ids.append(str((rr as Dictionary).get("id", "")))
-			_battle_seed_counter += 41
-			var boss_relics: Array[Dictionary] = _relic_db.roll_boss_relic_choices(SeededRNG.new(_battle_seed_counter), owned_ids, 3, _last_deck_ids, _card_db)
-			for brel in boss_relics:
-				var rar_s: String = str(brel.get("rarity", "ancient"))
-				boss_options.append({
-					"id": str(brel.get("id", "")),
-					"title": str(brel.get("name", "首领宝物")),
-					"desc": "[%s]\n%s" % [RelicDatabase.get_rarity_label(rar_s), str(brel.get("description", ""))],
-					"color": str(brel.get("color", "#e879f9")),
-					"relic": brel
-				})
-		if boss_options.is_empty():
-			boss_options = RunMapService.get_boss_blessings()
-		_map_view.open_growth_choice_overlay("【守关 BOSS 宝箱 · 杀戮尖塔 2 宝物三选一】", sub, boss_options, true)
+		_open_ancient_encounter_for_act(next_act_num, true, heal_amt)
 	else:
 		# 与《杀戮尖塔》一致：打败普通怪或精英怪直接返回地图选下一关（不弹额外精英成长弹窗）
 		_show_run_map(false)
+
+
+func _open_ancient_encounter_for_act(act_num: int, is_boss_transition: bool, healed_amt: int = 0) -> void:
+	var active_rdb: RelicDatabase = _get_active_relic_db()
+	if active_rdb == null:
+		active_rdb = _relic_db
+	var owned_ids: Array[String] = []
+	var raw_r: Variant = _run_bonuses.get("relics", [])
+	if raw_r is Array:
+		for rr in (raw_r as Array):
+			if rr is Dictionary:
+				owned_ids.append(str((rr as Dictionary).get("id", "")))
+	_battle_seed_counter += 41
+	var enc: Dictionary = AncientService.roll_ancient_encounter(
+		act_num, active_rdb, SeededRNG.new(_battle_seed_counter),
+		owned_ids, _last_deck_ids, _card_db
+	)
+	var anc: Dictionary = enc.get("ancient", {})
+	var options: Array[Dictionary] = enc.get("options", [])
+	if options.is_empty():
+		options = RunMapService.get_boss_blessings()
+	# 实时附带先古之民 AI 推荐标识（★ AI强推 / ◆ AI推荐）
+	var anc_advs: Array[Dictionary] = DeckDraftAdvisor.evaluate_ancient_choices(
+		options, _last_deck_ids, _card_db,
+		{"act_num": act_num, "role_id": _active_role_id, "hp": _run_hp, "max_hp": _run_max_hp}
+	)
+	for ai_i in range(mini(options.size(), anc_advs.size())):
+		var t_a: int = int(anc_advs[ai_i].get("tier", 0))
+		if t_a == DeckDraftAdvisor.TIER_STRONG:
+			options[ai_i]["ai_badge"] = "★ AI强推"
+		elif t_a == DeckDraftAdvisor.TIER_MEDIUM:
+			options[ai_i]["ai_badge"] = "◆ AI推荐"
+	var anc_name: String = str(anc.get("name", "先古之民"))
+	var anc_title: String = str(anc.get("title", "远古存在"))
+	var greeting: String = str(anc.get("greeting", "挑选一份先古赐福："))
+	var header: String = "【第 %d 幕 · 先古之民 · %s（%s）】" % [act_num, anc_name, anc_title]
+	var heal_txt: String = ("先古治愈已恢复 +%d 生命（当前 %d/%d）。\n" % [healed_amt, _run_hp, _run_max_hp]) if healed_amt > 0 else ""
+	var sub: String = "%s%s\n请从以下 3 项先古赐福中择一启程：" % [heal_txt, greeting]
+	_map_view.open_growth_choice_overlay(header, sub, options, is_boss_transition)
 
 
 func _on_growth_option_chosen(option: Dictionary, is_boss_transition: bool) -> void:
@@ -1124,6 +1201,8 @@ func _launch_combat_for_node(node: Dictionary, override_seed: int = -1) -> void:
 	# 奖励稀有度阶梯随幕数与精英/Boss 自动成长（Act1→0~1, Act2→2~3, Act3→3~4）
 	var reward_stage_rank: int = (act_num - 1) * 2 + (1 if (tier == "elite" or tier == "boss") else 0)
 	SoundManager.bgm("combat_boss" if (tier == "elite" or tier == "boss") else "combat_normal", 0.75)
+	_run_bonuses["potions"] = _run_potions.duplicate(true)
+	_combat_view.set_potion_drop_chance(_potion_drop_chance)
 	_combat_view.start_encounter(
 		_last_deck_ids,
 		enemy_ids,

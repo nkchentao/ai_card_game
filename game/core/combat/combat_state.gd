@@ -34,6 +34,8 @@ var discard_pile: Array[CardInstance] = []
 var exhaust_pile: Array[CardInstance] = []
 var active_powers: Array[CardDefinition] = []
 var active_relics: Array[Dictionary] = []
+var active_potions: Array[Dictionary] = []
+var max_potion_slots: int = 3
 var allowed_card_pools: Array[String] = []
 var post_combat_relics_applied: bool = false
 var encounter_tier: String = "normal" # "normal" | "elite" | "boss"
@@ -384,6 +386,9 @@ func clone() -> CombatState:
 	c.active_powers = active_powers.duplicate()
 	for r in active_relics:
 		c.active_relics.append(r.duplicate(true))
+	for pot in active_potions:
+		c.active_potions.append(pot.duplicate(true))
+	c.max_potion_slots = max_potion_slots
 	c.allowed_card_pools = allowed_card_pools.duplicate()
 	c.post_combat_relics_applied = post_combat_relics_applied
 	c.encounter_tier = encounter_tier

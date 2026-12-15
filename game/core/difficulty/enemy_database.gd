@@ -45,11 +45,11 @@ func load_from_json(path: String) -> bool:
 				_difficulty_levels.append((d as Dictionary).duplicate(true))
 	if _difficulty_levels.is_empty():
 		_difficulty_levels = [
-			{"level": 1, "name": "轻松", "hp_mult": 0.65, "atk_mult": 0.65, "desc": "敌血 65% · 敌攻 65%"},
-			{"level": 2, "name": "进阶", "hp_mult": 0.82, "atk_mult": 0.82, "desc": "敌血 82% · 敌攻 82%"},
+			{"level": 1, "name": "轻松", "hp_mult": 0.70, "atk_mult": 0.70, "desc": "敌血 70% · 敌攻 70%"},
+			{"level": 2, "name": "进阶", "hp_mult": 0.85, "atk_mult": 0.85, "desc": "敌血 85% · 敌攻 85%"},
 			{"level": 3, "name": "标准", "hp_mult": 1.00, "atk_mult": 1.00, "desc": "敌血 100% · 敌攻 100%"},
-			{"level": 4, "name": "精英", "hp_mult": 1.25, "atk_mult": 1.20, "desc": "敌血 125% · 敌攻 120%"},
-			{"level": 5, "name": "噩梦", "hp_mult": 1.55, "atk_mult": 1.40, "desc": "敌血 155% · 敌攻 140%"}
+			{"level": 4, "name": "精英", "hp_mult": 1.08, "atk_mult": 1.08, "desc": "敌血 108% · 敌攻 108%"},
+			{"level": 5, "name": "进阶10", "hp_mult": 1.15, "atk_mult": 1.15, "desc": "敌血 115% · 敌攻 115%"}
 		]
 
 	var raw_enemies: Variant = data.get("enemies", [])

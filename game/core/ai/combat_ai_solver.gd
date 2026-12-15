@@ -139,7 +139,132 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		)
 		beam = next_candidates.slice(0, mini(BEAM_WIDTH, next_candidates.size()))
 
+	if not found_lethal and not st.active_potions.is_empty():
+		var pot_act: Dictionary = _evaluate_potion_override(controller, best_score, best_first_action, init_hp)
+		if not pot_act.is_empty():
+			return pot_act
+
 	return best_first_action
+
+
+static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: float, cur_best_act: Dictionary, init_hp: int) -> Dictionary:
+	## Phase 21.0：A10 级药水智能决策器
+	## 原则：普通小怪安全时攥紧省药；面临暴毙/大掉血或精英/Boss 核心增益与斩杀时果断精准饮用！
+	var st: CombatState = ctrl.state
+	if st == null or st.active_potions.is_empty() or st.player == null:
+		return {}
+
+	var p: UnitState = st.player
+	var is_hard_fight: bool = (st.encounter_tier in ["elite", "boss"])
+	var is_boss: bool = (st.encounter_tier == "boss")
+	var slots_full: bool = (st.active_potions.size() >= st.max_potion_slots)
+
+	# 1. 永久成长药水（果汁 +5 最大生命）一进战随时可喝腾出槽位
+	for pi0 in range(st.active_potions.size()):
+		if str(st.active_potions[pi0].get("id", "")) == "fruit_juice":
+			return {"type": "use_potion", "slot_idx": pi0, "target_idx": 0, "reason": "饮用果汁永久提升最大生命"}
+
+	# 2. 估算若不喝药水、只走常规最优手牌后的局面危险度
+	var is_lethal_danger: bool = (cur_best_score < -40000.0)
+	var inc_now: Dictionary = _predict_incoming_hp_loss(st)
+	var raw_inc: int = int(inc_now["raw_incoming"])
+	var hp_ratio: float = float(p.hp) / float(maxi(1, p.max_hp))
+	var alive_hp_sum: int = 0
+	var primary_tgt: int = 0
+	var best_tgt_threat: float = -1.0
+	for ei in range(st.enemies.size()):
+		var ee: UnitState = st.enemies[ei]
+		if ee.is_targetable():
+			alive_hp_sum += ee.hp
+			var th: float = _estimate_enemy_turn_threat(ee, p, ctrl)
+			if th > best_tgt_threat:
+				best_tgt_threat = th
+				primary_tgt = ei
+
+	# 决定是否值得考虑喝药水以及所需最低收益门槛
+	var should_consider: bool = false
+	var min_gain: float = 42.0
+	if is_lethal_danger:
+		should_consider = true
+		min_gain = 10.0
+	elif hp_ratio < 0.38 and raw_inc >= 10:
+		should_consider = true
+		min_gain = 26.0
+	elif raw_inc >= 24 and not is_hard_fight:
+		should_consider = true
+		min_gain = 38.0
+	elif is_boss and st.turn_number <= 4 and alive_hp_sum >= 45:
+		should_consider = true
+		min_gain = 22.0
+	elif is_hard_fight and st.turn_number <= 3 and alive_hp_sum >= 50:
+		should_consider = true
+		min_gain = 26.0
+	elif slots_full and alive_hp_sum >= 35:
+		should_consider = true
+		min_gain = 28.0
+
+	if not should_consider:
+		return {}
+
+	# 只评估基线评分（对比不喝药立刻结束 vs 喝药后立刻评估；对急救/精英增益药极其灵敏）
+	var base_eval_now: float = evaluate_end_of_turn_state(ctrl, init_hp)
+	var best_pot_slot: int = -1
+	var best_pot_tgt: int = primary_tgt
+	var best_pot_gain: float = -99999.0
+
+	for pi in range(st.active_potions.size()):
+		var pd: Dictionary = st.active_potions[pi]
+		var pid: String = str(pd.get("id", ""))
+		var ptgt: String = str(pd.get("target", "self"))
+		if ptgt == "passive" or pid == "fairy_in_a_bottle":
+			continue
+		# 回血药在满血/高血时严禁浪费
+		if pid in ["blood_potion", "regen_potion"] and hp_ratio > 0.72 and not is_lethal_danger:
+			continue
+		# 能量/抽牌/复制/手牌升级药在手牌快打空时不要浪费
+		if pid in ["energy_potion", "duplication_potion", "blessing_of_the_forge"] and st.hand.size() < 2:
+			continue
+		if pid == "ghost_in_a_jar" and raw_inc < 18 and not is_lethal_danger:
+			continue
+
+		var tgt_candidates: Array[int] = [primary_tgt]
+		if ptgt == "enemy":
+			for ei2 in range(st.enemies.size()):
+				if st.enemies[ei2].is_targetable() and not tgt_candidates.has(ei2):
+					tgt_candidates.append(ei2)
+
+		for ti in tgt_candidates:
+			var sim: CombatController = ctrl.clone_for_search()
+			sim.use_potion(pi, ti)
+			var after_sc: float = evaluate_end_of_turn_state(sim, init_hp)
+			var gain: float = after_sc - base_eval_now
+			# 对抽牌/回能/生牌类药水补充战略展开分（因只看单步静态局面看不出抽到的新牌）
+			if pid in ["swift_potion", "energy_potion", "attack_potion", "skill_potion", "power_potion", "cunning_potion", "duplication_potion", "liquid_memories", "gamblers_brew"]:
+				gain += 24.0 if is_hard_fight else 14.0
+			elif pid == "blessing_of_the_forge":
+				gain += float(st.hand.size()) * 6.0
+			elif pid == "distilled_chaos":
+				gain += 32.0
+			# 若喝药直接斩杀全场或解除致命危机，立即锁定！
+			if sim.state.phase == CombatState.Phase.VICTORY:
+				if is_hard_fight or is_lethal_danger or raw_inc >= 14 or slots_full:
+					return {"type": "use_potion", "slot_idx": pi, "target_idx": ti, "reason": "饮用药水斩杀全场"}
+			if is_lethal_danger and after_sc > -40000.0:
+				gain += 50000.0
+			if gain > best_pot_gain:
+				best_pot_gain = gain
+				best_pot_slot = pi
+				best_pot_tgt = ti
+
+	if best_pot_slot >= 0 and best_pot_gain >= min_gain:
+		var chosen_name: String = str(st.active_potions[best_pot_slot].get("name", "药水"))
+		return {
+			"type": "use_potion",
+			"slot_idx": best_pot_slot,
+			"target_idx": best_pot_tgt,
+			"reason": "AI战术饮用【%s】" % chosen_name
+		}
+	return {}
 
 
 static func choose_best_hand_selection(controller: CombatController) -> Array[int]:
@@ -461,8 +586,8 @@ static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
 	}
 
 
-static func _estimate_enemy_turn_threat(e: UnitState, p: UnitState) -> float:
-	## 估算单只存活敌人的每回合期望威胁伤害（含当前攻击意图 + 力量/仪式/荆棘滚雪球风险）
+static func _estimate_enemy_turn_threat(e: UnitState, p: UnitState, ctrl: CombatController = null) -> float:
+	## 估算单只存活敌人的每回合期望威胁伤害（含当前攻击意图 + 下一回合循环动作前瞻 + 力量/仪式/荆棘滚雪球风险）
 	if e == null or not e.is_alive() or e.is_dormant:
 		return 0.0
 	var cur_intent_dmg: float = 0.0
@@ -478,11 +603,35 @@ static func _estimate_enemy_turn_threat(e: UnitState, p: UnitState) -> float:
 						var hits: int = maxi(1, int((act as Dictionary).get("hits", 1)))
 						if bool((act as Dictionary).get("scaling_hits", false)):
 							hits += e.multi_claw_uses
-						cur_intent_dmg += float(DamageCalculator.calculate_attack_damage(base_d, e, p) * hits)
-	# 基础长期威胁（即便本回合正在 buff/塞黏液/格挡，未来回合依然要打人）
+						cur_intent_dmg += float(DamageCalculator.calculate_attack_damage(base_d, e, p, null, ctrl.state if ctrl != null else null) * hits)
+
+	# 跨回合 2-Turn 前瞻：预读 strict_cycle 敌人下一回合将要打出的伤害（例如骇鳗下回合眩晕 vs 重击）
+	var next_turn_dmg: float = -1.0
+	if ctrl != null and ctrl._enemy_defs.has(e.id):
+		var edef: EnemyDefinition = ctrl._enemy_defs[e.id]
+		if edef != null and edef.strict_cycle and not edef.pattern_loop.is_empty():
+			var next_idx: int = e.enemy_action_index + 1
+			var next_move_id: String = ""
+			if next_idx < edef.pattern_opening.size():
+				next_move_id = str(edef.pattern_opening[next_idx])
+			else:
+				var loop_i: int = (next_idx - edef.pattern_opening.size()) % edef.pattern_loop.size()
+				next_move_id = str(edef.pattern_loop[loop_i])
+			for mv_d in edef.moves:
+				if str(mv_d.get("id", "")) == next_move_id:
+					next_turn_dmg = 0.0
+					for nact in mv_d.get("actions", []):
+						if nact is Dictionary and str((nact as Dictionary).get("type", "")) == "damage":
+							var nb: int = int((nact as Dictionary).get("amount", 0))
+							var nh: int = maxi(1, int((nact as Dictionary).get("hits", 1)))
+							next_turn_dmg += float(DamageCalculator.calculate_attack_damage(nb, e, p, null, ctrl.state) * nh)
+					break
+
+	# 基础长期威胁（融合当前意图与下回合前瞻，避免对下回合眩晕的怪过度保守）
 	var baseline: float = maxf(8.0, float(e.max_hp) * 0.16 * maxf(1.0, e.attack_scale))
 	baseline = minf(baseline, 38.0)
-	var threat: float = maxf(baseline, cur_intent_dmg * 0.85 + baseline * 0.35)
+	var lookahead_dmg: float = next_turn_dmg if next_turn_dmg >= 0.0 else baseline
+	var threat: float = maxf(baseline * 0.85, cur_intent_dmg * 0.65 + lookahead_dmg * 0.45)
 	# 滚雪球敌人威胁放大（叠力量 / 仪式 / 荆棘反伤 / 召唤体必须果断抢杀！）
 	var e_str: int = e.get_status("strength")
 	if e_str > 0:
@@ -552,7 +701,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			score += 36.0
 			continue
 		alive_enemies += 1
-		var threat_e: float = _estimate_enemy_turn_threat(e, p)
+		var threat_e: float = _estimate_enemy_turn_threat(e, p, ctrl)
 		total_enemy_threat += threat_e
 
 		var e_hp: float = float(e.hp)

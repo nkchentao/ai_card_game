@@ -58,6 +58,7 @@ func _init() -> void:
 	_run_test("47_标准模式一双按钮(聚类角色/原有角色)与12位原版职业独立牌池全链路校验", _test_phase18_2_standard_mode1_dual_buttons_and_classic_roles)
 	_run_test("48_Steam商业级美术管线与全角色通用打击感VFXPlayer验收", _test_steam_commercial_art_pipeline_and_combat_feel)
 	_run_test("49_A10级束搜索AI自动战斗与商店奖励双档选牌提示验收", _test_a10_ai_auto_combat_and_draft_advisor)
+	_run_test("50_STS2药水系统与每幕先古之民赐福及AI药水决策全链路验收", _test_sts2_potions_and_ancients_system)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -6069,3 +6070,69 @@ func _test_a10_ai_auto_combat_and_draft_advisor() -> void:
 	for it_adv in sv_ai._shop_ai_advice:
 		_assert_eq(int(it_adv["tier"]), DeckDraftAdvisor.TIER_NONE, "商店金币不足以购买任何卡牌时不应误导打出推荐标识")
 	sv_ai.free()
+
+
+func _test_sts2_potions_and_ancients_system() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+	var relic_db := RelicDatabase.new()
+	relic_db.load_from_json(RelicDatabase.CLASSIC_PATH)
+
+	# 1. PotionDatabase 34 瓶官方药水加载、动态保底掉落与遗物联动
+	var pdb := PotionDatabase.new()
+	_assert_true(pdb.load_default_data(), "必须成功加载 potions_sts2.json 药水库")
+	_assert_true(pdb.get_potion_count() >= 30, "药水库应包含 >= 30 瓶 STS2 通用与职业药水（实际=%d）" % pdb.get_potion_count())
+	var rng := SeededRNG.new(21001)
+	var drop_wb: Dictionary = pdb.roll_combat_potion_drop(rng, 40, "normal", [{"id": "white_beast_statue"}], ["ironclad"])
+	_assert_true(bool(drop_wb["dropped"]), "持有白兽雕像时战后必须 100% 掉落药水")
+	var drop_sozu: Dictionary = pdb.roll_combat_potion_drop(rng, 100, "elite", [{"id": "sozu"}], ["ironclad"])
+	_assert_true(not bool(drop_sozu["dropped"]), "持有添水时必须禁止掉落药水")
+	_assert_eq(PotionDatabase.calc_max_potion_slots([]), 3, "默认药水槽位上限应为 3")
+	_assert_eq(PotionDatabase.calc_max_potion_slots([{"id": "potion_belt"}]), 5, "持有药水带后药水槽位应扩容至 5")
+
+	# 2. 战斗内药水饮用（火焰药水直伤 + 格挡药水叠甲 + 神圣树皮翻倍）与【瓶装精灵】被动免死
+	var c_pot := CombatController.new(card_db, enemy_db)
+	var bonuses_p: Dictionary = {
+		"relics": [{"id": "sacred_bark", "name": "神圣树皮", "effects": {}}],
+		"potions": [pdb.get_potion("fire_potion"), pdb.get_potion("block_potion"), pdb.get_potion("fairy_in_a_bottle")]
+	}
+	c_pot.start_combat(["strike", "strike", "defend", "defend", "bash"], ["seapunk"], 21002, "铁甲战士", 3, 10, 80, bonuses_p)
+	var e_hp_before: int = c_pot.state.enemies[0].hp
+	c_pot.use_potion(0, 0, pdb) # 火焰药水(20 * 神圣树皮2 = 40伤)
+	_assert_eq(e_hp_before - c_pot.state.enemies[0].hp, 40, "神圣树皮加持下火焰药水应精准造成 40 点伤害")
+	c_pot.use_potion(0, 0, pdb) # 格挡药水(12 * 2 = 24甲)
+	_assert_eq(c_pot.state.player.block, 24, "神圣树皮加持下格挡药水应精准获得 24 点格挡")
+	# 模拟玩家受到致命伤害 -> 瓶装精灵自动消耗并免死回复生命！
+	c_pot.state.player.hp = 0
+	var ended_after_fairy: bool = c_pot.check_combat_end([])
+	_assert_true(not ended_after_fairy and c_pot.state.player.hp > 0 and c_pot.state.active_potions.is_empty(), "持有瓶装精灵受到致命伤时必须自动消耗免死并回血（当前HP=%d）" % c_pot.state.player.hp)
+
+	# 3. AI 托管保命药水决策校验：玩家 5 HP，手牌全打击，敌方将打 25 伤，持有格挡药水/罐装幽灵 -> AI 必须果断喝药保命！
+	var c_ai_pot := CombatController.new(card_db, enemy_db)
+	c_ai_pot.start_combat(["strike", "strike", "strike", "strike", "strike"], ["seapunk"], 21003, "铁甲战士", 5, 5, 80, {"potions": [pdb.get_potion("ghost_in_a_jar")]})
+	c_ai_pot.state.enemies[0].hp = 60
+	c_ai_pot.state.enemies[0].current_intent = {"name": "绝杀重锤", "intent_type": "attack", "actions": [{"type": "damage", "amount": 25, "hits": 1}]}
+	var ai_mv: Dictionary = CombatAISolver.choose_next_action(c_ai_pot)
+	_assert_eq(str(ai_mv.get("type", "")), "use_potion", "濒死且无格挡手牌时 AI 必须果断饮用【罐装幽灵】免死（实际动作=%s）" % str(ai_mv))
+
+	# 4. 每幕先古之民（The Ancients）系统全 3 幕三选一与跨幕恢复校验
+	var anc1: Dictionary = AncientService.roll_ancient_encounter(1, relic_db, SeededRNG.new(21004), [])
+	_assert_eq(str((anc1["ancient"] as Dictionary).get("id", "")), "neow", "第 1 幕开局必遇先古之民【涅奥】")
+	_assert_eq((anc1["options"] as Array).size(), 3, "涅奥必须提供完整的 3 选 1 先古赐福")
+	var anc2: Dictionary = AncientService.roll_ancient_encounter(2, relic_db, SeededRNG.new(21005), [])
+	_assert_eq((anc2["options"] as Array).size(), 3, "第 2 幕先古之民必须提供 3 选 1 先古宝物")
+	var anc3: Dictionary = AncientService.roll_ancient_encounter(3, relic_db, SeededRNG.new(21006), [])
+	_assert_eq((anc3["options"] as Array).size(), 3, "第 3 幕先古之民必须提供 3 选 1 先古宝物")
+	_assert_eq(AncientService.calc_ancient_heal(30, 80, 1), 50, "低难度先古之民应回复全部已损生命")
+	_assert_eq(AncientService.calc_ancient_heal(30, 80, 5), 40, "A10 高难先古之民应精准回复 80% 已损生命（50*0.8=40）")
+	var anc_adv: Array[Dictionary] = DeckDraftAdvisor.evaluate_ancient_choices(anc2["options"], ["strike", "defend", "bash"], card_db, {"act_num": 2, "role_id": "classic_ironclad"})
+	_assert_eq(anc_adv.size(), 3, "先古之民 AI 评估器应为全部 3 个选项打分")
+
+	# 5. 商店 3 药水货架 UI 校验
+	var sv_p := ShopView.new()
+	sv_p.setup(card_db, null)
+	sv_p.set_potion_database(pdb)
+	sv_p.open_shop(["strike", "defend", "bash"], 300, 80, 80, 75, 21007, 5, "classic_ironclad", [])
+	_assert_eq(sv_p._potion_stock.size(), 3, "商店必须上架 3 瓶在售 STS2 药水")
+	sv_p.free()

@@ -66,6 +66,12 @@ func start_combat(
 		for r_item in raw_relics:
 			if r_item is Dictionary:
 				state.active_relics.append((r_item as Dictionary).duplicate(true))
+	var raw_pots: Variant = run_bonuses.get("potions", [])
+	if raw_pots is Array:
+		for pot_it in raw_pots:
+			if pot_it is Dictionary:
+				state.active_potions.append((pot_it as Dictionary).duplicate(true))
+	state.max_potion_slots = PotionDatabase.calc_max_potion_slots(state.active_relics)
 	var raw_pools: Variant = run_bonuses.get("allowed_card_pools", [])
 	if raw_pools is Array:
 		for p_item in raw_pools:
@@ -2571,6 +2577,29 @@ func _check_combat_end(events: Array[Dictionary]) -> bool:
 	if state.is_combat_over():
 		return true
 	if state.player != null and not state.player.is_alive():
+		# Phase 21.0：瓶装精灵（fairy_in_a_bottle）被动免死判定！
+		for pi in range(state.active_potions.size()):
+			var p_dict: Dictionary = state.active_potions[pi]
+			if str(p_dict.get("id", "")) == "fairy_in_a_bottle":
+				var mult_f: int = PotionDatabase.get_potion_potency_mult(state.active_relics)
+				var revive_pct: int = mini(100, 30 * mult_f)
+				var revive_hp: int = maxi(1, int(round(float(state.player.max_hp) * float(revive_pct) / 100.0)))
+				state.active_potions.remove_at(pi)
+				state.player.hp = mini(state.player.max_hp, revive_hp)
+				events.append({
+					"type": "potion_used",
+					"potion_id": "fairy_in_a_bottle",
+					"potion_name": str(p_dict.get("name", "瓶装精灵")),
+					"passive_revive": true,
+					"healed": state.player.hp
+				})
+				events.append({
+					"type": "hp_healed",
+					"target": "player",
+					"amount": state.player.hp,
+					"unit_hp": state.player.hp
+				})
+				return false
 		state.phase = CombatState.Phase.DEFEAT
 		state.pending_hand_choice.clear()
 		events.append({"type": "combat_ended", "result": "defeat"})
@@ -3968,6 +3997,217 @@ func _trigger_end_of_turn_swordbox(events: Array[Dictionary]) -> void:
 		var missing_s: int = maxi(0, state.max_swords - state.get_total_intact_swords())
 		if missing_s > 0:
 			forge_new_swords(mini(furnace_v, missing_s), false, events)
+
+
+func discard_potion(slot_idx: int) -> bool:
+	if state == null or slot_idx < 0 or slot_idx >= state.active_potions.size():
+		return false
+	state.active_potions.remove_at(slot_idx)
+	return true
+
+
+func use_potion(slot_idx: int, target_idx: int = 0, potion_db: PotionDatabase = null) -> Array[Dictionary]:
+	## Phase 21.0：战斗内使用药水（支持全部 34 瓶 STS2 通用与职业药水、神圣树皮翻倍与击杀/胜负即时校验）
+	var events: Array[Dictionary] = []
+	if state == null or state.is_combat_over() or state.phase != CombatState.Phase.PLAYER_TURN:
+		return events
+	if slot_idx < 0 or slot_idx >= state.active_potions.size():
+		return events
+	var pot: Dictionary = state.active_potions[slot_idx].duplicate(true)
+	if str(pot.get("target", "")) == "passive":
+		return events
+
+	state.active_potions.remove_at(slot_idx)
+	var mult: int = PotionDatabase.get_potion_potency_mult(state.active_relics)
+	var p_name: String = str(pot.get("name", "药水"))
+	events.append({
+		"type": "potion_used",
+		"potion_id": str(pot.get("id", "")),
+		"potion_name": p_name
+	})
+
+	# 解析有效目标敌人
+	var tgt_enemy: UnitState = null
+	if target_idx >= 0 and target_idx < state.enemies.size() and state.enemies[target_idx].is_targetable():
+		tgt_enemy = state.enemies[target_idx]
+	else:
+		for e in state.enemies:
+			if e.is_targetable():
+				tgt_enemy = e
+				break
+
+	for ef in pot.get("effects", []):
+		if not (ef is Dictionary):
+			continue
+		var d: Dictionary = ef as Dictionary
+		var et: String = str(d.get("type", ""))
+		var amt: int = int(d.get("amount", 0)) * mult
+		match et:
+			"damage":
+				if tgt_enemy != null and tgt_enemy.is_alive():
+					var absorbed: int = mini(tgt_enemy.block, amt)
+					tgt_enemy.block -= absorbed
+					var hp_dmg: int = maxi(0, amt - absorbed)
+					tgt_enemy.hp = maxi(0, tgt_enemy.hp - hp_dmg)
+					events.append({
+						"type": "damage_dealt",
+						"source": "player",
+						"target_id": tgt_enemy.id,
+						"amount": hp_dmg,
+						"blocked": absorbed,
+						"unit_hp": tgt_enemy.hp
+					})
+					if tgt_enemy.hp <= 0:
+						_handle_enemy_zero_hp(tgt_enemy, events)
+			"damage_all":
+				for e_all in state.enemies:
+					if not e_all.is_alive() or e_all.is_dormant:
+						continue
+					var abs2: int = mini(e_all.block, amt)
+					e_all.block -= abs2
+					var hd2: int = maxi(0, amt - abs2)
+					e_all.hp = maxi(0, e_all.hp - hd2)
+					events.append({
+						"type": "damage_dealt",
+						"source": "player",
+						"target_id": e_all.id,
+						"amount": hd2,
+						"blocked": abs2,
+						"unit_hp": e_all.hp
+					})
+					if e_all.hp <= 0:
+						_handle_enemy_zero_hp(e_all, events)
+			"block":
+				if state.player != null:
+					state.player.block += amt
+					events.append({"type": "block_gained", "target": "player", "amount": amt, "total_block": state.player.block})
+			"gain_energy":
+				state.energy += amt
+				events.append({"type": "energy_changed", "energy": state.energy, "max_energy": state.max_energy})
+			"draw":
+				draw_cards(amt, events)
+			"apply_status":
+				var sid: String = str(d.get("status", ""))
+				var st_tgt: String = str(d.get("target", "self"))
+				if st_tgt == "enemy":
+					if tgt_enemy != null and tgt_enemy.is_alive():
+						apply_status_to_unit(tgt_enemy, sid, amt, "potion", events)
+				elif st_tgt == "all_enemies":
+					for e_st in state.enemies:
+						if e_st.is_alive() and not e_st.is_dormant:
+							apply_status_to_unit(e_st, sid, amt, "potion", events)
+				else:
+					if state.player != null:
+						apply_status_to_unit(state.player, sid, amt, "potion", events)
+			"heal_hp":
+				if state.player != null:
+					var old_h: int = state.player.hp
+					state.player.hp = mini(state.player.max_hp, state.player.hp + amt)
+					events.append({"type": "hp_healed", "target": "player", "amount": state.player.hp - old_h, "unit_hp": state.player.hp})
+			"heal_pct":
+				if state.player != null:
+					var h_v: int = maxi(1, int(round(float(state.player.max_hp) * float(amt) / 100.0)))
+					var old_h2: int = state.player.hp
+					state.player.hp = mini(state.player.max_hp, state.player.hp + h_v)
+					events.append({"type": "hp_healed", "target": "player", "amount": state.player.hp - old_h2, "unit_hp": state.player.hp})
+			"gain_max_hp":
+				if state.player != null:
+					state.player.max_hp += amt
+					state.player.hp = mini(state.player.max_hp, state.player.hp + amt)
+					events.append({"type": "hp_healed", "target": "player", "amount": amt, "unit_hp": state.player.hp})
+			"add_cards_to_hand":
+				var cid_a: String = str(d.get("card_id", ""))
+				var upg_a: bool = bool(d.get("upgraded", false))
+				var cdef_a: CardDefinition = card_db.get_card(cid_a) if card_db != null else null
+				if cdef_a != null:
+					for _k in range(amt):
+						if state.hand.size() < CombatState.MAX_HAND_SIZE:
+							create_card_into_pile(cdef_a, "hand", false, events, upg_a)
+			"add_random_type_card_zero":
+				var want_type: String = str(d.get("card_type", "attack"))
+				if card_db != null:
+					var pool_defs: Array[CardDefinition] = []
+					for cd in card_db.get_all_cards():
+						if cd.type != want_type or cd.unplayable or cd.rarity == "basic":
+							continue
+						if not state.allowed_card_pools.is_empty() and not state.allowed_card_pools.has(cd.get_card_pool()):
+							continue
+						pool_defs.append(cd)
+					if not pool_defs.is_empty():
+						for _k2 in range(amt):
+							if state.hand.size() < CombatState.MAX_HAND_SIZE:
+								var picked_cd: CardDefinition = pool_defs[rng.randi_range(0, pool_defs.size() - 1)]
+								create_card_into_pile(picked_cd, "hand", true, events, false)
+			"upgrade_all_hand":
+				for hc in state.hand:
+					if hc.definition != null and hc.definition.has_upgrade():
+						hc.upgraded = true
+			"gamble_redraw":
+				var extra_d: int = int(d.get("extra_draw", 1)) * mult
+				var disc_n: int = state.hand.size()
+				while not state.hand.is_empty():
+					var rm_c: CardInstance = state.hand.pop_back()
+					state.discard_pile.append(rm_c)
+				draw_cards(disc_n + extra_d, events)
+			"retrieve_best_discard_zero":
+				if not state.discard_pile.is_empty() and state.hand.size() < CombatState.MAX_HAND_SIZE:
+					var best_di: int = 0
+					var best_ds: int = -99
+					for di in range(state.discard_pile.size()):
+						var dci: CardInstance = state.discard_pile[di]
+						if dci.definition == null or dci.definition.unplayable:
+							continue
+						var ds: int = 30 if dci.definition.rarity == "rare" else (20 if dci.definition.rarity == "uncommon" else (10 if dci.definition.rarity == "common" else 2))
+						if ds > best_ds:
+							best_ds = ds
+							best_di = di
+					var got_ci: CardInstance = state.discard_pile.pop_at(best_di)
+					got_ci.free_this_turn = true
+					state.hand.append(got_ci)
+			"channel_orb":
+				var ot: String = str(d.get("orb_type", "dark"))
+				for _ko in range(amt):
+					channel_orb(ot, events)
+			"gain_stars":
+				gain_stars(amt, events)
+			"forge_blade":
+				forge_sovereign_blade(amt, events)
+			"summon_osty":
+				summon_osty(amt, events)
+			"play_top_draw_cards":
+				for _kp in range(amt):
+					if state.is_combat_over():
+						break
+					if state.draw_pile.is_empty() and not state.discard_pile.is_empty():
+						state.draw_pile.append_array(state.discard_pile)
+						state.discard_pile.clear()
+						rng.shuffle_array(state.draw_pile)
+					if state.draw_pile.is_empty():
+						break
+					var top_c: CardInstance = state.draw_pile.pop_back()
+					if top_c.definition == null or top_c.definition.unplayable:
+						state.discard_pile.append(top_c)
+						continue
+					top_c.free_this_turn = true
+					state.hand.append(top_c)
+					var auto_ti: int = 0
+					for ei_a in range(state.enemies.size()):
+						if state.enemies[ei_a].is_targetable():
+							auto_ti = ei_a
+							break
+					if can_play_card(top_c.uid):
+						play_card(top_c.uid, auto_ti)
+			"fill_empty_potions":
+				if potion_db != null:
+					while state.active_potions.size() < state.max_potion_slots:
+						var np: Dictionary = potion_db.roll_random_potion(rng, state.allowed_card_pools)
+						if np.is_empty():
+							break
+						state.active_potions.append(np)
+
+	_check_combat_end(events)
+	events_emitted.emit(events)
+	return events
 
 
 func clone_for_search() -> CombatController:

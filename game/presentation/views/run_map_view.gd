@@ -228,11 +228,15 @@ func open_growth_choice_overlay(title: String, subtitle: String, options: Array[
 		_growth_options_cache.append(opt_copy)
 		var accent: Color = Color(str(opt_copy.get("color", "#facc15")))
 		var relic_opt: Variant = opt_copy.get("relic", null)
+		var ai_tag: String = str(opt_copy.get("ai_badge", ""))
+		var card_title: String = str(opt_copy.get("title", "祝福"))
+		if not ai_tag.is_empty():
+			card_title = "%s\n%s" % [ai_tag, card_title]
 		var card := _make_selectable_choice_tile(
-			str(opt_copy.get("title", "祝福")),
+			card_title,
 			str(opt_copy.get("desc", "")),
 			accent,
-			Vector2(296, 224) if (relic_opt is Dictionary) else Vector2(276, 196),
+			Vector2(296, 236) if (relic_opt is Dictionary) else Vector2(276, 196),
 			func() -> void: _select_growth_option(i),
 			relic_opt as Dictionary if (relic_opt is Dictionary) else {}
 		)

@@ -634,6 +634,87 @@ static func _evaluate_stage_and_archetype_need(
 	return {"bonus": bonus, "reason": summary}
 
 
+static func evaluate_ancient_choices(
+		options: Array[Dictionary],
+		deck_ids: Array[String],
+		card_db: CardDatabase,
+		context: Dictionary = {}
+	) -> Array[Dictionary]:
+	## Phase 21.0：先古之民（涅奥 / 欧洛巴斯 / 佩尔 / 泰兹卡塔拉 / 诺努佩佩 / 坦克斯 / 瓦库 / 达尔夫）三选一 AI 推荐评估器
+	var out: Array[Dictionary] = []
+	if options.is_empty():
+		return out
+	var act_num: int = int(context.get("act_num", 1))
+	var role_id: String = str(context.get("role_id", ""))
+	var hp: int = int(context.get("hp", 80))
+	var max_hp: int = maxi(1, int(context.get("max_hp", 80)))
+	var hp_ratio: float = float(hp) / float(max_hp)
+	var scores: Array[float] = []
+
+	for opt in options:
+		var rel: Variant = opt.get("relic", {})
+		var rdict: Dictionary = rel as Dictionary if (rel is Dictionary) else {}
+		var rid: String = str(rdict.get("id", opt.get("id", "")))
+		var eff: Dictionary = rdict.get("effects", {}) if (rdict.get("effects", {}) is Dictionary) else {}
+		var sc: float = 20.0
+
+		# 1. 每回合 +1 能量型先古宝物在 Act 2/3 是压倒性核心！
+		var e_gain: int = int(eff.get("energy_per_turn", 0))
+		if e_gain > 0:
+			sc += 28.0 * float(e_gain)
+		var d_gain: int = int(eff.get("draw_per_turn", 0)) + int(eff.get("first_turn_extra_draw", 0))
+		sc += float(d_gain) * 10.0
+
+		# 2. 强力通用先古遗物精准分级（避免带致命负面的陷阱如禁药水/Act1禁金币/高速牌组选天鹅绒颈圈）
+		match rid:
+			"runic_pyramid", "black_star", "war_hammer", "brilliant_scarf", "touch_of_orobas", "signet_ring":
+				sc += 26.0
+			"snecko_eye":
+				# 铁甲/高费卡组极其强力，低费小刀静默略降权
+				sc += 10.0 if role_id == "classic_silent" else 22.0
+			"neows_talisman", "pomander", "precise_scissors", "golden_pearl", "lost_coffer", "phial_holster", "alchemical_coffer", "nutritious_oyster", "booming_conch", "arcane_scroll", "small_capsule":
+				sc += 18.0
+			"pandoras_box", "astrolabe", "empty_cage", "very_hot_cocoa", "yummy_cookie", "nutritious_soup", "fur_coat", "jewelry_box", "spiked_gauntlets", "meat_cleaver", "diamond_diadem", "distinguished_cape":
+				sc += 19.0
+			"sozu":
+				# 禁药水代价极大，除非实在没更好选项
+				sc -= 14.0
+			"ectoplasm":
+				sc -= 16.0 if act_num <= 2 else 4.0
+			"velvet_choker":
+				sc -= 18.0 if role_id in ["classic_silent", "classic_defect"] else 4.0
+			"cursed_pearl", "hefty_tablet", "sere_talon", "calling_bell":
+				# 带诅咒的选项适当降权，避免污染精锐牌组
+				sc -= 8.0
+			"precarious_shears", "leafy_poultice":
+				sc += 6.0 if hp_ratio >= 0.75 else -12.0
+
+		# 3. 通用词条加权（加力量/敏捷/格挡/最大生命/升级卡牌/删基础牌/送金币/送遗物）
+		if int(eff.get("gain_gold", 0)) > 0:
+			sc += float(int(eff.get("gain_gold", 0))) * 0.08
+		if int(eff.get("gain_max_hp", 0)) > 0:
+			sc += float(int(eff.get("gain_max_hp", 0))) * 1.4
+		if int(eff.get("upgrade_random_cards", 0)) > 0 or int(eff.get("upgrade_random_attacks", 0)) > 0 or int(eff.get("upgrade_random_skills", 0)) > 0:
+			sc += 14.0
+		if int(eff.get("remove_basic_cards", 0)) > 0:
+			sc += float(int(eff.get("remove_basic_cards", 0))) * 11.0
+		if int(eff.get("start_block", 0)) > 0:
+			sc += float(int(eff.get("start_block", 0))) * 1.6
+		if int(eff.get("post_combat_heal", 0)) > 0:
+			sc += float(int(eff.get("post_combat_heal", 0))) * 3.5
+
+		scores.append(sc)
+
+	var best_i: int = 0
+	for i in range(1, scores.size()):
+		if scores[i] > scores[best_i]:
+			best_i = i
+	for i in range(scores.size()):
+		var tier_v: int = TIER_STRONG if i == best_i else (TIER_MEDIUM if scores[best_i] - scores[i] <= 6.0 else TIER_NONE)
+		out.append({"tier": tier_v, "score": scores[i]})
+	return out
+
+
 static func _compute_offline_synergy_bonuses(synergy_svc: CardSynergyService, deck_ids: Array[String], cand_ids: Array[String]) -> Dictionary:
 	## 直接利用 160,000 场真战斗建模的 N×N 净协同矩阵 + 实测单卡胜率基准计算每张候选牌的离线协同/胜率加权
 	var out: Dictionary = {}

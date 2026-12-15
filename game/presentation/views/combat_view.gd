@@ -9,6 +9,7 @@ signal next_stage_requested()
 signal reward_card_chosen(entry_id: String)
 signal gold_reward_claimed(amount: int)
 signal relic_reward_claimed(relic_data: Dictionary)
+signal potion_reward_claimed(potion_data: Dictionary)
 signal proceed_to_map_requested()
 signal open_map_requested()
 
@@ -17,6 +18,12 @@ var _enemy_db: EnemyDatabase = null
 var _vfx_db: VfxDatabase = null
 var _synergy_svc: CardSynergyService = null
 var _relic_db: RelicDatabase = null
+var _potion_db: PotionDatabase = null
+var _potion_drop_chance_in: int = PotionDatabase.BASE_DROP_CHANCE
+var _potion_drop_chance_out: int = PotionDatabase.BASE_DROP_CHANCE
+var _potion_reward_item: Dictionary = {}
+var _potion_reward_claimed: bool = true
+var _potions_bar: HBoxContainer = null
 var _controller: CombatController = null
 var _deck_ids_snapshot: Array[String] = []
 var _active_role_id: String = ""
@@ -252,9 +259,31 @@ func set_relic_database(relic_db: RelicDatabase) -> void:
 	_relic_db = relic_db
 
 
+func set_potion_database(potion_db: PotionDatabase) -> void:
+	_potion_db = potion_db
+
+
+func set_potion_drop_chance(chance: int) -> void:
+	_potion_drop_chance_in = clampi(chance, 0, 100)
+	_potion_drop_chance_out = _potion_drop_chance_in
+
+
+func get_next_potion_drop_chance() -> int:
+	return _potion_drop_chance_out
+
+
+func get_remaining_potions() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _controller != null and _controller.state != null:
+		for p in _controller.state.active_potions:
+			out.append(p.duplicate(true))
+	return out
+
+
 func sync_relics_bar(run_bonuses: Dictionary, hp: int = -1, max_hp: int = -1) -> void:
 	_run_bonuses_snapshot = run_bonuses.duplicate(true)
 	_rebuild_relics_bar(_run_bonuses_snapshot)
+	_rebuild_potions_bar()
 	if hp > 0 and max_hp > 0 and _controller != null and _controller.state != null and _controller.state.player != null:
 		_controller.state.player.max_hp = max_hp
 		_controller.state.player.hp = clampi(hp, 1, max_hp)
@@ -350,6 +379,7 @@ func start_encounter(
 	_refresh_fullscreen_btn_text()
 	_run_bonuses_snapshot = run_bonuses.duplicate(true)
 	_rebuild_relics_bar(run_bonuses)
+	_rebuild_potions_bar()
 	var combat_bonuses: Dictionary = run_bonuses.duplicate(true)
 	combat_bonuses["encounter_tier"] = encounter_tier if not encounter_tier.is_empty() else "normal"
 	if not _allowed_card_pools.is_empty():
@@ -467,6 +497,12 @@ func _build_ui() -> void:
 	_turn_badge_label.add_theme_font_size_override("font_size", 14)
 	_turn_badge_label.add_theme_color_override("font_color", Color("#fde68a"))
 	turn_pill.add_child(_turn_badge_label)
+
+	# Phase 21.0：STS2 顶栏药水腰带（3~5 槽位，悬停看详情，玩家回合点击即饮！）
+	_potions_bar = HBoxContainer.new()
+	_potions_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_potions_bar.add_theme_constant_override("separation", 4)
+	top_hbox.add_child(_potions_bar)
 
 	var relics_scroll := ScrollContainer.new()
 	relics_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1898,6 +1934,12 @@ func execute_ai_auto_step() -> Dictionary:
 			if cuid != -1 and _controller.can_play_card(cuid):
 				_on_hand_card_play_requested(cuid, tidx)
 			_ai_step_cooldown = 0.42
+		"use_potion":
+			var p_slot: int = int(action.get("slot_idx", -1))
+			var p_tgt: int = int(action.get("target_idx", 0))
+			if p_slot >= 0:
+				_on_use_potion_slot(p_slot, p_tgt)
+			_ai_step_cooldown = 0.46
 		"end_turn":
 			_on_end_turn_pressed()
 			_ai_step_cooldown = 0.85
@@ -3365,6 +3407,91 @@ func _get_pile_center(btn: Control) -> Vector2:
 	return Vector2(vp.x - 62.0, vp.y - 54.0)
 
 
+func _rebuild_potions_bar() -> void:
+	if _potions_bar == null:
+		return
+	for c in _potions_bar.get_children():
+		c.queue_free()
+	var pots: Array = []
+	var max_slots: int = PotionDatabase.DEFAULT_POTION_SLOTS
+	if _controller != null and _controller.state != null:
+		pots = _controller.state.active_potions
+		max_slots = _controller.state.max_potion_slots
+	for i in range(max_slots):
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(30, 30)
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var st := StyleBoxFlat.new()
+		st.set_corner_radius_all(8)
+		st.set_border_width_all(2)
+		if i < pots.size() and pots[i] is Dictionary:
+			var pd: Dictionary = pots[i] as Dictionary
+			var pcol := Color(str(pd.get("color", "#38bdf8")))
+			var pname: String = str(pd.get("name", "药水"))
+			var pdesc: String = str(pd.get("description", ""))
+			var is_passive: bool = (str(pd.get("target", "")) == "passive")
+			btn.text = pname.substr(0, 1)
+			btn.tooltip_text = "【%s】%s\n%s" % [
+				pname,
+				"（被动生效）" if is_passive else "（左键点击立即饮用）",
+				pdesc
+			]
+			btn.add_theme_font_size_override("font_size", 13)
+			btn.add_theme_color_override("font_color", Color("#ffffff"))
+			st.bg_color = pcol.darkened(0.35)
+			st.border_color = pcol.lightened(0.25)
+			var st_h := st.duplicate() as StyleBoxFlat
+			st_h.bg_color = pcol.darkened(0.15)
+			st_h.border_color = Color("#fde047")
+			btn.add_theme_stylebox_override("normal", st)
+			btn.add_theme_stylebox_override("hover", st_h)
+			btn.add_theme_stylebox_override("pressed", st_h)
+			var cap_idx: int = i
+			var cap_pd: Dictionary = pd.duplicate(true)
+			btn.pressed.connect(func() -> void:
+				if str(cap_pd.get("target", "")) == "passive":
+					_show_status_toast("【%s】" % str(cap_pd.get("name", "")), str(cap_pd.get("description", "")))
+				else:
+					_on_use_potion_slot(cap_idx, _get_default_enemy_target_index())
+			)
+		else:
+			btn.text = "·"
+			btn.tooltip_text = "空药水槽位（战斗胜利与商店可获取药水）"
+			btn.disabled = true
+			btn.add_theme_font_size_override("font_size", 14)
+			btn.add_theme_color_override("font_color", Color(0.55, 0.62, 0.72, 0.55))
+			st.bg_color = Color(0.08, 0.11, 0.17, 0.65)
+			st.border_color = Color(0.28, 0.36, 0.48, 0.45)
+			btn.add_theme_stylebox_override("normal", st)
+			btn.add_theme_stylebox_override("disabled", st)
+		_potions_bar.add_child(btn)
+
+
+func _get_default_enemy_target_index() -> int:
+	if _controller != null and _controller.state != null:
+		for ei in range(_controller.state.enemies.size()):
+			if _controller.state.enemies[ei].is_targetable():
+				return ei
+	return 0
+
+
+func _on_use_potion_slot(slot_idx: int, target_idx: int = 0) -> void:
+	if _controller == null or _controller.state == null or _controller.state.is_combat_over():
+		return
+	if _controller.state.phase != CombatState.Phase.PLAYER_TURN:
+		return
+	if slot_idx < 0 or slot_idx >= _controller.state.active_potions.size():
+		return
+	var pot_snap: Dictionary = _controller.state.active_potions[slot_idx].duplicate(true)
+	if str(pot_snap.get("target", "")) == "passive":
+		return
+	SoundManager.sfx("relic_trigger")
+	_controller.use_potion(slot_idx, target_idx, _potion_db)
+	_show_status_toast("饮用药水 · %s" % str(pot_snap.get("name", "")), str(pot_snap.get("description", "")))
+	_rebuild_potions_bar()
+	_refresh_all()
+
+
 func _rebuild_relics_bar(run_bonuses: Dictionary) -> void:
 	_relic_widgets_by_id.clear()
 	if _relics_bar == null:
@@ -4120,6 +4247,18 @@ func _show_result_modal() -> void:
 				_relic_reward_item = rolled_rel
 				_relic_reward_claimed = false
 
+		# Phase 21.0：STS2 药水动态保底掉落（40% 基础，掉 -10% / 没掉 +10%，精英 +15%，白兽必掉，添水禁掉）
+		_potion_reward_item = {}
+		_potion_reward_claimed = true
+		_potion_drop_chance_out = _potion_drop_chance_in
+		if _potion_db != null and _potion_db.get_potion_count() > 0:
+			var pot_rng := SeededRNG.new(_battle_seed * 53 + _stage_index * 89 + 11)
+			var pot_res: Dictionary = _potion_db.roll_combat_potion_drop(pot_rng, _potion_drop_chance_in, enc_tier, active_relics_list, _allowed_card_pools)
+			_potion_drop_chance_out = int(pot_res.get("next_chance", _potion_drop_chance_in))
+			if bool(pot_res.get("dropped", false)):
+				_potion_reward_item = (pot_res.get("potion", {}) as Dictionary).duplicate(true)
+				_potion_reward_claimed = false
+
 		var hunt_bonus: int = st.player.get_status("bonus_card_reward") if st.player != null else 0
 		var pack_total: int = 1 + mini(2, hunt_bonus)
 		var extra_choices: int = clampi(RelicEffectEngine.get_run_relic_int(active_relics_list, "extra_reward_card_choice"), 0, 4)
@@ -4304,6 +4443,49 @@ func _show_loot_screen() -> void:
 		)
 		rel_wrap.add_child(r_hit)
 		_loot_list_box.add_child(rel_card)
+
+	# 第二点五条战利品：《杀戮尖塔 2》动态保底掉落药水（槽满时点击顶栏可清理或跳过）
+	if not _potion_reward_item.is_empty() and not _potion_reward_claimed:
+		unclaimed_count += 1
+		var p_col := Color(str(_potion_reward_item.get("color", "#38bdf8")))
+		var p_rar: String = str(_potion_reward_item.get("rarity", "common"))
+		var cur_p_cnt: int = _controller.state.active_potions.size() if (_controller != null and _controller.state != null) else 0
+		var max_p_cnt: int = _controller.state.max_potion_slots if (_controller != null and _controller.state != null) else PotionDatabase.DEFAULT_POTION_SLOTS
+		var is_full: bool = (cur_p_cnt >= max_p_cnt)
+		var pot_btn := Button.new()
+		pot_btn.custom_minimum_size = Vector2(360, 56)
+		pot_btn.text = "【%s】%s%s\n%s" % [
+			PotionDatabase.get_rarity_label(p_rar),
+			str(_potion_reward_item.get("name", "药水")),
+			"（药水槽已满）" if is_full else "（点击拾取）",
+			str(_potion_reward_item.get("description", ""))
+		]
+		pot_btn.add_theme_font_size_override("font_size", 14)
+		pot_btn.add_theme_color_override("font_color", p_col.lightened(0.35) if not is_full else Color("#94a3b8"))
+		var pst := StyleBoxFlat.new()
+		pst.bg_color = Color(0.09, 0.14, 0.22, 0.96)
+		pst.border_color = p_col if not is_full else Color("#475569")
+		pst.set_border_width_all(2)
+		pst.set_corner_radius_all(8)
+		pot_btn.add_theme_stylebox_override("normal", pst)
+		var pst_h := pst.duplicate() as StyleBoxFlat
+		pst_h.bg_color = Color(0.14, 0.20, 0.30, 0.98)
+		pot_btn.add_theme_stylebox_override("hover", pst_h)
+		pot_btn.add_theme_stylebox_override("pressed", pst_h)
+		var cap_pot: Dictionary = _potion_reward_item.duplicate(true)
+		pot_btn.pressed.connect(func() -> void:
+			if _controller != null and _controller.state != null and _controller.state.active_potions.size() >= _controller.state.max_potion_slots:
+				_show_status_toast("药水槽已满（%d/%d）" % [_controller.state.active_potions.size(), _controller.state.max_potion_slots], "已达当前药水携带上限，可继续前进或在战斗中先饮用旧药水。")
+				return
+			_potion_reward_claimed = true
+			if _controller != null and _controller.state != null:
+				_controller.state.active_potions.append(cap_pot.duplicate(true))
+			_rebuild_potions_bar()
+			potion_reward_claimed.emit(cap_pot)
+			_show_status_toast("拾取药水 · %s" % str(cap_pot.get("name", "")), str(cap_pot.get("description", "")))
+			_show_loot_screen()
+		)
+		_loot_list_box.add_child(pot_btn)
 
 	for i in range(_reward_packs.size()):
 		var pk: Dictionary = _reward_packs[i]
