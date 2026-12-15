@@ -57,6 +57,7 @@ func _init() -> void:
 	_run_test("46_复刻角色专属产品级UI标识、四花色彩金、实体羽箭谱架与营火献祭验收", _test_phase18_1_role_product_ui_and_campfire_sacrifice)
 	_run_test("47_标准模式一双按钮(聚类角色/原有角色)与12位原版职业独立牌池全链路校验", _test_phase18_2_standard_mode1_dual_buttons_and_classic_roles)
 	_run_test("48_Steam商业级美术管线与全角色通用打击感VFXPlayer验收", _test_steam_commercial_art_pipeline_and_combat_feel)
+	_run_test("49_A10级束搜索AI自动战斗与商店奖励双档选牌提示验收", _test_a10_ai_auto_combat_and_draft_advisor)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -5944,3 +5945,127 @@ func _test_steam_commercial_art_pipeline_and_combat_feel() -> void:
 	_assert_true(is_equal_approx(Engine.time_scale, 1.0), "离开战斗视图后 Engine.time_scale 必须严格兜底恢复为 1.0")
 	root.remove_child(cv)
 	cv.free()
+
+
+func _test_a10_ai_auto_combat_and_draft_advisor() -> void:
+	## Phase 20.2 A10 No SL 级束搜索自动战斗 AI（CombatAISolver）与商店/奖励双档选牌提示（DeckDraftAdvisor）全面验收：
+	## 1) 斩杀顺序智商校验：敌 16 HP，手牌【痛击+打击】，AI 必须算出「先痛击挂易伤再打击=17伤斩杀」而非反序 14 伤错失斩杀；
+	## 2) 防暴毙保命校验：玩家残血 8 HP 面临 10 点来袭伤害，AI 必须优先双防御保命绝不暴毙；
+	## 3) 顶栏【AI托管】开关与整场自动实战通关（含燃烧契约手牌消耗中断自动处理）；
+	## 4) 选牌 AI 分数背包引擎校验：神卡标红(tier=2)、普通合格标橙(tier=1)、成型高P牌组遇平庸牌全组零标识(tier=0)；
+	## 5) CardView 顶部居中红/橙/隐藏标识与 ShopView 金币过滤动态重算校验。
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+
+	# 1. 斩杀顺序智商测试：敌 16 HP，3 费手牌 [打击(6), 痛击(8+易伤)] -> 必须先出痛击再出打击完成 17 伤斩杀！
+	var c_lethal := CombatController.new(card_db, enemy_db)
+	c_lethal.start_combat(["strike", "bash"], ["fuzzy_wurm_crawler"], 20201, "铁甲战士", 3)
+	c_lethal.state.enemies[0].hp = 16
+	c_lethal.state.enemies[0].max_hp = 16
+	c_lethal.state.enemies[0].block = 0
+	var first_mv: Dictionary = CombatAISolver.choose_next_action(c_lethal)
+	_assert_eq(str(first_mv.get("type", "")), "play_card", "存在本回合斩杀线时 AI 必须出牌")
+	var first_card: CardInstance = c_lethal.state.find_hand_card(int(first_mv.get("card_uid", -1)))
+	_assert_true(first_card != null and first_card.definition.id == "bash", "斩杀序列必须先打《痛击》挂易伤再打《打击》达成 17 伤斩杀，实际首牌=%s" % (first_card.definition.id if first_card != null else "null"))
+	c_lethal.play_card(first_card.uid, 0)
+	var second_mv: Dictionary = CombatAISolver.choose_next_action(c_lethal)
+	var second_card: CardInstance = c_lethal.state.find_hand_card(int(second_mv.get("card_uid", -1)))
+	_assert_true(second_card != null and second_card.definition.id == "strike", "第二手必须跟进《打击》收割斩杀")
+	c_lethal.play_card(second_card.uid, 0)
+	_assert_eq(c_lethal.state.phase, CombatState.Phase.VICTORY, "执行 AI 规划的先易伤后打击序列必须一回合满血斩杀胜利")
+
+	# 2. 濒死防暴毙保命测试：玩家 8 HP，敌人意图造成 10 点伤害，手牌 [防御, 防御, 打击] -> AI 必须打满双防御保命！
+	var c_survive := CombatController.new(card_db, enemy_db)
+	c_survive.start_combat(["strike", "defend", "defend"], ["fuzzy_wurm_crawler"], 20202, "铁甲战士", 3, 8, 80)
+	c_survive.state.enemies[0].hp = 50
+	c_survive.state.enemies[0].current_intent = {"name": "致命重击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 10, "hits": 1}]}
+	var def_played: int = 0
+	for _s in range(4):
+		var act_s: Dictionary = CombatAISolver.choose_next_action(c_survive)
+		if str(act_s.get("type", "")) != "play_card":
+			break
+		var ci_s: CardInstance = c_survive.state.find_hand_card(int(act_s.get("card_uid", -1)))
+		if ci_s != null and ci_s.definition.id == "defend":
+			def_played += 1
+		c_survive.play_card(int(act_s.get("card_uid", -1)), int(act_s.get("target_idx", 0)))
+	_assert_true(def_played >= 2 and c_survive.state.player.block >= 10, "残血 8 HP 面临 10 伤时 AI 必须拍满双防御（护甲=%d）绝不贪输出暴毙" % c_survive.state.player.block)
+
+	# 3. 完整 CombatView 顶栏【AI托管】按钮 + 含《燃烧契约》选牌中断的全自动打赢一整场战斗校验
+	var cv := CombatView.new()
+	root.add_child(cv)
+	cv.setup(card_db, enemy_db)
+	cv.start_encounter(
+		["strike", "strike", "strike", "defend", "defend", "bash", "burning_pact", "shrug_it_off", "iron_wave", "pommel_strike"],
+		["fuzzy_wurm_crawler"],
+		20203,
+		"铁甲战士",
+		"第 1 关",
+		false,
+		"",
+		3,
+		0,
+		80,
+		80,
+		{},
+		"",
+		"classic_ironclad"
+	)
+	_assert_true(cv._ai_auto_btn != null, "战斗顶栏右上角必须存在【AI托管】按钮")
+	_assert_true(not cv.is_ai_auto_combat_enabled(), "新开战斗默认应关闭 AI 托管")
+	cv._toggle_ai_auto_combat()
+	_assert_true(cv.is_ai_auto_combat_enabled(), "点击【AI托管】后必须立即开启自动战斗状态")
+	var step_guard: int = 0
+	while not cv._controller.state.is_combat_over() and step_guard < 80:
+		step_guard += 1
+		cv.execute_ai_auto_step()
+	_assert_eq(cv._controller.state.phase, CombatState.Phase.VICTORY, "AI 自动战斗应稳健打赢第一幕首战（实际步数=%d）" % step_guard)
+	root.remove_child(cv)
+	cv.free()
+
+	# 4. A10 选牌 AI 构筑引擎（DeckDraftAdvisor）双档推荐与宁缺毋滥零标识校验
+	var starter_deck: Array[String] = ["strike", "strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "bash"]
+	var offers_good: Array = [
+		{"def": card_db.get_card("offering"), "upgraded": false},
+		{"def": card_db.get_card("iron_wave"), "upgraded": false},
+		{"def": card_db.get_card("strike"), "upgraded": false}
+	]
+	var adv_good: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(offers_good, starter_deck, card_db, null, {"is_shop": false, "hp": 80, "max_hp": 80, "stage_index": 2})
+	_assert_eq(adv_good.size(), 3, "选牌 AI 返回评估条数必须与候选数严格一致")
+	_assert_eq(int(adv_good[0]["tier"]), DeckDraftAdvisor.TIER_STRONG, "神卡《祭品》在开局牌组奖励中必须获红色【★ AI强推】标识")
+	_assert_eq(int(adv_good[2]["tier"]), DeckDraftAdvisor.TIER_NONE, "普通基础《打击》绝对不可获推荐标识（必须为 0）")
+
+	# 成型强牌组（高 P 值）：遇到 3 张平庸/重复白卡必须全部返回 tier = 0（宁缺毋滥，无任何标识！）
+	var endgame_deck: Array[String] = [
+		"offering+", "corruption+", "dark_embrace+", "feel_no_pain+", "impervious+", "impervious+",
+		"battle_trance+", "shrug_it_off+", "shrug_it_off+", "pommel_strike+", "shockwave+",
+		"demon_form+", "fiend_fire+", "barricade+", "body_slam+", "bludgeon+",
+		"whirlwind+", "disarm+", "headbutt+", "burning_pact+", "true_grit+", "flame_barrier+",
+		"strike", "strike", "defend", "defend"
+	]
+	var offers_junk: Array = [
+		{"def": card_db.get_card("strike"), "upgraded": false},
+		{"def": card_db.get_card("defend"), "upgraded": false},
+		{"def": card_db.get_card("clash"), "upgraded": false}
+	]
+	var adv_junk: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(offers_junk, endgame_deck, card_db, null, {"is_shop": false, "hp": 72, "max_hp": 80, "stage_index": 14})
+	for jk in adv_junk:
+		_assert_eq(int(jk["tier"]), DeckDraftAdvisor.TIER_NONE, "成型强牌组面对平庸废牌时必须保持零标识（score=%.2f）" % float(jk["score"]))
+
+	# 5. CardView 上方正中间 AI 推荐标识与 ShopView 商店动态推荐闭环校验
+	var cv_badge := CardView.new()
+	cv_badge.setup(card_db.get_card("offering"), card_db)
+	cv_badge.set_ai_recommend_badge(DeckDraftAdvisor.TIER_NONE)
+	_assert_true(not cv_badge._ai_recommend_panel.visible, "tier=0 时卡牌上方 AI 推荐标识必须彻底隐藏")
+	cv_badge.set_ai_recommend_badge(DeckDraftAdvisor.TIER_STRONG, "核心抽牌回费")
+	_assert_true(cv_badge._ai_recommend_panel.visible and cv_badge._ai_recommend_label.text.contains("AI强推"), "tier=2 必须显示红色【★ AI强推】标识")
+	cv_badge.set_ai_recommend_badge(DeckDraftAdvisor.TIER_MEDIUM, "补强过渡")
+	_assert_true(cv_badge._ai_recommend_panel.visible and cv_badge._ai_recommend_label.text.contains("AI推荐"), "tier=1 必须显示橙色【◆ AI推荐】标识")
+	cv_badge.free()
+
+	var sv_ai := ShopView.new()
+	sv_ai.setup(card_db, null)
+	sv_ai.open_shop(starter_deck, 15, 80, 80, 75, 20209, 3, "classic_ironclad")
+	for it_adv in sv_ai._shop_ai_advice:
+		_assert_eq(int(it_adv["tier"]), DeckDraftAdvisor.TIER_NONE, "商店金币不足以购买任何卡牌时不应误导打出推荐标识")
+	sv_ai.free()

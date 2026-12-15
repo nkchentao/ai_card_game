@@ -24,6 +24,7 @@ var _base_remove_cost: int = RunMapService.BASE_CARD_REMOVE_COST
 var _remove_cost: int = RunMapService.BASE_CARD_REMOVE_COST
 var _remove_used: bool = false
 var _stock: Array[Dictionary] = []
+var _shop_ai_advice: Array[Dictionary] = []
 var _relic_stock: Array[Dictionary] = []
 var _owned_relics: Array = []
 var _local_cards_added_cnt: int = 0
@@ -646,6 +647,23 @@ func _refresh_ui() -> void:
 		for c in _relic_shelf_row.get_children():
 			c.queue_free()
 
+	# 实时基于最新卡组、金币、血量与遗物执行 A10 级选牌 AI 评估（买卡或删牌后自动重算！）
+	_shop_ai_advice = DeckDraftAdvisor.evaluate_offer_cards(
+		_stock,
+		_deck_ids,
+		_card_db,
+		_synergy_svc,
+		{
+			"is_shop": true,
+			"gold": _gold,
+			"hp": _hp,
+			"max_hp": _max_hp,
+			"stage_index": maxi(3, _deck_ids.size() - 8),
+			"owned_relics": _owned_relics,
+			"role_id": _active_role_id
+		}
+	)
+
 	# 上排：5 张商品大卡
 	for i in range(mini(5, _stock.size())):
 		_top_shelf_row.add_child(_build_shop_card_slot(i))
@@ -772,7 +790,7 @@ func _build_shop_card_slot(idx: int) -> VBoxContainer:
 
 	var s: float = 0.80
 	var slot_w: float = ceil(CardView.DEFAULT_SIZE.x * s + 10.0)
-	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * s + 10.0)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * s + 22.0)
 
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -791,9 +809,11 @@ func _build_shop_card_slot(idx: int) -> VBoxContainer:
 		cv.size = CardView.DEFAULT_SIZE
 		cv.pivot_offset = Vector2.ZERO
 		cv.scale = Vector2(s, s)
-		cv.position = Vector2(5.0, 5.0)
+		cv.position = Vector2(5.0, 16.0)
 		cv.setup_static(def, is_upg)
 		cv.set_synergy_rank_badge(int(item.get("synergy_rank", 0)))
+		if idx < _shop_ai_advice.size():
+			cv.set_ai_recommend_badge(int(_shop_ai_advice[idx].get("tier", 0)), str(_shop_ai_advice[idx].get("reason", "")))
 		if not can_afford:
 			cv.modulate = Color(0.70, 0.70, 0.75, 0.88)
 		var cap_idx: int = idx
@@ -918,6 +938,8 @@ func _show_buy_confirm(idx: int) -> void:
 	cv.position = Vector2((236.0 - CardView.DEFAULT_SIZE.x) * 0.5, (372.0 - CardView.DEFAULT_SIZE.y) * 0.5)
 	cv.setup_static(def, is_upg)
 	cv.set_synergy_rank_badge(int(item.get("synergy_rank", 0)))
+	if idx < _shop_ai_advice.size():
+		cv.set_ai_recommend_badge(int(_shop_ai_advice[idx].get("tier", 0)), str(_shop_ai_advice[idx].get("reason", "")))
 	cv.set_card_state(true, true)
 	_buy_confirm_holder.add_child(cv)
 

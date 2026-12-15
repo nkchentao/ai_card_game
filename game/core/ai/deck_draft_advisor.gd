@@ -1,0 +1,576 @@
+class_name DeckDraftAdvisor
+extends RefCounted
+
+## 对标《杀戮尖塔 2》最高难度 90%+ 胜率的 A10 级构筑选牌 AI 引擎（服务于怪物卡牌奖励页与商店页）：
+## 核心方法论：
+## 1. 精确分数背包（Fractional Knapsack）实时核算当前牌组每回合平均产出 P 与临界费效 η_底；
+## 2. 严格执行边际净增益公式 Δ = (V - c * η_底) - ((1 - d) / D) * (P - E * η_底)，自动计算牌库抽牌税；
+## 3. 融合 A10 阶段木桶补洞器（Act1 前置抢伤 / Act2 AOE与减伤防御 / Act3 终局成长 Scaling / 能量曲线控制）；
+## 4. 融合机制流派协同共振 + 离线真实胜率排名 + 商店金币机会成本校验；
+## 5. 严格宁缺毋滥分级：仅在确有显著胜率增益时打「2 = 强力推荐(红标)」或「1 = 一般推荐(橙标)」，全不需要则「0 = 零标识」。
+
+const TIER_NONE: int = 0
+const TIER_MEDIUM: int = 1
+const TIER_STRONG: int = 2
+
+const REWARD_STRONG_THRESHOLD: float = 8.4
+const REWARD_MEDIUM_THRESHOLD: float = 3.8
+const SHOP_STRONG_THRESHOLD: float = 10.2
+const SHOP_MEDIUM_THRESHOLD: float = 5.4
+
+# A10 顶级核心神卡表（高难度连胜公认的跨阶段顶梁柱，给予额外宏观稳定度加权）
+const S_TIER_ANCHOR_IDS: Array[String] = [
+	"offering", "corruption", "dark_embrace", "feel_no_pain", "battle_trance", "impervious", "shrug_it_off", "shockwave", "disarm", "demon_form", "barricade", "fiend_fire", "feed", "reaper", "pommel_strike",
+	"adrenaline", "wraith_form", "afterimage", "well_laid_plans", "catalyst", "acrobatics", "backflip", "leg_sweep", "malaise", "calculated_gamble", "footwork", "blade_dance", "corpse_explosion", "piercing_wail", "terror",
+	"echo_form", "biased_cognition", "defragment", "glacier", "coolheaded", "seek", "skim", "capacitor", "electrodynamics", "fission", "hologram", "equilibrium", "charge_battery",
+	"divine_right", "the_sealed_throne", "convergence", "orbit", "void_form", "furnace", "meteor_shower",
+	"reaper_form", "bound_phylactery", "forbidden_grimoire", "debilitate", "dirge", "reap", "scourge"
+]
+
+
+static func evaluate_offer_cards(
+		offers: Array,
+		deck_ids: Array[String],
+		card_db: CardDatabase,
+		synergy_svc: CardSynergyService = null,
+		context: Dictionary = {}
+	) -> Array[Dictionary]:
+	## 评估同一屏内所有候选奖励/商店卡牌，返回等长 Array[Dictionary]：
+	## {"tier": 0|1|2, "score": float, "delta_formula": float, "deck_p": float, "reason": String}
+	var results: Array[Dictionary] = []
+	if offers.is_empty() or card_db == null:
+		return results
+
+	var is_shop: bool = bool(context.get("is_shop", false))
+	var gold: int = int(context.get("gold", 0))
+	var hp: int = int(context.get("hp", 80))
+	var max_hp: int = maxi(1, int(context.get("max_hp", 80)))
+	var stage_index: int = maxi(0, int(context.get("stage_index", 0)))
+	var owned_relics: Array = context.get("owned_relics", []) if (context.get("owned_relics", []) is Array) else []
+
+	var profile: Dictionary = analyze_deck(deck_ids, card_db, owned_relics)
+	var base_e: float = float(profile["base_energy"])
+	var base_d: float = float(profile["base_draw"])
+	var deck_p: float = float(profile["deck_p"])
+	var eta_min: float = float(profile["eta_min"])
+	var net_size: float = float(profile["net_size"])
+
+	# 预拉取离线协同推荐排名（如果调用方未提前附带 synergy_rank）
+	var rank_map: Dictionary = {}
+	if synergy_svc != null and not deck_ids.is_empty():
+		var cand_ids: Array[String] = []
+		for off in offers:
+			if off is Dictionary and off.get("def", null) is CardDefinition:
+				cand_ids.append((off["def"] as CardDefinition).id)
+		if not cand_ids.is_empty():
+			rank_map = _lookup_synergy_ranks(synergy_svc, deck_ids, cand_ids)
+
+	var strong_th: float = SHOP_STRONG_THRESHOLD if is_shop else REWARD_STRONG_THRESHOLD
+	var medium_th: float = SHOP_MEDIUM_THRESHOLD if is_shop else REWARD_MEDIUM_THRESHOLD
+
+	for i in range(offers.size()):
+		var off: Variant = offers[i]
+		if not (off is Dictionary):
+			results.append({"tier": TIER_NONE, "score": -99.0, "delta_formula": 0.0, "deck_p": deck_p, "reason": ""})
+			continue
+		var item: Dictionary = off as Dictionary
+		if bool(item.get("sold", false)):
+			results.append({"tier": TIER_NONE, "score": -99.0, "delta_formula": 0.0, "deck_p": deck_p, "reason": ""})
+			continue
+		var def: CardDefinition = item.get("def", null) as CardDefinition
+		if def == null or def.unplayable or def.type in ["status", "curse"]:
+			results.append({"tier": TIER_NONE, "score": -20.0, "delta_formula": -10.0, "deck_p": deck_p, "reason": "不可打出牌"})
+			continue
+		var is_upg: bool = bool(item.get("upgraded", false))
+		var price: int = int(item.get("price", 0))
+		if is_shop and price > gold:
+			# 商店中买不起的牌不打误导推荐标
+			results.append({"tier": TIER_NONE, "score": -10.0, "delta_formula": 0.0, "deck_p": deck_p, "reason": "金币不足"})
+			continue
+
+		var m: Dictionary = estimate_card_metrics(def, is_upg, profile)
+		var v_card: float = float(m["v"])
+		var c_card: float = float(m["c"])
+		var d_card: float = float(m["d"])
+		var is_one_shot: bool = (def.exhaust_self or def.type == "power")
+
+		# 1. 核心边际净增益公式 Δ = (V - c * η_底) - ((1 - d) / D) * (P - E * η_底)
+		var tax_mult: float = 0.50 if is_one_shot else 1.0
+		var draw_tax: float = ((1.0 - d_card) / base_d) * maxf(0.0, deck_p - base_e * eta_min) * tax_mult
+		var delta_formula: float = (v_card - c_card * eta_min) - draw_tax
+
+		# 2. A10 阶段木桶补洞与全局需求评分
+		var need_info: Dictionary = _evaluate_stage_and_archetype_need(def, is_upg, m, profile, stage_index, hp, max_hp)
+		var need_bonus: float = float(need_info["bonus"])
+		var reason_txt: String = str(need_info["reason"])
+
+		# 3. 离线真实胜率协同加权 + S 级 A10 顶梁柱锚点
+		var syn_bonus: float = 0.0
+		var s_rank: int = int(item.get("synergy_rank", rank_map.get(def.id, 0)))
+		if s_rank > 0:
+			if s_rank <= 8:
+				syn_bonus += 3.8
+			elif s_rank <= 20:
+				syn_bonus += 2.2
+			elif s_rank <= 40:
+				syn_bonus += 0.9
+		if S_TIER_ANCHOR_IDS.has(def.id):
+			syn_bonus += 3.2
+
+		# 4. 牌库臃肿、高费卡手与重复冗余惩罚（严格防后期无脑拿废牌！）
+		var penalty: float = 0.0
+		if net_size >= 24.0 and d_card <= 0.0 and not is_one_shot:
+			penalty += (net_size - 23.0) * 0.45
+		var copies: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
+		if copies >= 2 and d_card <= 0.0 and def.type != "power":
+			penalty += float(copies - 1) * 2.2
+		elif copies >= 1 and def.type == "power" and def.id in ["barricade", "corruption", "demon_form", "echo_form", "well_laid_plans", "dark_embrace"]:
+			penalty += 5.5 # 唯一性关键能力牌绝不重复盲抓第二张！
+		if c_card >= 2.0 and base_e <= 3.0 and float(profile["high_cost_ratio"]) >= 0.28 and not bool(m["generates_energy"]):
+			penalty += 2.8
+
+		# 5. 商店金币性价比折算（打折特价奖励，高价扣除金币机会成本）
+		var shop_adj: float = 0.0
+		if is_shop:
+			var gold_cost_pen: float = float(price) / 28.0
+			shop_adj -= gold_cost_pen
+			if bool(item.get("on_sale", false)):
+				shop_adj += 2.0
+			# 金币吃紧时优先省钱删牌/买遗物，提高买卡门槛
+			if gold - price < 50:
+				shop_adj -= 1.2
+
+		var total_score: float = delta_formula + need_bonus + syn_bonus - penalty + shop_adj
+
+		results.append({
+			"tier": TIER_NONE,
+			"score": total_score,
+			"delta_formula": delta_formula,
+			"deck_p": deck_p,
+			"reason": reason_txt
+		})
+
+	# 6. 严格宁缺毋滥分级：
+	# - 奖励页只能选 1 张：只允许最强且达到强推线的候选（以及分差 <= 0.8 的并列神卡）挂红标，其余达标挂橙标；全都不达标则 0 标识！
+	# - 商店页可买多张：按严格商店阈值独立评定，并限制同屏最多 2 红标防视觉泛滥。
+	var ranked_indices: Array[int] = []
+	for idx in range(results.size()):
+		if float(results[idx]["score"]) >= medium_th:
+			ranked_indices.append(idx)
+	ranked_indices.sort_custom(func(a: int, b: int) -> bool:
+		return float(results[a]["score"]) > float(results[b]["score"])
+	)
+
+	if not ranked_indices.is_empty():
+		var top_score: float = float(results[ranked_indices[0]]["score"])
+		var strong_given: int = 0
+		var max_strong: int = 2 if is_shop else 1
+		for r_idx in ranked_indices:
+			var sc: float = float(results[r_idx]["score"])
+			if sc >= strong_th and (strong_given < max_strong or (not is_shop and top_score - sc <= 0.8 and strong_given < 2)):
+				results[r_idx]["tier"] = TIER_STRONG
+				strong_given += 1
+			elif sc >= medium_th:
+				# 奖励页如果已经有一张远超全场的断层神卡（领先次选 > 5.5 分），次选仅在自身也足够硬核时才给一般推荐
+				if not is_shop and top_score - sc > 6.5 and sc < strong_th - 1.5:
+					results[r_idx]["tier"] = TIER_NONE
+				else:
+					results[r_idx]["tier"] = TIER_MEDIUM
+
+	return results
+
+
+static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_relics: Array = []) -> Dictionary:
+	## 使用精确分数背包算法（Fractional Knapsack）测算当前牌组的每回合产出 P、临界费效 η_底、净体积 N_e 与各维度缺口
+	var base_e: float = 3.0
+	var base_d: float = 5.0
+	for rr in owned_relics:
+		if rr is Dictionary:
+			var eff: Variant = (rr as Dictionary).get("effects", {})
+			if eff is Dictionary:
+				var eb: int = int((eff as Dictionary).get("energy_per_turn", 0))
+				var db: int = int((eff as Dictionary).get("draw_per_turn", 0))
+				base_e += float(eb)
+				base_d += float(db)
+	base_e = clampf(base_e, 3.0, 6.0)
+	base_d = clampf(base_d, 5.0, 9.0)
+
+	var tag_counts: Dictionary = {}
+	var id_counts: Dictionary = {}
+	var card_rows: Array[Dictionary] = []
+	var attack_cnt: int = 0
+	var non_basic_atk_cnt: int = 0
+	var block_cnt: int = 0
+	var non_basic_blk_cnt: int = 0
+	var aoe_cnt: int = 0
+	var scaling_cnt: int = 0
+	var draw_cnt: int = 0
+	var energy_gen_cnt: int = 0
+	var high_cost_cnt: int = 0
+	var total_draw_sum: float = 0.0
+	var valid_count: int = 0
+
+	# 第一遍统计牌库标签与基础构成（供协同估算使用）
+	var defs_cache: Array[Dictionary] = []
+	for raw_id in deck_ids:
+		var is_upg: bool = raw_id.ends_with("+")
+		var cid: String = CardSynergyService.strip_upgrade_suffix(raw_id)
+		var def: CardDefinition = card_db.get_card(cid)
+		if def == null:
+			continue
+		valid_count += 1
+		id_counts[cid] = int(id_counts.get(cid, 0)) + 1
+		for tg in def.mechanic_tags:
+			tag_counts[tg] = int(tag_counts.get(tg, 0)) + 1
+		defs_cache.append({"def": def, "upg": is_upg})
+
+	var preliminary_profile: Dictionary = {
+		"base_energy": base_e,
+		"base_draw": base_d,
+		"tag_counts": tag_counts,
+		"id_counts": id_counts,
+		"deck_size": maxi(1, valid_count),
+		"attack_count": 0,
+		"block_count": 0
+	}
+
+	# 第二遍量化每张牌的 (v, c, d) 并做分数背包计算 P 与 η_底
+	for entry in defs_cache:
+		var def: CardDefinition = entry["def"]
+		var is_upg: bool = bool(entry["upg"])
+		var m: Dictionary = estimate_card_metrics(def, is_upg, preliminary_profile)
+		var c_val: float = float(m["c"])
+		var d_val: float = float(m["d"])
+		var v_val: float = float(m["v"])
+		total_draw_sum += d_val
+		if def.type == "attack":
+			attack_cnt += 1
+			if def.rarity != "basic":
+				non_basic_atk_cnt += 1
+		if bool(m["has_block"]):
+			block_cnt += 1
+			if def.rarity != "basic":
+				non_basic_blk_cnt += 1
+		if bool(m["is_aoe"]):
+			aoe_cnt += 1
+		if bool(m["is_scaling"]):
+			scaling_cnt += 1
+		if d_val >= 1.0:
+			draw_cnt += 1
+		if bool(m["generates_energy"]):
+			energy_gen_cnt += 1
+		if c_val >= 2.0:
+			high_cost_cnt += 1
+		var ratio: float = 999.0 if (c_val <= 0.0 and v_val > 0.0) else (v_val / maxf(0.5, c_val))
+		card_rows.append({"v": v_val, "c": c_val, "ratio": ratio})
+
+	var net_size: float = maxf(3.0, float(maxi(1, valid_count)) - total_draw_sum * 0.85)
+	var turns_per_cycle: float = net_size / base_d
+	var energy_budget: float = base_e * turns_per_cycle
+
+	# 分数背包按单费效率从高到低填满一轮能量预算
+	card_rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["ratio"]) > float(b["ratio"])
+	)
+	var rem_e: float = energy_budget
+	var cycle_val: float = 0.0
+	var eta_min: float = 0.0
+	for row in card_rows:
+		var v_i: float = float(row["v"])
+		var c_i: float = float(row["c"])
+		if v_i <= 0.0:
+			continue
+		if c_i <= 0.0:
+			cycle_val += v_i
+			continue
+		if rem_e >= c_i:
+			cycle_val += v_i
+			rem_e -= c_i
+			eta_min = float(row["ratio"])
+		elif rem_e > 0.001:
+			var frac: float = rem_e / c_i
+			cycle_val += v_i * frac
+			rem_e = 0.0
+			eta_min = float(row["ratio"])
+			break
+		else:
+			break
+	if rem_e > 0.15:
+		eta_min = 0.0
+
+	var deck_p: float = maxf(18.0, cycle_val / maxf(0.5, turns_per_cycle))
+	return {
+		"base_energy": base_e,
+		"base_draw": base_d,
+		"deck_p": deck_p,
+		"eta_min": clampf(eta_min, 0.0, 14.0),
+		"net_size": net_size,
+		"deck_size": maxi(1, valid_count),
+		"attack_count": attack_cnt,
+		"non_basic_atk_cnt": non_basic_atk_cnt,
+		"block_count": block_cnt,
+		"non_basic_blk_cnt": non_basic_blk_cnt,
+		"aoe_count": aoe_cnt,
+		"scaling_count": scaling_cnt,
+		"draw_count": draw_cnt,
+		"energy_gen_count": energy_gen_cnt,
+		"high_cost_ratio": float(high_cost_cnt) / float(maxi(1, valid_count)),
+		"tag_counts": tag_counts,
+		"id_counts": id_counts
+	}
+
+
+static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Dictionary) -> Dictionary:
+	## 量化单张卡牌的 (V, c, d) 与功能特征（含多段/AOE/状态/充能球/能力牌/流派协同放大）
+	var raw_c: int = def.get_cost(is_upg)
+	var c_val: float = 2.0 if def.is_x_cost else float(maxi(0, raw_c))
+	var tag_counts: Dictionary = profile.get("tag_counts", {})
+	var str_density: int = int(tag_counts.get("strength", 0))
+	var poison_density: int = int(tag_counts.get("poison", 0))
+	var exhaust_density: int = int(tag_counts.get("exhaust", 0))
+	var shiv_density: int = int(tag_counts.get("shiv", 0))
+	var discard_density: int = int(tag_counts.get("discard", 0))
+	var orb_density: int = int(tag_counts.get("orb", 0)) + int(tag_counts.get("focus", 0))
+	var block_density: int = int(tag_counts.get("block", 0))
+
+	var dmg_total: float = 0.0
+	var blk_total: float = 0.0
+	var draw_total: float = 0.0
+	var energy_gain: float = 0.0
+	var utility_val: float = 0.0
+	var is_aoe: bool = (def.target == "all_enemies")
+	var is_scaling: bool = (def.type == "power")
+	var max_hits: int = 1
+
+	var effs: Array[Dictionary] = def.get_effects(is_upg)
+	for ef in effs:
+		var et: String = str(ef.get("type", ""))
+		var amt: float = _resolve_static_amount(ef.get("amount", 0))
+		var hits_val: float = _resolve_static_amount(ef.get("hits", 1))
+		if hits_val < 1.0:
+			hits_val = 1.0
+		if def.is_x_cost and str(ef.get("hits", "")) != "" and ef.get("hits") is Dictionary:
+			hits_val = 2.5
+		max_hits = maxi(max_hits, int(hits_val))
+
+		match et:
+			"damage", "damage_vigor_mult":
+				var mult: float = 1.85 if (str(ef.get("target", def.target)) == "all_enemies") else 1.0
+				if mult > 1.0:
+					is_aoe = true
+				var per_hit_bonus: float = float(mini(4, str_density)) * 1.1 if hits_val >= 2.0 else 0.0
+				dmg_total += (amt + per_hit_bonus) * hits_val * mult
+			"damage_all":
+				is_aoe = true
+				dmg_total += amt * hits_val * 1.85
+			"damage_from_block":
+				dmg_total += 8.0 + float(mini(6, block_density)) * 2.2
+			"block":
+				blk_total += amt
+			"draw":
+				draw_total += amt
+			"gain_energy", "gain_energy_next_turn":
+				energy_gain += amt
+			"channel_orb":
+				utility_val += 6.0 + float(mini(4, orb_density)) * 1.3
+				if str(ef.get("orb_type", "")) == "frost":
+					blk_total += 4.5
+				elif str(ef.get("orb_type", "")) in ["dark", "plasma"]:
+					is_scaling = true
+					utility_val += 3.0
+			"evoke_orb":
+				utility_val += 6.5 + float(mini(4, orb_density)) * 1.2
+			"add_card_to_hand", "create_card":
+				var cid_add: String = str(ef.get("card_id", ""))
+				var cnt_add: float = maxf(1.0, _resolve_static_amount(ef.get("count", ef.get("amount", 1))))
+				if cid_add == "shiv":
+					dmg_total += cnt_add * (4.2 + float(mini(4, shiv_density)) * 0.9)
+				else:
+					utility_val += cnt_add * 4.2
+			"apply_status":
+				var sid: String = str(ef.get("status", ""))
+				var is_all_e: bool = (str(ef.get("target", def.target)) == "all_enemies")
+				var t_mult: float = 1.65 if is_all_e else 1.0
+				match sid:
+					"vulnerable":
+						utility_val += minf(amt, 3.0) * 3.8 * t_mult
+					"weak":
+						utility_val += minf(amt, 3.0) * 3.6 * t_mult
+						blk_total += 2.5 * t_mult
+					"strength", "dexterity", "focus":
+						is_scaling = true
+						utility_val += amt * 7.8
+					"poison":
+						var p_mult: float = 1.0 + float(mini(5, poison_density)) * 0.16
+						dmg_total += amt * 2.15 * t_mult * p_mult
+						if amt >= 4.0:
+							is_scaling = true
+					"doom":
+						dmg_total += amt * 1.25 * t_mult
+						if amt >= 8.0:
+							is_scaling = true
+					"metallicize", "plating", "crust":
+						is_scaling = true
+						blk_total += amt * 2.6
+					"vigor":
+						dmg_total += amt * 1.05
+					"intangible", "buffer":
+						blk_total += amt * 14.0
+					"thorns":
+						utility_val += amt * 3.5
+					"sword_mark":
+						dmg_total += amt * 2.6 * t_mult
+					"next_turn_draw":
+						draw_total += amt * 0.85
+					"next_turn_energy":
+						energy_gain += amt * 0.85
+					_:
+						if def.type == "power":
+							is_scaling = true
+							utility_val += 12.5
+			"double_strength", "multiply_poison":
+				is_scaling = true
+				utility_val += 8.0 + float(mini(5, str_density + poison_density)) * 2.8
+			"unsheathe_sword", "sheathe_sword", "forge_sword":
+				utility_val += maxf(1.0, amt) * 3.2
+			"shatter_sword":
+				utility_val += 7.5
+			"discard_hand_choice", "discard_all":
+				if discard_density >= 2:
+					utility_val += 3.5
+			"exhaust_hand_choice", "exhaust_random":
+				if exhaust_density >= 1:
+					utility_val += 3.8
+			"self_damage":
+				utility_val -= amt * 1.15
+				if int(tag_counts.get("self_damage", 0)) >= 2:
+					utility_val += 2.5
+
+	# 能力牌 / 特殊机制保底估值（防复杂规则触发类能力牌被低估）
+	var p_rules: Array[Dictionary] = def.get_passive_rules(is_upg)
+	if def.type == "power":
+		is_scaling = true
+		var min_power_v: float = 12.5 + c_val * 5.0
+		if not p_rules.is_empty():
+			min_power_v += 3.5
+		if dmg_total + blk_total * 1.2 + utility_val < min_power_v:
+			utility_val = maxf(utility_val, min_power_v - dmg_total - blk_total * 1.2)
+	elif dmg_total + blk_total + utility_val < 2.0 and draw_total <= 0.0 and energy_gain <= 0.0:
+		# 特殊功能技能牌（如检索/复制/降费/姿态切换）按稀有度赋予稳健功能估值
+		utility_val += 11.5 if def.rarity == "rare" else (8.5 if def.rarity == "uncommon" else 6.0)
+
+	# 词条加分（保留 / 固有 / 奇巧 / 升级版微增）
+	if def.retain:
+		utility_val += 1.6
+	if def.innate:
+		utility_val += 1.2
+	if def.sly and discard_density >= 1:
+		utility_val += 4.5 + float(mini(4, discard_density)) * 0.8
+	if is_upg:
+		utility_val += 1.2
+
+	# 统一折算为标准价值分 V（1 伤 = 1.0，1 甲 = 1.2，1 回费 = 6.2）
+	var total_v: float = dmg_total + blk_total * 1.2 + energy_gain * 6.2 + utility_val
+
+	return {
+		"v": total_v,
+		"c": c_val,
+		"d": draw_total,
+		"dmg": dmg_total,
+		"blk": blk_total,
+		"has_block": blk_total >= 4.0,
+		"is_aoe": is_aoe,
+		"is_scaling": is_scaling,
+		"generates_energy": energy_gain >= 1.0,
+		"max_hits": max_hits
+	}
+
+
+static func _evaluate_stage_and_archetype_need(
+		def: CardDefinition,
+		is_upg: bool,
+		m: Dictionary,
+		profile: Dictionary,
+		stage_index: int,
+		hp: int,
+		max_hp: int
+	) -> Dictionary:
+	var bonus: float = 0.0
+	var reasons: Array[String] = []
+	var hp_ratio: float = float(hp) / float(maxi(1, max_hp))
+	var non_basic_atk: int = int(profile["non_basic_atk_cnt"])
+	var non_basic_blk: int = int(profile["non_basic_blk_cnt"])
+	var aoe_cnt: int = int(profile["aoe_count"])
+	var scaling_cnt: int = int(profile["scaling_count"])
+	var draw_cnt: int = int(profile["draw_count"])
+	var base_e: float = float(profile["base_energy"])
+	var tag_counts: Dictionary = profile["tag_counts"]
+
+	# 1. Act 1 前期（前 5 关）：急需高效前置输出抢杀精英；纯慢热高费能力牌略降权
+	if stage_index <= 4:
+		if non_basic_atk < 4 and float(m["dmg"]) >= 9.0 and float(m["c"]) <= 2.0:
+			bonus += 3.2
+			reasons.append("补足前期爆发输出")
+		if def.type == "power" and float(m["c"]) >= 2.0 and non_basic_atk < 2:
+			bonus -= 1.8
+
+	# 2. Act 1 末 ~ Act 2（第 3~11 关）：极度需要群体清场 AOE 与高效率防御/虚弱
+	if stage_index >= 2 and stage_index <= 12 and aoe_cnt == 0 and bool(m["is_aoe"]):
+		bonus += 3.8
+		reasons.append("填补群体清场缺口")
+
+	if (non_basic_blk < 3 or hp_ratio < 0.55) and bool(m["has_block"]):
+		var blk_need: float = 2.8 if hp_ratio < 0.55 else 2.2
+		bonus += blk_need
+		reasons.append("补强生存防御")
+
+	# 3. 中后期（第 6 关起）：急需终局成长 Scaling 战胜精英与 Boss
+	if stage_index >= 5 and scaling_cnt < 2 and bool(m["is_scaling"]):
+		bonus += 3.6
+		reasons.append("补齐后期成长核心")
+
+	# 4. 运转过牌需求：能量 >= 4 或卡组已厚但过牌稀缺时，优质抽牌价值暴涨
+	if float(m["d"]) >= 1.0 and (draw_cnt < 3 or base_e >= 4.0):
+		bonus += 2.6 if base_e >= 4.0 else 1.8
+		reasons.append("加速关键牌运转")
+
+	# 5. 流派主轴深度共振（已有同轴 >= 2 张时给予明确协同加分）
+	var best_tag_match: int = 0
+	for tg in def.mechanic_tags:
+		if tg in ["common", "block"]:
+			continue
+		var cnt: int = int(tag_counts.get(tg, 0))
+		if cnt > best_tag_match:
+			best_tag_match = cnt
+	if best_tag_match >= 2:
+		bonus += minf(3.6, float(best_tag_match - 1) * 1.15)
+		reasons.append("契合当前核心流派")
+
+	if is_upg and def.rarity != "basic":
+		bonus += 1.0
+
+	var summary: String = "、".join(reasons) if not reasons.is_empty() else "高效单卡提升"
+	return {"bonus": bonus, "reason": summary}
+
+
+static func _lookup_synergy_ranks(synergy_svc: CardSynergyService, deck_ids: Array[String], cand_ids: Array[String]) -> Dictionary:
+	var out: Dictionary = {}
+	if synergy_svc == null or not synergy_svc.has_method("get_deck_synergy_rank_map"):
+		return out
+	var rmap: Variant = synergy_svc.call("get_deck_synergy_rank_map", deck_ids)
+	if rmap is Dictionary:
+		for cid in cand_ids:
+			if (rmap as Dictionary).has(cid):
+				out[cid] = int((rmap as Dictionary)[cid])
+	return out
+
+
+static func _resolve_static_amount(raw: Variant) -> float:
+	if raw is int or raw is float:
+		return float(raw)
+	if raw is Dictionary:
+		var d: Dictionary = raw as Dictionary
+		var base_v: float = float(d.get("base", 6.0))
+		var mult_v: float = float(d.get("mult", 2.0))
+		return base_v + mult_v * 1.5
+	return 0.0

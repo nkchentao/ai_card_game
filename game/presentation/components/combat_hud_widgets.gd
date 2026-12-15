@@ -448,13 +448,15 @@ class TopIconButton extends Control:
 	var label_text: String = ""
 	var _hovered: bool = false
 	var _pressed_down: bool = false
+	var _active_highlight: bool = false
 	var _lbl: Label = null
 
 	func _init(p_kind: String, p_text: String) -> void:
 		icon_kind = p_kind
 		label_text = p_text
-		custom_minimum_size = Vector2(74, 34)
-		size = Vector2(74, 34)
+		var btn_w: float = 84.0 if p_kind == "ai" else 74.0
+		custom_minimum_size = Vector2(btn_w, 34)
+		size = Vector2(btn_w, 34)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		mouse_entered.connect(func() -> void: _hovered = true; queue_redraw())
@@ -462,7 +464,7 @@ class TopIconButton extends Control:
 
 		_lbl = Label.new()
 		_lbl.position = Vector2(26, 0)
-		_lbl.size = Vector2(46, 34)
+		_lbl.size = Vector2(btn_w - 28.0, 34)
 		_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_lbl.text = p_text
@@ -474,6 +476,12 @@ class TopIconButton extends Control:
 	func set_label(txt: String) -> void:
 		label_text = txt
 		_lbl.text = txt
+
+	func set_active_highlight(active: bool) -> void:
+		_active_highlight = active
+		if _lbl != null:
+			_lbl.add_theme_color_override("font_color", Color("#fef08a") if active else Color("#e2e8f0"))
+		queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
@@ -492,14 +500,30 @@ class TopIconButton extends Control:
 
 	func _draw() -> void:
 		var r := Rect2(1, 1, size.x - 2, size.y - 2)
-		var bg: Color = Color(0.22, 0.30, 0.42, 0.92) if _hovered else Color(0.12, 0.16, 0.24, 0.85)
-		var rim: Color = Color("#fde047") if _hovered else Color("#4b627f")
+		var bg: Color
+		var rim: Color
+		if _active_highlight:
+			bg = Color(0.08, 0.42, 0.30, 0.96) if not _hovered else Color(0.11, 0.52, 0.36, 0.98)
+			rim = Color("#fde047")
+		else:
+			bg = Color(0.22, 0.30, 0.42, 0.92) if _hovered else Color(0.12, 0.16, 0.24, 0.85)
+			rim = Color("#fde047") if _hovered else Color("#4b627f")
 		draw_rect(r, bg)
-		draw_rect(r, rim, false, 1.8)
+		draw_rect(r, rim, false, 2.0 if _active_highlight else 1.8)
 
 		var ic := Vector2(14, size.y * 0.5)
-		var col: Color = Color("#fde047") if _hovered else Color("#cbd5e1")
+		var col: Color = Color("#4ade80") if _active_highlight else (Color("#fde047") if _hovered else Color("#cbd5e1"))
 		match icon_kind:
+			"ai":
+				# 芯片星脑矢量图标（全程 antialiased=false，兼容移动 WebGL2）
+				draw_rect(Rect2(ic.x - 5.5, ic.y - 5.5, 11.0, 11.0), col, false, 1.8)
+				draw_circle(ic, 2.4, Color("#fde047") if _active_highlight else col)
+				draw_line(ic + Vector2(-8.0, -2.5), ic + Vector2(-5.5, -2.5), col, 1.5, false)
+				draw_line(ic + Vector2(-8.0, 2.5), ic + Vector2(-5.5, 2.5), col, 1.5, false)
+				draw_line(ic + Vector2(5.5, -2.5), ic + Vector2(8.0, -2.5), col, 1.5, false)
+				draw_line(ic + Vector2(5.5, 2.5), ic + Vector2(8.0, 2.5), col, 1.5, false)
+				draw_line(ic + Vector2(0.0, -8.0), ic + Vector2(0.0, -5.5), col, 1.5, false)
+				draw_line(ic + Vector2(0.0, 5.5), ic + Vector2(0.0, 8.0), col, 1.5, false)
 			"log":
 				draw_rect(Rect2(ic.x - 6, ic.y - 7, 12, 14), col, false, 1.8)
 				draw_line(ic + Vector2(-3, -3), ic + Vector2(3, -3), col, 1.6)

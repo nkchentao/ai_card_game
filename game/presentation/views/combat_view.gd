@@ -126,6 +126,9 @@ var _hp_badge_label: Label = null
 var _last_hero_hp_hud: int = -1
 var _turn_badge_label: Label = null
 var _deck_pile_btn: CombatHudWidgets.PileBadgeWidget = null
+var _ai_auto_btn: CombatHudWidgets.TopIconButton = null
+var _ai_auto_enabled: bool = false
+var _ai_step_cooldown: float = 0.0
 var _fullscreen_btn: CombatHudWidgets.TopIconButton = null
 var _relics_bar: HBoxContainer = null
 var _relic_widgets_by_id: Dictionary = {}
@@ -315,6 +318,7 @@ func start_encounter(
 	var dcfg: Dictionary = _enemy_db.get_difficulty_config(_difficulty_level) if _enemy_db != null else {}
 	_difficulty_name = str(dcfg.get("name", "标准"))
 	_fx_generation += 1
+	_set_ai_auto_combat(false)
 	_result_shown_for_this_battle = false
 	_last_targeted_enemy_idx = 0
 	_last_hero_hp_hud = -1
@@ -480,6 +484,11 @@ func _build_ui() -> void:
 	_deck_pile_btn = CombatHudWidgets.PileBadgeWidget.new("deck")
 	_deck_pile_btn.pressed.connect(_show_full_deck_modal)
 	top_hbox.add_child(_deck_pile_btn)
+
+	# 顶部菜单栏右上角【AI托管】自动战斗开关（A10 No SL 级束搜索自动出牌，点击开启/再次点击暂停）
+	_ai_auto_btn = CombatHudWidgets.TopIconButton.new("ai", "AI托管")
+	_ai_auto_btn.pressed.connect(_toggle_ai_auto_combat)
+	top_hbox.add_child(_ai_auto_btn)
 
 	var map_btn := CombatHudWidgets.TopIconButton.new("map", "地图")
 	map_btn.pressed.connect(func() -> void: open_map_requested.emit())
@@ -1286,6 +1295,10 @@ func _process(delta: float) -> void:
 		_fs_poll_accum = 0.0
 		_refresh_fullscreen_btn_text()
 
+	# A10 级 AI 自动战斗调度：玩家点击顶栏右上角【AI托管】后，每步按优雅可见节奏实时束搜索并出牌
+	if _ai_auto_enabled:
+		_process_ai_auto_combat(delta)
+
 	# 帧级胜负结算安全兜底：无论何种触发链路/切地图/动画打断，只要所有敌人全灭或战斗已结束，必定时限内弹出战利品/结算界面
 	if _controller != null and _controller.state != null and not _result_shown_for_this_battle:
 		var st_guard: CombatState = _controller.state
@@ -1814,6 +1827,83 @@ func _refresh_target_reticle(can_target: bool, locked_on: bool, locked_idx: int 
 		else:
 			var is_this_locked: bool = locked_on and (locked_idx == i or locked_idx == -1)
 			stg.set_target_reticle(can_target, is_this_locked, enemy.name)
+
+
+func _toggle_ai_auto_combat() -> void:
+	if _controller == null or _controller.state == null or _controller.state.is_combat_over():
+		_set_ai_auto_combat(false)
+		return
+	_set_ai_auto_combat(not _ai_auto_enabled)
+
+
+func _set_ai_auto_combat(enabled: bool) -> void:
+	_ai_auto_enabled = enabled
+	_ai_step_cooldown = 0.16 if enabled else 0.0
+	if _ai_auto_btn != null:
+		_ai_auto_btn.set_label("AI中" if enabled else "AI托管")
+		_ai_auto_btn.set_active_highlight(enabled)
+	if enabled and is_inside_tree():
+		_push_log("【AI自动战斗】已接管本场战斗（再次点击可随时暂停）。")
+
+
+func is_ai_auto_combat_enabled() -> bool:
+	return _ai_auto_enabled
+
+
+func _process_ai_auto_combat(delta: float) -> void:
+	if _controller == null or _controller.state == null:
+		_set_ai_auto_combat(false)
+		return
+	var st: CombatState = _controller.state
+	if st.is_combat_over() or _result_overlay.visible:
+		_set_ai_auto_combat(false)
+		return
+	# 等待敌方回合/结算弹窗/卡组或战报浮层关闭后再出牌
+	if _pile_overlay.visible or _log_overlay.visible or _abandon_confirm_overlay.visible:
+		return
+	if _hand_arc != null and _hand_arc.get_pending_draw_flight_count() > 0:
+		return
+	_ai_step_cooldown -= delta
+	if _ai_step_cooldown > 0.0:
+		return
+	execute_ai_auto_step()
+
+
+func execute_ai_auto_step() -> Dictionary:
+	## 执行单步 A10 级束搜索 AI 决策（同时支持实机托管与无头自动化测试直接驱动验证）
+	if _controller == null or _controller.state == null or _controller.state.is_combat_over():
+		_set_ai_auto_combat(false)
+		return {"type": "none"}
+	var action: Dictionary = CombatAISolver.choose_next_action(_controller)
+	var act_type: String = str(action.get("type", "none"))
+	match act_type:
+		"hand_selection":
+			var uids: Array[int] = []
+			var raw_u: Variant = action.get("uids", [])
+			if raw_u is Array:
+				for u in (raw_u as Array):
+					uids.append(int(u))
+			if not uids.is_empty():
+				if not _pending_source_card_snap.is_empty():
+					_launch_played_card_flight(_pending_source_card_snap, false, false)
+					_pending_source_card_snap.clear()
+				_exit_hand_choice_ui()
+				_next_draw_delay = 0.14
+				_controller.submit_hand_selections(uids)
+				_refresh_all()
+			_ai_step_cooldown = 0.36
+		"play_card":
+			var cuid: int = int(action.get("card_uid", -1))
+			var tidx: int = int(action.get("target_idx", 0))
+			if cuid != -1 and _controller.can_play_card(cuid):
+				_on_hand_card_play_requested(cuid, tidx)
+			_ai_step_cooldown = 0.42
+		"end_turn":
+			_on_end_turn_pressed()
+			_ai_step_cooldown = 0.85
+		_:
+			_ai_step_cooldown = 0.25
+	return action
 
 
 func _on_end_turn_pressed() -> void:
@@ -4283,6 +4373,24 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 		child.queue_free()
 
 	var rewards: Array = _reward_packs[pack_idx].get("cards", [])
+	var active_relics_rew: Array = _run_bonuses_snapshot.get("relics", []) if (_run_bonuses_snapshot.get("relics", []) is Array) else []
+	var cur_hp_rew: int = _controller.state.player.hp if (_controller != null and _controller.state != null and _controller.state.player != null) else 80
+	var max_hp_rew: int = _controller.state.player.max_hp if (_controller != null and _controller.state != null and _controller.state.player != null) else 80
+	var ai_advice_list: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
+		rewards,
+		_deck_ids_snapshot,
+		_card_db,
+		_synergy_svc,
+		{
+			"is_shop": false,
+			"hp": cur_hp_rew,
+			"max_hp": max_hp_rew,
+			"stage_index": _stage_index,
+			"difficulty_level": _difficulty_level,
+			"owned_relics": active_relics_rew,
+			"role_id": _active_role_id
+		}
+	)
 	var r_cnt: int = rewards.size()
 	var r_scale: float = 1.12
 	var sep_px: int = 18
@@ -4322,6 +4430,8 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 		var desc_show: String = DamageCalculator.format_card_description(def, null, null, null, null, is_upg)
 		cv.setup(def, _card_db, desc_show, -1, cost_show, def.name + ("+" if is_upg else ""), is_upg, is_upg and cost_show < def.cost)
 		cv.set_synergy_rank_badge(int(item.get("synergy_rank", 0)))
+		if idx < ai_advice_list.size():
+			cv.set_ai_recommend_badge(int(ai_advice_list[idx].get("tier", 0)), str(ai_advice_list[idx].get("reason", "")))
 		var captured_idx: int = idx
 		cv.card_clicked.connect(func(_v: CardView) -> void: _on_reward_card_clicked(captured_idx))
 		holder.add_child(cv)

@@ -84,6 +84,9 @@ var _charge_bar_badge: _ChargeBarBadge = null
 var _upgrade_badge: _UpgradeStarBadge = null
 var _tier_badge_panel: PanelContainer = null
 var _tier_badge_label: Label = null
+var _ai_recommend_panel: PanelContainer = null
+var _ai_recommend_label: Label = null
+var _ai_recommend_tier: int = 0
 var _keyword_popup: VBoxContainer = null
 var _keyword_plain_text: String = ""
 var _last_raw_desc: String = ""
@@ -343,6 +346,22 @@ func _build_ui() -> void:
 	_tier_badge_panel.add_child(_tier_badge_label)
 	add_child(_tier_badge_panel)
 
+	# 2.58 卡牌上方正中间：A10 级选牌 AI 推荐标识（tier=2 猩红强力推荐 / tier=1 琥珀一般推荐 / tier=0 完全隐藏无标识）
+	_ai_recommend_panel = PanelContainer.new()
+	_ai_recommend_panel.visible = false
+	_ai_recommend_panel.z_index = 9
+	_ai_recommend_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ai_recommend_label = Label.new()
+	_ai_recommend_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ai_recommend_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_ai_recommend_label.add_theme_font_size_override("font_size", 12)
+	_ai_recommend_label.add_theme_color_override("font_color", Color("#ffffff"))
+	_ai_recommend_label.add_theme_color_override("font_outline_color", Color(0.08, 0.02, 0.02, 1.0))
+	_ai_recommend_label.add_theme_constant_override("outline_size", 3)
+	_ai_recommend_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ai_recommend_panel.add_child(_ai_recommend_label)
+	add_child(_ai_recommend_panel)
+
 	# 2.6 升级版与稀有金牌专属克制动态扫光层（增强手绘卡面金属质感）
 	_sheen_overlay = _CardSheenOverlay.new()
 	_sheen_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -368,6 +387,10 @@ func _update_overlay_positions() -> void:
 		_type_pill_panel.position = Vector2((size.x - 14.0 - pill_w) * 0.5, 103.0)
 	if _upgrade_badge != null:
 		_upgrade_badge.position = Vector2(size.x - 21.0, -9.0)
+	if _ai_recommend_panel != null and _ai_recommend_panel.visible:
+		var badge_w: float = maxf(84.0, _ai_recommend_panel.get_combined_minimum_size().x)
+		_ai_recommend_panel.size = Vector2(badge_w, 24.0)
+		_ai_recommend_panel.position = Vector2((size.x - badge_w) * 0.5, -16.0)
 	if _keyword_popup != null:
 		_keyword_popup.size = Vector2(256.0, 0.0)
 		_keyword_popup.reset_size()
@@ -478,6 +501,48 @@ func setup_static(def: CardDefinition, p_upgraded: bool = false, card_db: CardDa
 	var cost_show: int = def.get_cost(p_upgraded)
 	var desc_show: String = DamageCalculator.format_card_description(def, null, null, null, null, p_upgraded)
 	setup(def, card_db, desc_show, -1, cost_show, def.name + ("+" if p_upgraded else ""), p_upgraded, p_upgraded and cost_show < def.cost)
+
+
+func set_ai_recommend_badge(tier: int, reason_hint: String = "") -> void:
+	## 卡牌上方正中间 A10 选牌 AI 推荐标识：
+	## - tier == 2：强力必抓推荐（猩红底 + 亮金边「★ AI强推」）
+	## - tier == 1：中等必要推荐（琥珀橙底 + 浅金边「◆ AI推荐」）
+	## - tier <= 0：不需要抓，完全不显示任何标识
+	_ai_recommend_tier = clampi(tier, 0, 2)
+	if _ai_recommend_panel == null or _ai_recommend_label == null:
+		return
+	if _ai_recommend_tier <= 0:
+		_ai_recommend_panel.visible = false
+		return
+	var st := StyleBoxFlat.new()
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 10
+	st.content_margin_right = 10
+	st.content_margin_top = 1
+	st.content_margin_bottom = 1
+	if _ai_recommend_tier == 2:
+		st.bg_color = Color("#dc2626")
+		st.border_color = Color("#fde047")
+		st.shadow_color = Color(0.95, 0.18, 0.16, 0.65)
+		st.shadow_size = 7
+		_ai_recommend_label.text = "★ AI强推"
+		_ai_recommend_label.add_theme_color_override("font_color", Color("#fffbeb"))
+	else:
+		st.bg_color = Color("#d97706")
+		st.border_color = Color("#fef08a")
+		st.shadow_color = Color(0.85, 0.48, 0.05, 0.45)
+		st.shadow_size = 5
+		_ai_recommend_label.text = "◆ AI推荐"
+		_ai_recommend_label.add_theme_color_override("font_color", Color("#fefce8"))
+	_ai_recommend_panel.add_theme_stylebox_override("panel", st)
+	_ai_recommend_panel.tooltip_text = reason_hint
+	_ai_recommend_panel.visible = true
+	_update_overlay_positions()
+
+
+func get_ai_recommend_tier() -> int:
+	return _ai_recommend_tier
 
 
 func set_synergy_rank_badge(rank: int) -> void:
