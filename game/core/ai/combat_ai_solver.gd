@@ -663,11 +663,23 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	if st.swordbox_ui_unlocked:
 		score += float(st.unsheathed_swords) * 5.2 + float(st.sheathed_swords) * 4.0
 
-	# 6. 下回合铺垫（额外能量、额外抽牌、冰激凌保留能量）+ 牌库状态/诅咒污染清理（黏液/灼伤/伤口）
+	# 6. 下回合铺垫（额外能量、额外抽牌、冰激凌保留能量）+ 牌库状态/诅咒污染清理 + 长战防乱烧核心非消耗主力牌
 	score += float(p.get_status("next_turn_energy")) * 13.0
 	score += float(p.get_status("next_turn_draw")) * 7.5
 	score += float(st.next_turn_relic_energy) * 13.0
 	score += float(st.next_turn_relic_draw) * 7.5
+
+	# 长线战（如 Boss/高血精英，敌总血 > 55）严防《恶魔之焰》等第 1 回合无脑把整套核心牌烧进消耗堆导致后续无牌可打！
+	if total_enemy_hp > 55.0 and not st.exhaust_pile.is_empty():
+		var burned_core_pen: float = 0.0
+		for ex_c in st.exhaust_pile:
+			if ex_c.definition == null:
+				continue
+			var ex_def: CardDefinition = ex_c.definition
+			if ex_def.type in ["status", "curse"] or ex_def.exhaust_self or ex_def.rarity == "basic":
+				continue
+			burned_core_pen += 12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)
+		score -= burned_core_pen
 
 	# 清理黏液/灼伤等牌库污染：只要花 1 费烧掉黏液，未来每轮循环少卡 1 个抽牌位，防止 T6~T8 满手黏液卡死！
 	var junk_pen: float = 0.0

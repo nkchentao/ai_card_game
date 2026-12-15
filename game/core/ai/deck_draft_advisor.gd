@@ -406,9 +406,7 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 	for ef in effs:
 		var et: String = str(ef.get("type", ""))
 		var amt: float = _resolve_static_amount(ef.get("amount", 0))
-		var hits_val: float = _resolve_static_amount(ef.get("hits", 1))
-		if hits_val < 1.0:
-			hits_val = 1.0
+		var hits_val: float = _resolve_static_hits(ef.get("hits", 1))
 		if def.is_x_cost and str(ef.get("hits", "")) != "" and ef.get("hits") is Dictionary:
 			hits_val = 2.5
 		max_hits = maxi(max_hits, int(hits_val))
@@ -449,17 +447,34 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 					utility_val += cnt_add * 4.2
 			"apply_status":
 				var sid: String = str(ef.get("status", ""))
-				var is_all_e: bool = (str(ef.get("target", def.target)) == "all_enemies")
+				var eff_tgt: String = str(ef.get("target", def.target))
+				var is_all_e: bool = (eff_tgt == "all_enemies")
+				var is_enemy_tgt: bool = (eff_tgt in ["enemy", "all_enemies", "random_enemy"])
 				var t_mult: float = 1.65 if is_all_e else 1.0
 				match sid:
 					"vulnerable":
-						utility_val += minf(amt, 3.0) * 3.8 * t_mult
+						if is_enemy_tgt:
+							utility_val += minf(amt, 3.0) * 3.8 * t_mult
+						else:
+							utility_val -= minf(amt, 3.0) * 4.0
 					"weak":
-						utility_val += minf(amt, 3.0) * 3.6 * t_mult
-						blk_total += 2.5 * t_mult
+						if is_enemy_tgt:
+							utility_val += minf(amt, 3.0) * 3.6 * t_mult
+							blk_total += 2.5 * t_mult
+						else:
+							utility_val -= minf(amt, 3.0) * 3.5
 					"strength", "dexterity", "focus":
-						is_scaling = true
-						utility_val += amt * 7.8
+						if is_enemy_tgt:
+							# 给敌人加力量是负面代价，给敌人减力量（amt < 0，如缴械/萎靡）是极强正面减伤！
+							if amt < 0.0:
+								is_scaling = true
+								blk_total += absf(amt) * 4.5 * t_mult
+								utility_val += absf(amt) * 3.5 * t_mult
+							else:
+								utility_val -= amt * 5.2 * t_mult
+						else:
+							is_scaling = true
+							utility_val += amt * 7.8
 					"poison":
 						var p_mult: float = 1.0 + float(mini(5, poison_density)) * 0.16
 						dmg_total += amt * 2.15 * t_mult * p_mult
@@ -654,6 +669,17 @@ static func _compute_offline_synergy_bonuses(synergy_svc: CardSynergyService, de
 			bonus += clampf(net_syn * 2.4, -1.5, 4.5)
 		out[cand] = bonus
 	return out
+
+
+static func _resolve_static_hits(raw: Variant) -> float:
+	if raw is int or raw is float:
+		return maxf(1.0, float(raw))
+	if raw is Dictionary:
+		var src: String = str((raw as Dictionary).get("source", ""))
+		if src == "last_exhausted_count":
+			return 3.2
+		return 2.5
+	return 1.0
 
 
 static func _resolve_static_amount(raw: Variant) -> float:
