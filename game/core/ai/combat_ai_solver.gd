@@ -617,15 +617,14 @@ static func _estimate_enemy_turn_threat(e: UnitState, p: UnitState, ctrl: Combat
 			else:
 				var loop_i: int = (next_idx - edef.pattern_opening.size()) % edef.pattern_loop.size()
 				next_move_id = str(edef.pattern_loop[loop_i])
-			for mv_d in edef.moves:
-				if str(mv_d.get("id", "")) == next_move_id:
-					next_turn_dmg = 0.0
-					for nact in mv_d.get("actions", []):
-						if nact is Dictionary and str((nact as Dictionary).get("type", "")) == "damage":
-							var nb: int = int((nact as Dictionary).get("amount", 0))
-							var nh: int = maxi(1, int((nact as Dictionary).get("hits", 1)))
-							next_turn_dmg += float(DamageCalculator.calculate_attack_damage(nb, e, p, null, ctrl.state) * nh)
-					break
+			if edef.moves_by_id.has(next_move_id):
+				var mv_d: Dictionary = edef.moves_by_id[next_move_id]
+				next_turn_dmg = 0.0
+				for nact in mv_d.get("actions", []):
+					if nact is Dictionary and str((nact as Dictionary).get("type", "")) == "damage":
+						var nb: int = int((nact as Dictionary).get("amount", 0))
+						var nh: int = maxi(1, int((nact as Dictionary).get("hits", 1)))
+						next_turn_dmg += float(DamageCalculator.calculate_attack_damage(nb, e, p, null, ctrl.state) * nh)
 
 	# 基础长期威胁（融合当前意图与下回合前瞻，避免对下回合眩晕的怪过度保守）
 	var baseline: float = maxf(8.0, float(e.max_hp) * 0.16 * maxf(1.0, e.attack_scale))
