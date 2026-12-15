@@ -46,7 +46,8 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 
 	var found_lethal: bool = false
 
-	for _depth in range(MAX_SEARCH_DEPTH):
+	var max_depth: int = 1 if (st.player != null and st.player.get_status("ringing") > 0) else MAX_SEARCH_DEPTH
+	for _depth in range(max_depth):
 		if beam.is_empty():
 			break
 		if Time.get_ticks_msec() - start_ms >= TIME_BUDGET_MSEC:
@@ -262,9 +263,12 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 	var seen_card_sig: Dictionary = {}
 
 	var targetable_indices: Array[int] = []
+	var has_slow_enemy: bool = false
 	for ei in range(st.enemies.size()):
 		if st.enemies[ei].is_targetable():
 			targetable_indices.append(ei)
+			if st.enemies[ei].get_status("slow") > 0:
+				has_slow_enemy = true
 
 	for ci in st.hand:
 		if not ctrl.can_play_card(ci.uid):
@@ -284,7 +288,7 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 			continue
 		seen_card_sig[sig] = true
 
-		var prio: int = _move_order_priority(def, is_upg, eff_cost)
+		var prio: int = _move_order_priority(def, is_upg, eff_cost, has_slow_enemy)
 		var is_info_play: bool = _is_info_gain_card(def, is_upg)
 		if def.target == "enemy":
 			for ti in targetable_indices:
@@ -313,7 +317,7 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 	return moves
 
 
-static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: int) -> int:
+static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: int, has_slow_enemy: bool = false) -> int:
 	var p: int = 40
 	if eff_cost == 0:
 		p += 35
@@ -321,6 +325,12 @@ static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: in
 		p += 28
 	if def.target == "all_enemies":
 		p += 16
+	# 对抗旧日雕像【缓慢(slow)】时，先打技能/低费牌把缓慢层数叠高，最后打高费高伤大招吃满 +40%~+60% 增伤！
+	if has_slow_enemy:
+		if def.type == "skill":
+			p += 22
+		elif def.type == "attack" and eff_cost >= 2:
+			p -= 24
 	for ef in def.get_effects(is_upg):
 		var et: String = str(ef.get("type", ""))
 		if et == "gain_energy" or et == "draw":
@@ -568,6 +578,21 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)
 		score += (1.0 - e_hp_pct) * (24.0 + threat_e * 0.75)
 
+		# 仪式兽【猛冲护势(plow)】破防眩晕机制感知：打穿或逼近护势阈值可立刻眩晕 Boss 省下 25+ 伤！
+		var plow_v: int = e.get_status("plow")
+		if plow_v > 0:
+			var over_plow: int = e.hp - plow_v
+			if over_plow <= 0:
+				score += 110.0
+			elif over_plow <= 24:
+				score += float(25 - over_plow) * 2.2
+
+		# 亡灵契约师【灾厄(doom)】斩杀追近奖励：灾厄已占敌方血量 60%+ 时鼓励果断补满直接回合末处决！
+		if doom_v > 0 and doom_v < e.hp:
+			var doom_ratio: float = clampf(float(doom_v) / float(maxi(1, e.hp)), 0.0, 1.0)
+			if doom_ratio >= 0.55:
+				score += doom_ratio * 32.0
+
 		# 敌方关键减益/降力估值（永久减力/虚弱/易伤在高难多回合战中极其值钱！）
 		var vuln_v: int = mini(5, e.get_status("vulnerable"))
 		var weak_v: int = mini(5, e.get_status("weak"))
@@ -634,7 +659,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	if st.stars_ui_unlocked:
 		score += float(st.stars) * 6.5
 	if st.is_osty_alive():
-		score += float(st.osty_hp) * 1.95
+		score += float(st.osty_hp) * 2.45
 	if st.swordbox_ui_unlocked:
 		score += float(st.unsheathed_swords) * 5.2 + float(st.sheathed_swords) * 4.0
 

@@ -13,10 +13,18 @@ const TIER_NONE: int = 0
 const TIER_MEDIUM: int = 1
 const TIER_STRONG: int = 2
 
-const REWARD_STRONG_THRESHOLD: float = 8.4
-const REWARD_MEDIUM_THRESHOLD: float = 3.8
-const SHOP_STRONG_THRESHOLD: float = 10.2
-const SHOP_MEDIUM_THRESHOLD: float = 5.4
+const REWARD_STRONG_THRESHOLD: float = 12.2
+const REWARD_MEDIUM_THRESHOLD: float = 7.4
+const SHOP_STRONG_THRESHOLD: float = 13.5
+const SHOP_MEDIUM_THRESHOLD: float = 8.4
+
+# 唯一开关/高费不可重复盲抓能力牌（已有 1 张后第 2 张严禁再抓）
+const UNIQUE_NO_DUP_POWERS: Array[String] = [
+	"barricade", "corruption", "dark_embrace", "well_laid_plans", "demon_form",
+	"echo_form", "reaper_form", "forbidden_grimoire", "unmovable", "master_planner",
+	"creative_ai", "tools_of_the_trade", "infinite_blades", "void_form", "the_sealed_throne",
+	"wraith_form", "hellraiser", "feral", "tracking"
+]
 
 # A10 顶级核心神卡表（全部 100% 核对 5 职业真实 JSON 卡池 ID，给予额外宏观稳定度加权）
 const S_TIER_ANCHOR_IDS: Array[String] = [
@@ -137,17 +145,47 @@ static func evaluate_offer_cards(
 		if S_TIER_ANCHOR_IDS.has(def.id):
 			syn_bonus += 3.6
 
-		# 4. 牌库臃肿、高费卡手与重复冗余惩罚（严格防后期无脑拿废牌！）
+		# 4. 牌库臃肿、高费卡手、空城条件牌与重复冗余严格惩罚（把通关卡组精控在 20~26 张精锐！）
 		var penalty: float = 0.0
-		if net_size >= 24.0 and d_card <= 0.0 and not is_one_shot:
-			penalty += (net_size - 23.0) * 0.45
+		if net_size >= 16.0 and d_card <= 0.0 and not is_one_shot:
+			penalty += (net_size - 15.0) * 0.72
+		if net_size >= 24.0 and d_card < 1.5:
+			penalty += (net_size - 23.0) * 1.45
 		var copies: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
-		if copies >= 2 and d_card <= 0.0 and def.type != "power":
-			penalty += float(copies - 1) * 2.2
-		elif copies >= 1 and def.type == "power" and def.id in ["barricade", "corruption", "demon_form", "echo_form", "well_laid_plans", "dark_embrace"]:
-			penalty += 5.5 # 唯一性关键能力牌绝不重复盲抓第二张！
-		if c_card >= 2.0 and base_e <= 3.0 and float(profile["high_cost_ratio"]) >= 0.28 and not bool(m["generates_energy"]):
-			penalty += 2.8
+		if def.type == "power":
+			if copies >= 1 and UNIQUE_NO_DUP_POWERS.has(def.id):
+				penalty += 18.0 # 唯一性关键能力牌绝不重复抓第 2 张！
+			elif copies >= 2:
+				penalty += float(copies - 1) * 9.0
+			# 3 费超高费慢热大能力在 Act 1 只有 3 费时极易卡死暴毙
+			if c_card >= 3.0 and base_e <= 3.0 and stage_index < 12:
+				penalty += 6.8
+		elif copies >= 2 and d_card <= 0.0:
+			penalty += float(copies - 1) * 2.8
+		if c_card >= 2.0 and base_e <= 3.0 and float(profile["high_cost_ratio"]) >= 0.24 and not bool(m["generates_energy"]):
+			penalty += 3.5
+
+		# 空城条件牌严防：没有足够前置配合件时，绝不盲抓依赖型 Payoff 牌！
+		var tag_counts_p: Dictionary = profile["tag_counts"]
+		var non_basic_blk_p: int = int(profile["non_basic_blk_cnt"])
+		var exhaust_cnt_p: int = int(tag_counts_p.get("exhaust", 0))
+		var str_cnt_p: int = int(tag_counts_p.get("strength", 0))
+		var self_dmg_cnt_p: int = int(tag_counts_p.get("self_damage", 0))
+		var poison_cnt_p: int = int(tag_counts_p.get("poison", 0))
+		if def.id in ["dark_embrace", "feel_no_pain"] and exhaust_cnt_p < 2 and int((profile["id_counts"] as Dictionary).get("corruption", 0)) == 0:
+			penalty += 7.5
+		elif def.id == "body_slam" and non_basic_blk_p < 3 and int((profile["id_counts"] as Dictionary).get("barricade", 0)) == 0:
+			penalty += 7.5
+		elif def.id == "juggernaut" and non_basic_blk_p < 3:
+			penalty += 5.5
+		elif def.id == "limit_break" and str_cnt_p < 2:
+			penalty += 7.0
+		elif def.id == "rupture" and self_dmg_cnt_p < 2:
+			penalty += 6.5
+		elif def.id == "barricade" and non_basic_blk_p < 3:
+			penalty += 6.5
+		elif def.id in ["catalyst", "accelerant"] and poison_cnt_p < 2:
+			penalty += 6.5
 
 		# 5. 商店金币性价比折算（打折特价奖励，高价扣除金币机会成本）
 		var shop_adj: float = 0.0
@@ -240,8 +278,10 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 			continue
 		valid_count += 1
 		id_counts[cid] = int(id_counts.get(cid, 0)) + 1
-		for tg in def.mechanic_tags:
-			tag_counts[tg] = int(tag_counts.get(tg, 0)) + 1
+		# 严禁基础打击/防御污染流派标签计数（否则 4 张基础防御会被误判为叠甲防战流！）
+		if def.rarity != "basic":
+			for tg in def.mechanic_tags:
+				tag_counts[tg] = int(tag_counts.get(tg, 0)) + 1
 		defs_cache.append({"def": def, "upg": is_upg})
 
 	var preliminary_profile: Dictionary = {
@@ -384,7 +424,7 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 				is_aoe = true
 				dmg_total += amt * hits_val * 1.85
 			"damage_from_block":
-				dmg_total += 8.0 + float(mini(6, block_density)) * 2.2
+				dmg_total += 3.0 + float(mini(6, block_density)) * 2.6
 			"block":
 				blk_total += amt
 			"draw":
@@ -466,18 +506,18 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 				if int(tag_counts.get("self_damage", 0)) >= 2:
 					utility_val += 2.5
 
-	# 能力牌 / 特殊机制保底估值（防复杂规则触发类能力牌被低估）
+	# 能力牌 / 特殊机制保底估值（严防高费无配合能力牌虚高霸榜！）
 	var p_rules: Array[Dictionary] = def.get_passive_rules(is_upg)
 	if def.type == "power":
 		is_scaling = true
-		var min_power_v: float = 12.5 + c_val * 5.0
+		var min_power_v: float = 9.5 + c_val * 2.2
 		if not p_rules.is_empty():
-			min_power_v += 3.5
+			min_power_v += 2.5
 		if dmg_total + blk_total * 1.2 + utility_val < min_power_v:
 			utility_val = maxf(utility_val, min_power_v - dmg_total - blk_total * 1.2)
 	elif dmg_total + blk_total + utility_val < 2.0 and draw_total <= 0.0 and energy_gain <= 0.0:
 		# 特殊功能技能牌（如检索/复制/降费/姿态切换）按稀有度赋予稳健功能估值
-		utility_val += 11.5 if def.rarity == "rare" else (8.5 if def.rarity == "uncommon" else 6.0)
+		utility_val += 9.5 if def.rarity == "rare" else (7.0 if def.rarity == "uncommon" else 4.5)
 
 	# 词条加分（保留 / 固有 / 奇巧 / 升级版微增）
 	if def.retain:
@@ -488,6 +528,10 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 		utility_val += 4.5 + float(mini(4, discard_density)) * 0.8
 	if is_upg:
 		utility_val += 1.2
+
+	# 净过牌过滤与手牌选择权红利（防止《祭品》《肾上腺素》《战斗专注》《杂技》在低 P 开局被低估）
+	if draw_total >= 1.0:
+		utility_val += draw_total * 2.2
 
 	# 统一折算为标准价值分 V（1 伤 = 1.0，1 甲 = 1.2，1 回费 = 6.2）
 	var total_v: float = dmg_total + blk_total * 1.2 + energy_gain * 6.2 + utility_val
