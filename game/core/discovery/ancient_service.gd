@@ -195,11 +195,27 @@ static func roll_ancient_encounter(
 			picked_relics.append(taxed_rel)
 			picked_ids[str(taxed_rel.get("id", ""))] = true
 	else:
+		# 对齐《杀戮尖塔 2》跨幕先古之民成长保障：Act 2 / Act 3 至少保底 1 槽能量/核心引擎先古宝物（避免全程 3 费硬打终局 Boss）
 		var cands: Array[Dictionary] = _collect_relics_by_ids(anc.get("pool", []), relic_db, owned_set, picked_ids)
-		rng.shuffle_array(cands)
-		for i in range(mini(3, cands.size())):
-			picked_relics.append(cands[i])
-			picked_ids[str(cands[i].get("id", ""))] = true
+		var engine_cands: Array[Dictionary] = []
+		var normal_cands: Array[Dictionary] = []
+		for cr in cands:
+			if _is_ancient_engine_relic(cr):
+				engine_cands.append(cr)
+			else:
+				normal_cands.append(cr)
+		if not engine_cands.is_empty():
+			rng.shuffle_array(engine_cands)
+			picked_relics.append(engine_cands[0])
+			picked_ids[str(engine_cands[0].get("id", ""))] = true
+			for ei_rem in range(1, engine_cands.size()):
+				normal_cands.append(engine_cands[ei_rem])
+		rng.shuffle_array(normal_cands)
+		for nr in normal_cands:
+			if picked_relics.size() >= 3:
+				break
+			picked_relics.append(nr)
+			picked_ids[str(nr.get("id", ""))] = true
 
 	# 若不足 3 件则从全量先古宝物池补齐（绝不空槽！）
 	if picked_relics.size() < 3 and relic_db != null:
@@ -225,6 +241,20 @@ static func roll_ancient_encounter(
 		"ancient": anc,
 		"options": options
 	}
+
+
+static func _is_ancient_engine_relic(rel: Dictionary) -> bool:
+	var rid: String = str(rel.get("id", ""))
+	if rid in ["runic_pyramid", "snecko_eye", "brilliant_scarf", "prismatic_gem", "pumpkin_candle", "paels_flesh", "spiked_gauntlets", "velvet_choker", "sozu", "ectoplasm", "philosophers_stone", "whispering_earring", "blood_soaked_rose", "blessed_antler", "seal_of_gold"]:
+		return true
+	var eff: Variant = rel.get("effects", {})
+	if eff is Dictionary:
+		var ed: Dictionary = eff as Dictionary
+		if int(ed.get("turn_start_energy", 0)) > 0 or int(ed.get("pickup_max_energy", 0)) > 0:
+			return true
+		if ed.get("turn_start_energy_every_n", null) is Dictionary or ed.get("turn_start_energy_from_turn", null) is Dictionary:
+			return true
+	return false
 
 
 static func _collect_relics_by_ids(raw_ids: Variant, relic_db: RelicDatabase, owned_set: Dictionary, exclude_set: Dictionary) -> Array[Dictionary]:

@@ -305,15 +305,15 @@ static func _verify_terminal_via_real_end_turn(sim_ctrl: CombatController, init_
 			if ot == "lightning":
 				score += float(maxi(1, 3 + f_v)) * 2.4 * orb_turns + float(maxi(2, 8 + f_v)) * 2.1
 			elif ot == "frost":
-				score += float(maxi(1, 2 + f_v)) * 4.1 * orb_turns + float(maxi(2, 5 + f_v)) * 2.2
+				score += float(maxi(1, 2 + f_v)) * 4.4 * orb_turns + float(maxi(2, 5 + f_v)) * 2.3
 			elif ot == "dark":
-				score += float(int(orb.get("charge", 6))) * 2.6 + 16.0 * clampf(fight_horizon, 0.5, 1.5)
+				score += float(int(orb.get("charge", 6))) * 2.8 + 18.0 * clampf(fight_horizon, 0.5, 1.5)
 			elif ot == "plasma":
-				score += 42.0 * clampf(fight_horizon, 0.6, 2.0)
+				score += 46.0 * clampf(fight_horizon, 0.6, 2.0)
 	if st.stars_ui_unlocked:
-		score += float(st.stars) * 7.8 + float(st.sovereign_blade_bonus) * 2.5 * fight_horizon
+		score += float(st.stars) * 8.2 + float(st.sovereign_blade_bonus) * 3.1 * fight_horizon
 	if st.is_osty_alive():
-		score += float(st.osty_hp) * 3.8
+		score += float(st.osty_hp) * 4.5
 	if st.swordbox_ui_unlocked:
 		score += float(st.unsheathed_swords) * 5.2 + float(st.sheathed_swords) * 4.0
 
@@ -655,9 +655,11 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 		var is_info_play: bool = _is_info_gain_card(def, is_upg)
 		if def.target == "enemy":
 			for ti in targetable_indices:
-				# 优先探索血量更低/威胁更高的目标
+				# 优先探索血量更低/威胁更高的目标；若目标当前处于无实体(intangible)，降低高费攻击优先级！
 				var e_tgt: UnitState = st.enemies[ti]
 				var tgt_prio: int = prio + (6 if e_tgt.hp <= 22 else 0) + (4 if e_tgt.get_status("vulnerable") > 0 else 0)
+				if e_tgt.get_status("intangible") > 0 and def.type == "attack" and eff_cost >= 2:
+					tgt_prio -= 35
 				moves.append({
 					"card_uid": ci.uid,
 					"target_idx": ti,

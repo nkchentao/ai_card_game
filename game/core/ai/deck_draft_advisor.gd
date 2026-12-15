@@ -165,8 +165,10 @@ static func evaluate_offer_cards(
 			if c_card >= 3.0 and base_e <= 3.0 and stage_index < 12:
 				penalty += 7.5
 		elif copies >= 1 and not is_zero_draw_god:
-			# 严防 3 张战鼓 / 3 张领会 / 3 张编译驱动器污染卡组！
-			penalty += 3.2 if copies == 1 else (9.5 + float(copies - 2) * 5.0)
+			# 严防 3~4 张同名牌（如 4张战利品 / 4张后空翻 / 3张编译驱动器 / 3张捕捉灵魂）污染卡组！
+			penalty += 4.6 if copies == 1 else (22.0 + float(copies - 2) * 8.0)
+		elif copies >= 2 and is_zero_draw_god:
+			penalty += float(copies - 1) * 6.5
 		if c_card >= 2.0 and base_e <= 3.0 and float(profile["high_cost_ratio"]) >= 0.24 and not bool(m["generates_energy"]):
 			penalty += 3.8
 
@@ -439,15 +441,15 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 				energy_gain += amt
 			"channel_orb":
 				var otype_c: String = str(ef.get("orb_type", ""))
-				var o_cnt: float = maxf(1.0, amt)
-				utility_val += (7.5 + float(mini(5, orb_density)) * 1.4) * o_cnt
+				var o_cnt: float = maxf(1.0, _resolve_static_amount(ef.get("count", ef.get("amount", 1))))
+				utility_val += (7.8 + float(mini(5, orb_density)) * 1.45) * o_cnt
 				if otype_c == "frost":
 					blk_total += 6.5 * o_cnt
 				elif otype_c == "lightning":
 					dmg_total += 5.5 * o_cnt
 				elif otype_c in ["dark", "plasma"]:
 					is_scaling = true
-					utility_val += 5.0 * o_cnt
+					utility_val += 5.5 * o_cnt
 			"evoke_orb":
 				utility_val += 8.0 + float(mini(5, orb_density)) * 1.5
 			"add_orb_slots":
@@ -477,13 +479,17 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 			"add_copy_to_pile":
 				var c_add_id: String = str(ef.get("card_id", ""))
 				var c_add_n: float = maxf(1.0, _resolve_static_amount(ef.get("count", ef.get("amount", 1))))
-				if c_add_id == "soul":
-					draw_total += c_add_n * 0.95
-					utility_val += c_add_n * 3.0
+				if c_add_id in ["burn", "void", "wound", "dazed", "slimed", "decay"]:
+					# 严惩往自己牌堆塞灼伤/虚空/伤口/晕眩的负面副作用（防止狂抓多张超频/内核加速塞爆牌库！）
+					var clog_pen: float = 11.5 if c_add_id in ["burn", "void", "wound"] else 6.5
+					utility_val -= c_add_n * clog_pen
+				elif c_add_id == "soul":
+					draw_total += c_add_n * 0.45
+					utility_val += c_add_n * 1.8
 				elif c_add_id == "shiv":
 					dmg_total += c_add_n * (4.5 + float(mini(4, shiv_density)) * 1.0)
 				else:
-					utility_val += c_add_n * 4.0
+					utility_val += c_add_n * 3.5
 			"scrape_draw":
 				draw_total += maxf(1.0, amt) * 0.75
 			"return_zero_cost_from_discard":
@@ -796,11 +802,14 @@ static func score_relic(
 		"membership_card", "courier", "bag_of_preparation", "anchor", "horn_cleat", "captains_wheel", "preserved_insect", "meat_on_the_bone", "incense_burner", "tungsten_rod", "torii", "fossilized_helix", "paper_krane", "paper_phrog", "mummified_hand", "shuriken", "kunai", "ornamental_fan", "pen_nib", "akabeko", "orichalcum", "lantern", "happy_flower", "vajra", "oddly_smooth_stone", "bronze_scales", "bag_of_marbles", "white_beast_statue", "sacred_bark", "potion_belt", "data_disk", "gold_plated_cables", "snecko_skull", "tough_bandages", "ting_sha", "gambling_chip", "pocketwatch":
 			sc += 18.0
 		"sozu":
-			sc -= 18.0
+			# 添水 +1 能量但禁用后续药水掉落：有其他能量神装时优先选别的，无其他能量装时仍远胜普通装
+			sc -= 12.0
 		"ectoplasm":
-			sc -= 18.0 if act_num <= 2 else 4.0
+			# 本项目灵体外质真实效果为「拾起清零当前金币，每回合+1能量」（不禁后续赚金币！），超值能量神装！
+			sc += 6.0
 		"velvet_choker":
-			sc -= 42.0
+			# 本项目天鹅绒颈圈真实效果为「永久每回合最大能量+1，开局洗1张晕眩」（无限牌限制！），顶级能量神装！
+			sc += 10.0
 		"cursed_pearl", "hefty_tablet", "sere_talon", "calling_bell":
 			sc -= 6.0
 
