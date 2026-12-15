@@ -28,7 +28,11 @@ func _init() -> void:
 	var card_db := CardDatabase.new()
 	card_db.load_default_data()
 	var enemy_db := EnemyDatabase.new()
-	enemy_db.load_from_json("res://data/enemies_sts2_full.json")
+	enemy_db.load_default_data()
+	if enemy_db.get_acts().size() < 4 or enemy_db.get_act_encounters("overgrowth", "boss", -1).is_empty():
+		printerr("FATAL: EnemyDatabase 未正确加载三幕官方遭遇池！")
+		quit(2)
+		return
 	var relic_db := RelicDatabase.new()
 	relic_db.load_from_json("res://data/classic_roles.json")
 	relic_db.load_sts2_pool()
@@ -43,6 +47,8 @@ func _init() -> void:
 	var total_battles: int = 0
 	var total_elites: int = 0
 	var total_bosses: int = 0
+	var total_turns_all: int = 0
+	var total_cards_all: int = 0
 	var death_reasons: Dictionary = {}
 
 	for r_idx in range(TEST_ROLES.size()):
@@ -67,11 +73,15 @@ func _init() -> void:
 			var bf: int = int(res.get("battles_fought", 0))
 			var ef: int = int(res.get("elites_fought", 0))
 			var bsf: int = int(res.get("bosses_fought", 0))
+			var turns_r: int = int(res.get("turns_played", 0))
+			var cards_r: int = int(res.get("cards_played", 0))
 			total_battles += bf
 			total_elites += ef
 			total_bosses += bsf
-			if bool(res["victory"]) and (bf < 15 or bsf < 3):
-				printerr("FATAL: 检测到无效假通关（战斗=%d, Boss=%d），中止压测！" % [bf, bsf])
+			total_turns_all += turns_r
+			total_cards_all += cards_r
+			if bool(res["victory"]) and (bf < 15 or bsf < 3 or turns_r < 35 or cards_r < 80):
+				printerr("FATAL: 检测到无效假通关（战斗=%d, Boss=%d, 回合=%d, 出牌=%d），中止压测！" % [bf, bsf, turns_r, cards_r])
 				quit(2)
 				return
 			if bool(res["act1_clear"]):
@@ -84,12 +94,12 @@ func _init() -> void:
 			else:
 				var dr: String = str(res["death_stage"])
 				death_reasons[dr] = int(death_reasons.get(dr, 0)) + 1
-			print("  [%s #%d] %s | 抵达=%s | 战斗=%d(精英%d/Boss%d) | 终局HP=%d/%d | 牌数=%d | 遗物=%d" % [
+			print("  [%s #%d] %s | 抵达=%s | 战=%d(精%d/B%d) | 回合=%d 出牌=%d | HP=%d/%d(最低%d) | 牌=%d 宝=%d" % [
 				role_name, run_i + 1,
 				"WIN " if bool(res["victory"]) else "LOSS",
 				str(res["death_stage"]),
-				bf, ef, bsf,
-				int(res["hp"]), int(res["max_hp"]),
+				bf, ef, bsf, turns_r, cards_r,
+				int(res["hp"]), int(res["max_hp"]), int(res.get("min_hp", 0)),
 				int(res["deck_size"]), int(res["relic_count"])
 			])
 		print("  >>> 角色汇总 [%s]：%d / %d 胜 (%.1f%%)" % [role_name, role_wins, RUNS_PER_ROLE, 100.0 * float(role_wins) / float(RUNS_PER_ROLE)])
@@ -103,11 +113,13 @@ func _init() -> void:
 		100.0 * float(act2_clears) / float(maxi(1, total_runs)),
 		elapsed_s
 	])
-	print("  真实战斗总量 = %d 场（平均每局 %.1f 战 / %.1f 精英 / %.1f Boss）" % [
+	print("  真实战斗总量 = %d 场（平均每局 %.1f 战 / %.1f 精英 / %.1f Boss / %.1f 回合 / %.1f 张出牌）" % [
 		total_battles,
 		float(total_battles) / float(maxi(1, total_runs)),
 		float(total_elites) / float(maxi(1, total_runs)),
-		float(total_bosses) / float(maxi(1, total_runs))
+		float(total_bosses) / float(maxi(1, total_runs)),
+		float(total_turns_all) / float(maxi(1, total_runs)),
+		float(total_cards_all) / float(maxi(1, total_runs))
 	])
 	if not death_reasons.is_empty():
 		print("  阵亡节点分布：%s" % JSON.stringify(death_reasons))
@@ -135,8 +147,26 @@ func _simulate_full_3_act_run(
 	var gold: int = 99
 	var remove_cost: int = RunMapService.BASE_CARD_REMOVE_COST
 	var owned_relics: Array = []
+	var run_bonuses: Dictionary = {
+		"max_energy": 3,
+		"start_strength": 0,
+		"start_dexterity": 0,
+		"bonus_draw": 0,
+		"relics": []
+	}
+	var run_state: Dictionary = {
+		"hp": hp,
+		"max_hp": max_hp,
+		"gold": gold,
+		"deck_ids": deck,
+		"bonuses": run_bonuses
+	}
 	if not starter_relic.is_empty():
-		owned_relics.append(starter_relic.duplicate(true))
+		_grant_relic_in_sim(starter_relic, run_state, card_db, relic_db, rng, allowed_pools)
+		hp = int(run_state["hp"])
+		max_hp = int(run_state["max_hp"])
+		gold = int(run_state["gold"])
+		owned_relics = run_state["bonuses"]["relics"]
 
 	var act1_id: String = "overgrowth" if (seed_val % 2 == 0) else "underdocks"
 	var acts: Array[String] = [act1_id, "hive", "glory"]
@@ -146,6 +176,9 @@ func _simulate_full_3_act_run(
 	var battles_fought: int = 0
 	var elites_fought: int = 0
 	var bosses_fought: int = 0
+	var turns_played: int = 0
+	var cards_played: int = 0
+	var min_hp: int = max_hp
 
 	for act_idx in range(acts.size()):
 		var act_id: String = acts[act_idx]
@@ -168,13 +201,15 @@ func _simulate_full_3_act_run(
 					elites_fought += 1
 				elif tier == "boss":
 					bosses_fought += 1
-				var bonuses: Dictionary = {
-					"relics": owned_relics.duplicate(true),
-					"encounter_tier": tier,
-					"allowed_card_pools": allowed_pools.duplicate()
-				}
+				var bonuses: Dictionary = (run_state["bonuses"] as Dictionary).duplicate(true)
+				bonuses["encounter_tier"] = tier
+				bonuses["allowed_card_pools"] = allowed_pools.duplicate()
 				var ctrl := CombatController.new(card_db, enemy_db)
 				ctrl.start_combat(deck, enemy_ids, seed_val + global_stage * 37, role_name, DIFFICULTY_LEVEL, hp, max_hp, bonuses)
+				if ctrl.state.enemies.is_empty():
+					printerr("FATAL: 战斗 %s 未加载任何敌人（enemy_ids=%s）！" % [title, str(enemy_ids)])
+					quit(2)
+					return {}
 				var turn_guard: int = 0
 				while not ctrl.state.is_combat_over() and turn_guard < 320:
 					turn_guard += 1
@@ -186,11 +221,15 @@ func _simulate_full_3_act_run(
 							uids.append(int(u))
 						ctrl.submit_hand_selections(uids)
 					elif mt == "play_card":
+						cards_played += 1
 						ctrl.play_card(int(act_mv.get("card_uid", -1)), int(act_mv.get("target_idx", 0)))
 					elif mt == "end_turn":
+						turns_played += 1
 						ctrl.end_player_turn()
 					else:
 						break
+				if ctrl.state.turn_number > 0:
+					turns_played += 1 # 计入斩杀回合
 
 				if ctrl.state.phase != CombatState.Phase.VICTORY:
 					return {
@@ -200,28 +239,36 @@ func _simulate_full_3_act_run(
 						"death_stage": "Act%d_%s_%s" % [act_idx + 1, tier, title],
 						"hp": 0,
 						"max_hp": max_hp,
+						"min_hp": 0,
 						"deck_size": deck.size(),
 						"relic_count": owned_relics.size(),
 						"battles_fought": battles_fought,
 						"elites_fought": elites_fought,
-						"bosses_fought": bosses_fought
+						"bosses_fought": bosses_fought,
+						"turns_played": turns_played,
+						"cards_played": cards_played
 					}
 
 				# 战后结算（与游戏真实逻辑 1:1 对齐：含燃烧之血等战后回血宝物、金币、精英/Boss 宝物、AI 选牌）
 				hp = clampi(ctrl.state.player.hp, 1, max_hp)
+				min_hp = mini(min_hp, hp)
 				var post_heal: int = RelicEffectEngine.get_run_relic_int(owned_relics, "post_combat_heal")
 				if post_heal > 0:
 					hp = mini(max_hp, hp + post_heal)
 				gold += RunMapService.roll_combat_gold_reward(tier, DIFFICULTY_LEVEL, rng)
+				run_state["hp"] = hp
+				run_state["max_hp"] = max_hp
+				run_state["gold"] = gold
+				run_state["deck_ids"] = deck
 
 				if tier == "elite":
 					var rel_e: Dictionary = relic_db.roll_elite_relic(rng, _extract_relic_ids(owned_relics), deck, card_db)
 					if not rel_e.is_empty():
-						owned_relics.append(rel_e)
+						_grant_relic_in_sim(rel_e, run_state, card_db, relic_db, rng, allowed_pools)
 				elif tier == "boss":
 					var rel_b: Dictionary = relic_db.roll_boss_combat_relic(rng, _extract_relic_ids(owned_relics), deck, card_db)
 					if not rel_b.is_empty():
-						owned_relics.append(rel_b)
+						_grant_relic_in_sim(rel_b, run_state, card_db, relic_db, rng, allowed_pools)
 					var boss_choices: Array[Dictionary] = relic_db.roll_boss_relic_choices(rng, _extract_relic_ids(owned_relics), 3, deck, card_db)
 					if not boss_choices.is_empty():
 						# 优先拿加每回合能量的 Boss 遗物
@@ -231,7 +278,12 @@ func _simulate_full_3_act_run(
 							if beff is Dictionary and int((beff as Dictionary).get("energy_per_turn", 0)) > 0:
 								pick_br = br
 								break
-						owned_relics.append(pick_br)
+						_grant_relic_in_sim(pick_br, run_state, card_db, relic_db, rng, allowed_pools)
+				hp = int(run_state["hp"])
+				max_hp = int(run_state["max_hp"])
+				gold = int(run_state["gold"])
+				deck = _sync_deck_from_run_state(run_state)
+				owned_relics = run_state["bonuses"]["relics"]
 
 				# 怪物卡牌奖励（完全使用 DeckDraftAdvisor 双档推荐决策：红标必拿 > 橙标择优 > 全零标果断跳过！）
 				var rew_cards: Array[Dictionary] = CardRewardService.roll_reward_cards(
@@ -303,7 +355,16 @@ func _simulate_full_3_act_run(
 							mp = 300 if rr == "rare" else (225 if rr == "uncommon" else (175 if rr == "shop" else 150))
 						if gold >= mp:
 							gold -= mp
-							owned_relics.append(rel)
+							run_state["hp"] = hp
+							run_state["max_hp"] = max_hp
+							run_state["gold"] = gold
+							run_state["deck_ids"] = deck
+							_grant_relic_in_sim(rel, run_state, card_db, relic_db, rng, allowed_pools)
+							hp = int(run_state["hp"])
+							max_hp = int(run_state["max_hp"])
+							gold = int(run_state["gold"])
+							deck = _sync_deck_from_run_state(run_state)
+							owned_relics = run_state["bonuses"]["relics"]
 							break
 				global_stage += 1
 			elif nkind == "rest":
@@ -317,9 +378,18 @@ func _simulate_full_3_act_run(
 				global_stage += 1
 			elif nkind == "treasure":
 				var rel_t: Dictionary = relic_db.roll_treasure_relic(rng, _extract_relic_ids(owned_relics), deck, card_db)
-				if not rel_t.is_empty():
-					owned_relics.append(rel_t)
 				gold += 35
+				run_state["hp"] = hp
+				run_state["max_hp"] = max_hp
+				run_state["gold"] = gold
+				run_state["deck_ids"] = deck
+				if not rel_t.is_empty():
+					_grant_relic_in_sim(rel_t, run_state, card_db, relic_db, rng, allowed_pools)
+					hp = int(run_state["hp"])
+					max_hp = int(run_state["max_hp"])
+					gold = int(run_state["gold"])
+					deck = _sync_deck_from_run_state(run_state)
+					owned_relics = run_state["bonuses"]["relics"]
 				global_stage += 1
 
 		# 幕间通关：按游戏真实跨幕恢复与奖励推进
@@ -337,11 +407,14 @@ func _simulate_full_3_act_run(
 		"death_stage": "ALL_3_ACTS_CLEAR",
 		"hp": hp,
 		"max_hp": max_hp,
+		"min_hp": min_hp,
 		"deck_size": deck.size(),
 		"relic_count": owned_relics.size(),
 		"battles_fought": battles_fought,
 		"elites_fought": elites_fought,
-		"bosses_fought": bosses_fought
+		"bosses_fought": bosses_fought,
+		"turns_played": turns_played,
+		"cards_played": cards_played
 	}
 
 
@@ -437,6 +510,36 @@ func _extract_relic_ids(relics: Array) -> Array[String]:
 	for rr in relics:
 		if rr is Dictionary:
 			out.append(str((rr as Dictionary).get("id", "")))
+	return out
+
+
+func _grant_relic_in_sim(
+		relic_data: Dictionary,
+		run_state: Dictionary,
+		card_db: CardDatabase,
+		relic_db: RelicDatabase,
+		rng: SeededRNG,
+		allowed_pools: Array[String]
+	) -> void:
+	if relic_data.is_empty():
+		return
+	var bonuses: Dictionary = run_state["bonuses"]
+	var relics_arr: Array = bonuses.get("relics", [])
+	var new_id: String = str(relic_data.get("id", ""))
+	if new_id != "circlet":
+		for r in relics_arr:
+			if r is Dictionary and str((r as Dictionary).get("id", "")) == new_id:
+				return
+	relics_arr.append(relic_data.duplicate(true))
+	bonuses["relics"] = relics_arr
+	run_state["bonuses"] = bonuses
+	RelicEffectEngine.apply_pickup_effects(relic_data, run_state, card_db, relic_db, rng, allowed_pools)
+
+
+func _sync_deck_from_run_state(run_state: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for cid in run_state.get("deck_ids", []):
+		out.append(str(cid))
 	return out
 
 
