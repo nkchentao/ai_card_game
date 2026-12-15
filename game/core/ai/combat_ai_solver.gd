@@ -5,9 +5,9 @@ extends RefCounted
 ## 核心原理：基于 CombatController.clone_for_search() 真实引擎推演 + 全回合束搜索（Turn Beam Search）
 ## + 动态威胁感知局面估值（精准斩杀优先 / 精确来袭伤害与防溢甲 / 集火点杀 / 长线成长 Scaling / 状态去重剪枝）。
 
-const MAX_SEARCH_DEPTH: int = 9
-const BEAM_WIDTH: int = 14
-const TIME_BUDGET_MSEC: int = 38
+const MAX_SEARCH_DEPTH: int = 10
+const BEAM_WIDTH: int = 16
+const TIME_BUDGET_MSEC: int = 55
 
 
 static func choose_next_action(controller: CombatController) -> Dictionary:
@@ -252,7 +252,7 @@ static func _estimate_card_combat_utility(ci: CardInstance, st: CombatState) -> 
 
 
 static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]:
-	## 枚举当前所有合法出牌动作，并对完全同质的重复手牌（如同名同费用同升级）自动去重剪枝
+	## 枚举当前所有合法出牌动作，去重同质手牌，并按 A10 黄金先手顺序预排序（0费/回能/抽牌/能力/易伤虚弱/AOE优先）
 	var moves: Array[Dictionary] = []
 	var st: CombatState = ctrl.state
 	var seen_card_sig: Dictionary = {}
@@ -268,30 +268,65 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 		var def: CardDefinition = ci.definition
 		if def == null:
 			continue
+		var is_upg: bool = ci.is_effectively_upgraded(st)
+		var eff_cost: int = ci.get_effective_cost(st)
 		var sig: String = "%s|%d|%d|%d" % [
 			def.id,
-			1 if ci.is_effectively_upgraded(st) else 0,
-			ci.get_effective_cost(st),
+			1 if is_upg else 0,
+			eff_cost,
 			ci.enhance_stacks
 		]
 		if seen_card_sig.has(sig):
 			continue
 		seen_card_sig[sig] = true
 
+		var prio: int = _move_order_priority(def, is_upg, eff_cost)
 		if def.target == "enemy":
 			for ti in targetable_indices:
+				# 优先探索血量更低/威胁更高的目标
+				var e_tgt: UnitState = st.enemies[ti]
+				var tgt_prio: int = prio + (6 if e_tgt.hp <= 22 else 0) + (4 if e_tgt.get_status("vulnerable") > 0 else 0)
 				moves.append({
 					"card_uid": ci.uid,
 					"target_idx": ti,
-					"card_name": def.name
+					"card_name": def.name,
+					"prio": tgt_prio
 				})
 		else:
 			moves.append({
 				"card_uid": ci.uid,
 				"target_idx": targetable_indices[0] if not targetable_indices.is_empty() else 0,
-				"card_name": def.name
+				"card_name": def.name,
+				"prio": prio
 			})
+
+	moves.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("prio", 0)) > int(b.get("prio", 0))
+	)
 	return moves
+
+
+static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: int) -> int:
+	var p: int = 40
+	if eff_cost == 0:
+		p += 35
+	if def.type == "power":
+		p += 28
+	if def.target == "all_enemies":
+		p += 16
+	for ef in def.get_effects(is_upg):
+		var et: String = str(ef.get("type", ""))
+		if et == "gain_energy" or et == "draw":
+			p += 32
+		elif et == "apply_status":
+			var sid: String = str(ef.get("status", ""))
+			if sid in ["vulnerable", "strength", "focus", "dexterity", "weak"]:
+				p += 22
+		elif et == "channel_orb" or et == "evoke_orb":
+			p += 14
+	if def.rarity == "basic" and def.type == "skill":
+		p -= 15
+	return p
 
 
 static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
@@ -401,19 +436,52 @@ static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
 	}
 
 
+static func _estimate_enemy_turn_threat(e: UnitState, p: UnitState) -> float:
+	## 估算单只存活敌人的每回合期望威胁伤害（含当前攻击意图 + 力量/仪式/荆棘滚雪球风险）
+	if e == null or not e.is_alive() or e.is_dormant:
+		return 0.0
+	var cur_intent_dmg: float = 0.0
+	var intent: Dictionary = e.current_intent
+	if not intent.is_empty():
+		var itype: String = str(intent.get("intent_type", ""))
+		if itype != "sleep" and itype != "stun":
+			var actions: Variant = intent.get("actions", [])
+			if actions is Array:
+				for act in (actions as Array):
+					if act is Dictionary and str((act as Dictionary).get("type", "")) == "damage":
+						var base_d: int = int((act as Dictionary).get("amount", 0))
+						var hits: int = maxi(1, int((act as Dictionary).get("hits", 1)))
+						if bool((act as Dictionary).get("scaling_hits", false)):
+							hits += e.multi_claw_uses
+						cur_intent_dmg += float(DamageCalculator.calculate_attack_damage(base_d, e, p) * hits)
+	# 基础长期威胁（即便本回合正在 buff/塞黏液/格挡，未来回合依然要打人）
+	var baseline: float = maxf(8.0, float(e.max_hp) * 0.16 * maxf(1.0, e.attack_scale))
+	baseline = minf(baseline, 38.0)
+	var threat: float = maxf(baseline, cur_intent_dmg * 0.85 + baseline * 0.35)
+	# 滚雪球敌人威胁放大（叠力量 / 仪式 / 荆棘反伤 / 召唤体必须果断抢杀！）
+	var e_str: int = e.get_status("strength")
+	if e_str > 0:
+		threat += float(e_str) * 2.4
+	if e.get_status("ritual") > 0:
+		threat += float(e.get_status("ritual")) * 6.0
+	if e.get_status("thorns") > 0:
+		threat += float(e.get_status("thorns")) * 4.5
+	return threat
+
+
 static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> float:
-	## A10 No SL 连胜级多维局面估值函数：
-	## 精确综合：斩杀 > 保命控血 > 击杀减员 > 有效输出与毒/灾厄预测 > 永久成长 Scaling > 防溢出浪费 > 运转铺垫
+	## A10 No SL 连胜级多维局面估值函数（v2 节拍竞赛与未来期望承伤均衡版）：
+	## 精确综合：斩杀 > 保命防暴毙 > 战后回血缓冲 > 未来回合期望承伤压缩（高威胁击杀/有效抢血） > 永久成长 Scaling > 敌方减力虚弱 > 运转铺垫
 	var st: CombatState = ctrl.state
 	var p: UnitState = st.player
 	if st.phase == CombatState.Phase.VICTORY:
-		return 100000.0 + float(p.hp) * 65.0 - float(st.cards_played_this_turn) * 0.05
+		return 100000.0 + float(p.hp) * 75.0 - float(st.cards_played_this_turn) * 0.05
 	if st.phase == CombatState.Phase.DEFEAT or p == null or not p.is_alive():
 		return -100000.0
 
 	var score: float = 0.0
 
-	# 1. 本回合内已发生的自残/回血 + 回合末即将承受的真实掉血（高难度保血是最强胜率杠杆！）
+	# 1. 本回合内真实掉血（精确扣除格挡/奥斯提/缓冲/无形/回合末自动甲）
 	var inc: Dictionary = _predict_incoming_hp_loss(st)
 	var net_loss: int = int(inc["net_hp_loss"])
 	var final_hp: int = p.hp - net_loss
@@ -421,132 +489,170 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		return -85000.0 + float(final_hp) * 100.0
 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
-	var hp_weight: float = 4.2 if hp_ratio >= 0.65 else (6.2 if hp_ratio >= 0.35 else 9.8)
-	var total_hp_delta: int = final_hp - init_hp
-	score += float(total_hp_delta) * hp_weight
+	# 平衡节拍的血量权重：防止高血量时过度当乌龟拖死，低血量时果断保命！
+	var hp_weight: float = 2.65 if hp_ratio >= 0.62 else (3.85 if hp_ratio >= 0.35 else (6.20 if hp_ratio >= 0.18 else 9.50))
 
-	# 2. 敌人血量推进、击杀减员与毒/灾厄预测斩杀
+	# 战后免费回血缓冲（如燃烧之血 +6 HP）：只要损失在战后自动回血覆盖内且血线健康，大幅降低“卖血换节奏”的惩罚！
+	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
+	var total_hp_delta: int = final_hp - init_hp
+	if total_hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.42:
+		var raw_drop: int = -total_hp_delta
+		var covered: int = mini(raw_drop, post_heal)
+		var uncovered: int = raw_drop - covered
+		score -= float(covered) * (hp_weight * 0.32) + float(uncovered) * hp_weight
+	else:
+		score += float(total_hp_delta) * hp_weight
+
+	# 2. 敌人剩余血量、未来期望承伤压缩、高威胁集火点杀与毒/灾厄斩杀
 	var alive_enemies: int = 0
 	var total_enemy_hp: float = 0.0
+	var total_enemy_threat: float = 0.0
 	var total_enemy_block: float = 0.0
-	var enemy_vuln_bonus: float = 0.0
-	var enemy_weak_bonus: float = 0.0
+	var enemy_debuff_score: float = 0.0
 
 	for e in st.enemies:
 		if not e.is_alive():
-			score += 52.0 # 每击杀 1 只敌人大幅加分（逼迫 AI 集火点杀，降低未来回合总伤害压力！）
+			# 每击杀 1 只敌人彻底消灭其未来全部回合输出，巨额奖励逼迫 AI 果断集火秒怪！
+			var dead_val: float = 115.0 + clampf(float(e.max_hp) * 0.85, 18.0, 85.0)
+			score += dead_val
 			continue
 		if e.is_dormant:
-			score += 22.0
+			score += 36.0
 			continue
 		alive_enemies += 1
+		var threat_e: float = _estimate_enemy_turn_threat(e, p)
+		total_enemy_threat += threat_e
+
 		var e_hp: float = float(e.hp)
 		var poison_v: int = e.get_status("poison")
 		var doom_v: int = e.get_status("doom")
 		if doom_v >= e.hp or poison_v >= e.hp:
-			# 即将被毒死/灾厄斩杀的敌人等效大幅减血
-			score += 36.0
-			e_hp *= 0.15
+			# 即将被毒死/灾厄斩杀的敌人等效近似击杀
+			score += 85.0
+			e_hp *= 0.10
 		else:
-			e_hp = maxf(0.0, e_hp - float(poison_v) * 1.45 - float(doom_v) * 0.90)
+			e_hp = maxf(0.0, e_hp - float(poison_v) * 1.65 - float(doom_v) * 1.05)
+
 		total_enemy_hp += e_hp
 		total_enemy_block += float(e.block)
-		# 残血集火梯度奖励：打同一只怪越接近斩杀越划算
+
+		# 动态伤害价值：敌方每回合威胁越高、该怪越脆越容易早 1 回合秒杀，打掉它的每 1 点血就越值钱！
+		var focus_mult: float = 1.0 + clampf(threat_e / 28.0, 0.0, 0.55)
+		if e.get_status("thorns") > 0:
+			focus_mult += 0.25 # 对荆棘怪必须加速击杀，彻底消灭“怕反伤不敢打”的死锁！
+		score -= e_hp * (3.05 * focus_mult)
+
+		# 残血集火梯度奖励（强烈鼓励把同一只怪打穿秒杀，而不是雨露均沾）
 		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)
-		score += (1.0 - e_hp_pct) * 14.0
-		# 对面身上的关键减益折算
-		enemy_vuln_bonus += float(mini(5, e.get_status("vulnerable"))) * 5.2
-		enemy_weak_bonus += float(mini(5, e.get_status("weak"))) * 4.5
-		score += float(e.get_status("sword_mark")) * 2.8
+		score += (1.0 - e_hp_pct) * (24.0 + threat_e * 0.75)
 
-	score -= total_enemy_hp * 1.55
-	score -= total_enemy_block * 0.55
-	score += enemy_vuln_bonus + enemy_weak_bonus
+		# 敌方关键减益/降力估值（永久减力/虚弱/易伤在高难多回合战中极其值钱！）
+		var vuln_v: int = mini(5, e.get_status("vulnerable"))
+		var weak_v: int = mini(5, e.get_status("weak"))
+		var e_str: int = e.get_status("strength")
+		enemy_debuff_score += float(vuln_v) * (7.5 if e.hp >= 24 else 3.5)
+		enemy_debuff_score += float(weak_v) * (6.2 + threat_e * 0.18)
+		if e_str < 0:
+			# 缴械/萎靡/尖啸把怪打到负力量，按剩余战斗回合给予高额奖励！
+			enemy_debuff_score += float(-e_str) * (10.5 if e.hp >= 40 else 5.0)
+		elif e_str > 0:
+			enemy_debuff_score -= float(e_str) * 4.5
+		score += float(e.get_status("sword_mark")) * 3.6
 
-	# 3. 保留护甲与防溢出护甲（壁垒/卡尺保留格挡高价计分，普通溢出格挡不浪费能量！）
+	score -= total_enemy_block * 0.75
+	score += enemy_debuff_score
+
+	# 3. 保留护甲与防溢出护甲（非壁垒溢出护甲给 0 分，严禁在敌人不攻击时白打防御浪费费用！）
 	var keeps_block: bool = (p.get_status("barricade") > 0 or p.get_status("blur") > 0 or st.has_relic_effect_flag("calipers_keep_block"))
 	if keeps_block:
-		score += float(int(inc["rem_block"])) * 1.40
+		score += float(int(inc["rem_block"])) * 1.95
 	else:
-		score += minf(float(int(inc["rem_block"])), 10.0) * 0.04
+		score += 0.0
 
-	# 4. 长线成长（Scaling）：当战斗还将持续多回合（敌人总血 > 25）时，永久能力牌与属性成长权重拉满！
-	var fight_horizon: float = clampf(total_enemy_hp / 45.0, 0.35, 1.85)
-	score += float(p.get_status("strength")) * 9.5 * fight_horizon
-	score += float(p.get_status("dexterity")) * 8.5 * fight_horizon
-	score += float(p.get_status("focus")) * 11.0 * fight_horizon
-	score += float(p.get_status("metallicize")) * 4.5 * fight_horizon
-	score += float(p.get_status("plating")) * 4.2 * fight_horizon
-	score += float(p.get_status("demon_form")) * 20.0 * fight_horizon
-	score += float(p.get_status("barricade")) * 18.0 * fight_horizon
-	score += float(p.get_status("corruption")) * 16.0 * fight_horizon
-	score += float(p.get_status("echo_form")) * 22.0 * fight_horizon
-	score += float(p.get_status("afterimage")) * 14.0 * fight_horizon
-	score += float(p.get_status("accuracy")) * 8.5 * fight_horizon
-	score += float(p.get_status("rupture")) * 10.5 * fight_horizon
-	score += float(p.get_status("noxious_fumes")) * 9.5 * fight_horizon
-	score += float(p.get_status("juggernaut")) * 7.5 * fight_horizon
-	score += float(p.get_status("feel_no_pain")) * 8.0 * fight_horizon
-	score += float(p.get_status("dark_embrace")) * 11.0 * fight_horizon
-	score += float(p.get_status("creative_ai")) * 14.0 * fight_horizon
-	score += float(p.get_status("well_laid_plans")) * 10.0 * fight_horizon
-	score += float(p.get_status("ritual")) * 11.0 * fight_horizon
-	score += float(p.get_status("thorns")) * 3.2 * float(maxi(1, alive_enemies))
-	score += float(p.get_status("vigor")) * 1.15
-	score += float(p.get_status("blur")) * 7.0
-	score += float(p.get_status("intangible")) * 24.0
-	score += float(p.get_status("buffer")) * 14.0
+	# 4. 长线成长（Scaling）：当战斗还将持续多回合（敌人总血 > 30）时，永久能力牌与属性成长权重拉满！
+	var fight_horizon: float = clampf(total_enemy_hp / 55.0, 0.30, 2.20)
+	score += float(p.get_status("strength")) * 14.0 * fight_horizon
+	score += float(p.get_status("dexterity")) * 12.5 * fight_horizon
+	score += float(p.get_status("focus")) * 15.5 * fight_horizon
+	score += float(p.get_status("metallicize")) * 6.5 * fight_horizon
+	score += float(p.get_status("plating")) * 6.0 * fight_horizon
+	score += float(p.get_status("demon_form")) * 28.0 * fight_horizon
+	score += float(p.get_status("barricade")) * 22.0 * fight_horizon
+	score += float(p.get_status("corruption")) * 22.0 * fight_horizon
+	score += float(p.get_status("echo_form")) * 30.0 * fight_horizon
+	score += float(p.get_status("afterimage")) * 20.0 * fight_horizon
+	score += float(p.get_status("accuracy")) * 12.0 * fight_horizon
+	score += float(p.get_status("rupture")) * 14.0 * fight_horizon
+	score += float(p.get_status("noxious_fumes")) * 14.0 * fight_horizon
+	score += float(p.get_status("juggernaut")) * 11.0 * fight_horizon
+	score += float(p.get_status("feel_no_pain")) * 12.0 * fight_horizon
+	score += float(p.get_status("dark_embrace")) * 15.0 * fight_horizon
+	score += float(p.get_status("creative_ai")) * 18.0 * fight_horizon
+	score += float(p.get_status("well_laid_plans")) * 13.0 * fight_horizon
+	score += float(p.get_status("ritual")) * 16.0 * fight_horizon
+	score += float(p.get_status("thorns")) * 4.5 * float(maxi(1, alive_enemies))
+	score += float(p.get_status("vigor")) * 1.65
+	score += float(p.get_status("blur")) * 9.5
+	score += float(p.get_status("intangible")) * 32.0
+	score += float(p.get_status("buffer")) * 18.0
 
-	# 5. 职业特色资源估值（充能球 / 星星 / 奥斯提 / 剑匣飞剑 / 羽箭 / 符文）
+	# 5. 职业特色资源估值（充能球 / 星星 / 奥斯提 / 剑匣飞剑）
 	if not st.orbs.is_empty():
 		var f_v: int = p.get_status("focus")
 		for orb in st.orbs:
 			var ot: String = str(orb.get("type", ""))
 			if ot == "lightning":
-				score += float(maxi(1, 3 + f_v)) * 2.2
+				score += float(maxi(1, 3 + f_v)) * 3.4
 			elif ot == "frost":
-				score += float(maxi(1, 2 + f_v)) * 2.6
+				score += float(maxi(1, 2 + f_v)) * 3.8
 			elif ot == "dark":
-				score += float(int(orb.get("charge", 6))) * 1.15
+				score += float(int(orb.get("charge", 6))) * 1.8
 			elif ot == "plasma":
-				score += 14.0
+				score += 20.0
 	if st.stars_ui_unlocked:
-		score += float(st.stars) * 4.2
+		score += float(st.stars) * 6.5
 	if st.is_osty_alive():
-		score += float(st.osty_hp) * 1.25
+		score += float(st.osty_hp) * 1.95
 	if st.swordbox_ui_unlocked:
-		score += float(st.unsheathed_swords) * 3.8 + float(st.sheathed_swords) * 3.0
+		score += float(st.unsheathed_swords) * 5.2 + float(st.sheathed_swords) * 4.0
 
-	# 6. 下回合铺垫（额外能量、额外抽牌、冰激凌保留能量、干净牌库）
-	score += float(p.get_status("next_turn_energy")) * 9.0
-	score += float(p.get_status("next_turn_draw")) * 5.5
-	score += float(st.next_turn_relic_energy) * 9.0
-	score += float(st.next_turn_relic_draw) * 5.5
+	# 6. 下回合铺垫（额外能量、额外抽牌、冰激凌保留能量）
+	score += float(p.get_status("next_turn_energy")) * 13.0
+	score += float(p.get_status("next_turn_draw")) * 7.5
+	score += float(st.next_turn_relic_energy) * 13.0
+	score += float(st.next_turn_relic_draw) * 7.5
 	if st.has_relic_effect_flag("conserve_energy"):
-		score += float(st.energy) * 5.0
+		score += float(st.energy) * 7.0
 	else:
-		# 略微鼓励在同样安全的前提下充分利用多余能量做正向铺垫
-		score += float(st.energy) * 0.25
+		score += float(st.energy) * 0.15
 
 	return score
 
 
 static func _combo_potential_bonus(st: CombatState) -> float:
 	## 束排序中给“还有能量 + 手里还有牌可继续展开”的中间状态附加搜索潜力，避免过早被短视终结步淘汰
-	var pot: float = float(st.energy) * 5.2 + float(mini(st.hand.size(), 8)) * 1.4
+	var pot: float = float(st.energy) * 9.5 + float(mini(st.hand.size(), 8)) * 2.4
 	if st.player != null:
-		pot += float(st.player.get_status("vigor")) * 0.9
+		pot += float(st.player.get_status("vigor")) * 1.4
 	return pot
 
 
 static func _state_fingerprint(st: CombatState) -> String:
 	var parts: PackedStringArray = PackedStringArray()
-	parts.append("e%d" % st.energy)
+	parts.append("e%d_s%d_o%d_os%d" % [st.energy, st.stars, st.orbs.size(), st.osty_hp])
 	if st.player != null:
-		parts.append("p%d_%d_%d_%d" % [st.player.hp, st.player.block, st.player.get_status("strength"), st.player.get_status("vigor")])
+		parts.append("p%d_%d_%d_%d_%d_%d" % [
+			st.player.hp, st.player.block,
+			st.player.get_status("strength"), st.player.get_status("dexterity"),
+			st.player.get_status("focus"), st.player.get_status("vigor")
+		])
 	var e_str: String = ""
 	for e in st.enemies:
-		e_str += "%d_%d_%d," % [e.hp, e.block, e.get_status("vulnerable") + e.get_status("poison") * 10]
+		e_str += "%d_%d_%d_%d," % [
+			e.hp, e.block,
+			e.get_status("vulnerable") + e.get_status("weak") * 10,
+			e.get_status("poison") + e.get_status("doom") * 20 + e.get_status("strength") * 400
+		]
 	parts.append(e_str)
 	var hand_ids: Array[String] = []
 	for hc in st.hand:

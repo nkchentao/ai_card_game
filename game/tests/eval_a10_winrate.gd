@@ -368,9 +368,9 @@ func _simulate_full_3_act_run(
 							break
 				global_stage += 1
 			elif nkind == "rest":
-				# 营火 AI：低血回血（< 62% 或 Boss 前一层 < 78%），否则升级牌组里价值提升最大的核心牌
+				# 营火 AI：Lv.5 高难下低血优先回血（< 70% 或 Boss 前一层 < 85%），否则升级牌组里价值提升最大的核心牌
 				var floor_num: int = int(node.get("floor", 0))
-				var heal_th: float = 0.78 if floor_num >= 13 else 0.62
+				var heal_th: float = 0.85 if floor_num >= 13 else 0.70
 				if float(hp) / float(max_hp) < heal_th:
 					hp = mini(max_hp, hp + RunMapService.calc_rest_heal_amount(max_hp))
 				else:

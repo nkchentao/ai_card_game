@@ -18,13 +18,33 @@ const REWARD_MEDIUM_THRESHOLD: float = 3.8
 const SHOP_STRONG_THRESHOLD: float = 10.2
 const SHOP_MEDIUM_THRESHOLD: float = 5.4
 
-# A10 顶级核心神卡表（高难度连胜公认的跨阶段顶梁柱，给予额外宏观稳定度加权）
+# A10 顶级核心神卡表（全部 100% 核对 5 职业真实 JSON 卡池 ID，给予额外宏观稳定度加权）
 const S_TIER_ANCHOR_IDS: Array[String] = [
-	"offering", "corruption", "dark_embrace", "feel_no_pain", "battle_trance", "impervious", "shrug_it_off", "shockwave", "disarm", "demon_form", "barricade", "fiend_fire", "feed", "reaper", "pommel_strike",
-	"adrenaline", "wraith_form", "afterimage", "well_laid_plans", "catalyst", "acrobatics", "backflip", "leg_sweep", "malaise", "calculated_gamble", "footwork", "blade_dance", "corpse_explosion", "piercing_wail", "terror",
-	"echo_form", "biased_cognition", "defragment", "glacier", "coolheaded", "seek", "skim", "capacitor", "electrodynamics", "fission", "hologram", "equilibrium", "charge_battery",
-	"divine_right", "the_sealed_throne", "convergence", "orbit", "void_form", "furnace", "meteor_shower",
-	"reaper_form", "bound_phylactery", "forbidden_grimoire", "debilitate", "dirge", "reap", "scourge"
+	# 铁甲战士
+	"offering", "corruption", "dark_embrace", "feel_no_pain", "battle_trance", "impervious", "shrug_it_off",
+	"demon_form", "barricade", "fiend_fire", "feed", "pommel_strike", "bloodletting", "burning_pact",
+	"uppercut", "flame_barrier", "second_wind", "whirlwind", "bludgeon", "inflame", "hemokinesis",
+	"iron_wave", "body_slam", "juggernaut", "limit_break", "true_grit", "anger", "stone_armor", "colossus",
+	# 静默猎手
+	"adrenaline", "wraith_form", "afterimage", "well_laid_plans", "acrobatics", "backflip", "leg_sweep",
+	"malaise", "calculated_gamble", "footwork", "blade_dance", "piercing_wail", "dash", "cloak_and_dagger",
+	"dagger_spray", "predator", "noxious_fumes", "bouncing_flask", "deadly_poison", "blur", "deflect",
+	"dodge_and_roll", "accuracy", "burst", "bullet_time", "nightmare", "accelerant", "echoing_slash", "venom_nova",
+	# 故障机器人
+	"echo_form", "biased_cognition", "defragment", "glacier", "coolheaded", "skim", "capacitor", "hologram",
+	"charge_battery", "ball_lightning", "cold_snap", "sweeping_beam", "sunder", "buffer", "creative_ai",
+	"turbo", "loop", "chill", "boot_sequence", "leap", "ftl", "compile_driver", "rainbow", "hyperbeam",
+	"meteor_strike", "double_energy", "frost_nova", "arc_lightning", "plasma_surge",
+	# 储君
+	"the_sealed_throne", "convergence", "orbit", "void_form", "furnace", "meteor_shower", "neutron_aegis",
+	"starlight_cleave", "cosmic_burst", "sovereign_aura", "seven_stars", "pillar_of_creation", "genesis",
+	"celestial_might", "heavenly_drill", "solar_strike", "manifest_authority", "big_bang", "shining_strike",
+	"dying_star", "astral_pulse", "particle_wall", "cloak_of_stars", "bulwark", "black_hole", "gamma_blast",
+	# 亡灵契约师
+	"reaper_form", "forbidden_grimoire", "debilitate", "dirge", "reap", "scourge", "doom_reap", "bone_crush",
+	"soul_vortex", "necro_mastery", "pull_from_below", "shroud", "devour_life", "grave_warden", "protector",
+	"the_scythe", "enfeebling_touch", "fear", "end_of_days", "eradicate", "deaths_door", "deathbringer",
+	"reanimate", "bone_shards", "putrefy", "lethality", "blight_strike", "calcify"
 ]
 
 
@@ -55,15 +75,15 @@ static func evaluate_offer_cards(
 	var eta_min: float = float(profile["eta_min"])
 	var net_size: float = float(profile["net_size"])
 
-	# 预拉取离线协同推荐排名（如果调用方未提前附带 synergy_rank）
-	var rank_map: Dictionary = {}
-	if synergy_svc != null and not deck_ids.is_empty():
+	# 预计算离线 160,000 场真战斗实测单卡胜率与 N×N 去 Hub 净协同得分
+	var syn_score_map: Dictionary = {}
+	if synergy_svc != null and synergy_svc.is_loaded():
 		var cand_ids: Array[String] = []
 		for off in offers:
 			if off is Dictionary and off.get("def", null) is CardDefinition:
 				cand_ids.append((off["def"] as CardDefinition).id)
 		if not cand_ids.is_empty():
-			rank_map = _lookup_synergy_ranks(synergy_svc, deck_ids, cand_ids)
+			syn_score_map = _compute_offline_synergy_bonuses(synergy_svc, deck_ids, cand_ids)
 
 	var strong_th: float = SHOP_STRONG_THRESHOLD if is_shop else REWARD_STRONG_THRESHOLD
 	var medium_th: float = SHOP_MEDIUM_THRESHOLD if is_shop else REWARD_MEDIUM_THRESHOLD
@@ -104,10 +124,10 @@ static func evaluate_offer_cards(
 		var need_bonus: float = float(need_info["bonus"])
 		var reason_txt: String = str(need_info["reason"])
 
-		# 3. 离线真实胜率协同加权 + S 级 A10 顶梁柱锚点
-		var syn_bonus: float = 0.0
-		var s_rank: int = int(item.get("synergy_rank", rank_map.get(def.id, 0)))
-		if s_rank > 0:
+		# 3. 离线 160,000 场真战净协同矩阵 + 实测单卡胜率 + S 级 A10 顶梁柱锚点
+		var syn_bonus: float = float(syn_score_map.get(def.id, 0.0))
+		var s_rank: int = int(item.get("synergy_rank", 0))
+		if s_rank > 0 and syn_bonus <= 0.01:
 			if s_rank <= 8:
 				syn_bonus += 3.8
 			elif s_rank <= 20:
@@ -115,7 +135,7 @@ static func evaluate_offer_cards(
 			elif s_rank <= 40:
 				syn_bonus += 0.9
 		if S_TIER_ANCHOR_IDS.has(def.id):
-			syn_bonus += 3.2
+			syn_bonus += 3.6
 
 		# 4. 牌库臃肿、高费卡手与重复冗余惩罚（严格防后期无脑拿废牌！）
 		var penalty: float = 0.0
@@ -506,32 +526,34 @@ static func _evaluate_stage_and_archetype_need(
 	var base_e: float = float(profile["base_energy"])
 	var tag_counts: Dictionary = profile["tag_counts"]
 
-	# 1. Act 1 前期（前 5 关）：急需高效前置输出抢杀精英；纯慢热高费能力牌略降权
-	if stage_index <= 4:
-		if non_basic_atk < 4 and float(m["dmg"]) >= 9.0 and float(m["c"]) <= 2.0:
-			bonus += 3.2
-			reasons.append("补足前期爆发输出")
-		if def.type == "power" and float(m["c"]) >= 2.0 and non_basic_atk < 2:
-			bonus -= 1.8
+	# 1. Act 1 前期（第 0~10 层）：极度渴求高效前置爆发输出（秒杀小怪/防拖死）+ 优质低费防/AOE；拒接慢热高费牌
+	if stage_index <= 10:
+		if non_basic_atk < 5 and float(m["dmg"]) >= 9.0 and float(m["c"]) <= 2.0:
+			var eff_dmg: float = float(m["dmg"]) / maxf(0.8, float(m["c"]))
+			bonus += 3.6 if eff_dmg >= 11.0 else 2.6
+			reasons.append("补足前期抢杀爆发")
+		if def.type == "power" and float(m["c"]) >= 2.0 and non_basic_atk < 3:
+			bonus -= 2.2
 
-	# 2. Act 1 末 ~ Act 2（第 3~11 关）：极度需要群体清场 AOE 与高效率防御/虚弱
-	if stage_index >= 2 and stage_index <= 12 and aoe_cnt == 0 and bool(m["is_aoe"]):
-		bonus += 3.8
+	# 2. Act 1 中段 ~ Act 2 全程（第 3~31 层）：群体清场 AOE（对抗史莱姆/蛞蝓/地精/异螨）与高效防/虚弱极其关键
+	if stage_index >= 2 and stage_index <= 31 and aoe_cnt < 2 and bool(m["is_aoe"]):
+		bonus += 4.2 if aoe_cnt == 0 else 2.0
 		reasons.append("填补群体清场缺口")
 
-	if (non_basic_blk < 3 or hp_ratio < 0.55) and bool(m["has_block"]):
-		var blk_need: float = 2.8 if hp_ratio < 0.55 else 2.2
+	var target_blk_cnt: int = 4 if stage_index < 16 else (6 if stage_index < 32 else 7)
+	if (non_basic_blk < target_blk_cnt or hp_ratio < 0.62) and bool(m["has_block"]):
+		var blk_need: float = 3.6 if hp_ratio < 0.55 else 2.5
 		bonus += blk_need
-		reasons.append("补强生存防御")
+		reasons.append("补强高难生存防御")
 
-	# 3. 中后期（第 6 关起）：急需终局成长 Scaling 战胜精英与 Boss
-	if stage_index >= 5 and scaling_cnt < 2 and bool(m["is_scaling"]):
-		bonus += 3.6
-		reasons.append("补齐后期成长核心")
+	# 3. Act 1 末 ~ Act 3（第 10 层起）：急需终局指数成长 Scaling 战胜精英与守关 Boss
+	if stage_index >= 10 and scaling_cnt < 3 and bool(m["is_scaling"]):
+		bonus += 4.0 if scaling_cnt < 2 else 2.2
+		reasons.append("补齐中后期成长核心")
 
 	# 4. 运转过牌需求：能量 >= 4 或卡组已厚但过牌稀缺时，优质抽牌价值暴涨
-	if float(m["d"]) >= 1.0 and (draw_cnt < 3 or base_e >= 4.0):
-		bonus += 2.6 if base_e >= 4.0 else 1.8
+	if float(m["d"]) >= 1.0 and (draw_cnt < 4 or base_e >= 4.0):
+		bonus += 3.0 if base_e >= 4.0 else 2.0
 		reasons.append("加速关键牌运转")
 
 	# 5. 流派主轴深度共振（已有同轴 >= 2 张时给予明确协同加分）
@@ -553,15 +575,40 @@ static func _evaluate_stage_and_archetype_need(
 	return {"bonus": bonus, "reason": summary}
 
 
-static func _lookup_synergy_ranks(synergy_svc: CardSynergyService, deck_ids: Array[String], cand_ids: Array[String]) -> Dictionary:
+static func _compute_offline_synergy_bonuses(synergy_svc: CardSynergyService, deck_ids: Array[String], cand_ids: Array[String]) -> Dictionary:
+	## 直接利用 160,000 场真战斗建模的 N×N 净协同矩阵 + 实测单卡胜率基准计算每张候选牌的离线协同/胜率加权
 	var out: Dictionary = {}
-	if synergy_svc == null or not synergy_svc.has_method("get_deck_synergy_rank_map"):
+	if synergy_svc == null or not synergy_svc.is_loaded():
 		return out
-	var rmap: Variant = synergy_svc.call("get_deck_synergy_rank_map", deck_ids)
-	if rmap is Dictionary:
-		for cid in cand_ids:
-			if (rmap as Dictionary).has(cid):
-				out[cid] = int((rmap as Dictionary)[cid])
+	var core_deck: Array[String] = []
+	for raw_id in deck_ids:
+		var cid: String = CardSynergyService.strip_upgrade_suffix(raw_id)
+		if not CardSynergyService.is_basic_excluded_card(cid):
+			core_deck.append(cid)
+
+	for cand in cand_ids:
+		var bc: String = CardSynergyService.strip_upgrade_suffix(cand)
+		var bonus: float = 0.0
+		# 1. 离线实测单卡真实胜率偏置（高于均值 0.45 越多，证明该牌跨局稳定性越强）
+		var entry: Dictionary = synergy_svc.get_card_entry(bc)
+		if not entry.is_empty():
+			var wr: float = float(entry.get("win_rate", 0.45))
+			bonus += clampf((wr - 0.45) * 14.0, -2.5, 4.2)
+		# 2. 与当前牌组核心非基础牌的去 Hub 净协同均值 + Top-2 强共鸣
+		if not core_deck.is_empty() and synergy_svc.has_dense_matrix():
+			var pair_vals: Array[float] = []
+			var sum_p: float = 0.0
+			for d_cid in core_deck:
+				var sv: float = synergy_svc.get_pair_synergy(bc, d_cid)
+				pair_vals.append(sv)
+				sum_p += sv
+			pair_vals.sort()
+			pair_vals.reverse()
+			var avg_p: float = sum_p / float(pair_vals.size())
+			var top2_p: float = pair_vals[0] if pair_vals.size() == 1 else (pair_vals[0] + pair_vals[1]) * 0.5
+			var net_syn: float = avg_p * 0.55 + top2_p * 0.45
+			bonus += clampf(net_syn * 2.4, -1.5, 4.5)
+		out[cand] = bonus
 	return out
 
 
