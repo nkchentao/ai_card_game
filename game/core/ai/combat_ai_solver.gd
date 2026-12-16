@@ -8,12 +8,12 @@ extends RefCounted
 const MAX_SEARCH_DEPTH: int = 10
 const BEAM_WIDTH_NORMAL: int = 14
 const BEAM_WIDTH_ELITE: int = 18
-const BEAM_WIDTH_BOSS: int = 28
-const TIME_BUDGET_NORMAL_MSEC: int = 40
-const TIME_BUDGET_ELITE_MSEC: int = 65
-const TIME_BUDGET_BOSS_MSEC: int = 140
+const BEAM_WIDTH_BOSS: int = 24
+const TIME_BUDGET_NORMAL_MSEC: int = 38
+const TIME_BUDGET_ELITE_MSEC: int = 62
+const TIME_BUDGET_BOSS_MSEC: int = 130
 const REAL_END_TURN_VERIFY_TOP_K: int = 4
-const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 2
+const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 3
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
 
 
@@ -452,10 +452,12 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战先手恐惧药水挂3层易伤"}
 		if is_boss and pid == "weak_potion" and st.enemies[main_tgt].get_status("weak") <= 0 and st.turn_number <= 5:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战虚弱药水压制伤害"}
-		if (is_boss or slots_full) and pid in ["attack_potion", "skill_potion", "cunning_potion", "swift_potion", "energy_potion", "duplication_potion", "liquid_memories"] and st.turn_number <= 4:
+		if (is_boss or slots_full or (st.encounter_tier == "elite" and alive_hp >= 160)) and pid in ["attack_potion", "skill_potion", "cunning_potion", "swift_potion", "energy_potion", "duplication_potion", "liquid_memories"] and st.turn_number <= 4:
 			if pid in ["energy_potion", "duplication_potion"] and st.hand.size() < 3:
 				continue
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "饮用强力战术展开药水"}
+		if st.encounter_tier == "elite" and alive_hp >= 180 and st.turn_number <= 2 and pid in ["fear_potion", "weak_potion", "fire_potion", "explosive_potion", "poison_potion"]:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "高危精英战先手战术药水压制"}
 	return {}
 
 
@@ -1043,18 +1045,21 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		var sandpit_left: int = p.get_status("sandpit")
 		if sandpit_left > 0 and sandpit_left <= 6:
 			focus_mult += 0.65
+		var steam_v: int = e.get_status("steam_eruption")
+		if steam_v > 0:
+			# 瀑布巨兽每回合叠蒸汽越来越危险，必须加快抢杀节奏，绝不拖延到 30 回合被自爆炸死！
+			focus_mult += 0.30
 		score -= e_hp * (2.48 * focus_mult)
 
 		# 乐加维林族母【沉睡(asleep)】机制精通：敌方沉睡期间给高额安睡红利，鼓励前 2 回合先铺能力/叠力/攒球攒星，绝不用 6 伤白板打击提前吵醒！
 		if e.get_status("asleep") > 0:
 			score += 36.0
 
-		# 瀑布巨兽【蒸汽喷发(steam_eruption)】防临死自爆预警：即将击杀高蒸汽巨兽时，鼓励留足格挡吃下蒸汽爆炸，彻底消灭同归于尽！
-		var steam_v: int = e.get_status("steam_eruption")
-		if steam_v >= 10 and e.hp <= 75:
+		# 瀑布巨兽【蒸汽喷发(steam_eruption)】精准防自爆护栏：仅当巨兽随时要被斩杀且当前血+甲扛不住蒸汽亡语时，补齐刚好不死的格挡！
+		if steam_v >= 16 and e.hp <= 24:
 			var safe_margin: int = (p.hp + int(inc["eff_block"])) - steam_v
-			if safe_margin <= 18:
-				score += float(mini(int(inc["eff_block"]), steam_v + 6)) * 3.8
+			if safe_margin <= 4:
+				score += float(mini(int(inc["eff_block"]), steam_v)) * 2.2
 
 		# 残血集火梯度奖励（强烈鼓励把同一只怪打穿秒杀，而不是雨露均沾）
 		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)

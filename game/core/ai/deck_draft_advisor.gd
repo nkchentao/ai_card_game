@@ -40,14 +40,15 @@ const S_TIER_ANCHOR_IDS: Array[String] = [
 	"malaise", "calculated_gamble", "footwork", "blade_dance", "piercing_wail", "dash", "cloak_and_dagger",
 	"dagger_spray", "predator", "noxious_fumes", "bouncing_flask", "deadly_poison", "blur", "deflect",
 	"dodge_and_roll", "accuracy", "burst", "bullet_time", "nightmare", "accelerant", "echoing_slash", "venom_nova",
+	"envenom", "corpse_explosion", "crippling_cloud", "catalyst",
 	# 故障机器人
 	"echo_form", "biased_cognition", "defragment", "glacier", "coolheaded", "skim", "capacitor", "hologram",
 	"charge_battery", "ball_lightning", "cold_snap", "sweeping_beam", "sunder", "buffer", "creative_ai",
-	"turbo", "loop", "chill", "boot_sequence", "leap", "ftl", "compile_driver", "rainbow", "hyperbeam",
-	"meteor_strike", "double_energy", "frost_nova", "arc_lightning", "plasma_surge",
+	"turbo", "loop", "chill", "boot_sequence", "leap", "ftl", "compile_driver", "rainbow", "electrodynamics",
+	"seek", "darkness", "meteor_strike", "double_energy", "frost_nova", "arc_lightning", "plasma_surge",
 	# 储君
 	"the_sealed_throne", "convergence", "orbit", "void_form", "furnace", "meteor_shower", "neutron_aegis",
-	"starlight_cleave", "cosmic_burst", "sovereign_aura", "seven_stars", "pillar_of_creation", "genesis",
+	"starlight_cleave", "cosmic_burst", "sovereign_aura", "seeking_edge", "pillar_of_creation", "genesis",
 	"celestial_might", "heavenly_drill", "solar_strike", "manifest_authority", "big_bang", "shining_strike",
 	"dying_star", "astral_pulse", "particle_wall", "cloak_of_stars", "bulwark", "black_hole", "gamma_blast",
 	# 亡灵契约师
@@ -407,9 +408,11 @@ static func _apply_counterfactual_combat_simulation(
 				results[idx]["reason"] = ("实战打Boss增益 +%.1f；" % sim_delta) + old_r
 		else:
 			# 反事实实测反而拖累胜率/掉更多血（如卡手/稀释核心/缺费缺星）→ 强力扣分甚至直接否决淘汰！
-			var drag_pen: float = clampf(absf(sim_delta) * 0.82, 0.0, 20.0)
+			# 但对公认 T0 战略级核心锚点（如碎片整理/灵动步法/余像/回响形态/肾上腺素/恶魔形态）给予防单一种子误杀保护！
+			var is_t0_core: bool = S_TIER_ANCHOR_IDS.has(def.id) and (def.type == "power" or def.id in ["adrenaline", "offering", "seek", "glacier", "blade_dance", "malaise", "leg_sweep", "catalyst", "corpse_explosion", "impervious", "shrug_it_off"])
+			var drag_pen: float = clampf(absf(sim_delta) * (0.42 if is_t0_core else 0.82), 0.0, 5.5 if is_t0_core else 20.0)
 			results[idx]["score"] = float(results[idx]["score"]) - drag_pen
-			if sim_delta <= -4.0:
+			if sim_delta <= -4.0 and not is_t0_core:
 				results[idx]["score"] = minf(float(results[idx]["score"]), medium_th - 1.5)
 
 

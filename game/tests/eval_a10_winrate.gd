@@ -109,7 +109,7 @@ func _init() -> void:
 				int(res["hp"]), int(res["max_hp"]), int(res.get("min_hp", 0)),
 				int(res["deck_size"]), int(res["relic_count"])
 			])
-			if not bool(res["victory"]) and run_i < 2 and not str(res.get("forensic", "")).is_empty():
+			if not bool(res["victory"]) and not str(res.get("forensic", "")).is_empty():
 				print("      [法医尸检] %s" % str(res["forensic"]))
 		print("  >>> 角色汇总 [%s]：%d / %d 胜 (%.1f%%)" % [role_name, role_wins, RUNS_PER_ROLE, 100.0 * float(role_wins) / float(RUNS_PER_ROLE)])
 
@@ -484,7 +484,8 @@ func _simulate_full_3_act_run(
 				global_stage += 1
 			elif nkind == "rest":
 				var floor_num: int = int(node.get("floor", 0))
-				var heal_th: float = 0.88 if floor_num >= 13 else 0.74
+				var has_post_heal: bool = RelicEffectEngine.get_run_relic_int(owned_relics, "post_combat_heal") >= 5
+				var heal_th: float = (0.84 if floor_num >= 12 else 0.68) if has_post_heal else (0.90 if floor_num >= 11 else 0.78)
 				if float(hp) / float(max_hp) < heal_th:
 					hp = mini(max_hp, hp + RunMapService.calc_rest_heal_amount(max_hp))
 				else:

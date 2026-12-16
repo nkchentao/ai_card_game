@@ -367,7 +367,7 @@
       "strict_cycle": true,
       "portrait_path": "res://assets/art/monsters/crusher.svg",
       "description": "《杀戮尖塔 2》碾碎爪（撕扯 → 巨化打击 → 虫蛰 → 适应 → 戒备打击 → repeat）",
-      "innate_statuses": {"enrage": 1},
+      "innate_statuses": {},
       "moves": [
         {"id": "thrash", "name": "撕扯", "intent_type": "attack", "actions": [{"type": "damage", "amount": 12, "hits": 1}]},
         {"id": "enlarging_strike", "name": "巨化打击", "intent_type": "attack", "actions": [{"type": "damage", "amount": 4, "hits": 1}]},
@@ -1109,7 +1109,7 @@
       "strict_cycle": true,
       "portrait_path": "res://assets/art/monsters/rocket.svg",
       "description": "《杀戮尖塔 2》火箭（瞄准十字 → 精准光束 → 蓄能 → 激光 → 重新充能 → repeat）",
-      "innate_statuses": {"enrage": 1},
+      "innate_statuses": {},
       "moves": [
         {"id": "targeting_reticle", "name": "瞄准十字", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 1}]},
         {"id": "precision_beam", "name": "精准光束", "intent_type": "attack", "actions": [{"type": "damage", "amount": 18, "hits": 1}]},
