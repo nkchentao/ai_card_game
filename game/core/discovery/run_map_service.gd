@@ -450,7 +450,7 @@ static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_val
 		else:
 			var roll_pool: Array[Dictionary] = [{"type": "normal", "w": 30}]
 			if f >= 1 and f <= NUM_FLOORS - 2:
-				var ev_w: int = 10 if parent_types.has("event") else (16 if sibling_types.has("event") else 24)
+				var ev_w: int = 6 if parent_types.has("event") else (12 if sibling_types.has("event") else 18)
 				roll_pool.append({"type": "event", "w": ev_w})
 			if allow_elite:
 				var ew: int = 12 if sibling_types.has("elite") else 22
@@ -808,7 +808,7 @@ static func _rebalance_act_graph_paths(
 	var nodes: Array = graph.get("nodes", [])
 	var boss_id: int = int(graph.get("boss_node_id", -1))
 
-	for _iter in range(96):
+	for _iter in range(120):
 		var st: Dictionary = analyze_act_graph_balance(graph)
 		var worst_csr: int = int(st["max_combat_streak_without_rest"])
 		var min_e: int = int(st["min_elite"])
@@ -940,12 +940,16 @@ static func _rebalance_act_graph_paths(
 			var rpath_min: Array[int] = _trace_prev_path(boss_id, st["min_r_prev"])
 			for max_r_lim in [5, 6]:
 				for relax_adj in [false, true]:
-					for cid in rpath_min:
-						if _get_node_slot_type(nodes[cid]) in ["normal", "event"] and _can_set_slot_safely(cid, "rest", nodes, parents_by_id, relax_adj):
+					var order_r: Array[int] = rpath_min.duplicate()
+					if relax_adj:
+						order_r.reverse()
+					for cid in order_r:
+						var cur_t_r: String = _get_node_slot_type(nodes[cid])
+						if cur_t_r in ["normal", "event", "shop"] and _can_set_slot_safely(cid, "rest", nodes, parents_by_id, relax_adj):
 							var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
 							_assign_node_slot(nodes[cid], "rest", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
 							var chk: Dictionary = analyze_act_graph_balance(graph)
-							if int(chk["max_rest"]) <= max_r_lim and int(chk["adjacent_special_violations"]) == 0:
+							if int(chk["max_rest"]) <= max_r_lim and int(chk["adjacent_special_violations"]) == 0 and (cur_t_r != "shop" or int(chk["min_shop"]) >= 1):
 								changed = true
 								break
 							nodes[cid] = backup

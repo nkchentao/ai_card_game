@@ -17,7 +17,7 @@ const REWARD_STRONG_THRESHOLD: float = 12.6
 const REWARD_MEDIUM_THRESHOLD: float = 8.4
 const SHOP_STRONG_THRESHOLD: float = 13.8
 const SHOP_MEDIUM_THRESHOLD: float = 9.2
-const SIM_TOP_K: int = 3
+const SIM_TOP_K: int = 4
 const SIM_TIME_BUDGET_MSEC: int = 180
 
 # 唯一开关/高费不可重复盲抓能力牌（已有 1 张后第 2 张严禁再抓）
@@ -167,10 +167,10 @@ static func evaluate_offer_cards(
 			if c_card >= 3.0 and base_e <= 3.0 and stage_index < 12:
 				penalty += 7.5
 		elif copies >= 1 and not is_zero_draw_god:
-			# 严防 3~4 张同名牌（如 4张战利品 / 4张后空翻 / 3张编译驱动器 / 3张捕捉灵魂）污染卡组！
-			penalty += 4.6 if copies == 1 else (22.0 + float(copies - 2) * 8.0)
+			# 严防 3~5 张同名牌（如 5张死神使者 / 4张战利品 / 4张后空翻 / 3张编译驱动器）污染卡组！
+			penalty += 5.2 if copies == 1 else (30.0 + float(copies - 2) * 12.0)
 		elif copies >= 2 and is_zero_draw_god:
-			penalty += float(copies - 1) * 6.5
+			penalty += float(copies - 1) * 10.0
 		if c_card >= 2.0 and base_e <= 3.0 and float(profile["high_cost_ratio"]) >= 0.24 and not bool(m["generates_energy"]):
 			penalty += 3.8
 		# 严禁在能量上限不足且缺产费牌时抓无法打出的超高费废牌（如 3 费故障机器人抓 5 费《陨石打击》！）
@@ -287,6 +287,7 @@ static func _apply_counterfactual_combat_simulation(
 	## 业内共识反事实实战模拟（Counterfactual Combat Rollout）：
 	## 复制当前真实牌组+遗物，将 Top-K 候选分别加入牌组 vs 跳过(Skip)，共享相同战斗随机种子(CRN)真刀真枪对战 2 场标杆考官战！
 	var t0: int = Time.get_ticks_msec()
+	var budget_ms: int = maxi(80, int(context.get("sim_budget_ms", SIM_TIME_BUDGET_MSEC)))
 	var stage_index: int = maxi(0, int(context.get("stage_index", 0)))
 	var diff_lv: int = clampi(int(context.get("difficulty_level", 5)), 1, 5)
 	var max_hp: int = maxi(30, int(context.get("max_hp", 80)))
@@ -361,34 +362,36 @@ static func _apply_counterfactual_combat_simulation(
 
 	var base_seed: int = 51500 + stage_index * 131 + deck_ids.size() * 19
 	# 3. 先测基线（跳过 Skip：原牌组不动）在共享种子考官战中的真实实战表现
-	var base_fit: float = _run_gauntlet_fitness(deck_ids, valid_gauntlet, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0)
+	var base_fit: float = _run_gauntlet_fitness(deck_ids, valid_gauntlet, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0, budget_ms)
 	if base_fit < -9000.0:
 		return
 
 	# 4. 逐一反事实实测：将每个候选牌加入当前真实牌组，用完全相同的种子再打一遍，直接量出真实 ΔSim！
 	for idx in cand_idxs:
-		if Time.get_ticks_msec() - t0 >= SIM_TIME_BUDGET_MSEC:
+		if Time.get_ticks_msec() - t0 >= budget_ms:
 			break
 		var item: Dictionary = offers[idx]
 		var def: CardDefinition = item["def"]
 		var is_upg: bool = bool(item.get("upgraded", false))
 		var test_deck: Array[String] = deck_ids.duplicate()
 		test_deck.append(def.id + ("+" if is_upg else ""))
-		var cand_fit: float = _run_gauntlet_fitness(test_deck, valid_gauntlet, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0)
+		var cand_fit: float = _run_gauntlet_fitness(test_deck, valid_gauntlet, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0, budget_ms)
 		if cand_fit < -9000.0:
 			break
 		var sim_delta: float = cand_fit - base_fit
 		results[idx]["sim_delta"] = sim_delta
 		if sim_delta >= 0.0:
-			var boost: float = clampf(sim_delta * 0.42, 0.0, 12.0)
+			var boost: float = clampf(sim_delta * 0.62, 0.0, 16.0)
 			results[idx]["score"] = float(results[idx]["score"]) + boost
-			if sim_delta >= 5.0:
+			if sim_delta >= 4.0:
 				var old_r: String = str(results[idx].get("reason", ""))
 				results[idx]["reason"] = ("实战模拟增益 +%.1f；" % sim_delta) + old_r
 		else:
-			# 反事实实测反而拖累胜率/掉更多血（如卡手/稀释核心/缺费缺星）→ 严厉扣分淘汰！
-			var drag_pen: float = clampf(absf(sim_delta) * 0.55, 0.0, 14.0)
+			# 反事实实测反而拖累胜率/掉更多血（如卡手/稀释核心/缺费缺星）→ 强力扣分甚至直接否决淘汰！
+			var drag_pen: float = clampf(absf(sim_delta) * 0.78, 0.0, 18.0)
 			results[idx]["score"] = float(results[idx]["score"]) - drag_pen
+			if sim_delta <= -4.5:
+				results[idx]["score"] = minf(float(results[idx]["score"]), medium_th - 1.5)
 
 
 static func _run_gauntlet_fitness(
@@ -400,12 +403,13 @@ static func _run_gauntlet_fitness(
 		max_hp: int,
 		bonuses_base: Dictionary,
 		base_seed: int,
-		start_ms: int
+		start_ms: int,
+		budget_ms: int = SIM_TIME_BUDGET_MSEC
 	) -> float:
 	var total_fit: float = 0.0
 	var played_cnt: int = 0
 	for gi in range(gauntlet.size()):
-		if Time.get_ticks_msec() - start_ms >= SIM_TIME_BUDGET_MSEC:
+		if Time.get_ticks_msec() - start_ms >= budget_ms:
 			if played_cnt == 0:
 				return -9999.0
 			break

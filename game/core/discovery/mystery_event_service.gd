@@ -631,12 +631,19 @@ static func _upgrade_by_type(deck: Array[String], card_db: CardDatabase, target_
 static func _find_best_non_basic_card(deck: Array[String], card_db: CardDatabase) -> String:
 	if card_db == null:
 		return ""
+	var id_cnts: Dictionary = {}
+	for r0 in deck:
+		var c0: String = r0.trim_suffix("+")
+		id_cnts[c0] = int(id_cnts.get(c0, 0)) + 1
 	var prof: Dictionary = DeckDraftAdvisor.analyze_deck(deck, card_db, [])
 	var best_id: String = ""
 	var best_sc: float = -99.0
 	for raw_id in deck:
 		var is_upg: bool = raw_id.ends_with("+")
 		var cid: String = raw_id.trim_suffix("+")
+		# 绝不复制牌组中已有 >=2 张的牌，防止双生神像刷出 4~5 张同名牌污染牌组！
+		if int(id_cnts.get(cid, 0)) >= 2:
+			continue
 		var def: CardDefinition = card_db.get_card(cid)
 		if def == null or def.rarity in ["basic", "status", "curse", "token"] or def.type == "power":
 			continue

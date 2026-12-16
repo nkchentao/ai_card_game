@@ -1093,7 +1093,7 @@
       "moves": [
         {"id": "puppet_strings", "name": "傀儡丝线", "intent_type": "debuff", "actions": [{"type": "add_status_card", "card_id": "dazed", "pile": "discard", "amount": 2}]},
         {"id": "you_are_mine", "name": "你是我的了", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "frail", "amount": 2}, {"type": "apply_status", "target": "player", "status": "weak", "amount": 2}, {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 2}]},
-        {"id": "burn_bright_for_me", "name": "为我尽力燃烧吧", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 20}, {"type": "apply_status", "target": "all_enemies", "status": "strength", "amount": 3}]},
+        {"id": "burn_bright_for_me", "name": "为我尽力燃烧吧", "intent_type": "defend_buff", "actions": [{"type": "block", "amount": 18}, {"type": "apply_status", "target": "all_enemies", "status": "strength", "amount": 2}]},
         {"id": "off_with_your_head", "name": "将头砍下", "intent_type": "attack", "actions": [{"type": "damage", "amount": 3, "hits": 5}]},
         {"id": "execution", "name": "处决", "intent_type": "attack", "actions": [{"type": "damage", "amount": 15, "hits": 1}]}
       ],
@@ -1397,10 +1397,10 @@
       "max_hp": 321,
       "strict_cycle": true,
       "portrait_path": "res://assets/art/monsters/the_insatiable.svg",
-      "description": "《杀戮尖塔 2》无厌沙虫：开局液化地面施加 6 回合【流沙倒计时】（归零即被吞噬致死）并塞入灼伤，随后撕扯与重咬猛攻。",
+      "description": "《杀戮尖塔 2》无厌沙虫：开局液化地面施加 10 回合【流沙倒计时】（归零即被吞噬致死）并塞入灼伤，随后撕扯与重咬猛攻。",
       "innate_statuses": {},
       "moves": [
-        {"id": "liquify_ground", "name": "液化地面", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "sandpit", "amount": 6}, {"type": "add_status_card", "card_id": "burn", "pile": "discard", "amount": 2}]},
+        {"id": "liquify_ground", "name": "液化地面", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "sandpit", "amount": 10}, {"type": "add_status_card", "card_id": "burn", "pile": "discard", "amount": 2}]},
         {"id": "thrash", "name": "撕扯", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 2}]},
         {"id": "lunging_bite", "name": "前扑啃咬", "intent_type": "attack", "actions": [{"type": "damage", "amount": 28, "hits": 1}]},
         {"id": "salivate", "name": "分泌唾液", "intent_type": "buff", "actions": [{"type": "apply_status", "target": "self", "status": "strength", "amount": 3}]}

@@ -6,9 +6,9 @@ extends RefCounted
 ## + 动态威胁感知局面估值（精准斩杀优先 / 精确来袭伤害与防溢甲 / 集火点杀 / 长线成长 Scaling / 状态去重剪枝）。
 
 const MAX_SEARCH_DEPTH: int = 10
-const BEAM_WIDTH: int = 18
-const TIME_BUDGET_MSEC: int = 85
-const REAL_END_TURN_VERIFY_TOP_K: int = 4
+const BEAM_WIDTH: int = 22
+const TIME_BUDGET_MSEC: int = 75
+const REAL_END_TURN_VERIFY_TOP_K: int = 3
 const MULTI_TURN_ROLLOUT_EXTRA_TURNS: int = 2
 
 
@@ -159,8 +159,9 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		)
 		beam = next_candidates.slice(0, mini(BEAM_WIDTH, next_candidates.size()))
 
-	# Phase 21.1：Top-4 共享随机种子（CRN）多回合真实 Rollout 终局验真（本回合结束 + 额外 2 个完整回合真刀真枪推演！）
-	# 彻底消灭静态估算盲区：AI 亲眼看见铺能力/先杀副怪/叠甲防自爆/留牌打连招在未来 3 个回合内的真实胜率与剩血！
+	# Phase 21.2：条件触发 Top-3 共享随机种子（CRN）多回合真实 Rollout 终局验真！
+	# - 存在胶着抉择（Top1 与 Top2 分差 < 45）或处于精英/Boss战关键回合时，真实向后推演 2 个完整回合；
+	# - 若 Top1 压倒性领先，则仅做 1 回合真实 end_player_turn 验真（提速 3 倍且零静态盲区！）
 	if not found_lethal and best_terminal_by_first.size() > 1:
 		var cand_list: Array[Dictionary] = []
 		for fk in best_terminal_by_first.keys():
@@ -168,7 +169,10 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		cand_list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return float(a["score"]) > float(b["score"])
 		)
-		var verify_n: int = mini(REAL_END_TURN_VERIFY_TOP_K, cand_list.size())
+		var gap12: float = float(cand_list[0]["score"]) - float(cand_list[1]["score"])
+		var is_key_fight: bool = (st.encounter_tier in ["elite", "boss"])
+		var rollout_turns: int = MULTI_TURN_ROLLOUT_EXTRA_TURNS if (gap12 < 45.0 or (is_key_fight and st.turn_number <= 6)) else 0
+		var verify_n: int = mini(REAL_END_TURN_VERIFY_TOP_K if rollout_turns > 0 else 2, cand_list.size())
 		var crn_seed: int = 31337 + st.turn_number * 997 + st.cards_played_this_turn * 37 + (st.player.hp if st.player != null else 0) * 13
 		var verified_best_score: float = -999999.0
 		var verified_best_act: Dictionary = best_first_action
@@ -176,7 +180,7 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 			var item_v: Dictionary = cand_list[vi]
 			var v_ctrl: CombatController = (item_v["ctrl"] as CombatController).clone_for_search()
 			var v_act: Dictionary = item_v["first_action"]
-			var v_score: float = _verify_terminal_via_multi_turn_rollout(v_ctrl, init_hp, MULTI_TURN_ROLLOUT_EXTRA_TURNS, crn_seed) + float(v_act.get("info_bonus", 0.0))
+			var v_score: float = _verify_terminal_via_multi_turn_rollout(v_ctrl, init_hp, rollout_turns, crn_seed) + float(v_act.get("info_bonus", 0.0))
 			if v_score > verified_best_score:
 				verified_best_score = v_score
 				verified_best_act = v_act.duplicate()
@@ -1037,11 +1041,16 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		total_enemy_hp += e_hp + float(e.get_status("adaptable")) * 220.0
 		total_enemy_block += float(e.block)
 
-		# 动态伤害价值（黄金均衡比：2.45 ~ 3.38/伤）：既不卖血暴毙，也绝不当乌龟！
-		var focus_mult: float = 1.0 + clampf(threat_e / 36.0, 0.0, 0.38)
+		# 动态伤害价值（黄金均衡比：2.45 ~ 3.45/伤；遇流沙倒计时 sandpit 时进入极限 DPS 竞速模式！遇双 Boss 优先集火脆皮副怪！）
+		var focus_mult: float = 1.0 + clampf(threat_e / 34.0, 0.0, 0.45)
 		if e.get_status("thorns") > 0:
 			focus_mult += 0.28 # 对荆棘怪必须加速击杀，彻底消灭“怕反伤不敢打”的死锁！
-		score -= e_hp * (2.45 * focus_mult)
+		if e.id in ["torch_head_amalgam", "rocket", "kin_follower"]:
+			focus_mult += 0.35 # 女王火炬头 / 帝皇蟹火箭 / 同族信徒必须优先集火秒杀，瞬间减半全场伤害！
+		var sandpit_left: int = p.get_status("sandpit")
+		if sandpit_left > 0 and sandpit_left <= 6:
+			focus_mult += 0.65
+		score -= e_hp * (2.48 * focus_mult)
 
 		# 乐加维林族母【沉睡(asleep)】机制精通：敌方沉睡期间给高额安睡红利，鼓励前 2 回合先铺能力/叠力/攒球攒星，绝不用 6 伤白板打击提前吵醒！
 		if e.get_status("asleep") > 0:

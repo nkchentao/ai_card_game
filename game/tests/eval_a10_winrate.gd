@@ -354,7 +354,7 @@ func _simulate_full_3_act_run(
 				)
 				var advs: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
 					rew_cards, deck, card_db, syn_svc,
-					{"is_shop": false, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "role_id": role_id}
+					{"is_shop": false, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "sim_budget_ms": 420, "role_id": role_id}
 				)
 				var best_idx: int = -1
 				var best_sc: float = -999.0
@@ -388,7 +388,7 @@ func _simulate_full_3_act_run(
 				for _buy_s in range(2):
 					var s_advs: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
 						shop_stock, deck, card_db, syn_svc,
-						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "role_id": role_id}
+						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "sim_budget_ms": 420, "role_id": role_id}
 					)
 					var b_idx: int = -1
 					var b_sc: float = -999.0
@@ -456,7 +456,7 @@ func _simulate_full_3_act_run(
 				if deck.size() < 20 and gold >= 75:
 					var s_advs2: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
 						shop_stock, deck, card_db, syn_svc,
-						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "role_id": role_id}
+						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "sim_budget_ms": 360, "role_id": role_id}
 					)
 					var b2_idx: int = -1
 					var b2_sc: float = -999.0
