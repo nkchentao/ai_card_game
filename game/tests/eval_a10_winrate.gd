@@ -389,7 +389,24 @@ func _simulate_full_3_act_run(
 
 				global_stage += 1
 			elif nkind == "shop":
-				# 商店 AI（A10 大师级黄金消费顺序：1.删基础打击 → 2.买 S 级强推卡 → 3.补齐救命/Boss顶级药水 → 4.买顶级遗物 → 5.余钱看一般推荐卡）
+				# 商店 AI（A10 大师级黄金消费顺序：1.先配齐至少 2 瓶Boss救命顶药(50~75金极高性价比) → 2.删基础打击 → 3.买 S 级强推卡 → 4.买顶级遗物 → 5.余钱补药/买一般推荐卡）
+				var max_ps_s: int = PotionDatabase.calc_max_potion_slots(owned_relics)
+				var shop_pots: Array[Dictionary] = []
+				if potions.size() < max_ps_s and gold >= 50 and not PotionDatabase.has_sozu(owned_relics):
+					shop_pots = potion_db.roll_shop_potions(rng, 3, allowed_pools)
+					for sp_i in range(shop_pots.size()):
+						if potions.size() >= mini(2, max_ps_s):
+							break
+						var sp: Dictionary = shop_pots[sp_i]
+						var sp_price: int = int(sp.get("price", 50))
+						var sp_pot: Dictionary = sp.get("potion", {})
+						var sp_id: String = str(sp_pot.get("id", ""))
+						if gold >= sp_price and sp_id in ["fairy_in_a_bottle", "ghost_in_a_jar", "beetle_juice", "strength_potion", "dexterity_potion", "focus_potion", "fear_potion", "fire_potion", "block_potion", "fortify_potion", "bone_brew", "fruit_juice", "blood_potion", "regen_potion", "heart_of_iron", "explosive_potion", "ancient_potion", "weak_potion", "duplication_potion", "power_potion", "blessing_of_the_forge", "essence_of_darkness", "cosmic_concoction", "cunning_potion", "doom_elixir", "poison_potion", "liquid_bronze", "distilled_chaos", "swift_potion", "energy_potion"]:
+							gold -= sp_price
+							potions.append(sp_pot.duplicate(true))
+							sp["bought"] = true
+							shop_pots[sp_i] = sp
+
 				if gold >= remove_cost:
 					var rm_idx: int = _find_worst_basic_index(deck)
 					if rm_idx >= 0:
@@ -423,19 +440,19 @@ func _simulate_full_3_act_run(
 					var sdef: CardDefinition = chosen_it["def"]
 					deck.append(sdef.id + ("+" if bool(chosen_it.get("upgraded", false)) else ""))
 
-				# 商店药水购买：优先配齐 2~3 瓶顶级救命/Boss 药水（瓶装精灵/罐装幽灵/甲虫汁/力量/敏捷/集中/恐惧/火焰/格挡/先古）
-				var max_ps_s: int = PotionDatabase.calc_max_potion_slots(owned_relics)
-				if potions.size() < max_ps_s and gold >= 50 and not PotionDatabase.has_sozu(owned_relics):
-					var shop_pots: Array[Dictionary] = potion_db.roll_shop_potions(rng, 3, allowed_pools)
-					for sp in shop_pots:
+				# 余钱补满第 3 槽顶级药水
+				if potions.size() < max_ps_s and gold >= 50 and not shop_pots.is_empty():
+					for sp2 in shop_pots:
 						if potions.size() >= max_ps_s:
 							break
-						var sp_price: int = int(sp.get("price", 50))
-						var sp_pot: Dictionary = sp.get("potion", {})
-						var sp_id: String = str(sp_pot.get("id", ""))
-						if gold >= sp_price and sp_id in ["fairy_in_a_bottle", "ghost_in_a_jar", "beetle_juice", "strength_potion", "dexterity_potion", "focus_potion", "fear_potion", "fire_potion", "block_potion", "fortify_potion", "bone_brew", "fruit_juice", "blood_potion", "regen_potion", "heart_of_iron", "explosive_potion", "ancient_potion", "weak_potion", "duplication_potion", "power_potion", "blessing_of_the_forge", "essence_of_darkness", "cosmic_concoction", "cunning_potion", "doom_elixir", "poison_potion", "liquid_bronze", "distilled_chaos", "swift_potion", "energy_potion"]:
-							gold -= sp_price
-							potions.append(sp_pot.duplicate(true))
+						if bool(sp2.get("bought", false)):
+							continue
+						var sp_price2: int = int(sp2.get("price", 50))
+						var sp_pot2: Dictionary = sp2.get("potion", {})
+						var sp_id2: String = str(sp_pot2.get("id", ""))
+						if gold >= sp_price2 and sp_id2 in ["fairy_in_a_bottle", "ghost_in_a_jar", "beetle_juice", "strength_potion", "dexterity_potion", "focus_potion", "fear_potion", "fire_potion", "block_potion", "fortify_potion", "bone_brew", "fruit_juice", "blood_potion", "regen_potion", "heart_of_iron", "explosive_potion", "ancient_potion", "weak_potion", "duplication_potion", "power_potion", "blessing_of_the_forge", "essence_of_darkness", "cosmic_concoction", "cunning_potion", "doom_elixir", "poison_potion", "liquid_bronze", "distilled_chaos", "swift_potion", "energy_potion"]:
+							gold -= sp_price2
+							potions.append(sp_pot2.duplicate(true))
 
 				if gold >= 150:
 					var rolled_rel: Array[Dictionary] = relic_db.roll_shop_relics(rng, _extract_relic_ids(owned_relics), 3, deck, card_db)
@@ -495,7 +512,7 @@ func _simulate_full_3_act_run(
 			elif nkind == "rest":
 				var floor_num: int = int(node.get("floor", 0))
 				var has_post_heal: bool = RelicEffectEngine.get_run_relic_int(owned_relics, "post_combat_heal") >= 5
-				var heal_th: float = (0.84 if floor_num >= 12 else 0.68) if has_post_heal else (0.88 if floor_num >= 12 else 0.74)
+				var heal_th: float = (0.84 if floor_num >= 12 else 0.68) if has_post_heal else (0.90 if floor_num >= 12 else 0.78)
 				if float(hp) / float(max_hp) < heal_th:
 					hp = mini(max_hp, hp + RunMapService.calc_rest_heal_amount(max_hp))
 				else:

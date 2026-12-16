@@ -35,8 +35,12 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 
 	var start_ms: int = Time.get_ticks_msec()
 	var init_hp: int = st.player.hp if st.player != null else 80
+	var total_alive_hp_init: int = 0
+	for e_i0 in st.enemies:
+		if e_i0.is_alive() and not e_i0.is_dormant:
+			total_alive_hp_init += e_i0.hp
 	var is_boss_fight: bool = (st.encounter_tier == "boss")
-	var is_elite_fight: bool = (st.encounter_tier == "elite")
+	var is_elite_fight: bool = (st.encounter_tier == "elite" or total_alive_hp_init >= 175)
 	var dyn_beam_w: int = BEAM_WIDTH_BOSS if is_boss_fight else (BEAM_WIDTH_ELITE if is_elite_fight else BEAM_WIDTH_NORMAL)
 	var dyn_budget_ms: int = TIME_BUDGET_BOSS_MSEC if is_boss_fight else (TIME_BUDGET_ELITE_MSEC if is_elite_fight else TIME_BUDGET_NORMAL_MSEC)
 
@@ -228,6 +232,7 @@ static func choose_fast_rollout_action(controller: CombatController) -> Dictiona
 
 	var init_hp: int = st.player.hp if st.player != null else 80
 	var best_score: float = evaluate_end_of_turn_state(controller, init_hp)
+	var base_pot: float = _combo_potential_bonus(st)
 	var best_act: Dictionary = {"type": "end_turn", "score": best_score}
 	var moves: Array[Dictionary] = _enumerate_pruned_moves(controller)
 	var max_eval: int = mini(10, moves.size())
@@ -248,8 +253,12 @@ static func choose_fast_rollout_action(controller: CombatController) -> Dictiona
 		if sim.state.phase == CombatState.Phase.VICTORY:
 			return {"type": "play_card", "card_uid": uid, "target_idx": tgt_idx, "score": 100000.0 + float(sim.state.player.hp) * 75.0}
 		var sc: float = evaluate_end_of_turn_state(sim, init_hp)
+		# Combo-Aware Rollout 展开势能红利：让抽牌/回能/产星/易伤/双发引擎在 Rollout 与反事实考场里优先展开！
+		var pot_delta: float = _combo_potential_bonus(sim.state) - base_pot
+		if pot_delta > 0.0:
+			sc += pot_delta * 0.62
 		if bool(mv.get("is_info_play", false)):
-			sc += 2.0
+			sc += 2.6
 		if sc > best_score + 0.05:
 			best_score = sc
 			best_act = {"type": "play_card", "card_uid": uid, "target_idx": tgt_idx, "score": sc}
@@ -431,16 +440,29 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 			return {}
 
 	var alive_hp: int = 0
+	var alive_cnt: int = 0
 	var main_tgt: int = 0
 	var max_hp_e: int = -1
 	for ei in range(st.enemies.size()):
 		if st.enemies[ei].is_targetable():
+			alive_cnt += 1
 			alive_hp += st.enemies[ei].hp + st.enemies[ei].get_status("adaptable") * 200
 			if st.enemies[ei].hp > max_hp_e:
 				max_hp_e = st.enemies[ei].hp
 				main_tgt = ei
 	if alive_hp < 45:
 		return {}
+	var is_danger_fight: bool = (is_boss or st.encounter_tier == "elite" or alive_hp >= 175)
+	var hand_attacks: int = 0
+	var hand_blocks: int = 0
+	for hc_p in st.hand:
+		if hc_p.definition != null:
+			if hc_p.definition.type == "attack":
+				hand_attacks += 1
+			elif hc_p.definition.type == "skill":
+				hand_blocks += 1
+	var inc_early: Dictionary = _predict_incoming_hp_loss(st)
+	var raw_inc_early: int = int(inc_early["raw_incoming"])
 	for pi in range(st.active_potions.size()):
 		var pid: String = str(st.active_potions[pi].get("id", ""))
 		# 守关 Boss 战：前 3 回合把所有顶级永久成长/爆发/减益药水全力倾泻！
@@ -452,12 +474,19 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战先手恐惧药水挂3层易伤"}
 		if is_boss and pid == "weak_potion" and st.enemies[main_tgt].get_status("weak") <= 0 and st.turn_number <= 5:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战虚弱药水压制伤害"}
-		if (is_boss or slots_full or (st.encounter_tier == "elite" and alive_hp >= 160)) and pid in ["attack_potion", "skill_potion", "cunning_potion", "swift_potion", "energy_potion", "duplication_potion", "liquid_memories"] and st.turn_number <= 4:
+		# 先药水后出牌联合爆发：肌肉药水(+5力)/极速药水(+5敏)/爆炸药水(群伤)/火焰药水在 Boss 或高危群怪战先手释放！
+		if is_danger_fight and pid == "flex_potion" and hand_attacks >= 2 and st.energy >= 2:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "先手饮用肌肉药水(+5力)最大化本回合多段爆发"}
+		if is_danger_fight and pid == "speed_potion" and raw_inc_early >= 15 and hand_blocks >= 2 and st.energy >= 2:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "先手饮用极速药水(+5敏)拉满本回合防御"}
+		if is_danger_fight and pid == "explosive_potion" and alive_cnt >= 3:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "群怪战先手爆炸药水集体压血清场"}
+		if (is_boss or slots_full or (is_danger_fight and alive_hp >= 175)) and pid in ["attack_potion", "skill_potion", "cunning_potion", "swift_potion", "energy_potion", "duplication_potion", "liquid_memories"] and st.turn_number <= 4:
 			if pid in ["energy_potion", "duplication_potion"] and st.hand.size() < 3:
 				continue
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "饮用强力战术展开药水"}
-		if st.encounter_tier == "elite" and alive_hp >= 180 and st.turn_number <= 2 and pid in ["fear_potion", "weak_potion", "fire_potion", "explosive_potion", "poison_potion"]:
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "高危精英战先手战术药水压制"}
+		if is_danger_fight and not is_boss and alive_hp >= 175 and st.turn_number <= 2 and pid in ["fear_potion", "weak_potion", "fire_potion", "explosive_potion", "poison_potion"]:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "高危精英/群怪战先手战术药水压制"}
 	return {}
 
 

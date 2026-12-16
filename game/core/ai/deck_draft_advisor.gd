@@ -155,9 +155,9 @@ static func evaluate_offer_cards(
 		if deck_size_i >= 17 and not is_zero_draw_god:
 			penalty += float(deck_size_i - 16) * (0.65 if is_one_shot else 1.05)
 		if deck_size_i >= 21 and not is_zero_draw_god:
-			penalty += float(deck_size_i - 20) * (1.25 if is_one_shot else 2.15)
-		if deck_size_i >= 25 and not is_zero_draw_god:
-			penalty += float(deck_size_i - 24) * 2.80
+			penalty += float(deck_size_i - 20) * (1.45 if is_one_shot else 2.55)
+		if deck_size_i >= 24 and not is_zero_draw_god:
+			penalty += float(deck_size_i - 23) * 3.10
 		var copies: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
 		if def.type == "power":
 			if copies >= 1 and UNIQUE_NO_DUP_POWERS.has(def.id):
@@ -819,7 +819,8 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 			"scrape_draw":
 				draw_total += maxf(1.0, amt) * 0.75
 			"return_zero_cost_from_discard":
-				utility_val += 9.5 + float(mini(4, int(tag_counts.get("zero_cost", 0)))) * 2.2
+				var z_cnt: int = int(tag_counts.get("zero_cost", 0))
+				utility_val += (2.0 if z_cnt < 3 else (9.5 + float(mini(4, z_cnt)) * 2.2))
 			"add_card_to_hand", "add_named_card_to_hand", "create_card":
 				var cid_add: String = str(ef.get("card_id", ""))
 				var cnt_add: float = maxf(1.0, _resolve_static_amount(ef.get("count", ef.get("amount", 1))))
@@ -989,6 +990,14 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 
 	# 统一折算为标准价值分 V（A10 生存核心：1 伤 = 1.0，1 甲 = 1.35，1 回费 = 6.5）
 	var total_v: float = dmg_total + blk_total * 1.35 + energy_gain * 6.5 + utility_val
+
+	# 严苛高星费门槛折算（彻底杜绝储君在产星不足时盲抓 1~2 张 7 星《七星》卡死手牌！）
+	if def.star_cost >= 5 and star_gen_cnt < 5:
+		total_v *= 0.25
+		total_v -= 18.0
+	elif def.star_cost >= 3 and star_gen_cnt < 3:
+		total_v *= 0.52
+		total_v -= 8.0
 
 	# 严苛打出前提条件折算（彻底修复《华丽收场 grand_finale》0费60AOE 被当成111分无条件核弹狂抓卡死的 Bug！）
 	if not def.play_conditions.is_empty():
