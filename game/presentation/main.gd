@@ -389,17 +389,18 @@ func _get_active_relic_db() -> RelicDatabase:
 
 
 func _get_active_allowed_pools() -> Array[String]:
-	## 模式牌池物理隔离规则：
-	## - 标准模式一 · 聚类角色（standard）与套牌模式（deck）全面开放 12 大职业融合；
-	## - 标准模式一 · 原有角色（standard_classic）严格锁定所选原有角色的单一原版职业卡包（如仅 ironclad 或仅 fool）；
-	## - 标准模式二（standard_mode2）锁定其专属原创套牌池。
-	if _launch_mode == "standard_classic":
-		return CardSynergyService.get_allowed_pools_for_classic_role(_active_role_id)
+	## 模式牌池规则：
+	## - 标准模式一（无论「原有角色」还是「聚类角色」）：统一开放《杀戮尖塔 2》五大角色（铁甲/静默/故障/储君/亡灵）全融合卡池，
+	##   卡牌奖励、商店、神秘事件变化、宝物赠卡与药水掉落均基于全五角色协同推荐！
+	## - 套牌模式（deck）：开放全 12 角色自由构筑；
+	## - 标准模式二（standard_mode2）：物理隔离锁定其专属原创套牌池。
+	if _launch_mode in ["standard", "standard_classic"]:
+		return CardSynergyService.get_standard_mode1_pools(_active_role_id)
 	if _launch_mode == "standard_mode2":
 		return CardSynergyService.get_allowed_pools_for_mode2_role(_active_role_id)
 	if _launch_mode == "deck":
 		return CardSynergyService.ALL_PLAYABLE_POOLS.duplicate()
-	return CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
+	return CardSynergyService.STS2_FIVE_POOLS.duplicate()
 
 
 func _begin_new_run(deck_ids: Array, hero_title: String, difficulty_level: int = 3) -> void:

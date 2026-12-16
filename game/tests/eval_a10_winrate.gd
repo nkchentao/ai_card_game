@@ -150,7 +150,8 @@ func _simulate_full_3_act_run(
 	) -> Dictionary:
 	var rng := SeededRNG.new(seed_val)
 	var deck: Array[String] = starter_deck.duplicate()
-	var allowed_pools: Array[String] = [role_pool]
+	# 与模式一实机体验 100% 对齐：全 5 大初始角色（铁甲/静默/故障/储君/亡灵）全融合发牌与跨职业 AI 选牌/战斗！
+	var allowed_pools: Array[String] = CardSynergyService.STS2_FIVE_POOLS.duplicate()
 	var max_hp: int = 80 if role_pool == "ironclad" else (70 if role_pool == "silent" else 75)
 	var hp: int = max_hp
 	var gold: int = 99

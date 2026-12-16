@@ -5801,14 +5801,17 @@ func _test_phase18_2_standard_mode1_dual_buttons_and_classic_roles() -> void:
 	_assert_true(main_inst._home_view.visible, "从聚类选角页点击返回应回到首页")
 	main_inst._home_view._standard_classic_btn.pressed.emit()
 	_assert_true(main_inst._char_select_view_classic.visible and not main_inst._char_select_view.visible, "点击【原有角色】应打开 12 原版职业角色选角页")
-	main_inst._char_select_view_classic._select_role(5) # 第 6 位：愚者 classic_fool
-	_assert_eq(main_inst._char_select_view_classic.get_selected_role_id(), "classic_fool", "原有角色选角页第 6 位应为愚者(classic_fool)")
+	main_inst._char_select_view_classic._select_role(0) # 第 1 位：铁甲战士 classic_ironclad
+	_assert_eq(main_inst._char_select_view_classic.get_selected_role_id(), "classic_ironclad", "原有角色选角页第 1 位应为铁甲战士(classic_ironclad)")
 	main_inst._char_select_view_classic._start_btn.pressed.emit()
 	_assert_eq(main_inst._launch_mode, "standard_classic", "从原有角色选角页开局后 _launch_mode 应为 standard_classic")
-	var fool_pools: Array[String] = main_inst._get_active_allowed_pools()
-	_assert_eq(fool_pools.size(), 1, "愚者开局后整局允许卡池数量应为 1")
-	_assert_eq(fool_pools[0], "fool", "愚者开局后整局允许卡池应严格锁定为 fool")
+	var ic_pools: Array[String] = main_inst._get_active_allowed_pools()
+	_assert_eq(ic_pools.size(), 5, "模式一五大初始角色开局后应开放 STS2 全五角色融合卡池（铁甲/静默/故障/储君/亡灵）")
+	for core_p in CardSynergyService.STS2_FIVE_POOLS:
+		_assert_true(ic_pools.has(core_p), "模式一全五角色融合卡池必须包含 %s" % core_p)
 	_assert_true(main_inst._map_view.visible, "确认选角后应进入爬塔路线图")
+	var fool_mode1_pools: Array[String] = CardSynergyService.get_standard_mode1_pools("classic_fool")
+	_assert_true(fool_mode1_pools.size() == 6 and fool_mode1_pools.has("fool") and fool_mode1_pools.has("ironclad"), "扩展 Mod 角色开局应在五大核心池基础上保留自身池")
 	root.remove_child(main_inst)
 	main_inst.free()
 
@@ -6368,3 +6371,44 @@ func _test_mystery_event_and_counterfactual_drafting() -> void:
 	mv_tr_chk.setup(card_db, enemy_db)
 	_assert_true(mv_tr_chk._treasure_confirm_btn != null and mv_tr_chk._treasure_skip_btn != null, "RunMapView 宝箱弹窗的【确认】与【跳过】按钮必须完整构建不得丢失")
 	mv_tr_chk.free()
+
+	# 10. 模式一「STS2 五大角色全融合」商店/奖励发牌 + 跨职业自动选牌(含遗物估值解绑) + 跨职业自动战斗 AI 闭环验收
+	var five_pools: Array[String] = CardSynergyService.get_standard_mode1_pools("classic_ironclad")
+	_assert_eq(five_pools.size(), 5, "铁甲战士模式一发牌池必须为 STS2 五大角色全融合")
+	var rng_five := SeededRNG.new(21901)
+	var seen_five: Dictionary = {}
+	for _ft in range(25):
+		var r5: Array[Dictionary] = CardRewardService.roll_reward_cards(card_db, rng_five, 2, 5, 5, starter_d, null, "classic_ironclad", false, false, five_pools, "normal")
+		for it5 in r5:
+			var d5: CardDefinition = it5["def"]
+			seen_five[d5.get_card_pool()] = true
+			_assert_true(CardSynergyService.STS2_FIVE_POOLS.has(d5.get_card_pool()), "模式一五大角色融合奖励严禁混入非核心 5 角色牌（实际=%s/%s）" % [d5.id, d5.get_card_pool()])
+	_assert_eq(seen_five.size(), 5, "多次抽样必须能刷出全部 5 大角色（铁甲/静默/故障/储君/亡灵）卡牌")
+
+	# 跨职业无源门控与遗物估值解绑：铁甲空手不盲抓纯耗星《陨星》，但牌组混入《冰川》《电击》后 AI 对充能球槽位遗物立刻给高分！
+	var offers_x_empty: Array = [
+		{"def": card_db.get_card("falling_star"), "upgraded": false},
+		{"def": card_db.get_card("capacitor"), "upgraded": false},
+		{"def": card_db.get_card("shrug_it_off"), "upgraded": false}
+	]
+	var adv_x_empty: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
+		offers_x_empty, starter_d, card_db, null,
+		{"is_shop": false, "hp": 70, "max_hp": 80, "stage_index": 3, "enable_sim": false, "role_id": "classic_ironclad"}
+	)
+	_assert_eq(int(adv_x_empty[0]["tier"]), DeckDraftAdvisor.TIER_NONE, "无产星牌的铁甲战士严禁推荐 2 星耗星牌《陨星》")
+	_assert_eq(int(adv_x_empty[1]["tier"]), DeckDraftAdvisor.TIER_NONE, "无产球牌的铁甲战士严禁推荐纯扩容牌《扩容》")
+
+	var orb_slot_relic: Dictionary = {"id": "test_orb_slot", "name": "测试球槽", "effects": {"orb_slots_bonus": 2}}
+	var sc_no_orb: float = DeckDraftAdvisor.score_relic(orb_slot_relic, starter_d, card_db, {"role_id": "classic_ironclad"})
+	var cross_deck_orb: Array[String] = starter_d.duplicate()
+	cross_deck_orb.append("glacier")
+	cross_deck_orb.append("zap")
+	var sc_with_orb: float = DeckDraftAdvisor.score_relic(orb_slot_relic, cross_deck_orb, card_db, {"role_id": "classic_ironclad"})
+	_assert_true(sc_with_orb > sc_no_orb + 15.0, "铁甲战士跨职业抓入充能球牌后，AI 对 +球槽 遗物的评分必须显著跃升（%.1f -> %.1f）" % [sc_no_orb, sc_with_orb])
+
+	# 五职业混搭手牌跨职业自动战斗 AI 实机求解：先产星再打耗星 + 充能球 + 奥斯提 + 小刀零报错！
+	var c_cross := CombatController.new(card_db, enemy_db)
+	c_cross.start_combat(["venerate", "falling_star", "glacier", "bodyguard", "blade_dance"], ["fuzzy_wurm_crawler"], 21905, "跨职业战士", 5, 80, 80)
+	_assert_true(c_cross.state.orb_ui_unlocked and c_cross.state.stars_ui_unlocked, "五职业混搭卡组进战必须自动解锁充能球与星星系统")
+	var mv_cross: Dictionary = CombatAISolver.choose_next_action(c_cross)
+	_assert_eq(str(mv_cross.get("type", "")), "play_card", "五职业混搭手牌下 CombatAISolver 必须正确选出最优出牌动作")

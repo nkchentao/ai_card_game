@@ -193,15 +193,37 @@ static func evaluate_offer_cards(
 					has_snecko = true
 			if not has_snecko and int(profile["energy_gen_count"]) < 2:
 				penalty += float(raw_cost_i - int(base_e)) * 18.0
-		# 储君高耗星牌门控：缺乏足够产星引擎时，严禁乱抓 3+ 星星牌（尤其是 7 星《七星》！）导致满手灰卡卡死！
+		# 储君高耗星牌与跨职业无星源门控：无任何产星手段时严禁抓耗星灰卡；缺产星引擎时严防高耗星卡死！
 		var sc_need: int = def.get_star_cost(is_upg)
-		if sc_need >= 5 and int(profile.get("star_gen_count", 0)) < 4:
+		var star_gen_p: int = int(profile.get("star_gen_count", 0))
+		if sc_need >= 1 and star_gen_p == 0:
+			penalty += 16.0 + float(sc_need) * 3.0
+		elif sc_need >= 5 and star_gen_p < 4:
 			penalty += 18.0
-		elif sc_need >= 3 and int(profile.get("star_gen_count", 0)) < 2:
+		elif sc_need >= 3 and star_gen_p < 2:
 			penalty += 9.5
-		# 亡灵奥斯提攻击牌与灾厄流派协同门控：没有足够奥斯提召唤源时降低奥斯提依赖牌
-		if def.is_osty_attack and int(profile.get("osty_gen_count", 0)) < 2:
-			penalty += 4.5
+		# 亡灵奥斯提跨职业门控：无任何召唤源/缚魂命匣时严禁抓空城奥斯提攻击牌！
+		var osty_gen_p: int = int(profile.get("osty_gen_count", 0))
+		if def.is_osty_attack:
+			if osty_gen_p == 0:
+				penalty += 15.0
+			elif osty_gen_p < 2:
+				penalty += 4.5
+		# 故障机器人充能球跨职业门控：无任何产球源时严禁抓纯依赖球/纯集中/纯扩容空城牌；一旦跨职业拿到任意产球牌立刻解锁协同！
+		var orb_gen_p: int = int(profile.get("orb_gen_count", 0))
+		if orb_gen_p == 0:
+			var needs_existing_orb: bool = false
+			var self_channels_orb: bool = false
+			for ef_o in def.get_effects(is_upg):
+				var et_o: String = str(ef_o.get("type", ""))
+				if et_o == "channel_orb":
+					self_channels_orb = true
+				elif et_o in ["evoke_orb", "evoke_all_orbs", "add_orb_slots", "trigger_orb_passives"]:
+					needs_existing_orb = true
+				elif et_o == "apply_status" and str(ef_o.get("status", "")) in ["focus", "loop", "consuming_shadow", "coolant", "hailstorm", "storm", "thunder"]:
+					needs_existing_orb = true
+			if needs_existing_orb and not self_channels_orb:
+				penalty += 16.5
 
 		# 空城条件牌严防：没有足够前置配合件时，绝不盲抓依赖型 Payoff 牌！
 		var tag_counts_p: Dictionary = profile["tag_counts"]
@@ -555,6 +577,9 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 	## 使用精确分数背包算法（Fractional Knapsack）测算当前牌组的每回合产出 P、临界费效 η_底、净体积 N_e 与各维度缺口
 	var base_e: float = 3.0
 	var base_d: float = 5.0
+	var relic_orb_gen: int = 0
+	var relic_star_gen: int = 0
+	var relic_osty_gen: int = 0
 	for rr in owned_relics:
 		if rr is Dictionary:
 			var eff: Variant = (rr as Dictionary).get("effects", {})
@@ -566,6 +591,12 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 				base_d += float(db)
 				if ed.get("turn_start_energy_every_n", null) is Dictionary:
 					base_e += 0.33
+				if not str(ed.get("start_orb", "")).is_empty() or int(ed.get("orb_slots_min", 0)) > 0:
+					relic_orb_gen += 1
+				if int(ed.get("start_stars", 0)) > 0 or int(ed.get("turn_start_stars", 0)) > 0:
+					relic_star_gen += 1
+				if int(ed.get("start_summon_osty", 0)) > 0 or int(ed.get("start_turn_summon_osty", 0)) > 0:
+					relic_osty_gen += 1
 	base_e = clampf(base_e, 3.0, 6.0)
 	base_d = clampf(base_d, 5.0, 9.0)
 
@@ -581,12 +612,13 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 	var draw_cnt: int = 0
 	var energy_gen_cnt: int = 0
 	var high_cost_cnt: int = 0
-	var star_gen_cnt: int = 0
-	var osty_gen_cnt: int = 0
+	var star_gen_cnt: int = relic_star_gen
+	var osty_gen_cnt: int = relic_osty_gen
+	var orb_gen_cnt: int = relic_orb_gen
 	var total_draw_sum: float = 0.0
 	var valid_count: int = 0
 
-	# 第一遍统计牌库标签、基础构成、产星数与奥斯提召唤数（供储君星费/亡灵奥斯提精确经济核算）
+	# 第一遍统计牌库标签、基础构成、产星数、奥斯提召唤数与充能球产球数（全五职业跨职业通用经济核算！）
 	var defs_cache: Array[Dictionary] = []
 	for raw_id in deck_ids:
 		var is_upg: bool = raw_id.ends_with("+")
@@ -602,6 +634,8 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 				star_gen_cnt += 1
 			elif et_p in ["summon_osty", "schedule_next_turn_summon"]:
 				osty_gen_cnt += 1
+			elif et_p == "channel_orb":
+				orb_gen_cnt += 1
 		# 严禁基础打击/防御污染流派标签计数（否则 4 张基础防御会被误判为叠甲防战流！）
 		if def.rarity != "basic":
 			for tg in def.mechanic_tags:
@@ -617,7 +651,8 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 		"attack_count": 0,
 		"block_count": 0,
 		"star_gen_count": star_gen_cnt,
-		"osty_gen_count": osty_gen_cnt
+		"osty_gen_count": osty_gen_cnt,
+		"orb_gen_count": orb_gen_cnt
 	}
 
 	# 第二遍量化每张牌的 (v, c, d) 并做分数背包计算 P 与 η_底
@@ -703,6 +738,7 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 		"high_cost_ratio": float(high_cost_cnt) / float(maxi(1, valid_count)),
 		"star_gen_count": star_gen_cnt,
 		"osty_gen_count": osty_gen_cnt,
+		"orb_gen_count": orb_gen_cnt,
 		"tag_counts": tag_counts,
 		"id_counts": id_counts
 	}
@@ -1093,7 +1129,7 @@ static func _evaluate_stage_and_archetype_need(
 		bonus += 3.0 if base_e >= 4.0 else 2.0
 		reasons.append("加速关键牌运转")
 
-	# 5. 流派主轴深度共振（已有同轴 >= 2 张时给予明确协同加分）
+	# 5. 流派主轴与全五职业跨职业王牌协同深度共振
 	var best_tag_match: int = 0
 	for tg in def.mechanic_tags:
 		if tg in ["common", "block"]:
@@ -1104,6 +1140,23 @@ static func _evaluate_stage_and_archetype_need(
 	if best_tag_match >= 2:
 		bonus += minf(3.6, float(best_tag_match - 1) * 1.15)
 		reasons.append("契合当前核心流派")
+
+	var str_cnt_x: int = int(tag_counts.get("strength", 0))
+	var exhaust_cnt_x: int = int(tag_counts.get("exhaust", 0))
+	var orb_gen_x: int = int(profile.get("orb_gen_count", 0))
+	var id_cnts_x: Dictionary = profile.get("id_counts", {})
+	if str_cnt_x >= 2 and (int(m.get("max_hits", 1)) >= 2 or def.has_tag("shiv")):
+		bonus += 2.6
+		reasons.append("跨职业力量多段爆发")
+	if int(id_cnts_x.get("barricade", 0)) >= 1 and float(m.get("blk", 0.0)) >= 10.0:
+		bonus += 2.8
+		reasons.append("跨职业壁垒厚甲共振")
+	if (int(id_cnts_x.get("dark_embrace", 0)) >= 1 or int(id_cnts_x.get("feel_no_pain", 0)) >= 1 or exhaust_cnt_x >= 3) and (def.exhaust_self or def.has_tag("shiv") or def.has_tag("soul")):
+		bonus += 2.4
+		reasons.append("跨职业消耗引擎联动")
+	if orb_gen_x >= 2 and (def.has_tag("focus") or def.has_tag("orb")):
+		bonus += 2.2
+		reasons.append("跨职业充能球协同")
 
 	if is_upg and def.rarity != "basic":
 		bonus += 1.0
@@ -1183,17 +1236,43 @@ static func score_relic(
 	if p_brel > 0:
 		sc += float(p_brel) * 16.0
 
-	# 4. 战斗永久属性、续航、格挡、职业资源与金币/血量
+	# 4. 战斗永久属性、续航、格挡、全五职业跨职业动态资源估值与金币/血量（彻底解除 role_id 单职业绑死！）
+	var d_has_orb: bool = (role_id == "classic_defect")
+	var d_has_star: bool = (role_id == "classic_regent")
+	var d_has_osty: bool = (role_id == "classic_necrobinder")
+	var d_poison_cnt: int = 0
+	var d_discard_cnt: int = 0
+	if card_db != null:
+		for raw_rcid in deck_ids:
+			var rdef: CardDefinition = card_db.get_card(CardSynergyService.strip_upgrade_suffix(raw_rcid))
+			if rdef == null:
+				continue
+			if rdef.uses_orbs():
+				d_has_orb = true
+			if rdef.uses_stars():
+				d_has_star = true
+			if rdef.is_osty_attack or rdef.has_tag("osty") or rdef.has_tag("summon"):
+				d_has_osty = true
+			if rdef.has_tag("poison"):
+				d_poison_cnt += 1
+			if rdef.has_tag("discard"):
+				d_discard_cnt += 1
 	sc += float(int(eff.get("pickup_start_strength", 0)) + int(eff.get("start_strength", 0))) * 14.0
 	sc += float(int(eff.get("pickup_start_dexterity", 0)) + int(eff.get("start_dexterity", 0))) * 14.0
 	sc += float(int(eff.get("start_block", 0))) * 1.4
 	sc += float(int(eff.get("post_combat_heal", 0))) * 4.2
 	sc += float(int(eff.get("elite_enemy_hp_reduce_pct", 0))) * 0.9
-	sc += float(int(eff.get("orb_slots_bonus", 0))) * (12.0 if role_id == "classic_defect" else 0.0)
+	sc += float(int(eff.get("orb_slots_bonus", 0))) * (12.0 if d_has_orb else 0.0)
 	if not str(eff.get("start_orb", "")).is_empty():
-		sc += 14.0 if role_id == "classic_defect" else 5.0
-	sc += float(int(eff.get("start_stars", 0))) * (4.0 if role_id == "classic_regent" else 0.0)
-	sc += float(int(eff.get("start_summon_osty", 0))) * (3.5 if role_id == "classic_necrobinder" else 0.0)
+		sc += 14.0 if d_has_orb else 7.0
+	sc += float(int(eff.get("start_stars", 0))) * (4.5 if d_has_star else 0.5)
+	sc += float(int(eff.get("start_summon_osty", 0))) * (3.8 if d_has_osty else 1.5)
+	if rid in ["data_disk", "gold_plated_cables"] and not d_has_orb:
+		sc -= 14.0
+	if rid == "snecko_skull" and d_poison_cnt < 2:
+		sc -= 12.0
+	if rid in ["tough_bandages", "ting_sha"] and d_discard_cnt < 2:
+		sc -= 12.0
 	if int(eff.get("pickup_gold", 0)) > 0:
 		sc += float(int(eff.get("pickup_gold", 0))) * 0.085
 	elif int(eff.get("pickup_gold", 0)) <= -9000:
@@ -1274,11 +1353,11 @@ static func find_worst_card_to_remove(deck_ids: Array[String]) -> int:
 			return i0
 	for i in range(deck_ids.size()):
 		var cid: String = CardSynergyService.strip_upgrade_suffix(deck_ids[i])
-		if cid in ["strike", "strike_silent", "strike_defect", "strike_regent", "strike_necrobinder"]:
+		if cid.begins_with("strike") or cid == "m2_strike" or cid == "m2_sb_strike":
 			return i
 	for i2 in range(deck_ids.size()):
 		var cid2: String = CardSynergyService.strip_upgrade_suffix(deck_ids[i2])
-		if cid2 in ["defend", "defend_silent", "defend_defect", "defend_regent", "defend_necrobinder"]:
+		if cid2.begins_with("defend") or cid2 == "m2_defend" or cid2 == "m2_sb_defend":
 			return i2
 	return -1
 

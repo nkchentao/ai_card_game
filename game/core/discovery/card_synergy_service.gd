@@ -42,7 +42,11 @@ const ALL_PLAYABLE_POOLS: Array[String] = [
 	"ironclad", "silent", "defect", "regent", "necrobinder",
 	"fool", "cultist", "engineer", "runesmith", "gambler", "prophet", "geowalker"
 ]
-# Phase 18.0：标准模式一全面融合全部 12 大职业卡牌与 12 位跨职业涌现角色（先古之民 ancient 牌依然严禁在奖励与商店出现！）
+# 《杀戮尖塔 2》五大核心初始角色全融合卡池（铁甲战士 / 静默猎手 / 故障机器人 / 储君 / 亡灵契约师）
+const STS2_FIVE_POOLS: Array[String] = [
+	"ironclad", "silent", "defect", "regent", "necrobinder"
+]
+# 全 12 职业合集常量（供套牌模式自由构筑与全库协同分析使用）
 const STANDARD_ALLOWED_POOLS: Array[String] = [
 	"ironclad", "silent", "defect", "regent", "necrobinder",
 	"fool", "cultist", "engineer", "runesmith", "gambler", "prophet", "geowalker"
@@ -90,7 +94,27 @@ static func get_allowed_pools_for_classic_role(role_id: String) -> Array[String]
 	var clean_pool: String = role_id.trim_prefix("classic_")
 	if ALL_PLAYABLE_POOLS.has(clean_pool):
 		return [clean_pool]
-	return STANDARD_ALLOWED_POOLS.duplicate()
+	return STS2_FIVE_POOLS.duplicate()
+
+
+static func get_standard_mode1_pools(role_id: String = "") -> Array[String]:
+	## 标准模式一（含「原有角色」与「聚类角色」）统一全英雄融合发牌池：
+	## - 核心开放《杀戮尖塔 2》全部 5 大初始角色（铁甲战士 / 静默猎手 / 故障机器人 / 储君 / 亡灵契约师）跨职业协同发牌；
+	## - 若玩家额外选用第 6~12 位扩展 Mod 角色开局，则在 5 大核心池基础上并入其自身原职业池，确保机制完整且可跨职业融合！
+	var pools: Array[String] = STS2_FIVE_POOLS.duplicate()
+	if not role_id.is_empty():
+		var own_pools: Array[String] = []
+		if CLASSIC_ROLE_POOL_MAP.has(role_id):
+			for p0 in CLASSIC_ROLE_POOL_MAP[role_id]:
+				own_pools.append(str(p0))
+		else:
+			var clean_p: String = role_id.trim_prefix("classic_")
+			if ALL_PLAYABLE_POOLS.has(clean_p):
+				own_pools.append(clean_p)
+		for op in own_pools:
+			if not pools.has(op):
+				pools.append(op)
+	return pools
 # 当前策略：先将全部 20 张多人联机专属协作卡牌从所有奖励、商店与自动生牌范畴中彻底剔除（仅保留资产以便后续按需启用）
 const COOP_ALLOWED_POOLS: Array[String] = [
 	"ironclad", "silent", "defect", "regent", "necrobinder",

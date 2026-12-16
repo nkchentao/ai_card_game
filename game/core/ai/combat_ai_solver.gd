@@ -812,6 +812,10 @@ static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: in
 		var et: String = str(ef.get("type", ""))
 		if et == "gain_energy" or et == "draw":
 			p += 32
+		elif et == "gain_stars" or et == "add_orb_slots":
+			p += 26
+		elif et == "summon_osty" or et == "forge":
+			p += 20
 		elif et == "apply_status":
 			var sid: String = str(ef.get("status", ""))
 			if sid in ["vulnerable", "strength", "focus", "dexterity", "weak"]:
@@ -1314,18 +1318,29 @@ static func _evaluate_orbs_value(st: CombatState, p: UnitState, fight_horizon: f
 
 
 static func _combo_potential_bonus(st: CombatState) -> float:
-	## 束排序中给“还有能量 + 手里还有牌可继续展开”的中间状态附加搜索潜力，避免过早被短视终结步淘汰
+	## 束排序中给“还有能量/星星/奥斯提 + 手里还有牌可继续展开”的跨职业中间状态附加搜索潜力，避免过早被短视终结步淘汰
 	var pot: float = float(st.energy) * 9.5 + float(mini(st.hand.size(), 8)) * 2.4
 	if st.player != null:
 		pot += float(st.player.get_status("vigor")) * 1.4
+	if st.stars > 0:
+		for hc in st.hand:
+			if hc.definition != null and hc.definition.get_star_cost(hc.is_effectively_upgraded(st)) > 0:
+				pot += minf(float(st.stars) * 2.2, 8.0)
+				break
+	if st.is_osty_alive():
+		for hc2 in st.hand:
+			if hc2.definition != null and hc2.definition.is_osty_attack:
+				pot += 3.5
+				break
 	return pot
 
 
 static func _state_fingerprint(ctrl: CombatController) -> String:
 	var st: CombatState = ctrl.state
 	var rule_cnt: int = ctrl.rule_engine._rules.size() if (ctrl != null and ctrl.rule_engine != null) else 0
+	var first_orb: String = str((st.orbs[0] as Dictionary).get("type", "")) if not st.orbs.is_empty() else ""
 	var parts: PackedStringArray = PackedStringArray()
-	parts.append("e%d_s%d_o%d_os%d_r%d" % [st.energy, st.stars, st.orbs.size(), st.osty_hp, rule_cnt])
+	parts.append("e%d_s%d_sb%d_o%d%s_os%d_r%d" % [st.energy, st.stars, st.sovereign_blade_bonus, st.orbs.size(), first_orb, st.osty_hp, rule_cnt])
 	if st.player != null:
 		parts.append("p%d_%d_%d_%d_%d_%d" % [
 			st.player.hp, st.player.block,
