@@ -1030,6 +1030,38 @@ func _build_treasure_overlay() -> void:
 	)
 	_treasure_overlay.add_child(treasure_retry_btn)
 
+	# 全站统一两角悬浮按钮：左下角红底【跳过】 + 右下角绿底【确认】
+	_treasure_skip_btn = _make_btn("跳过", Vector2(154, 50), Color("#7f1d1d"), Color("#fca5a5"))
+	_treasure_skip_btn.anchor_left = 0.0
+	_treasure_skip_btn.anchor_right = 0.0
+	_treasure_skip_btn.anchor_top = 1.0
+	_treasure_skip_btn.anchor_bottom = 1.0
+	_treasure_skip_btn.offset_left = 26.0
+	_treasure_skip_btn.offset_right = 180.0
+	_treasure_skip_btn.offset_top = -76.0
+	_treasure_skip_btn.offset_bottom = -26.0
+	_treasure_skip_btn.add_theme_font_size_override("font_size", 18)
+	_treasure_skip_btn.visible = false
+	_treasure_skip_btn.pressed.connect(func() -> void:
+		_treasure_overlay.visible = false
+		treasure_resolved.emit(_treasure_gold_bonus, 0, 0, "")
+	)
+	_treasure_overlay.add_child(_treasure_skip_btn)
+
+	_treasure_confirm_btn = _make_btn("确认", Vector2(180, 52), Color("#15803d"), Color("#86efac"))
+	_treasure_confirm_btn.anchor_left = 1.0
+	_treasure_confirm_btn.anchor_right = 1.0
+	_treasure_confirm_btn.anchor_top = 1.0
+	_treasure_confirm_btn.anchor_bottom = 1.0
+	_treasure_confirm_btn.offset_left = -208.0
+	_treasure_confirm_btn.offset_right = -28.0
+	_treasure_confirm_btn.offset_top = -78.0
+	_treasure_confirm_btn.offset_bottom = -26.0
+	_treasure_confirm_btn.add_theme_font_size_override("font_size", 19)
+	_treasure_confirm_btn.disabled = true
+	_treasure_confirm_btn.pressed.connect(_on_treasure_confirm_pressed)
+	_treasure_overlay.add_child(_treasure_confirm_btn)
+
 
 func _build_event_picker_and_result_overlays() -> void:
 	# 1. 神秘事件玩家亲手选牌网格（移除 / 变化 / 升级 / 复制，含 AI 唯一推荐红标！）
@@ -1267,9 +1299,13 @@ func open_event_result_overlay(event_title: String, detail: Dictionary, on_conti
 			pair_box.add_child(_make_result_card_block("已移除", before_id, Color("#f87171"), card_scale))
 		elif kind == "duplicated":
 			pair_box.add_child(_make_result_card_block("镜像复制获得", after_id, Color("#818cf8"), card_scale))
+		elif kind == "added":
+			pair_box.add_child(_make_result_card_block("获得新牌", after_id, Color("#4ade80"), card_scale))
+		elif kind == "cursed":
+			pair_box.add_child(_make_result_card_block("塞入代价牌", after_id, Color("#e879f9"), card_scale))
 		elif kind in ["transformed", "upgraded"]:
 			var lbl_l: String = "原卡牌"
-			var lbl_r: String = "嬗变新卡" if kind == "transformed" else "锻造升级+"
+			var lbl_r: String = "嬗变新卡" if kind == "transformed" else "强化升级+"
 			pair_box.add_child(_make_result_card_block(lbl_l, before_id, Color("#94a3b8"), card_scale))
 			var arr := Label.new()
 			arr.text = "➜"
@@ -1278,14 +1314,22 @@ func open_event_result_overlay(event_title: String, detail: Dictionary, on_conti
 			pair_box.add_child(arr)
 			pair_box.add_child(_make_result_card_block(lbl_r, after_id, Color("#4ade80"), card_scale))
 
+	var all_rels: Array = []
 	var rel_v: Variant = detail.get("gained_relic", {})
 	if rel_v is Dictionary and not (rel_v as Dictionary).is_empty():
-		var rel: Dictionary = rel_v
+		all_rels.append(rel_v)
+	var extra_rels_v: Variant = detail.get("gained_relics", [])
+	if extra_rels_v is Array:
+		for er_v in (extra_rels_v as Array):
+			if er_v is Dictionary and not (er_v as Dictionary).is_empty():
+				all_rels.append(er_v)
+	for rv_it in all_rels:
+		var rel: Dictionary = rv_it
 		var r_tile := _make_selectable_choice_tile(
 			"获得宝物 · %s" % str(rel.get("name", "遗物")),
 			str(rel.get("description", "")),
 			Color("#e879f9"),
-			Vector2(310, 210),
+			Vector2(280, 200),
 			Callable(),
 			rel
 		)
@@ -1338,38 +1382,6 @@ func _make_result_card_block(tag_txt: String, raw_id: String, tag_col: Color, sc
 		cv.setup_static(def, is_upg)
 		holder.add_child(cv)
 	return vb
-
-	# 全站统一两角悬浮按钮：左下角红底【跳过】 + 右下角绿底【确认】
-	_treasure_skip_btn = _make_btn("跳过", Vector2(154, 50), Color("#7f1d1d"), Color("#fca5a5"))
-	_treasure_skip_btn.anchor_left = 0.0
-	_treasure_skip_btn.anchor_right = 0.0
-	_treasure_skip_btn.anchor_top = 1.0
-	_treasure_skip_btn.anchor_bottom = 1.0
-	_treasure_skip_btn.offset_left = 26.0
-	_treasure_skip_btn.offset_right = 180.0
-	_treasure_skip_btn.offset_top = -76.0
-	_treasure_skip_btn.offset_bottom = -26.0
-	_treasure_skip_btn.add_theme_font_size_override("font_size", 18)
-	_treasure_skip_btn.visible = false
-	_treasure_skip_btn.pressed.connect(func() -> void:
-		_treasure_overlay.visible = false
-		treasure_resolved.emit(_treasure_gold_bonus, 0, 0, "")
-	)
-	_treasure_overlay.add_child(_treasure_skip_btn)
-
-	_treasure_confirm_btn = _make_btn("确认", Vector2(180, 52), Color("#15803d"), Color("#86efac"))
-	_treasure_confirm_btn.anchor_left = 1.0
-	_treasure_confirm_btn.anchor_right = 1.0
-	_treasure_confirm_btn.anchor_top = 1.0
-	_treasure_confirm_btn.anchor_bottom = 1.0
-	_treasure_confirm_btn.offset_left = -208.0
-	_treasure_confirm_btn.offset_right = -28.0
-	_treasure_confirm_btn.offset_top = -78.0
-	_treasure_confirm_btn.offset_bottom = -26.0
-	_treasure_confirm_btn.add_theme_font_size_override("font_size", 19)
-	_treasure_confirm_btn.disabled = true
-	_treasure_confirm_btn.pressed.connect(_on_treasure_confirm_pressed)
-	_treasure_overlay.add_child(_treasure_confirm_btn)
 
 
 func _rebuild_branch_map() -> void:

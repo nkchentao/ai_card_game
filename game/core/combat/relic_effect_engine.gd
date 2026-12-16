@@ -143,6 +143,17 @@ static func apply_pickup_effects(
 	var relics_arr: Array = []
 	if bonuses.get("relics", []) is Array:
 		relics_arr = (bonuses.get("relics", []) as Array).duplicate(true)
+	var detail: Dictionary = run_state.get("pickup_detail", {})
+	if not (detail is Dictionary) or detail.is_empty():
+		detail = {
+			"card_changes": [],
+			"gained_relics": [],
+			"gained_potions": [],
+			"notes": []
+		}
+	var d_changes: Array = detail.get("card_changes", [])
+	var d_relics: Array = detail.get("gained_relics", [])
+	var d_notes: Array = detail.get("notes", [])
 
 	# 1. 最大生命变化
 	var d_mhp: int = int(e.get("pickup_max_hp", 0))
@@ -219,19 +230,26 @@ static func apply_pickup_effects(
 			if u_type == "any" or cdef.type == u_type:
 				cand_idxs.append(i)
 		var upgraded_cnt: int = 0
+		var upgraded_names: Array[String] = []
 		while upgraded_cnt < u_cnt and not cand_idxs.is_empty():
 			var pick_i: int = rng.randi_range(0, cand_idxs.size() - 1) if rng != null else 0
 			var d_idx: int = cand_idxs[pick_i]
 			cand_idxs.remove_at(pick_i)
-			deck_ids[d_idx] = deck_ids[d_idx] + "+"
+			var old_id: String = deck_ids[d_idx]
+			var new_id: String = old_id + "+"
+			deck_ids[d_idx] = new_id
+			d_changes.append({"kind": "upgraded", "before_id": old_id, "after_id": new_id})
+			var ucdef: CardDefinition = card_db.get_card(old_id)
+			upgraded_names.append((ucdef.name + "+") if ucdef != null else new_id)
 			upgraded_cnt += 1
 		if upgraded_cnt > 0:
-			notes.append("随机升级 %d 张牌" % upgraded_cnt)
+			notes.append("升级 %s" % "、".join(upgraded_names))
 
 	# 6. 移除 N 张初始基础牌（优先移除各职业基础打击，其次移除基础防御）
 	var rm_starter: int = int(e.get("pickup_remove_random_starter", 0))
 	if rm_starter > 0:
 		var removed: int = 0
+		var rm_names: Array[String] = []
 		for _ri in range(rm_starter):
 			var rm_idx: int = -1
 			for i in range(deck_ids.size()):
@@ -246,10 +264,15 @@ static func apply_pickup_effects(
 						rm_idx = i
 						break
 			if rm_idx >= 0 and deck_ids.size() > 5:
+				var rm_id: String = deck_ids[rm_idx]
 				deck_ids.remove_at(rm_idx)
+				d_changes.append({"kind": "removed", "before_id": rm_id, "after_id": ""})
+				if card_db != null:
+					var rdef: CardDefinition = card_db.get_card(rm_id.trim_suffix("+"))
+					rm_names.append((rdef.name + ("+" if rm_id.ends_with("+") else "")) if rdef != null else rm_id)
 				removed += 1
 		if removed > 0:
-			notes.append("移除 %d 张基础牌" % removed)
+			notes.append("移除 %s" % ("、".join(rm_names) if not rm_names.is_empty() else "%d 张基础牌" % removed))
 
 	# 7. 随机变化 N 张牌
 	var tr_cfg: Variant = e.get("pickup_transform_random", null)
@@ -262,15 +285,23 @@ static func apply_pickup_effects(
 			for i in range(deck_ids.size()):
 				cands.append(i)
 			var done_t: int = 0
+			var tr_names: Array[String] = []
 			while done_t < t_cnt and not cands.is_empty():
 				var pi: int = rng.randi_range(0, cands.size() - 1) if rng != null else 0
 				var di: int = cands[pi]
 				cands.remove_at(pi)
+				var old_tr: String = deck_ids[di]
 				var rep: CardDefinition = pool_cards[rng.randi_range(0, pool_cards.size() - 1) if rng != null else 0]
-				deck_ids[di] = rep.id + ("+" if (t_upg and rep.has_upgrade()) else "")
+				var new_tr: String = rep.id + ("+" if (t_upg and rep.has_upgrade()) else "")
+				deck_ids[di] = new_tr
+				d_changes.append({"kind": "transformed", "before_id": old_tr, "after_id": new_tr})
+				var odef: CardDefinition = card_db.get_card(old_tr.trim_suffix("+"))
+				var oname: String = (odef.name + ("+" if old_tr.ends_with("+") else "")) if odef != null else old_tr
+				var nname: String = rep.name + ("+" if new_tr.ends_with("+") else "")
+				tr_names.append("%s→%s" % [oname, nname])
 				done_t += 1
 			if done_t > 0:
-				notes.append("变化 %d 张牌" % done_t)
+				notes.append("变化 %s" % "、".join(tr_names))
 
 	# 8. 随机获得 N 张牌（自动触发加牌类宝物钩子）
 	var add_cfg: Variant = e.get("pickup_add_random_cards", null)
@@ -282,14 +313,21 @@ static func apply_pickup_effects(
 		if not pool_a.is_empty():
 			bonuses["relics"] = relics_arr
 			var tmp_rs: Dictionary = {"hp": hp, "max_hp": max_hp, "gold": gold, "deck_ids": deck_ids, "bonuses": bonuses}
+			var added_names: Array[String] = []
 			for _ai in range(a_cnt):
 				var picked_c: CardDefinition = pool_a[rng.randi_range(0, pool_a.size() - 1) if rng != null else 0]
 				var make_upg: bool = a_upg or should_auto_upgrade_card(relics_arr, picked_c)
 				var new_entry: String = picked_c.id + ("+" if (make_upg and picked_c.has_upgrade()) else "")
 				var cur_deck: Array = tmp_rs["deck_ids"]
+				var len_before_add: int = cur_deck.size()
 				cur_deck.append(new_entry)
 				tmp_rs["deck_ids"] = cur_deck
+				d_changes.append({"kind": "added", "before_id": "", "after_id": new_entry})
+				added_names.append(picked_c.name + ("+" if new_entry.ends_with("+") else ""))
 				apply_card_added_relics(new_entry, tmp_rs, true)
+				var after_deck: Array = tmp_rs["deck_ids"]
+				for extra_i in range(len_before_add + 1, after_deck.size()):
+					d_changes.append({"kind": "duplicated", "before_id": "", "after_id": str(after_deck[extra_i])})
 			hp = int(tmp_rs["hp"])
 			max_hp = int(tmp_rs["max_hp"])
 			gold = int(tmp_rs["gold"])
@@ -298,7 +336,7 @@ static func apply_pickup_effects(
 				deck_ids.append(str(cid2))
 			bonuses = tmp_rs["bonuses"]
 			relics_arr = bonuses.get("relics", relics_arr)
-			notes.append("获得 %d 张随机牌" % a_cnt)
+			notes.append("获得 %s" % "、".join(added_names))
 
 	# 9. 塞入负面/诅咒代价牌（触发黑石护符/五轮书/异鱼，但不触发宾邦复制）
 	var curse_cnt: int = int(e.get("pickup_curse_count", 0))
@@ -311,6 +349,7 @@ static func apply_pickup_effects(
 				var cur_deck2: Array = tmp_rs2["deck_ids"]
 				cur_deck2.append(c_id)
 				tmp_rs2["deck_ids"] = cur_deck2
+				d_changes.append({"kind": "cursed", "before_id": "", "after_id": c_id})
 				apply_card_added_relics(c_id, tmp_rs2, false)
 			hp = int(tmp_rs2["hp"])
 			max_hp = int(tmp_rs2["max_hp"])
@@ -320,7 +359,14 @@ static func apply_pickup_effects(
 				deck_ids.append(str(cid3))
 			bonuses = tmp_rs2["bonuses"]
 			relics_arr = bonuses.get("relics", relics_arr)
-			notes.append("塞入 %d 张诅咒/状态牌" % curse_cnt)
+			var cdef_c: CardDefinition = card_db.get_card(c_id)
+			notes.append("塞入 %d 张【%s】" % [curse_cnt, cdef_c.name if cdef_c != null else c_id])
+
+	for nt in notes:
+		d_notes.append(nt)
+	detail["card_changes"] = d_changes
+	detail["gained_relics"] = d_relics
+	detail["notes"] = d_notes
 
 	bonuses["relics"] = relics_arr
 	run_state["hp"] = hp
@@ -328,6 +374,7 @@ static func apply_pickup_effects(
 	run_state["gold"] = gold
 	run_state["deck_ids"] = deck_ids
 	run_state["bonuses"] = bonuses
+	run_state["pickup_detail"] = detail
 
 	# 10. 额外赠送 N 件随机未拥有 STS2 宝物（防递归爆栈：过滤套娃宝物，并对获赠子宝物递归执行拾起效果！）
 	var bonus_rel_cnt: int = int(e.get("pickup_bonus_relics", 0))
@@ -357,6 +404,11 @@ static func apply_pickup_effects(
 				cur_r_arr.append(extra_r)
 				cur_b["relics"] = cur_r_arr
 				run_state["bonuses"] = cur_b
+				var cur_det: Dictionary = run_state.get("pickup_detail", detail)
+				var cur_dr: Array = cur_det.get("gained_relics", [])
+				cur_dr.append(extra_r.duplicate(true))
+				cur_det["gained_relics"] = cur_dr
+				run_state["pickup_detail"] = cur_det
 				var sub_notes: Array[String] = apply_pickup_effects(extra_r, run_state, card_db, relic_db, rng, allowed_pools)
 				var r_disp: String = str(extra_r.get("name", eid))
 				if not sub_notes.is_empty():
@@ -364,7 +416,13 @@ static func apply_pickup_effects(
 				gained_names.append(r_disp)
 		run_state.erase("_in_bonus_relic_roll")
 		if not gained_names.is_empty():
-			notes.append("额外获得宝物：%s" % "、".join(gained_names))
+			var bonus_txt: String = "额外获得宝物：%s" % "、".join(gained_names)
+			notes.append(bonus_txt)
+			var fin_det: Dictionary = run_state.get("pickup_detail", detail)
+			var fin_n: Array = fin_det.get("notes", [])
+			fin_n.append(bonus_txt)
+			fin_det["notes"] = fin_n
+			run_state["pickup_detail"] = fin_det
 
 	return notes
 

@@ -6316,3 +6316,52 @@ func _test_mystery_event_and_counterfactual_drafting() -> void:
 	sv_top.open_shop(starter_d, 300, 70, 80, 75, 21099, 5, "classic_ironclad", [])
 	_assert_true(sv_top._ai_plan_label != null and (sv_top._ai_plan_label.text.contains("AI建议")), "商店顶栏必须始终展示清晰的 AI 行动指引")
 	sv_top.free()
+
+	# 9. 磨刀石/战纹/先古宝物拾起牌组变动精确记账 + 全场景 EffectResultOverlay + 宝箱按钮完整回归验收
+	var whet_rel: Dictionary = relic_db.get_sts2_relic("whetstone")
+	_assert_true(not whet_rel.is_empty(), "必须能从宝物库加载磨刀石(whetstone)")
+	var rs_whet: Dictionary = {
+		"hp": 70, "max_hp": 80, "gold": 100,
+		"deck_ids": ["strike", "strike", "bash", "defend", "defend"],
+		"bonuses": {"relics": [whet_rel]}
+	}
+	var whet_notes: Array[String] = RelicEffectEngine.apply_pickup_effects(whet_rel, rs_whet, card_db, relic_db, SeededRNG.new(911), ["ironclad"])
+	var whet_det: Dictionary = rs_whet.get("pickup_detail", {})
+	var whet_changes: Array = whet_det.get("card_changes", [])
+	_assert_eq(whet_changes.size(), 2, "磨刀石拾起随机升级 2 张攻击牌后必须精确记录 2 条 card_changes 明细")
+	for wc in whet_changes:
+		_assert_eq(str((wc as Dictionary).get("kind", "")), "upgraded", "磨刀石卡牌变动类型必须为 upgraded")
+		_assert_true(str((wc as Dictionary).get("after_id", "")).ends_with("+"), "磨刀石变动明细必须记录升级后的卡牌 ID")
+	_assert_true(not whet_notes.is_empty(), "磨刀石拾起必须返回含具体升级牌名的摘要文案")
+
+	var anc_mock: Dictionary = {
+		"id": "test_ancient_combo",
+		"name": "先古嬗变匣",
+		"description": "随机变化 2 张牌并赠送 1 张稀有牌",
+		"effects": {
+			"pickup_transform_random": {"count": 2, "upgraded": true},
+			"pickup_add_random_cards": {"rarity": "rare", "count": 1, "upgraded": false}
+		}
+	}
+	var rs_anc: Dictionary = {
+		"hp": 70, "max_hp": 80, "gold": 100,
+		"deck_ids": ["strike", "strike", "defend", "defend", "bash"],
+		"bonuses": {"relics": [anc_mock]}
+	}
+	RelicEffectEngine.apply_pickup_effects(anc_mock, rs_anc, card_db, relic_db, SeededRNG.new(912), ["ironclad"])
+	var anc_det: Dictionary = rs_anc.get("pickup_detail", {})
+	_assert_eq((anc_det.get("card_changes", []) as Array).size(), 3, "先古宝物同时变化 2 张牌 + 赠送 1 张牌必须精确记录全部 3 条明细")
+
+	var ov_res := EffectResultOverlay.new()
+	ov_res.setup(card_db)
+	var cont_hit: Array[bool] = [false]
+	ov_res.open_result("【磨刀石 · 宝物生效】", whet_det, func() -> void: cont_hit[0] = true)
+	_assert_true(ov_res.visible and ov_res._body_box.get_child_count() == 2, "EffectResultOverlay 必须以实体卡牌对照展示磨刀石升级的全部 2 张牌")
+	ov_res.close_overlay()
+	_assert_true(not ov_res.visible and cont_hit[0], "点击继续关闭 EffectResultOverlay 后必须隐藏并触发回调")
+	ov_res.free()
+
+	var mv_tr_chk := RunMapView.new()
+	mv_tr_chk.setup(card_db, enemy_db)
+	_assert_true(mv_tr_chk._treasure_confirm_btn != null and mv_tr_chk._treasure_skip_btn != null, "RunMapView 宝箱弹窗的【确认】与【跳过】按钮必须完整构建不得丢失")
+	mv_tr_chk.free()

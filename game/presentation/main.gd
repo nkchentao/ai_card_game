@@ -48,6 +48,8 @@ var _run_start_hero_title: String = "无名旅者"
 var _run_start_difficulty: int = 3
 var _abandon_confirm_overlay: ColorRect = null
 var _abandon_confirm_desc: Label = null
+var _effect_result_overlay: EffectResultOverlay = null
+var _last_relic_pickup_detail: Dictionary = {}
 var _run_hp: int = 80
 var _run_max_hp: int = 80
 var _run_gold: int = RunMapService.STARTING_GOLD
@@ -221,6 +223,11 @@ func _ready() -> void:
 	_build_audio_control_dock()
 	# 全站统一「放弃本局冒险」二次确认弹窗（防误点退出整局）
 	_build_abandon_confirm_overlay()
+	# 全场景通用「宝物 / 先古赐福」实体卡牌变动与战利品结果展示屏（凌驾于战斗/商店/地图之上）
+	_effect_result_overlay = EffectResultOverlay.new()
+	_effect_result_overlay.setup(_card_db)
+	_effect_result_overlay.z_index = 320
+	add_child(_effect_result_overlay)
 	SoundManager.bgm("spire_ambient", 0.9)
 
 
@@ -275,6 +282,8 @@ func _hide_all_views() -> void:
 	_rest_view.visible = false
 	_shop_view.visible = false
 	_map_view.visible = false
+	if _effect_result_overlay != null:
+		_effect_result_overlay.visible = false
 
 
 func _on_open_coop_mode() -> void:
@@ -718,6 +727,7 @@ func _on_shop_relic_purchased(relic_data: Dictionary, cost: int) -> void:
 	_grant_relic_to_run(relic_data)
 	var owned_rel_s: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
 	_shop_view.sync_after_relic_purchase(_run_gold, _run_hp, _run_max_hp, _last_deck_ids, owned_rel_s)
+	_show_relic_pickup_result_if_needed(relic_data, _last_relic_pickup_detail, "宝物生效")
 
 
 func _on_shop_card_purchased(entry_id: String, cost: int) -> void:
@@ -734,10 +744,12 @@ func _on_treasure_relic_chosen(gold_gain: int, picked_relic: Dictionary) -> void
 	_restore_room_entry_snapshot()
 	_on_gold_reward_claimed(gold_gain)
 	_grant_relic_to_run(picked_relic)
+	var pickup_det: Dictionary = _last_relic_pickup_detail.duplicate(true)
 	_mark_active_node_cleared()
 	_reenterable_node_id = _active_node_id
 	_reenterable_kind = "treasure"
 	_show_run_map(false)
+	_show_relic_pickup_result_if_needed(picked_relic, pickup_det, "宝箱秘宝生效")
 
 
 func _on_treasure_resolved(gold_gain: int, heal_amount: int, max_hp_bonus: int, picked_card_id: String) -> void:
@@ -828,6 +840,7 @@ func _on_retry_battle_requested() -> void:
 
 
 func _grant_relic_to_run(relic_data: Dictionary) -> Array[String]:
+	_last_relic_pickup_detail = {}
 	if relic_data.is_empty():
 		return []
 	var relics_arr: Array = []
@@ -850,11 +863,14 @@ func _grant_relic_to_run(relic_data: Dictionary) -> Array[String]:
 		"bonuses": _run_bonuses.duplicate(true)
 	}
 	var allowed_p: Array[String] = _get_active_allowed_pools()
+	var active_rdb: RelicDatabase = _get_active_relic_db()
+	if active_rdb == null:
+		active_rdb = _relic_db
 	var notes: Array[String] = RelicEffectEngine.apply_pickup_effects(
 		relic_data,
 		run_state,
 		_card_db,
-		_relic_db,
+		active_rdb,
 		SeededRNG.new(_battle_seed_counter),
 		allowed_p
 	)
@@ -865,11 +881,16 @@ func _grant_relic_to_run(relic_data: Dictionary) -> Array[String]:
 	for cid in run_state.get("deck_ids", []):
 		_last_deck_ids.append(str(cid))
 	_run_bonuses = (run_state.get("bonuses", _run_bonuses) as Dictionary).duplicate(true)
+	var gained_pots: Array = []
 	# Phase 21.0：先古与药水联动宝物拾起自动赠送药水（失物盒 / 炼金箱 / 药瓶皮套）
 	if _potion_db != null and not PotionDatabase.has_sozu(_run_bonuses.get("relics", [])):
 		var max_p_s: int = PotionDatabase.calc_max_potion_slots(_run_bonuses.get("relics", []))
 		if new_id == "lost_coffer" and _run_potions.size() < max_p_s:
-			_run_potions.append(_potion_db.roll_random_potion(SeededRNG.new(_battle_seed_counter + 7), allowed_p))
+			var np0: Dictionary = _potion_db.roll_random_potion(SeededRNG.new(_battle_seed_counter + 7), allowed_p)
+			if not np0.is_empty():
+				_run_potions.append(np0)
+				gained_pots.append(np0.duplicate(true))
+				notes.append("获得药水【%s】" % str(np0.get("name", "药水")))
 		elif new_id in ["alchemical_coffer", "phial_holster"]:
 			var fill_rng := SeededRNG.new(_battle_seed_counter + 13)
 			while _run_potions.size() < max_p_s:
@@ -877,9 +898,44 @@ func _grant_relic_to_run(relic_data: Dictionary) -> Array[String]:
 				if np.is_empty():
 					break
 				_run_potions.append(np)
+				gained_pots.append(np.duplicate(true))
+			if not gained_pots.is_empty():
+				notes.append("自动装满 %d 瓶药水" % gained_pots.size())
 	_run_bonuses["potions"] = _run_potions.duplicate(true)
+
+	var pdet_raw: Variant = run_state.get("pickup_detail", {})
+	var pdet: Dictionary = (pdet_raw as Dictionary).duplicate(true) if pdet_raw is Dictionary else {}
+	if not gained_pots.is_empty():
+		var exist_p: Array = pdet.get("gained_potions", [])
+		for gp in gained_pots:
+			exist_p.append(gp)
+		pdet["gained_potions"] = exist_p
+	pdet["summary"] = " · ".join(notes) if not notes.is_empty() else str(relic_data.get("description", ""))
+	pdet["relic_name"] = str(relic_data.get("name", "宝物"))
+	_last_relic_pickup_detail = pdet
+
 	_refresh_hero_title()
 	return notes
+
+
+func _has_visible_pickup_detail(detail: Dictionary) -> bool:
+	if detail.is_empty():
+		return false
+	if not (detail.get("card_changes", []) as Array).is_empty():
+		return true
+	if not (detail.get("gained_relics", []) as Array).is_empty():
+		return true
+	if not (detail.get("gained_potions", []) as Array).is_empty():
+		return true
+	return false
+
+
+func _show_relic_pickup_result_if_needed(relic_data: Dictionary, detail: Dictionary, title_prefix: String = "宝物生效") -> void:
+	if _effect_result_overlay == null or not _has_visible_pickup_detail(detail):
+		return
+	var rname: String = str(relic_data.get("name", detail.get("relic_name", "宝物")))
+	var title_txt: String = "【%s · %s】" % [rname, title_prefix]
+	_effect_result_overlay.open_result(title_txt, detail)
 
 
 func _on_potion_reward_claimed(potion_data: Dictionary) -> void:
@@ -893,11 +949,12 @@ func _on_potion_reward_claimed(potion_data: Dictionary) -> void:
 
 func _on_relic_reward_claimed(relic_data: Dictionary) -> void:
 	SoundManager.sfx("relic_trigger")
-	# 先同步战后血量，再应用宝物拾起效果（如草莓 +7 最大生命 / 李家华夫饼回满），并即时刷新顶栏宝物栏
+	# 先同步战后血量，再应用宝物拾起效果（如草莓 +7 最大生命 / 李家华夫饼回满 / 磨刀石随机升 2 攻），并即时刷新顶栏宝物栏
 	_run_max_hp = maxi(1, _combat_view.get_player_max_hp())
 	_run_hp = clampi(_combat_view.get_player_hp(), 1, _run_max_hp)
 	_grant_relic_to_run(relic_data)
 	_combat_view.sync_relics_bar(_run_bonuses, _run_hp, _run_max_hp)
+	_show_relic_pickup_result_if_needed(relic_data, _last_relic_pickup_detail, "战利品宝物生效")
 
 
 func _on_gold_reward_claimed(amount: int) -> void:
@@ -1068,8 +1125,12 @@ func _on_growth_option_chosen(option: Dictionary, is_boss_transition: bool) -> v
 		_finalize_mystery_event_option(option, e_seed, -1)
 		return
 	var relic_opt: Variant = option.get("relic", null)
+	var picked_anc_relic: Dictionary = {}
+	var anc_pickup_det: Dictionary = {}
 	if relic_opt is Dictionary and not (relic_opt as Dictionary).is_empty():
-		_grant_relic_to_run(relic_opt as Dictionary)
+		picked_anc_relic = (relic_opt as Dictionary).duplicate(true)
+		_grant_relic_to_run(picked_anc_relic)
+		anc_pickup_det = _last_relic_pickup_detail.duplicate(true)
 	var delta: Variant = option.get("delta", {})
 	if delta is Dictionary:
 		var d: Dictionary = delta
@@ -1090,6 +1151,8 @@ func _on_growth_option_chosen(option: Dictionary, is_boss_transition: bool) -> v
 			# 保留刚刚打完的上一幕 Boss 房快照，进入新幕地图后在选第一个节点前点【重开】仍可退回上一幕 Boss 战重打！
 			_init_act_graph(next_act, true)
 	_show_run_map(false)
+	if not picked_anc_relic.is_empty():
+		_show_relic_pickup_result_if_needed(picked_anc_relic, anc_pickup_det, "先古赐福生效")
 
 
 func _mark_active_node_cleared() -> void:

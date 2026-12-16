@@ -610,12 +610,22 @@ static func apply_event_option_detailed(
 					relics_arr.append(new_r.duplicate(true))
 					bonuses["relics"] = relics_arr
 					run_state["bonuses"] = bonuses
-					RelicEffectEngine.apply_pickup_effects(new_r, run_state, card_db, relic_db, rng, allowed_pools)
+					var rel_notes: Array[String] = RelicEffectEngine.apply_pickup_effects(new_r, run_state, card_db, relic_db, rng, allowed_pools)
+					var pdet: Variant = run_state.get("pickup_detail", {})
+					var extra_relics: Array = []
+					if pdet is Dictionary:
+						for ch_item in (pdet as Dictionary).get("card_changes", []):
+							card_changes.append(ch_item)
+						for er_item in (pdet as Dictionary).get("gained_relics", []):
+							extra_relics.append(er_item)
 					note = "失去 %d 生命，获得秘宝【%s】" % [hp0 - hp, str(new_r.get("name", "遗物"))]
+					if not rel_notes.is_empty():
+						note += "（%s）" % " · ".join(rel_notes)
 					return {
 						"summary": note,
 						"card_changes": card_changes,
 						"gained_relic": gained_relic,
+						"gained_relics": extra_relics,
 						"gained_potions": gained_potions,
 						"hp_delta": int(run_state["hp"]) - hp0,
 						"max_hp_delta": int(run_state["max_hp"]) - max_hp0,
