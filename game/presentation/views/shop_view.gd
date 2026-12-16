@@ -18,6 +18,7 @@ var _synergy_svc: CardSynergyService = null
 var _relic_db: RelicDatabase = null
 var _potion_db: PotionDatabase = null
 var _active_role_id: String = ""
+var _difficulty_level: int = 3
 var _deck_ids: Array[String] = []
 var _allowed_card_pools: Array[String] = CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
 var _gold: int = 99
@@ -109,6 +110,7 @@ func open_shop(
 	) -> void:
 	_deck_ids = deck_ids.duplicate()
 	_active_role_id = role_id
+	_difficulty_level = clampi(difficulty_level, 1, 5)
 	_owned_relics = owned_relics.duplicate(true)
 	_gold = maxi(0, gold)
 	_max_hp = maxi(1, max_hp)

@@ -7,7 +7,7 @@ extends RefCounted
 ## - 每个事件选项均由 AI 实时评估推荐优先级（★ AI强推 / ◆ AI推荐），玩家与 AI 托管共享同一套透明规则。
 
 
-static func roll_event(act_num: int, rng: SeededRNG, hp: int, max_hp: int, gold: int, deck_ids: Array[String]) -> Dictionary:
+static func roll_event(act_num: int, rng: SeededRNG, hp: int, max_hp: int, gold: int, deck_ids: Array) -> Dictionary:
 	var pool: Array[String] = [
 		"purifier_shrine",
 		"ancient_anvil",
@@ -31,7 +31,7 @@ static func roll_event(act_num: int, rng: SeededRNG, hp: int, max_hp: int, gold:
 	return build_event_by_id(eid, act_num, hp, max_hp, gold, deck_ids)
 
 
-static func build_event_by_id(eid: String, act_num: int, hp: int, max_hp: int, gold: int, deck_ids: Array[String]) -> Dictionary:
+static func build_event_by_id(eid: String, act_num: int, hp: int, max_hp: int, gold: int, deck_ids: Array) -> Dictionary:
 	var heal_30: int = maxi(8, int(round(float(maxi(1, max_hp)) * 0.30)))
 	var heal_25: int = maxi(6, int(round(float(maxi(1, max_hp)) * 0.25)))
 	var cost_hp_small: int = mini(maxi(1, hp - 5), 6)

@@ -1039,7 +1039,7 @@ func _on_growth_option_chosen(option: Dictionary, is_boss_transition: bool) -> v
 		var active_rdb: RelicDatabase = _get_active_relic_db()
 		if active_rdb == null:
 			active_rdb = _relic_db
-		MysteryEventService.apply_event_option(option, rs, _card_db, active_rdb, _potion_db, SeededRNG.new(e_seed + 13), _get_active_allowed_card_pools())
+		MysteryEventService.apply_event_option(option, rs, _card_db, active_rdb, _potion_db, SeededRNG.new(e_seed + 13), _get_active_allowed_pools())
 		_run_hp = int(rs["hp"])
 		_run_max_hp = int(rs["max_hp"])
 		_run_gold = int(rs["gold"])
@@ -1053,7 +1053,6 @@ func _on_growth_option_chosen(option: Dictionary, is_boss_transition: bool) -> v
 				_run_potions.append((pp as Dictionary).duplicate(true))
 		if _active_node_id >= 0 and not _visited_node_ids.has(_active_node_id):
 			_visited_node_ids.append(_active_node_id)
-		_current_node_id = _active_node_id
 		_reenterable_node_id = _active_node_id
 		_reenterable_kind = "event"
 		_show_run_map(false)
