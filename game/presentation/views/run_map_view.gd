@@ -44,6 +44,7 @@ var _last_cleared_id: int = -1
 var _reenterable_node_id: int = -1
 var _reenterable_kind: String = ""
 var _available_ids: Array[int] = []
+var _ai_recommended_path: Array[int] = []
 var _selected_node_id: int = -1
 var _run_bonuses: Dictionary = {}
 
@@ -699,6 +700,47 @@ func _build_ui() -> void:
 
 	_build_draw_toolbar()
 
+	# 左下角极简【AI推荐路线】荧光画笔图例胶囊（不遮挡地图与右侧画笔工具栏）
+	var ai_legend := PanelContainer.new()
+	ai_legend.anchor_left = 0.0
+	ai_legend.anchor_right = 0.0
+	ai_legend.anchor_top = 1.0
+	ai_legend.anchor_bottom = 1.0
+	ai_legend.offset_left = 18.0
+	ai_legend.offset_right = 172.0
+	ai_legend.offset_top = -50.0
+	ai_legend.offset_bottom = -16.0
+	ai_legend.z_index = 22
+	ai_legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lg_st := StyleBoxFlat.new()
+	lg_st.bg_color = Color(0.05, 0.09, 0.14, 0.86)
+	lg_st.border_color = Color("#22d3ee")
+	lg_st.set_border_width_all(2)
+	lg_st.set_corner_radius_all(10)
+	lg_st.content_margin_left = 10
+	lg_st.content_margin_right = 10
+	lg_st.content_margin_top = 4
+	lg_st.content_margin_bottom = 4
+	ai_legend.add_theme_stylebox_override("panel", lg_st)
+	var lg_hb := HBoxContainer.new()
+	lg_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	lg_hb.add_theme_constant_override("separation", 8)
+	lg_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ai_legend.add_child(lg_hb)
+	var lg_swatch := ColorRect.new()
+	lg_swatch.custom_minimum_size = Vector2(22, 5)
+	lg_swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lg_swatch.color = Color("#22d3ee")
+	lg_swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lg_hb.add_child(lg_swatch)
+	var lg_lbl := Label.new()
+	lg_lbl.text = "AI推荐路线"
+	lg_lbl.add_theme_font_size_override("font_size", 13)
+	lg_lbl.add_theme_color_override("font_color", Color("#a5f3fc"))
+	lg_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lg_hb.add_child(lg_lbl)
+	add_child(ai_legend)
+
 	# 仅在战斗中看图（返回战斗）或三幕通关（重新开始）时右下角浮现极简小钮；正常选点时隐藏，直接点节点图标进房！
 	_enter_btn = _make_btn("返回战斗", Vector2(132, 40), Color(0.08, 0.12, 0.18, 0.90), Color("#fde047"))
 	_enter_btn.anchor_left = 1.0
@@ -1053,6 +1095,11 @@ func _rebuild_branch_map() -> void:
 	var lane_step: float = lane_band_w / float(maxi(1, total_lanes - 1)) if total_lanes > 1 else 0.0
 	var bottom_y: float = total_h - MAP_PAD_BOTTOM
 
+	var owned_rel_m: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
+	_ai_recommended_path = [] if _is_run_victory else DeckDraftAdvisor.compute_ai_recommended_map_path(
+		_graph, _last_cleared_id, _player_hp, _player_max_hp, _player_gold, _deck_ids, owned_rel_m, _difficulty_level
+	)
+
 	var nodes: Array = _graph.get("nodes", [])
 	for raw_n in nodes:
 		var node: Dictionary = raw_n
@@ -1083,7 +1130,7 @@ func _rebuild_branch_map() -> void:
 		if _available_ids.has(nid) and _active_node_panel == null:
 			_active_node_panel = icon_node
 
-	_branch_canvas.configure(nodes, _node_centers_by_id, _visited_ids, _last_cleared_id, _available_ids, theme_c)
+	_branch_canvas.configure(nodes, _node_centers_by_id, _visited_ids, _last_cleared_id, _available_ids, theme_c, _ai_recommended_path)
 	if _doodle_canvas != null:
 		_doodle_canvas.queue_redraw()
 	_refresh_floating_action_btn()
@@ -1108,7 +1155,9 @@ func _build_pure_icon_node(node: Dictionary, sz: float) -> Control:
 	holder.size = Vector2(sz, sz)
 	holder.mouse_filter = Control.MOUSE_FILTER_PASS
 
-	var glyph := _NodeGlyphIcon.new(icon_type, sz, is_visited, is_avail or is_reenterable)
+	var is_ai_path_node: bool = (not _is_run_victory and _ai_recommended_path.has(nid) and nid != _last_cleared_id)
+	var is_ai_next_node: bool = (is_ai_path_node and is_avail)
+	var glyph := _NodeGlyphIcon.new(icon_type, sz, is_visited, is_avail or is_reenterable, is_ai_path_node, is_ai_next_node)
 	glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.add_child(glyph)
 	_node_glyphs_by_id[nid] = glyph
@@ -1557,15 +1606,17 @@ class _BranchMapCanvas extends Control:
 	var _visited: Array[int] = []
 	var _last_cleared: int = -1
 	var _available: Array[int] = []
+	var _ai_path: Array[int] = []
 	var _theme_c: Color = Color("#eab308")
 
-	func configure(nodes: Array, centers: Dictionary, visited: Array[int], last_cleared: int, available: Array[int], theme_c: Color) -> void:
+	func configure(nodes: Array, centers: Dictionary, visited: Array[int], last_cleared: int, available: Array[int], theme_c: Color, ai_path: Array[int] = []) -> void:
 		_nodes = nodes
 		_centers = centers
 		_visited = visited
 		_last_cleared = last_cleared
 		_available = available
 		_theme_c = theme_c
+		_ai_path = ai_path.duplicate()
 		queue_redraw()
 
 	func _draw() -> void:
@@ -1602,6 +1653,37 @@ class _BranchMapCanvas extends Control:
 					var q1: Vector2 = _cubic_bezier(p1, Vector2(p1.x, mid_y), Vector2(p2.x, mid_y), p2, t1)
 					draw_line(q0, q1, col, width, false)
 
+		# 顶层覆盖：用电光青双层荧光马克笔顺滑勾画出整条 AI 推荐最优路线（从当前位置直达关底 Boss！）
+		if _ai_path.size() >= 2:
+			var glow_col := Color(0.13, 0.83, 0.93, 0.30)
+			var core_col := Color("#22d3ee")
+			for pi in range(_ai_path.size() - 1):
+				var u_id: int = _ai_path[pi]
+				var v_id: int = _ai_path[pi + 1]
+				if not _centers.has(u_id) or not _centers.has(v_id):
+					continue
+				var a1: Vector2 = _centers[u_id]
+				var a2: Vector2 = _centers[v_id]
+				var mid_ay: float = (a1.y + a2.y) * 0.5
+				var segs_a: int = 12
+				var pts := PackedVector2Array()
+				for sa in range(segs_a + 1):
+					var ta: float = float(sa) / float(segs_a)
+					pts.append(_cubic_bezier(a1, Vector2(a1.x, mid_ay), Vector2(a2.x, mid_ay), a2, ta))
+				# 外层宽荧光笔晕 + 内层实心高亮画笔（严禁 antialiased=true，100% WebGL2 安全）
+				draw_polyline(pts, glow_col, 11.0, false)
+				draw_polyline(pts, core_col, 4.2, false)
+				# 每段中点绘制朝向 Boss 的前进方向小箭头
+				var mp: Vector2 = pts[int(segs_a / 2)]
+				var mp_next: Vector2 = pts[mini(segs_a, int(segs_a / 2) + 1)]
+				var dir_v: Vector2 = (mp_next - mp).normalized()
+				if dir_v.length() > 0.1:
+					var perp: Vector2 = Vector2(-dir_v.y, dir_v.x)
+					var tip: Vector2 = mp + dir_v * 6.5
+					var wing1: Vector2 = mp - dir_v * 4.5 + perp * 5.8
+					var wing2: Vector2 = mp - dir_v * 4.5 - perp * 5.8
+					draw_colored_polygon(PackedVector2Array([tip, wing1, wing2]), Color("#67e8f9"))
+
 	func _cubic_bezier(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, t: float) -> Vector2:
 		var u: float = 1.0 - t
 		return (u * u * u) * p0 + (3.0 * u * u * t) * p1 + (3.0 * u * t * t) * p2 + (t * t * t) * p3
@@ -1613,13 +1695,17 @@ class _NodeGlyphIcon extends Control:
 	var _sz: float = 68.0
 	var _is_visited: bool = false
 	var _is_avail: bool = false
+	var _is_ai_path: bool = false
+	var _is_ai_next: bool = false
 	var _pulse: float = 0.0
 
-	func _init(p_type: String, p_sz: float, p_visited: bool, p_avail: bool) -> void:
+	func _init(p_type: String, p_sz: float, p_visited: bool, p_avail: bool, p_ai_path: bool = false, p_ai_next: bool = false) -> void:
 		_icon_type = p_type
 		_sz = p_sz
 		_is_visited = p_visited
 		_is_avail = p_avail
+		_is_ai_path = p_ai_path
+		_is_ai_next = p_ai_next
 		custom_minimum_size = Vector2(p_sz, p_sz)
 		size = Vector2(p_sz, p_sz)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1631,7 +1717,17 @@ class _NodeGlyphIcon extends Control:
 	func _draw() -> void:
 		var c := Vector2(size.x * 0.5, size.y * 0.5)
 		var r: float = minf(size.x, size.y) * 0.42
-		var alpha: float = 1.0 if (_is_avail or _is_visited or _icon_type == "boss") else 0.72
+		var alpha: float = 1.0 if (_is_avail or _is_visited or _is_ai_path or _icon_type == "boss") else 0.72
+
+		# AI 推荐路线手绘电光青马克圈（经过节点轻柔青圈，下一步推荐节点高亮青色脉冲双环！）
+		if _is_ai_path and not _is_visited:
+			if _is_ai_next:
+				var ai_r: float = r + 6.0 + _pulse * 5.0
+				draw_circle(c, r + 4.0, Color(0.13, 0.83, 0.93, 0.22 + _pulse * 0.14))
+				draw_arc(c, ai_r, 0.0, TAU, 36, Color(0.13, 0.83, 0.93, 0.65 + _pulse * 0.35), 3.8, false)
+			else:
+				draw_circle(c, r + 2.5, Color(0.13, 0.83, 0.93, 0.12))
+				draw_arc(c, r + 3.5, 0.0, TAU, 32, Color(0.13, 0.83, 0.93, 0.75), 2.8, false)
 
 		# 可选节点：经典脉冲呼吸金光圆环
 		if _is_avail:

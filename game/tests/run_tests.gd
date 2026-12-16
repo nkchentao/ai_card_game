@@ -6250,3 +6250,21 @@ func _test_mystery_event_and_counterfactual_drafting() -> void:
 	rv_ai.open_rest_site("营火休息处", starter_d, 80, 80, 100, 0, {})
 	_assert_true(rv_ai._smith_ai_badge.visible and not rv_ai._rest_ai_badge.visible, "休息处 UI 满血时必须仅【锻造】亮 AI 标且【休息】零标记")
 	rv_ai.free()
+
+	# 7. AI 推荐地图路线 DAG 动态规划与 RunMapView 电光青荧光画笔标注验收
+	var ai_path: Array[int] = DeckDraftAdvisor.compute_ai_recommended_map_path(g_ev, -1, 75, 80, 150, starter_d, [], 5)
+	_assert_true(ai_path.size() >= 10, "AI 推荐地图路线必须覆盖从第 0 层到关底 Boss 的完整路径（实际节点数=%d）" % ai_path.size())
+	_assert_eq(ai_path[ai_path.size() - 1], int(g_ev.get("boss_node_id", -1)), "AI 推荐地图路线终点必须是本幕关底 Boss 节点")
+	var g_nodes_map: Dictionary = {}
+	for gn in g_ev.get("nodes", []):
+		if gn is Dictionary:
+			g_nodes_map[int((gn as Dictionary).get("id", -1))] = gn
+	for pi_k in range(ai_path.size() - 1):
+		var u_nd: Dictionary = g_nodes_map.get(ai_path[pi_k], {})
+		var nx_list: Array = u_nd.get("next_ids", [])
+		_assert_true(nx_list.has(ai_path[pi_k + 1]), "AI 推荐路线相邻节点 %d -> %d 必须是地图合法连通边" % [ai_path[pi_k], ai_path[pi_k + 1]])
+	var mv_ai := RunMapView.new()
+	mv_ai.setup(card_db, enemy_db)
+	mv_ai.show_branch_map(g_ev, [], -1, starter_d, "铁甲战士", 5, 75, 80, 150, {})
+	_assert_eq(mv_ai._ai_recommended_path.size(), ai_path.size(), "RunMapView 必须同步生成并向画布传入完整的 AI 推荐路线")
+	mv_ai.free()
