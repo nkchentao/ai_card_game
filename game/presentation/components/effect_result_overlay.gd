@@ -226,8 +226,9 @@ func _make_relic_card(rel: Dictionary) -> PanelContainer:
 
 	var badge_center := CenterContainer.new()
 	vb.add_child(badge_center)
-	var badge := RelicBadgeWidget.new()
-	badge.setup(rel, 54.0)
+	var badge := RelicBadgeWidget.new(rel)
+	badge.custom_minimum_size = Vector2(54.0, 54.0)
+	badge.size = Vector2(54.0, 54.0)
 	badge_center.add_child(badge)
 
 	var tl := Label.new()

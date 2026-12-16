@@ -6355,8 +6355,11 @@ func _test_mystery_event_and_counterfactual_drafting() -> void:
 	var ov_res := EffectResultOverlay.new()
 	ov_res.setup(card_db)
 	var cont_hit: Array[bool] = [false]
-	ov_res.open_result("【磨刀石 · 宝物生效】", whet_det, func() -> void: cont_hit[0] = true)
-	_assert_true(ov_res.visible and ov_res._body_box.get_child_count() == 2, "EffectResultOverlay 必须以实体卡牌对照展示磨刀石升级的全部 2 张牌")
+	var whet_show: Dictionary = whet_det.duplicate(true)
+	whet_show["gained_relics"] = [whet_rel]
+	whet_show["gained_potions"] = [pdb.get_potion("fire_potion")]
+	ov_res.open_result("【磨刀石 · 宝物生效】", whet_show, func() -> void: cont_hit[0] = true)
+	_assert_true(ov_res.visible and ov_res._body_box.get_child_count() == 4, "EffectResultOverlay 必须以实体卡牌+宝物+药水卡片展示全部变动明细")
 	ov_res.close_overlay()
 	_assert_true(not ov_res.visible and cont_hit[0], "点击继续关闭 EffectResultOverlay 后必须隐藏并触发回调")
 	ov_res.free()
