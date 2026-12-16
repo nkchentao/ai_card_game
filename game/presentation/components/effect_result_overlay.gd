@@ -18,7 +18,7 @@ var _on_continue_cb: Callable = Callable()
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	color = Color(0.03, 0.05, 0.09, 0.94)
+	color = Color(0.04, 0.06, 0.11, 0.84)
 	visible = false
 	z_index = 260
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -32,16 +32,31 @@ func setup(card_db: CardDatabase) -> void:
 func _build_ui() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 26)
-	margin.add_theme_constant_override("margin_bottom", 92)
+	margin.add_theme_constant_override("margin_left", 36)
+	margin.add_theme_constant_override("margin_right", 36)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 94)
 	add_child(margin)
+
+	var frame := PanelContainer.new()
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var fst := StyleBoxFlat.new()
+	fst.bg_color = Color(0.09, 0.13, 0.21, 0.96)
+	fst.border_color = Color("#eab308")
+	fst.set_border_width_all(2)
+	fst.set_corner_radius_all(16)
+	fst.content_margin_left = 22
+	fst.content_margin_right = 22
+	fst.content_margin_top = 18
+	fst.content_margin_bottom = 18
+	frame.add_theme_stylebox_override("panel", fst)
+	margin.add_child(frame)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_theme_constant_override("separation", 14)
-	margin.add_child(vb)
+	frame.add_child(vb)
 
 	_title_lbl = Label.new()
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

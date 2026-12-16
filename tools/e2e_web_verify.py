@@ -192,11 +192,13 @@ def main() -> int:
                 time.sleep(1.8)
                 shot_neow = out_dir / "e2e_04a_ancient_neow.png"
                 page.screenshot(path=str(shot_neow))
-                # 选中中央第 2 张涅奥赐福卡，并点击右下角【确认】进入极简纯图标分支爬塔地图
+                # 选中中央第 2 张涅奥赐福卡，并点击右下角【确认】；若抽中立即升级/变化/加牌先古宝物会弹出【先古赐福生效】结果对照屏，顺手点右下角【继续 →】关闭再进入地图
                 page.mouse.click(640, 410)
                 time.sleep(0.5)
                 page.mouse.click(1162, 668)
-                time.sleep(1.5)
+                time.sleep(1.2)
+                page.mouse.click(1160, 668)
+                time.sleep(1.0)
 
                 shot_map = out_dir / "e2e_04_map.png"
                 page.screenshot(path=str(shot_map))
