@@ -531,24 +531,24 @@ static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: fl
 				best_tgt_threat = th
 				primary_tgt = ei
 
-	# 决定是否值得考虑喝药水以及所需最低收益门槛（非 Boss 战严控省药，把顶级核弹药全部留给守关 Boss！）
+	# 决定是否值得考虑喝药水以及所需最低收益门槛（非 Boss 战严控省药，但 Act 3 高压怪残血绝不硬扛白给！）
 	var should_consider: bool = false
 	var min_gain: float = 58.0
 	if is_lethal_danger:
 		should_consider = true
 		min_gain = 6.0
-	elif hp_ratio < 0.36 and raw_inc >= 12:
+	elif hp_ratio < 0.44 and raw_inc >= 12:
 		should_consider = true
-		min_gain = 22.0
+		min_gain = 18.0
 	elif is_boss and alive_hp_sum >= 20:
 		should_consider = true
 		min_gain = 9.0
-	elif is_hard_fight and (hp_ratio < 0.48 or slots_full) and alive_hp_sum >= 40:
+	elif (is_hard_fight or alive_hp_sum >= 175) and (hp_ratio < 0.54 or slots_full) and alive_hp_sum >= 40:
 		should_consider = true
-		min_gain = 32.0
+		min_gain = 28.0
 	elif slots_full and alive_hp_sum >= 40 and raw_inc >= 14:
 		should_consider = true
-		min_gain = 38.0
+		min_gain = 36.0
 
 	if not should_consider:
 		return {}
@@ -1027,13 +1027,20 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		return -85000.0 + desperation_tiebreak
 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
-	# Phase 22.0 分场景控血与 Boss 决战均衡比：
-	# - 普通小怪 / 精英战：保持钢铁控血（5.65 / 7.10 / 10.2 / 14.0），杜绝白板打击跟小怪换血；
-	# - 守关 Boss 战（打完跨幕回 80% 血，Act 3 打完直接通关！）：血线健康时释放进攻侵略性（3.25 / 4.45），
-	#   彻底杜绝满血进 Boss 战光叠甲不输出、拖到 T23~T113 被瀑布巨兽蒸汽/沙漏/实验体滚雪球拖死！
+	var boss_max_hp_sum: int = 0
+	for eb0 in st.enemies:
+		if eb0.is_alive() or eb0.is_dormant:
+			boss_max_hp_sum += eb0.max_hp + eb0.get_status("adaptable") * 220
+	# Phase 22.1 精准分幕 Boss 攻守平衡：
+	# - 普通小怪 / 精英战：保持钢铁控血（5.65 / 7.10 / 10.2 / 14.0）；
+	# - Act 1 Boss（<=320 总血，瀑布巨兽/仪式兽/族母）：偏激进速杀（3.60 / 4.85 / 8.20 / 13.5），彻底杜绝僵局；
+	# - Act 2/3 终极高压 Boss（>320 总血，女王/实验体/永世沙漏/知识恶魔）：稳健控血兼顾进攻（4.85 / 6.30 / 9.40 / 13.8），绝不前 4 回合卖血暴毙！
 	var hp_weight: float = 5.65
 	if st.encounter_tier == "boss":
-		hp_weight = 3.25 if hp_ratio >= 0.65 else (4.45 if hp_ratio >= 0.40 else (7.80 if hp_ratio >= 0.22 else 13.5))
+		if boss_max_hp_sum <= 320:
+			hp_weight = 3.60 if hp_ratio >= 0.65 else (4.85 if hp_ratio >= 0.40 else (8.20 if hp_ratio >= 0.22 else 13.5))
+		else:
+			hp_weight = 4.85 if hp_ratio >= 0.65 else (6.30 if hp_ratio >= 0.40 else (9.40 if hp_ratio >= 0.22 else 13.8))
 	else:
 		hp_weight = 5.65 if hp_ratio >= 0.65 else (7.10 if hp_ratio >= 0.35 else (10.20 if hp_ratio >= 0.18 else 14.0))
 
@@ -1190,18 +1197,25 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			burned_core_pen += 12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)
 		score -= burned_core_pen
 
-	# 清理黏液/灼伤等牌库污染：只要花 1 费烧掉黏液，未来每轮循环少卡 1 个抽牌位，防止 T6~T8 满手黏液卡死！
+	# 清理黏液/碎屑/灼伤等牌库污染：只要花 1 费烧掉黏液/碎屑，未来每轮循环少卡 1 个抽牌位，防止 T6~T8 满手垃圾卡死！
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
-			junk_pen += 14.0 if jc.definition.id == "slimed" else (9.0 if jc.definition.id in ["burn", "decay"] else 4.0)
+			junk_pen += 14.0 if jc.definition.id in ["slimed", "debris"] else (9.0 if jc.definition.id in ["burn", "decay"] else 4.0)
 	for jc2 in st.discard_pile:
 		if jc2.definition != null and jc2.definition.type in ["status", "curse"]:
-			junk_pen += 12.0 if jc2.definition.id == "slimed" else 4.0
+			junk_pen += 12.0 if jc2.definition.id in ["slimed", "debris"] else 4.0
 	for jc3 in st.draw_pile:
 		if jc3.definition != null and jc3.definition.type in ["status", "curse"]:
-			junk_pen += 12.0 if jc3.definition.id == "slimed" else 4.0
+			junk_pen += 12.0 if jc3.definition.id in ["slimed", "debris"] else 4.0
 	score -= junk_pen
+	# 己方灾厄与《精神过载》自杀风控：长战中每层 neurosurge 持续叠加自杀灾厄，给予严厉扣分！
+	var p_doom: int = p.get_status("doom")
+	if p_doom > 0:
+		score -= float(p_doom) * (3.8 if p_doom * 2 >= p.hp else 1.8)
+	var p_neuro: int = p.get_status("neurosurge")
+	if p_neuro > 0 and total_enemy_hp >= 120.0:
+		score -= float(p_neuro) * 14.0 * fight_horizon
 
 	if st.has_relic_effect_flag("conserve_energy"):
 		score += float(st.energy) * 7.0

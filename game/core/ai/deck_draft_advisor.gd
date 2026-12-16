@@ -853,9 +853,9 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 			"add_copy_to_pile":
 				var c_add_id: String = str(ef.get("card_id", ""))
 				var c_add_n: float = maxf(1.0, _resolve_static_amount(ef.get("count", ef.get("amount", 1))))
-				if c_add_id in ["burn", "void", "wound", "dazed", "slimed", "decay"]:
-					# 严惩往自己牌堆塞灼伤/虚空/伤口/晕眩的负面副作用（防止狂抓多张超频/内核加速塞爆牌库！）
-					var clog_pen: float = 11.5 if c_add_id in ["burn", "void", "wound"] else 6.5
+				if c_add_id in ["burn", "void", "wound", "dazed", "slimed", "decay", "debris"]:
+					# 严惩往自己牌堆塞灼伤/虚空/伤口/晕眩/黏液/碎屑的负面副作用（防止狂抓多张超频/污秽攻击塞爆牌库！）
+					var clog_pen: float = 12.5 if c_add_id in ["burn", "void", "wound", "slimed", "debris"] else 7.5
 					utility_val -= c_add_n * clog_pen
 				elif c_add_id == "soul":
 					draw_total += c_add_n * 0.45
@@ -872,10 +872,22 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 			"add_card_to_hand", "add_named_card_to_hand", "create_card":
 				var cid_add: String = str(ef.get("card_id", ""))
 				var cnt_add: float = maxf(1.0, _resolve_static_amount(ef.get("count", ef.get("amount", 1))))
-				if cid_add == "shiv":
+				if cid_add in ["burn", "void", "wound", "dazed", "slimed", "decay", "debris"]:
+					# 严禁把《碰撞轨迹》等往手里塞碎屑/废牌的负面副作用当成正面生牌倒加分！
+					utility_val -= cnt_add * (10.5 if cid_add in ["burn", "void", "wound", "debris", "slimed"] else 6.5)
+				elif cid_add == "shiv":
 					dmg_total += cnt_add * (4.8 + float(mini(4, shiv_density)) * 1.0)
 				else:
 					utility_val += cnt_add * 4.5
+			"fill_hand_with_card":
+				var f_cid: String = str(ef.get("card_id", ""))
+				if f_cid in ["burn", "void", "wound", "dazed", "slimed", "decay", "debris"]:
+					# 《迫降》用碎屑填满整手牌在长战 Boss 中严重堵塞抽牌循环，给予严厉负面代价折算！
+					utility_val -= 28.0
+				elif f_cid == "shiv":
+					dmg_total += 16.0 + float(mini(4, shiv_density)) * 2.5
+				else:
+					utility_val += 8.0
 			"register_rule":
 				var rid_reg: String = str(ef.get("rule_id", ""))
 				is_scaling = true
@@ -936,7 +948,7 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 								blk_total += absf(amt) * 4.5 * t_mult
 								utility_val += absf(amt) * 3.5 * t_mult
 							else:
-								utility_val -= amt * 5.2 * t_mult
+								utility_val -= amt * 11.5 * t_mult
 						else:
 							is_scaling = true
 							utility_val += amt * 7.8
@@ -969,6 +981,9 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 					"borrowed_time_cost":
 						# 《预借时间》让本回合全牌费 +1，极高负面代价，严防 AI 当成无代价 +4 费神卡狂抓！
 						utility_val -= 24.0
+					"neurosurge":
+						# 《精神过载》每回合给自己叠 3 层灾厄，打 8~12 回合的 A10 Boss 极易把玩家直接处决暴毙！
+						utility_val -= 34.0
 					"temp_focus":
 						# 临时集中：正面为短期充能球增益，负面（如超能光束降集中）会严重破坏充能球体系！
 						if amt < 0.0:
