@@ -1032,9 +1032,9 @@ func _rebuild_branch_map() -> void:
 		if _peek_mode:
 			_reenter_room_btn.text = "重开战斗"
 			_reenter_room_btn.tooltip_text = "放弃当前战局进度，重新挑战本场战斗"
-		elif _reenterable_node_id >= 0 and _reenterable_kind in ["combat", "shop", "rest", "treasure"]:
+		elif _reenterable_node_id >= 0 and _reenterable_kind in ["combat", "shop", "rest", "treasure", "event"]:
 			_reenter_room_btn.text = "重开上房"
-			var kind_cn: String = "上一场战斗" if _reenterable_kind == "combat" else ("上一个商店" if _reenterable_kind == "shop" else ("上一个休息处" if _reenterable_kind == "rest" else "上一个宝箱"))
+			var kind_cn: String = "上一场战斗" if _reenterable_kind == "combat" else ("上一个商店" if _reenterable_kind == "shop" else ("上一个休息处" if _reenterable_kind == "rest" else ("上一个神秘事件" if _reenterable_kind == "event" else "上一个宝箱")))
 			_reenter_room_btn.tooltip_text = "回滚状态并重开进入地图前的%s" % kind_cn
 		else:
 			_reenter_room_btn.text = "重开本局"
@@ -1097,7 +1097,7 @@ func _build_pure_icon_node(node: Dictionary, sz: float) -> Control:
 	var tier: String = str(node.get("tier", "normal"))
 	var is_visited: bool = _visited_ids.has(nid)
 	var is_avail: bool = (not _peek_mode and _available_ids.has(nid))
-	var is_reenterable: bool = (not _peek_mode and not _is_run_victory and nid == _reenterable_node_id and _reenterable_kind in ["shop", "rest", "treasure"])
+	var is_reenterable: bool = (not _peek_mode and not _is_run_victory and nid == _reenterable_node_id and _reenterable_kind in ["shop", "rest", "treasure", "event"])
 
 	var icon_type: String = kind
 	if kind == "combat":
@@ -1718,6 +1718,16 @@ class _NodeGlyphIcon extends Control:
 				draw_circle(c + Vector2(r * 0.16, -r * 0.08), r * 0.54, Color(0.98, 0.80, 0.10, alpha))
 				draw_circle(c + Vector2(r * 0.16, -r * 0.08), r * 0.34, Color(1.0, 0.95, 0.55, alpha))
 				draw_rect(Rect2(c + Vector2(r * 0.08, -r * 0.26), Vector2(r * 0.16, r * 0.36)), Color(0.72, 0.42, 0.04, alpha), true)
+			"event":
+				# 神秘事件：青紫秘银发光「?」问号徽章（对齐 STS2 未知房间）
+				var ev_col := Color(0.56, 0.36, 0.96, alpha)
+				var ev_hi := Color(0.84, 0.72, 1.0, alpha)
+				draw_circle(c, r * 0.74, Color(0.14, 0.08, 0.28, alpha * 0.88))
+				draw_arc(c, r * 0.74, 0.0, TAU, 28, ev_col, 2.6)
+				# 手绘高辨识度问号弧线 + 底部圆点（纯线段/圆形，零 antialiased=true 保证 WebGL2 安全）
+				draw_arc(c + Vector2(0.0, -r * 0.18), r * 0.26, PI * 0.92, TAU + PI * 0.25, 16, ev_hi, 3.2)
+				draw_line(c + Vector2(r * 0.16, r * 0.02), c + Vector2(0.0, r * 0.22), ev_hi, 3.2)
+				draw_circle(c + Vector2(0.0, r * 0.42), r * 0.11, ev_hi)
 			"treasure":
 				# 宝箱：海蓝鎏金宝箱
 				draw_rect(Rect2(c + Vector2(-r * 0.60, -r * 0.28), Vector2(r * 1.20, r * 0.82)), Color(0.04, 0.44, 0.68, alpha), true)

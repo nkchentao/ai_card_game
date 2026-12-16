@@ -191,7 +191,7 @@ func _ready() -> void:
 	add_child(_rest_view)
 
 	_shop_view = ShopView.new()
-	_shop_view.setup(_card_db, _synergy_svc)
+	_shop_view.setup(_card_db, _synergy_svc, _enemy_db)
 	_shop_view.set_relic_database(_relic_db)
 	_shop_view.set_potion_database(_potion_db)
 	_shop_view.shop_closed.connect(_on_shop_closed)
@@ -585,6 +585,12 @@ func _on_enter_graph_node(node_id: int) -> void:
 		_capture_room_entry_snapshot(node_id, "treasure", t_seed, title)
 		_map_view.open_treasure_overlay(55, t_seed)
 		return
+	if kind == "event":
+		_battle_seed_counter += 23
+		var e_seed: int = _battle_seed_counter * 37 + node_id * 29
+		_capture_room_entry_snapshot(node_id, "event", e_seed, title)
+		_open_mystery_event_overlay(e_seed)
+		return
 
 	_hide_all_views()
 	if kind == "rest":
@@ -769,6 +775,14 @@ func _on_reenter_last_room_requested() -> void:
 			var t_seed: int = int(_room_entry_snapshot.get("room_seed", _battle_seed_counter * 31))
 			_show_run_map(false)
 			_map_view.open_treasure_overlay(55, t_seed)
+			return
+		elif snap_kind == "event":
+			_reenterable_node_id = -1
+			_reenterable_kind = ""
+			_restore_room_entry_snapshot()
+			var e_seed: int = int(_room_entry_snapshot.get("room_seed", _battle_seed_counter * 37))
+			_show_run_map(false)
+			_open_mystery_event_overlay(e_seed)
 			return
 	if not _run_start_deck_ids.is_empty():
 		_begin_new_run(_run_start_deck_ids, _run_start_hero_title, _run_start_difficulty)
@@ -987,8 +1001,63 @@ func _open_ancient_encounter_for_act(act_num: int, is_boss_transition: bool, hea
 	_map_view.open_growth_choice_overlay(header, sub, options, is_boss_transition)
 
 
+func _open_mystery_event_overlay(seed_val: int) -> void:
+	var act_num: int = 1 if (_current_act_id == "overgrowth" or _current_act_id == "underdocks") else (2 if _current_act_id == "hive" else 3)
+	var ev_rng := SeededRNG.new(seed_val)
+	var ev_data: Dictionary = MysteryEventService.roll_event(act_num, ev_rng, _run_hp, _run_max_hp, _run_gold, _last_deck_ids)
+	var rs_eval: Dictionary = {
+		"hp": _run_hp, "max_hp": _run_max_hp, "gold": _run_gold,
+		"deck_ids": _last_deck_ids.duplicate(), "bonuses": _run_bonuses.duplicate(true), "potions": _run_potions.duplicate(true)
+	}
+	var ev_advs: Array[Dictionary] = MysteryEventService.evaluate_event_options(ev_data, rs_eval, _card_db)
+	var opts: Array[Dictionary] = []
+	var raw_opts: Array = ev_data.get("options", [])
+	for i in range(raw_opts.size()):
+		var o: Dictionary = (raw_opts[i] as Dictionary).duplicate(true)
+		o["mystery_event"] = true
+		o["event_seed"] = seed_val
+		if i < ev_advs.size():
+			var t_lvl: int = int(ev_advs[i].get("tier", 0))
+			if t_lvl == DeckDraftAdvisor.TIER_STRONG:
+				o["ai_badge"] = "★ AI强推"
+			elif t_lvl == DeckDraftAdvisor.TIER_MEDIUM:
+				o["ai_badge"] = "◆ AI推荐"
+		opts.append(o)
+	var header: String = "【？ 神秘事件 · %s】" % str(ev_data.get("title", "未知奇遇"))
+	var sub: String = "%s\n请选择一项行动：" % str(ev_data.get("subtitle", ""))
+	_map_view.open_growth_choice_overlay(header, sub, opts, false)
+
+
 func _on_growth_option_chosen(option: Dictionary, is_boss_transition: bool) -> void:
 	SoundManager.sfx("relic_trigger")
+	if bool(option.get("mystery_event", false)):
+		var e_seed: int = int(option.get("event_seed", _battle_seed_counter * 37))
+		var rs: Dictionary = {
+			"hp": _run_hp, "max_hp": _run_max_hp, "gold": _run_gold,
+			"deck_ids": _last_deck_ids.duplicate(), "bonuses": _run_bonuses.duplicate(true), "potions": _run_potions.duplicate(true)
+		}
+		var active_rdb: RelicDatabase = _get_active_relic_db()
+		if active_rdb == null:
+			active_rdb = _relic_db
+		MysteryEventService.apply_event_option(option, rs, _card_db, active_rdb, _potion_db, SeededRNG.new(e_seed + 13), _get_active_allowed_card_pools())
+		_run_hp = int(rs["hp"])
+		_run_max_hp = int(rs["max_hp"])
+		_run_gold = int(rs["gold"])
+		_last_deck_ids.clear()
+		for cid in rs.get("deck_ids", []):
+			_last_deck_ids.append(str(cid))
+		_run_bonuses = (rs["bonuses"] as Dictionary).duplicate(true)
+		_run_potions.clear()
+		for pp in rs.get("potions", []):
+			if pp is Dictionary:
+				_run_potions.append((pp as Dictionary).duplicate(true))
+		if _active_node_id >= 0 and not _visited_node_ids.has(_active_node_id):
+			_visited_node_ids.append(_active_node_id)
+		_current_node_id = _active_node_id
+		_reenterable_node_id = _active_node_id
+		_reenterable_kind = "event"
+		_show_run_map(false)
+		return
 	var relic_opt: Variant = option.get("relic", null)
 	if relic_opt is Dictionary and not (relic_opt as Dictionary).is_empty():
 		_grant_relic_to_run(relic_opt as Dictionary)

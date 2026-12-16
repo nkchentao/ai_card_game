@@ -448,7 +448,10 @@ static func generate_act_graph(act_id: String, enemy_db: EnemyDatabase, seed_val
 			# 第 13 层(floor=12)前瞻防死锁：Floor 13 禁止火堆，若到 Floor 12 已累计 >=3 战，直接放火堆确保绝不出现五连战
 			chosen_slot = "rest"
 		else:
-			var roll_pool: Array[Dictionary] = [{"type": "normal", "w": 46}]
+			var roll_pool: Array[Dictionary] = [{"type": "normal", "w": 30}]
+			if f >= 1 and f <= NUM_FLOORS - 2:
+				var ev_w: int = 12 if parent_types.has("event") else (18 if sibling_types.has("event") else 28)
+				roll_pool.append({"type": "event", "w": ev_w})
 			if allow_elite:
 				var ew: int = 12 if sibling_types.has("elite") else 22
 				if f >= 9 and in_min_elite == 0:
@@ -545,6 +548,14 @@ static func _assign_node_slot(
 		nd["portrait_path"] = ""
 		nd["title"] = "地精神秘商店"
 		nd["subtitle"] = "购买强力卡牌或移除冗余基础牌"
+	elif slot_type == "event":
+		nd["kind"] = "event"
+		nd["tier"] = "event"
+		nd["encounter_id"] = ""
+		nd["enemy_ids"] = []
+		nd["portrait_path"] = ""
+		nd["title"] = "神秘事件"
+		nd["subtitle"] = "充满未知抉择与丰厚奇遇的尖塔房间"
 	else:
 		if f <= 2:
 			var wc: int = int(cursors.get("weak", 0))
@@ -911,7 +922,7 @@ static func _rebalance_act_graph_paths(
 				if max_e_lim == 4:
 					order_e.reverse()
 				for cid in order_e:
-					if _get_node_slot_type(nodes[cid]) == "normal" and _can_set_slot_safely(cid, "elite", nodes, parents_by_id):
+					if _get_node_slot_type(nodes[cid]) in ["normal", "event"] and _can_set_slot_safely(cid, "elite", nodes, parents_by_id):
 						var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
 						_assign_node_slot(nodes[cid], "elite", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
 						var chk: Dictionary = analyze_act_graph_balance(graph)
@@ -929,7 +940,7 @@ static func _rebalance_act_graph_paths(
 			var rpath_min: Array[int] = _trace_prev_path(boss_id, st["min_r_prev"])
 			for max_r_lim in [5, 6]:
 				for cid in rpath_min:
-					if _get_node_slot_type(nodes[cid]) == "normal" and _can_set_slot_safely(cid, "rest", nodes, parents_by_id):
+					if _get_node_slot_type(nodes[cid]) in ["normal", "event"] and _can_set_slot_safely(cid, "rest", nodes, parents_by_id):
 						var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
 						_assign_node_slot(nodes[cid], "rest", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
 						var chk: Dictionary = analyze_act_graph_balance(graph)
@@ -965,7 +976,7 @@ static func _rebalance_act_graph_paths(
 				if max_s_lim == 4:
 					order_s.reverse()
 				for cid in order_s:
-					if _get_node_slot_type(nodes[cid]) == "normal" and _can_set_slot_safely(cid, "shop", nodes, parents_by_id):
+					if _get_node_slot_type(nodes[cid]) in ["normal", "event"] and _can_set_slot_safely(cid, "shop", nodes, parents_by_id):
 						var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
 						_assign_node_slot(nodes[cid], "shop", int(nodes[cid]["floor"]), weak_pool, normal_pool, elite_pool, cursors, enemy_db)
 						var chk: Dictionary = analyze_act_graph_balance(graph)
@@ -1003,8 +1014,10 @@ static func _rebalance_act_graph_paths(
 				var fl: int = int(nodes[cid]["floor"])
 				if _get_node_slot_type(nodes[cid]) != "normal":
 					continue
-				for alt_t in ["shop", "rest"]:
-					if not _can_set_slot_safely(cid, alt_t, nodes, parents_by_id):
+				for alt_t in ["event", "shop", "rest"]:
+					if alt_t != "event" and not _can_set_slot_safely(cid, alt_t, nodes, parents_by_id):
+						continue
+					if alt_t == "event" and (fl < 1 or fl == 8 or fl >= 14):
 						continue
 					var backup: Dictionary = (nodes[cid] as Dictionary).duplicate(true)
 					_assign_node_slot(nodes[cid], alt_t, fl, weak_pool, normal_pool, elite_pool, cursors, enemy_db)

@@ -13,6 +13,7 @@ signal card_purchased(entry_id: String, cost: int)
 signal retry_shop_requested()
 
 var _card_db: CardDatabase = null
+var _enemy_db: EnemyDatabase = null
 var _synergy_svc: CardSynergyService = null
 var _relic_db: RelicDatabase = null
 var _potion_db: PotionDatabase = null
@@ -68,9 +69,10 @@ var _deck_overlay: ColorRect = null
 var _deck_grid: GridContainer = null
 
 
-func setup(card_db: CardDatabase, synergy_svc: CardSynergyService = null) -> void:
+func setup(card_db: CardDatabase, synergy_svc: CardSynergyService = null, enemy_db: EnemyDatabase = null) -> void:
 	_card_db = card_db
 	_synergy_svc = synergy_svc
+	_enemy_db = enemy_db
 	_build_ui()
 
 
@@ -685,7 +687,9 @@ func _refresh_ui() -> void:
 			"hp": _hp,
 			"max_hp": _max_hp,
 			"stage_index": maxi(3, _deck_ids.size() - 8),
+			"difficulty_level": _difficulty_level,
 			"owned_relics": _owned_relics,
+			"enemy_db": _enemy_db,
 			"role_id": _active_role_id
 		}
 	)

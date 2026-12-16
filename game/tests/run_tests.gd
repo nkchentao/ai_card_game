@@ -59,6 +59,7 @@ func _init() -> void:
 	_run_test("48_Steam商业级美术管线与全角色通用打击感VFXPlayer验收", _test_steam_commercial_art_pipeline_and_combat_feel)
 	_run_test("49_A10级束搜索AI自动战斗与商店奖励双档选牌提示验收", _test_a10_ai_auto_combat_and_draft_advisor)
 	_run_test("50_STS2药水系统与每幕先古之民赐福及AI药水决策全链路验收", _test_sts2_potions_and_ancients_system)
+	_run_test("51_STS2神秘事件节点与反事实实战模拟选牌及多回合Rollout验收", _test_mystery_event_and_counterfactual_drafting)
 
 	print("=== 测试结束：通过 %d 项，失败 %d 项 ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -6136,3 +6137,70 @@ func _test_sts2_potions_and_ancients_system() -> void:
 	sv_p.open_shop(["strike", "defend", "bash"], 300, 80, 80, 75, 21007, 5, "classic_ironclad", [])
 	_assert_eq(sv_p._potion_stock.size(), 3, "商店必须上架 3 瓶在售 STS2 药水")
 	sv_p.free()
+
+
+func _test_mystery_event_and_counterfactual_drafting() -> void:
+	var dbs: Dictionary = _load_dbs()
+	var card_db: CardDatabase = dbs["card_db"]
+	var enemy_db: EnemyDatabase = dbs["enemy_db"]
+	var relic_db := RelicDatabase.new()
+	relic_db.load_from_json(RelicDatabase.CLASSIC_PATH)
+	var pdb := PotionDatabase.new()
+	pdb.load_default_data()
+
+	# 1. 地图生成包含 ? 神秘事件节点且依然 100% 满足全路径平衡不变量
+	var g_ev: Dictionary = RunMapService.generate_act_graph("overgrowth", enemy_db, 20262101)
+	var ev_cnt: int = 0
+	for nd in g_ev.get("nodes", []):
+		if nd is Dictionary and str((nd as Dictionary).get("kind", "")) == "event":
+			ev_cnt += 1
+	_assert_true(ev_cnt >= 4, "第 1 幕爬塔分支地图必须包含多个 ? 神秘事件节点（实际=%d）" % ev_cnt)
+	var bal_ev: Dictionary = RunMapService.analyze_act_graph_balance(g_ev)
+	_assert_true(int(bal_ev["max_combat_streak_without_rest"]) <= RunMapService.MAX_COMBAT_STREAK_WITHOUT_REST, "含神秘事件地图必须严格遵守最多四连战无火堆不变量")
+
+	# 2. 神秘事件抽取、AI 推荐与状态应用校验
+	var rs: Dictionary = {
+		"hp": 55, "max_hp": 80, "gold": 120,
+		"deck_ids": ["strike", "strike", "defend", "defend", "bash", "shrug_it_off"],
+		"bonuses": {"max_energy": 3, "start_strength": 0, "start_dexterity": 0, "bonus_draw": 0, "relics": []},
+		"potions": []
+	}
+	var ev: Dictionary = MysteryEventService.build_event_by_id("purifier_shrine", 1, 55, 80, 120, rs["deck_ids"])
+	var ev_advs: Array[Dictionary] = MysteryEventService.evaluate_event_options(ev, rs, card_db)
+	_assert_eq(ev_advs.size(), 2, "神秘事件 AI 应为每个选项打分")
+	MysteryEventService.apply_event_option(ev["options"][0], rs, card_db, relic_db, pdb, SeededRNG.new(901), ["ironclad"])
+	_assert_eq((rs["deck_ids"] as Array).size(), 5, "净化圣坛移除基础打击后牌组应从 6 张精简至 5 张")
+
+	# 3. 业内共识反事实实战模拟选牌（DeckDraftAdvisor + enemy_db）实机运行校验
+	var starter_d: Array[String] = ["strike", "strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "bash"]
+	var offers_sim: Array = [
+		{"def": card_db.get_card("impervious"), "upgraded": false},
+		{"def": card_db.get_card("whirlwind"), "upgraded": false},
+		{"def": card_db.get_card("strike"), "upgraded": false}
+	]
+	var adv_sim: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
+		offers_sim, starter_d, card_db, null,
+		{"is_shop": false, "hp": 80, "max_hp": 80, "stage_index": 3, "difficulty_level": 5, "enemy_db": enemy_db, "role_id": "classic_ironclad"}
+	)
+	_assert_eq(adv_sim.size(), 3, "反事实实战模拟选牌应返回等长评估数组")
+	_assert_true(adv_sim[0].has("sim_delta"), "反事实实战模拟结果必须包含真实 sim_delta 字段")
+	_assert_eq(int(adv_sim[2]["tier"]), DeckDraftAdvisor.TIER_NONE, "基础《打击》经过实战模拟后必须保持零标识")
+
+	# 4. 极速 Rollout 策略（CombatAISolver.choose_fast_rollout_action）独立打赢首战校验
+	var c_fast := CombatController.new(card_db, enemy_db)
+	c_fast.start_combat(starter_d, ["fuzzy_wurm_crawler"], 21105, "铁甲战士", 3, 80, 80)
+	var guard_f: int = 0
+	while not c_fast.state.is_combat_over() and guard_f < 120:
+		guard_f += 1
+		var fmv: Dictionary = CombatAISolver.choose_fast_rollout_action(c_fast)
+		var fmt: String = str(fmv.get("type", "end_turn"))
+		if fmt == "play_card":
+			c_fast.play_card(int(fmv["card_uid"]), int(fmv["target_idx"]))
+		elif fmt == "hand_selection":
+			var uids_f: Array[int] = []
+			for u in fmv.get("uids", []):
+				uids_f.append(int(u))
+			c_fast.submit_hand_selections(uids_f)
+		else:
+			c_fast.end_player_turn()
+	_assert_eq(c_fast.state.phase, CombatState.Phase.VICTORY, "极速 Rollout 策略应能独立稳健打赢首战")

@@ -4575,6 +4575,8 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 			"stage_index": _stage_index,
 			"difficulty_level": _difficulty_level,
 			"owned_relics": active_relics_rew,
+			"run_bonuses": _run_bonuses_snapshot,
+			"enemy_db": _enemy_db,
 			"role_id": _active_role_id
 		}
 	)

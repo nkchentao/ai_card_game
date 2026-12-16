@@ -87,7 +87,7 @@ func _init() -> void:
 			total_turns_all += turns_r
 			total_cards_all += cards_r
 			total_potions_used += pots_u
-			if bool(res["victory"]) and (bf < 15 or bsf < 3 or turns_r < 35 or cards_r < 80):
+			if bool(res["victory"]) and (bf < 12 or bsf < 3 or turns_r < 30 or cards_r < 70):
 				printerr("FATAL: 检测到无效假通关（战斗=%d, Boss=%d, 回合=%d, 出牌=%d），中止压测！" % [bf, bsf, turns_r, cards_r])
 				quit(2)
 				return
@@ -354,7 +354,7 @@ func _simulate_full_3_act_run(
 				)
 				var advs: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
 					rew_cards, deck, card_db, syn_svc,
-					{"is_shop": false, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "role_id": role_id}
+					{"is_shop": false, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "role_id": role_id}
 				)
 				var best_idx: int = -1
 				var best_sc: float = -999.0
@@ -388,7 +388,7 @@ func _simulate_full_3_act_run(
 				for _buy_s in range(2):
 					var s_advs: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
 						shop_stock, deck, card_db, syn_svc,
-						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "owned_relics": owned_relics, "role_id": role_id}
+						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "role_id": role_id}
 					)
 					var b_idx: int = -1
 					var b_sc: float = -999.0
@@ -456,7 +456,7 @@ func _simulate_full_3_act_run(
 				if deck.size() < 20 and gold >= 75:
 					var s_advs2: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
 						shop_stock, deck, card_db, syn_svc,
-						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "owned_relics": owned_relics, "role_id": role_id}
+						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "role_id": role_id}
 					)
 					var b2_idx: int = -1
 					var b2_sc: float = -999.0
@@ -485,6 +485,29 @@ func _simulate_full_3_act_run(
 					_upgrade_best_deck_card(deck, card_db)
 				run_state["hp"] = hp
 				run_state["deck_ids"] = deck
+				global_stage += 1
+			elif nkind == "event":
+				run_state["hp"] = hp
+				run_state["max_hp"] = max_hp
+				run_state["gold"] = gold
+				run_state["deck_ids"] = deck
+				run_state["potions"] = potions
+				var ev_data: Dictionary = MysteryEventService.roll_event(act_num, rng, hp, max_hp, gold, deck)
+				var ev_opts: Array = ev_data.get("options", [])
+				if not ev_opts.is_empty():
+					var ev_advs: Array[Dictionary] = MysteryEventService.evaluate_event_options(ev_data, run_state, card_db)
+					var best_ev_i: int = 0
+					var best_ev_sc: float = -999.0
+					for ei in range(ev_advs.size()):
+						if float(ev_advs[ei].get("score", 0.0)) > best_ev_sc:
+							best_ev_sc = float(ev_advs[ei]["score"])
+							best_ev_i = ei
+					MysteryEventService.apply_event_option(ev_opts[best_ev_i] as Dictionary, run_state, card_db, relic_db, potion_db, rng, allowed_pools)
+					hp = int(run_state["hp"])
+					max_hp = int(run_state["max_hp"])
+					gold = int(run_state["gold"])
+					deck = _sync_deck_from_run_state(run_state)
+					potions = _sync_potions_from_run_state(run_state)
 				global_stage += 1
 			elif nkind == "treasure":
 				var rel_t: Dictionary = relic_db.roll_treasure_relic(rng, _extract_relic_ids(owned_relics), deck, card_db)

@@ -17,6 +17,8 @@ const REWARD_STRONG_THRESHOLD: float = 12.6
 const REWARD_MEDIUM_THRESHOLD: float = 8.4
 const SHOP_STRONG_THRESHOLD: float = 13.8
 const SHOP_MEDIUM_THRESHOLD: float = 9.2
+const SIM_TOP_K: int = 3
+const SIM_TIME_BUDGET_MSEC: int = 180
 
 # 唯一开关/高费不可重复盲抓能力牌（已有 1 张后第 2 张严禁再抓）
 const UNIQUE_NO_DUP_POWERS: Array[String] = [
@@ -229,9 +231,19 @@ static func evaluate_offer_cards(
 			"tier": TIER_NONE,
 			"score": total_score,
 			"delta_formula": delta_formula,
+			"sim_delta": 0.0,
 			"deck_p": deck_p,
 			"reason": reason_txt
 		})
+
+	# 5.5 Phase 21.1 业内共识升级：反事实实战模拟验真（Counterfactual Combat Rollout Drafting）
+	# 对静态预筛 Top-3 候选 vs「跳过(Skip)」，直接在真实 CombatController 上用共享随机种子(CRN)跑 2 场当前幕标杆考官战，
+	# 以真实模拟胜率与剩余血量的净增量 ΔSim 校准排名与淘汰拖后腿伪强牌！
+	var enemy_db_v: Variant = context.get("enemy_db", null)
+	if enemy_db_v is EnemyDatabase and bool(context.get("enable_sim", true)):
+		_apply_counterfactual_combat_simulation(
+			offers, results, deck_ids, card_db, enemy_db_v as EnemyDatabase, context, medium_th
+		)
 
 	# 6. 严格宁缺毋滥分级：
 	# - 奖励页只能选 1 张：只允许最强且达到强推线的候选（以及分差 <= 0.8 的并列神卡）挂红标，其余达标挂橙标；全都不达标则 0 标识！
@@ -261,6 +273,186 @@ static func evaluate_offer_cards(
 					results[r_idx]["tier"] = TIER_MEDIUM
 
 	return results
+
+
+static func _apply_counterfactual_combat_simulation(
+		offers: Array,
+		results: Array[Dictionary],
+		deck_ids: Array[String],
+		card_db: CardDatabase,
+		enemy_db: EnemyDatabase,
+		context: Dictionary,
+		medium_th: float
+	) -> void:
+	## 业内共识反事实实战模拟（Counterfactual Combat Rollout）：
+	## 复制当前真实牌组+遗物，将 Top-K 候选分别加入牌组 vs 跳过(Skip)，共享相同战斗随机种子(CRN)真刀真枪对战 2 场标杆考官战！
+	var t0: int = Time.get_ticks_msec()
+	var stage_index: int = maxi(0, int(context.get("stage_index", 0)))
+	var diff_lv: int = clampi(int(context.get("difficulty_level", 5)), 1, 5)
+	var max_hp: int = maxi(30, int(context.get("max_hp", 80)))
+	var owned_relics: Array = context.get("owned_relics", []) if (context.get("owned_relics", []) is Array) else []
+	var bonuses_base: Dictionary = {}
+	if context.get("run_bonuses", null) is Dictionary:
+		bonuses_base = (context["run_bonuses"] as Dictionary).duplicate(true)
+	else:
+		bonuses_base = {
+			"max_energy": 3,
+			"start_strength": 0,
+			"start_dexterity": 0,
+			"bonus_draw": 0,
+			"relics": owned_relics.duplicate(true)
+		}
+		for rr in owned_relics:
+			if rr is Dictionary:
+				var ef: Variant = (rr as Dictionary).get("effects", {})
+				if ef is Dictionary:
+					bonuses_base["max_energy"] = int(bonuses_base["max_energy"]) + int((ef as Dictionary).get("pickup_max_energy", 0))
+					bonuses_base["bonus_draw"] = int(bonuses_base["bonus_draw"]) + int((ef as Dictionary).get("pickup_bonus_draw", 0))
+					bonuses_base["start_strength"] = int(bonuses_base["start_strength"]) + int((ef as Dictionary).get("pickup_start_strength", 0))
+					bonuses_base["start_dexterity"] = int(bonuses_base["start_dexterity"]) + int((ef as Dictionary).get("pickup_start_dexterity", 0))
+	if not bonuses_base.has("relics"):
+		bonuses_base["relics"] = owned_relics.duplicate(true)
+
+	# 1. 挑出预筛排名前 SIM_TOP_K 且具备竞争力的合法候选进入实战考场
+	var cand_idxs: Array[int] = []
+	for i in range(results.size()):
+		var sc0: float = float(results[i].get("score", -99.0))
+		if sc0 >= medium_th - 3.2:
+			var item_o: Variant = offers[i]
+			if item_o is Dictionary and not bool((item_o as Dictionary).get("sold", false)) and (item_o as Dictionary).get("def", null) is CardDefinition:
+				cand_idxs.append(i)
+	if cand_idxs.is_empty():
+		return
+	cand_idxs.sort_custom(func(a: int, b: int) -> bool:
+		return float(results[a]["score"]) > float(results[b]["score"])
+	)
+	if cand_idxs.size() > SIM_TOP_K:
+		cand_idxs = cand_idxs.slice(0, SIM_TOP_K)
+
+	# 2. 按当前爬塔幕数选择最具区分度的 2 场真实标杆考官战（覆盖单挑爆发 + 多敌AOE/长线Boss）
+	var gauntlet: Array[Array] = []
+	if stage_index < 12:
+		gauntlet = [
+			["bygone_effigy"],
+			["kin_follower", "kin_follower", "kin_priest"]
+		]
+	elif stage_index < 24:
+		gauntlet = [
+			["bowlbug_egg", "bowlbug_rock", "bowlbug_silk"],
+			["knowledge_demon"]
+		]
+	else:
+		gauntlet = [
+			["crusher", "rocket"],
+			["aeonglass"]
+		]
+	# 校验标杆敌人均已加载，防缺图/单测裁剪环境
+	var valid_gauntlet: Array[Array] = []
+	for g_eids in gauntlet:
+		var all_ok: bool = true
+		for eid in g_eids:
+			if enemy_db.get_enemy(str(eid)) == null:
+				all_ok = false
+				break
+		if all_ok:
+			valid_gauntlet.append(g_eids)
+	if valid_gauntlet.is_empty():
+		return
+
+	var base_seed: int = 51500 + stage_index * 131 + deck_ids.size() * 19
+	# 3. 先测基线（跳过 Skip：原牌组不动）在共享种子考官战中的真实实战表现
+	var base_fit: float = _run_gauntlet_fitness(deck_ids, valid_gauntlet, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0)
+	if base_fit < -9000.0:
+		return
+
+	# 4. 逐一反事实实测：将每个候选牌加入当前真实牌组，用完全相同的种子再打一遍，直接量出真实 ΔSim！
+	for idx in cand_idxs:
+		if Time.get_ticks_msec() - t0 >= SIM_TIME_BUDGET_MSEC:
+			break
+		var item: Dictionary = offers[idx]
+		var def: CardDefinition = item["def"]
+		var is_upg: bool = bool(item.get("upgraded", false))
+		var test_deck: Array[String] = deck_ids.duplicate()
+		test_deck.append(def.id + ("+" if is_upg else ""))
+		var cand_fit: float = _run_gauntlet_fitness(test_deck, valid_gauntlet, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0)
+		if cand_fit < -9000.0:
+			break
+		var sim_delta: float = cand_fit - base_fit
+		results[idx]["sim_delta"] = sim_delta
+		if sim_delta >= 0.0:
+			var boost: float = clampf(sim_delta * 0.42, 0.0, 12.0)
+			results[idx]["score"] = float(results[idx]["score"]) + boost
+			if sim_delta >= 5.0:
+				var old_r: String = str(results[idx].get("reason", ""))
+				results[idx]["reason"] = ("实战模拟增益 +%.1f；" % sim_delta) + old_r
+		else:
+			# 反事实实测反而拖累胜率/掉更多血（如卡手/稀释核心/缺费缺星）→ 严厉扣分淘汰！
+			var drag_pen: float = clampf(absf(sim_delta) * 0.55, 0.0, 14.0)
+			results[idx]["score"] = float(results[idx]["score"]) - drag_pen
+
+
+static func _run_gauntlet_fitness(
+		test_deck: Array[String],
+		gauntlet: Array[Array],
+		card_db: CardDatabase,
+		enemy_db: EnemyDatabase,
+		diff_lv: int,
+		max_hp: int,
+		bonuses_base: Dictionary,
+		base_seed: int,
+		start_ms: int
+	) -> float:
+	var total_fit: float = 0.0
+	var played_cnt: int = 0
+	for gi in range(gauntlet.size()):
+		if Time.get_ticks_msec() - start_ms >= SIM_TIME_BUDGET_MSEC:
+			if played_cnt == 0:
+				return -9999.0
+			break
+		var eids: Array[String] = []
+		for eid in gauntlet[gi]:
+			eids.append(str(eid))
+		var b_copy: Dictionary = bonuses_base.duplicate(true)
+		b_copy["encounter_tier"] = "boss" if gi == gauntlet.size() - 1 else "elite"
+		b_copy["potions"] = []
+		var ctrl := CombatController.new(card_db, enemy_db)
+		ctrl.start_combat(test_deck, eids, base_seed + gi * 709, "模拟评估", diff_lv, max_hp, max_hp, b_copy)
+		if ctrl.state == null or ctrl.state.enemies.is_empty():
+			continue
+		var init_e_hp: int = 0
+		for e0 in ctrl.state.enemies:
+			init_e_hp += e0.max_hp
+		var step_guard: int = 0
+		while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= 10 and step_guard < 95:
+			step_guard += 1
+			var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl)
+			var mt: String = str(mv.get("type", "end_turn"))
+			if mt == "hand_selection":
+				var uids: Array[int] = []
+				for u in mv.get("uids", []):
+					uids.append(int(u))
+				ctrl.submit_hand_selections(uids)
+			elif mt == "play_card":
+				ctrl.play_card(int(mv.get("card_uid", -1)), int(mv.get("target_idx", 0)))
+			elif mt == "end_turn":
+				ctrl.end_player_turn()
+			else:
+				break
+		var fit: float = 0.0
+		if ctrl.state.phase == CombatState.Phase.VICTORY:
+			var hp_pct: float = float(ctrl.state.player.hp) / float(maxi(1, max_hp))
+			fit = 100.0 + hp_pct * 95.0 - float(ctrl.state.turn_number) * 2.2
+		else:
+			var rem_e_hp: int = 0
+			for e1 in ctrl.state.enemies:
+				if e1.is_alive():
+					rem_e_hp += e1.hp
+			var dealt_pct: float = clampf(1.0 - float(rem_e_hp) / float(maxi(1, init_e_hp)), 0.0, 1.0)
+			var cur_hp_pct: float = float(maxi(0, ctrl.state.player.hp)) / float(maxi(1, max_hp))
+			fit = dealt_pct * 75.0 + cur_hp_pct * 35.0
+		total_fit += fit
+		played_cnt += 1
+	return total_fit / float(maxi(1, played_cnt))
 
 
 static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_relics: Array = []) -> Dictionary:
