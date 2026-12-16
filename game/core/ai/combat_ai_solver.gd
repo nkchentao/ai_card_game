@@ -1027,10 +1027,15 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		return -85000.0 + desperation_tiebreak
 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
-	# Phase 21.5 钢铁控血均衡比：
-	# 有效挡 5 甲（+28.25）> 白板 6 伤打击（+22.5），彻底杜绝健康血线无脑用白板打击跟小怪换血；
-	# 同时击杀敌人(+115~200)或高效重击/AOE/核心能力仍远高于防御，不拖沓！
-	var hp_weight: float = 5.65 if hp_ratio >= 0.65 else (7.10 if hp_ratio >= 0.35 else (10.20 if hp_ratio >= 0.18 else 14.0))
+	# Phase 22.0 分场景控血与 Boss 决战均衡比：
+	# - 普通小怪 / 精英战：保持钢铁控血（5.65 / 7.10 / 10.2 / 14.0），杜绝白板打击跟小怪换血；
+	# - 守关 Boss 战（打完跨幕回 80% 血，Act 3 打完直接通关！）：血线健康时释放进攻侵略性（3.25 / 4.45），
+	#   彻底杜绝满血进 Boss 战光叠甲不输出、拖到 T23~T113 被瀑布巨兽蒸汽/沙漏/实验体滚雪球拖死！
+	var hp_weight: float = 5.65
+	if st.encounter_tier == "boss":
+		hp_weight = 3.25 if hp_ratio >= 0.65 else (4.45 if hp_ratio >= 0.40 else (7.80 if hp_ratio >= 0.22 else 13.5))
+	else:
+		hp_weight = 5.65 if hp_ratio >= 0.65 else (7.10 if hp_ratio >= 0.35 else (10.20 if hp_ratio >= 0.18 else 14.0))
 
 	# 战后免费回血缓冲（如燃烧之血 +6 HP）：仅在血线 >= 52% 时温和折减前 6 点损血惩罚
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
@@ -1093,19 +1098,19 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			focus_mult += 0.65
 		var steam_v: int = e.get_status("steam_eruption")
 		if steam_v > 0:
-			# 瀑布巨兽每回合叠蒸汽越来越危险，必须加快抢杀节奏，绝不拖延到 30 回合被自爆炸死！
-			focus_mult += 0.30
+			# 瀑布巨兽每回合叠蒸汽且周期虹吸回 22 血，必须果断抢杀速战速决（T6~T9 击杀时蒸汽仅 25~36），严防拖成 T23~T113 僵局或自爆！
+			focus_mult += 0.65
 		score -= e_hp * (2.48 * focus_mult)
 
 		# 乐加维林族母【沉睡(asleep)】机制精通：敌方沉睡期间给高额安睡红利，鼓励前 2 回合先铺能力/叠力/攒球攒星，绝不用 6 伤白板打击提前吵醒！
 		if e.get_status("asleep") > 0:
 			score += 36.0
 
-		# 瀑布巨兽【蒸汽喷发(steam_eruption)】精准防自爆护栏：仅当巨兽随时要被斩杀且当前血+甲扛不住蒸汽亡语时，补齐刚好不死的格挡！
-		if steam_v >= 16 and e.hp <= 24:
+		# 瀑布巨兽【蒸汽喷发(steam_eruption)】精准防自爆护栏：逼近斩杀线时确保当前血+甲能稳扛蒸汽亡语，绝不空甲硬杀同归于尽！
+		if steam_v >= 16 and e.hp <= 45:
 			var safe_margin: int = (p.hp + int(inc["eff_block"])) - steam_v
-			if safe_margin <= 4:
-				score += float(mini(int(inc["eff_block"]), steam_v)) * 2.2
+			if safe_margin <= 8:
+				score += float(mini(int(inc["eff_block"]), steam_v)) * 3.4
 
 		# 残血集火梯度奖励（强烈鼓励把同一只怪打穿秒杀，而不是雨露均沾）
 		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)

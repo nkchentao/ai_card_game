@@ -17,8 +17,8 @@ const REWARD_STRONG_THRESHOLD: float = 12.6
 const REWARD_MEDIUM_THRESHOLD: float = 8.4
 const SHOP_STRONG_THRESHOLD: float = 13.8
 const SHOP_MEDIUM_THRESHOLD: float = 9.2
-const SIM_TOP_K: int = 4
-const SIM_TIME_BUDGET_MSEC: int = 180
+const SIM_TOP_K: int = 5
+const SIM_TIME_BUDGET_MSEC: int = 240
 
 # 商店 AI 必买顶级救命/Boss 药水白名单（UI 与云端压测 100% 共用）
 const TOP_SHOP_POTION_IDS: Array[String] = [
@@ -158,16 +158,16 @@ static func evaluate_offer_cards(
 		if S_TIER_ANCHOR_IDS.has(def.id):
 			syn_bonus += 3.6
 
-		# 4. 铁腕卡组精简控制（以真实总牌数 deck_size 为准，把通关卡组严格压在 17~22 张高纯度精锐！）
+		# 4. 铁腕卡组精简控制（混池 5 选 1 质量均值高，更需严防过度抓牌膨胀到 24~28 张稀释核心！）
 		var deck_size_i: int = int(profile["deck_size"])
 		var is_zero_draw_god: bool = (c_card <= 0.0 and (d_card >= 1.0 or bool(m["generates_energy"])))
 		var penalty: float = 0.0
-		if deck_size_i >= 17 and not is_zero_draw_god:
-			penalty += float(deck_size_i - 16) * (0.65 if is_one_shot else 1.05)
-		if deck_size_i >= 21 and not is_zero_draw_god:
-			penalty += float(deck_size_i - 20) * (1.45 if is_one_shot else 2.55)
-		if deck_size_i >= 24 and not is_zero_draw_god:
-			penalty += float(deck_size_i - 23) * 3.10
+		if deck_size_i >= 16 and not is_zero_draw_god:
+			penalty += float(deck_size_i - 15) * (0.80 if is_one_shot else 1.30)
+		if deck_size_i >= 20 and not is_zero_draw_god:
+			penalty += float(deck_size_i - 19) * (1.75 if is_one_shot else 3.05)
+		if deck_size_i >= 23 and not is_zero_draw_god:
+			penalty += float(deck_size_i - 22) * 3.60
 		var copies: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
 		if def.type == "power":
 			if copies >= 1 and UNIQUE_NO_DUP_POWERS.has(def.id):
@@ -432,17 +432,17 @@ static func _apply_counterfactual_combat_simulation(
 		var sim_delta: float = cand_fit - base_fit
 		results[idx]["sim_delta"] = sim_delta
 		if sim_delta >= 0.0:
-			var boost: float = clampf(sim_delta * 0.68, 0.0, 18.0)
+			var boost: float = clampf(sim_delta * 0.85, 0.0, 22.0)
 			results[idx]["score"] = float(results[idx]["score"]) + boost
 			if sim_delta >= 4.0:
 				var old_r: String = str(results[idx].get("reason", ""))
 				results[idx]["reason"] = ("实战打Boss增益 +%.1f；" % sim_delta) + old_r
 		else:
 			# 反事实实测反而拖累胜率/掉更多血（如卡手/稀释核心/缺费缺星）→ 强力扣分甚至直接否决淘汰！
-			var drag_pen: float = clampf(absf(sim_delta) * 0.82, 0.0, 20.0)
+			var drag_pen: float = clampf(absf(sim_delta) * 1.05, 0.0, 24.0)
 			results[idx]["score"] = float(results[idx]["score"]) - drag_pen
-			if sim_delta <= -4.0:
-				results[idx]["score"] = minf(float(results[idx]["score"]), medium_th - 1.5)
+			if sim_delta <= -2.5:
+				results[idx]["score"] = minf(float(results[idx]["score"]), medium_th - 1.8)
 
 
 static func choose_best_upgrade_by_sim(
@@ -1097,16 +1097,16 @@ static func _evaluate_stage_and_archetype_need(
 	var base_e: float = float(profile["base_energy"])
 	var tag_counts: Dictionary = profile["tag_counts"]
 
-	# 1. Act 1 前期（第 0~10 层）：极度渴求高效前置爆发输出（秒杀小怪/异蛙扭动虫/防拖死）+ 优质低费防/AOE；拒接纯技能/慢热高费牌
+	# 1. Act 1 前期（第 0~10 层）：极度渴求高效前置爆发输出（秒杀小怪/异蛙扭动虫/防瀑布巨兽与仪式兽拖死）+ 优质低费防/AOE；拒接纯技能/慢热高费牌
 	if stage_index <= 10:
 		if non_basic_atk < 4 and float(m["dmg"]) >= 8.0 and float(m["c"]) <= 2.0:
 			var eff_dmg: float = float(m["dmg"]) / maxf(0.8, float(m["c"]))
-			bonus += 6.2 if non_basic_atk < 2 else (4.5 if eff_dmg >= 10.0 else 3.2)
+			bonus += 7.2 if non_basic_atk < 2 else (5.4 if eff_dmg >= 9.5 else 3.6)
 			reasons.append("补足前期抢杀爆发")
-		elif non_basic_atk < 2 and def.type != "attack" and float(m["dmg"]) < 5.0 and not bool(m["has_block"]):
-			bonus -= 4.5
+		elif non_basic_atk < 3 and def.type != "attack" and float(m["dmg"]) < 5.0 and not bool(m["has_block"]):
+			bonus -= 5.2
 		if def.type == "power" and float(m["c"]) >= 2.0 and non_basic_atk < 3 and not (def.id in ["echo_form", "wraith_form", "envenom", "demon_form", "void_form", "reaper_form", "biased_cognition"]):
-			bonus -= 3.2
+			bonus -= 3.8
 
 	# 2. Act 1 中段 ~ Act 2 全程（第 3~31 层）：群体清场 AOE（对抗史莱姆/蛞蝓/地精/异螨）与高效防/虚弱极其关键
 	if stage_index >= 2 and stage_index <= 31 and aoe_cnt < 2 and bool(m["is_aoe"]):
