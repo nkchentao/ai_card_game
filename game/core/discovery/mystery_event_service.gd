@@ -398,8 +398,9 @@ static func evaluate_event_options(event_data: Dictionary, run_state: Dictionary
 	for i in range(1, scores.size()):
 		if scores[i] > scores[best_i]:
 			best_i = i
+	# 严格“AI 真正会选的那唯一 1 项才打标”，其余全部零标记！
 	for i in range(scores.size()):
-		var t_lvl: int = DeckDraftAdvisor.TIER_STRONG if i == best_i else (DeckDraftAdvisor.TIER_MEDIUM if scores[best_i] - scores[i] <= 4.0 else DeckDraftAdvisor.TIER_NONE)
+		var t_lvl: int = DeckDraftAdvisor.TIER_STRONG if i == best_i else DeckDraftAdvisor.TIER_NONE
 		out.append({"tier": t_lvl, "score": scores[i]})
 	return out
 

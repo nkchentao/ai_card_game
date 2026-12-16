@@ -20,6 +20,16 @@ const SHOP_MEDIUM_THRESHOLD: float = 9.2
 const SIM_TOP_K: int = 4
 const SIM_TIME_BUDGET_MSEC: int = 180
 
+# 商店 AI 必买顶级救命/Boss 药水白名单（UI 与云端压测 100% 共用）
+const TOP_SHOP_POTION_IDS: Array[String] = [
+	"fairy_in_a_bottle", "ghost_in_a_jar", "beetle_juice", "strength_potion", "dexterity_potion",
+	"focus_potion", "fear_potion", "fire_potion", "block_potion", "fortify_potion", "bone_brew",
+	"fruit_juice", "blood_potion", "regen_potion", "heart_of_iron", "explosive_potion",
+	"ancient_potion", "weak_potion", "duplication_potion", "power_potion", "blessing_of_the_forge",
+	"essence_of_darkness", "cosmic_concoction", "cunning_potion", "doom_elixir", "poison_potion",
+	"liquid_bronze", "distilled_chaos", "swift_potion", "energy_potion"
+]
+
 # 唯一开关/高费不可重复盲抓能力牌（已有 1 张后第 2 张严禁再抓）
 const UNIQUE_NO_DUP_POWERS: Array[String] = [
 	"barricade", "corruption", "dark_embrace", "well_laid_plans", "demon_form",
@@ -256,9 +266,9 @@ static func evaluate_offer_cards(
 			if cur_c >= 2 and not (d_cap.id in ["claw", "anger"]):
 				results[idx_cap]["score"] = minf(float(results[idx_cap]["score"]), medium_th - 4.0)
 
-	# 6. 严格宁缺毋滥分级：
-	# - 奖励页只能选 1 张：只允许最强且达到强推线的候选（以及分差 <= 0.8 的并列神卡）挂红标，其余达标挂橙标；全都不达标则 0 标识！
-	# - 商店页可买多张：按严格商店阈值独立评定，并限制同屏最多 2 红标防视觉泛滥。
+	# 6. 严格“AI 真正会拿才打标，不会拿绝不打标”分级：
+	# - 奖励页只能选 1 张：只给 AI 真正会拿的唯一最高分候选打标（达强推线红标，否则达抓取线橙标），其余牌全部零标识！
+	# - 商店页：先标注各卡原始推荐档位，再由 compute_shop_ai_plan 按当前金币与消费顺序只保留 AI 真正会买的牌挂标！
 	var ranked_indices: Array[int] = []
 	for idx in range(results.size()):
 		if float(results[idx]["score"]) >= medium_th:
@@ -268,19 +278,18 @@ static func evaluate_offer_cards(
 	)
 
 	if not ranked_indices.is_empty():
-		var top_score: float = float(results[ranked_indices[0]]["score"])
-		var strong_given: int = 0
-		var max_strong: int = 2 if is_shop else 1
-		for r_idx in ranked_indices:
-			var sc: float = float(results[r_idx]["score"])
-			if sc >= strong_th and (strong_given < max_strong or (not is_shop and top_score - sc <= 0.8 and strong_given < 2)):
-				results[r_idx]["tier"] = TIER_STRONG
-				strong_given += 1
-			elif sc >= medium_th:
-				# 奖励页如果已经有一张远超全场的断层神卡（领先次选 > 5.5 分），次选仅在自身也足够硬核时才给一般推荐
-				if not is_shop and top_score - sc > 6.5 and sc < strong_th - 1.5:
-					results[r_idx]["tier"] = TIER_NONE
-				else:
+		if not is_shop:
+			var best_r: int = ranked_indices[0]
+			var best_sc: float = float(results[best_r]["score"])
+			results[best_r]["tier"] = TIER_STRONG if best_sc >= strong_th else TIER_MEDIUM
+		else:
+			var strong_given: int = 0
+			for r_idx in ranked_indices:
+				var sc: float = float(results[r_idx]["score"])
+				if sc >= strong_th and strong_given < 2:
+					results[r_idx]["tier"] = TIER_STRONG
+					strong_given += 1
+				elif sc >= medium_th:
 					results[r_idx]["tier"] = TIER_MEDIUM
 
 	return results
@@ -1249,10 +1258,179 @@ static func evaluate_ancient_choices(
 	for i in range(1, scores.size()):
 		if scores[i] > scores[best_i]:
 			best_i = i
+	# 严格“AI 只会选唯一 1 项才打标”：仅唯一最高分选项挂 ★ AI强推，其余全部零标记！
 	for i in range(scores.size()):
-		var tier_v: int = TIER_STRONG if i == best_i else (TIER_MEDIUM if scores[best_i] - scores[i] <= 6.0 else TIER_NONE)
+		var tier_v: int = TIER_STRONG if i == best_i else TIER_NONE
 		out.append({"tier": tier_v, "score": scores[i]})
 	return out
+
+
+static func find_worst_card_to_remove(deck_ids: Array[String]) -> int:
+	## 商店/事件统一删牌优先级（UI 与云端压测 100% 共用）：
+	## 1. 诅咒牌与永久伤口/状态污染牌；2. 各职业基础打击；3. 各职业基础防御。
+	for i0 in range(deck_ids.size()):
+		var cid0: String = CardSynergyService.strip_upgrade_suffix(deck_ids[i0])
+		if cid0 in ["wound", "burn", "dazed", "void", "slimed", "decay", "curse_injury", "curse_regret", "curse_pain", "curse_doubt", "curse_shame", "curse_clumsy", "curse_writhe", "curse_parasite", "curse_decay", "injury", "regret", "pain", "doubt", "shame", "clumsy", "writhe", "parasite"]:
+			return i0
+	for i in range(deck_ids.size()):
+		var cid: String = CardSynergyService.strip_upgrade_suffix(deck_ids[i])
+		if cid in ["strike", "strike_silent", "strike_defect", "strike_regent", "strike_necrobinder"]:
+			return i
+	for i2 in range(deck_ids.size()):
+		var cid2: String = CardSynergyService.strip_upgrade_suffix(deck_ids[i2])
+		if cid2 in ["defend", "defend_silent", "defend_defect", "defend_regent", "defend_necrobinder"]:
+			return i2
+	return -1
+
+
+static func recommend_rest_action(
+		hp: int,
+		max_hp: int,
+		floor_num: int,
+		owned_relics: Array,
+		can_smith: bool = true
+	) -> Dictionary:
+	## 营火休息处 AI 唯一推荐行动（UI 与云端压测 100% 同源）：返回 {"action": "rest"|"smith", "reason": String}
+	var mhp: int = maxi(1, max_hp)
+	var has_post_heal: bool = RelicEffectEngine.get_run_relic_int(owned_relics, "post_combat_heal") >= 5
+	var heal_th: float = (0.84 if floor_num >= 12 else 0.68) if has_post_heal else (0.90 if floor_num >= 12 else 0.78)
+	var hp_ratio: float = float(hp) / float(mhp)
+	if (hp_ratio < heal_th and hp < mhp) or not can_smith:
+		return {"action": "rest", "reason": "当前血线偏低，AI 推荐休息回复保障安全进 Boss"}
+	return {"action": "smith", "reason": "血线健康，AI 推荐锻造升级核心牌提升战力"}
+
+
+static func compute_shop_ai_plan(
+		gold: int,
+		deck_ids: Array[String],
+		card_stock: Array,
+		card_advice: Array[Dictionary],
+		relic_stock: Array,
+		potion_stock: Array,
+		owned_relics: Array,
+		owned_potions_count: int,
+		remove_used: bool,
+		remove_cost: int,
+		card_db: CardDatabase,
+		context: Dictionary = {}
+	) -> Dictionary:
+	## 商店全局 AI 唯一消费计划（100% 复刻压测消费顺序与实时金币预算）：
+	## 只给当前状态下 AI 真正会买/会删的项目打标，不会买/买不起的绝不打标！
+	var sim_gold: int = maxi(0, gold)
+	var sim_pots: int = maxi(0, owned_potions_count)
+	var sim_deck_sz: int = deck_ids.size()
+	var max_ps: int = PotionDatabase.calc_max_potion_slots(owned_relics)
+	var has_sozu: bool = PotionDatabase.has_sozu(owned_relics)
+
+	var buy_potion_indices: Array[int] = []
+	var buy_card_tiers: Dictionary = {}
+	var buy_relic_indices: Array[int] = []
+	var should_remove_card: bool = false
+	var remove_deck_idx: int = find_worst_card_to_remove(deck_ids)
+
+	# 1. 优先配齐至少 2 瓶低价高性价比顶级救命/Boss 药水
+	if not has_sozu and sim_pots < mini(2, max_ps):
+		for pi in range(potion_stock.size()):
+			if sim_pots >= mini(2, max_ps):
+				break
+			var p_item: Dictionary = potion_stock[pi]
+			if bool(p_item.get("sold", false)):
+				continue
+			var p_price: int = int(p_item.get("price", 50))
+			var pot: Dictionary = p_item.get("potion", {})
+			var pid: String = str(pot.get("id", ""))
+			if sim_gold >= p_price and TOP_SHOP_POTION_IDS.has(pid):
+				sim_gold -= p_price
+				sim_pots += 1
+				buy_potion_indices.append(pi)
+
+	# 2. 若可移除垃圾/基础牌且剩余金币足够，优先删牌精简牌组
+	if not remove_used and remove_deck_idx >= 0 and deck_ids.size() > 1 and sim_gold >= remove_cost:
+		should_remove_card = true
+		sim_gold -= remove_cost
+		sim_deck_sz -= 1
+
+	# 3. 购买 S 级强推卡（tier == TIER_STRONG，按得分从高到低，最多买 2 张）
+	var s_cands: Array[int] = []
+	for si in range(mini(card_stock.size(), card_advice.size())):
+		if bool((card_stock[si] as Dictionary).get("sold", false)):
+			continue
+		if int(card_advice[si].get("tier", 0)) >= TIER_STRONG:
+			s_cands.append(si)
+	s_cands.sort_custom(func(a: int, b: int) -> bool:
+		return float(card_advice[a].get("score", 0.0)) > float(card_advice[b].get("score", 0.0))
+	)
+	var bought_s_cnt: int = 0
+	for si_pick in s_cands:
+		if bought_s_cnt >= 2:
+			break
+		var cp: int = int((card_stock[si_pick] as Dictionary).get("price", 999))
+		if sim_gold >= cp:
+			sim_gold -= cp
+			sim_deck_sz += 1
+			bought_s_cnt += 1
+			buy_card_tiers[si_pick] = TIER_STRONG
+
+	# 4. 余钱补齐第 3 槽顶级药水
+	if not has_sozu and sim_pots < max_ps:
+		for pi2 in range(potion_stock.size()):
+			if sim_pots >= max_ps:
+				break
+			if buy_potion_indices.has(pi2):
+				continue
+			var p_item2: Dictionary = potion_stock[pi2]
+			if bool(p_item2.get("sold", false)):
+				continue
+			var p_price2: int = int(p_item2.get("price", 50))
+			var pot2: Dictionary = p_item2.get("potion", {})
+			var pid2: String = str(pot2.get("id", ""))
+			if sim_gold >= p_price2 and TOP_SHOP_POTION_IDS.has(pid2):
+				sim_gold -= p_price2
+				sim_pots += 1
+				buy_potion_indices.append(pi2)
+
+	# 5. 余钱购买最高分且评分 > 30 的顶级遗物（至多 1 件）
+	var best_rel_idx: int = -1
+	var best_rel_sc: float = 30.0
+	var best_rel_price: int = 0
+	for ri in range(relic_stock.size()):
+		var r_item: Dictionary = relic_stock[ri]
+		if bool(r_item.get("sold", false)):
+			continue
+		var r_price: int = int(r_item.get("price", 180))
+		if sim_gold < r_price:
+			continue
+		var rel_d: Dictionary = r_item.get("relic", {})
+		var r_sc: float = score_relic(rel_d, deck_ids, card_db, context)
+		if r_sc > best_rel_sc:
+			best_rel_sc = r_sc
+			best_rel_idx = ri
+			best_rel_price = r_price
+	if best_rel_idx >= 0:
+		sim_gold -= best_rel_price
+		buy_relic_indices.append(best_rel_idx)
+
+	# 6. 若牌组仍精简（< 20 张）且有余钱，允许补 1 张最高分一般推荐卡（TIER_MEDIUM）
+	if sim_deck_sz < 20 and sim_gold >= 50:
+		var best_m_idx: int = -1
+		var best_m_sc: float = -999.0
+		for mi in range(mini(card_stock.size(), card_advice.size())):
+			if bool((card_stock[mi] as Dictionary).get("sold", false)) or buy_card_tiers.has(mi):
+				continue
+			var m_price: int = int((card_stock[mi] as Dictionary).get("price", 999))
+			if int(card_advice[mi].get("tier", 0)) >= TIER_MEDIUM and sim_gold >= m_price and float(card_advice[mi].get("score", 0.0)) > best_m_sc:
+				best_m_sc = float(card_advice[mi].get("score", 0.0))
+				best_m_idx = mi
+		if best_m_idx >= 0:
+			buy_card_tiers[best_m_idx] = TIER_MEDIUM
+
+	return {
+		"buy_card_tiers": buy_card_tiers,
+		"buy_potion_indices": buy_potion_indices,
+		"buy_relic_indices": buy_relic_indices,
+		"should_remove_card": should_remove_card,
+		"remove_deck_idx": remove_deck_idx
+	}
 
 
 static func _compute_offline_synergy_bonuses(synergy_svc: CardSynergyService, deck_ids: Array[String], cand_ids: Array[String]) -> Dictionary:

@@ -6212,3 +6212,41 @@ func _test_mystery_event_and_counterfactual_drafting() -> void:
 	if ev_pos >= 0:
 		var ev_block: String = main_src.substr(ev_pos, 1400)
 		_assert_true(ev_block.contains("_mark_active_node_cleared()"), "完成问号神秘事件后必须调用 _mark_active_node_cleared() 推进地图当前位置")
+
+	# 6. 严格“AI 真正会做才打标，不会做零标记”全场景唯一标识验收（奖励页 / 商店 / 神秘事件 / 休息处）
+	var rew_marked_cnt: int = 0
+	for r_a in adv_sim:
+		if int(r_a.get("tier", 0)) > 0:
+			rew_marked_cnt += 1
+	_assert_true(rew_marked_cnt <= 1, "奖励页只能选 1 张，最多只允许给 AI 真正会拿的唯一 1 张牌打标（实际=%d）" % rew_marked_cnt)
+
+	var ev_marked_cnt: int = 0
+	for e_a in ev_advs:
+		if int(e_a.get("tier", 0)) > 0:
+			ev_marked_cnt += 1
+	_assert_eq(ev_marked_cnt, 1, "神秘事件只允许给 AI 真正会选的唯一 1 项打标")
+
+	var shop_plan_low_gold: Dictionary = DeckDraftAdvisor.compute_shop_ai_plan(
+		85, starter_d,
+		[{"def": card_db.get_card("offering"), "price": 150, "sold": false}, {"def": card_db.get_card("strike"), "price": 45, "sold": false}],
+		[{"tier": DeckDraftAdvisor.TIER_STRONG, "score": 25.0}, {"tier": DeckDraftAdvisor.TIER_NONE, "score": -5.0}],
+		[],
+		[{"potion": {"id": "strength_potion", "name": "力量药水"}, "price": 50, "sold": false}],
+		[], 0, false, 75, card_db, {}
+	)
+	_assert_eq((shop_plan_low_gold["buy_potion_indices"] as Array).size(), 1, "商店 85G 时 AI 优先买 50G 力量药水并打标")
+	_assert_true(not bool(shop_plan_low_gold["should_remove_card"]), "买完 50G 药水仅剩 35G 买不起 75G 删牌，删牌服务必须零标记")
+	_assert_true((shop_plan_low_gold["buy_card_tiers"] as Dictionary).is_empty(), "余钱买不起 150G 强推卡且不买废卡时，商品卡必须零标记")
+
+	var rest_low: Dictionary = DeckDraftAdvisor.recommend_rest_action(35, 80, 14, [], true)
+	var rest_full: Dictionary = DeckDraftAdvisor.recommend_rest_action(80, 80, 6, [], true)
+	_assert_eq(str(rest_low["action"]), "rest", "Boss 门前低血休息处必须唯一标记【休息】")
+	_assert_eq(str(rest_full["action"]), "smith", "满血休息处必须唯一标记【锻造】")
+	var rv_ai := RestSiteView.new()
+	rv_ai.setup(card_db, enemy_db)
+	rv_ai.set_ai_context(14, 5)
+	rv_ai.open_rest_site("营火休息处", starter_d, 35, 80, 100, 0, {})
+	_assert_true(rv_ai._rest_ai_badge.visible and not rv_ai._smith_ai_badge.visible, "休息处 UI 低血时必须仅【休息】亮 AI 标且【锻造】零标记")
+	rv_ai.open_rest_site("营火休息处", starter_d, 80, 80, 100, 0, {})
+	_assert_true(rv_ai._smith_ai_badge.visible and not rv_ai._rest_ai_badge.visible, "休息处 UI 满血时必须仅【锻造】亮 AI 标且【休息】零标记")
+	rv_ai.free()

@@ -184,7 +184,7 @@ func _ready() -> void:
 	add_child(_combat_view)
 
 	_rest_view = RestSiteView.new()
-	_rest_view.setup(_card_db)
+	_rest_view.setup(_card_db, _enemy_db)
 	_rest_view.rest_completed.connect(_on_rest_completed)
 	_rest_view.retry_rest_requested.connect(_on_retry_rest_requested)
 	_rest_view.visible = false
@@ -462,6 +462,8 @@ func _init_act_graph(act_id: String, preserve_last_room_snapshot: bool = false) 
 		_combat_view.set_act_boss_enemy_ids(boss_eids)
 	if _shop_view != null:
 		_shop_view.set_act_boss_enemy_ids(boss_eids)
+	if _rest_view != null:
+		_rest_view.set_act_boss_enemy_ids(boss_eids)
 	_visited_node_ids.clear()
 	_last_cleared_node_id = -1
 	_active_node_id = -1
@@ -614,6 +616,7 @@ func _on_enter_graph_node(node_id: int) -> void:
 				_run_hp = mini(_run_max_hp, _run_hp + f_heal)
 		var extra_rest_h: int = RelicEffectEngine.get_run_relic_int(owned_rel_r, "rest_extra_heal")
 		_rest_view.visible = true
+		_rest_view.set_ai_context(int(node.get("floor", 6)), _difficulty_level)
 		_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold, extra_rest_h, _run_bonuses)
 	elif kind == "shop":
 		_battle_seed_counter += 3571
@@ -669,6 +672,8 @@ func _on_retry_rest_requested() -> void:
 	var title: String = str(_room_entry_snapshot.get("title", "营火休息处"))
 	var owned_rel_r: Array = _run_bonuses.get("relics", []) if (_run_bonuses.get("relics", []) is Array) else []
 	var extra_rest_h: int = RelicEffectEngine.get_run_relic_int(owned_rel_r, "rest_extra_heal")
+	var retry_nd: Dictionary = _get_graph_node(_active_node_id)
+	_rest_view.set_ai_context(int(retry_nd.get("floor", 6)), _difficulty_level)
 	_rest_view.open_rest_site(title if not title.is_empty() else "营火休息处", _last_deck_ids, _run_hp, _run_max_hp, _run_gold, extra_rest_h, _run_bonuses)
 
 

@@ -14,6 +14,10 @@ const SACRIFICE_MIN_MAX_HP: int = 10
 const SACRIFICE_MIN_DECK_SIZE: int = 5
 
 var _card_db: CardDatabase = null
+var _enemy_db: EnemyDatabase = null
+var _act_boss_enemy_ids: Array[String] = []
+var _floor_num: int = 6
+var _difficulty_level: int = 5
 var _deck_ids: Array[String] = []
 var _hp: int = 80
 var _max_hp: int = 80
@@ -47,8 +51,10 @@ var _fs_poll_accum: float = 0.0
 var _prompt_label: Label = null
 var _choices_row: HBoxContainer = null
 var _rest_btn: Button = null
+var _rest_ai_badge: PanelContainer = null
 var _rest_sub_label: Label = null
 var _smith_btn: Button = null
+var _smith_ai_badge: PanelContainer = null
 var _smith_sub_label: Label = null
 var _lift_col: VBoxContainer = null
 var _lift_btn: Button = null
@@ -92,9 +98,19 @@ var _deck_overlay: ColorRect = null
 var _deck_grid: GridContainer = null
 
 
-func setup(card_db: CardDatabase) -> void:
+func setup(card_db: CardDatabase, enemy_db: EnemyDatabase = null) -> void:
 	_card_db = card_db
+	_enemy_db = enemy_db
 	_build_ui()
+
+
+func set_act_boss_enemy_ids(boss_ids: Array[String]) -> void:
+	_act_boss_enemy_ids = boss_ids.duplicate()
+
+
+func set_ai_context(floor_num: int, difficulty_level: int = 5) -> void:
+	_floor_num = maxi(0, floor_num)
+	_difficulty_level = clampi(difficulty_level, 1, 5)
 
 
 func open_rest_site(
@@ -305,6 +321,8 @@ func _build_ui() -> void:
 
 	_rest_btn = _make_campfire_option_btn("rest", "休息", Color("#166534"), Color("#4ade80"))
 	_rest_btn.pressed.connect(_open_rest_confirm)
+	_rest_ai_badge = _make_rest_ai_pill("★ AI推荐")
+	_rest_btn.add_child(_rest_ai_badge)
 	rest_col.add_child(_rest_btn)
 
 	_rest_sub_label = Label.new()
@@ -322,6 +340,8 @@ func _build_ui() -> void:
 
 	_smith_btn = _make_campfire_option_btn("smith", "锻造", Color("#9a3412"), Color("#fb923c"))
 	_smith_btn.pressed.connect(_open_smith_overlay)
+	_smith_ai_badge = _make_rest_ai_pill("★ AI推荐")
+	_smith_btn.add_child(_smith_ai_badge)
 	smith_col.add_child(_smith_btn)
 
 	_smith_sub_label = Label.new()
@@ -928,6 +948,14 @@ func _refresh_ui() -> void:
 		if b != null:
 			b.custom_minimum_size.x = btn_min_w
 
+	# 营火 AI 唯一推荐行动标识（严格只给 AI 会做的那 1 项挂红标，其余零标记！）
+	var rest_rec: Dictionary = DeckDraftAdvisor.recommend_rest_action(_hp, _max_hp, _floor_num, _owned_relics, upg_cnt > 0)
+	var rec_act: String = str(rest_rec.get("action", "smith"))
+	if _rest_ai_badge != null:
+		_rest_ai_badge.visible = (not _action_done and rec_act == "rest")
+	if _smith_ai_badge != null:
+		_smith_ai_badge.visible = (not _action_done and rec_act == "smith" and upg_cnt > 0)
+
 	_prompt_label.visible = not _action_done
 	_choices_row.visible = not _action_done
 	_done_box.visible = _action_done
@@ -1031,6 +1059,16 @@ func _open_smith_overlay() -> void:
 	var card_scale: float = clampf(slot_w / (CardView.DEFAULT_SIZE.x + 12.0), 0.98, 1.32)
 	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * card_scale + 16.0)
 	var pad_x: float = floor((slot_w - CardView.DEFAULT_SIZE.x * card_scale) * 0.5)
+	var ai_upg_idx: int = DeckDraftAdvisor.choose_best_upgrade_by_sim(
+		_deck_ids, _card_db, _enemy_db,
+		{
+			"difficulty_level": _difficulty_level,
+			"max_hp": _max_hp,
+			"owned_relics": _owned_relics,
+			"run_bonuses": _run_bonuses,
+			"act_boss_enemy_ids": _act_boss_enemy_ids
+		}
+	)
 	for deck_idx in _get_upgradeable_indices():
 		var cid: String = _deck_ids[deck_idx]
 		var def: CardDefinition = _card_db.get_card(cid)
@@ -1051,11 +1089,46 @@ func _open_smith_overlay() -> void:
 		cv.scale = Vector2(card_scale, card_scale)
 		cv.position = Vector2(pad_x, 10.0)
 		cv.setup_static(def, false)
+		if deck_idx == ai_upg_idx:
+			cv.set_ai_recommend_badge(DeckDraftAdvisor.TIER_STRONG, "反事实模拟最优升级")
 		var cap_idx: int = deck_idx
 		cv.card_clicked.connect(func(_v: CardView) -> void: _show_upgrade_preview(cap_idx))
 		slot.add_child(cv)
 	move_child(_smith_overlay, get_child_count() - 1)
 	_smith_overlay.visible = true
+
+
+func _make_rest_ai_pill(txt: String) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.anchor_left = 0.5
+	pill.anchor_right = 0.5
+	pill.anchor_top = 0.0
+	pill.anchor_bottom = 0.0
+	pill.offset_left = -48.0
+	pill.offset_right = 48.0
+	pill.offset_top = 8.0
+	pill.offset_bottom = 32.0
+	pill.visible = false
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("#dc2626")
+	st.border_color = Color("#fef08a")
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(9)
+	st.content_margin_left = 8
+	st.content_margin_right = 8
+	st.content_margin_top = 1
+	st.content_margin_bottom = 1
+	pill.add_theme_stylebox_override("panel", st)
+	var lb := Label.new()
+	lb.text = txt
+	lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lb.add_theme_font_size_override("font_size", 12)
+	lb.add_theme_color_override("font_color", Color("#ffffff"))
+	lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(lb)
+	return pill
 
 
 func _show_upgrade_preview(deck_idx: int) -> void:

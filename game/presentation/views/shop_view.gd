@@ -30,6 +30,7 @@ var _remove_cost: int = RunMapService.BASE_CARD_REMOVE_COST
 var _remove_used: bool = false
 var _stock: Array[Dictionary] = []
 var _shop_ai_advice: Array[Dictionary] = []
+var _shop_ai_plan: Dictionary = {}
 var _relic_stock: Array[Dictionary] = []
 var _potion_stock: Array[Dictionary] = []
 var _owned_relics: Array = []
@@ -682,6 +683,14 @@ func _refresh_ui() -> void:
 		for c in _potion_shelf_row.get_children():
 			c.queue_free()
 
+	# 先同步药水折后实时价格，再一次性计算商店全局 AI 消费计划（只给 AI 真正会买/会删的项目打标！）
+	var disc_pct_now: int = clampi(RelicEffectEngine.get_run_relic_int(_owned_relics, "shop_discount_pct"), 0, 75)
+	for pi_p in range(_potion_stock.size()):
+		var p_it: Dictionary = _potion_stock[pi_p]
+		var bp_p: int = int(p_it.get("base_price", 50))
+		p_it["price"] = maxi(10, int(round(float(bp_p) * (1.0 - float(disc_pct_now) / 100.0))))
+		_potion_stock[pi_p] = p_it
+
 	# 实时基于最新卡组、金币、血量与遗物执行 A10 级选牌 AI 评估（买卡或删牌后自动重算！）
 	_shop_ai_advice = DeckDraftAdvisor.evaluate_offer_cards(
 		_stock,
@@ -701,6 +710,11 @@ func _refresh_ui() -> void:
 			"sim_budget_ms": 360,
 			"role_id": _active_role_id
 		}
+	)
+	_shop_ai_plan = DeckDraftAdvisor.compute_shop_ai_plan(
+		_gold, _deck_ids, _stock, _shop_ai_advice, _relic_stock, _potion_stock,
+		_owned_relics, _owned_potions_count, _remove_used, _remove_cost, _card_db,
+		{"act_num": 1 if _deck_ids.size() < 16 else (2 if _deck_ids.size() < 21 else 3), "role_id": _active_role_id, "hp": _hp, "max_hp": _max_hp}
 	)
 
 	# 上排：5 张商品大卡
@@ -783,6 +797,19 @@ func _build_shop_relic_slot(idx: int) -> PanelContainer:
 	dl.add_theme_color_override("font_color", Color("#cbd5e1") if not sold else Color("#475569"))
 	dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(dl)
+
+	var buy_relics: Array = _shop_ai_plan.get("buy_relic_indices", [])
+	if not sold and can_afford and buy_relics.has(idx):
+		var r_pill: PanelContainer = _make_shop_ai_pill("★ AI强推")
+		r_pill.anchor_left = 1.0
+		r_pill.anchor_right = 1.0
+		r_pill.anchor_top = 0.0
+		r_pill.anchor_bottom = 0.0
+		r_pill.offset_left = -82.0
+		r_pill.offset_right = -2.0
+		r_pill.offset_top = -10.0
+		r_pill.offset_bottom = 12.0
+		wrap.add_child(r_pill)
 
 	if not sold:
 		var hit := Button.new()
@@ -899,6 +926,19 @@ func _build_shop_potion_slot(idx: int) -> PanelContainer:
 	desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(desc_lbl)
 
+	var buy_pots: Array = _shop_ai_plan.get("buy_potion_indices", [])
+	if not sold and can_buy and buy_pots.has(idx):
+		var p_pill: PanelContainer = _make_shop_ai_pill("★ AI必买")
+		p_pill.anchor_left = 1.0
+		p_pill.anchor_right = 1.0
+		p_pill.anchor_top = 0.0
+		p_pill.anchor_bottom = 0.0
+		p_pill.offset_left = -82.0
+		p_pill.offset_right = -2.0
+		p_pill.offset_top = -10.0
+		p_pill.offset_bottom = 12.0
+		wrap.add_child(p_pill)
+
 	if not sold:
 		var hit := Button.new()
 		hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -971,8 +1011,10 @@ func _build_shop_card_slot(idx: int) -> VBoxContainer:
 		cv.position = Vector2(5.0, 16.0)
 		cv.setup_static(def, is_upg)
 		cv.set_synergy_rank_badge(int(item.get("synergy_rank", 0)))
-		if idx < _shop_ai_advice.size():
-			cv.set_ai_recommend_badge(int(_shop_ai_advice[idx].get("tier", 0)), str(_shop_ai_advice[idx].get("reason", "")))
+		var buy_cards_map: Dictionary = _shop_ai_plan.get("buy_card_tiers", {})
+		var plan_tier: int = int(buy_cards_map.get(idx, DeckDraftAdvisor.TIER_NONE))
+		var plan_reason: String = str(_shop_ai_advice[idx].get("reason", "")) if (plan_tier > 0 and idx < _shop_ai_advice.size()) else ""
+		cv.set_ai_recommend_badge(plan_tier, plan_reason)
 		if not can_afford:
 			cv.modulate = Color(0.70, 0.70, 0.75, 0.88)
 		var cap_idx: int = idx
@@ -1058,6 +1100,18 @@ func _build_purge_service_slot() -> VBoxContainer:
 	dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(dl)
 
+	if can_use and bool(_shop_ai_plan.get("should_remove_card", false)):
+		var rm_pill: PanelContainer = _make_shop_ai_pill("★ AI必删")
+		rm_pill.anchor_left = 0.5
+		rm_pill.anchor_right = 0.5
+		rm_pill.anchor_top = 0.0
+		rm_pill.anchor_bottom = 0.0
+		rm_pill.offset_left = -46.0
+		rm_pill.offset_right = 46.0
+		rm_pill.offset_top = 8.0
+		rm_pill.offset_bottom = 32.0
+		btn.add_child(rm_pill)
+
 	var price_lbl := Label.new()
 	price_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	price_lbl.add_theme_font_size_override("font_size", 16)
@@ -1097,8 +1151,10 @@ func _show_buy_confirm(idx: int) -> void:
 	cv.position = Vector2((236.0 - CardView.DEFAULT_SIZE.x) * 0.5, (372.0 - CardView.DEFAULT_SIZE.y) * 0.5)
 	cv.setup_static(def, is_upg)
 	cv.set_synergy_rank_badge(int(item.get("synergy_rank", 0)))
-	if idx < _shop_ai_advice.size():
-		cv.set_ai_recommend_badge(int(_shop_ai_advice[idx].get("tier", 0)), str(_shop_ai_advice[idx].get("reason", "")))
+	var buy_cards_map2: Dictionary = _shop_ai_plan.get("buy_card_tiers", {})
+	var plan_tier2: int = int(buy_cards_map2.get(idx, DeckDraftAdvisor.TIER_NONE))
+	var plan_reason2: String = str(_shop_ai_advice[idx].get("reason", "")) if (plan_tier2 > 0 and idx < _shop_ai_advice.size()) else ""
+	cv.set_ai_recommend_badge(plan_tier2, plan_reason2)
 	cv.set_card_state(true, true)
 	_buy_confirm_holder.add_child(cv)
 
@@ -1158,6 +1214,7 @@ func _open_remove_overlay() -> void:
 	var card_scale: float = clampf(slot_w / (CardView.DEFAULT_SIZE.x + 12.0), 0.98, 1.32)
 	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * card_scale + 16.0)
 	var pad_x: float = floor((slot_w - CardView.DEFAULT_SIZE.x * card_scale) * 0.5)
+	var ai_rm_idx: int = DeckDraftAdvisor.find_worst_card_to_remove(_deck_ids)
 	for i in range(_deck_ids.size()):
 		var raw_id: String = _deck_ids[i]
 		var is_upg: bool = raw_id.ends_with("+")
@@ -1180,11 +1237,38 @@ func _open_remove_overlay() -> void:
 		cv.scale = Vector2(card_scale, card_scale)
 		cv.position = Vector2(pad_x, 10.0)
 		cv.setup_static(def, is_upg)
+		if i == ai_rm_idx:
+			cv.set_ai_recommend_badge(DeckDraftAdvisor.TIER_STRONG, "AI推荐优先移除此牌")
 		var cap_i: int = i
 		cv.card_clicked.connect(func(_v: CardView) -> void: _show_remove_confirm(cap_i))
 		slot.add_child(cv)
 	move_child(_remove_overlay, get_child_count() - 1)
 	_remove_overlay.visible = true
+
+
+func _make_shop_ai_pill(txt: String) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.z_index = 25
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("#dc2626")
+	st.border_color = Color("#fef08a")
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(8)
+	st.content_margin_left = 7
+	st.content_margin_right = 7
+	st.content_margin_top = 1
+	st.content_margin_bottom = 1
+	pill.add_theme_stylebox_override("panel", st)
+	var lb := Label.new()
+	lb.text = txt
+	lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lb.add_theme_font_size_override("font_size", 11)
+	lb.add_theme_color_override("font_color", Color("#ffffff"))
+	lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(lb)
+	return pill
 
 
 func _show_remove_confirm(deck_idx: int) -> void:
