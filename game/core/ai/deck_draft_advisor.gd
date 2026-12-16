@@ -171,6 +171,24 @@ static func evaluate_offer_cards(
 			penalty += float(copies - 1) * 6.5
 		if c_card >= 2.0 and base_e <= 3.0 and float(profile["high_cost_ratio"]) >= 0.24 and not bool(m["generates_energy"]):
 			penalty += 3.8
+		# 严禁在能量上限不足且缺产费牌时抓无法打出的超高费废牌（如 3 费故障机器人抓 5 费《陨石打击》！）
+		var raw_cost_i: int = def.get_cost(is_upg)
+		if not def.is_x_cost and raw_cost_i > int(base_e):
+			var has_snecko: bool = false
+			for rr_c in owned_relics:
+				if rr_c is Dictionary and str((rr_c as Dictionary).get("id", "")) == "snecko_eye":
+					has_snecko = true
+			if not has_snecko and int(profile["energy_gen_count"]) < 2:
+				penalty += float(raw_cost_i - int(base_e)) * 18.0
+		# 储君高耗星牌门控：缺乏足够产星引擎时，严禁乱抓 3+ 星星牌（尤其是 7 星《七星》！）导致满手灰卡卡死！
+		var sc_need: int = def.get_star_cost(is_upg)
+		if sc_need >= 5 and int(profile.get("star_gen_count", 0)) < 4:
+			penalty += 18.0
+		elif sc_need >= 3 and int(profile.get("star_gen_count", 0)) < 2:
+			penalty += 9.5
+		# 亡灵奥斯提攻击牌与灾厄流派协同门控：没有足够奥斯提召唤源时降低奥斯提依赖牌
+		if def.is_osty_attack and int(profile.get("osty_gen_count", 0)) < 2:
+			penalty += 4.5
 
 		# 空城条件牌严防：没有足够前置配合件时，绝不盲抓依赖型 Payoff 牌！
 		var tag_counts_p: Dictionary = profile["tag_counts"]
@@ -275,10 +293,12 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 	var draw_cnt: int = 0
 	var energy_gen_cnt: int = 0
 	var high_cost_cnt: int = 0
+	var star_gen_cnt: int = 0
+	var osty_gen_cnt: int = 0
 	var total_draw_sum: float = 0.0
 	var valid_count: int = 0
 
-	# 第一遍统计牌库标签与基础构成（供协同估算使用）
+	# 第一遍统计牌库标签、基础构成、产星数与奥斯提召唤数（供储君星费/亡灵奥斯提精确经济核算）
 	var defs_cache: Array[Dictionary] = []
 	for raw_id in deck_ids:
 		var is_upg: bool = raw_id.ends_with("+")
@@ -288,6 +308,12 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 			continue
 		valid_count += 1
 		id_counts[cid] = int(id_counts.get(cid, 0)) + 1
+		for ef_pre in def.get_effects(is_upg):
+			var et_p: String = str(ef_pre.get("type", ""))
+			if et_p in ["gain_stars", "schedule_next_turn_stars"]:
+				star_gen_cnt += 1
+			elif et_p in ["summon_osty", "schedule_next_turn_summon"]:
+				osty_gen_cnt += 1
 		# 严禁基础打击/防御污染流派标签计数（否则 4 张基础防御会被误判为叠甲防战流！）
 		if def.rarity != "basic":
 			for tg in def.mechanic_tags:
@@ -301,7 +327,9 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 		"id_counts": id_counts,
 		"deck_size": maxi(1, valid_count),
 		"attack_count": 0,
-		"block_count": 0
+		"block_count": 0,
+		"star_gen_count": star_gen_cnt,
+		"osty_gen_count": osty_gen_cnt
 	}
 
 	# 第二遍量化每张牌的 (v, c, d) 并做分数背包计算 P 与 η_底
@@ -385,6 +413,8 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 		"draw_count": draw_cnt,
 		"energy_gen_count": energy_gen_cnt,
 		"high_cost_ratio": float(high_cost_cnt) / float(maxi(1, valid_count)),
+		"star_gen_count": star_gen_cnt,
+		"osty_gen_count": osty_gen_cnt,
 		"tag_counts": tag_counts,
 		"id_counts": id_counts
 	}
@@ -394,6 +424,7 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 	## 量化单张卡牌的 (V, c, d) 与功能特征（含多段/AOE/状态/充能球/能力牌/流派协同放大）
 	var raw_c: int = def.get_cost(is_upg)
 	var c_val: float = 2.0 if def.is_x_cost else float(maxi(0, raw_c))
+	var star_c: int = def.get_star_cost(is_upg)
 	var tag_counts: Dictionary = profile.get("tag_counts", {})
 	var str_density: int = int(tag_counts.get("strength", 0))
 	var poison_density: int = int(tag_counts.get("poison", 0))
@@ -402,6 +433,15 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 	var discard_density: int = int(tag_counts.get("discard", 0))
 	var orb_density: int = int(tag_counts.get("orb", 0)) + int(tag_counts.get("focus", 0))
 	var block_density: int = int(tag_counts.get("block", 0))
+	var star_gen_cnt: int = int(profile.get("star_gen_count", 0))
+	var osty_gen_cnt: int = int(profile.get("osty_gen_count", 0))
+	var doom_density: int = int(tag_counts.get("doom", 0))
+	# 星星是稀缺二元费用（1 星星 ≈ 0.55~0.75 点等效能量成本！严防无视 star_cost 把 7星七星 / 3星星界脉冲当白嫖神卡狂抓卡死！）
+	if star_c > 0:
+		var star_e_rate: float = 0.45 if star_gen_cnt >= 4 else (0.65 if star_gen_cnt >= 2 else 0.95)
+		c_val += float(star_c) * star_e_rate
+	elif def.is_x_star_cost:
+		c_val += 1.2
 
 	var dmg_total: float = 0.0
 	var blk_total: float = 0.0
@@ -463,19 +503,21 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 			"summon_sovereign_blade":
 				dmg_total += 9.5 + float(mini(5, int(tag_counts.get("forge", 0)))) * 2.0
 			"gain_stars", "schedule_next_turn_stars":
-				utility_val += maxf(1.0, amt) * 3.2
+				# 储君产星牌在缺产星时是高优先级燃料引擎
+				var star_w: float = 4.6 if star_gen_cnt < 3 else 3.2
+				utility_val += maxf(1.0, amt) * star_w
 			"retain_hand_turn":
 				utility_val += 6.5
 				blk_total += 2.5
 			"summon_osty", "schedule_next_turn_summon":
 				var osty_amt: float = maxf(2.0, amt)
-				blk_total += osty_amt * 1.05
-				utility_val += osty_amt * 0.45
+				blk_total += osty_amt * 1.25
+				utility_val += osty_amt * 0.65
 			"osty_damage":
-				dmg_total += (amt + 4.0) * hits_val
+				dmg_total += (amt + (7.0 if osty_gen_cnt >= 2 else 3.5)) * hits_val
 			"trigger_doom_execute":
 				is_scaling = true
-				dmg_total += 10.0 + float(mini(5, int(tag_counts.get("doom", 0)))) * 2.4
+				dmg_total += (12.0 if doom_density >= 2 else 6.0) + float(mini(5, doom_density)) * 2.8
 			"add_copy_to_pile":
 				var c_add_id: String = str(ef.get("card_id", ""))
 				var c_add_n: float = maxf(1.0, _resolve_static_amount(ef.get("count", ef.get("amount", 1))))
@@ -537,8 +579,10 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 						if amt >= 4.0:
 							is_scaling = true
 					"doom":
-						dmg_total += amt * 1.25 * t_mult
-						if amt >= 8.0:
+						# 灾厄只有在堆够处决线时才能直接秒杀敌人，单张零散灾厄不减敌方血量，按牌库灾厄密度动态折算！
+						var doom_m: float = 0.72 if doom_density == 0 else (1.05 if doom_density == 1 else (1.30 + float(mini(4, doom_density - 2)) * 0.14))
+						dmg_total += amt * doom_m * t_mult
+						if amt >= 10.0:
 							is_scaling = true
 					"metallicize", "plating", "crust":
 						is_scaling = true
