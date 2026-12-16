@@ -4583,6 +4583,7 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 			"run_bonuses": _run_bonuses_snapshot,
 			"enemy_db": _enemy_db,
 			"act_boss_enemy_ids": _act_boss_enemy_ids,
+			"sim_budget_ms": 360,
 			"role_id": _active_role_id
 		}
 	)

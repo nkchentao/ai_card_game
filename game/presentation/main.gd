@@ -1061,8 +1061,9 @@ func _on_growth_option_chosen(option: Dictionary, is_boss_transition: bool) -> v
 		for pp in rs.get("potions", []):
 			if pp is Dictionary:
 				_run_potions.append((pp as Dictionary).duplicate(true))
-		if _active_node_id >= 0 and not _visited_node_ids.has(_active_node_id):
-			_visited_node_ids.append(_active_node_id)
+		_run_bonuses["potions"] = _run_potions.duplicate(true)
+		_refresh_hero_title()
+		_mark_active_node_cleared()
 		_reenterable_node_id = _active_node_id
 		_reenterable_kind = "event"
 		_show_run_map(false)

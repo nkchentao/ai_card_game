@@ -6204,3 +6204,11 @@ func _test_mystery_event_and_counterfactual_drafting() -> void:
 		else:
 			c_fast.end_player_turn()
 	_assert_eq(c_fast.state.phase, CombatState.Phase.VICTORY, "极速 Rollout 策略应能独立稳健打赢首战")
+
+	# 5. 回归防复发校验：主流程完成问号神秘事件后必须调用 _mark_active_node_cleared() 推进 _last_cleared_node_id，避免地图卡死无法选下个节点
+	var main_src: String = FileAccess.get_file_as_string("res://presentation/main.gd")
+	var ev_pos: int = main_src.find("if bool(option.get(\"mystery_event\", false)):")
+	_assert_true(ev_pos >= 0, "main.gd 必须包含神秘事件结算分支")
+	if ev_pos >= 0:
+		var ev_block: String = main_src.substr(ev_pos, 1400)
+		_assert_true(ev_block.contains("_mark_active_node_cleared()"), "完成问号神秘事件后必须调用 _mark_active_node_cleared() 推进地图当前位置")

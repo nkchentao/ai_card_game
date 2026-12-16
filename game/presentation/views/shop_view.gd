@@ -698,6 +698,7 @@ func _refresh_ui() -> void:
 			"owned_relics": _owned_relics,
 			"enemy_db": _enemy_db,
 			"act_boss_enemy_ids": _act_boss_enemy_ids,
+			"sim_budget_ms": 360,
 			"role_id": _active_role_id
 		}
 	)
