@@ -13,7 +13,7 @@ const TIME_BUDGET_NORMAL_MSEC: int = 40
 const TIME_BUDGET_ELITE_MSEC: int = 65
 const TIME_BUDGET_BOSS_MSEC: int = 140
 const REAL_END_TURN_VERIFY_TOP_K: int = 4
-const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 3
+const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 2
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
 
 
@@ -62,7 +62,7 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		"played_cnt": 0
 	}]
 	var visited_best: Dictionary = {}
-	var root_key: String = _state_fingerprint(controller.state)
+	var root_key: String = _state_fingerprint(controller)
 	visited_best[root_key] = best_score
 
 	var found_lethal: bool = false
@@ -143,7 +143,7 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 				if sim.state.is_combat_over() or sim.state.phase != CombatState.Phase.PLAYER_TURN:
 					continue
 
-				var fp: String = _state_fingerprint(sim.state)
+				var fp: String = _state_fingerprint(sim)
 				if visited_best.has(fp) and float(visited_best[fp]) >= step_score - 0.01:
 					continue
 				visited_best[fp] = step_score
@@ -340,11 +340,14 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			continue
 		alive_enemies += 1
 		var th: float = _estimate_enemy_turn_threat(e, p, sim_ctrl)
-		var e_hp: float = maxf(0.0, float(e.hp) - float(e.get_status("poison")) * 1.65 - float(e.get_status("doom")) * 1.05)
+		var p_mult_r: float = (1.85 if e.hp < 45 else (2.65 if e.hp < 110 else 3.35)) * (1.0 + float(p.get_status("accelerant")) * 0.75)
+		var e_hp: float = maxf(0.0, float(e.hp) - float(e.get_status("poison")) * p_mult_r - float(e.get_status("doom")) * 1.15)
 		total_enemy_hp += e_hp + float(e.get_status("adaptable")) * 220.0
 		var focus_m: float = 1.0 + clampf(th / 36.0, 0.0, 0.42)
 		if e.get_status("thorns") > 0:
 			focus_m += 0.25
+		if e.id in ["torch_head_amalgam", "rocket", "kin_follower"]:
+			focus_m += 0.35
 		score -= e_hp * (2.50 * focus_m)
 		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)
 		score += (1.0 - e_hp_pct) * (28.0 + th * 0.80)
@@ -363,51 +366,16 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			score -= float(e_str) * (str_pen if e.hp >= 40 else 3.0)
 		score -= float(e.block) * 0.65
 
-	# 我方持续保留甲、永久成长 Scaling 与职业资源
+	# 我方持续保留甲、全职业能力/规则引擎 Scaling 与职业资源（与单回合估值共享核心定权）
 	score += float(p.block) * 2.0
 	var fight_horizon: float = clampf(total_enemy_hp / 55.0, 0.30, 2.20)
-	score += float(p.get_status("strength")) * 14.0 * fight_horizon
-	score += float(p.get_status("dexterity")) * 12.5 * fight_horizon
-	score += float(p.get_status("focus")) * 15.5 * fight_horizon
-	score += float(p.get_status("metallicize")) * 6.5 * fight_horizon
-	score += float(p.get_status("plating")) * 6.0 * fight_horizon
-	score += float(p.get_status("demon_form")) * 28.0 * fight_horizon
-	score += float(p.get_status("barricade")) * 22.0 * fight_horizon
-	score += float(p.get_status("corruption")) * 22.0 * fight_horizon
-	score += float(p.get_status("echo_form")) * 30.0 * fight_horizon
-	score += float(p.get_status("afterimage")) * 20.0 * fight_horizon
-	score += float(p.get_status("accuracy")) * 12.0 * fight_horizon
-	score += float(p.get_status("rupture")) * 14.0 * fight_horizon
-	score += float(p.get_status("noxious_fumes")) * 14.0 * fight_horizon
-	score += float(p.get_status("juggernaut")) * 11.0 * fight_horizon
-	score += float(p.get_status("feel_no_pain")) * 12.0 * fight_horizon
-	score += float(p.get_status("dark_embrace")) * 15.0 * fight_horizon
-	score += float(p.get_status("creative_ai")) * 18.0 * fight_horizon
-	score += float(p.get_status("well_laid_plans")) * 13.0 * fight_horizon
-	score += float(p.get_status("ritual")) * 16.0 * fight_horizon
-	score += float(p.get_status("thorns")) * 4.5 * float(maxi(1, alive_enemies))
-	score += float(p.get_status("vigor")) * 1.65
-	score += float(p.get_status("blur")) * 9.5
-	score += float(p.get_status("intangible")) * 30.0
-	score += float(p.get_status("buffer")) * 18.0
+	score += _evaluate_player_powers_and_rules(sim_ctrl, p, fight_horizon, alive_enemies)
 	score -= float(mini(6, p.get_status("vulnerable"))) * 6.5
 	score -= float(mini(6, p.get_status("weak"))) * 5.0
 	score -= float(mini(6, p.get_status("frail"))) * 5.0
 
 	if st.orb_ui_unlocked:
-		var f_v: int = p.get_status("focus")
-		var orb_turns: float = clampf(fight_horizon * 2.1, 1.0, 3.4)
-		score += float(st.orb_slots) * 14.0 * clampf(fight_horizon, 0.5, 1.6)
-		for orb in st.orbs:
-			var ot: String = str(orb.get("type", ""))
-			if ot == "lightning":
-				score += float(maxi(1, 3 + f_v)) * 2.4 * orb_turns + float(maxi(2, 8 + f_v)) * 2.1
-			elif ot == "frost":
-				score += float(maxi(1, 2 + f_v)) * 4.4 * orb_turns + float(maxi(2, 5 + f_v)) * 2.3
-			elif ot == "dark":
-				score += float(int(orb.get("charge", 6))) * 2.8 + 18.0 * clampf(fight_horizon, 0.5, 1.5)
-			elif ot == "plasma":
-				score += 46.0 * clampf(fight_horizon, 0.6, 2.0)
+		score += _evaluate_orbs_value(st, p, fight_horizon)
 	if st.stars_ui_unlocked:
 		score += float(st.stars) * 8.2 + float(st.sovereign_blade_bonus) * 3.1 * fight_horizon
 	if st.is_osty_alive():
@@ -1060,7 +1028,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			score += 85.0
 			e_hp *= 0.10
 		else:
-			e_hp = maxf(0.0, e_hp - float(poison_v) * 1.65 - float(doom_v) * 1.05)
+			var p_mult_e: float = (1.85 if e.hp < 45 else (2.65 if e.hp < 110 else 3.35)) * (1.0 + float(p.get_status("accelerant")) * 0.75)
+			e_hp = maxf(0.0, e_hp - float(poison_v) * p_mult_e - float(doom_v) * 1.15)
 
 		total_enemy_hp += e_hp + float(e.get_status("adaptable")) * 220.0
 		total_enemy_block += float(e.block)
@@ -1080,12 +1049,12 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if e.get_status("asleep") > 0:
 			score += 36.0
 
-		# 瀑布巨兽【蒸汽喷发(steam_eruption)】防临死自爆预警：即将击杀高蒸汽巨兽时，鼓励留足格挡吃下蒸汽爆炸！
+		# 瀑布巨兽【蒸汽喷发(steam_eruption)】防临死自爆预警：即将击杀高蒸汽巨兽时，鼓励留足格挡吃下蒸汽爆炸，彻底消灭同归于尽！
 		var steam_v: int = e.get_status("steam_eruption")
-		if steam_v >= 14 and e.hp <= 48:
+		if steam_v >= 10 and e.hp <= 75:
 			var safe_margin: int = (p.hp + int(inc["eff_block"])) - steam_v
-			if safe_margin <= 12:
-				score += float(mini(int(inc["eff_block"]), steam_v)) * 3.0
+			if safe_margin <= 18:
+				score += float(mini(int(inc["eff_block"]), steam_v + 6)) * 3.8
 
 		# 残血集火梯度奖励（强烈鼓励把同一只怪打穿秒杀，而不是雨露均沾）
 		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)
@@ -1131,48 +1100,13 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	else:
 		score += 0.0
 
-	# 4. 长线成长（Scaling）：当战斗还将持续多回合（敌人总血 > 30）时，永久能力牌与属性成长权重拉满！
+	# 4. 长线成长（Scaling）与全职业 ECA 能力规则引擎：当战斗还将持续多回合时，永久能力牌与属性成长权重拉满！
 	var fight_horizon: float = clampf(total_enemy_hp / 55.0, 0.30, 2.20)
-	score += float(p.get_status("strength")) * 14.0 * fight_horizon
-	score += float(p.get_status("dexterity")) * 12.5 * fight_horizon
-	score += float(p.get_status("focus")) * 15.5 * fight_horizon
-	score += float(p.get_status("metallicize")) * 6.5 * fight_horizon
-	score += float(p.get_status("plating")) * 6.0 * fight_horizon
-	score += float(p.get_status("demon_form")) * 28.0 * fight_horizon
-	score += float(p.get_status("barricade")) * 22.0 * fight_horizon
-	score += float(p.get_status("corruption")) * 22.0 * fight_horizon
-	score += float(p.get_status("echo_form")) * 30.0 * fight_horizon
-	score += float(p.get_status("afterimage")) * 20.0 * fight_horizon
-	score += float(p.get_status("accuracy")) * 12.0 * fight_horizon
-	score += float(p.get_status("rupture")) * 14.0 * fight_horizon
-	score += float(p.get_status("noxious_fumes")) * 14.0 * fight_horizon
-	score += float(p.get_status("juggernaut")) * 11.0 * fight_horizon
-	score += float(p.get_status("feel_no_pain")) * 12.0 * fight_horizon
-	score += float(p.get_status("dark_embrace")) * 15.0 * fight_horizon
-	score += float(p.get_status("creative_ai")) * 18.0 * fight_horizon
-	score += float(p.get_status("well_laid_plans")) * 13.0 * fight_horizon
-	score += float(p.get_status("ritual")) * 16.0 * fight_horizon
-	score += float(p.get_status("thorns")) * 4.5 * float(maxi(1, alive_enemies))
-	score += float(p.get_status("vigor")) * 1.65
-	score += float(p.get_status("blur")) * 9.5
-	score += float(p.get_status("intangible")) * 32.0
-	score += float(p.get_status("buffer")) * 18.0
+	score += _evaluate_player_powers_and_rules(ctrl, p, fight_horizon, alive_enemies)
 
-	# 5. 职业特色资源估值（充能球多回合总产值 / 星星与君王之剑铸造 / 奥斯提超级血盾 / 剑匣飞剑）
+	# 5. 职业特色资源估值（充能球物理均衡产值 / 星星与君王之剑铸造 / 奥斯提超级血盾 / 剑匣飞剑）
 	if st.orb_ui_unlocked:
-		var f_v: int = p.get_status("focus")
-		var orb_turns: float = clampf(fight_horizon * 2.2, 1.0, 3.6)
-		score += float(st.orb_slots) * 14.0 * clampf(fight_horizon, 0.5, 1.6)
-		for orb in st.orbs:
-			var ot: String = str(orb.get("type", ""))
-			if ot == "lightning":
-				score += float(maxi(1, 3 + f_v)) * 2.4 * orb_turns + float(maxi(2, 8 + f_v)) * 2.1
-			elif ot == "frost":
-				score += float(maxi(1, 2 + f_v)) * 4.1 * orb_turns + float(maxi(2, 5 + f_v)) * 2.2
-			elif ot == "dark":
-				score += float(int(orb.get("charge", 6))) * 2.6 + 16.0 * clampf(fight_horizon, 0.5, 1.5)
-			elif ot == "plasma":
-				score += 42.0 * clampf(fight_horizon, 0.6, 2.0)
+		score += _evaluate_orbs_value(st, p, fight_horizon)
 	if st.stars_ui_unlocked:
 		score += float(st.stars) * 7.8
 		score += float(st.sovereign_blade_bonus) * 2.5 * fight_horizon
@@ -1220,6 +1154,126 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	return score
 
 
+static func _evaluate_player_powers_and_rules(ctrl: CombatController, p: UnitState, fight_horizon: float, alive_enemies: int) -> float:
+	## 统一估值全五职业核心状态与 ECA RuleEngine 活跃规则，彻底消除能力牌“拍出去 0 分”的历史盲区！
+	var st: CombatState = ctrl.state
+	var val: float = 0.0
+	var orb_scale: float = float(maxi(2, st.orbs.size())) if st.orb_ui_unlocked else 1.0
+
+	# A. 基础属性与核心通用能力（玩家 statuses）
+	val += float(p.get_status("strength")) * 14.5 * fight_horizon
+	val += float(p.get_status("dexterity")) * 15.5 * fight_horizon
+	# 故障核心：集中按球数动态放大，确保碎片整理/偏差认知/扩容优先级远超单生一个普通球！
+	val += float(p.get_status("focus")) * (22.0 + orb_scale * 5.2) * fight_horizon
+	val += float(p.get_status("temp_focus")) * (10.0 + orb_scale * 2.5)
+	val += float(p.get_status("metallicize")) * 7.0 * fight_horizon
+	val += float(p.get_status("plating")) * 6.8 * fight_horizon
+	val += float(p.get_status("barricade")) * 24.0 * fight_horizon
+	val += float(p.get_status("corruption")) * 24.0 * fight_horizon
+	val += float(p.get_status("ritual")) * 18.0 * fight_horizon
+	val += float(p.get_status("thorns")) * 4.8 * float(maxi(1, alive_enemies))
+	val += float(p.get_status("vigor")) * 1.75
+	val += float(p.get_status("blur")) * 10.5
+	val += float(p.get_status("next_turn_block")) * 2.85
+	val += float(p.get_status("intangible")) * 34.0
+	val += float(p.get_status("buffer")) * 20.0
+	val += float(p.get_status("well_laid_plans")) * 17.0 * fight_horizon
+
+	# B. 静默猎手专属能力状态
+	val += float(p.get_status("accuracy")) * 17.0 * fight_horizon
+	val += float(p.get_status("envenom")) * 24.0 * fight_horizon
+	val += float(p.get_status("accelerant")) * 26.0 * fight_horizon
+	val += float(p.get_status("fan_of_knives")) * 20.0 * fight_horizon
+	val += float(p.get_status("phantom_blades")) * 18.0 * fight_horizon
+	val += float(p.get_status("next_skill_free")) * 12.0
+
+	# C. 故障机器人专属能力状态
+	val += float(p.get_status("echo_form")) * 38.0 * fight_horizon
+	val += float(p.get_status("loop")) * (16.0 + orb_scale * 3.5) * fight_horizon
+	val += float(p.get_status("machine_learning")) * 20.0 * fight_horizon
+	val += float(p.get_status("creative_ai")) * 22.0 * fight_horizon
+	val += float(p.get_status("storm")) * 16.0 * fight_horizon
+	val += float(p.get_status("thunder")) * 18.0 * fight_horizon
+	val += float(p.get_status("hailstorm")) * 17.0 * fight_horizon
+	val += float(p.get_status("coolant")) * 19.0 * fight_horizon
+	val += float(p.get_status("consuming_shadow")) * 19.0 * fight_horizon
+	val += float(p.get_status("spinner")) * 16.0 * fight_horizon
+	val += float(p.get_status("smokestack")) * 16.0 * fight_horizon
+	val += float(p.get_status("lightning_rod")) * 16.0 * fight_horizon
+	val += float(p.get_status("iteration")) * 15.0 * fight_horizon
+	val += float(p.get_status("subroutine")) * 16.0 * fight_horizon
+	val += float(p.get_status("signal_boost")) * 15.0 * fight_horizon
+	val += float(p.get_status("feral")) * 16.0 * fight_horizon
+	val += float(p.get_status("trash_to_treasure")) * 14.0 * fight_horizon
+	val += float(p.get_status("next_power_free")) * 14.0
+
+	# D. 储君与亡灵契约师专属能力状态
+	for sp_st in ["void_form", "reaper_form", "furnace", "genesis", "the_sealed_throne", "necro_mastery", "demesne", "forbidden_grimoire"]:
+		val += float(p.get_status(sp_st)) * 28.0 * fight_horizon
+	for mid_st in ["child_of_stars", "pillar_of_creation", "tyranny", "sword_sage", "spectrum_shift", "seeking_edge", "arsenal", "black_hole", "pale_blue_dot", "orbit", "monarchs_gaze", "calcify", "shroud", "countdown", "haunt", "devour_life", "danse_macabre", "spirit_of_ash", "sleight_of_flesh", "lethality", "sentry_mode", "pagestorm", "call_of_the_void"]:
+		val += float(p.get_status(mid_st)) * 18.0 * fight_horizon
+	val += float(p.get_status("reflect")) * 10.0 + float(p.get_status("parry")) * 10.0 + float(p.get_status("next_ethereal_free")) * 12.0
+
+	# E. 核心 ECA RuleEngine 规则表（余像 / 毒雾 / 恶魔形态 / 无限刀刃 / 顺手牵羊 / 毒蛇形态 / 撕裂 / 势不可当 / 无惧疼痛 / 黑暗之拥 / 薪火 / 火焰屏障 / 爆发！）
+	if ctrl != null and ctrl.rule_engine != null:
+		for r in ctrl.rule_engine._rules:
+			var rid: String = str(r.get("rule_id", ""))
+			var stk: float = float(maxi(1, int(r.get("stacks", 1))))
+			var dur: String = str(r.get("duration", "combat"))
+			match rid:
+				"afterimage":
+					val += stk * 26.0 * fight_horizon
+				"noxious_fumes":
+					val += stk * (22.0 + float(alive_enemies) * 5.5) * fight_horizon
+				"infinite_blades":
+					val += stk * 20.0 * fight_horizon
+				"tools_of_the_trade":
+					val += stk * 20.0 * fight_horizon
+				"corrosive_wave":
+					val += stk * 22.0 * fight_horizon
+				"serpent_form", "master_planner", "speedster":
+					val += stk * 24.0 * fight_horizon
+				"demon_form", "pyre", "crimson_mantle", "friendship":
+					val += stk * 30.0 * fight_horizon
+				"dark_embrace":
+					val += stk * 18.0 * fight_horizon
+				"feel_no_pain", "rupture", "juggernaut", "vicious", "inferno_aoe", "hellraiser", "aggression", "stampede":
+					val += stk * 16.0 * fight_horizon
+				"burst", "one_two_punch":
+					# 本回合双发技能/攻击规则：若还有能量和手牌则价值极高
+					val += stk * (18.0 if st.energy >= 1 and st.hand.size() >= 1 else 2.0)
+				"flame_barrier":
+					val += stk * 14.0 * float(maxi(1, alive_enemies))
+				"rage":
+					val += stk * 8.0
+				"wraith_form", "inferno_tick":
+					pass
+				_:
+					if dur == "combat":
+						val += stk * 14.0 * fight_horizon
+	return val
+
+
+static func _evaluate_orbs_value(st: CombatState, p: UnitState, fight_horizon: float) -> float:
+	## 故障机器人充能球物理均衡估值：
+	## - 球槽与集中权重拉高，鼓励先扩容/叠集中再铺球；
+	## - 暗球单点充能滞留分严格低于直接激发伤害系数(1.85 < 2.50)，彻底解放 Dualcast 双发斩杀！
+	var f_v: int = p.get_status("focus")
+	var orb_turns: float = clampf(fight_horizon * 1.85, 1.0, 2.8)
+	var ov: float = float(st.orb_slots) * 16.5 * clampf(fight_horizon, 0.5, 1.8)
+	for orb in st.orbs:
+		var ot: String = str(orb.get("type", ""))
+		if ot == "lightning":
+			ov += float(maxi(1, 3 + f_v)) * 2.0 * orb_turns + float(maxi(2, 8 + f_v)) * 0.95
+		elif ot == "frost":
+			ov += float(maxi(1, 2 + f_v)) * 3.1 * orb_turns + float(maxi(2, 5 + f_v)) * 0.95
+		elif ot == "dark":
+			ov += float(int(orb.get("charge", 6))) * 1.80 + 11.0 * clampf(fight_horizon, 0.4, 1.2)
+		elif ot == "plasma":
+			ov += 38.0 * clampf(fight_horizon, 0.6, 1.9)
+	return ov
+
+
 static func _combo_potential_bonus(st: CombatState) -> float:
 	## 束排序中给“还有能量 + 手里还有牌可继续展开”的中间状态附加搜索潜力，避免过早被短视终结步淘汰
 	var pot: float = float(st.energy) * 9.5 + float(mini(st.hand.size(), 8)) * 2.4
@@ -1228,9 +1282,11 @@ static func _combo_potential_bonus(st: CombatState) -> float:
 	return pot
 
 
-static func _state_fingerprint(st: CombatState) -> String:
+static func _state_fingerprint(ctrl: CombatController) -> String:
+	var st: CombatState = ctrl.state
+	var rule_cnt: int = ctrl.rule_engine._rules.size() if (ctrl != null and ctrl.rule_engine != null) else 0
 	var parts: PackedStringArray = PackedStringArray()
-	parts.append("e%d_s%d_o%d_os%d" % [st.energy, st.stars, st.orbs.size(), st.osty_hp])
+	parts.append("e%d_s%d_o%d_os%d_r%d" % [st.energy, st.stars, st.orbs.size(), st.osty_hp, rule_cnt])
 	if st.player != null:
 		parts.append("p%d_%d_%d_%d_%d_%d" % [
 			st.player.hp, st.player.block,

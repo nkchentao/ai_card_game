@@ -500,43 +500,54 @@ static func _run_gauntlet_fitness(
 		var b_copy: Dictionary = bonuses_base.duplicate(true)
 		b_copy["encounter_tier"] = "boss" if gi == gauntlet.size() - 1 else "elite"
 		b_copy["potions"] = []
-		var ctrl := CombatController.new(card_db, enemy_db)
-		ctrl.start_combat(test_deck, eids, base_seed + gi * 709, "模拟评估", diff_lv, max_hp, max_hp, b_copy)
-		if ctrl.state == null or ctrl.state.enemies.is_empty():
-			continue
-		var init_e_hp: int = 0
-		for e0 in ctrl.state.enemies:
-			init_e_hp += e0.max_hp
-		var step_guard: int = 0
-		while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= 11 and step_guard < 105:
-			step_guard += 1
-			var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl)
-			var mt: String = str(mv.get("type", "end_turn"))
-			if mt == "hand_selection":
-				var uids: Array[int] = []
-				for u in mv.get("uids", []):
-					uids.append(int(u))
-				ctrl.submit_hand_selections(uids)
-			elif mt == "play_card":
-				ctrl.play_card(int(mv.get("card_uid", -1)), int(mv.get("target_idx", 0)))
-			elif mt == "end_turn":
-				ctrl.end_player_turn()
-			else:
+		var is_boss_slot: bool = (gi == gauntlet.size() - 1)
+		var trials: int = 2 if (is_boss_slot and (budget_ms - (Time.get_ticks_msec() - start_ms)) >= 110) else 1
+		var trial_sum: float = 0.0
+		var trial_done: int = 0
+		for ti in range(trials):
+			if ti > 0 and Time.get_ticks_msec() - start_ms >= budget_ms:
 				break
-		var fit: float = 0.0
-		if ctrl.state.phase == CombatState.Phase.VICTORY:
-			var hp_pct: float = float(ctrl.state.player.hp) / float(maxi(1, max_hp))
-			fit = 110.0 + hp_pct * 95.0 - float(ctrl.state.turn_number) * 2.0
-		else:
-			var rem_e_hp: int = 0
-			for e1 in ctrl.state.enemies:
-				if e1.is_alive():
-					rem_e_hp += e1.hp
-			var dealt_pct: float = clampf(1.0 - float(rem_e_hp) / float(maxi(1, init_e_hp)), 0.0, 1.0)
-			var cur_hp_pct: float = float(maxi(0, ctrl.state.player.hp)) / float(maxi(1, max_hp))
-			fit = dealt_pct * 82.0 + cur_hp_pct * 32.0
+			var ctrl := CombatController.new(card_db, enemy_db)
+			ctrl.start_combat(test_deck, eids, base_seed + gi * 709 + ti * 1997, "模拟评估", diff_lv, max_hp, max_hp, b_copy)
+			if ctrl.state == null or ctrl.state.enemies.is_empty():
+				continue
+			var init_e_hp: int = 0
+			for e0 in ctrl.state.enemies:
+				init_e_hp += e0.max_hp
+			var step_guard: int = 0
+			while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= 14 and step_guard < 140:
+				step_guard += 1
+				var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl)
+				var mt: String = str(mv.get("type", "end_turn"))
+				if mt == "hand_selection":
+					var uids: Array[int] = []
+					for u in mv.get("uids", []):
+						uids.append(int(u))
+					ctrl.submit_hand_selections(uids)
+				elif mt == "play_card":
+					ctrl.play_card(int(mv.get("card_uid", -1)), int(mv.get("target_idx", 0)))
+				elif mt == "end_turn":
+					ctrl.end_player_turn()
+				else:
+					break
+			var fit: float = 0.0
+			if ctrl.state.phase == CombatState.Phase.VICTORY:
+				var hp_pct: float = float(ctrl.state.player.hp) / float(maxi(1, max_hp))
+				fit = 110.0 + hp_pct * 95.0 - float(ctrl.state.turn_number) * 1.8
+			else:
+				var rem_e_hp: int = 0
+				for e1 in ctrl.state.enemies:
+					if e1.is_alive():
+						rem_e_hp += maxi(0, e1.hp - e1.get_status("poison") * 2 - e1.get_status("doom"))
+				var dealt_pct: float = clampf(1.0 - float(rem_e_hp) / float(maxi(1, init_e_hp)), 0.0, 1.0)
+				var cur_hp_pct: float = float(maxi(0, ctrl.state.player.hp)) / float(maxi(1, max_hp))
+				fit = dealt_pct * 82.0 + cur_hp_pct * 32.0
+			trial_sum += fit
+			trial_done += 1
+		if trial_done <= 0:
+			continue
 		var w_g: float = weights[gi] if gi < weights.size() else 1.0
-		total_fit += fit * w_g
+		total_fit += (trial_sum / float(trial_done)) * w_g
 		weight_sum += w_g
 	return total_fit / maxf(0.01, weight_sum)
 
@@ -770,11 +781,16 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 					utility_val += 5.5 * o_cnt
 			"evoke_orb":
 				utility_val += 8.0 + float(mini(5, orb_density)) * 1.5
+			"evoke_all_orbs":
+				utility_val += 10.5 + float(mini(5, orb_density)) * 2.2
 			"add_orb_slots":
 				is_scaling = true
-				utility_val += maxf(1.0, amt) * 7.2 + float(mini(4, orb_density)) * 1.2
+				utility_val += maxf(1.0, amt) * 7.8 + float(mini(4, orb_density)) * 1.5
 			"trigger_orb_passives":
-				utility_val += 6.5 + float(mini(5, orb_density)) * 1.6
+				utility_val += 7.5 + float(mini(5, orb_density)) * 1.8
+			"trigger_poison":
+				is_scaling = true
+				dmg_total += 4.0 + float(mini(5, poison_density)) * 3.8
 			"forge":
 				is_scaling = true
 				dmg_total += maxf(3.0, amt) * 1.35
@@ -814,13 +830,47 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 				draw_total += maxf(1.0, amt) * 0.75
 			"return_zero_cost_from_discard":
 				utility_val += 9.5 + float(mini(4, int(tag_counts.get("zero_cost", 0)))) * 2.2
-			"add_card_to_hand", "create_card":
+			"add_card_to_hand", "add_named_card_to_hand", "create_card":
 				var cid_add: String = str(ef.get("card_id", ""))
 				var cnt_add: float = maxf(1.0, _resolve_static_amount(ef.get("count", ef.get("amount", 1))))
 				if cid_add == "shiv":
-					dmg_total += cnt_add * (4.2 + float(mini(4, shiv_density)) * 0.9)
+					dmg_total += cnt_add * (4.8 + float(mini(4, shiv_density)) * 1.0)
 				else:
-					utility_val += cnt_add * 4.2
+					utility_val += cnt_add * 4.5
+			"register_rule":
+				var rid_reg: String = str(ef.get("rule_id", ""))
+				is_scaling = true
+				match rid_reg:
+					"afterimage":
+						blk_total += 12.0
+						utility_val += 9.0
+					"noxious_fumes":
+						dmg_total += 12.0 + float(mini(4, poison_density)) * 2.0
+						utility_val += 7.0
+					"infinite_blades":
+						dmg_total += 9.5 + float(mini(4, shiv_density)) * 1.8
+						utility_val += 4.5
+					"tools_of_the_trade":
+						draw_total += 1.0
+						utility_val += 9.0 + float(mini(4, discard_density)) * 1.8
+					"corrosive_wave":
+						dmg_total += 11.0 + float(mini(4, poison_density)) * 1.8
+					"serpent_form", "master_planner", "speedster":
+						utility_val += 15.0
+					"demon_form", "pyre", "crimson_mantle", "friendship":
+						utility_val += 18.0
+					"feel_no_pain", "dark_embrace":
+						utility_val += 9.5 + float(mini(4, exhaust_density)) * 2.5
+					"rupture", "juggernaut", "vicious", "inferno_aoe":
+						utility_val += 12.5
+					"burst", "one_two_punch":
+						utility_val += 11.5
+					"flame_barrier", "rage":
+						utility_val += 6.5
+					"wraith_form":
+						utility_val -= 4.0 # 负面每回合-1敏捷代价，正面2~3层无实体已由apply_status加分
+					_:
+						utility_val += 11.0
 			"apply_status":
 				var sid: String = str(ef.get("status", ""))
 				var eff_tgt: String = str(ef.get("target", def.target))
@@ -881,9 +931,19 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 						# 《预借时间》让本回合全牌费 +1，极高负面代价，严防 AI 当成无代价 +4 费神卡狂抓！
 						utility_val -= 24.0
 					"temp_focus":
-						# 充能球卡组严防《超能光束》自废集中把冰球/电球废成 0！
-						if amt < 0.0 and orb_density >= 3:
-							utility_val += amt * 5.0
+						# 临时集中：正面为短期充能球增益，负面（如超能光束降集中）会严重破坏充能球体系！
+						if amt < 0.0:
+							utility_val += amt * (6.5 if orb_density >= 2 else 3.5)
+						else:
+							utility_val += amt * (4.2 + float(mini(4, orb_density)) * 0.8)
+					"loop", "machine_learning", "storm", "coolant", "hailstorm", "thunder", "consuming_shadow":
+						is_scaling = true
+						utility_val += 13.5 + float(mini(4, orb_density)) * 1.8
+					"envenom", "accelerant", "fan_of_knives", "phantom_blades":
+						is_scaling = true
+						utility_val += 14.0 + float(mini(4, poison_density + shiv_density)) * 1.6
+					"next_turn_block":
+						blk_total += amt * 0.92
 					_:
 						if def.type == "power":
 							is_scaling = true
@@ -932,6 +992,10 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 	# 净过牌过滤与手牌选择权红利（防止《祭品》《肾上腺素》《战斗专注》《杂技》在低 P 开局被低估）
 	if draw_total >= 1.0:
 		utility_val += draw_total * 2.2
+
+	# 严防故障机器人充能球牌组错抓《超能光束》自废 3 点集中毁掉整套冰/电球引擎！
+	if def.id == "hyperbeam" and orb_density >= 2:
+		utility_val -= 18.0
 
 	# 统一折算为标准价值分 V（A10 生存核心：1 伤 = 1.0，1 甲 = 1.35，1 回费 = 6.5）
 	var total_v: float = dmg_total + blk_total * 1.35 + energy_gain * 6.5 + utility_val
@@ -994,7 +1058,7 @@ static func _evaluate_stage_and_archetype_need(
 			reasons.append("补足前期抢杀爆发")
 		elif non_basic_atk < 2 and def.type != "attack" and float(m["dmg"]) < 5.0 and not bool(m["has_block"]):
 			bonus -= 4.5
-		if def.type == "power" and float(m["c"]) >= 2.0 and non_basic_atk < 3:
+		if def.type == "power" and float(m["c"]) >= 2.0 and non_basic_atk < 3 and not (def.id in ["echo_form", "wraith_form", "envenom", "demon_form", "void_form", "reaper_form", "biased_cognition"]):
 			bonus -= 3.2
 
 	# 2. Act 1 中段 ~ Act 2 全程（第 3~31 层）：群体清场 AOE（对抗史莱姆/蛞蝓/地精/异螨）与高效防/虚弱极其关键

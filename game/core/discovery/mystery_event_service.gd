@@ -369,7 +369,7 @@ static func evaluate_event_options(event_data: Dictionary, run_state: Dictionary
 				var amt: int = int(opt.get("amount", 15))
 				var miss: int = maxi(0, max_hp - hp)
 				var eff_h: int = mini(amt, miss)
-				sc = float(eff_h) * (2.2 if hp_ratio < 0.55 else (1.35 if hp_ratio < 0.78 else 0.4))
+				sc = float(eff_h) * (2.9 if hp_ratio < 0.62 else (1.55 if hp_ratio < 0.80 else 0.4))
 			"gain_max_hp":
 				sc = 27.0 if hp_ratio >= 0.65 else 18.0
 			"gain_potion":
