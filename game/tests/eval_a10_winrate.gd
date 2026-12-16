@@ -202,6 +202,12 @@ func _simulate_full_3_act_run(
 		potions = _sync_potions_from_run_state(run_state)
 
 		var graph: Dictionary = RunMapService.generate_act_graph(act_id, enemy_db, seed_val + act_idx * 997)
+		var act_boss_eids: Array[String] = []
+		var boss_nid: int = int(graph.get("boss_node_id", -1))
+		var g_nodes: Array = graph.get("nodes", [])
+		if boss_nid >= 0 and boss_nid < g_nodes.size() and g_nodes[boss_nid] is Dictionary:
+			for beid in (g_nodes[boss_nid] as Dictionary).get("enemy_ids", []):
+				act_boss_eids.append(str(beid))
 		var path_nodes: Array[Dictionary] = _pick_average_natural_path(graph, rng)
 
 		for node in path_nodes:
@@ -354,7 +360,7 @@ func _simulate_full_3_act_run(
 				)
 				var advs: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
 					rew_cards, deck, card_db, syn_svc,
-					{"is_shop": false, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "sim_budget_ms": 420, "role_id": role_id}
+					{"is_shop": false, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "act_boss_enemy_ids": act_boss_eids, "sim_budget_ms": 420, "role_id": role_id}
 				)
 				var best_idx: int = -1
 				var best_sc: float = -999.0
@@ -388,7 +394,7 @@ func _simulate_full_3_act_run(
 				for _buy_s in range(2):
 					var s_advs: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
 						shop_stock, deck, card_db, syn_svc,
-						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "sim_budget_ms": 420, "role_id": role_id}
+						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "act_boss_enemy_ids": act_boss_eids, "sim_budget_ms": 420, "role_id": role_id}
 					)
 					var b_idx: int = -1
 					var b_sc: float = -999.0
@@ -456,7 +462,7 @@ func _simulate_full_3_act_run(
 				if deck.size() < 20 and gold >= 75:
 					var s_advs2: Array[Dictionary] = DeckDraftAdvisor.evaluate_offer_cards(
 						shop_stock, deck, card_db, syn_svc,
-						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "sim_budget_ms": 360, "role_id": role_id}
+						{"is_shop": true, "gold": gold, "hp": hp, "max_hp": max_hp, "stage_index": global_stage, "difficulty_level": DIFFICULTY_LEVEL, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "enemy_db": enemy_db, "act_boss_enemy_ids": act_boss_eids, "sim_budget_ms": 360, "role_id": role_id}
 					)
 					var b2_idx: int = -1
 					var b2_sc: float = -999.0
@@ -478,11 +484,18 @@ func _simulate_full_3_act_run(
 				global_stage += 1
 			elif nkind == "rest":
 				var floor_num: int = int(node.get("floor", 0))
-				var heal_th: float = 0.86 if floor_num >= 13 else 0.72
+				var heal_th: float = 0.88 if floor_num >= 13 else 0.74
 				if float(hp) / float(max_hp) < heal_th:
 					hp = mini(max_hp, hp + RunMapService.calc_rest_heal_amount(max_hp))
 				else:
-					_upgrade_best_deck_card(deck, card_db)
+					var upg_i: int = DeckDraftAdvisor.choose_best_upgrade_by_sim(
+						deck, card_db, enemy_db,
+						{"difficulty_level": DIFFICULTY_LEVEL, "max_hp": max_hp, "owned_relics": owned_relics, "run_bonuses": run_state["bonuses"], "act_boss_enemy_ids": act_boss_eids}
+					)
+					if upg_i >= 0 and upg_i < deck.size() and not deck[upg_i].ends_with("+"):
+						deck[upg_i] = deck[upg_i] + "+"
+					else:
+						_upgrade_best_deck_card(deck, card_db)
 				run_state["hp"] = hp
 				run_state["deck_ids"] = deck
 				global_stage += 1

@@ -108,6 +108,7 @@ var _stage_title: String = "第 1 关"
 var _next_stage_title: String = ""
 var _encounter_tier: String = ""
 var _allowed_card_pools: Array[String] = CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
+var _act_boss_enemy_ids: Array[String] = []
 var _has_next_stage: bool = false
 var _stage_index: int = 0
 var _battle_seed: int = 12345
@@ -1302,6 +1303,10 @@ func _build_overlays() -> void:
 
 func set_allowed_card_pools(pools: Array[String]) -> void:
 	_allowed_card_pools = pools.duplicate()
+
+
+func set_act_boss_enemy_ids(eids: Array[String]) -> void:
+	_act_boss_enemy_ids = eids.duplicate()
 
 
 func set_synergy_service(synergy_svc: CardSynergyService) -> void:
@@ -4577,6 +4582,7 @@ func _open_reward_card_picker(pack_idx: int) -> void:
 			"owned_relics": active_relics_rew,
 			"run_bonuses": _run_bonuses_snapshot,
 			"enemy_db": _enemy_db,
+			"act_boss_enemy_ids": _act_boss_enemy_ids,
 			"role_id": _active_role_id
 		}
 	)

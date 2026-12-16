@@ -452,6 +452,16 @@ func _init_act_graph(act_id: String, preserve_last_room_snapshot: bool = false) 
 	_current_act_id = act_id
 	_battle_seed_counter += 104729
 	_act_graph = RunMapService.generate_act_graph(act_id, _enemy_db, _battle_seed_counter)
+	var boss_eids: Array[String] = []
+	var bn_id: int = int(_act_graph.get("boss_node_id", -1))
+	var gn_arr: Array = _act_graph.get("nodes", [])
+	if bn_id >= 0 and bn_id < gn_arr.size() and gn_arr[bn_id] is Dictionary:
+		for be in (gn_arr[bn_id] as Dictionary).get("enemy_ids", []):
+			boss_eids.append(str(be))
+	if _combat_view != null:
+		_combat_view.set_act_boss_enemy_ids(boss_eids)
+	if _shop_view != null:
+		_shop_view.set_act_boss_enemy_ids(boss_eids)
 	_visited_node_ids.clear()
 	_last_cleared_node_id = -1
 	_active_node_id = -1

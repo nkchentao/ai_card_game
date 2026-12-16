@@ -21,6 +21,7 @@ var _active_role_id: String = ""
 var _difficulty_level: int = 3
 var _deck_ids: Array[String] = []
 var _allowed_card_pools: Array[String] = CardSynergyService.STANDARD_ALLOWED_POOLS.duplicate()
+var _act_boss_enemy_ids: Array[String] = []
 var _gold: int = 99
 var _hp: int = 80
 var _max_hp: int = 80
@@ -79,6 +80,10 @@ func setup(card_db: CardDatabase, synergy_svc: CardSynergyService = null, enemy_
 
 func set_allowed_card_pools(pools: Array[String]) -> void:
 	_allowed_card_pools = pools.duplicate()
+
+
+func set_act_boss_enemy_ids(eids: Array[String]) -> void:
+	_act_boss_enemy_ids = eids.duplicate()
 
 
 func set_synergy_service(synergy_svc: CardSynergyService) -> void:
@@ -692,6 +697,7 @@ func _refresh_ui() -> void:
 			"difficulty_level": _difficulty_level,
 			"owned_relics": _owned_relics,
 			"enemy_db": _enemy_db,
+			"act_boss_enemy_ids": _act_boss_enemy_ids,
 			"role_id": _active_role_id
 		}
 	)

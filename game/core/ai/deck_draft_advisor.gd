@@ -340,26 +340,34 @@ static func _apply_counterfactual_combat_simulation(
 	if cand_idxs.size() > SIM_TOP_K:
 		cand_idxs = cand_idxs.slice(0, SIM_TOP_K)
 
-	# 2. 按当前爬塔幕数选择最具区分度的 2 场真实标杆考官战（直指高难胜率核心瓶颈！）
+	# 2. 按本幕地图公开可见的真实守关 Boss（act_boss_enemy_ids）定制反事实实战考场！
+	# 真正做到“看到关底是仪式兽/帝皇蟹/永世沙漏/女王，就针对它选能打赢它的王牌！”
 	var gauntlet: Array[Array] = []
+	var gauntlet_weights: Array[float] = []
+	var act_boss_raw: Variant = context.get("act_boss_enemy_ids", [])
+	var act_boss_eids: Array = []
+	if act_boss_raw is Array and not (act_boss_raw as Array).is_empty():
+		act_boss_eids = (act_boss_raw as Array).duplicate()
 	if stage_index < 10:
-		gauntlet = [
-			["bygone_effigy"],
-			["ceremonial_beast"]
-		]
+		gauntlet.append(["bygone_effigy"])
+		gauntlet_weights.append(0.38)
+		gauntlet.append(act_boss_eids if not act_boss_eids.is_empty() else ["ceremonial_beast"])
+		gauntlet_weights.append(0.62)
 	elif stage_index < 21:
-		gauntlet = [
-			["bowlbug_egg", "bowlbug_rock", "bowlbug_silk"],
-			["knowledge_demon"]
-		]
+		gauntlet.append(["bowlbug_egg", "bowlbug_rock", "bowlbug_silk"])
+		gauntlet_weights.append(0.35)
+		gauntlet.append(act_boss_eids if not act_boss_eids.is_empty() else ["knowledge_demon"])
+		gauntlet_weights.append(0.65)
 	else:
-		gauntlet = [
-			["queen", "torch_head_amalgam"],
-			["aeonglass"]
-		]
+		gauntlet.append(["crusher", "rocket"])
+		gauntlet_weights.append(0.32)
+		gauntlet.append(act_boss_eids if not act_boss_eids.is_empty() else ["aeonglass"])
+		gauntlet_weights.append(0.68)
 	# 校验标杆敌人均已加载，防缺图/单测裁剪环境
 	var valid_gauntlet: Array[Array] = []
-	for g_eids in gauntlet:
+	var valid_weights: Array[float] = []
+	for gi_v in range(gauntlet.size()):
+		var g_eids: Array = gauntlet[gi_v]
 		var all_ok: bool = true
 		for eid in g_eids:
 			if enemy_db.get_enemy(str(eid)) == null:
@@ -367,12 +375,13 @@ static func _apply_counterfactual_combat_simulation(
 				break
 		if all_ok:
 			valid_gauntlet.append(g_eids)
+			valid_weights.append(gauntlet_weights[gi_v])
 	if valid_gauntlet.is_empty():
 		return
 
 	var base_seed: int = 51500 + stage_index * 131 + deck_ids.size() * 19
 	# 3. 先测基线（跳过 Skip：原牌组不动）在共享种子考官战中的真实实战表现
-	var base_fit: float = _run_gauntlet_fitness(deck_ids, valid_gauntlet, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0, budget_ms)
+	var base_fit: float = _run_gauntlet_fitness(deck_ids, valid_gauntlet, valid_weights, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0, budget_ms)
 	if base_fit < -9000.0:
 		return
 
@@ -385,28 +394,90 @@ static func _apply_counterfactual_combat_simulation(
 		var is_upg: bool = bool(item.get("upgraded", false))
 		var test_deck: Array[String] = deck_ids.duplicate()
 		test_deck.append(def.id + ("+" if is_upg else ""))
-		var cand_fit: float = _run_gauntlet_fitness(test_deck, valid_gauntlet, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0, budget_ms)
+		var cand_fit: float = _run_gauntlet_fitness(test_deck, valid_gauntlet, valid_weights, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0, budget_ms)
 		if cand_fit < -9000.0:
 			break
 		var sim_delta: float = cand_fit - base_fit
 		results[idx]["sim_delta"] = sim_delta
 		if sim_delta >= 0.0:
-			var boost: float = clampf(sim_delta * 0.62, 0.0, 16.0)
+			var boost: float = clampf(sim_delta * 0.68, 0.0, 18.0)
 			results[idx]["score"] = float(results[idx]["score"]) + boost
 			if sim_delta >= 4.0:
 				var old_r: String = str(results[idx].get("reason", ""))
-				results[idx]["reason"] = ("实战模拟增益 +%.1f；" % sim_delta) + old_r
+				results[idx]["reason"] = ("实战打Boss增益 +%.1f；" % sim_delta) + old_r
 		else:
 			# 反事实实测反而拖累胜率/掉更多血（如卡手/稀释核心/缺费缺星）→ 强力扣分甚至直接否决淘汰！
-			var drag_pen: float = clampf(absf(sim_delta) * 0.78, 0.0, 18.0)
+			var drag_pen: float = clampf(absf(sim_delta) * 0.82, 0.0, 20.0)
 			results[idx]["score"] = float(results[idx]["score"]) - drag_pen
-			if sim_delta <= -4.5:
+			if sim_delta <= -4.0:
 				results[idx]["score"] = minf(float(results[idx]["score"]), medium_th - 1.5)
+
+
+static func choose_best_upgrade_by_sim(
+		deck_ids: Array[String],
+		card_db: CardDatabase,
+		enemy_db: EnemyDatabase,
+		context: Dictionary = {}
+	) -> int:
+	## 营火锻造反事实模拟选优：先用静态收益挑 Top-3 未升级牌，再用本幕真实关底 Boss 实测哪张升级让 Boss 战最强！
+	if deck_ids.is_empty() or card_db == null:
+		return -1
+	var owned_relics: Array = context.get("owned_relics", []) if (context.get("owned_relics", []) is Array) else []
+	var prof: Dictionary = analyze_deck(deck_ids, card_db, owned_relics)
+	var cands: Array[Dictionary] = []
+	var seen_ids: Dictionary = {}
+	for i in range(deck_ids.size()):
+		if deck_ids[i].ends_with("+"):
+			continue
+		var def: CardDefinition = card_db.get_card(deck_ids[i])
+		if def == null or not def.has_upgrade() or seen_ids.has(def.id):
+			continue
+		seen_ids[def.id] = true
+		var m0: Dictionary = estimate_card_metrics(def, false, prof)
+		var m1: Dictionary = estimate_card_metrics(def, true, prof)
+		var gain: float = (float(m1["v"]) - float(m0["v"])) + (float(m0["c"]) - float(m1["c"])) * 6.5 + (float(m1["d"]) - float(m0["d"])) * 4.5
+		if def.rarity == "rare":
+			gain += 2.5
+		elif def.rarity == "basic":
+			gain -= 5.0
+		cands.append({"idx": i, "gain": gain})
+	if cands.is_empty():
+		return -1
+	cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["gain"]) > float(b["gain"])
+	)
+	if enemy_db == null or cands.size() == 1:
+		return int(cands[0]["idx"])
+	var act_boss_raw: Variant = context.get("act_boss_enemy_ids", [])
+	var boss_eids: Array = (act_boss_raw as Array).duplicate() if (act_boss_raw is Array and not (act_boss_raw as Array).is_empty()) else ["ceremonial_beast"]
+	for eid in boss_eids:
+		if enemy_db.get_enemy(str(eid)) == null:
+			return int(cands[0]["idx"])
+	var diff_lv: int = clampi(int(context.get("difficulty_level", 5)), 1, 5)
+	var max_hp: int = maxi(30, int(context.get("max_hp", 80)))
+	var bonuses_base: Dictionary = (context["run_bonuses"] as Dictionary).duplicate(true) if (context.get("run_bonuses", null) is Dictionary) else {"max_energy": 3, "start_strength": 0, "start_dexterity": 0, "bonus_draw": 0, "relics": owned_relics.duplicate(true)}
+	var t0: int = Time.get_ticks_msec()
+	var budget_ms: int = 240
+	var seed_u: int = 61900 + deck_ids.size() * 43
+	var best_idx: int = int(cands[0]["idx"])
+	var best_fit: float = -99999.0
+	for ci in range(mini(3, cands.size())):
+		if Time.get_ticks_msec() - t0 >= budget_ms:
+			break
+		var d_idx: int = int(cands[ci]["idx"])
+		var td: Array[String] = deck_ids.duplicate()
+		td[d_idx] = td[d_idx] + "+"
+		var fit_u: float = _run_gauntlet_fitness(td, [boss_eids], [1.0], card_db, enemy_db, diff_lv, max_hp, bonuses_base, seed_u, t0, budget_ms)
+		if fit_u > best_fit:
+			best_fit = fit_u
+			best_idx = d_idx
+	return best_idx
 
 
 static func _run_gauntlet_fitness(
 		test_deck: Array[String],
 		gauntlet: Array[Array],
+		weights: Array[float],
 		card_db: CardDatabase,
 		enemy_db: EnemyDatabase,
 		diff_lv: int,
@@ -417,10 +488,10 @@ static func _run_gauntlet_fitness(
 		budget_ms: int = SIM_TIME_BUDGET_MSEC
 	) -> float:
 	var total_fit: float = 0.0
-	var played_cnt: int = 0
+	var weight_sum: float = 0.0
 	for gi in range(gauntlet.size()):
 		if Time.get_ticks_msec() - start_ms >= budget_ms:
-			if played_cnt == 0:
+			if weight_sum <= 0.0:
 				return -9999.0
 			break
 		var eids: Array[String] = []
@@ -437,7 +508,7 @@ static func _run_gauntlet_fitness(
 		for e0 in ctrl.state.enemies:
 			init_e_hp += e0.max_hp
 		var step_guard: int = 0
-		while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= 10 and step_guard < 95:
+		while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= 11 and step_guard < 105:
 			step_guard += 1
 			var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl)
 			var mt: String = str(mv.get("type", "end_turn"))
@@ -455,7 +526,7 @@ static func _run_gauntlet_fitness(
 		var fit: float = 0.0
 		if ctrl.state.phase == CombatState.Phase.VICTORY:
 			var hp_pct: float = float(ctrl.state.player.hp) / float(maxi(1, max_hp))
-			fit = 100.0 + hp_pct * 95.0 - float(ctrl.state.turn_number) * 2.2
+			fit = 110.0 + hp_pct * 95.0 - float(ctrl.state.turn_number) * 2.0
 		else:
 			var rem_e_hp: int = 0
 			for e1 in ctrl.state.enemies:
@@ -463,10 +534,11 @@ static func _run_gauntlet_fitness(
 					rem_e_hp += e1.hp
 			var dealt_pct: float = clampf(1.0 - float(rem_e_hp) / float(maxi(1, init_e_hp)), 0.0, 1.0)
 			var cur_hp_pct: float = float(maxi(0, ctrl.state.player.hp)) / float(maxi(1, max_hp))
-			fit = dealt_pct * 75.0 + cur_hp_pct * 35.0
-		total_fit += fit
-		played_cnt += 1
-	return total_fit / float(maxi(1, played_cnt))
+			fit = dealt_pct * 82.0 + cur_hp_pct * 32.0
+		var w_g: float = weights[gi] if gi < weights.size() else 1.0
+		total_fit += fit * w_g
+		weight_sum += w_g
+	return total_fit / maxf(0.01, weight_sum)
 
 
 static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_relics: Array = []) -> Dictionary:
@@ -808,6 +880,10 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 					"borrowed_time_cost":
 						# 《预借时间》让本回合全牌费 +1，极高负面代价，严防 AI 当成无代价 +4 费神卡狂抓！
 						utility_val -= 24.0
+					"temp_focus":
+						# 充能球卡组严防《超能光束》自废集中把冰球/电球废成 0！
+						if amt < 0.0 and orb_density >= 3:
+							utility_val += amt * 5.0
 					_:
 						if def.type == "power":
 							is_scaling = true

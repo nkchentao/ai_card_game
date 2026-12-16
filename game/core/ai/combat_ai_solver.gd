@@ -6,10 +6,15 @@ extends RefCounted
 ## + 动态威胁感知局面估值（精准斩杀优先 / 精确来袭伤害与防溢甲 / 集火点杀 / 长线成长 Scaling / 状态去重剪枝）。
 
 const MAX_SEARCH_DEPTH: int = 10
-const BEAM_WIDTH: int = 22
-const TIME_BUDGET_MSEC: int = 75
-const REAL_END_TURN_VERIFY_TOP_K: int = 3
-const MULTI_TURN_ROLLOUT_EXTRA_TURNS: int = 2
+const BEAM_WIDTH_NORMAL: int = 14
+const BEAM_WIDTH_ELITE: int = 18
+const BEAM_WIDTH_BOSS: int = 28
+const TIME_BUDGET_NORMAL_MSEC: int = 40
+const TIME_BUDGET_ELITE_MSEC: int = 65
+const TIME_BUDGET_BOSS_MSEC: int = 140
+const REAL_END_TURN_VERIFY_TOP_K: int = 4
+const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 3
+const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
 
 
 static func choose_next_action(controller: CombatController) -> Dictionary:
@@ -30,6 +35,10 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 
 	var start_ms: int = Time.get_ticks_msec()
 	var init_hp: int = st.player.hp if st.player != null else 80
+	var is_boss_fight: bool = (st.encounter_tier == "boss")
+	var is_elite_fight: bool = (st.encounter_tier == "elite")
+	var dyn_beam_w: int = BEAM_WIDTH_BOSS if is_boss_fight else (BEAM_WIDTH_ELITE if is_elite_fight else BEAM_WIDTH_NORMAL)
+	var dyn_budget_ms: int = TIME_BUDGET_BOSS_MSEC if is_boss_fight else (TIME_BUDGET_ELITE_MSEC if is_elite_fight else TIME_BUDGET_NORMAL_MSEC)
 
 	# Phase 21.0 v6：回合初期若处于精英/Boss战且手持强力增益/抽牌/能量药水，先评估开局抢喝红利！
 	if not st.active_potions.is_empty():
@@ -67,12 +76,12 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 	for _depth in range(max_depth):
 		if beam.is_empty():
 			break
-		if Time.get_ticks_msec() - start_ms >= TIME_BUDGET_MSEC:
+		if Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
 			break
 
 		var next_candidates: Array[Dictionary] = []
 		for node in beam:
-			if Time.get_ticks_msec() - start_ms >= TIME_BUDGET_MSEC:
+			if Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
 				break
 			var cur_ctrl: CombatController = node["ctrl"]
 			if cur_ctrl.state.is_combat_over() or cur_ctrl.state.phase != CombatState.Phase.PLAYER_TURN:
@@ -80,7 +89,7 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 
 			var moves: Array[Dictionary] = _enumerate_pruned_moves(cur_ctrl)
 			for mv in moves:
-				if Time.get_ticks_msec() - start_ms >= TIME_BUDGET_MSEC:
+				if Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
 					break
 				var sim: CombatController = cur_ctrl.clone_for_search()
 				var uid: int = int(mv["card_uid"])
@@ -157,11 +166,12 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		next_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return float(a["rank"]) > float(b["rank"])
 		)
-		beam = next_candidates.slice(0, mini(BEAM_WIDTH, next_candidates.size()))
+		beam = next_candidates.slice(0, mini(dyn_beam_w, next_candidates.size()))
 
-	# Phase 21.2：条件触发 Top-3 共享随机种子（CRN）多回合真实 Rollout 终局验真！
-	# - 存在胶着抉择（Top1 与 Top2 分差 < 45）或处于精英/Boss战关键回合时，真实向后推演 2 个完整回合；
-	# - 若 Top1 压倒性领先，则仅做 1 回合真实 end_player_turn 验真（提速 3 倍且零静态盲区！）
+	# Phase 21.3 智能动态算力倾斜：
+	# - 守关 Boss 战（生死决战）：算力全开，Top-4 候选全部向后真实推演 3 个完整回合（共 4 回合完整前瞻！）
+	# - 精英战：胶着或前 5 回合做 Top-3 × 1 回合 Rollout；
+	# - 普通小怪战：仅做 1 回合真实 end_player_turn 验真（极速且零静态盲区，100% 稳赢！）
 	if not found_lethal and best_terminal_by_first.size() > 1:
 		var cand_list: Array[Dictionary] = []
 		for fk in best_terminal_by_first.keys():
@@ -170,10 +180,18 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 			return float(a["score"]) > float(b["score"])
 		)
 		var gap12: float = float(cand_list[0]["score"]) - float(cand_list[1]["score"])
-		var is_key_fight: bool = (st.encounter_tier in ["elite", "boss"])
 		var is_ringing_turn: bool = (st.player != null and st.player.get_status("ringing") > 0)
-		var rollout_turns: int = MULTI_TURN_ROLLOUT_EXTRA_TURNS if (is_ringing_turn or gap12 < 45.0 or (is_key_fight and st.turn_number <= 6)) else 0
-		var verify_n: int = mini((4 if is_ringing_turn else REAL_END_TURN_VERIFY_TOP_K) if rollout_turns > 0 else 2, cand_list.size())
+		var rollout_turns: int = 0
+		var verify_n: int = 2
+		if is_boss_fight:
+			rollout_turns = MULTI_TURN_ROLLOUT_BOSS_TURNS
+			verify_n = mini(REAL_END_TURN_VERIFY_TOP_K, cand_list.size())
+		elif is_elite_fight:
+			rollout_turns = MULTI_TURN_ROLLOUT_ELITE_TURNS if (is_ringing_turn or gap12 < 45.0 or st.turn_number <= 5) else 0
+			verify_n = mini(3 if rollout_turns > 0 else 2, cand_list.size())
+		else:
+			rollout_turns = 1 if gap12 < 18.0 else 0
+			verify_n = mini(2, cand_list.size())
 		var crn_seed: int = 31337 + st.turn_number * 997 + st.cards_played_this_turn * 37 + (st.player.hp if st.player != null else 0) * 13
 		var verified_best_score: float = -999999.0
 		var verified_best_act: Dictionary = best_first_action
@@ -424,7 +442,10 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 
 
 static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: int) -> Dictionary:
-	## 回合初期优先评估“早喝早享受”的永久成长/高爆发药水（果汁随时喝；精英/Boss前2回合喝力量/敏捷/集中/甲虫汁/骨酿/钢铁之心/锻炉祝福/能力药）
+	## Phase 21.3 顶级 A10 药水经济铁律：
+	## - 果汁随时喝（+5 最大生命）；
+	## - 顶级 Boss 增益/战略药水（力量/敏捷/集中/铁心/甲虫汁/骨酿/暗黑精华/先古/能力/恐惧/复制等）**专留守关 Boss 战开局倾巢而出**！
+	## - 精英战只有在药水槽全满(>=max_slots)或血线告急(<48%)时才提前开喝，确保 100% 满兜核弹药水杀进 Boss 房！
 	var st: CombatState = ctrl.state
 	if st == null or st.active_potions.is_empty() or st.player == null:
 		return {}
@@ -432,9 +453,15 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 		if str(st.active_potions[pi0].get("id", "")) == "fruit_juice":
 			return {"type": "use_potion", "slot_idx": pi0, "target_idx": 0, "reason": "饮用果汁永久提升最大生命"}
 
-	var is_hard: bool = (st.encounter_tier in ["elite", "boss"])
-	if not is_hard:
-		return {}
+	var is_boss: bool = (st.encounter_tier == "boss")
+	var is_elite: bool = (st.encounter_tier == "elite")
+	var hp_ratio: float = float(st.player.hp) / float(maxi(1, st.player.max_hp))
+	var slots_full: bool = (st.active_potions.size() >= st.max_potion_slots)
+	if not is_boss:
+		# 精英战默认死攥 Boss 顶级药水，仅当血线低于 45% 或满兜溢出时允许喝 1 瓶非顶级药
+		if not is_elite or (hp_ratio >= 0.45 and not slots_full):
+			return {}
+
 	var alive_hp: int = 0
 	var main_tgt: int = 0
 	var max_hp_e: int = -1
@@ -448,20 +475,19 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 		return {}
 	for pi in range(st.active_potions.size()):
 		var pid: String = str(st.active_potions[pi].get("id", ""))
-		# 永久/长线增益药：开局前 3 回合抢喝吃满全战收益
-		if st.turn_number <= 3 and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion"]:
+		# 守关 Boss 战：前 3 回合把所有顶级永久成长/爆发/减益药水全力倾泻！
+		if is_boss and st.turn_number <= 3 and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
 				continue
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "精英/Boss开局先手饮用核心增益药水"}
-		# 恐惧药水(3层易伤)/虚弱药水/攻击技能药：精英/Boss 只要敌人还活着且没上满该减益，先手直接喝！绝不揣到死！
-		if pid == "fear_potion" and st.enemies[main_tgt].get_status("vulnerable") <= 0:
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "精英/Boss先手饮用恐惧药水挂3层易伤"}
-		if pid == "weak_potion" and st.enemies[main_tgt].get_status("weak") <= 0 and st.turn_number <= 5:
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "精英/Boss饮用虚弱药水压低伤害"}
-		if pid in ["attack_potion", "skill_potion", "cunning_potion", "swift_potion", "energy_potion", "duplication_potion", "liquid_memories"] and st.turn_number <= 4:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战开局倾泻核心增益药水"}
+		if is_boss and pid == "fear_potion" and st.enemies[main_tgt].get_status("vulnerable") <= 0:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战先手恐惧药水挂3层易伤"}
+		if is_boss and pid == "weak_potion" and st.enemies[main_tgt].get_status("weak") <= 0 and st.turn_number <= 5:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战虚弱药水压制伤害"}
+		if (is_boss or slots_full) and pid in ["attack_potion", "skill_potion", "cunning_potion", "swift_potion", "energy_potion", "duplication_potion", "liquid_memories"] and st.turn_number <= 4:
 			if pid in ["energy_potion", "duplication_potion"] and st.hand.size() < 3:
 				continue
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "精英/Boss饮用强力战术展开药水"}
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "饮用强力战术展开药水"}
 	return {}
 
 
@@ -499,27 +525,24 @@ static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: fl
 				best_tgt_threat = th
 				primary_tgt = ei
 
-	# 决定是否值得考虑喝药水以及所需最低收益门槛（小怪战严控省药，精英/Boss 战全程绝不揣药进棺材！）
+	# 决定是否值得考虑喝药水以及所需最低收益门槛（非 Boss 战严控省药，把顶级核弹药全部留给守关 Boss！）
 	var should_consider: bool = false
-	var min_gain: float = 55.0
+	var min_gain: float = 58.0
 	if is_lethal_danger:
 		should_consider = true
-		min_gain = 8.0
-	elif hp_ratio < 0.42 and raw_inc >= 10:
+		min_gain = 6.0
+	elif hp_ratio < 0.36 and raw_inc >= 12:
 		should_consider = true
 		min_gain = 22.0
-	elif raw_inc >= 20 and hp_ratio < 0.62 and not is_hard_fight:
+	elif is_boss and alive_hp_sum >= 25:
 		should_consider = true
-		min_gain = 40.0
-	elif is_boss and alive_hp_sum >= 30:
-		should_consider = true
-		min_gain = 20.0
-	elif is_hard_fight and alive_hp_sum >= 35:
-		should_consider = true
-		min_gain = 26.0
-	elif slots_full and alive_hp_sum >= 35 and raw_inc >= 10:
+		min_gain = 16.0
+	elif is_hard_fight and (hp_ratio < 0.48 or slots_full) and alive_hp_sum >= 40:
 		should_consider = true
 		min_gain = 32.0
+	elif slots_full and alive_hp_sum >= 40 and raw_inc >= 14:
+		should_consider = true
+		min_gain = 38.0
 
 	if not should_consider:
 		return {}
