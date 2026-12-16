@@ -171,8 +171,9 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		)
 		var gap12: float = float(cand_list[0]["score"]) - float(cand_list[1]["score"])
 		var is_key_fight: bool = (st.encounter_tier in ["elite", "boss"])
-		var rollout_turns: int = MULTI_TURN_ROLLOUT_EXTRA_TURNS if (gap12 < 45.0 or (is_key_fight and st.turn_number <= 6)) else 0
-		var verify_n: int = mini(REAL_END_TURN_VERIFY_TOP_K if rollout_turns > 0 else 2, cand_list.size())
+		var is_ringing_turn: bool = (st.player != null and st.player.get_status("ringing") > 0)
+		var rollout_turns: int = MULTI_TURN_ROLLOUT_EXTRA_TURNS if (is_ringing_turn or gap12 < 45.0 or (is_key_fight and st.turn_number <= 6)) else 0
+		var verify_n: int = mini((4 if is_ringing_turn else REAL_END_TURN_VERIFY_TOP_K) if rollout_turns > 0 else 2, cand_list.size())
 		var crn_seed: int = 31337 + st.turn_number * 997 + st.cards_played_this_turn * 37 + (st.player.hp if st.player != null else 0) * 13
 		var verified_best_score: float = -999999.0
 		var verified_best_act: Dictionary = best_first_action
@@ -1058,10 +1059,10 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 
 		# 瀑布巨兽【蒸汽喷发(steam_eruption)】防临死自爆预警：即将击杀高蒸汽巨兽时，鼓励留足格挡吃下蒸汽爆炸！
 		var steam_v: int = e.get_status("steam_eruption")
-		if steam_v >= 14 and e.hp <= 42:
+		if steam_v >= 14 and e.hp <= 48:
 			var safe_margin: int = (p.hp + int(inc["eff_block"])) - steam_v
-			if safe_margin <= 8:
-				score += float(mini(int(inc["eff_block"]), steam_v)) * 2.2
+			if safe_margin <= 12:
+				score += float(mini(int(inc["eff_block"]), steam_v)) * 3.0
 
 		# 残血集火梯度奖励（强烈鼓励把同一只怪打穿秒杀，而不是雨露均沾）
 		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)

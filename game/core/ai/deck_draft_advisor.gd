@@ -245,6 +245,16 @@ static func evaluate_offer_cards(
 			offers, results, deck_ids, card_db, enemy_db_v as EnemyDatabase, context, medium_th
 		)
 
+	# 5.6 同名牌 2 张硬上限护栏：牌组中已有 >=2 张同名牌（除极少数堆叠特例 claw/anger 外）严禁推荐第 3 张，彻底杜绝 4张冰寒/4张编译冲击/5张死神使者！
+	var id_counts_cap: Dictionary = profile["id_counts"]
+	for idx_cap in range(results.size()):
+		var it_cap: Variant = offers[idx_cap]
+		if it_cap is Dictionary and (it_cap as Dictionary).get("def", null) is CardDefinition:
+			var d_cap: CardDefinition = (it_cap as Dictionary)["def"]
+			var cur_c: int = int(id_counts_cap.get(d_cap.id, 0))
+			if cur_c >= 2 and not (d_cap.id in ["claw", "anger"]):
+				results[idx_cap]["score"] = minf(float(results[idx_cap]["score"]), medium_th - 4.0)
+
 	# 6. 严格宁缺毋滥分级：
 	# - 奖励页只能选 1 张：只允许最强且达到强推线的候选（以及分差 <= 0.8 的并列神卡）挂红标，其余达标挂橙标；全都不达标则 0 标识！
 	# - 商店页可买多张：按严格商店阈值独立评定，并限制同屏最多 2 红标防视觉泛滥。
@@ -330,21 +340,21 @@ static func _apply_counterfactual_combat_simulation(
 	if cand_idxs.size() > SIM_TOP_K:
 		cand_idxs = cand_idxs.slice(0, SIM_TOP_K)
 
-	# 2. 按当前爬塔幕数选择最具区分度的 2 场真实标杆考官战（覆盖单挑爆发 + 多敌AOE/长线Boss）
+	# 2. 按当前爬塔幕数选择最具区分度的 2 场真实标杆考官战（直指高难胜率核心瓶颈！）
 	var gauntlet: Array[Array] = []
-	if stage_index < 12:
+	if stage_index < 10:
 		gauntlet = [
 			["bygone_effigy"],
-			["kin_follower", "kin_follower", "kin_priest"]
+			["ceremonial_beast"]
 		]
-	elif stage_index < 24:
+	elif stage_index < 21:
 		gauntlet = [
 			["bowlbug_egg", "bowlbug_rock", "bowlbug_silk"],
 			["knowledge_demon"]
 		]
 	else:
 		gauntlet = [
-			["crusher", "rocket"],
+			["queen", "torch_head_amalgam"],
 			["aeonglass"]
 		]
 	# 校验标杆敌人均已加载，防缺图/单测裁剪环境
@@ -850,6 +860,22 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 	# 统一折算为标准价值分 V（A10 生存核心：1 伤 = 1.0，1 甲 = 1.35，1 回费 = 6.5）
 	var total_v: float = dmg_total + blk_total * 1.35 + energy_gain * 6.5 + utility_val
 
+	# 严苛打出前提条件折算（彻底修复《华丽收场 grand_finale》0费60AOE 被当成111分无条件核弹狂抓卡死的 Bug！）
+	if not def.play_conditions.is_empty():
+		var cond_mult: float = 0.65
+		for pc in def.play_conditions:
+			if pc is Dictionary:
+				var ptype: String = str((pc as Dictionary).get("type", ""))
+				if ptype == "draw_pile_empty":
+					cond_mult = minf(cond_mult, 0.12)
+				elif ptype == "hand_only_attacks":
+					cond_mult = minf(cond_mult, 0.35)
+				elif ptype in ["hand_only_skills", "enemy_intends_attack"]:
+					cond_mult = minf(cond_mult, 0.65)
+		total_v *= cond_mult
+		if cond_mult <= 0.20:
+			total_v -= 18.0
+
 	return {
 		"v": total_v,
 		"c": c_val,
@@ -1140,7 +1166,29 @@ static func _resolve_static_amount(raw: Variant) -> float:
 		return float(raw)
 	if raw is Dictionary:
 		var d: Dictionary = raw as Dictionary
-		var base_v: float = float(d.get("base", 6.0))
-		var mult_v: float = float(d.get("mult", 2.0))
-		return base_v + mult_v * 1.5
+		var src: String = str(d.get("source", ""))
+		if d.has("base"):
+			var base_v: float = float(d.get("base", 0.0))
+			var mult_v: float = float(d.get("mult", 1.0))
+			if src in ["osty_max_hp", "osty_hp"]:
+				return base_v + mult_v * 6.0
+			return base_v + mult_v * 1.8
+		# 绝不可默认 base=6, mult=2 返回 9.0！（彻底修复《冰寒》算成生9冰球、《编译冲击》算成抽9张牌的天文数字 Bug！）
+		match src:
+			"alive_enemy_count":
+				return 1.6
+			"unique_orb_types":
+				return 1.5
+			"x_paid", "x_star_paid":
+				return 2.2
+			"hand_skills", "hand_attacks", "attacks_played", "skills_played":
+				return 2.0
+			"cards_exhausted", "cards_discarded", "last_exhausted_count":
+				return 2.2
+			"player_block":
+				return 10.0
+			"enemy_doom", "enemy_poison":
+				return 6.0
+			_:
+				return 1.8
 	return 0.0
