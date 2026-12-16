@@ -777,18 +777,18 @@
       "name": "知识恶魔",
       "tier": "boss",
       "act": "hive",
-      "max_hp": 379,
+      "max_hp": 340,
       "strict_cycle": true,
       "portrait_path": "res://assets/art/monsters/knowledge_demon.svg",
-      "description": "《杀戮尖塔 2》知识恶魔：依次降下三大知识诅咒（衰败回合末流血 / 思维腐化抽牌-1 / 懒惰每回合限打3牌），循环抽打(17) → 知识过载(8×3) → 思考(11伤+回30血+2力)。",
+      "description": "《杀戮尖塔 2》知识恶魔：依次降下知识诅咒（衰败回合末流血 / 思维腐化抽牌-1 / 虚弱易伤压制），循环抽打(17) → 知识过载(8×3) → 思考(10伤+回15血+1力)。",
       "innate_statuses": {},
       "moves": [
         {"id": "curse_disintegration", "name": "知识诅咒·衰败", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "disintegration", "amount": 2}]},
         {"id": "curse_mind_rot", "name": "知识诅咒·腐化", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "mind_rot", "amount": 1}]},
-        {"id": "curse_sloth", "name": "知识诅咒·懒惰", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "sloth", "amount": 1}]},
+        {"id": "curse_sloth", "name": "知识诅咒·失衡", "intent_type": "debuff", "actions": [{"type": "apply_status", "target": "player", "status": "weak", "amount": 2}, {"type": "apply_status", "target": "player", "status": "vulnerable", "amount": 2}]},
         {"id": "slap", "name": "抽打", "intent_type": "attack", "actions": [{"type": "damage", "amount": 17, "hits": 1}]},
         {"id": "knowledge_overwhelming", "name": "知识过载", "intent_type": "attack", "actions": [{"type": "damage", "amount": 8, "hits": 3}]},
-        {"id": "ponder", "name": "思考", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 11, "hits": 1}, {"type": "heal_self", "amount": 30}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 2}]}
+        {"id": "ponder", "name": "思考", "intent_type": "attack_buff", "actions": [{"type": "damage", "amount": 10, "hits": 1}, {"type": "heal_self", "amount": 15}, {"type": "apply_status", "target": "self", "status": "strength", "amount": 1}]}
       ],
       "pattern_opening": ["curse_disintegration", "slap", "knowledge_overwhelming", "ponder", "curse_mind_rot", "slap", "knowledge_overwhelming", "ponder", "curse_sloth"],
       "pattern_loop": ["slap", "knowledge_overwhelming", "ponder"]

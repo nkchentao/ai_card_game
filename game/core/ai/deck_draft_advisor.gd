@@ -408,11 +408,9 @@ static func _apply_counterfactual_combat_simulation(
 				results[idx]["reason"] = ("实战打Boss增益 +%.1f；" % sim_delta) + old_r
 		else:
 			# 反事实实测反而拖累胜率/掉更多血（如卡手/稀释核心/缺费缺星）→ 强力扣分甚至直接否决淘汰！
-			# 但对公认 T0 战略级核心锚点（如碎片整理/灵动步法/余像/回响形态/肾上腺素/恶魔形态）给予防单一种子误杀保护！
-			var is_t0_core: bool = S_TIER_ANCHOR_IDS.has(def.id) and (def.type == "power" or def.id in ["adrenaline", "offering", "seek", "glacier", "blade_dance", "malaise", "leg_sweep", "catalyst", "corpse_explosion", "impervious", "shrug_it_off"])
-			var drag_pen: float = clampf(absf(sim_delta) * (0.42 if is_t0_core else 0.82), 0.0, 5.5 if is_t0_core else 20.0)
+			var drag_pen: float = clampf(absf(sim_delta) * 0.82, 0.0, 20.0)
 			results[idx]["score"] = float(results[idx]["score"]) - drag_pen
-			if sim_delta <= -4.0 and not is_t0_core:
+			if sim_delta <= -4.0:
 				results[idx]["score"] = minf(float(results[idx]["score"]), medium_th - 1.5)
 
 
@@ -503,54 +501,43 @@ static func _run_gauntlet_fitness(
 		var b_copy: Dictionary = bonuses_base.duplicate(true)
 		b_copy["encounter_tier"] = "boss" if gi == gauntlet.size() - 1 else "elite"
 		b_copy["potions"] = []
-		var is_boss_slot: bool = (gi == gauntlet.size() - 1)
-		var trials: int = 2 if (is_boss_slot and (budget_ms - (Time.get_ticks_msec() - start_ms)) >= 110) else 1
-		var trial_sum: float = 0.0
-		var trial_done: int = 0
-		for ti in range(trials):
-			if ti > 0 and Time.get_ticks_msec() - start_ms >= budget_ms:
-				break
-			var ctrl := CombatController.new(card_db, enemy_db)
-			ctrl.start_combat(test_deck, eids, base_seed + gi * 709 + ti * 1997, "模拟评估", diff_lv, max_hp, max_hp, b_copy)
-			if ctrl.state == null or ctrl.state.enemies.is_empty():
-				continue
-			var init_e_hp: int = 0
-			for e0 in ctrl.state.enemies:
-				init_e_hp += e0.max_hp
-			var step_guard: int = 0
-			while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= 14 and step_guard < 140:
-				step_guard += 1
-				var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl)
-				var mt: String = str(mv.get("type", "end_turn"))
-				if mt == "hand_selection":
-					var uids: Array[int] = []
-					for u in mv.get("uids", []):
-						uids.append(int(u))
-					ctrl.submit_hand_selections(uids)
-				elif mt == "play_card":
-					ctrl.play_card(int(mv.get("card_uid", -1)), int(mv.get("target_idx", 0)))
-				elif mt == "end_turn":
-					ctrl.end_player_turn()
-				else:
-					break
-			var fit: float = 0.0
-			if ctrl.state.phase == CombatState.Phase.VICTORY:
-				var hp_pct: float = float(ctrl.state.player.hp) / float(maxi(1, max_hp))
-				fit = 110.0 + hp_pct * 95.0 - float(ctrl.state.turn_number) * 1.8
-			else:
-				var rem_e_hp: int = 0
-				for e1 in ctrl.state.enemies:
-					if e1.is_alive():
-						rem_e_hp += maxi(0, e1.hp - e1.get_status("poison") * 2 - e1.get_status("doom"))
-				var dealt_pct: float = clampf(1.0 - float(rem_e_hp) / float(maxi(1, init_e_hp)), 0.0, 1.0)
-				var cur_hp_pct: float = float(maxi(0, ctrl.state.player.hp)) / float(maxi(1, max_hp))
-				fit = dealt_pct * 82.0 + cur_hp_pct * 32.0
-			trial_sum += fit
-			trial_done += 1
-		if trial_done <= 0:
+		var ctrl := CombatController.new(card_db, enemy_db)
+		ctrl.start_combat(test_deck, eids, base_seed + gi * 709, "模拟评估", diff_lv, max_hp, max_hp, b_copy)
+		if ctrl.state == null or ctrl.state.enemies.is_empty():
 			continue
+		var init_e_hp: int = 0
+		for e0 in ctrl.state.enemies:
+			init_e_hp += e0.max_hp
+		var step_guard: int = 0
+		while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= 12 and step_guard < 115:
+			step_guard += 1
+			var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl)
+			var mt: String = str(mv.get("type", "end_turn"))
+			if mt == "hand_selection":
+				var uids: Array[int] = []
+				for u in mv.get("uids", []):
+					uids.append(int(u))
+				ctrl.submit_hand_selections(uids)
+			elif mt == "play_card":
+				ctrl.play_card(int(mv.get("card_uid", -1)), int(mv.get("target_idx", 0)))
+			elif mt == "end_turn":
+				ctrl.end_player_turn()
+			else:
+				break
+		var fit: float = 0.0
+		if ctrl.state.phase == CombatState.Phase.VICTORY:
+			var hp_pct: float = float(ctrl.state.player.hp) / float(maxi(1, max_hp))
+			fit = 110.0 + hp_pct * 95.0 - float(ctrl.state.turn_number) * 1.8
+		else:
+			var rem_e_hp: int = 0
+			for e1 in ctrl.state.enemies:
+				if e1.is_alive():
+					rem_e_hp += maxi(0, e1.hp - e1.get_status("poison") * 2 - e1.get_status("doom"))
+			var dealt_pct: float = clampf(1.0 - float(rem_e_hp) / float(maxi(1, init_e_hp)), 0.0, 1.0)
+			var cur_hp_pct: float = float(maxi(0, ctrl.state.player.hp)) / float(maxi(1, max_hp))
+			fit = dealt_pct * 82.0 + cur_hp_pct * 32.0
 		var w_g: float = weights[gi] if gi < weights.size() else 1.0
-		total_fit += (trial_sum / float(trial_done)) * w_g
+		total_fit += fit * w_g
 		weight_sum += w_g
 	return total_fit / maxf(0.01, weight_sum)
 

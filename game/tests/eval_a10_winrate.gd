@@ -208,11 +208,21 @@ func _simulate_full_3_act_run(
 		if boss_nid >= 0 and boss_nid < g_nodes.size() and g_nodes[boss_nid] is Dictionary:
 			for beid in (g_nodes[boss_nid] as Dictionary).get("enemy_ids", []):
 				act_boss_eids.append(str(beid))
-		var path_nodes: Array[Dictionary] = _pick_average_natural_path(graph, rng)
+		var floor0_idxs: Array[int] = []
+		for ni0 in range(g_nodes.size()):
+			if g_nodes[ni0] is Dictionary and int((g_nodes[ni0] as Dictionary).get("floor", -1)) == 0:
+				floor0_idxs.append(ni0)
+		var cur_nid: int = floor0_idxs[rng.randi_range(0, floor0_idxs.size() - 1)] if not floor0_idxs.is_empty() else -1
+		var act_elites_taken: int = 0
+		var step_loop_guard: int = 0
 
-		for node in path_nodes:
+		while cur_nid >= 0 and cur_nid < g_nodes.size() and step_loop_guard < 24:
+			step_loop_guard += 1
+			var node: Dictionary = g_nodes[cur_nid] as Dictionary
 			var nkind: String = str(node.get("kind", "combat"))
 			var ntier: String = str(node.get("tier", "normal"))
+			if ntier == "elite":
+				act_elites_taken += 1
 			var title: String = str(node.get("title", ntier))
 			var owned_relics: Array = run_state["bonuses"]["relics"]
 
@@ -423,7 +433,7 @@ func _simulate_full_3_act_run(
 						var sp_price: int = int(sp.get("price", 50))
 						var sp_pot: Dictionary = sp.get("potion", {})
 						var sp_id: String = str(sp_pot.get("id", ""))
-						if gold >= sp_price and sp_id in ["fairy_in_a_bottle", "ghost_in_a_jar", "beetle_juice", "strength_potion", "dexterity_potion", "focus_potion", "fear_potion", "fire_potion", "block_potion", "fortify_potion", "bone_brew", "fruit_juice", "blood_potion", "heart_of_iron", "explosive_potion", "ancient_potion", "weak_potion", "duplication_potion"]:
+						if gold >= sp_price and sp_id in ["fairy_in_a_bottle", "ghost_in_a_jar", "beetle_juice", "strength_potion", "dexterity_potion", "focus_potion", "fear_potion", "fire_potion", "block_potion", "fortify_potion", "bone_brew", "fruit_juice", "blood_potion", "regen_potion", "heart_of_iron", "explosive_potion", "ancient_potion", "weak_potion", "duplication_potion", "power_potion", "blessing_of_the_forge", "essence_of_darkness", "cosmic_concoction", "cunning_potion", "doom_elixir", "poison_potion", "liquid_bronze", "distilled_chaos", "swift_potion", "energy_potion"]:
 							gold -= sp_price
 							potions.append(sp_pot.duplicate(true))
 
@@ -485,7 +495,7 @@ func _simulate_full_3_act_run(
 			elif nkind == "rest":
 				var floor_num: int = int(node.get("floor", 0))
 				var has_post_heal: bool = RelicEffectEngine.get_run_relic_int(owned_relics, "post_combat_heal") >= 5
-				var heal_th: float = (0.84 if floor_num >= 12 else 0.68) if has_post_heal else (0.90 if floor_num >= 11 else 0.78)
+				var heal_th: float = (0.84 if floor_num >= 12 else 0.68) if has_post_heal else (0.88 if floor_num >= 12 else 0.74)
 				if float(hp) / float(max_hp) < heal_th:
 					hp = mini(max_hp, hp + RunMapService.calc_rest_heal_amount(max_hp))
 				else:
@@ -539,6 +549,32 @@ func _simulate_full_3_act_run(
 					deck = _sync_deck_from_run_state(run_state)
 					potions = _sync_potions_from_run_state(run_state)
 				global_stage += 1
+
+			# 平均自然路线推进（每幕默认约 1.5~2 精英、不挑神图；仅在残血 < 48% 时避免明知必死还主动撞精英）
+			var next_raw: Variant = node.get("next_ids", [])
+			if not (next_raw is Array) or (next_raw as Array).is_empty():
+				cur_nid = -1
+			else:
+				var cands_n: Array[int] = []
+				for nx in (next_raw as Array):
+					var nxi: int = int(nx)
+					if nxi >= 0 and nxi < g_nodes.size():
+						cands_n.append(nxi)
+				if cands_n.is_empty():
+					cur_nid = -1
+				else:
+					var low_hp_now: bool = (float(hp) / float(maxi(1, max_hp)) < 0.48)
+					var filtered_n: Array[int] = []
+					if low_hp_now:
+						for ci_r in cands_n:
+							if str((g_nodes[ci_r] as Dictionary).get("kind", "")) == "rest":
+								filtered_n.append(ci_r)
+					if filtered_n.is_empty() and (low_hp_now or act_elites_taken >= 2):
+						for ci_ne in cands_n:
+							if str((g_nodes[ci_ne] as Dictionary).get("tier", "")) != "elite":
+								filtered_n.append(ci_ne)
+					var pool_n: Array[int] = filtered_n if not filtered_n.is_empty() else cands_n
+					cur_nid = pool_n[rng.randi_range(0, pool_n.size() - 1)]
 
 		if act_idx == 0:
 			act1_clear = true

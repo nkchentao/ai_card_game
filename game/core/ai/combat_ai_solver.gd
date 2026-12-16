@@ -340,8 +340,8 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			continue
 		alive_enemies += 1
 		var th: float = _estimate_enemy_turn_threat(e, p, sim_ctrl)
-		var p_mult_r: float = (1.85 if e.hp < 45 else (2.65 if e.hp < 110 else 3.35)) * (1.0 + float(p.get_status("accelerant")) * 0.75)
-		var e_hp: float = maxf(0.0, float(e.hp) - float(e.get_status("poison")) * p_mult_r - float(e.get_status("doom")) * 1.15)
+		var p_mult_r: float = (1.75 if e.hp < 45 else (2.20 if e.hp < 110 else 2.60)) * (1.0 + float(p.get_status("accelerant")) * 0.40)
+		var e_hp: float = maxf(0.0, float(e.hp) - float(e.get_status("poison")) * p_mult_r - float(e.get_status("doom")) * 1.10)
 		total_enemy_hp += e_hp + float(e.get_status("adaptable")) * 220.0
 		var focus_m: float = 1.0 + clampf(th / 36.0, 0.0, 0.42)
 		if e.get_status("thorns") > 0:
@@ -369,7 +369,7 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	# 我方持续保留甲、全职业能力/规则引擎 Scaling 与职业资源（与单回合估值共享核心定权）
 	score += float(p.block) * 2.0
 	var fight_horizon: float = clampf(total_enemy_hp / 55.0, 0.30, 2.20)
-	score += _evaluate_player_powers_and_rules(sim_ctrl, p, fight_horizon, alive_enemies)
+	score += _evaluate_player_powers_and_rules(sim_ctrl, p, fight_horizon, alive_enemies, total_enemy_hp)
 	score -= float(mini(6, p.get_status("vulnerable"))) * 6.5
 	score -= float(mini(6, p.get_status("weak"))) * 5.0
 	score -= float(mini(6, p.get_status("frail"))) * 5.0
@@ -444,7 +444,7 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 	for pi in range(st.active_potions.size()):
 		var pid: String = str(st.active_potions[pi].get("id", ""))
 		# 守关 Boss 战：前 3 回合把所有顶级永久成长/爆发/减益药水全力倾泻！
-		if is_boss and st.turn_number <= 3 and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion"]:
+		if is_boss and st.turn_number <= 3 and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
 				continue
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战开局倾泻核心增益药水"}
@@ -504,9 +504,9 @@ static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: fl
 	elif hp_ratio < 0.36 and raw_inc >= 12:
 		should_consider = true
 		min_gain = 22.0
-	elif is_boss and alive_hp_sum >= 25:
+	elif is_boss and alive_hp_sum >= 20:
 		should_consider = true
-		min_gain = 16.0
+		min_gain = 9.0
 	elif is_hard_fight and (hp_ratio < 0.48 or slots_full) and alive_hp_sum >= 40:
 		should_consider = true
 		min_gain = 32.0
@@ -1030,8 +1030,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			score += 85.0
 			e_hp *= 0.10
 		else:
-			var p_mult_e: float = (1.85 if e.hp < 45 else (2.65 if e.hp < 110 else 3.35)) * (1.0 + float(p.get_status("accelerant")) * 0.75)
-			e_hp = maxf(0.0, e_hp - float(poison_v) * p_mult_e - float(doom_v) * 1.15)
+			var p_mult_e: float = (1.75 if e.hp < 45 else (2.20 if e.hp < 110 else 2.60)) * (1.0 + float(p.get_status("accelerant")) * 0.40)
+			e_hp = maxf(0.0, e_hp - float(poison_v) * p_mult_e - float(doom_v) * 1.10)
 
 		total_enemy_hp += e_hp + float(e.get_status("adaptable")) * 220.0
 		total_enemy_block += float(e.block)
@@ -1105,9 +1105,9 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	else:
 		score += 0.0
 
-	# 4. 长线成长（Scaling）与全职业 ECA 能力规则引擎：当战斗还将持续多回合时，永久能力牌与属性成长权重拉满！
+	# 4. 长线成长（Scaling）与全职业 ECA 能力规则引擎：仅在长战（精英/Boss）拉满权重，小怪战严格防卖血拍能力！
 	var fight_horizon: float = clampf(total_enemy_hp / 55.0, 0.30, 2.20)
-	score += _evaluate_player_powers_and_rules(ctrl, p, fight_horizon, alive_enemies)
+	score += _evaluate_player_powers_and_rules(ctrl, p, fight_horizon, alive_enemies, total_enemy_hp)
 
 	# 5. 职业特色资源估值（充能球物理均衡产值 / 星星与君王之剑铸造 / 奥斯提超级血盾 / 剑匣飞剑）
 	if st.orb_ui_unlocked:
@@ -1159,67 +1159,58 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	return score
 
 
-static func _evaluate_player_powers_and_rules(ctrl: CombatController, p: UnitState, fight_horizon: float, alive_enemies: int) -> float:
-	## 统一估值全五职业核心状态与 ECA RuleEngine 活跃规则，彻底消除能力牌“拍出去 0 分”的历史盲区！
+static func _evaluate_player_powers_and_rules(ctrl: CombatController, p: UnitState, fight_horizon: float, alive_enemies: int, total_enemy_hp: float = 120.0) -> float:
+	## 统一估值全五职业核心状态与 ECA RuleEngine 活跃规则，并内置“小怪战防卖血门控”：
+	## - 小怪战（总血 < 55）能力权重打 0.45 折，严禁为了拍能力牌白吃 15 血；
+	## - 精英/Boss 长线战（总血 >= 100）满额生效，兼顾钢铁控血与长线成长！
 	var st: CombatState = ctrl.state
 	var val: float = 0.0
-	var orb_scale: float = float(maxi(2, st.orbs.size())) if st.orb_ui_unlocked else 1.0
+	var pwr_gate: float = 0.45 if total_enemy_hp < 55.0 else (0.78 if total_enemy_hp < 105.0 else 1.0)
+	var eff_h: float = fight_horizon * pwr_gate
 
-	# A. 基础属性与核心通用能力（玩家 statuses）
-	val += float(p.get_status("strength")) * 14.5 * fight_horizon
-	val += float(p.get_status("dexterity")) * 15.5 * fight_horizon
-	# 故障核心：集中按球数动态放大，确保碎片整理/偏差认知/扩容优先级远超单生一个普通球！
-	val += float(p.get_status("focus")) * (22.0 + orb_scale * 5.2) * fight_horizon
-	val += float(p.get_status("temp_focus")) * (10.0 + orb_scale * 2.5)
-	val += float(p.get_status("metallicize")) * 7.0 * fight_horizon
-	val += float(p.get_status("plating")) * 6.8 * fight_horizon
-	val += float(p.get_status("barricade")) * 24.0 * fight_horizon
-	val += float(p.get_status("corruption")) * 24.0 * fight_horizon
-	val += float(p.get_status("ritual")) * 18.0 * fight_horizon
-	val += float(p.get_status("thorns")) * 4.8 * float(maxi(1, alive_enemies))
-	val += float(p.get_status("vigor")) * 1.75
-	val += float(p.get_status("blur")) * 10.5
-	val += float(p.get_status("next_turn_block")) * 2.85
-	val += float(p.get_status("intangible")) * 34.0
-	val += float(p.get_status("buffer")) * 20.0
-	val += float(p.get_status("well_laid_plans")) * 17.0 * fight_horizon
+	# A. 基础属性与核心通用能力（与 v15 黄金控血比例严格对齐）
+	val += float(p.get_status("strength")) * 14.0 * fight_horizon
+	val += float(p.get_status("dexterity")) * 13.0 * fight_horizon
+	val += float(p.get_status("focus")) * 21.0 * fight_horizon
+	val += float(p.get_status("temp_focus")) * 10.0
+	val += float(p.get_status("metallicize")) * 6.5 * eff_h
+	val += float(p.get_status("plating")) * 6.0 * eff_h
+	val += float(p.get_status("barricade")) * 20.0 * eff_h
+	val += float(p.get_status("corruption")) * 22.0 * eff_h
+	val += float(p.get_status("ritual")) * 16.0 * eff_h
+	val += float(p.get_status("thorns")) * 4.5 * float(maxi(1, alive_enemies))
+	val += float(p.get_status("vigor")) * 1.65
+	val += float(p.get_status("blur")) * 9.5
+	val += float(p.get_status("next_turn_block")) * 2.5
+	val += float(p.get_status("intangible")) * 32.0
+	val += float(p.get_status("buffer")) * 18.0
+	val += float(p.get_status("well_laid_plans")) * 13.0 * eff_h
 
-	# B. 静默猎手专属能力状态
-	val += float(p.get_status("accuracy")) * 17.0 * fight_horizon
-	val += float(p.get_status("envenom")) * 24.0 * fight_horizon
-	val += float(p.get_status("accelerant")) * 26.0 * fight_horizon
-	val += float(p.get_status("fan_of_knives")) * 20.0 * fight_horizon
-	val += float(p.get_status("phantom_blades")) * 18.0 * fight_horizon
-	val += float(p.get_status("next_skill_free")) * 12.0
+	# B. 静默猎手专属能力状态（克制定权，不盖过当回合保命格挡）
+	val += float(p.get_status("accuracy")) * 13.5 * eff_h
+	val += float(p.get_status("envenom")) * 16.5 * eff_h
+	val += float(p.get_status("accelerant")) * 17.5 * eff_h
+	val += float(p.get_status("fan_of_knives")) * 14.0 * eff_h
+	val += float(p.get_status("phantom_blades")) * 13.0 * eff_h
+	val += float(p.get_status("next_skill_free")) * 9.0
 
 	# C. 故障机器人专属能力状态
-	val += float(p.get_status("echo_form")) * 38.0 * fight_horizon
-	val += float(p.get_status("loop")) * (16.0 + orb_scale * 3.5) * fight_horizon
-	val += float(p.get_status("machine_learning")) * 20.0 * fight_horizon
-	val += float(p.get_status("creative_ai")) * 22.0 * fight_horizon
-	val += float(p.get_status("storm")) * 16.0 * fight_horizon
-	val += float(p.get_status("thunder")) * 18.0 * fight_horizon
-	val += float(p.get_status("hailstorm")) * 17.0 * fight_horizon
-	val += float(p.get_status("coolant")) * 19.0 * fight_horizon
-	val += float(p.get_status("consuming_shadow")) * 19.0 * fight_horizon
-	val += float(p.get_status("spinner")) * 16.0 * fight_horizon
-	val += float(p.get_status("smokestack")) * 16.0 * fight_horizon
-	val += float(p.get_status("lightning_rod")) * 16.0 * fight_horizon
-	val += float(p.get_status("iteration")) * 15.0 * fight_horizon
-	val += float(p.get_status("subroutine")) * 16.0 * fight_horizon
-	val += float(p.get_status("signal_boost")) * 15.0 * fight_horizon
-	val += float(p.get_status("feral")) * 16.0 * fight_horizon
-	val += float(p.get_status("trash_to_treasure")) * 14.0 * fight_horizon
-	val += float(p.get_status("next_power_free")) * 14.0
+	val += float(p.get_status("echo_form")) * 30.0 * eff_h
+	val += float(p.get_status("loop")) * 15.0 * eff_h
+	val += float(p.get_status("machine_learning")) * 14.0 * eff_h
+	val += float(p.get_status("creative_ai")) * 18.0 * eff_h
+	for def_mid in ["storm", "thunder", "hailstorm", "coolant", "consuming_shadow", "spinner", "smokestack", "lightning_rod", "iteration", "subroutine", "signal_boost", "feral", "trash_to_treasure"]:
+		val += float(p.get_status(def_mid)) * 11.5 * eff_h
+	val += float(p.get_status("next_power_free")) * 10.0
 
 	# D. 储君与亡灵契约师专属能力状态
 	for sp_st in ["void_form", "reaper_form", "furnace", "genesis", "the_sealed_throne", "necro_mastery", "demesne", "forbidden_grimoire"]:
-		val += float(p.get_status(sp_st)) * 28.0 * fight_horizon
+		val += float(p.get_status(sp_st)) * 20.0 * eff_h
 	for mid_st in ["child_of_stars", "pillar_of_creation", "tyranny", "sword_sage", "spectrum_shift", "seeking_edge", "arsenal", "black_hole", "pale_blue_dot", "orbit", "monarchs_gaze", "calcify", "shroud", "countdown", "haunt", "devour_life", "danse_macabre", "spirit_of_ash", "sleight_of_flesh", "lethality", "sentry_mode", "pagestorm", "call_of_the_void"]:
-		val += float(p.get_status(mid_st)) * 18.0 * fight_horizon
-	val += float(p.get_status("reflect")) * 10.0 + float(p.get_status("parry")) * 10.0 + float(p.get_status("next_ethereal_free")) * 12.0
+		val += float(p.get_status(mid_st)) * 11.0 * eff_h
+	val += float(p.get_status("reflect")) * 8.0 + float(p.get_status("parry")) * 8.0 + float(p.get_status("next_ethereal_free")) * 9.0
 
-	# E. 核心 ECA RuleEngine 规则表（余像 / 毒雾 / 恶魔形态 / 无限刀刃 / 顺手牵羊 / 毒蛇形态 / 撕裂 / 势不可当 / 无惧疼痛 / 黑暗之拥 / 薪火 / 火焰屏障 / 爆发！）
+	# E. 核心 ECA RuleEngine 规则表（余像 / 毒雾 / 恶魔形态 / 无限刀刃 / 顺手牵羊 / 撕裂 / 势不可当 / 无惧疼痛 / 黑暗之拥 / 火焰屏障 / 爆发）
 	if ctrl != null and ctrl.rule_engine != null:
 		for r in ctrl.rule_engine._rules:
 			var rid: String = str(r.get("rule_id", ""))
@@ -1227,35 +1218,30 @@ static func _evaluate_player_powers_and_rules(ctrl: CombatController, p: UnitSta
 			var dur: String = str(r.get("duration", "combat"))
 			match rid:
 				"afterimage":
-					val += stk * 26.0 * fight_horizon
+					val += stk * 19.0 * eff_h
 				"noxious_fumes":
-					val += stk * (22.0 + float(alive_enemies) * 5.5) * fight_horizon
-				"infinite_blades":
-					val += stk * 20.0 * fight_horizon
-				"tools_of_the_trade":
-					val += stk * 20.0 * fight_horizon
-				"corrosive_wave":
-					val += stk * 22.0 * fight_horizon
+					val += stk * (15.5 + float(alive_enemies) * 3.0) * eff_h
+				"infinite_blades", "tools_of_the_trade", "corrosive_wave":
+					val += stk * 14.5 * eff_h
 				"serpent_form", "master_planner", "speedster":
-					val += stk * 24.0 * fight_horizon
+					val += stk * 16.0 * eff_h
 				"demon_form", "pyre", "crimson_mantle", "friendship":
-					val += stk * 30.0 * fight_horizon
+					val += stk * 24.0 * eff_h
 				"dark_embrace":
-					val += stk * 18.0 * fight_horizon
+					val += stk * 15.0 * eff_h
 				"feel_no_pain", "rupture", "juggernaut", "vicious", "inferno_aoe", "hellraiser", "aggression", "stampede":
-					val += stk * 16.0 * fight_horizon
+					val += stk * 12.5 * eff_h
 				"burst", "one_two_punch":
-					# 本回合双发技能/攻击规则：若还有能量和手牌则价值极高
-					val += stk * (18.0 if st.energy >= 1 and st.hand.size() >= 1 else 2.0)
+					val += stk * (14.0 if st.energy >= 1 and st.hand.size() >= 1 else 1.5)
 				"flame_barrier":
-					val += stk * 14.0 * float(maxi(1, alive_enemies))
+					val += stk * 11.0 * float(maxi(1, alive_enemies))
 				"rage":
-					val += stk * 8.0
+					val += stk * 6.5
 				"wraith_form", "inferno_tick":
 					pass
 				_:
 					if dur == "combat":
-						val += stk * 14.0 * fight_horizon
+						val += stk * 9.5 * eff_h
 	return val
 
 
