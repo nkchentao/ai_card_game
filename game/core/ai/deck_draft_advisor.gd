@@ -766,6 +766,9 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 					blk_total += 6.5 * o_cnt
 				elif otype_c == "lightning":
 					dmg_total += 5.5 * o_cnt
+				elif otype_c == "glass":
+					is_aoe = true
+					dmg_total += 9.5 * o_cnt
 				elif otype_c in ["dark", "plasma"]:
 					is_scaling = true
 					utility_val += 5.5 * o_cnt

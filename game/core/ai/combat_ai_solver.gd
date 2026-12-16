@@ -8,11 +8,11 @@ extends RefCounted
 const MAX_SEARCH_DEPTH: int = 10
 const BEAM_WIDTH_NORMAL: int = 14
 const BEAM_WIDTH_ELITE: int = 18
-const BEAM_WIDTH_BOSS: int = 24
+const BEAM_WIDTH_BOSS: int = 32
 const TIME_BUDGET_NORMAL_MSEC: int = 38
-const TIME_BUDGET_ELITE_MSEC: int = 62
-const TIME_BUDGET_BOSS_MSEC: int = 130
-const REAL_END_TURN_VERIFY_TOP_K: int = 4
+const TIME_BUDGET_ELITE_MSEC: int = 68
+const TIME_BUDGET_BOSS_MSEC: int = 180
+const REAL_END_TURN_VERIFY_TOP_K: int = 5
 const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 3
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
 
@@ -235,7 +235,7 @@ static func choose_fast_rollout_action(controller: CombatController) -> Dictiona
 	var base_pot: float = _combo_potential_bonus(st)
 	var best_act: Dictionary = {"type": "end_turn", "score": best_score}
 	var moves: Array[Dictionary] = _enumerate_pruned_moves(controller)
-	var max_eval: int = mini(10, moves.size())
+	var max_eval: int = mini(12, moves.size())
 
 	for i in range(max_eval):
 		var mv: Dictionary = moves[i]
@@ -384,7 +384,7 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	score -= float(mini(6, p.get_status("frail"))) * 5.0
 
 	if st.orb_ui_unlocked:
-		score += _evaluate_orbs_value(st, p, fight_horizon)
+		score += _evaluate_orbs_value(st, p, fight_horizon, alive_enemies)
 	if st.stars_ui_unlocked:
 		score += float(st.stars) * 8.2 + float(st.sovereign_blade_bonus) * 3.1 * fight_horizon
 	if st.is_osty_alive():
@@ -463,16 +463,21 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 				hand_blocks += 1
 	var inc_early: Dictionary = _predict_incoming_hp_loss(st)
 	var raw_inc_early: int = int(inc_early["raw_incoming"])
+	var target_will_reset: bool = (main_tgt < st.enemies.size() and st.enemies[main_tgt].get_status("adaptable") > 0)
 	for pi in range(st.active_potions.size()):
 		var pid: String = str(st.active_potions[pi].get("id", ""))
-		# 守关 Boss 战：前 3 回合把所有顶级永久成长/爆发/减益药水全力倾泻！
-		if is_boss and st.turn_number <= 3 and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
+		# 多形态进化 Boss（实验体形态1/2，adaptable > 0）死后会清空全部敌方减益，严禁在变身前浪费敌方减益药水！
+		var is_enemy_debuff_pot: bool = pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]
+		if target_will_reset and is_enemy_debuff_pot:
+			continue
+		# 守关 Boss 战：永久自身增益前 3 回合立刻倾泻；面对三头完全体(adaptable==0)立刻砸下留存的甲虫汁/易伤/虚弱！
+		if is_boss and (st.turn_number <= 3 or (is_enemy_debuff_pot and not target_will_reset)) and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
 				continue
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战开局倾泻核心增益药水"}
-		if is_boss and pid == "fear_potion" and st.enemies[main_tgt].get_status("vulnerable") <= 0:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战倾泻核心增益/压制药水"}
+		if is_boss and not target_will_reset and pid == "fear_potion" and st.enemies[main_tgt].get_status("vulnerable") <= 0:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战先手恐惧药水挂3层易伤"}
-		if is_boss and pid == "weak_potion" and st.enemies[main_tgt].get_status("weak") <= 0 and st.turn_number <= 5:
+		if is_boss and not target_will_reset and pid == "weak_potion" and st.enemies[main_tgt].get_status("weak") <= 0 and st.turn_number <= 8:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战虚弱药水压制伤害"}
 		# 先药水后出牌联合爆发：肌肉药水(+5力)/极速药水(+5敏)/爆炸药水(群伤)/火焰药水在 Boss 或高危群怪战先手释放！
 		if is_danger_fight and pid == "flex_potion" and hand_attacks >= 2 and st.energy >= 2:
@@ -565,6 +570,9 @@ static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: fl
 		if pid in ["energy_potion", "duplication_potion", "blessing_of_the_forge"] and st.hand.size() < 2:
 			continue
 		if pid == "ghost_in_a_jar" and raw_inc < 18 and not is_lethal_danger:
+			continue
+		# 对多形态进化 Boss（实验体形态1/2）未濒死前严禁浪费敌方减益药水，全部留给三头最终形态！
+		if not is_lethal_danger and primary_tgt < st.enemies.size() and st.enemies[primary_tgt].get_status("adaptable") > 0 and pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]:
 			continue
 
 		var tgt_candidates: Array[int] = [primary_tgt]
@@ -1109,15 +1117,16 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			if doom_ratio >= 0.55:
 				score += doom_ratio * 32.0
 
-		# 敌方关键减益/降力估值（永久减力/虚弱/易伤在高难多回合战中极其值钱！）
+		# 敌方关键减益/降力估值（永久减力/虚弱/易伤在高难多回合战中极其值钱；对即将变身清状态的多形态Boss折算权重！）
+		var adapt_debuff_m: float = 0.40 if e.get_status("adaptable") > 0 else 1.0
 		var vuln_v: int = mini(5, e.get_status("vulnerable"))
 		var weak_v: int = mini(5, e.get_status("weak"))
 		var e_str: int = e.get_status("strength")
-		enemy_debuff_score += float(vuln_v) * (7.5 if e.hp >= 24 else 3.5)
-		enemy_debuff_score += float(weak_v) * (6.2 + threat_e * 0.18)
+		enemy_debuff_score += float(vuln_v) * (7.5 if e.hp >= 24 else 3.5) * adapt_debuff_m
+		enemy_debuff_score += float(weak_v) * (6.2 + threat_e * 0.18) * adapt_debuff_m
 		if e_str < 0:
 			# 缴械/萎靡/尖啸把怪打到负力量，按剩余战斗回合给予高额奖励！
-			enemy_debuff_score += float(-e_str) * (12.5 if e.hp >= 40 else 6.0)
+			enemy_debuff_score += float(-e_str) * (12.5 if e.hp >= 40 else 6.0) * adapt_debuff_m
 		elif e_str > 0:
 			# 敌方力量（尤其激怒 enrage 喂养）惩罚：激怒怪加严惩，常规力量怪合理扣分不误判
 			var str_w: float = 7.5 if e.get_status("enrage") > 0 else 4.8
@@ -1140,7 +1149,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 
 	# 5. 职业特色资源估值（充能球物理均衡产值 / 星星与君王之剑铸造 / 奥斯提超级血盾 / 剑匣飞剑）
 	if st.orb_ui_unlocked:
-		score += _evaluate_orbs_value(st, p, fight_horizon)
+		score += _evaluate_orbs_value(st, p, fight_horizon, alive_enemies)
 	if st.stars_ui_unlocked:
 		score += float(st.stars) * 7.8
 		score += float(st.sovereign_blade_bonus) * 2.5 * fight_horizon
@@ -1274,23 +1283,28 @@ static func _evaluate_player_powers_and_rules(ctrl: CombatController, p: UnitSta
 	return val
 
 
-static func _evaluate_orbs_value(st: CombatState, p: UnitState, fight_horizon: float) -> float:
-	## 故障机器人充能球物理均衡估值：
+static func _evaluate_orbs_value(st: CombatState, p: UnitState, fight_horizon: float, alive_enemies: int = 1) -> float:
+	## 故障机器人充能球物理均衡估值（完整支持闪电 / 冰霜 / 黑暗 / 等离子 / STS2 玻璃充能球！）：
 	## - 球槽与集中权重拉高，鼓励先扩容/叠集中再铺球；
-	## - 暗球单点充能滞留分严格低于直接激发伤害系数(1.85 < 2.50)，彻底解放 Dualcast 双发斩杀！
+	## - 暗球与玻璃球滞留分严格低于直接激发收益，彻底解放 Dualcast / Shatter 双发核爆！
 	var f_v: int = p.get_status("focus")
-	var orb_turns: float = clampf(fight_horizon * 1.85, 1.0, 2.8)
+	var orb_turns: float = clampf(fight_horizon * 1.70, 1.0, 2.5)
 	var ov: float = float(st.orb_slots) * 16.5 * clampf(fight_horizon, 0.5, 1.8)
+	var aoe_m: float = float(clampi(alive_enemies, 1, 3))
 	for orb in st.orbs:
 		var ot: String = str(orb.get("type", ""))
 		if ot == "lightning":
-			ov += float(maxi(1, 3 + f_v)) * 2.0 * orb_turns + float(maxi(2, 8 + f_v)) * 0.95
+			ov += float(maxi(1, 3 + f_v)) * 1.85 * orb_turns + float(maxi(2, 8 + f_v)) * 0.85
 		elif ot == "frost":
-			ov += float(maxi(1, 2 + f_v)) * 3.1 * orb_turns + float(maxi(2, 5 + f_v)) * 0.95
+			ov += float(maxi(1, 2 + f_v)) * 2.95 * orb_turns + float(maxi(2, 5 + f_v)) * 0.85
 		elif ot == "dark":
-			ov += float(int(orb.get("charge", 6))) * 1.80 + 11.0 * clampf(fight_horizon, 0.4, 1.2)
+			ov += float(int(orb.get("charge", 6))) * 1.75 + 10.0 * clampf(fight_horizon, 0.4, 1.1)
+		elif ot == "glass":
+			# STS2 玻璃球：每回合末全体造成 charge 伤并-1，激发全体造成 charge×2 伤！
+			var gd: int = maxi(1, int(orb.get("charge", 4)))
+			ov += float(gd) * (2.1 + 1.05 * aoe_m)
 		elif ot == "plasma":
-			ov += 38.0 * clampf(fight_horizon, 0.6, 1.9)
+			ov += 36.0 * clampf(fight_horizon, 0.6, 1.8)
 	return ov
 
 

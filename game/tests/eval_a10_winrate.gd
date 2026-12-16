@@ -718,6 +718,11 @@ func _pick_average_natural_path(graph: Dictionary, rng: SeededRNG) -> Array[Dict
 
 
 func _find_worst_basic_index(deck: Array[String]) -> int:
+	# 第一最高优先级：立刻清理诅咒牌与永久伤口/状态污染牌（如涅奥的牺牲/诅咒珍珠带来的伤口/诅咒）！
+	for i0 in range(deck.size()):
+		var cid0: String = CardSynergyService.strip_upgrade_suffix(deck[i0])
+		if cid0 in ["wound", "burn", "dazed", "void", "slimed", "decay", "curse_injury", "curse_regret", "curse_pain", "curse_doubt", "curse_shame", "curse_clumsy", "curse_writhe", "curse_parasite", "curse_decay", "injury", "regret", "pain", "doubt", "shame", "clumsy", "writhe", "parasite"]:
+			return i0
 	for i in range(deck.size()):
 		var cid: String = CardSynergyService.strip_upgrade_suffix(deck[i])
 		if cid in ["strike", "strike_silent", "strike_defect", "strike_regent", "strike_necrobinder"]:
