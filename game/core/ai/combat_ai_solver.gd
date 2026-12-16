@@ -366,6 +366,8 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			focus_m += 0.65
 		if e.get_status("withering_presence") > 0:
 			focus_m += 0.35
+		if e.get_status("enrage") > 0 and e.hp <= 130:
+			focus_m += 0.35
 		score -= e_hp * (2.50 * focus_m)
 		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)
 		score += (1.0 - e_hp_pct) * (28.0 + th * 0.80)
@@ -373,6 +375,8 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			score += 34.0
 		if e.get_status("artifact") > 0:
 			score -= float(mini(4, e.get_status("artifact"))) * 6.5
+		if e.get_status("slippery") > 0:
+			score -= float(mini(8, e.get_status("slippery"))) * 11.0
 		var plow_v: int = e.get_status("plow")
 		if plow_v > 0 and e.hp - plow_v <= 24:
 			score += float(25 - maxi(0, e.hp - plow_v)) * 2.0
@@ -459,16 +463,20 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 	var alive_hp: int = 0
 	var alive_cnt: int = 0
 	var main_tgt: int = 0
+	var priority_add_tgt: int = -1
 	var max_hp_e: int = -1
 	for ei in range(st.enemies.size()):
 		if st.enemies[ei].is_targetable():
 			alive_cnt += 1
 			alive_hp += st.enemies[ei].hp + st.enemies[ei].get_status("adaptable") * 200
+			if st.enemies[ei].id in ["torch_head_amalgam", "rocket", "kin_follower"]:
+				priority_add_tgt = ei
 			if st.enemies[ei].hp > max_hp_e:
 				max_hp_e = st.enemies[ei].hp
 				main_tgt = ei
 	if alive_hp < 45:
 		return {}
+	var burst_tgt: int = priority_add_tgt if priority_add_tgt >= 0 else main_tgt
 	var is_danger_fight: bool = (is_boss or st.encounter_tier == "elite" or alive_hp >= 175)
 	var hand_attacks: int = 0
 	var hand_blocks: int = 0
@@ -491,14 +499,18 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 		if is_boss and (st.turn_number <= 3 or (is_enemy_debuff_pot and not target_will_reset)) and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
 				continue
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战倾泻核心增益/压制药水"}
-		if is_boss and not target_will_reset and pid == "fear_potion" and st.enemies[main_tgt].get_status("vulnerable") <= 0:
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战先手恐惧药水挂3层易伤"}
-		if is_boss and not target_will_reset and pid == "weak_potion" and st.enemies[main_tgt].get_status("weak") <= 0 and st.turn_number <= 8:
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "守关Boss战虚弱药水压制伤害"}
+			var tgt_use: int = burst_tgt if pid in ["doom_elixir", "poison_potion"] else main_tgt
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": tgt_use, "reason": "守关Boss战倾泻核心增益/压制药水"}
+		if is_boss and not target_will_reset and pid == "fear_potion" and st.enemies[burst_tgt].get_status("vulnerable") <= 0:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "守关Boss战先手恐惧药水挂3层易伤"}
+		if is_boss and not target_will_reset and pid == "weak_potion" and st.enemies[burst_tgt].get_status("weak") <= 0 and st.turn_number <= 8:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "守关Boss战虚弱药水压制伤害"}
+		# 双怪 Boss（女王+火炬头 / 同族小队 / 帝皇蟹）：开局果断用火焰/爆炸药水压血秒杀副怪！
+		if is_boss and priority_add_tgt >= 0 and pid in ["fire_potion", "explosive_potion"]:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": priority_add_tgt, "reason": "双怪Boss战先手药水压血秒杀副怪"}
 		# 先药水后出牌联合爆发：肌肉药水(+5力)/极速药水(+5敏)/爆炸药水(群伤)/火焰药水在 Boss 或高危群怪战先手释放！
 		if is_danger_fight and pid == "flex_potion" and hand_attacks >= 2 and st.energy >= 2:
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "先手饮用肌肉药水(+5力)最大化本回合多段爆发"}
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "先手饮用肌肉药水(+5力)最大化本回合多段爆发"}
 		if is_danger_fight and pid == "speed_potion" and raw_inc_early >= 15 and hand_blocks >= 2 and st.energy >= 2:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "先手饮用极速药水(+5敏)拉满本回合防御"}
 		if is_danger_fight and pid == "explosive_potion" and alive_cnt >= 3:
@@ -552,7 +564,7 @@ static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: fl
 	if is_lethal_danger:
 		should_consider = true
 		min_gain = 6.0
-	elif hp_ratio < 0.44 and raw_inc >= 12:
+	elif hp_ratio < 0.48 and raw_inc >= 12:
 		should_consider = true
 		min_gain = 18.0
 	elif is_boss and alive_hp_sum >= 20:
@@ -754,11 +766,14 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 
 	var targetable_indices: Array[int] = []
 	var has_slow_enemy: bool = false
+	var has_slippery_enemy: bool = false
 	for ei in range(st.enemies.size()):
 		if st.enemies[ei].is_targetable():
 			targetable_indices.append(ei)
 			if st.enemies[ei].get_status("slow") > 0:
 				has_slow_enemy = true
+			if st.enemies[ei].get_status("slippery") > 0:
+				has_slippery_enemy = true
 
 	for ci in st.hand:
 		if not ctrl.can_play_card(ci.uid):
@@ -778,15 +793,17 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 			continue
 		seen_card_sig[sig] = true
 
-		var prio: int = _move_order_priority(def, is_upg, eff_cost, has_slow_enemy)
+		var prio: int = _move_order_priority(def, is_upg, eff_cost, has_slow_enemy, has_slippery_enemy)
 		var is_info_play: bool = _is_info_gain_card(def, is_upg)
 		if def.target == "enemy":
 			for ti in targetable_indices:
-				# 优先探索血量更低/威胁更高的目标；若目标当前处于无实体(intangible)，降低高费攻击优先级！
+				# 优先探索血量更低/威胁更高的目标；若目标当前处于无实体(intangible)或滑溜(slippery)，降低高费重击优先级！
 				var e_tgt: UnitState = st.enemies[ti]
 				var tgt_prio: int = prio + (6 if e_tgt.hp <= 22 else 0) + (4 if e_tgt.get_status("vulnerable") > 0 else 0)
 				if e_tgt.get_status("intangible") > 0 and def.type == "attack" and eff_cost >= 2:
 					tgt_prio -= 35
+				if e_tgt.get_status("slippery") > 0 and def.type == "attack":
+					tgt_prio += (24 if eff_cost <= 1 else -24)
 				moves.append({
 					"card_uid": ci.uid,
 					"target_idx": ti,
@@ -809,7 +826,7 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 	return moves
 
 
-static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: int, has_slow_enemy: bool = false) -> int:
+static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: int, has_slow_enemy: bool = false, has_slippery_enemy: bool = false) -> int:
 	var p: int = 40
 	if eff_cost == 0:
 		p += 35
@@ -823,6 +840,12 @@ static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: in
 			p += 22
 		elif def.type == "attack" and eff_cost >= 2:
 			p -= 24
+	# 对抗偷窃草蜢【滑溜(slippery)】时，先打 0~1 费攻击剥掉滑溜层数，延后 2+ 费高伤重击！
+	if has_slippery_enemy and def.type == "attack":
+		if eff_cost <= 1:
+			p += 20
+		else:
+			p -= 22
 	for ef in def.get_effects(is_upg):
 		var et: String = str(ef.get("type", ""))
 		if et == "gain_energy" or et == "draw":
@@ -1110,6 +1133,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			focus_mult += 0.65 # 女王火炬头 / 帝皇蟹火箭 / 同族信徒必须优先集火光速秒杀，瞬间减半全场伤害！
 		if e.get_status("withering_presence") > 0:
 			focus_mult += 0.35 # 永世沙漏枯萎光环 + 每3回合+3力，必须果断抢杀！
+		if e.get_status("enrage") > 0 and e.hp <= 130:
+			focus_mult += 0.35 # 实验体形态1激怒阶段果断速穿，防喂成高力怪物！
 		var sandpit_left: int = p.get_status("sandpit")
 		if sandpit_left > 0 and sandpit_left <= 6:
 			focus_mult += 0.65
@@ -1120,6 +1145,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		score -= e_hp * (2.48 * focus_mult)
 		if e.get_status("artifact") > 0:
 			score -= float(mini(4, e.get_status("artifact"))) * 6.5
+		if e.get_status("slippery") > 0:
+			score -= float(mini(8, e.get_status("slippery"))) * 11.0
 
 		# 乐加维林族母【沉睡(asleep)】机制精通：敌方沉睡期间给高额安睡红利，鼓励前 2 回合先铺能力/叠力/攒球攒星，绝不用 6 伤白板打击提前吵醒！
 		if e.get_status("asleep") > 0:
