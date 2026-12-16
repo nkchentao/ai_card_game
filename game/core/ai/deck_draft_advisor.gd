@@ -64,7 +64,7 @@ const S_TIER_ANCHOR_IDS: Array[String] = [
 	# 亡灵契约师
 	"reaper_form", "forbidden_grimoire", "debilitate", "dirge", "reap", "scourge", "doom_reap", "bone_crush",
 	"soul_vortex", "necro_mastery", "pull_from_below", "shroud", "devour_life", "grave_warden", "protector",
-	"the_scythe", "enfeebling_touch", "fear", "end_of_days", "eradicate", "deaths_door", "deathbringer",
+	"the_scythe", "enfeebling_touch", "fear", "eradicate", "deaths_door",
 	"reanimate", "bone_shards", "putrefy", "lethality", "blight_strike", "calcify"
 ]
 
@@ -160,14 +160,29 @@ static func evaluate_offer_cards(
 
 		# 4. 铁腕卡组精简控制（混池 5 选 1 质量均值高，更需严防过度抓牌膨胀到 24~28 张稀释核心！）
 		var deck_size_i: int = int(profile["deck_size"])
-		var is_zero_draw_god: bool = (c_card <= 0.0 and (d_card >= 1.0 or bool(m["generates_energy"])))
+		var neg_pen_m: float = float(m.get("neg_penalty", 0.0))
+		# 只有真正无严重副作用的 0 费过牌引擎（不含超频塞灼伤/精神过载/自残牌/纯产费不抽牌）才免除厚牌税！
+		var is_zero_draw_god: bool = (c_card <= 0.0 and d_card >= 1.0 and neg_pen_m <= 1.0)
 		var penalty: float = 0.0
 		if deck_size_i >= 16 and not is_zero_draw_god:
-			penalty += float(deck_size_i - 15) * (0.80 if is_one_shot else 1.30)
+			penalty += float(deck_size_i - 15) * (0.85 if is_one_shot else 1.35)
 		if deck_size_i >= 20 and not is_zero_draw_god:
-			penalty += float(deck_size_i - 19) * (1.75 if is_one_shot else 3.05)
+			penalty += float(deck_size_i - 19) * (1.85 if is_one_shot else 3.15)
 		if deck_size_i >= 23 and not is_zero_draw_god:
-			penalty += float(deck_size_i - 22) * 3.60
+			penalty += float(deck_size_i - 22) * 3.80
+		# 高费纯过牌（如 3 费上限抓 2 费纯抽 6《预言》）：打完只剩 1 费根本打不完手牌，极易空过暴毙！
+		if c_card >= 2.0 and base_e <= 3.0 and float(m["dmg"]) < 1.0 and float(m["blk"]) < 1.0 and not bool(m["generates_energy"]) and d_card >= 3.0:
+			penalty += 7.5
+		# 五角色混池后期聚焦纪律：牌组已达 19 张以上时，对毫无体系协同、既非优质防/过牌又非 S 锚点的跨职业散牌征收聚焦税！
+		if deck_size_i >= 19 and not is_zero_draw_god and not S_TIER_ANCHOR_IDS.has(def.id) and not bool(m["has_block"]) and d_card < 1.0 and not bool(m["is_scaling"]):
+			var has_any_arch_match: bool = false
+			var tc_focus: Dictionary = profile["tag_counts"]
+			for tg_f in def.mechanic_tags:
+				if tg_f != "common" and int(tc_focus.get(tg_f, 0)) >= 2:
+					has_any_arch_match = true
+					break
+			if not has_any_arch_match:
+				penalty += 3.8
 		var copies: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
 		if def.type == "power":
 			if copies >= 1 and UNIQUE_NO_DUP_POWERS.has(def.id):
@@ -265,6 +280,7 @@ static func evaluate_offer_cards(
 			"score": total_score,
 			"delta_formula": delta_formula,
 			"sim_delta": 0.0,
+			"neg_penalty": neg_pen_m,
 			"deck_p": deck_p,
 			"reason": reason_txt
 		})
@@ -356,11 +372,12 @@ static func _apply_counterfactual_combat_simulation(
 	if not bonuses_base.has("relics"):
 		bonuses_base["relics"] = owned_relics.duplicate(true)
 
-	# 1. 挑出预筛排名前 SIM_TOP_K 且具备竞争力的合法候选进入实战考场
+	# 1. 挑出预筛排名前 SIM_TOP_K 且具备竞争力、且无重度自杀负面雷的合法候选进入实战考场
 	var cand_idxs: Array[int] = []
 	for i in range(results.size()):
 		var sc0: float = float(results[i].get("score", -99.0))
-		if sc0 >= medium_th - 3.2:
+		var np0: float = float(results[i].get("neg_penalty", 0.0))
+		if sc0 >= medium_th - 1.2 and np0 < 12.0:
 			var item_o: Variant = offers[i]
 			if item_o is Dictionary and not bool((item_o as Dictionary).get("sold", false)) and (item_o as Dictionary).get("def", null) is CardDefinition:
 				cand_idxs.append(i)
@@ -372,29 +389,21 @@ static func _apply_counterfactual_combat_simulation(
 	if cand_idxs.size() > SIM_TOP_K:
 		cand_idxs = cand_idxs.slice(0, SIM_TOP_K)
 
-	# 2. 按本幕地图公开可见的真实守关 Boss（act_boss_enemy_ids）定制反事实实战考场！
-	# 真正做到“看到关底是仪式兽/帝皇蟹/永世沙漏/女王，就针对它选能打赢它的王牌！”
+	# 2. 按本幕地图公开可见的真实守关 Boss（act_boss_enemy_ids）构造双种子低方差 Boss 实战考场！
+	# 用 2 组独立种子均摊洗牌方差，彻底避免单种子 N->N+1 牌库洗牌蝴蝶效应把废牌抬成红标或误杀真神卡！
 	var gauntlet: Array[Array] = []
 	var gauntlet_weights: Array[float] = []
 	var act_boss_raw: Variant = context.get("act_boss_enemy_ids", [])
 	var act_boss_eids: Array = []
 	if act_boss_raw is Array and not (act_boss_raw as Array).is_empty():
 		act_boss_eids = (act_boss_raw as Array).duplicate()
-	if stage_index < 10:
-		gauntlet.append(["bygone_effigy"])
-		gauntlet_weights.append(0.38)
-		gauntlet.append(act_boss_eids if not act_boss_eids.is_empty() else ["ceremonial_beast"])
-		gauntlet_weights.append(0.62)
-	elif stage_index < 21:
-		gauntlet.append(["bowlbug_egg", "bowlbug_rock", "bowlbug_silk"])
-		gauntlet_weights.append(0.35)
-		gauntlet.append(act_boss_eids if not act_boss_eids.is_empty() else ["knowledge_demon"])
-		gauntlet_weights.append(0.65)
-	else:
-		gauntlet.append(["crusher", "rocket"])
-		gauntlet_weights.append(0.32)
-		gauntlet.append(act_boss_eids if not act_boss_eids.is_empty() else ["aeonglass"])
-		gauntlet_weights.append(0.68)
+	var target_boss_eids: Array = act_boss_eids
+	if target_boss_eids.is_empty():
+		target_boss_eids = ["ceremonial_beast"] if stage_index < 10 else (["knowledge_demon"] if stage_index < 21 else ["aeonglass"])
+	gauntlet.append(target_boss_eids)
+	gauntlet_weights.append(0.50)
+	gauntlet.append(target_boss_eids)
+	gauntlet_weights.append(0.50)
 	# 校验标杆敌人均已加载，防缺图/单测裁剪环境
 	var valid_gauntlet: Array[Array] = []
 	var valid_weights: Array[float] = []
@@ -412,12 +421,12 @@ static func _apply_counterfactual_combat_simulation(
 		return
 
 	var base_seed: int = 51500 + stage_index * 131 + deck_ids.size() * 19
-	# 3. 先测基线（跳过 Skip：原牌组不动）在共享种子考官战中的真实实战表现
+	# 3. 先测基线（跳过 Skip：原牌组不动）在双种子 Boss 考场中的真实实战表现
 	var base_fit: float = _run_gauntlet_fitness(deck_ids, valid_gauntlet, valid_weights, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0, budget_ms)
 	if base_fit < -9000.0:
 		return
 
-	# 4. 逐一反事实实测：将每个候选牌加入当前真实牌组，用完全相同的种子再打一遍，直接量出真实 ΔSim！
+	# 4. 逐一反事实实测：以稳健温和权重（±9 分）校准排名，保留真克制 Boss 增益，彻底消除洗牌抽奖噪声！
 	for idx in cand_idxs:
 		if Time.get_ticks_msec() - t0 >= budget_ms:
 			break
@@ -432,17 +441,16 @@ static func _apply_counterfactual_combat_simulation(
 		var sim_delta: float = cand_fit - base_fit
 		results[idx]["sim_delta"] = sim_delta
 		if sim_delta >= 0.0:
-			var boost: float = clampf(sim_delta * 0.85, 0.0, 22.0)
+			var boost: float = clampf(sim_delta * 0.28, 0.0, 9.0)
 			results[idx]["score"] = float(results[idx]["score"]) + boost
-			if sim_delta >= 4.0:
+			if sim_delta >= 6.0:
 				var old_r: String = str(results[idx].get("reason", ""))
 				results[idx]["reason"] = ("实战打Boss增益 +%.1f；" % sim_delta) + old_r
 		else:
-			# 反事实实测反而拖累胜率/掉更多血（如卡手/稀释核心/缺费缺星）→ 强力扣分甚至直接否决淘汰！
-			var drag_pen: float = clampf(absf(sim_delta) * 1.05, 0.0, 24.0)
+			var drag_pen: float = clampf(absf(sim_delta) * 0.32, 0.0, 9.5)
 			results[idx]["score"] = float(results[idx]["score"]) - drag_pen
-			if sim_delta <= -2.5:
-				results[idx]["score"] = minf(float(results[idx]["score"]), medium_th - 1.8)
+			if sim_delta <= -18.0:
+				results[idx]["score"] = float(results[idx]["score"]) - 4.5
 
 
 static func choose_best_upgrade_by_sim(
@@ -613,12 +621,14 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 	var energy_gen_cnt: int = 0
 	var high_cost_cnt: int = 0
 	var star_gen_cnt: int = relic_star_gen
+	var star_spender_cnt: int = 0
 	var osty_gen_cnt: int = relic_osty_gen
 	var orb_gen_cnt: int = relic_orb_gen
+	var post_heal_val: int = RelicEffectEngine.get_run_relic_int(owned_relics, "post_combat_heal")
 	var total_draw_sum: float = 0.0
 	var valid_count: int = 0
 
-	# 第一遍统计牌库标签、基础构成、产星数、奥斯提召唤数与充能球产球数（全五职业跨职业通用经济核算！）
+	# 第一遍统计牌库标签、基础构成、产星/耗星数、奥斯提召唤数与充能球产球数（全五职业跨职业通用经济核算！）
 	var defs_cache: Array[Dictionary] = []
 	for raw_id in deck_ids:
 		var is_upg: bool = raw_id.ends_with("+")
@@ -628,6 +638,8 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 			continue
 		valid_count += 1
 		id_counts[cid] = int(id_counts.get(cid, 0)) + 1
+		if def.get_star_cost(is_upg) > 0 or def.is_x_star_cost:
+			star_spender_cnt += 1
 		for ef_pre in def.get_effects(is_upg):
 			var et_p: String = str(ef_pre.get("type", ""))
 			if et_p in ["gain_stars", "schedule_next_turn_stars"]:
@@ -651,8 +663,10 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 		"attack_count": 0,
 		"block_count": 0,
 		"star_gen_count": star_gen_cnt,
+		"star_spender_count": star_spender_cnt,
 		"osty_gen_count": osty_gen_cnt,
-		"orb_gen_count": orb_gen_cnt
+		"orb_gen_count": orb_gen_cnt,
+		"post_combat_heal": post_heal_val
 	}
 
 	# 第二遍量化每张牌的 (v, c, d) 并做分数背包计算 P 与 η_底
@@ -737,8 +751,10 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 		"energy_gen_count": energy_gen_cnt,
 		"high_cost_ratio": float(high_cost_cnt) / float(maxi(1, valid_count)),
 		"star_gen_count": star_gen_cnt,
+		"star_spender_count": star_spender_cnt,
 		"osty_gen_count": osty_gen_cnt,
 		"orb_gen_count": orb_gen_cnt,
+		"post_combat_heal": post_heal_val,
 		"tag_counts": tag_counts,
 		"id_counts": id_counts
 	}
@@ -758,8 +774,11 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 	var orb_density: int = int(tag_counts.get("orb", 0)) + int(tag_counts.get("focus", 0))
 	var block_density: int = int(tag_counts.get("block", 0))
 	var star_gen_cnt: int = int(profile.get("star_gen_count", 0))
+	var star_spender_cnt: int = int(profile.get("star_spender_count", 0))
 	var osty_gen_cnt: int = int(profile.get("osty_gen_count", 0))
 	var doom_density: int = int(tag_counts.get("doom", 0))
+	var forge_density: int = int(tag_counts.get("forge", 0))
+	var post_heal_p: int = int(profile.get("post_combat_heal", 0))
 	# 星星是稀缺二元费用（1 星星 ≈ 0.55~0.75 点等效能量成本！严防无视 star_cost 把 7星七星 / 3星星界脉冲当白嫖神卡狂抓卡死！）
 	if star_c > 0:
 		var star_e_rate: float = 0.45 if star_gen_cnt >= 4 else (0.65 if star_gen_cnt >= 2 else 0.95)
@@ -772,6 +791,7 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 	var draw_total: float = 0.0
 	var energy_gain: float = 0.0
 	var utility_val: float = 0.0
+	var neg_penalty: float = 0.0
 	var is_aoe: bool = (def.target == "all_enemies")
 	var is_scaling: bool = (def.type == "power")
 	var max_hits: int = 1
@@ -830,13 +850,19 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 				is_scaling = true
 				dmg_total += 4.0 + float(mini(5, poison_density)) * 3.8
 			"forge":
-				is_scaling = true
-				dmg_total += maxf(3.0, amt) * 1.35
+				# 铸造只有已有铸造/君王之剑体系时才按高额成长算，孤立抓单张铸造远不足以打穿 Act 3 600 血 Boss！
+				if forge_density >= 2:
+					is_scaling = true
+					dmg_total += maxf(3.0, amt) * 1.15
+				elif forge_density == 1:
+					dmg_total += maxf(3.0, amt) * 0.85
+				else:
+					dmg_total += maxf(3.0, amt) * 0.52
 			"summon_sovereign_blade":
-				dmg_total += 9.5 + float(mini(5, int(tag_counts.get("forge", 0)))) * 2.0
+				dmg_total += 9.5 + float(mini(5, forge_density)) * 2.0
 			"gain_stars", "schedule_next_turn_stars":
-				# 储君产星牌在缺产星时是高优先级燃料引擎
-				var star_w: float = 4.6 if star_gen_cnt < 3 else 3.2
+				# 仅当牌组确实有耗星牌消费星星时才给高星权；跨职业零耗星牌组白攒星星无意义！
+				var star_w: float = (4.4 if star_gen_cnt < 3 else 3.0) if star_spender_cnt >= 1 else 0.8
 				utility_val += maxf(1.0, amt) * star_w
 			"retain_hand_turn":
 				utility_val += 6.5
@@ -848,15 +874,19 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 			"osty_damage":
 				dmg_total += (amt + (7.0 if osty_gen_cnt >= 2 else 3.5)) * hits_val
 			"trigger_doom_execute":
-				is_scaling = true
-				dmg_total += (12.0 if doom_density >= 2 else 6.0) + float(mini(5, doom_density)) * 2.8
+				# 单张末日降临无法处决精英/Boss，仅在已成型的纯灾厄牌组（>=3张）中发挥终结价值
+				if doom_density >= 3:
+					is_scaling = true
+					dmg_total += 8.0 + float(mini(4, doom_density - 2)) * 2.2
+				else:
+					dmg_total += 3.0
 			"add_copy_to_pile":
 				var c_add_id: String = str(ef.get("card_id", ""))
 				var c_add_n: float = maxf(1.0, _resolve_static_amount(ef.get("count", ef.get("amount", 1))))
 				if c_add_id in ["burn", "void", "wound", "dazed", "slimed", "decay", "debris"]:
-					# 严惩往自己牌堆塞灼伤/虚空/伤口/晕眩/黏液/碎屑的负面副作用（防止狂抓多张超频/污秽攻击塞爆牌库！）
-					var clog_pen: float = 12.5 if c_add_id in ["burn", "void", "wound", "slimed", "debris"] else 7.5
-					utility_val -= c_add_n * clog_pen
+					# 严惩往自己牌堆塞灼伤/虚空/伤口/晕眩/黏液/碎屑的负面副作用（独立计入 neg_penalty，防止任何兜底抹除！）
+					var clog_pen: float = 13.5 if c_add_id in ["burn", "void", "wound", "slimed", "debris"] else 6.5
+					neg_penalty += c_add_n * clog_pen
 				elif c_add_id == "soul":
 					draw_total += c_add_n * 0.45
 					utility_val += c_add_n * 1.8
@@ -874,7 +904,7 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 				var cnt_add: float = maxf(1.0, _resolve_static_amount(ef.get("count", ef.get("amount", 1))))
 				if cid_add in ["burn", "void", "wound", "dazed", "slimed", "decay", "debris"]:
 					# 严禁把《碰撞轨迹》等往手里塞碎屑/废牌的负面副作用当成正面生牌倒加分！
-					utility_val -= cnt_add * (10.5 if cid_add in ["burn", "void", "wound", "debris", "slimed"] else 6.5)
+					neg_penalty += cnt_add * (11.5 if cid_add in ["burn", "void", "wound", "debris", "slimed"] else 6.5)
 				elif cid_add == "shiv":
 					dmg_total += cnt_add * (4.8 + float(mini(4, shiv_density)) * 1.0)
 				else:
@@ -883,7 +913,7 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 				var f_cid: String = str(ef.get("card_id", ""))
 				if f_cid in ["burn", "void", "wound", "dazed", "slimed", "decay", "debris"]:
 					# 《迫降》用碎屑填满整手牌在长战 Boss 中严重堵塞抽牌循环，给予严厉负面代价折算！
-					utility_val -= 28.0
+					neg_penalty += 30.0
 				elif f_cid == "shiv":
 					dmg_total += 16.0 + float(mini(4, shiv_density)) * 2.5
 				else:
@@ -948,7 +978,7 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 								blk_total += absf(amt) * 4.5 * t_mult
 								utility_val += absf(amt) * 3.5 * t_mult
 							else:
-								utility_val -= amt * 11.5 * t_mult
+								neg_penalty += amt * 11.5 * t_mult
 						else:
 							is_scaling = true
 							utility_val += amt * 7.8
@@ -958,10 +988,12 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 						if amt >= 4.0:
 							is_scaling = true
 					"doom":
-						# 灾厄只有在堆够处决线时才能直接秒杀敌人，单张零散灾厄不减敌方血量，按牌库灾厄密度动态折算！
-						var doom_m: float = 0.72 if doom_density == 0 else (1.05 if doom_density == 1 else (1.30 + float(mini(4, doom_density - 2)) * 0.14))
-						dmg_total += amt * doom_m * t_mult
-						if amt >= 10.0:
+						# 灾厄在面对实验体(三形态清状态)/永世沙漏(3层人工制品)/女王(460血速杀)前不降血不减员，
+						# 跨职业零散抓极易拖垮 Act 3 Boss 战，必须按牌库灾厄主轴密度严格折算！
+						var doom_m: float = 0.42 if doom_density == 0 else (0.62 if doom_density == 1 else (0.82 + float(mini(4, doom_density - 2)) * 0.10))
+						var doom_aoe_m: float = 1.25 if is_all_e else 1.0
+						dmg_total += amt * doom_m * doom_aoe_m
+						if amt >= 14.0 and doom_density >= 2:
 							is_scaling = true
 					"metallicize", "plating", "crust":
 						is_scaling = true
@@ -979,15 +1011,15 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 					"next_turn_energy":
 						energy_gain += amt * 0.85
 					"borrowed_time_cost":
-						# 《预借时间》让本回合全牌费 +1，极高负面代价，严防 AI 当成无代价 +4 费神卡狂抓！
-						utility_val -= 24.0
+						# 《预借时间》让本回合全牌费 +1，极高负面代价，独立计入 neg_penalty 防任何兜底抹除！
+						neg_penalty += 26.0
 					"neurosurge":
-						# 《精神过载》每回合给自己叠 3 层灾厄，打 8~12 回合的 A10 Boss 极易把玩家直接处决暴毙！
-						utility_val -= 34.0
+						# 《精神过载》每回合给自己叠 3 层灾厄，打 8~12 回合的 A10 Boss 必把玩家直接处决暴毙！
+						neg_penalty += 54.0
 					"temp_focus":
 						# 临时集中：正面为短期充能球增益，负面（如超能光束降集中）会严重破坏充能球体系！
 						if amt < 0.0:
-							utility_val += amt * (6.5 if orb_density >= 2 else 3.5)
+							neg_penalty += absf(amt) * (6.5 if orb_density >= 2 else 3.5)
 						else:
 							utility_val += amt * (4.2 + float(mini(4, orb_density)) * 0.8)
 					"loop", "machine_learning", "storm", "coolant", "hailstorm", "thunder", "consuming_shadow":
@@ -1009,27 +1041,40 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 				utility_val += maxf(1.0, amt) * 3.2
 			"shatter_sword":
 				utility_val += 7.5
+			"discard_hand":
+				if str(ef.get("mode", "")) == "all" and def.id != "calculated_gamble":
+					# 弃掉全部手牌（如《钢铁风暴》）：在无足够小刀/弃牌配合时极易丢光防御卡暴毙！
+					if shiv_density < 2 and discard_density < 2:
+						neg_penalty += 14.0
+					else:
+						neg_penalty += 4.0
 			"discard_hand_choice", "discard_all":
 				if discard_density >= 2:
 					utility_val += 3.5
 			"exhaust_hand_choice", "exhaust_random":
 				if exhaust_density >= 1:
 					utility_val += 3.8
-			"self_damage":
-				utility_val -= amt * 1.15
+			"lose_hp", "self_damage":
+				# 精确核算所有自残扣血牌代价（无战后回血遗物时跨职业抓自残牌扣血更痛！）
+				var self_hp_rate: float = 1.05 if post_heal_p >= 5 else 1.55
+				neg_penalty += amt * self_hp_rate
 				if int(tag_counts.get("self_damage", 0)) >= 2:
-					utility_val += 2.5
+					utility_val += 2.2
 
-	# 能力牌 / 特殊机制保底估值（严防高费无配合能力牌虚高霸榜！）
+	# 能力牌 / 特殊机制保底估值（仅对正向产出兜底，绝不可覆盖 neg_penalty 抹除精神过载等负面雷！）
 	var p_rules: Array[Dictionary] = def.get_passive_rules(is_upg)
 	if def.type == "power":
-		is_scaling = true
+		if neg_penalty < 10.0:
+			is_scaling = true
+		else:
+			is_scaling = false
 		var min_power_v: float = 9.5 + c_val * 2.2
 		if not p_rules.is_empty():
 			min_power_v += 2.5
-		if dmg_total + blk_total * 1.2 + utility_val < min_power_v:
-			utility_val = maxf(utility_val, min_power_v - dmg_total - blk_total * 1.2)
-	elif dmg_total + blk_total + utility_val < 2.0 and draw_total <= 0.0 and energy_gain <= 0.0:
+		var pos_sum_p: float = dmg_total + blk_total * 1.2 + energy_gain * 6.5 + draw_total * 2.2 + utility_val
+		if neg_penalty < 10.0 and pos_sum_p < min_power_v:
+			utility_val += (min_power_v - pos_sum_p)
+	elif neg_penalty < 5.0 and dmg_total + blk_total + utility_val < 2.0 and draw_total <= 0.0 and energy_gain <= 0.0:
 		# 特殊功能技能牌（如检索/复制/降费/姿态切换）按稀有度赋予稳健功能估值
 		utility_val += 9.5 if def.rarity == "rare" else (7.0 if def.rarity == "uncommon" else 4.5)
 
@@ -1049,10 +1094,12 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 
 	# 严防故障机器人充能球牌组错抓《超能光束》自废 3 点集中毁掉整套冰/电球引擎！
 	if def.id == "hyperbeam" and orb_density >= 2:
-		utility_val -= 18.0
+		neg_penalty += 18.0
+	if def.id == "neurosurge":
+		neg_penalty = maxf(neg_penalty, 54.0)
 
-	# 统一折算为标准价值分 V（A10 生存核心：1 伤 = 1.0，1 甲 = 1.35，1 回费 = 6.5）
-	var total_v: float = dmg_total + blk_total * 1.35 + energy_gain * 6.5 + utility_val
+	# 统一折算为标准价值分 V（A10 生存核心：1 伤 = 1.0，1 甲 = 1.35，1 回费 = 6.5，独立扣除 neg_penalty！）
+	var total_v: float = dmg_total + blk_total * 1.35 + energy_gain * 6.5 + utility_val - neg_penalty
 
 	# 严苛高星费门槛折算（彻底杜绝储君在产星不足时盲抓 1~2 张 7 星《七星》卡死手牌！）
 	if def.star_cost >= 5 and star_gen_cnt < 5:
@@ -1084,6 +1131,7 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 		"d": draw_total,
 		"dmg": dmg_total,
 		"blk": blk_total,
+		"neg_penalty": neg_penalty,
 		"has_block": blk_total >= 4.0,
 		"is_aoe": is_aoe,
 		"is_scaling": is_scaling,
@@ -1128,15 +1176,15 @@ static func _evaluate_stage_and_archetype_need(
 		bonus += 4.2 if aoe_cnt == 0 else 2.0
 		reasons.append("填补群体清场缺口")
 
-	var target_blk_cnt: int = 5 if stage_index < 16 else (7 if stage_index < 32 else 8)
+	var target_blk_cnt: int = 5 if stage_index < 14 else (7 if stage_index < 26 else 9)
 	if (non_basic_blk < target_blk_cnt or hp_ratio < 0.68) and bool(m["has_block"]):
-		var blk_need: float = 4.2 if hp_ratio < 0.58 else 3.0
+		var blk_need: float = 5.0 if (hp_ratio < 0.58 or (stage_index >= 16 and non_basic_blk < 4)) else 3.4
 		bonus += blk_need
 		reasons.append("补强A10生存防御")
 
 	# 3. Act 1 末 ~ Act 3（第 10 层起）：急需终局指数成长 Scaling 战胜精英与守关 Boss
-	if stage_index >= 10 and scaling_cnt < 3 and bool(m["is_scaling"]):
-		bonus += 4.0 if scaling_cnt < 2 else 2.2
+	if stage_index >= 10 and scaling_cnt < 4 and bool(m["is_scaling"]):
+		bonus += 4.6 if scaling_cnt < 2 else 2.5
 		reasons.append("补齐中后期成长核心")
 
 	# 4. 运转过牌需求：能量 >= 4 或卡组已厚但过牌稀缺时，优质抽牌价值暴涨

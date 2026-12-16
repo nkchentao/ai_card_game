@@ -322,8 +322,12 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 
 	var score: float = bonus_extra_turn
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
-	# 钢铁控血权重（与单回合估值同步）：5 点有效格挡(+28.5) > 6 伤白板打击(+22.5)，杜绝满血无脑卖血换小怪！
-	var hp_weight: float = 5.70 if hp_ratio >= 0.65 else (7.20 if hp_ratio >= 0.35 else (10.40 if hp_ratio >= 0.18 else 14.2))
+	# 与单回合估值 100% 同步：Boss 决战血线健康时果断抢杀/秒副怪/铺成长，残血铁壁保命；小怪/精英保持钢铁控血！
+	var hp_weight: float = 5.70
+	if st.encounter_tier == "boss":
+		hp_weight = 3.35 if hp_ratio >= 0.60 else (4.80 if hp_ratio >= 0.35 else (8.40 if hp_ratio >= 0.20 else 14.5))
+	else:
+		hp_weight = 5.70 if hp_ratio >= 0.65 else (7.20 if hp_ratio >= 0.35 else (10.40 if hp_ratio >= 0.18 else 14.2))
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var hp_delta: int = p.hp - init_hp
 	if hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.52:
@@ -352,18 +356,23 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		alive_enemies += 1
 		var th: float = _estimate_enemy_turn_threat(e, p, sim_ctrl)
 		var p_mult_r: float = (1.75 if e.hp < 45 else (2.20 if e.hp < 110 else 2.60)) * (1.0 + float(p.get_status("accelerant")) * 0.40)
-		var e_hp: float = maxf(0.0, float(e.hp) - float(e.get_status("poison")) * p_mult_r - float(e.get_status("doom")) * 1.10)
+		var doom_r_mult: float = 0.35 if e.get_status("adaptable") > 0 else 0.78
+		var e_hp: float = maxf(0.0, float(e.hp) - float(e.get_status("poison")) * p_mult_r - float(e.get_status("doom")) * doom_r_mult)
 		total_enemy_hp += e_hp + float(e.get_status("adaptable")) * 220.0
 		var focus_m: float = 1.0 + clampf(th / 36.0, 0.0, 0.42)
 		if e.get_status("thorns") > 0:
 			focus_m += 0.25
 		if e.id in ["torch_head_amalgam", "rocket", "kin_follower"]:
+			focus_m += 0.65
+		if e.get_status("withering_presence") > 0:
 			focus_m += 0.35
 		score -= e_hp * (2.50 * focus_m)
 		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)
 		score += (1.0 - e_hp_pct) * (28.0 + th * 0.80)
 		if e.get_status("asleep") > 0:
 			score += 34.0
+		if e.get_status("artifact") > 0:
+			score -= float(mini(4, e.get_status("artifact"))) * 6.5
 		var plow_v: int = e.get_status("plow")
 		if plow_v > 0 and e.hp - plow_v <= 24:
 			score += float(25 - maxi(0, e.hp - plow_v)) * 2.0
@@ -399,14 +408,20 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
-			junk_pen += 14.0 if jc.definition.id == "slimed" else (9.5 if jc.definition.id in ["burn", "decay"] else 4.5)
+			junk_pen += 14.0 if jc.definition.id in ["slimed", "debris"] else (12.5 if jc.definition.id in ["burn", "decay"] else 4.5)
 	for jc2 in st.discard_pile:
 		if jc2.definition != null and jc2.definition.type in ["status", "curse"]:
-			junk_pen += 12.0 if jc2.definition.id == "slimed" else 4.0
+			junk_pen += 13.0 if jc2.definition.id in ["slimed", "debris", "burn"] else 4.0
 	for jc3 in st.draw_pile:
 		if jc3.definition != null and jc3.definition.type in ["status", "curse"]:
-			junk_pen += 12.0 if jc3.definition.id == "slimed" else 4.0
+			junk_pen += 13.0 if jc3.definition.id in ["slimed", "debris", "burn"] else 4.0
 	score -= junk_pen
+	var p_doom_r: int = p.get_status("doom")
+	if p_doom_r > 0:
+		score -= float(p_doom_r) * (3.8 if p_doom_r * 2 >= p.hp else 1.8)
+	var p_neuro_r: int = p.get_status("neurosurge")
+	if p_neuro_r > 0 and total_enemy_hp >= 120.0:
+		score -= float(p_neuro_r) * 18.0 * fight_horizon
 
 	if total_enemy_hp > 55.0 and not st.exhaust_pile.is_empty():
 		for ex_c in st.exhaust_pile:
@@ -1027,20 +1042,12 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		return -85000.0 + desperation_tiebreak
 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
-	var boss_max_hp_sum: int = 0
-	for eb0 in st.enemies:
-		if eb0.is_alive() or eb0.is_dormant:
-			boss_max_hp_sum += eb0.max_hp + eb0.get_status("adaptable") * 220
-	# Phase 22.1 精准分幕 Boss 攻守平衡：
-	# - 普通小怪 / 精英战：保持钢铁控血（5.65 / 7.10 / 10.2 / 14.0）；
-	# - Act 1 Boss（<=320 总血，瀑布巨兽/仪式兽/族母）：偏激进速杀（3.60 / 4.85 / 8.20 / 13.5），彻底杜绝僵局；
-	# - Act 2/3 终极高压 Boss（>320 总血，女王/实验体/永世沙漏/知识恶魔）：稳健控血兼顾进攻（4.85 / 6.30 / 9.40 / 13.8），绝不前 4 回合卖血暴毙！
+	# Phase 22.2 Boss 决战黄金攻守比（与多回合 Rollout 100% 同步）：
+	# - 普通小怪 / 精英战：保持钢铁控血（5.65 / 7.10 / 10.2 / 14.0），稳保高血线进 Boss；
+	# - 守关 Boss 战（女王/实验体/永世沙漏/瀑布巨兽均随回合滚雪球）：血线健康时大胆抢输出、秒火炬头、铺成长（3.35 / 4.80），残血切换铁壁保命（8.40 / 14.5）！
 	var hp_weight: float = 5.65
 	if st.encounter_tier == "boss":
-		if boss_max_hp_sum <= 320:
-			hp_weight = 3.60 if hp_ratio >= 0.65 else (4.85 if hp_ratio >= 0.40 else (8.20 if hp_ratio >= 0.22 else 13.5))
-		else:
-			hp_weight = 4.85 if hp_ratio >= 0.65 else (6.30 if hp_ratio >= 0.40 else (9.40 if hp_ratio >= 0.22 else 13.8))
+		hp_weight = 3.35 if hp_ratio >= 0.60 else (4.80 if hp_ratio >= 0.35 else (8.40 if hp_ratio >= 0.20 else 14.5))
 	else:
 		hp_weight = 5.65 if hp_ratio >= 0.65 else (7.10 if hp_ratio >= 0.35 else (10.20 if hp_ratio >= 0.18 else 14.0))
 
@@ -1089,7 +1096,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			e_hp *= 0.10
 		else:
 			var p_mult_e: float = (1.75 if e.hp < 45 else (2.20 if e.hp < 110 else 2.60)) * (1.0 + float(p.get_status("accelerant")) * 0.40)
-			e_hp = maxf(0.0, e_hp - float(poison_v) * p_mult_e - float(doom_v) * 1.10)
+			var doom_e_mult: float = 0.35 if e.get_status("adaptable") > 0 else 0.78
+			e_hp = maxf(0.0, e_hp - float(poison_v) * p_mult_e - float(doom_v) * doom_e_mult)
 
 		total_enemy_hp += e_hp + float(e.get_status("adaptable")) * 220.0
 		total_enemy_block += float(e.block)
@@ -1099,7 +1107,9 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if e.get_status("thorns") > 0:
 			focus_mult += 0.28 # 对荆棘怪必须加速击杀，彻底消灭“怕反伤不敢打”的死锁！
 		if e.id in ["torch_head_amalgam", "rocket", "kin_follower"]:
-			focus_mult += 0.35 # 女王火炬头 / 帝皇蟹火箭 / 同族信徒必须优先集火秒杀，瞬间减半全场伤害！
+			focus_mult += 0.65 # 女王火炬头 / 帝皇蟹火箭 / 同族信徒必须优先集火光速秒杀，瞬间减半全场伤害！
+		if e.get_status("withering_presence") > 0:
+			focus_mult += 0.35 # 永世沙漏枯萎光环 + 每3回合+3力，必须果断抢杀！
 		var sandpit_left: int = p.get_status("sandpit")
 		if sandpit_left > 0 and sandpit_left <= 6:
 			focus_mult += 0.65
@@ -1108,6 +1118,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			# 瀑布巨兽每回合叠蒸汽且周期虹吸回 22 血，必须果断抢杀速战速决（T6~T9 击杀时蒸汽仅 25~36），严防拖成 T23~T113 僵局或自爆！
 			focus_mult += 0.65
 		score -= e_hp * (2.48 * focus_mult)
+		if e.get_status("artifact") > 0:
+			score -= float(mini(4, e.get_status("artifact"))) * 6.5
 
 		# 乐加维林族母【沉睡(asleep)】机制精通：敌方沉睡期间给高额安睡红利，鼓励前 2 回合先铺能力/叠力/攒球攒星，绝不用 6 伤白板打击提前吵醒！
 		if e.get_status("asleep") > 0:
@@ -1201,13 +1213,13 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
-			junk_pen += 14.0 if jc.definition.id in ["slimed", "debris"] else (9.0 if jc.definition.id in ["burn", "decay"] else 4.0)
+			junk_pen += 14.0 if jc.definition.id in ["slimed", "debris"] else (12.5 if jc.definition.id in ["burn", "decay"] else 4.0)
 	for jc2 in st.discard_pile:
 		if jc2.definition != null and jc2.definition.type in ["status", "curse"]:
-			junk_pen += 12.0 if jc2.definition.id in ["slimed", "debris"] else 4.0
+			junk_pen += 13.0 if jc2.definition.id in ["slimed", "debris", "burn"] else 4.0
 	for jc3 in st.draw_pile:
 		if jc3.definition != null and jc3.definition.type in ["status", "curse"]:
-			junk_pen += 12.0 if jc3.definition.id in ["slimed", "debris"] else 4.0
+			junk_pen += 13.0 if jc3.definition.id in ["slimed", "debris", "burn"] else 4.0
 	score -= junk_pen
 	# 己方灾厄与《精神过载》自杀风控：长战中每层 neurosurge 持续叠加自杀灾厄，给予严厉扣分！
 	var p_doom: int = p.get_status("doom")
@@ -1215,7 +1227,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		score -= float(p_doom) * (3.8 if p_doom * 2 >= p.hp else 1.8)
 	var p_neuro: int = p.get_status("neurosurge")
 	if p_neuro > 0 and total_enemy_hp >= 120.0:
-		score -= float(p_neuro) * 14.0 * fight_horizon
+		score -= float(p_neuro) * 18.0 * fight_horizon
 
 	if st.has_relic_effect_flag("conserve_energy"):
 		score += float(st.energy) * 7.0
