@@ -9,9 +9,9 @@ const MAX_SEARCH_DEPTH: int = 10
 const BEAM_WIDTH_NORMAL: int = 14
 const BEAM_WIDTH_ELITE: int = 18
 const BEAM_WIDTH_BOSS: int = 32
-const TIME_BUDGET_NORMAL_MSEC: int = 38
-const TIME_BUDGET_ELITE_MSEC: int = 68
-const TIME_BUDGET_BOSS_MSEC: int = 180
+const TIME_BUDGET_NORMAL_MSEC: int = 60
+const TIME_BUDGET_ELITE_MSEC: int = 85
+const TIME_BUDGET_BOSS_MSEC: int = 190
 const REAL_END_TURN_VERIFY_TOP_K: int = 5
 const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 3
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
@@ -93,7 +93,8 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 
 			var moves: Array[Dictionary] = _enumerate_pruned_moves(cur_ctrl)
 			for mv in moves:
-				if Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
+				# 根节点第 1 层（_depth == 0）必须完整枚举完所有去重手牌动作，彻底杜绝手机/Web端 WASM 慢时提前超时漏评防御牌！
+				if _depth > 0 and Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
 					break
 				var sim: CombatController = cur_ctrl.clone_for_search()
 				var uid: int = int(mv["card_uid"])
@@ -321,13 +322,14 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 
 	var score: float = bonus_extra_turn
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
-	var hp_weight: float = 4.20 if hp_ratio >= 0.65 else (5.60 if hp_ratio >= 0.35 else (8.80 if hp_ratio >= 0.18 else 13.0))
+	# 钢铁控血权重（与单回合估值同步）：5 点有效格挡(+28.5) > 6 伤白板打击(+22.5)，杜绝满血无脑卖血换小怪！
+	var hp_weight: float = 5.70 if hp_ratio >= 0.65 else (7.20 if hp_ratio >= 0.35 else (10.40 if hp_ratio >= 0.18 else 14.2))
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var hp_delta: int = p.hp - init_hp
-	if hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.48:
+	if hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.52:
 		var raw_d: int = -hp_delta
 		var cov: int = mini(raw_d, post_heal)
-		score -= float(cov) * (hp_weight * 0.30) + float(raw_d - cov) * hp_weight
+		score -= float(cov) * (hp_weight * 0.38) + float(raw_d - cov) * hp_weight
 	else:
 		score += float(hp_delta) * hp_weight
 
@@ -816,8 +818,10 @@ static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: in
 				p += 22
 		elif et == "channel_orb" or et == "evoke_orb":
 			p += 14
+		elif et == "block":
+			p += 10
 	if def.rarity == "basic" and def.type == "skill":
-		p -= 15
+		p -= 4
 	return p
 
 
@@ -1019,18 +1023,19 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		return -85000.0 + desperation_tiebreak
 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
-	# Phase 21.0 v6 黄金攻防均衡比：
-	# 有效挡 5 甲（+20.5~+27）> 白板 6 伤打击（+15~+19），但高效直伤/AOE/易伤/击杀减员远高于防御，且打荆棘怪净赚绝不拖死！
-	var hp_weight: float = 4.10 if hp_ratio >= 0.65 else (5.40 if hp_ratio >= 0.35 else (8.40 if hp_ratio >= 0.18 else 12.0))
+	# Phase 21.5 钢铁控血均衡比：
+	# 有效挡 5 甲（+28.25）> 白板 6 伤打击（+22.5），彻底杜绝健康血线无脑用白板打击跟小怪换血；
+	# 同时击杀敌人(+115~200)或高效重击/AOE/核心能力仍远高于防御，不拖沓！
+	var hp_weight: float = 5.65 if hp_ratio >= 0.65 else (7.10 if hp_ratio >= 0.35 else (10.20 if hp_ratio >= 0.18 else 14.0))
 
-	# 战后免费回血缓冲（如燃烧之血 +6 HP）：只要损失在战后自动回血覆盖内且血线健康，大幅降低“卖血换节奏”的惩罚！
+	# 战后免费回血缓冲（如燃烧之血 +6 HP）：仅在血线 >= 52% 时温和折减前 6 点损血惩罚
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var total_hp_delta: int = final_hp - init_hp
-	if total_hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.48:
+	if total_hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.52:
 		var raw_drop: int = -total_hp_delta
 		var covered: int = mini(raw_drop, post_heal)
 		var uncovered: int = raw_drop - covered
-		score -= float(covered) * (hp_weight * 0.30) + float(uncovered) * hp_weight
+		score -= float(covered) * (hp_weight * 0.38) + float(uncovered) * hp_weight
 	else:
 		score += float(total_hp_delta) * hp_weight
 
