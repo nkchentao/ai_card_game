@@ -49,7 +49,7 @@ static func build_event_by_id(eid: String, act_num: int, hp: int, max_hp: int, g
 					{
 						"id": "remove_basic",
 						"title": "净化仪式",
-						"desc": "免费移除牌组中的 1 张初始基础牌（优先打击），显著提纯抽牌质量。" if has_basic else "免费随机升级 1 张核心牌（牌组已无基础牌）。",
+						"desc": "免费从牌组中选择移除 1 张牌（显著提纯抽牌质量）。" if deck_ids.size() > 5 else "免费从牌组中选择升级 1 张牌。",
 						"color": "#38bdf8",
 						"action": "remove_basic_or_upgrade"
 					},
@@ -73,7 +73,7 @@ static func build_event_by_id(eid: String, act_num: int, hp: int, max_hp: int, g
 					{
 						"id": "forge_best",
 						"title": "精工锻造",
-						"desc": "免费升级牌组中综合价值最高的 1 张未升级核心牌。",
+						"desc": "免费从牌组中选择升级 1 张未升级的牌。",
 						"color": "#f59e0b",
 						"action": "upgrade_best",
 						"count": 1
@@ -198,15 +198,15 @@ static func build_event_by_id(eid: String, act_num: int, hp: int, max_hp: int, g
 				"options": [
 					{
 						"id": "transform_basic",
-						"title": "重塑基础牌",
-						"desc": "将 1 张初始基础牌变化为随机已升级(+)职业牌！",
+						"title": "重塑卡牌",
+						"desc": "从牌组中选择 1 张牌，变化为随机已升级(+)职业牌！",
 						"color": "#06b6d4",
 						"action": "transform_basic_upgraded"
 					},
 					{
 						"id": "upgrade_one",
 						"title": "映照淬炼",
-						"desc": "免费升级牌组中 1 张最强的未升级牌。",
+						"desc": "免费从牌组中选择升级 1 张未升级牌。",
 						"color": "#f59e0b",
 						"action": "upgrade_best",
 						"count": 1
@@ -222,8 +222,8 @@ static func build_event_by_id(eid: String, act_num: int, hp: int, max_hp: int, g
 				"options": [
 					{
 						"id": "dup_best",
-						"title": "镜像复制王牌",
-						"desc": "复制牌组中综合战力最强的 1 张非基础核心牌。",
+						"title": "镜像复制卡牌",
+						"desc": "从牌组中选择复制 1 张卡牌加入你的牌组。",
 						"color": "#818cf8",
 						"action": "duplicate_best_card"
 					},
@@ -280,7 +280,7 @@ static func build_event_by_id(eid: String, act_num: int, hp: int, max_hp: int, g
 					{
 						"id": "trim_deck",
 						"title": "轻装简行",
-						"desc": "利用商队工具免费移除 1 张初始基础牌。",
+						"desc": "利用商队工具免费从牌组中选择移除 1 张牌。",
 						"color": "#38bdf8",
 						"action": "remove_basic_or_upgrade"
 					}
@@ -405,6 +405,52 @@ static func evaluate_event_options(event_data: Dictionary, run_state: Dictionary
 	return out
 
 
+static func get_option_card_pick_spec(option: Dictionary, deck_ids: Array[String], card_db: CardDatabase) -> Dictionary:
+	## 判断该神秘事件选项是否需要玩家亲手从牌组中挑 1 张牌（移除 / 变化 / 升级 / 复制），
+	## 并返回可选索引列表及 AI 唯一推荐索引（needs_pick=false 表示无需选牌，可直接结算并展示结果）！
+	var act: String = str(option.get("action", ""))
+	if deck_ids.is_empty():
+		return {"needs_pick": false}
+	match act:
+		"remove_basic_or_upgrade":
+			if deck_ids.size() > 5:
+				var all_i: Array[int] = []
+				for i in range(deck_ids.size()):
+					all_i.append(i)
+				var ai_rm: int = DeckDraftAdvisor.find_worst_card_to_remove(deck_ids)
+				if ai_rm < 0:
+					ai_rm = 0
+				return {"needs_pick": true, "mode": "remove", "title": "选择 1 张牌永久移除", "subtitle": "被移除的牌将离开你的牌组（红标为 AI 推荐优先移除）", "eligible_indices": all_i, "ai_pick_idx": ai_rm}
+			else:
+				var upg_i: Array[int] = _get_upgradeable_indices(deck_ids, card_db)
+				if upg_i.is_empty():
+					return {"needs_pick": false}
+				var ai_u: int = _find_best_upgrade_index(deck_ids, card_db)
+				return {"needs_pick": true, "mode": "upgrade", "title": "选择 1 张牌免费升级", "subtitle": "牌组已足够精简，请选择 1 张牌升级强化（红标为 AI 推荐）", "eligible_indices": upg_i, "ai_pick_idx": ai_u}
+		"transform_basic_upgraded":
+			var all_t: Array[int] = []
+			for i in range(deck_ids.size()):
+				all_t.append(i)
+			var ai_tr: int = DeckDraftAdvisor.find_worst_card_to_remove(deck_ids)
+			if ai_tr < 0:
+				ai_tr = 0
+			return {"needs_pick": true, "mode": "transform", "title": "选择 1 张牌进行嬗变", "subtitle": "选中卡牌将随机变化为 1 张已升级(+)的职业牌（红标为 AI 推荐）", "eligible_indices": all_t, "ai_pick_idx": ai_tr}
+		"upgrade_best":
+			var upg_i2: Array[int] = _get_upgradeable_indices(deck_ids, card_db)
+			if upg_i2.is_empty():
+				return {"needs_pick": false}
+			var ai_u2: int = _find_best_upgrade_index(deck_ids, card_db)
+			return {"needs_pick": true, "mode": "upgrade", "title": "选择 1 张牌精工锻造升级", "subtitle": "请选择要升级的卡牌（红标为 AI 推荐最优升级）", "eligible_indices": upg_i2, "ai_pick_idx": ai_u2}
+		"duplicate_best_card":
+			var all_d: Array[int] = []
+			for i in range(deck_ids.size()):
+				all_d.append(i)
+			var ai_dp: int = _find_best_duplicate_index(deck_ids, card_db)
+			return {"needs_pick": true, "mode": "duplicate", "title": "选择 1 张牌镜像复制", "subtitle": "选中卡牌将被复制一份加入你的牌组（红标为 AI 推荐）", "eligible_indices": all_d, "ai_pick_idx": ai_dp}
+		_:
+			return {"needs_pick": false}
+
+
 static func apply_event_option(
 		option: Dictionary,
 		run_state: Dictionary,
@@ -412,13 +458,31 @@ static func apply_event_option(
 		relic_db: RelicDatabase,
 		potion_db: PotionDatabase,
 		rng: SeededRNG,
-		allowed_pools: Array[String]
+		allowed_pools: Array[String],
+		chosen_deck_idx: int = -1
 	) -> String:
-	## 执行所选神秘事件选项，直接就地修改 run_state，返回可读结果摘要
+	var det: Dictionary = apply_event_option_detailed(option, run_state, card_db, relic_db, potion_db, rng, allowed_pools, chosen_deck_idx)
+	return str(det.get("summary", ""))
+
+
+static func apply_event_option_detailed(
+		option: Dictionary,
+		run_state: Dictionary,
+		card_db: CardDatabase,
+		relic_db: RelicDatabase,
+		potion_db: PotionDatabase,
+		rng: SeededRNG,
+		allowed_pools: Array[String],
+		chosen_deck_idx: int = -1
+	) -> Dictionary:
+	## 执行所选神秘事件选项，直接就地修改 run_state，并返回包含全部卡牌变化对照、遗物/药水/血金明细的结构化结果！
 	var act: String = str(option.get("action", ""))
-	var hp: int = int(run_state.get("hp", 80))
-	var max_hp: int = maxi(1, int(run_state.get("max_hp", 80)))
-	var gold: int = int(run_state.get("gold", 0))
+	var hp0: int = int(run_state.get("hp", 80))
+	var max_hp0: int = maxi(1, int(run_state.get("max_hp", 80)))
+	var gold0: int = int(run_state.get("gold", 0))
+	var hp: int = hp0
+	var max_hp: int = max_hp0
+	var gold: int = gold0
 	var deck: Array[String] = []
 	for cid in run_state.get("deck_ids", []):
 		deck.append(str(cid))
@@ -430,42 +494,68 @@ static func apply_event_option(
 			potions.append((p as Dictionary).duplicate(true))
 	var max_pots: int = PotionDatabase.calc_max_potion_slots(relics_arr)
 	var note: String = ""
+	var card_changes: Array[Dictionary] = []
+	var gained_relic: Dictionary = {}
+	var gained_potions: Array[Dictionary] = []
 
 	match act:
 		"remove_basic_or_upgrade":
-			var b_idx: int = _find_basic_card_index(deck)
-			if b_idx >= 0 and deck.size() > 5:
-				var rm_id: String = deck[b_idx]
-				deck.remove_at(b_idx)
-				note = "已移除基础牌 %s" % rm_id
+			if deck.size() > 5:
+				var b_idx: int = chosen_deck_idx if (chosen_deck_idx >= 0 and chosen_deck_idx < deck.size()) else DeckDraftAdvisor.find_worst_card_to_remove(deck)
+				if b_idx < 0:
+					b_idx = _find_basic_card_index(deck)
+				if b_idx >= 0 and b_idx < deck.size():
+					var rm_id: String = deck[b_idx]
+					deck.remove_at(b_idx)
+					card_changes.append({"kind": "removed", "before_id": rm_id, "after_id": ""})
+					note = "已永久移除卡牌【%s】" % _card_display_name(rm_id, card_db)
+				else:
+					var u_res: Dictionary = _upgrade_card_at_or_best(deck, card_db, chosen_deck_idx)
+					if not u_res.is_empty():
+						card_changes.append(u_res)
+						note = "已升级【%s】→【%s】" % [_card_display_name(str(u_res["before_id"]), card_db), _card_display_name(str(u_res["after_id"]), card_db)]
 			else:
-				var u_name: String = _upgrade_best_card(deck, card_db)
-				note = "已升级 %s" % u_name
+				var u_res0: Dictionary = _upgrade_card_at_or_best(deck, card_db, chosen_deck_idx)
+				if not u_res0.is_empty():
+					card_changes.append(u_res0)
+					note = "已升级【%s】→【%s】" % [_card_display_name(str(u_res0["before_id"]), card_db), _card_display_name(str(u_res0["after_id"]), card_db)]
 		"upgrade_best":
-			var u_name2: String = _upgrade_best_card(deck, card_db)
-			note = "已锻造升级 %s" % u_name2
+			var u_res2: Dictionary = _upgrade_card_at_or_best(deck, card_db, chosen_deck_idx)
+			if not u_res2.is_empty():
+				card_changes.append(u_res2)
+				note = "已锻造升级【%s】→【%s】" % [_card_display_name(str(u_res2["before_id"]), card_db), _card_display_name(str(u_res2["after_id"]), card_db)]
+			else:
+				note = "牌组中暂无可升级卡牌"
 		"upgrade_atk_and_skill":
-			var n1: String = _upgrade_by_type(deck, card_db, "attack", rng)
-			var n2: String = _upgrade_by_type(deck, card_db, "skill", rng)
-			note = "已升级攻击 %s 与技能 %s" % [n1, n2]
+			var r_atk: Dictionary = _upgrade_by_type_detail(deck, card_db, "attack", rng)
+			var r_skl: Dictionary = _upgrade_by_type_detail(deck, card_db, "skill", rng)
+			var u_parts: Array[String] = []
+			if not r_atk.is_empty():
+				card_changes.append(r_atk)
+				u_parts.append("【%s+】" % _card_display_name(str(r_atk["before_id"]), card_db))
+			if not r_skl.is_empty():
+				card_changes.append(r_skl)
+				u_parts.append("【%s+】" % _card_display_name(str(r_skl["before_id"]), card_db))
+			note = "双刃祈福：随机升级了 %s" % (" 与 ".join(u_parts) if not u_parts.is_empty() else "无可用牌")
 		"heal":
 			var h_amt: int = int(option.get("amount", 15))
 			hp = mini(max_hp, hp + h_amt)
-			note = "回复 +%d 生命（当前 %d/%d）" % [h_amt, hp, max_hp]
+			note = "回复 +%d 生命（当前 %d/%d）" % [hp - hp0, hp, max_hp]
 		"gain_max_hp":
 			var m_amt: int = int(option.get("amount", 8))
 			max_hp += m_amt
 			hp = mini(max_hp, hp + m_amt)
-			note = "最大生命 +%d（当前 %d/%d）" % [m_amt, hp, max_hp]
+			note = "最大生命 +%d，并回复 +%d 生命（当前 %d/%d）" % [m_amt, hp - hp0, hp, max_hp]
 		"gain_gold":
 			var g_amt: int = int(option.get("amount", 45))
 			gold += g_amt
-			note = "获得 +%d 金币" % g_amt
+			note = "获得 +%d 金币（当前 %dG）" % [g_amt, gold]
 		"gain_potion":
 			if potion_db != null and not PotionDatabase.has_sozu(relics_arr) and potions.size() < max_pots:
 				var np: Dictionary = potion_db.roll_random_potion(rng, allowed_pools)
 				if not np.is_empty():
 					potions.append(np)
+					gained_potions.append(np.duplicate(true))
 					note = "获得药水【%s】" % str(np.get("name", "药水"))
 			else:
 				gold += 45
@@ -479,6 +569,7 @@ static func apply_event_option(
 						var np2: Dictionary = potion_db.roll_random_potion(rng, allowed_pools)
 						if not np2.is_empty():
 							potions.append(np2)
+							gained_potions.append(np2.duplicate(true))
 							names.append(str(np2.get("name", "药水")))
 			note = "花费 45 金购得 %s" % ("、".join(names) if not names.is_empty() else "行囊补给")
 		"potion_and_gold":
@@ -489,6 +580,7 @@ static func apply_event_option(
 				var np3: Dictionary = potion_db.roll_random_potion(rng, allowed_pools)
 				if not np3.is_empty():
 					potions.append(np3)
+					gained_potions.append(np3.duplicate(true))
 					p_txt = " + 【%s】" % str(np3.get("name", "药水"))
 			note = "获得 +%d 金币%s" % [gg, p_txt]
 		"hp_for_gold":
@@ -496,7 +588,7 @@ static func apply_event_option(
 			var gg2: int = int(option.get("gold_gain", 95))
 			hp = maxi(1, hp - hc)
 			gold += gg2
-			note = "失去 %d 生命，夺得 +%d 金币" % [hc, gg2]
+			note = "失去 %d 生命，夺得 +%d 金币" % [hp0 - hp, gg2]
 		"hp_for_relic":
 			var hc2: int = int(option.get("hp_cost", 10))
 			hp = maxi(1, hp - hc2)
@@ -514,34 +606,73 @@ static func apply_event_option(
 						own_ids.append(str((rr as Dictionary).get("id", "")))
 				var new_r: Dictionary = relic_db.roll_elite_relic(rng, own_ids, deck, card_db)
 				if not new_r.is_empty():
+					gained_relic = new_r.duplicate(true)
 					relics_arr.append(new_r.duplicate(true))
 					bonuses["relics"] = relics_arr
 					run_state["bonuses"] = bonuses
 					RelicEffectEngine.apply_pickup_effects(new_r, run_state, card_db, relic_db, rng, allowed_pools)
-					return "失去 %d 生命，获得秘宝【%s】" % [hc2, str(new_r.get("name", "遗物"))]
-			return "失去 %d 生命" % hc2
+					note = "失去 %d 生命，获得秘宝【%s】" % [hp0 - hp, str(new_r.get("name", "遗物"))]
+					return {
+						"summary": note,
+						"card_changes": card_changes,
+						"gained_relic": gained_relic,
+						"gained_potions": gained_potions,
+						"hp_delta": int(run_state["hp"]) - hp0,
+						"max_hp_delta": int(run_state["max_hp"]) - max_hp0,
+						"gold_delta": int(run_state["gold"]) - gold0
+					}
+			note = "失去 %d 生命" % (hp0 - hp)
+			return {
+				"summary": note,
+				"card_changes": card_changes,
+				"gained_relic": gained_relic,
+				"gained_potions": gained_potions,
+				"hp_delta": hp - hp0,
+				"max_hp_delta": max_hp - max_hp0,
+				"gold_delta": gold - gold0
+			}
 		"hp_for_upgrade_two":
 			var hc3: int = int(option.get("hp_cost", 6))
 			hp = maxi(1, hp - hc3)
-			var ua: String = _upgrade_best_card(deck, card_db)
-			var ub: String = _upgrade_best_card(deck, card_db)
-			note = "失去 %d 生命，升级 %s 与 %s" % [hc3, ua, ub]
+			var ra: Dictionary = _upgrade_card_at_or_best(deck, card_db, -1)
+			var rb: Dictionary = _upgrade_card_at_or_best(deck, card_db, -1)
+			var u2_parts: Array[String] = []
+			if not ra.is_empty():
+				card_changes.append(ra)
+				u2_parts.append("【%s+】" % _card_display_name(str(ra["before_id"]), card_db))
+			if not rb.is_empty():
+				card_changes.append(rb)
+				u2_parts.append("【%s+】" % _card_display_name(str(rb["before_id"]), card_db))
+			note = "失去 %d 生命，升级了 %s" % [hp0 - hp, " 与 ".join(u2_parts) if not u2_parts.is_empty() else "无可用牌"]
 		"transform_basic_upgraded":
-			var b_idx2: int = _find_basic_card_index(deck)
-			if b_idx2 >= 0 and card_db != null:
+			var b_idx2: int = chosen_deck_idx if (chosen_deck_idx >= 0 and chosen_deck_idx < deck.size()) else DeckDraftAdvisor.find_worst_card_to_remove(deck)
+			if b_idx2 < 0:
+				b_idx2 = _find_basic_card_index(deck)
+			if b_idx2 < 0 and not deck.is_empty():
+				b_idx2 = 0
+			if b_idx2 >= 0 and b_idx2 < deck.size() and card_db != null:
+				var before_tid: String = deck[b_idx2]
+				var before_clean: String = before_tid.trim_suffix("+")
 				var cands: Array[CardDefinition] = []
 				for cd in card_db.get_all_cards(false):
-					if CardSynergyService.is_eligible_offer_card(cd, allowed_pools):
+					if cd.id != before_clean and CardSynergyService.is_eligible_offer_card(cd, allowed_pools):
 						cands.append(cd)
 				if not cands.is_empty():
 					var rep: CardDefinition = cands[rng.randi_range(0, cands.size() - 1) if rng != null else 0]
-					deck[b_idx2] = rep.id + ("+" if rep.has_upgrade() else "")
-					note = "基础牌已嬗变为【%s+】" % rep.name
+					var after_tid: String = rep.id + ("+" if rep.has_upgrade() else "")
+					deck[b_idx2] = after_tid
+					card_changes.append({"kind": "transformed", "before_id": before_tid, "after_id": after_tid})
+					note = "【%s】已嬗变为【%s】" % [_card_display_name(before_tid, card_db), _card_display_name(after_tid, card_db)]
 		"duplicate_best_card":
-			var best_id: String = _find_best_non_basic_card(deck, card_db)
-			if not best_id.is_empty():
-				deck.append(best_id)
-				note = "已镜像复制核心牌 %s" % best_id
+			var dup_id: String = ""
+			if chosen_deck_idx >= 0 and chosen_deck_idx < deck.size():
+				dup_id = deck[chosen_deck_idx]
+			else:
+				dup_id = _find_best_non_basic_card(deck, card_db)
+			if not dup_id.is_empty():
+				deck.append(dup_id)
+				card_changes.append({"kind": "duplicated", "before_id": dup_id, "after_id": dup_id})
+				note = "已镜像复制【%s】加入牌组" % _card_display_name(dup_id, card_db)
 			else:
 				gold += 55
 				note = "获得 +55 金币"
@@ -551,7 +682,7 @@ static func apply_event_option(
 			hp = mini(hp, max_hp)
 			bonuses["start_strength"] = int(bonuses.get("start_strength", 0)) + 1
 			bonuses["start_dexterity"] = int(bonuses.get("start_dexterity", 0)) + 1
-			note = "最大生命 -%d，永久每战开局 +1 力量 +1 敏捷" % m_cost
+			note = "最大生命 -%d，永久每战开局 +1 力量 +1 敏捷" % (max_hp0 - max_hp)
 
 	bonuses["relics"] = relics_arr
 	run_state["hp"] = hp
@@ -560,7 +691,116 @@ static func apply_event_option(
 	run_state["deck_ids"] = deck
 	run_state["bonuses"] = bonuses
 	run_state["potions"] = potions
-	return note
+	return {
+		"summary": note,
+		"card_changes": card_changes,
+		"gained_relic": gained_relic,
+		"gained_potions": gained_potions,
+		"hp_delta": hp - hp0,
+		"max_hp_delta": max_hp - max_hp0,
+		"gold_delta": gold - gold0
+	}
+
+
+static func _card_display_name(raw_id: String, card_db: CardDatabase) -> String:
+	var is_upg: bool = raw_id.ends_with("+")
+	var clean: String = raw_id.trim_suffix("+")
+	if card_db != null:
+		var d: CardDefinition = card_db.get_card(clean)
+		if d != null:
+			return d.name + ("+" if is_upg else "")
+	return raw_id
+
+
+static func _get_upgradeable_indices(deck: Array[String], card_db: CardDatabase) -> Array[int]:
+	var out: Array[int] = []
+	if card_db == null:
+		return out
+	for i in range(deck.size()):
+		if deck[i].ends_with("+"):
+			continue
+		var d: CardDefinition = card_db.get_card(deck[i])
+		if d != null and d.has_upgrade():
+			out.append(i)
+	return out
+
+
+static func _find_best_upgrade_index(deck: Array[String], card_db: CardDatabase) -> int:
+	if card_db == null:
+		return -1
+	var best_i: int = -1
+	var best_gain: float = -999.0
+	var prof: Dictionary = DeckDraftAdvisor.analyze_deck(deck, card_db, [])
+	for i in range(deck.size()):
+		if deck[i].ends_with("+"):
+			continue
+		var def: CardDefinition = card_db.get_card(deck[i])
+		if def == null or not def.has_upgrade():
+			continue
+		var m0: Dictionary = DeckDraftAdvisor.estimate_card_metrics(def, false, prof)
+		var m1: Dictionary = DeckDraftAdvisor.estimate_card_metrics(def, true, prof)
+		var gain: float = (float(m1["v"]) - float(m0["v"])) + (float(m0["c"]) - float(m1["c"])) * 6.0 + (float(m1["d"]) - float(m0["d"])) * 4.5
+		if def.rarity == "rare":
+			gain += 2.5
+		elif def.rarity == "basic":
+			gain -= 4.0
+		if gain > best_gain:
+			best_gain = gain
+			best_i = i
+	return best_i
+
+
+static func _find_best_duplicate_index(deck: Array[String], card_db: CardDatabase) -> int:
+	var best_id: String = _find_best_non_basic_card(deck, card_db)
+	if not best_id.is_empty():
+		for i in range(deck.size()):
+			if deck[i] == best_id:
+				return i
+	return 0 if not deck.is_empty() else -1
+
+
+static func _upgrade_card_at_or_best(deck: Array[String], card_db: CardDatabase, chosen_idx: int) -> Dictionary:
+	if card_db == null:
+		return {}
+	var target_i: int = -1
+	if chosen_idx >= 0 and chosen_idx < deck.size() and not deck[chosen_idx].ends_with("+"):
+		var cd: CardDefinition = card_db.get_card(deck[chosen_idx])
+		if cd != null and cd.has_upgrade():
+			target_i = chosen_idx
+	if target_i < 0:
+		target_i = _find_best_upgrade_index(deck, card_db)
+	if target_i >= 0 and target_i < deck.size():
+		var before_id: String = deck[target_i]
+		var after_id: String = before_id + "+"
+		deck[target_i] = after_id
+		return {"kind": "upgraded", "before_id": before_id, "after_id": after_id}
+	return {}
+
+
+static func _upgrade_by_type_detail(deck: Array[String], card_db: CardDatabase, target_type: String, rng: SeededRNG) -> Dictionary:
+	if card_db == null:
+		return {}
+	var cands: Array[int] = []
+	for i in range(deck.size()):
+		if deck[i].ends_with("+"):
+			continue
+		var def: CardDefinition = card_db.get_card(deck[i])
+		if def != null and def.has_upgrade() and def.type == target_type and def.rarity != "basic":
+			cands.append(i)
+	if cands.is_empty():
+		for i in range(deck.size()):
+			if deck[i].ends_with("+"):
+				continue
+			var def2: CardDefinition = card_db.get_card(deck[i])
+			if def2 != null and def2.has_upgrade() and def2.type == target_type:
+				cands.append(i)
+	if cands.is_empty():
+		return _upgrade_card_at_or_best(deck, card_db, -1)
+	var pick_i: int = cands[rng.randi_range(0, cands.size() - 1) if rng != null else 0]
+	var before_id: String = deck[pick_i]
+	var after_id: String = before_id + "+"
+	deck[pick_i] = after_id
+	return {"kind": "upgraded", "before_id": before_id, "after_id": after_id}
 
 
 static func _find_basic_card_index(deck: Array) -> int:

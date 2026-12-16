@@ -1031,6 +1031,7 @@ func _open_mystery_event_overlay(seed_val: int) -> void:
 		var o: Dictionary = (raw_opts[i] as Dictionary).duplicate(true)
 		o["mystery_event"] = true
 		o["event_seed"] = seed_val
+		o["event_title"] = str(ev_data.get("title", "未知奇遇"))
 		if i < ev_advs.size():
 			var t_lvl: int = int(ev_advs[i].get("tier", 0))
 			if t_lvl == DeckDraftAdvisor.TIER_STRONG:
@@ -1047,31 +1048,24 @@ func _on_growth_option_chosen(option: Dictionary, is_boss_transition: bool) -> v
 	SoundManager.sfx("relic_trigger")
 	if bool(option.get("mystery_event", false)):
 		var e_seed: int = int(option.get("event_seed", _battle_seed_counter * 37))
-		var rs: Dictionary = {
-			"hp": _run_hp, "max_hp": _run_max_hp, "gold": _run_gold,
-			"deck_ids": _last_deck_ids.duplicate(), "bonuses": _run_bonuses.duplicate(true), "potions": _run_potions.duplicate(true)
-		}
-		var active_rdb: RelicDatabase = _get_active_relic_db()
-		if active_rdb == null:
-			active_rdb = _relic_db
-		MysteryEventService.apply_event_option(option, rs, _card_db, active_rdb, _potion_db, SeededRNG.new(e_seed + 13), _get_active_allowed_pools())
-		_run_hp = int(rs["hp"])
-		_run_max_hp = int(rs["max_hp"])
-		_run_gold = int(rs["gold"])
-		_last_deck_ids.clear()
-		for cid in rs.get("deck_ids", []):
-			_last_deck_ids.append(str(cid))
-		_run_bonuses = (rs["bonuses"] as Dictionary).duplicate(true)
-		_run_potions.clear()
-		for pp in rs.get("potions", []):
-			if pp is Dictionary:
-				_run_potions.append((pp as Dictionary).duplicate(true))
-		_run_bonuses["potions"] = _run_potions.duplicate(true)
-		_refresh_hero_title()
-		_mark_active_node_cleared()
-		_reenterable_node_id = _active_node_id
-		_reenterable_kind = "event"
-		_show_run_map(false)
+		var pick_spec: Dictionary = MysteryEventService.get_option_card_pick_spec(option, _last_deck_ids, _card_db)
+		if bool(pick_spec.get("needs_pick", false)):
+			var elig_arr: Array[int] = []
+			for ei in pick_spec.get("eligible_indices", []):
+				elig_arr.append(int(ei))
+			var ai_pick_i: int = int(pick_spec.get("ai_pick_idx", -1))
+			var cap_opt: Dictionary = option.duplicate(true)
+			_map_view.open_event_card_picker(
+				str(pick_spec.get("title", "选择一张牌")),
+				str(pick_spec.get("subtitle", "")),
+				_last_deck_ids,
+				elig_arr,
+				ai_pick_i,
+				func(chosen_idx: int) -> void: _finalize_mystery_event_option(cap_opt, e_seed, chosen_idx),
+				func() -> void: _open_mystery_event_overlay(e_seed)
+			)
+			return
+		_finalize_mystery_event_option(option, e_seed, -1)
 		return
 	var relic_opt: Variant = option.get("relic", null)
 	if relic_opt is Dictionary and not (relic_opt as Dictionary).is_empty():
@@ -1103,6 +1097,39 @@ func _mark_active_node_cleared() -> void:
 		if not _visited_node_ids.has(_active_node_id):
 			_visited_node_ids.append(_active_node_id)
 		_last_cleared_node_id = _active_node_id
+
+
+func _finalize_mystery_event_option(option: Dictionary, e_seed: int, chosen_deck_idx: int) -> void:
+	var rs: Dictionary = {
+		"hp": _run_hp, "max_hp": _run_max_hp, "gold": _run_gold,
+		"deck_ids": _last_deck_ids.duplicate(), "bonuses": _run_bonuses.duplicate(true), "potions": _run_potions.duplicate(true)
+	}
+	var active_rdb: RelicDatabase = _get_active_relic_db()
+	if active_rdb == null:
+		active_rdb = _relic_db
+	var detail: Dictionary = MysteryEventService.apply_event_option_detailed(
+		option, rs, _card_db, active_rdb, _potion_db,
+		SeededRNG.new(e_seed + 13), _get_active_allowed_pools(), chosen_deck_idx
+	)
+	_run_hp = int(rs["hp"])
+	_run_max_hp = int(rs["max_hp"])
+	_run_gold = int(rs["gold"])
+	_last_deck_ids.clear()
+	for cid in rs.get("deck_ids", []):
+		_last_deck_ids.append(str(cid))
+	_run_bonuses = (rs["bonuses"] as Dictionary).duplicate(true)
+	_run_potions.clear()
+	for pp in rs.get("potions", []):
+		if pp is Dictionary:
+			_run_potions.append((pp as Dictionary).duplicate(true))
+	_run_bonuses["potions"] = _run_potions.duplicate(true)
+	_refresh_hero_title()
+	_mark_active_node_cleared()
+	_reenterable_node_id = _active_node_id
+	_reenterable_kind = "event"
+	_show_run_map(false)
+	var ev_title: String = str(option.get("event_title", "神秘事件"))
+	_map_view.open_event_result_overlay(ev_title, detail)
 
 
 func _on_return_to_draft_requested() -> void:

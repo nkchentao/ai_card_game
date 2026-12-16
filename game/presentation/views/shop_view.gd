@@ -45,6 +45,7 @@ var _relic_toast_label: Label = null
 
 var _hp_label: Label = null
 var _gold_label: Label = null
+var _ai_plan_label: Label = null
 var _retry_btn: Button = null
 var _deck_btn: Button = null
 var _fullscreen_btn: Button = null
@@ -279,6 +280,7 @@ func _build_ui() -> void:
 
 	_hp_label = _make_pill("生命 80 / 80", Color(0.24, 0.08, 0.11, 0.92), Color("#f87171"), Color("#fecaca"), top_bar)
 	_gold_label = _make_pill("金币 99 G", Color(0.24, 0.18, 0.06, 0.92), Color("#facc15"), Color("#fef08a"), top_bar)
+	_ai_plan_label = _make_pill("★ AI建议：计算中...", Color(0.32, 0.07, 0.09, 0.94), Color("#fde047"), Color("#ffffff"), top_bar)
 
 	var relic_scroll := ScrollContainer.new()
 	relic_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -716,6 +718,20 @@ func _refresh_ui() -> void:
 		_owned_relics, _owned_potions_count, _remove_used, _remove_cost, _card_db,
 		{"act_num": 1 if _deck_ids.size() < 16 else (2 if _deck_ids.size() < 21 else 3), "role_id": _active_role_id, "hp": _hp, "max_hp": _max_hp}
 	)
+	if _ai_plan_label != null:
+		var steps_txt: Array[String] = []
+		if not (_shop_ai_plan.get("buy_potion_indices", []) as Array).is_empty():
+			steps_txt.append("买标红药水")
+		if bool(_shop_ai_plan.get("should_remove_card", false)):
+			steps_txt.append("删牌")
+		if not (_shop_ai_plan.get("buy_card_tiers", {}) as Dictionary).is_empty():
+			steps_txt.append("买标红/橙卡牌")
+		if not (_shop_ai_plan.get("buy_relic_indices", []) as Array).is_empty():
+			steps_txt.append("买标红宝物")
+		if steps_txt.is_empty():
+			_ai_plan_label.text = "✓ AI建议：无必买项，可直接离开"
+		else:
+			_ai_plan_label.text = "★ AI建议：" + " → ".join(steps_txt)
 
 	# 上排：5 张商品大卡
 	for i in range(mini(5, _stock.size())):
@@ -745,12 +761,15 @@ func _build_shop_relic_slot(idx: int) -> PanelContainer:
 	var rar: String = str(rel.get("rarity", "common"))
 	var rcol: Color = RelicDatabase.get_rarity_color(rar)
 
+	var buy_relics: Array = _shop_ai_plan.get("buy_relic_indices", [])
+	var is_ai_relic: bool = (not sold and can_afford and buy_relics.has(idx))
+
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(280, 82)
+	card.custom_minimum_size = Vector2(292, 86)
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.11, 0.09, 0.17, 0.94) if not sold else Color(0.08, 0.08, 0.11, 0.55)
-	st.border_color = rcol if can_afford else Color("#475569")
-	st.set_border_width_all(2)
+	st.bg_color = Color(0.16, 0.10, 0.20, 0.96) if is_ai_relic else (Color(0.11, 0.09, 0.17, 0.94) if not sold else Color(0.08, 0.08, 0.11, 0.55))
+	st.border_color = Color("#fde047") if is_ai_relic else (rcol if can_afford else Color("#475569"))
+	st.set_border_width_all(3 if is_ai_relic else 2)
 	st.set_corner_radius_all(10)
 	st.content_margin_left = 10
 	st.content_margin_right = 10
@@ -783,12 +802,21 @@ func _build_shop_relic_slot(idx: int) -> PanelContainer:
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(vb)
 
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 6)
+	title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(title_row)
+
 	var tl := Label.new()
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.text = ("%s · %dG" % [str(rel.get("name", "宝物")), price]) if not sold else ("%s（已售出）" % str(rel.get("name", "宝物")))
 	tl.add_theme_font_size_override("font_size", 14)
 	tl.add_theme_color_override("font_color", Color("#fef08a") if can_afford else (Color("#64748b") if sold else Color("#f87171")))
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(tl)
+	title_row.add_child(tl)
+
+	if is_ai_relic:
+		title_row.add_child(_make_shop_ai_pill("★ AI强推"))
 
 	var dl := Label.new()
 	dl.text = str(rel.get("description", ""))
@@ -797,19 +825,6 @@ func _build_shop_relic_slot(idx: int) -> PanelContainer:
 	dl.add_theme_color_override("font_color", Color("#cbd5e1") if not sold else Color("#475569"))
 	dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(dl)
-
-	var buy_relics: Array = _shop_ai_plan.get("buy_relic_indices", [])
-	if not sold and can_afford and buy_relics.has(idx):
-		var r_pill: PanelContainer = _make_shop_ai_pill("★ AI强推")
-		r_pill.anchor_left = 1.0
-		r_pill.anchor_right = 1.0
-		r_pill.anchor_top = 0.0
-		r_pill.anchor_bottom = 0.0
-		r_pill.offset_left = -82.0
-		r_pill.offset_right = -2.0
-		r_pill.offset_top = -10.0
-		r_pill.offset_bottom = 12.0
-		wrap.add_child(r_pill)
 
 	if not sold:
 		var hit := Button.new()
@@ -863,12 +878,15 @@ func _build_shop_potion_slot(idx: int) -> PanelContainer:
 	var can_buy: bool = (not sold and _gold >= price and not slot_full and not PotionDatabase.has_sozu(_owned_relics))
 	var pcol := Color(str(pot.get("color", "#38bdf8")))
 
+	var buy_pots: Array = _shop_ai_plan.get("buy_potion_indices", [])
+	var is_ai_pot: bool = (not sold and can_buy and buy_pots.has(idx))
+
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(280, 68)
+	card.custom_minimum_size = Vector2(292, 72)
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.12, 0.19, 0.94) if not sold else Color(0.08, 0.08, 0.11, 0.55)
-	st.border_color = pcol if can_buy else Color("#475569")
-	st.set_border_width_all(2)
+	st.bg_color = Color(0.14, 0.14, 0.24, 0.96) if is_ai_pot else (Color(0.08, 0.12, 0.19, 0.94) if not sold else Color(0.08, 0.08, 0.11, 0.55))
+	st.border_color = Color("#fde047") if is_ai_pot else (pcol if can_buy else Color("#475569"))
+	st.set_border_width_all(3 if is_ai_pot else 2)
 	st.set_corner_radius_all(10)
 	st.content_margin_left = 10
 	st.content_margin_right = 10
@@ -910,13 +928,22 @@ func _build_shop_potion_slot(idx: int) -> PanelContainer:
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(vb)
 
+	var pot_title_row := HBoxContainer.new()
+	pot_title_row.add_theme_constant_override("separation", 6)
+	pot_title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(pot_title_row)
+
 	var title_lbl := Label.new()
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var status_s: String = "已售罄" if sold else ("槽已满" if slot_full else "%d G" % price)
 	title_lbl.text = "%s · %s" % [str(pot.get("name", "药水")), status_s]
 	title_lbl.add_theme_font_size_override("font_size", 13)
 	title_lbl.add_theme_color_override("font_color", pcol.lightened(0.28) if can_buy else Color("#94a3b8"))
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(title_lbl)
+	pot_title_row.add_child(title_lbl)
+
+	if is_ai_pot:
+		pot_title_row.add_child(_make_shop_ai_pill("★ AI必买"))
 
 	var desc_lbl := Label.new()
 	desc_lbl.text = str(pot.get("description", ""))
@@ -925,19 +952,6 @@ func _build_shop_potion_slot(idx: int) -> PanelContainer:
 	desc_lbl.add_theme_color_override("font_color", Color("#cbd5e1") if not sold else Color("#64748b"))
 	desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(desc_lbl)
-
-	var buy_pots: Array = _shop_ai_plan.get("buy_potion_indices", [])
-	if not sold and can_buy and buy_pots.has(idx):
-		var p_pill: PanelContainer = _make_shop_ai_pill("★ AI必买")
-		p_pill.anchor_left = 1.0
-		p_pill.anchor_right = 1.0
-		p_pill.anchor_top = 0.0
-		p_pill.anchor_bottom = 0.0
-		p_pill.offset_left = -82.0
-		p_pill.offset_right = -2.0
-		p_pill.offset_top = -10.0
-		p_pill.offset_bottom = 12.0
-		wrap.add_child(p_pill)
 
 	if not sold:
 		var hit := Button.new()
@@ -1060,12 +1074,13 @@ func _build_purge_service_slot() -> VBoxContainer:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 4)
 
+	var is_ai_rm: bool = (can_use and bool(_shop_ai_plan.get("should_remove_card", false)))
 	var btn := Button.new()
 	btn.custom_minimum_size = Vector2(159, 249)
 	btn.disabled = not can_use
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.18, 0.08, 0.14, 0.94) if not _remove_used else Color(0.10, 0.11, 0.14, 0.72)
-	st.border_color = Color("#f472b6") if can_use else Color("#475569")
+	st.bg_color = Color(0.24, 0.09, 0.16, 0.96) if is_ai_rm else (Color(0.18, 0.08, 0.14, 0.94) if not _remove_used else Color(0.10, 0.11, 0.14, 0.72))
+	st.border_color = Color("#fde047") if is_ai_rm else (Color("#f472b6") if can_use else Color("#475569"))
 	st.set_border_width_all(3)
 	st.set_corner_radius_all(12)
 	var st_h := st.duplicate() as StyleBoxFlat
@@ -1084,6 +1099,11 @@ func _build_purge_service_slot() -> VBoxContainer:
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(vb)
 
+	if is_ai_rm:
+		var rm_pill: PanelContainer = _make_shop_ai_pill("★ AI必删")
+		rm_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		vb.add_child(rm_pill)
+
 	var tl := Label.new()
 	tl.text = "卡牌移除服务" if not _remove_used else "已售罄"
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1099,18 +1119,6 @@ func _build_purge_service_slot() -> VBoxContainer:
 	dl.add_theme_color_override("font_color", Color("#e2e8f0") if not _remove_used else Color("#64748b"))
 	dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(dl)
-
-	if can_use and bool(_shop_ai_plan.get("should_remove_card", false)):
-		var rm_pill: PanelContainer = _make_shop_ai_pill("★ AI必删")
-		rm_pill.anchor_left = 0.5
-		rm_pill.anchor_right = 0.5
-		rm_pill.anchor_top = 0.0
-		rm_pill.anchor_bottom = 0.0
-		rm_pill.offset_left = -46.0
-		rm_pill.offset_right = 46.0
-		rm_pill.offset_top = 8.0
-		rm_pill.offset_bottom = 32.0
-		btn.add_child(rm_pill)
 
 	var price_lbl := Label.new()
 	price_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

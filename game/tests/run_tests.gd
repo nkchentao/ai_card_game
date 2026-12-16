@@ -6205,13 +6205,14 @@ func _test_mystery_event_and_counterfactual_drafting() -> void:
 			c_fast.end_player_turn()
 	_assert_eq(c_fast.state.phase, CombatState.Phase.VICTORY, "极速 Rollout 策略应能独立稳健打赢首战")
 
-	# 5. 回归防复发校验：主流程完成问号神秘事件后必须调用 _mark_active_node_cleared() 推进 _last_cleared_node_id，避免地图卡死无法选下个节点
+	# 5. 回归防复发校验：主流程完成问号神秘事件后必须调用 _mark_active_node_cleared() 推进 _last_cleared_node_id，并弹出结果展示屏
 	var main_src: String = FileAccess.get_file_as_string("res://presentation/main.gd")
-	var ev_pos: int = main_src.find("if bool(option.get(\"mystery_event\", false)):")
-	_assert_true(ev_pos >= 0, "main.gd 必须包含神秘事件结算分支")
+	var ev_pos: int = main_src.find("func _finalize_mystery_event_option(")
+	_assert_true(ev_pos >= 0, "main.gd 必须包含统一神秘事件结算函数 _finalize_mystery_event_option")
 	if ev_pos >= 0:
-		var ev_block: String = main_src.substr(ev_pos, 1400)
+		var ev_block: String = main_src.substr(ev_pos, 1800)
 		_assert_true(ev_block.contains("_mark_active_node_cleared()"), "完成问号神秘事件后必须调用 _mark_active_node_cleared() 推进地图当前位置")
+		_assert_true(ev_block.contains("open_event_result_overlay("), "完成问号神秘事件后必须弹出实体卡牌变化/战利品结果展示屏")
 
 	# 6. 严格“AI 真正会做才打标，不会做零标记”全场景唯一标识验收（奖励页 / 商店 / 神秘事件 / 休息处）
 	var rew_marked_cnt: int = 0
@@ -6267,4 +6268,51 @@ func _test_mystery_event_and_counterfactual_drafting() -> void:
 	mv_ai.setup(card_db, enemy_db)
 	mv_ai.show_branch_map(g_ev, [], -1, starter_d, "铁甲战士", 5, 75, 80, 150, {})
 	_assert_eq(mv_ai._ai_recommended_path.size(), ai_path.size(), "RunMapView 必须同步生成并向画布传入完整的 AI 推荐路线")
+
+	# 8. 神秘事件玩家手选卡牌(移除/变化/升级/复制) + 变化结果展示屏 + 商店顶栏 AI 行动指引验收
+	var ev_trans: Dictionary = MysteryEventService.build_event_by_id("transmogrifier", 1, 70, 80, 100, starter_d)
+	var pick_tr: Dictionary = MysteryEventService.get_option_card_pick_spec(ev_trans["options"][0], starter_d, card_db)
+	_assert_true(bool(pick_tr.get("needs_pick", false)), "神秘事件【变化一张卡牌】必须让玩家亲手选牌")
+	_assert_true(int(pick_tr.get("ai_pick_idx", -1)) >= 0, "变化选牌网格必须提供明确的 AI 唯一推荐下标")
+
+	var rs_tr: Dictionary = {
+		"hp": 70, "max_hp": 80, "gold": 100,
+		"deck_ids": ["strike", "defend", "bash", "shrug_it_off"],
+		"bonuses": {"max_energy": 3, "start_strength": 0, "start_dexterity": 0, "bonus_draw": 0, "relics": []},
+		"potions": []
+	}
+	var det_tr: Dictionary = MysteryEventService.apply_event_option_detailed(
+		ev_trans["options"][0], rs_tr, card_db, relic_db, pdb, SeededRNG.new(902), ["ironclad"], 1
+	)
+	var tr_changes: Array = det_tr.get("card_changes", [])
+	_assert_eq(tr_changes.size(), 1, "指定下标变化 1 张牌必须精确返回 1 条 card_changes 明细")
+	if not tr_changes.is_empty():
+		var tc0: Dictionary = tr_changes[0]
+		_assert_eq(str(tc0.get("kind", "")), "transformed", "变化明细类型必须为 transformed")
+		_assert_eq(str(tc0.get("before_id", "")), "defend", "玩家选中的第 1 号牌【防御】必须记录为变化前原卡")
+		_assert_true(str(tc0.get("after_id", "")).ends_with("+"), "异变熔炉变化后的新牌必须明确记录并带升级标记")
+
+	var ev_rand_upg: Dictionary = MysteryEventService.build_event_by_id("astral_library", 2, 70, 80, 100, rs_tr["deck_ids"])
+	var rs_ru: Dictionary = {
+		"hp": 70, "max_hp": 80, "gold": 100,
+		"deck_ids": ["strike", "defend", "bash", "shrug_it_off"],
+		"bonuses": {"max_energy": 3, "start_strength": 0, "start_dexterity": 0, "bonus_draw": 0, "relics": []},
+		"potions": []
+	}
+	var det_ru: Dictionary = MysteryEventService.apply_event_option_detailed(
+		ev_rand_upg["options"][0], rs_ru, card_db, relic_db, pdb, SeededRNG.new(903), ["ironclad"], -1
+	)
+	_assert_true((det_ru.get("card_changes", []) as Array).size() >= 1, "随机升级事件必须记录实际升级的卡牌明细以便弹窗向玩家展示")
+
+	mv_ai.open_event_card_picker("选择变化卡牌", "测试选牌", starter_d, [0, 1, 2, 3], 0, Callable(), Callable())
+	_assert_true(mv_ai._event_picker_overlay != null and mv_ai._event_picker_overlay.visible, "神秘事件选牌网格必须能正常弹出显示")
+	mv_ai.open_event_result_overlay("异变熔炉", det_tr)
+	_assert_true(mv_ai._event_result_overlay != null and mv_ai._event_result_overlay.visible, "神秘事件结算结果展示屏必须能正常弹出显示")
 	mv_ai.free()
+
+	var sv_top := ShopView.new()
+	sv_top.setup(card_db, null)
+	sv_top.set_potion_database(pdb)
+	sv_top.open_shop(starter_d, 300, 70, 80, 75, 21099, 5, "classic_ironclad", [])
+	_assert_true(sv_top._ai_plan_label != null and (sv_top._ai_plan_label.text.contains("AI建议")), "商店顶栏必须始终展示清晰的 AI 行动指引")
+	sv_top.free()

@@ -127,6 +127,23 @@ var _treasure_in_picker: bool = false
 var _treasure_skip_btn: Button = null
 var _treasure_confirm_btn: Button = null
 
+# 神秘事件专属：全屏玩家选牌网格层 + 实体卡牌变化/战利品结果对照展示层
+var _event_picker_overlay: ColorRect = null
+var _event_picker_title: Label = null
+var _event_picker_subtitle: Label = null
+var _event_picker_grid: GridContainer = null
+var _event_picker_confirm_btn: Button = null
+var _event_picker_selected_idx: int = -1
+var _event_picker_card_views: Dictionary = {} # deck_idx -> CardView
+var _event_picker_confirm_cb: Callable = Callable()
+var _event_picker_cancel_cb: Callable = Callable()
+
+var _event_result_overlay: ColorRect = null
+var _event_result_title: Label = null
+var _event_result_summary: Label = null
+var _event_result_body: HBoxContainer = null
+var _event_result_continue_cb: Callable = Callable()
+
 
 func setup(card_db: CardDatabase, enemy_db: EnemyDatabase, synergy_svc: CardSynergyService = null) -> void:
 	_card_db = card_db
@@ -170,6 +187,10 @@ func show_branch_map(
 	_deck_overlay.visible = false
 	_growth_overlay.visible = false
 	_treasure_overlay.visible = false
+	if _event_picker_overlay != null:
+		_event_picker_overlay.visible = false
+	if _event_result_overlay != null:
+		_event_result_overlay.visible = false
 	set_draw_tool(DrawTool.NONE)
 	_sync_doodle_for_graph(_graph)
 	_rebuild_branch_map()
@@ -536,7 +557,7 @@ func set_relic_database(relic_db: RelicDatabase) -> void:
 func should_enable_fullscreen_hotspot() -> bool:
 	if not visible:
 		return false
-	var has_full_modal: bool = (_deck_overlay != null and _deck_overlay.visible) or (_growth_overlay != null and _growth_overlay.visible) or (_treasure_overlay != null and _treasure_overlay.visible)
+	var has_full_modal: bool = (_deck_overlay != null and _deck_overlay.visible) or (_growth_overlay != null and _growth_overlay.visible) or (_treasure_overlay != null and _treasure_overlay.visible) or (_event_picker_overlay != null and _event_picker_overlay.visible) or (_event_result_overlay != null and _event_result_overlay.visible)
 	return not has_full_modal
 
 
@@ -759,6 +780,7 @@ func _build_ui() -> void:
 	_build_deck_overlay()
 	_build_growth_overlay()
 	_build_treasure_overlay()
+	_build_event_picker_and_result_overlays()
 	_build_relic_toast()
 
 
@@ -1007,6 +1029,315 @@ func _build_treasure_overlay() -> void:
 		reenter_last_room_requested.emit()
 	)
 	_treasure_overlay.add_child(treasure_retry_btn)
+
+
+func _build_event_picker_and_result_overlays() -> void:
+	# 1. 神秘事件玩家亲手选牌网格（移除 / 变化 / 升级 / 复制，含 AI 唯一推荐红标！）
+	_event_picker_overlay = ColorRect.new()
+	_event_picker_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_event_picker_overlay.color = Color(0.03, 0.05, 0.09, 0.94)
+	_event_picker_overlay.visible = false
+	_event_picker_overlay.z_index = 105
+	add_child(_event_picker_overlay)
+
+	var pm := MarginContainer.new()
+	pm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pm.add_theme_constant_override("margin_left", 24)
+	pm.add_theme_constant_override("margin_right", 24)
+	pm.add_theme_constant_override("margin_top", 20)
+	pm.add_theme_constant_override("margin_bottom", 86)
+	_event_picker_overlay.add_child(pm)
+
+	var pvb := VBoxContainer.new()
+	pvb.add_theme_constant_override("separation", 8)
+	pm.add_child(pvb)
+
+	_event_picker_title = Label.new()
+	_event_picker_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_event_picker_title.add_theme_font_size_override("font_size", 24)
+	_event_picker_title.add_theme_color_override("font_color", Color("#fef08a"))
+	pvb.add_child(_event_picker_title)
+
+	_event_picker_subtitle = Label.new()
+	_event_picker_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_event_picker_subtitle.add_theme_font_size_override("font_size", 14)
+	_event_picker_subtitle.add_theme_color_override("font_color", Color("#cbd5e1"))
+	pvb.add_child(_event_picker_subtitle)
+
+	var pscroll := TouchScrollContainer.new()
+	pscroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pvb.add_child(pscroll)
+
+	_event_picker_grid = GridContainer.new()
+	_event_picker_grid.columns = 6
+	_event_picker_grid.add_theme_constant_override("h_separation", 8)
+	_event_picker_grid.add_theme_constant_override("v_separation", 10)
+	pscroll.add_child(_event_picker_grid)
+
+	var p_cancel := _make_btn("← 返回", Vector2(154, 48), Color("#7f1d1d"), Color("#fca5a5"))
+	p_cancel.anchor_left = 0.0
+	p_cancel.anchor_right = 0.0
+	p_cancel.anchor_top = 1.0
+	p_cancel.anchor_bottom = 1.0
+	p_cancel.offset_left = 26.0
+	p_cancel.offset_right = 180.0
+	p_cancel.offset_top = -74.0
+	p_cancel.offset_bottom = -26.0
+	p_cancel.add_theme_font_size_override("font_size", 18)
+	p_cancel.pressed.connect(func() -> void:
+		_event_picker_overlay.visible = false
+		if _event_picker_cancel_cb.is_valid():
+			_event_picker_cancel_cb.call()
+	)
+	_event_picker_overlay.add_child(p_cancel)
+
+	_event_picker_confirm_btn = _make_btn("确认选择", Vector2(180, 50), Color("#15803d"), Color("#86efac"))
+	_event_picker_confirm_btn.anchor_left = 1.0
+	_event_picker_confirm_btn.anchor_right = 1.0
+	_event_picker_confirm_btn.anchor_top = 1.0
+	_event_picker_confirm_btn.anchor_bottom = 1.0
+	_event_picker_confirm_btn.offset_left = -208.0
+	_event_picker_confirm_btn.offset_right = -28.0
+	_event_picker_confirm_btn.offset_top = -76.0
+	_event_picker_confirm_btn.offset_bottom = -26.0
+	_event_picker_confirm_btn.add_theme_font_size_override("font_size", 18)
+	_event_picker_confirm_btn.disabled = true
+	_event_picker_confirm_btn.pressed.connect(func() -> void:
+		if _event_picker_selected_idx >= 0:
+			var picked_i: int = _event_picker_selected_idx
+			_event_picker_overlay.visible = false
+			if _event_picker_confirm_cb.is_valid():
+				_event_picker_confirm_cb.call(picked_i)
+	)
+	_event_picker_overlay.add_child(_event_picker_confirm_btn)
+
+	# 2. 神秘事件结果展示屏（无论手选还是随机变化/升级/遗物/药水，全部用实体大卡对照清清楚楚展示！）
+	_event_result_overlay = ColorRect.new()
+	_event_result_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_event_result_overlay.color = Color(0.03, 0.05, 0.10, 0.94)
+	_event_result_overlay.visible = false
+	_event_result_overlay.z_index = 110
+	add_child(_event_result_overlay)
+
+	var r_center := CenterContainer.new()
+	r_center.anchor_left = 0.0
+	r_center.anchor_right = 1.0
+	r_center.anchor_top = 0.0
+	r_center.anchor_bottom = 1.0
+	r_center.offset_bottom = -78.0
+	_event_result_overlay.add_child(r_center)
+
+	var rvb := VBoxContainer.new()
+	rvb.alignment = BoxContainer.ALIGNMENT_CENTER
+	rvb.add_theme_constant_override("separation", 18)
+	r_center.add_child(rvb)
+
+	_event_result_title = Label.new()
+	_event_result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_event_result_title.add_theme_font_size_override("font_size", 28)
+	_event_result_title.add_theme_color_override("font_color", Color("#fef08a"))
+	rvb.add_child(_event_result_title)
+
+	_event_result_summary = Label.new()
+	_event_result_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_event_result_summary.add_theme_font_size_override("font_size", 18)
+	_event_result_summary.add_theme_color_override("font_color", Color("#86efac"))
+	rvb.add_child(_event_result_summary)
+
+	_event_result_body = HBoxContainer.new()
+	_event_result_body.alignment = BoxContainer.ALIGNMENT_CENTER
+	_event_result_body.add_theme_constant_override("separation", 24)
+	rvb.add_child(_event_result_body)
+
+	var cont_btn := _make_btn("继续 →", Vector2(188, 52), Color("#15803d"), Color("#fde047"))
+	cont_btn.anchor_left = 1.0
+	cont_btn.anchor_right = 1.0
+	cont_btn.anchor_top = 1.0
+	cont_btn.anchor_bottom = 1.0
+	cont_btn.offset_left = -216.0
+	cont_btn.offset_right = -28.0
+	cont_btn.offset_top = -78.0
+	cont_btn.offset_bottom = -26.0
+	cont_btn.add_theme_font_size_override("font_size", 19)
+	cont_btn.pressed.connect(func() -> void:
+		_event_result_overlay.visible = false
+		if _event_result_continue_cb.is_valid():
+			_event_result_continue_cb.call()
+	)
+	_event_result_overlay.add_child(cont_btn)
+
+
+func open_event_card_picker(
+		title_txt: String,
+		subtitle_txt: String,
+		deck_ids: Array[String],
+		eligible_indices: Array[int],
+		ai_pick_idx: int,
+		on_confirm: Callable,
+		on_cancel: Callable
+	) -> void:
+	_event_picker_title.text = title_txt
+	_event_picker_subtitle.text = subtitle_txt
+	_event_picker_selected_idx = -1
+	_event_picker_card_views.clear()
+	_event_picker_confirm_cb = on_confirm
+	_event_picker_cancel_cb = on_cancel
+	_event_picker_confirm_btn.disabled = true
+	for c in _event_picker_grid.get_children():
+		c.queue_free()
+
+	var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1280.0
+	var avail_w: float = maxf(vp_w - 64.0, 960.0)
+	var h_sep: float = 8.0
+	var cols: int = clampi(int(floor((avail_w + h_sep) / (196.0 + h_sep))), 5, 8)
+	_event_picker_grid.columns = cols
+	var slot_w: float = floor((avail_w - float(cols - 1) * h_sep) / float(cols))
+	var card_scale: float = clampf(slot_w / (CardView.DEFAULT_SIZE.x + 12.0), 0.96, 1.24)
+	var slot_h: float = ceil(CardView.DEFAULT_SIZE.y * card_scale + 20.0)
+	var pad_x: float = floor((slot_w - CardView.DEFAULT_SIZE.x * card_scale) * 0.5)
+
+	for deck_idx in eligible_indices:
+		if deck_idx < 0 or deck_idx >= deck_ids.size():
+			continue
+		var raw_id: String = deck_ids[deck_idx]
+		var is_upg: bool = raw_id.ends_with("+")
+		var clean_id: String = raw_id.trim_suffix("+")
+		var def: CardDefinition = _card_db.get_card(clean_id)
+		if def == null:
+			continue
+		var slot := Control.new()
+		slot.custom_minimum_size = Vector2(slot_w, slot_h)
+		slot.size = Vector2(slot_w, slot_h)
+		slot.mouse_filter = Control.MOUSE_FILTER_PASS
+		_event_picker_grid.add_child(slot)
+
+		var cv := CardView.new()
+		cv.show_keyword_tooltip_on_select = false
+		cv.set_scroll_friendly(true)
+		cv.custom_minimum_size = CardView.DEFAULT_SIZE
+		cv.size = CardView.DEFAULT_SIZE
+		cv.pivot_offset = Vector2.ZERO
+		cv.scale = Vector2(card_scale, card_scale)
+		cv.position = Vector2(pad_x, 12.0)
+		cv.setup_static(def, is_upg)
+		if deck_idx == ai_pick_idx:
+			cv.set_ai_recommend_badge(DeckDraftAdvisor.TIER_STRONG, "AI推荐选择此牌")
+		var cap_idx: int = deck_idx
+		cv.card_clicked.connect(func(_v: CardView) -> void: _select_event_picker_card(cap_idx))
+		slot.add_child(cv)
+		_event_picker_card_views[deck_idx] = cv
+
+	move_child(_event_picker_overlay, get_child_count() - 1)
+	_event_picker_overlay.visible = true
+
+
+func _select_event_picker_card(deck_idx: int) -> void:
+	_event_picker_selected_idx = deck_idx
+	for k in _event_picker_card_views.keys():
+		var cv_k: CardView = _event_picker_card_views[k]
+		if is_instance_valid(cv_k):
+			cv_k.set_card_state(int(k) == deck_idx, true)
+	if _event_picker_confirm_btn != null:
+		_event_picker_confirm_btn.disabled = false
+
+
+func open_event_result_overlay(event_title: String, detail: Dictionary, on_continue: Callable = Callable()) -> void:
+	_event_result_title.text = "【%s · 奇遇结果】" % event_title
+	_event_result_summary.text = str(detail.get("summary", "奇遇已完成"))
+	_event_result_continue_cb = on_continue
+	for c in _event_result_body.get_children():
+		c.queue_free()
+
+	var changes: Array = detail.get("card_changes", [])
+	var card_scale: float = 0.98 if changes.size() <= 1 else 0.80
+	for ch_v in changes:
+		if not (ch_v is Dictionary):
+			continue
+		var ch: Dictionary = ch_v
+		var kind: String = str(ch.get("kind", ""))
+		var before_id: String = str(ch.get("before_id", ""))
+		var after_id: String = str(ch.get("after_id", ""))
+		var pair_box := HBoxContainer.new()
+		pair_box.alignment = BoxContainer.ALIGNMENT_CENTER
+		pair_box.add_theme_constant_override("separation", 14)
+		_event_result_body.add_child(pair_box)
+
+		if kind == "removed":
+			pair_box.add_child(_make_result_card_block("已移除", before_id, Color("#f87171"), card_scale))
+		elif kind == "duplicated":
+			pair_box.add_child(_make_result_card_block("镜像复制获得", after_id, Color("#818cf8"), card_scale))
+		elif kind in ["transformed", "upgraded"]:
+			var lbl_l: String = "原卡牌"
+			var lbl_r: String = "嬗变新卡" if kind == "transformed" else "锻造升级+"
+			pair_box.add_child(_make_result_card_block(lbl_l, before_id, Color("#94a3b8"), card_scale))
+			var arr := Label.new()
+			arr.text = "➜"
+			arr.add_theme_font_size_override("font_size", 34)
+			arr.add_theme_color_override("font_color", Color("#fde047"))
+			pair_box.add_child(arr)
+			pair_box.add_child(_make_result_card_block(lbl_r, after_id, Color("#4ade80"), card_scale))
+
+	var rel_v: Variant = detail.get("gained_relic", {})
+	if rel_v is Dictionary and not (rel_v as Dictionary).is_empty():
+		var rel: Dictionary = rel_v
+		var r_tile := _make_selectable_choice_tile(
+			"获得宝物 · %s" % str(rel.get("name", "遗物")),
+			str(rel.get("description", "")),
+			Color("#e879f9"),
+			Vector2(310, 210),
+			Callable(),
+			rel
+		)
+		_event_result_body.add_child(r_tile)
+
+	var pots_v: Variant = detail.get("gained_potions", [])
+	if pots_v is Array:
+		for pv in (pots_v as Array):
+			if pv is Dictionary and not (pv as Dictionary).is_empty():
+				var pd: Dictionary = pv
+				var p_tile := _make_selectable_choice_tile(
+					"获得药水 · %s" % str(pd.get("name", "药水")),
+					str(pd.get("description", "")),
+					Color(str(pd.get("color", "#38bdf8"))),
+					Vector2(260, 170),
+					Callable()
+				)
+				_event_result_body.add_child(p_tile)
+
+	move_child(_event_result_overlay, get_child_count() - 1)
+	_event_result_overlay.visible = true
+
+
+func _make_result_card_block(tag_txt: String, raw_id: String, tag_col: Color, sc: float) -> VBoxContainer:
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 6)
+	var tag := Label.new()
+	tag.text = tag_txt
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.add_theme_font_size_override("font_size", 15)
+	tag.add_theme_color_override("font_color", tag_col)
+	vb.add_child(tag)
+
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(ceil(CardView.DEFAULT_SIZE.x * sc + 8.0), ceil(CardView.DEFAULT_SIZE.y * sc + 8.0))
+	vb.add_child(holder)
+
+	var is_upg: bool = raw_id.ends_with("+")
+	var clean_id: String = raw_id.trim_suffix("+")
+	var def: CardDefinition = _card_db.get_card(clean_id) if _card_db != null else null
+	if def != null:
+		var cv := CardView.new()
+		cv.enable_hover_zoom = false
+		cv.custom_minimum_size = CardView.DEFAULT_SIZE
+		cv.size = CardView.DEFAULT_SIZE
+		cv.pivot_offset = Vector2.ZERO
+		cv.scale = Vector2(sc, sc)
+		cv.position = Vector2(4.0, 4.0)
+		cv.setup_static(def, is_upg)
+		holder.add_child(cv)
+	return vb
 
 	# 全站统一两角悬浮按钮：左下角红底【跳过】 + 右下角绿底【确认】
 	_treasure_skip_btn = _make_btn("跳过", Vector2(154, 50), Color("#7f1d1d"), Color("#fca5a5"))
