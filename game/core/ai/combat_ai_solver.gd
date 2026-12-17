@@ -244,8 +244,8 @@ static func choose_fast_rollout_action(controller: CombatController) -> Dictiona
 	var base_pot: float = _combo_potential_bonus(st)
 	var best_act: Dictionary = {"type": "end_turn", "score": best_score}
 	var moves: Array[Dictionary] = _enumerate_pruned_moves(controller)
-	# 严控 13 个高优先级动作（优质非基础防御已通过 _move_order_priority 提权稳入前 13），确保 3 场选牌考场 100% 零超时！
-	var max_eval: int = mini(13, moves.size())
+	# 严控 12 个高优先级动作（v30/v31 巅峰吞吐甜点，优质非基础防御稳入前 12），确保同步反事实考场全量零超时！
+	var max_eval: int = mini(12, moves.size())
 
 	for i in range(max_eval):
 		var mv: Dictionary = moves[i]
@@ -538,8 +538,8 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 		if target_will_reset and is_enemy_debuff_pot:
 			continue
 		# 守关 Boss 战：永久自身增益前 3 回合立刻倾泻（覆盖全部形态！）；面对三头完全体(adaptable==0)立刻砸下留存的甲虫汁/易伤/虚弱！
-		# Act 3 超级精英（灵魂枢纽/机甲骑士 >=240血）且血线危急(<62%)时同样解锁前2回合核心增益/压制药水保命过关！
-		var is_act3_elite_crisis: bool = (is_elite and alive_hp >= 240 and hp_ratio < 0.62 and st.turn_number <= 2)
+		# Act 3 超级精英（灵魂枢纽/机甲骑士/三骑士团伙 >=240血）且血线 <78% 时提前交核心增益/压制药水稳健过关！
+		var is_act3_elite_crisis: bool = (is_elite and alive_hp >= 240 and hp_ratio < 0.78 and st.turn_number <= 2)
 		if (is_boss and (st.turn_number <= 3 or (is_enemy_debuff_pot and not target_will_reset)) or is_act3_elite_crisis) and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
 				continue
@@ -943,7 +943,7 @@ static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: in
 		elif et == "channel_orb" or et == "evoke_orb":
 			p += 14
 		elif et == "block":
-			p += (20 if def.rarity != "basic" else 10)
+			p += (14 if def.rarity != "basic" else 10)
 	if def.rarity == "basic" and def.type == "skill":
 		p -= 4
 	return p
