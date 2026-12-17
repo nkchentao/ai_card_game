@@ -332,15 +332,21 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_r: bool = false
+	var is_act3_heavy_boss_r: bool = false
 	for ets_r in st.enemies:
-		if (ets_r.is_alive() or ets_r.is_dormant) and (ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0):
-			is_test_subject_r = true
-			break
-	# Phase 22.7 中庸黄金攻守比 + 三形态实验体专属马拉松控血（防止形态1/2卖血过多导致进形态3吃52伤猛扑暴毙！）：
+		if ets_r.is_alive() or ets_r.is_dormant:
+			if ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0:
+				is_test_subject_r = true
+			elif ets_r.id in ["queen", "torch_head_amalgam", "aeonglass"]:
+				is_act3_heavy_boss_r = true
+	# Phase 22.8 分幕精准 Boss 控血：Act1/2 Boss 保持 3.65/5.10（已实现 Act1 93.3% / Act2 90.0%！）；
+	# Act3 女王/沙漏校准至 4.25/5.75 防前中期卖血暴毙；三形态实验体保持 4.85/6.40 马拉松保血进形态3！
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
 		if is_test_subject_r:
 			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
+		elif is_act3_heavy_boss_r:
+			hp_weight = 4.25 if hp_ratio >= 0.60 else (5.75 if hp_ratio >= 0.35 else (9.20 if hp_ratio >= 0.20 else 14.5))
 		else:
 			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
 	else:
@@ -442,7 +448,7 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	for ew_r in st.enemies:
 		if ew_r.is_alive() and not ew_r.is_dormant and ew_r.get_status("withering_presence") > 0:
 			has_withering_r = true
-			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 5.5
+			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 4.5
 	var burn_hand_pen_r: float = 22.0 if has_withering_r else 12.5
 	var burn_pile_pen_r: float = 24.0 if has_withering_r else 13.0
 	var junk_pen: float = 0.0
@@ -535,15 +541,17 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 		if target_will_reset and is_enemy_debuff_pot:
 			continue
 		# 守关 Boss 战：永久自身增益前 3 回合立刻倾泻（覆盖全部形态！）；面对三头完全体(adaptable==0)立刻砸下留存的甲虫汁/易伤/虚弱！
-		if is_boss and (st.turn_number <= 3 or (is_enemy_debuff_pot and not target_will_reset)) and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
+		# Act 3 超级精英（灵魂枢纽/机甲骑士 >=240血）且血线危急(<62%)时同样解锁前2回合核心增益/压制药水保命过关！
+		var is_act3_elite_crisis: bool = (is_elite and alive_hp >= 240 and hp_ratio < 0.62 and st.turn_number <= 2)
+		if (is_boss and (st.turn_number <= 3 or (is_enemy_debuff_pot and not target_will_reset)) or is_act3_elite_crisis) and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
 				continue
 			var tgt_use: int = burst_tgt if pid in ["doom_elixir", "poison_potion"] else main_tgt
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": tgt_use, "reason": "守关Boss战倾泻核心增益/压制药水"}
-		if is_boss and not target_will_reset and pid == "fear_potion" and st.enemies[burst_tgt].get_status("vulnerable") <= 0:
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "守关Boss战先手恐惧药水挂3层易伤"}
-		if is_boss and not target_will_reset and pid == "weak_potion" and st.enemies[burst_tgt].get_status("weak") <= 0 and st.turn_number <= 8:
-			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "守关Boss战虚弱药水压制伤害"}
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": tgt_use, "reason": "Boss或Act3危急精英战倾泻核心增益/压制药水"}
+		if (is_boss or is_act3_elite_crisis) and not target_will_reset and pid == "fear_potion" and st.enemies[burst_tgt].get_status("vulnerable") <= 0:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "先手恐惧药水挂3层易伤"}
+		if (is_boss or is_act3_elite_crisis) and not target_will_reset and pid == "weak_potion" and st.enemies[burst_tgt].get_status("weak") <= 0 and st.turn_number <= 8:
+			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "虚弱药水压制伤害"}
 		# 实验体形态1（仅115血）严禁提前浪费一次性爆发/展开药水，全部留给形态2(48/60伤)与形态3(345血天罚)！
 		if is_phase1_boss and hp_ratio >= 0.45:
 			continue
@@ -991,6 +999,7 @@ static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
 			continue
 		# 亡灵契约师灾厄斩杀判定（敌人回合结束触发，不阻止其本回合出手；但中毒在敌人回合初跳伤，若必毒死则跳过其攻击！）
 		var poison_v: int = e.get_status("poison")
+		var will_die_to_poison: bool = false
 		if poison_v > 0:
 			var ticks: int = 1 + maxi(0, p.get_status("accelerant"))
 			var p_total: int = 0
@@ -1001,7 +1010,29 @@ static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
 				p_total += cur_p
 				cur_p -= 1
 			if p_total >= e.hp:
-				continue
+				will_die_to_poison = true
+		var will_die_to_doom: bool = (not will_die_to_poison and e.get_status("doom") >= e.hp)
+		var steam_v_pred: int = e.get_status("steam_eruption")
+		if will_die_to_poison:
+			# 瀑布巨兽若下回合初被毒死，仍会引爆全部蒸汽喷发亡语攻击玩家，必须提前计入防同归于尽！
+			if steam_v_pred > 0:
+				var s_dmg: int = 1 if (intangible and steam_v_pred > 1) else steam_v_pred
+				raw_incoming += s_dmg
+				var dl_s: int = s_dmg
+				if rem_osty > 0 and dl_s > 0:
+					var oa_s: int = mini(rem_osty, dl_s)
+					rem_osty -= oa_s
+					dl_s -= oa_s
+				if rem_block > 0 and dl_s > 0:
+					var ba_s: int = mini(rem_block, dl_s)
+					rem_block -= ba_s
+					dl_s -= ba_s
+				if dl_s > 0:
+					if rem_buffer > 0:
+						rem_buffer -= 1
+					else:
+						total_hp_loss += dl_s
+			continue
 
 		var intent: Dictionary = e.current_intent
 		if intent.is_empty():
@@ -1038,6 +1069,24 @@ static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
 						rem_buffer -= 1
 					else:
 						total_hp_loss += dmg_left
+		# 瀑布巨兽若在敌人回合末被灾厄处决，仍会引爆蒸汽喷发亡语，必须计入预测防满血同归于尽！
+		if will_die_to_doom and steam_v_pred > 0:
+			var sd_d: int = 1 if (intangible and steam_v_pred > 1) else steam_v_pred
+			raw_incoming += sd_d
+			var dl_d: int = sd_d
+			if rem_osty > 0 and dl_d > 0:
+				var oa_d: int = mini(rem_osty, dl_d)
+				rem_osty -= oa_d
+				dl_d -= oa_d
+			if rem_block > 0 and dl_d > 0:
+				var ba_d: int = mini(rem_block, dl_d)
+				rem_block -= ba_d
+				dl_d -= ba_d
+			if dl_d > 0:
+				if rem_buffer > 0:
+					rem_buffer -= 1
+				else:
+					total_hp_loss += dl_d
 
 	return {
 		"net_hp_loss": total_hp_loss,
@@ -1133,18 +1182,24 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_e: bool = false
+	var is_act3_heavy_boss_e: bool = false
 	for ets_e in st.enemies:
-		if (ets_e.is_alive() or ets_e.is_dormant) and (ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0):
-			is_test_subject_e = true
-			break
-	# Phase 22.7 中庸黄金攻守比 + 三形态实验体专属马拉松控血（与多回合 Rollout 100% 同步）：
-	# - 小怪/精英：4.90 / 6.35 / 9.40 / 13.5，日常稳健保血且不拖死；
-	# - 实验体三形态马拉松 Boss（总血690+形态3 52伤猛扑）：稳健保血进形态3（4.85 / 6.40 / 9.80 / 15.0），杜绝形态1/2卖血过多在三头暴毙！
-	# - 其他守关 Boss：3.65 / 5.10 / 8.60 / 14.0，攻守平衡！
+		if ets_e.is_alive() or ets_e.is_dormant:
+			if ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0:
+				is_test_subject_e = true
+			elif ets_e.id in ["queen", "torch_head_amalgam", "aeonglass"]:
+				is_act3_heavy_boss_e = true
+	# Phase 22.8 分幕精准 Boss 控血（与多回合 Rollout 100% 同步）：
+	# - 小怪/精英：4.90 / 6.35 / 9.40 / 13.5，稳健保血；
+	# - Act 3 三形态实验体：4.85 / 6.40 / 9.80 / 15.0，保血进形态 3；
+	# - Act 3 女王 / 永世沙漏：4.25 / 5.75 / 9.20 / 14.5，防前中期卖血暴毙同时保有足够输出节奏；
+	# - Act 1/2 守关 Boss：3.65 / 5.10 / 8.60 / 14.0（已达成 Act1 93.3% / Act2 90.0%！）。
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
 		if is_test_subject_e:
 			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
+		elif is_act3_heavy_boss_e:
+			hp_weight = 4.25 if hp_ratio >= 0.60 else (5.75 if hp_ratio >= 0.35 else (9.20 if hp_ratio >= 0.20 else 14.5))
 		else:
 			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
 	else:
@@ -1331,7 +1386,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	for ew_e in st.enemies:
 		if ew_e.is_alive() and not ew_e.is_dormant and ew_e.get_status("withering_presence") > 0:
 			has_withering_e = true
-			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 5.5
+			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 4.5
 	var burn_hand_pen_e: float = 22.0 if has_withering_e else 12.5
 	var burn_pile_pen_e: float = 24.0 if has_withering_e else 13.0
 	var junk_pen: float = 0.0
