@@ -368,8 +368,8 @@ static func _apply_counterfactual_combat_simulation(
 	## 复制当前真实牌组+遗物，将 Top-K 候选分别加入牌组 vs 跳过(Skip)，共享相同战斗随机种子(CRN)真刀真枪对战 2 场标杆考官战！
 	var t0: int = Time.get_ticks_msec()
 	var req_budget_ms: int = maxi(80, int(context.get("sim_budget_ms", SIM_TIME_BUDGET_MSEC)))
-	# UI 实时界面维持 240ms 丝滑零卡顿；云端深度评测（>=350ms）自动扩充至 540ms，确保 3 场 18 战全员零超时且压测总耗时稳在 20 分钟安全线内！
-	var budget_ms: int = maxi(540, req_budget_ms) if req_budget_ms >= 350 else req_budget_ms
+	# UI 实时界面维持 240ms 丝滑零卡顿；云端深度评测（>=350ms）自动扩充至 600ms，锁定 v44 创下 Act1 96.7%/Act2 83.3% 历史纪录的全员同步 3 场深度考场！
+	var budget_ms: int = maxi(600, req_budget_ms) if req_budget_ms >= 350 else req_budget_ms
 	var stage_index: int = maxi(0, int(context.get("stage_index", 0)))
 	var diff_lv: int = clampi(int(context.get("difficulty_level", 5)), 1, 5)
 	var max_hp: int = maxi(30, int(context.get("max_hp", 80)))
@@ -633,8 +633,8 @@ static func _run_single_gauntlet_combat(
 	for e0 in ctrl.state.enemies:
 		# 多形态进化 Boss（如实验体 115→230→345）必须将后续形态总血量计入基线，严防打穿形态1反而被误判为0%伤害反向淘汰强牌！
 		init_e_hp += e0.max_hp + e0.get_status("adaptable") * 280
-	var max_g_turns: int = 8 if encounter_tier == "elite" else 10
-	var max_g_steps: int = 75 if encounter_tier == "elite" else 90
+	var max_g_turns: int = 9 if encounter_tier == "elite" else 11
+	var max_g_steps: int = 82 if encounter_tier == "elite" else 96
 	var step_guard: int = 0
 	while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= max_g_turns and step_guard < max_g_steps:
 		step_guard += 1

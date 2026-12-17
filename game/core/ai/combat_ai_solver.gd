@@ -8,10 +8,10 @@ extends RefCounted
 const MAX_SEARCH_DEPTH: int = 10
 const BEAM_WIDTH_NORMAL: int = 14
 const BEAM_WIDTH_ELITE: int = 20
-const BEAM_WIDTH_BOSS: int = 36
+const BEAM_WIDTH_BOSS: int = 40
 const TIME_BUDGET_NORMAL_MSEC: int = 55
-const TIME_BUDGET_ELITE_MSEC: int = 100
-const TIME_BUDGET_BOSS_MSEC: int = 200
+const TIME_BUDGET_ELITE_MSEC: int = 105
+const TIME_BUDGET_BOSS_MSEC: int = 225
 const REAL_END_TURN_VERIFY_TOP_K: int = 3
 const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 2
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
@@ -339,12 +339,18 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_r: bool = false
 	var has_alive_torch_r: bool = false
+	var dormant_reattach_r: int = 0
+	var alive_reattach_hp_r: int = 0
 	for ets_r in st.enemies:
 		if (ets_r.is_alive() or ets_r.is_dormant) and (ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0):
 			is_test_subject_r = true
 		if ets_r.is_alive() and ets_r.id == "torch_head_amalgam":
 			has_alive_torch_r = true
-	# Phase 23.3 中庸黄金攻守比 + 三形态实验体专属控血 + 女王火炬头存活期温和护血防T3/T4暴毙：
+		if ets_r.is_dormant and ets_r.get_status("reattach") > 0:
+			dormant_reattach_r += 1
+		elif ets_r.is_alive() and ets_r.get_status("reattach") > 0:
+			alive_reattach_hp_r += ets_r.hp
+	# Phase 23.4 中庸黄金攻守比 + 实验体马拉松控血 + 火炬头护血 + 残杀千足虫休眠收割窗口防19回合无限复活：
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
 		if is_test_subject_r:
@@ -353,6 +359,8 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			hp_weight = 4.40 if hp_ratio >= 0.60 else (5.85 if hp_ratio >= 0.35 else (9.20 if hp_ratio >= 0.20 else 14.5))
 		else:
 			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
+	elif dormant_reattach_r >= 1 and alive_reattach_hp_r > 0 and alive_reattach_hp_r <= 65 and hp_ratio >= 0.35:
+		hp_weight = 3.45
 	else:
 		hp_weight = 4.90 if hp_ratio >= 0.65 else (6.35 if hp_ratio >= 0.35 else (9.40 if hp_ratio >= 0.18 else 13.5))
 	var hp_delta: int = p.hp - init_hp
@@ -396,11 +404,13 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		if e.id in ["magi_knight", "spectral_knight"]:
 			focus_m += 0.35
 		if e.id == "knowledge_demon":
-			focus_m += 0.60
+			focus_m += 0.48
 		if e.id == "mecha_knight":
 			focus_m += 0.35
 		if e.get_status("withering_presence") > 0:
 			focus_m += 0.58
+		if dormant_reattach_r >= 1 and e.get_status("reattach") > 0:
+			focus_m += 0.55
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_m += 0.35
 		if e.get_status("ritual") > 0:
@@ -521,8 +531,8 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 				max_hp_e = st.enemies[ei].hp
 				main_tgt = ei
 	if not is_boss:
-		# 精英战默认省药留 Boss，但面对 Act 3 超级精英（>=240血，如机甲骑士/灵魂枢纽/骑士团伙）血线 <72% 时允许开局喝战术药保命过关！
-		var elite_pot_hp_th: float = 0.72 if (is_elite and alive_hp >= 240) else 0.45
+		# 精英战默认省药留 Boss，但面对 Act 3 超级精英（>=240血，如机甲骑士/灵魂枢纽/骑士团伙）血线 <85% 或满药槽时提前交核心增益/反伤药保命过关！
+		var elite_pot_hp_th: float = 0.85 if (is_elite and alive_hp >= 240) else 0.45
 		if not is_elite or (hp_ratio >= elite_pot_hp_th and not slots_full):
 			return {}
 	if alive_hp < 45:
@@ -548,8 +558,8 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 		var is_enemy_debuff_pot: bool = pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]
 		if target_will_reset and is_enemy_debuff_pot and (target_adapt_lv >= 2 or hp_ratio >= 0.55):
 			continue
-		# 守关 Boss 战与 Act 3 危急超级精英（灵魂枢纽/机甲骑士 >=240血且血线<72%）：前2~3回合立刻倾泻核心增益/压制药水保命过关！
-		var is_act3_elite_crisis: bool = (is_elite and alive_hp >= 240 and hp_ratio < 0.72 and st.turn_number <= 2)
+		# 守关 Boss 战与 Act 3 危急超级精英（灵魂枢纽/机甲骑士/三骑士团伙 >=240血且血线<85%或满药槽）：前3回合立刻倾泻核心增益/压制药水保命过关！
+		var is_act3_elite_crisis: bool = (is_elite and alive_hp >= 240 and (hp_ratio < 0.85 or slots_full) and st.turn_number <= 3)
 		var allow_debuff_now: bool = (not target_will_reset or (target_adapt_lv == 1 and hp_ratio < 0.55))
 		if (is_boss and (st.turn_number <= 3 or (is_enemy_debuff_pot and allow_debuff_now)) or is_act3_elite_crisis) and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
@@ -1209,12 +1219,18 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_e: bool = false
 	var has_alive_torch_e: bool = false
+	var dormant_reattach_e: int = 0
+	var alive_reattach_hp_e: int = 0
 	for ets_e in st.enemies:
 		if (ets_e.is_alive() or ets_e.is_dormant) and (ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0):
 			is_test_subject_e = true
 		if ets_e.is_alive() and ets_e.id == "torch_head_amalgam":
 			has_alive_torch_e = true
-	# Phase 23.3 中庸黄金攻守比 + 三形态实验体专属马拉松控血 + 女王火炬头存活期温和护血（与多回合 Rollout 100% 同步）：
+		if ets_e.is_dormant and ets_e.get_status("reattach") > 0:
+			dormant_reattach_e += 1
+		elif ets_e.is_alive() and ets_e.get_status("reattach") > 0:
+			alive_reattach_hp_e += ets_e.hp
+	# Phase 23.4 中庸黄金攻守比 + 实验体控血 + 火炬头护血 + 残杀千足虫休眠收割窗口（与多回合 Rollout 100% 同步）：
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
 		if is_test_subject_e:
@@ -1223,6 +1239,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			hp_weight = 4.40 if hp_ratio >= 0.60 else (5.85 if hp_ratio >= 0.35 else (9.20 if hp_ratio >= 0.20 else 14.5))
 		else:
 			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
+	elif dormant_reattach_e >= 1 and alive_reattach_hp_e > 0 and alive_reattach_hp_e <= 65 and hp_ratio >= 0.35:
+		hp_weight = 3.45
 	else:
 		hp_weight = 4.90 if hp_ratio >= 0.65 else (6.35 if hp_ratio >= 0.35 else (9.40 if hp_ratio >= 0.18 else 13.5))
 
@@ -1289,11 +1307,13 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if e.id in ["magi_knight", "spectral_knight"]:
 			focus_mult += 0.35 # Act 3 骑士团伙优先集火秒杀法系/幽灵骑士减员！
 		if e.id == "knowledge_demon":
-			focus_mult += 0.60 # 知识恶魔每4回合回30血+2力且T9挂懒惰限打3牌，必须果断抢杀！
+			focus_mult += 0.48 # 知识恶魔每4回合回30血+2力且T9挂懒惰限打3牌，稳健抢杀防卖血！
 		if e.id == "mecha_knight":
 			focus_mult += 0.35 # Act 3 345血机甲骑士每4回合+5力重斩46伤，必须果断抢杀！
 		if e.get_status("withering_presence") > 0:
 			focus_mult += 0.58 # 永世沙漏每3回合+3力+33甲+2灼伤，必须全力压血抢杀！
+		if dormant_reattach_e >= 1 and e.get_status("reattach") > 0:
+			focus_mult += 0.55 # 残杀千足虫已有节假死休眠：趁2回合复活窗口全力收割剩余节直接秒杀全场！
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_mult += 0.35 # 实验体形态1激怒阶段果断速穿，防喂成高力怪物！
 		if e.get_status("ritual") > 0:
