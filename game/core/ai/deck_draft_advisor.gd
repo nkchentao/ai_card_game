@@ -1658,8 +1658,8 @@ static func score_relic(
 		"runic_pyramid", "black_star", "war_hammer", "brilliant_scarf", "signet_ring":
 			sc += 20.0
 		"silken_tress":
-			# 静默 Act 1 清空金币塞 2 张随机高费稀有卡极易卡死开局；其余职业及中后期仍属顶级先古赐福！
-			sc += 4.0 if (role_id == "classic_silent" and act_num == 1) else 18.0
+			# 静默 Act 1 已有 12 张基础牌，华美发束清空金币+塞 2 张随机高费稀有卡（原自带 +27 虚高分）极易卡死前 5 战，必须强力避坑！
+			sc += -22.0 if (role_id == "classic_silent" and act_num == 1) else 18.0
 		"snecko_eye":
 			sc += 6.0 if role_id == "classic_silent" else 18.0
 		"courier", "bag_of_preparation", "anchor", "horn_cleat", "preserved_insect", "incense_burner", "torii", "fossilized_helix", "lantern", "happy_flower", "white_beast_statue", "sacred_bark", "potion_belt", "snecko_skull", "tough_bandages", "ting_sha", "tingsha", "gambling_chip":

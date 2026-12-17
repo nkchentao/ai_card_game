@@ -547,7 +547,7 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		if e.id in ["magi_knight", "spectral_knight"]:
 			focus_m += 0.35
 		if e.id == "knowledge_demon":
-			focus_m += 0.48
+			focus_m += 0.65
 		if e.id == "mecha_knight":
 			focus_m += 0.35
 		if e.get_status("withering_presence") > 0:
@@ -555,15 +555,15 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		if dormant_reattach_r >= 1 and e.get_status("reattach") > 0:
 			focus_m += 0.55
 		if e.get_status("enrage") > 0 and e.hp <= 130:
-			focus_m += 0.35
+			focus_m += 0.40
 		if e.get_status("ritual") > 0:
 			focus_m += 0.35
 		if st.enemies.size() >= 2 and e.hp <= 36:
 			focus_m += 0.40
 		if e.get_status("painful_stabs") > 0:
-			focus_m += 0.45
+			focus_m += 0.65
 		if e.get_status("nemesis") > 0 and e.get_status("intangible") <= 0:
-			focus_m += 0.40
+			focus_m += 0.62
 		score -= e_hp * (2.50 * focus_m)
 		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)
 		score += (1.0 - e_hp_pct) * (28.0 + th * 0.80)
@@ -698,17 +698,18 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 	var is_phase1_boss: bool = (target_adapt_lv >= 2)
 	for pi in range(st.active_potions.size()):
 		var pid: String = str(st.active_potions[pi].get("id", ""))
-		# 多形态进化 Boss（实验体形态1/2，adaptable > 0）死后会清空全部敌方减益，形态1严禁浪费；形态2若血线跌破55%危机则解锁交出减益药活进形态3！
+		# 多形态进化 Boss（实验体形态1/2，adaptable > 0）死后会清空全部敌方减益：形态1严禁浪费；形态2（多次爪击36->48->60伤+塞伤口）若已开始递增或血线<72%则解锁虚弱/恐惧/毒药速穿活进形态3！
 		# 同时严禁把甲虫汁/恐惧/虚弱/毒/灾厄等顶级减益药直接砸在带人工制品(artifact > 0，如永世沙漏3层)的敌方身上白白吞掉！
 		var is_enemy_debuff_pot: bool = pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]
 		var tgt_debuff_e: UnitState = st.enemies[burst_tgt] if burst_tgt < st.enemies.size() else null
 		if is_enemy_debuff_pot and tgt_debuff_e != null and tgt_debuff_e.get_status("artifact") > 0:
 			continue
-		if target_will_reset and is_enemy_debuff_pot and (target_adapt_lv >= 2 or hp_ratio >= 0.55):
+		var phase2_crisis: bool = (target_adapt_lv == 1 and (hp_ratio < 0.72 or (tgt_debuff_e != null and tgt_debuff_e.multi_claw_uses >= 1)))
+		if target_will_reset and is_enemy_debuff_pot and not phase2_crisis:
 			continue
 		# 守关 Boss 战与 Act 3 危急超级精英（灵魂枢纽/机甲骑士/三骑士团伙 >=240血且血线<85%或满药槽）：前3回合立刻倾泻核心增益/压制药水保命过关！
 		var is_act3_elite_crisis: bool = (is_elite and alive_hp >= 240 and (hp_ratio < 0.85 or slots_full) and st.turn_number <= 3)
-		var allow_debuff_now: bool = (not target_will_reset or (target_adapt_lv == 1 and hp_ratio < 0.55))
+		var allow_debuff_now: bool = (not target_will_reset or phase2_crisis)
 		if (is_boss and (st.turn_number <= 3 or (is_enemy_debuff_pot and allow_debuff_now)) or is_act3_elite_crisis) and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
 				continue
@@ -821,9 +822,10 @@ static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: fl
 			continue
 		if pid in ["block_potion", "fortify_potion"] and plan_net_loss < 10 and not is_lethal_danger:
 			continue
-		# 对多形态进化 Boss（实验体形态1/2）未濒死前严禁浪费敌方减益药水；形态1更严禁浪费一次性爆发药水！
+		# 对多形态进化 Boss（实验体）：形态1(adaptable>=2)严禁浪费敌方减益/爆发药；形态2(adaptable==1)面对狂暴多次爪击在危急或递增后允许用虚弱/恐惧/毒药保命速穿！
 		var tgt_adapt_o: int = st.enemies[primary_tgt].get_status("adaptable") if primary_tgt < st.enemies.size() else 0
-		if not is_lethal_danger and tgt_adapt_o > 0 and pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]:
+		var tgt_p2_crisis: bool = (tgt_adapt_o == 1 and primary_tgt < st.enemies.size() and (hp_ratio < 0.72 or plan_net_loss >= 24 or st.enemies[primary_tgt].multi_claw_uses >= 1))
+		if not is_lethal_danger and tgt_adapt_o > 0 and not tgt_p2_crisis and pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]:
 			continue
 		if not is_lethal_danger and tgt_adapt_o >= 2 and plan_net_loss < 18 and pid in ["fire_potion", "explosive_potion", "attack_potion", "skill_potion", "cunning_potion", "swift_potion", "energy_potion", "duplication_potion", "liquid_memories", "flex_potion"]:
 			continue
@@ -1203,7 +1205,17 @@ static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
 				will_die_to_poison = true
 		var will_die_to_doom: bool = (not will_die_to_poison and e.get_status("doom") >= e.hp)
 		var steam_v_pred: int = e.get_status("steam_eruption")
-		if will_die_to_poison:
+		# 瀑布巨兽：若我方回合末闪电球被动伤害可直接劈死残血瀑布巨兽，也会立刻引爆蒸汽喷发亡语，提前计入防同归于尽！
+		var will_die_to_lightning_orb: bool = false
+		if steam_v_pred > 0 and not will_die_to_poison and not st.orbs.is_empty():
+			var l_dmg_sum: int = 0
+			var focus_l: int = p.get_status("focus")
+			for orb_l in st.orbs:
+				if str(orb_l.get("type", "")) == "lightning":
+					l_dmg_sum += maxi(0, 3 + focus_l)
+			if l_dmg_sum >= e.hp + e.block:
+				will_die_to_lightning_orb = true
+		if will_die_to_poison or will_die_to_lightning_orb:
 			# 瀑布巨兽若下回合初被毒死，仍会引爆全部蒸汽喷发亡语攻击玩家，必须提前计入防同归于尽！
 			if steam_v_pred > 0:
 				var s_dmg: int = 1 if (intangible and steam_v_pred > 1) else steam_v_pred
@@ -1464,7 +1476,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if e.id in ["magi_knight", "spectral_knight"]:
 			focus_mult += 0.35 # Act 3 骑士团伙优先集火秒杀法系/幽灵骑士减员！
 		if e.id == "knowledge_demon":
-			focus_mult += 0.48 # 知识恶魔每4回合回30血+2力且T9挂懒惰限打3牌，稳健抢杀防卖血！
+			focus_mult += 0.65 # 知识恶魔每4回合回30血+2力且T9挂懒惰限打3牌，趁早全力压血抢杀！
 		if e.id == "mecha_knight":
 			focus_mult += 0.35 # Act 3 345血机甲骑士每4回合+5力重斩46伤，必须果断抢杀！
 		if e.get_status("withering_presence") > 0:
@@ -1472,15 +1484,15 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if dormant_reattach_e >= 1 and e.get_status("reattach") > 0:
 			focus_mult += 0.55 # 残杀千足虫已有节假死休眠：趁2回合复活窗口全力收割剩余节直接秒杀全场！
 		if e.get_status("enrage") > 0 and e.hp <= 130:
-			focus_mult += 0.35 # 实验体形态1激怒阶段果断速穿，防喂成高力怪物！
+			focus_mult += 0.40 # 实验体形态1激怒阶段果断速穿，防喂成高力怪物！
 		if e.get_status("ritual") > 0:
 			focus_mult += 0.35 # 多尼斯异鸟/邪教徒每回合自动涨力量，必须果断抢杀！
 		if st.enemies.size() >= 2 and e.hp <= 36:
 			focus_mult += 0.40 # 双怪/群怪战优先速秒脆皮副怪（蟾蜍蝌蚪/扭动虫/小史莱姆）瞬间减半来袭伤害！
 		if e.get_status("painful_stabs") > 0:
-			focus_mult += 0.45 # 实验体形态2疼痛戳刺+无限递增多段爪击，必须全力速穿！
+			focus_mult += 0.65 # 实验体形态2疼痛戳刺+无限递增多段爪击(36->48->60->72)，必须全力速穿！
 		if e.get_status("nemesis") > 0 and e.get_status("intangible") <= 0:
-			focus_mult += 0.40 # 实验体形态3天罚隔回合无实体：趁非无实体脆弱窗口全力倾泻爆发！
+			focus_mult += 0.62 # 实验体形态3天罚隔回合无实体：趁非无实体脆弱窗口全力倾泻爆发！
 		var sandpit_left: int = p.get_status("sandpit")
 		if sandpit_left > 0 and sandpit_left <= 6:
 			focus_mult += 0.65
