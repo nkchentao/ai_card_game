@@ -177,9 +177,9 @@ static func evaluate_offer_cards(
 		# 3 费无攻击无格挡高费技能（如《末日降临》）在 3 费阶段极易卡死整回合挨打，且与《与我一战》同属限 1 张高风险卡！
 		if c_card >= 3.0 and base_e <= 3.0 and def.type == "skill" and float(m["blk"]) < 1.0 and not bool(m["generates_energy"]):
 			penalty += 6.5
+		var copies: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
 		if copies >= 1 and def.id in ["fight_me", "end_of_days"]:
 			penalty += 22.0
-		var copies: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
 		if def.type == "power":
 			if copies >= 1 and UNIQUE_NO_DUP_POWERS.has(def.id):
 				penalty += 20.0 # 唯一性关键能力牌绝不重复抓第 2 张！
