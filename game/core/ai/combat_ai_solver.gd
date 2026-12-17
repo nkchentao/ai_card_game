@@ -6,12 +6,15 @@ extends RefCounted
 ## + 动态威胁感知局面估值（精准斩杀优先 / 精确来袭伤害与防溢甲 / 集火点杀 / 长线成长 Scaling / 状态去重剪枝）。
 
 const MAX_SEARCH_DEPTH: int = 10
-const BEAM_WIDTH_NORMAL: int = 14
-const BEAM_WIDTH_ELITE: int = 20
-const BEAM_WIDTH_BOSS: int = 34
-const TIME_BUDGET_NORMAL_MSEC: int = 55
-const TIME_BUDGET_ELITE_MSEC: int = 95
-const TIME_BUDGET_BOSS_MSEC: int = 200
+const BEAM_WIDTH_NORMAL: int = 10
+const BEAM_WIDTH_ELITE: int = 14
+const BEAM_WIDTH_BOSS: int = 18
+const TIME_BUDGET_NORMAL_MSEC: int = 110
+const TIME_BUDGET_ELITE_MSEC: int = 180
+const TIME_BUDGET_BOSS_MSEC: int = 350
+const MAX_EXPANSIONS_NORMAL: int = 130
+const MAX_EXPANSIONS_ELITE: int = 240
+const MAX_EXPANSIONS_BOSS: int = 420
 const REAL_END_TURN_VERIFY_TOP_K: int = 5
 const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 2
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
@@ -41,8 +44,9 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 			total_alive_hp_init += e_i0.hp
 	var is_boss_fight: bool = (st.encounter_tier == "boss")
 	var is_elite_fight: bool = (st.encounter_tier == "elite" or total_alive_hp_init >= 175)
-	var dyn_beam_w: int = BEAM_WIDTH_BOSS if is_boss_fight else (BEAM_WIDTH_ELITE if is_elite_fight else BEAM_WIDTH_NORMAL)
 	var dyn_budget_ms: int = TIME_BUDGET_BOSS_MSEC if is_boss_fight else (TIME_BUDGET_ELITE_MSEC if is_elite_fight else TIME_BUDGET_NORMAL_MSEC)
+	var dyn_max_exp: int = MAX_EXPANSIONS_BOSS if is_boss_fight else (MAX_EXPANSIONS_ELITE if is_elite_fight else MAX_EXPANSIONS_NORMAL)
+	var expanded_nodes: int = 0
 
 	# Phase 21.0 v6：回合初期若处于精英/Boss战且手持强力增益/抽牌/能量药水，先评估开局抢喝红利！
 	if not st.active_potions.is_empty():
@@ -80,12 +84,12 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 	for _depth in range(max_depth):
 		if beam.is_empty():
 			break
-		if Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
+		if _depth > 0 and (expanded_nodes >= dyn_max_exp or Time.get_ticks_msec() - start_ms >= dyn_budget_ms):
 			break
 
 		var next_candidates: Array[Dictionary] = []
 		for node in beam:
-			if Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
+			if _depth > 0 and (expanded_nodes >= dyn_max_exp or Time.get_ticks_msec() - start_ms >= dyn_budget_ms):
 				break
 			var cur_ctrl: CombatController = node["ctrl"]
 			if cur_ctrl.state.is_combat_over() or cur_ctrl.state.phase != CombatState.Phase.PLAYER_TURN:
@@ -93,9 +97,10 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 
 			var moves: Array[Dictionary] = _enumerate_pruned_moves(cur_ctrl)
 			for mv in moves:
-				# 根节点第 1 层（_depth == 0）必须完整枚举完所有去重手牌动作，彻底杜绝手机/Web端 WASM 慢时提前超时漏评防御牌！
-				if _depth > 0 and Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
+				# 根节点第 1 层（_depth == 0）必须完整枚举完所有去重手牌动作，深层以确定性节点配额穿透 8~10 层彻底打光全部能量！
+				if _depth > 0 and (expanded_nodes >= dyn_max_exp or Time.get_ticks_msec() - start_ms >= dyn_budget_ms):
 					break
+				expanded_nodes += 1
 				var sim: CombatController = cur_ctrl.clone_for_search()
 				var uid: int = int(mv["card_uid"])
 				var tgt_idx: int = int(mv["target_idx"])
@@ -171,7 +176,15 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		next_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return float(a["rank"]) > float(b["rank"])
 		)
-		beam = next_candidates.slice(0, mini(dyn_beam_w, next_candidates.size()))
+		# 锥形深穿透束宽（Tapered Beam）：浅层广搜保组合覆盖，深层精炼直穿透 8~10 层完整打空 4~5 能量 + 0 费连招！
+		var layer_w: int = 5
+		if is_boss_fight:
+			layer_w = 16 if _depth == 0 else (11 if _depth == 1 else (8 if _depth == 2 else (6 if _depth == 3 else 5)))
+		elif is_elite_fight:
+			layer_w = 12 if _depth == 0 else (9 if _depth == 1 else (6 if _depth == 2 else 5))
+		else:
+			layer_w = 9 if _depth == 0 else (6 if _depth == 1 else (5 if _depth == 2 else 4))
+		beam = next_candidates.slice(0, mini(layer_w, next_candidates.size()))
 
 	# Phase 21.3 智能动态算力倾斜：
 	# - 守关 Boss 战（生死决战）：算力全开，Top-4 候选全部向后真实推演 3 个完整回合（共 4 回合完整前瞻！）
@@ -195,7 +208,7 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 			rollout_turns = MULTI_TURN_ROLLOUT_ELITE_TURNS
 			verify_n = mini(3, cand_list.size())
 		else:
-			rollout_turns = 1 if (gap12 < 24.0 or total_alive_hp_init >= 110) else 0
+			rollout_turns = 1 if (gap12 < 30.0 or total_alive_hp_init >= 65) else 0
 			verify_n = mini(2, cand_list.size())
 		var crn_seed: int = 31337 + st.turn_number * 997 + st.cards_played_this_turn * 37 + (st.player.hp if st.player != null else 0) * 13
 		var verified_best_score: float = -999999.0
@@ -228,7 +241,7 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 	return best_first_action
 
 
-static func choose_fast_rollout_action(controller: CombatController) -> Dictionary:
+static func choose_fast_rollout_action(controller: CombatController, max_actions: int = 12) -> Dictionary:
 	## 极速 1-ply 实战策略（单步 < 0.3ms，打完整场 8 回合 Boss 战仅 ~4~6ms）：
 	## 专为「反事实实战模拟选牌」与「多回合 CRN 终局 Rollout」服务，兼顾精准度与极高吞吐速度！
 	if controller == null or controller.state == null or controller.state.is_combat_over():
@@ -244,7 +257,7 @@ static func choose_fast_rollout_action(controller: CombatController) -> Dictiona
 	var base_pot: float = _combo_potential_bonus(st)
 	var best_act: Dictionary = {"type": "end_turn", "score": best_score}
 	var moves: Array[Dictionary] = _enumerate_pruned_moves(controller)
-	var max_eval: int = mini(12, moves.size())
+	var max_eval: int = mini(max_actions, moves.size())
 
 	for i in range(max_eval):
 		var mv: Dictionary = moves[i]
@@ -343,7 +356,7 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
 		if has_alive_torch_r:
-			hp_weight = 5.30 if hp_ratio >= 0.60 else (6.80 if hp_ratio >= 0.35 else (10.0 if hp_ratio >= 0.20 else 15.0))
+			hp_weight = 4.50 if hp_ratio >= 0.60 else (6.00 if hp_ratio >= 0.35 else (9.20 if hp_ratio >= 0.20 else 14.5))
 		elif is_test_subject_r:
 			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
 		else:
@@ -1216,7 +1229,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
 		if has_alive_torch_e:
-			hp_weight = 5.30 if hp_ratio >= 0.60 else (6.80 if hp_ratio >= 0.35 else (10.0 if hp_ratio >= 0.20 else 15.0))
+			hp_weight = 4.50 if hp_ratio >= 0.60 else (6.00 if hp_ratio >= 0.35 else (9.20 if hp_ratio >= 0.20 else 14.5))
 		elif is_test_subject_e:
 			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
 		else:

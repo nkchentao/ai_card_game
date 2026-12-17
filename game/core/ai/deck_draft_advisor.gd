@@ -17,7 +17,7 @@ const REWARD_STRONG_THRESHOLD: float = 12.6
 const REWARD_MEDIUM_THRESHOLD: float = 8.4
 const SHOP_STRONG_THRESHOLD: float = 13.8
 const SHOP_MEDIUM_THRESHOLD: float = 9.2
-const SIM_TOP_K: int = 5
+const SIM_TOP_K: int = 4
 const SIM_TIME_BUDGET_MSEC: int = 240
 
 # 商店 AI 必买顶级救命/Boss 药水白名单（UI 与云端压测 100% 共用）
@@ -203,7 +203,7 @@ static func evaluate_offer_cards(
 		var is_zero_draw_god: bool = (c_card <= 0.0 and d_card >= 1.0 and neg_pen_m <= 3.5 and pre_copies_g == 0)
 		var penalty: float = 0.0
 		if adj_deck_sz >= 16 and not is_zero_draw_god:
-			penalty += float(adj_deck_sz - 15) * (0.80 if is_one_shot else 1.30)
+			penalty += float(adj_deck_sz - 15) * (0.80 if is_one_shot else (1.60 if adj_deck_sz >= 18 else 1.30))
 		if adj_deck_sz >= 20 and not is_zero_draw_god:
 			penalty += float(adj_deck_sz - 19) * (1.75 if is_one_shot else 3.05)
 		if adj_deck_sz >= 23 and not is_zero_draw_god:
@@ -652,7 +652,7 @@ static func _run_single_gauntlet_combat(
 	var step_guard: int = 0
 	while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= max_g_turns and step_guard < max_g_steps:
 		step_guard += 1
-		var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl)
+		var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl, 8)
 		var mt: String = str(mv.get("type", "end_turn"))
 		if mt == "hand_selection":
 			var uids: Array[int] = []
@@ -1309,7 +1309,7 @@ static func _evaluate_stage_and_archetype_need(
 			best_tag_match = cnt
 	if best_tag_match >= 2:
 		# 五角色 350 卡混池强化主轴乘数收敛：鼓励自然成型 1~2 条能打穿 Act 3 600 血 Boss 的核心协同轴！
-		bonus += minf(7.0, float(best_tag_match - 1) * 1.80)
+		bonus += minf(8.5, float(best_tag_match - 1) * 2.05)
 		reasons.append("契合当前核心流派")
 
 	var str_cnt_x: int = int(tag_counts.get("strength", 0))
