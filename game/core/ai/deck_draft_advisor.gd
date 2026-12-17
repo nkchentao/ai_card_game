@@ -17,7 +17,7 @@ const REWARD_STRONG_THRESHOLD: float = 12.6
 const REWARD_MEDIUM_THRESHOLD: float = 8.4
 const SHOP_STRONG_THRESHOLD: float = 13.8
 const SHOP_MEDIUM_THRESHOLD: float = 9.2
-const SIM_TOP_K: int = 4
+const SIM_TOP_K: int = 5
 const SIM_TIME_BUDGET_MSEC: int = 240
 
 # 商店 AI 必买顶级救命/Boss 药水白名单（UI 与云端压测 100% 共用）
@@ -176,38 +176,24 @@ static func evaluate_offer_cards(
 			elif s_rank <= 40:
 				syn_bonus += 0.9
 		if S_TIER_ANCHOR_IDS.has(def.id):
-			# 五角色 350 卡混池防“四不像拼盘”：依赖特定职业生态的锚点牌若当前牌组无对应前置组件，不给通用锚点分！
-			var anchor_ok: bool = true
-			if def.id in ["big_bang", "convergence", "orbit", "the_sealed_throne", "genesis", "cloak_of_stars", "particle_wall"] and int(profile.get("star_spender_count", 0)) == 0 and int(profile.get("star_gen_count", 0)) == 0:
-				anchor_ok = false
-			elif def.id in ["capacitor", "loop", "biased_cognition", "defragment", "compile_driver", "electrodynamics"] and int(profile.get("orb_gen_count", 0)) == 0:
-				anchor_ok = false
-			elif def.id in ["catalyst", "accelerant", "corpse_explosion"] and int((profile["tag_counts"] as Dictionary).get("poison", 0)) == 0:
-				anchor_ok = false
-			elif def.id in ["dark_embrace", "feel_no_pain"] and int((profile["tag_counts"] as Dictionary).get("exhaust", 0)) < 2 and int((profile["id_counts"] as Dictionary).get("corruption", 0)) == 0:
-				anchor_ok = false
-			elif def.id in ["accuracy", "envenom"] and int((profile["tag_counts"] as Dictionary).get("shiv", 0)) == 0 and int((profile["tag_counts"] as Dictionary).get("multi_hit", 0)) == 0:
-				anchor_ok = false
-			if anchor_ok:
-				syn_bonus += 3.6
+			syn_bonus += 3.6
 		var pre_copies_g: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
 		if pre_copies_g == 0 and stage_index >= 11 and ENDGAME_GOD_CARDS.has(def.id):
 			# Act 2 起（stage >= 11）在五角色 350 卡混池中刷出首张 T0 终局成长/防线神卡给予显著锁定加权，Act 1 仍专注前期抢杀！
 			syn_bonus += 4.2 if def.type == "power" else 2.8
 
-		# 4. 铁腕卡组精简控制（按超出 8 张基础牌的数量放宽静默 12 牌起手的厚牌税起征点，杜绝静默刚抓 4 张就被罚成裸奔！）
+		# 4. 铁腕卡组精简控制（混池 5 选 1 质量均值高，更需严防过度抓牌膨胀到 24~28 张稀释核心！）
 		var deck_size_i: int = int(profile["deck_size"])
-		var adj_deck_sz: int = deck_size_i - maxi(0, int(profile.get("basic_count", 8)) - 8)
 		var neg_pen_m: float = float(m.get("neg_penalty", 0.0))
 		# 只有真正无严重副作用的 0 费过牌引擎（且不含纯产费不抽牌卡如超临界态，防止抓 2 张空手剩能量！）才免除厚牌税！
 		var is_zero_draw_god: bool = (c_card <= 0.0 and d_card >= 1.0 and neg_pen_m <= 3.5 and pre_copies_g == 0)
 		var penalty: float = 0.0
-		if adj_deck_sz >= 16 and not is_zero_draw_god:
-			penalty += float(adj_deck_sz - 15) * (0.80 if is_one_shot else (1.60 if adj_deck_sz >= 18 else 1.30))
-		if adj_deck_sz >= 20 and not is_zero_draw_god:
-			penalty += float(adj_deck_sz - 19) * (1.75 if is_one_shot else 3.05)
-		if adj_deck_sz >= 23 and not is_zero_draw_god:
-			penalty += float(adj_deck_sz - 22) * 3.60
+		if deck_size_i >= 16 and not is_zero_draw_god:
+			penalty += float(deck_size_i - 15) * (0.80 if is_one_shot else 1.30)
+		if deck_size_i >= 20 and not is_zero_draw_god:
+			penalty += float(deck_size_i - 19) * (1.75 if is_one_shot else 3.05)
+		if deck_size_i >= 23 and not is_zero_draw_god:
+			penalty += float(deck_size_i - 22) * 3.60
 		# 高费纯过牌（如 3 费上限抓 2 费纯抽 6/9《预言》）：打完只剩 1 费根本打不完手牌，极易空过暴毙！
 		if c_card >= 2.0 and base_e <= 3.0 and float(m["dmg"]) < 1.0 and float(m["blk"]) < 1.0 and not bool(m["generates_energy"]) and d_card >= 4.0:
 			penalty += 7.5
@@ -381,7 +367,9 @@ static func _apply_counterfactual_combat_simulation(
 	## 业内共识反事实实战模拟（Counterfactual Combat Rollout）：
 	## 复制当前真实牌组+遗物，将 Top-K 候选分别加入牌组 vs 跳过(Skip)，共享相同战斗随机种子(CRN)真刀真枪对战 2 场标杆考官战！
 	var t0: int = Time.get_ticks_msec()
-	var budget_ms: int = maxi(80, int(context.get("sim_budget_ms", SIM_TIME_BUDGET_MSEC)))
+	var req_budget_ms: int = maxi(80, int(context.get("sim_budget_ms", SIM_TIME_BUDGET_MSEC)))
+	# UI 实时界面维持 240ms 丝滑零卡顿；云端深度评测（>=350ms）自动扩充至 620ms，确保 3 场 18 战 100% 全员零超时跑完！
+	var budget_ms: int = maxi(620, req_budget_ms) if req_budget_ms >= 350 else req_budget_ms
 	var stage_index: int = maxi(0, int(context.get("stage_index", 0)))
 	var diff_lv: int = clampi(int(context.get("difficulty_level", 5)), 1, 5)
 	var max_hp: int = maxi(30, int(context.get("max_hp", 80)))
@@ -425,11 +413,9 @@ static func _apply_counterfactual_combat_simulation(
 	if cand_idxs.size() > SIM_TOP_K:
 		cand_idxs = cand_idxs.slice(0, SIM_TOP_K)
 
-	# 2. 极速 2 场同步原子反事实考场（1 精英/群怪 + 1 本幕真实守关 Boss，12 战仅 ~220ms << 420ms 预算）：
-	#    彻底根治旧版 3 场 18 战必超时导致“未评估候选凭虚高静态分反超已评估候选”的世纪选牌灾难！
+	# 2. 按本幕地图公开可见的真实守关 Boss + 群怪/精英标杆定制 3 场低方差反事实实战考场（1 精英/群怪 + 2 独立种子守关 Boss，洗牌方差减半！）
 	var gauntlet: Array[Array] = []
 	var gauntlet_weights: Array[float] = []
-	var gauntlet_tiers: Array[String] = []
 	var act_boss_raw: Variant = context.get("act_boss_enemy_ids", [])
 	var act_boss_eids: Array = []
 	if act_boss_raw is Array and not (act_boss_raw as Array).is_empty():
@@ -439,33 +425,32 @@ static func _apply_counterfactual_combat_simulation(
 		if target_boss_eids.is_empty():
 			target_boss_eids = ["ceremonial_beast"]
 		gauntlet.append(["bygone_effigy"])
-		gauntlet_weights.append(0.36)
-		gauntlet_tiers.append("elite")
+		gauntlet_weights.append(0.30)
 		gauntlet.append(target_boss_eids)
-		gauntlet_weights.append(0.64)
-		gauntlet_tiers.append("boss")
+		gauntlet_weights.append(0.35)
+		gauntlet.append(target_boss_eids)
+		gauntlet_weights.append(0.35)
 	elif stage_index < 21:
 		if target_boss_eids.is_empty():
 			target_boss_eids = ["knowledge_demon"]
 		gauntlet.append(["bowlbug_egg", "bowlbug_rock", "bowlbug_silk"])
-		gauntlet_weights.append(0.32)
-		gauntlet_tiers.append("elite")
+		gauntlet_weights.append(0.28)
 		gauntlet.append(target_boss_eids)
-		gauntlet_weights.append(0.68)
-		gauntlet_tiers.append("boss")
+		gauntlet_weights.append(0.36)
+		gauntlet.append(target_boss_eids)
+		gauntlet_weights.append(0.36)
 	else:
 		if target_boss_eids.is_empty():
 			target_boss_eids = ["aeonglass"]
 		gauntlet.append(["crusher", "rocket"])
-		gauntlet_weights.append(0.28)
-		gauntlet_tiers.append("elite")
+		gauntlet_weights.append(0.24)
 		gauntlet.append(target_boss_eids)
-		gauntlet_weights.append(0.72)
-		gauntlet_tiers.append("boss")
+		gauntlet_weights.append(0.38)
+		gauntlet.append(target_boss_eids)
+		gauntlet_weights.append(0.38)
 	# 校验标杆敌人均已加载，防缺图/单测裁剪环境
 	var valid_gauntlet: Array[Array] = []
 	var valid_weights: Array[float] = []
-	var valid_tiers: Array[String] = []
 	for gi_v in range(gauntlet.size()):
 		var g_eids: Array = gauntlet[gi_v]
 		var all_ok: bool = true
@@ -476,7 +461,6 @@ static func _apply_counterfactual_combat_simulation(
 		if all_ok:
 			valid_gauntlet.append(g_eids)
 			valid_weights.append(gauntlet_weights[gi_v])
-			valid_tiers.append(gauntlet_tiers[gi_v])
 	if valid_gauntlet.is_empty():
 		return
 
@@ -492,8 +476,7 @@ static func _apply_counterfactual_combat_simulation(
 		cand_decks.append(td_c)
 		cand_fit_sums.append(0.0)
 
-	# 3. 场次优先（Stage-First）严格全员原子同步评测：
-	#    只有本轮 base + 全部 cand_idxs 都跑完才同步提交权重；绝不允许出现“前2个扣分、后3个未跑模拟凭虚高静态分反超”！
+	# 3. 场次优先（Stage-First）严格全员原子同步 3 场评测（保留 v31 原版 1 精英 + 2 独立种子 Boss 巅峰权重，杜绝超时假分与未评估反超！）
 	var base_fit_sum: float = 0.0
 	var committed_weight: float = 0.0
 	for gi in range(valid_gauntlet.size()):
@@ -502,7 +485,7 @@ static func _apply_counterfactual_combat_simulation(
 		var g_eids_s: Array[String] = []
 		for eid_s in valid_gauntlet[gi]:
 			g_eids_s.append(str(eid_s))
-		var g_tier: String = valid_tiers[gi]
+		var g_tier: String = "elite" if (gi == 0 and valid_gauntlet.size() >= 2) else "boss"
 		var g_w: float = valid_weights[gi]
 		var g_seed: int = base_seed + gi * 709
 
@@ -536,7 +519,7 @@ static func _apply_counterfactual_combat_simulation(
 	if committed_weight <= 0.0:
 		return
 
-	# 4. 全部候选在 100% 相同考场与权重上严格公平结算 ΔSim！
+	# 4. 全部候选在 100% 相同考场与权重上严格公平结算真实 ΔSim！
 	var base_avg_fit: float = base_fit_sum / committed_weight
 	for ci3 in range(cand_idxs.size()):
 		var idx: int = cand_idxs[ci3]
@@ -549,6 +532,9 @@ static func _apply_counterfactual_combat_simulation(
 				var old_r: String = str(results[idx].get("reason", ""))
 				results[idx]["reason"] = ("实战打Boss增益 +%.1f；" % sim_delta) + old_r
 		else:
+			# 反事实实测拖累胜率/掉更多血：
+			# - 对 Act 2+ 首张 T0 终局核心神卡（回响/恶魔/余像/灵动步法/偏折认知等）：严禁被 1-ply 贪心一票否决，温和扣分封顶 -6.5；
+			# - 对普通过渡牌/杂牌/重复牌：低方差 3 场考场下以 -5.0 稳健否决拖后腿牌！
 			if bool(results[idx].get("is_protected_god", false)):
 				var gentle_pen: float = clampf(absf(sim_delta) * 0.35, 0.0, 6.5)
 				results[idx]["score"] = float(results[idx]["score"]) - gentle_pen
@@ -647,12 +633,12 @@ static func _run_single_gauntlet_combat(
 	for e0 in ctrl.state.enemies:
 		# 多形态进化 Boss（如实验体 115→230→345）必须将后续形态总血量计入基线，严防打穿形态1反而被误判为0%伤害反向淘汰强牌！
 		init_e_hp += e0.max_hp + e0.get_status("adaptable") * 280
-	var max_g_turns: int = 8 if encounter_tier == "elite" else 11
-	var max_g_steps: int = 70 if encounter_tier == "elite" else 95
+	var max_g_turns: int = 9 if encounter_tier == "elite" else 11
+	var max_g_steps: int = 85 if encounter_tier == "elite" else 100
 	var step_guard: int = 0
 	while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= max_g_turns and step_guard < max_g_steps:
 		step_guard += 1
-		var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl, 8)
+		var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl)
 		var mt: String = str(mv.get("type", "end_turn"))
 		if mt == "hand_selection":
 			var uids: Array[int] = []
@@ -726,7 +712,6 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 	var post_heal_val: int = RelicEffectEngine.get_run_relic_int(owned_relics, "post_combat_heal")
 	var total_draw_sum: float = 0.0
 	var valid_count: int = 0
-	var basic_count: int = 0
 
 	# 第一遍统计牌库标签、基础构成、产星/耗星数、奥斯提召唤数与充能球产球数（全五职业跨职业通用经济核算！）
 	var defs_cache: Array[Dictionary] = []
@@ -737,8 +722,6 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 		if def == null:
 			continue
 		valid_count += 1
-		if def.rarity == "basic":
-			basic_count += 1
 		id_counts[cid] = int(id_counts.get(cid, 0)) + 1
 		if def.get_star_cost(is_upg) > 0 or def.is_x_star_cost:
 			star_spender_cnt += 1
@@ -843,7 +826,6 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 		"eta_min": clampf(eta_min, 0.0, 14.0),
 		"net_size": net_size,
 		"deck_size": maxi(1, valid_count),
-		"basic_count": basic_count,
 		"attack_count": attack_cnt,
 		"non_basic_atk_cnt": non_basic_atk_cnt,
 		"block_count": block_cnt,
@@ -1309,7 +1291,7 @@ static func _evaluate_stage_and_archetype_need(
 			best_tag_match = cnt
 	if best_tag_match >= 2:
 		# 五角色 350 卡混池强化主轴乘数收敛：鼓励自然成型 1~2 条能打穿 Act 3 600 血 Boss 的核心协同轴！
-		bonus += minf(8.5, float(best_tag_match - 1) * 2.05)
+		bonus += minf(7.0, float(best_tag_match - 1) * 1.80)
 		reasons.append("契合当前核心流派")
 
 	var str_cnt_x: int = int(tag_counts.get("strength", 0))
@@ -1462,11 +1444,8 @@ static func score_relic(
 
 	# 5. 知名 STS2 顶级先古/商店遗物额外精准评分与负面陷阱避坑
 	match rid:
-		"runic_pyramid", "black_star", "war_hammer", "brilliant_scarf", "touch_of_orobas", "signet_ring":
+		"runic_pyramid", "black_star", "war_hammer", "brilliant_scarf", "touch_of_orobas", "signet_ring", "silken_tress":
 			sc += 20.0
-		"silken_tress":
-			# 静默开局 70HP+12 基础牌，塞 2 张随机高费稀有牌极易卡死 Act 1 精英；其余职业仍为顶级先古神装！
-			sc += 4.0 if (role_id == "classic_silent" and act_num == 1) else 20.0
 		"snecko_eye":
 			sc += 6.0 if role_id == "classic_silent" else 18.0
 		"membership_card", "courier", "bag_of_preparation", "anchor", "horn_cleat", "captains_wheel", "preserved_insect", "meat_on_the_bone", "incense_burner", "tungsten_rod", "torii", "fossilized_helix", "paper_krane", "paper_phrog", "mummified_hand", "shuriken", "kunai", "ornamental_fan", "pen_nib", "akabeko", "orichalcum", "lantern", "happy_flower", "vajra", "oddly_smooth_stone", "bronze_scales", "bag_of_marbles", "white_beast_statue", "sacred_bark", "potion_belt", "data_disk", "gold_plated_cables", "snecko_skull", "tough_bandages", "ting_sha", "gambling_chip", "pocketwatch":

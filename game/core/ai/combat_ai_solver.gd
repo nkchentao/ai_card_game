@@ -6,16 +6,13 @@ extends RefCounted
 ## + 动态威胁感知局面估值（精准斩杀优先 / 精确来袭伤害与防溢甲 / 集火点杀 / 长线成长 Scaling / 状态去重剪枝）。
 
 const MAX_SEARCH_DEPTH: int = 10
-const BEAM_WIDTH_NORMAL: int = 10
-const BEAM_WIDTH_ELITE: int = 14
-const BEAM_WIDTH_BOSS: int = 18
-const TIME_BUDGET_NORMAL_MSEC: int = 110
-const TIME_BUDGET_ELITE_MSEC: int = 180
-const TIME_BUDGET_BOSS_MSEC: int = 350
-const MAX_EXPANSIONS_NORMAL: int = 130
-const MAX_EXPANSIONS_ELITE: int = 240
-const MAX_EXPANSIONS_BOSS: int = 420
-const REAL_END_TURN_VERIFY_TOP_K: int = 5
+const BEAM_WIDTH_NORMAL: int = 14
+const BEAM_WIDTH_ELITE: int = 22
+const BEAM_WIDTH_BOSS: int = 42
+const TIME_BUDGET_NORMAL_MSEC: int = 55
+const TIME_BUDGET_ELITE_MSEC: int = 115
+const TIME_BUDGET_BOSS_MSEC: int = 240
+const REAL_END_TURN_VERIFY_TOP_K: int = 3
 const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 2
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
 
@@ -44,9 +41,8 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 			total_alive_hp_init += e_i0.hp
 	var is_boss_fight: bool = (st.encounter_tier == "boss")
 	var is_elite_fight: bool = (st.encounter_tier == "elite" or total_alive_hp_init >= 175)
+	var dyn_beam_w: int = BEAM_WIDTH_BOSS if is_boss_fight else (BEAM_WIDTH_ELITE if is_elite_fight else BEAM_WIDTH_NORMAL)
 	var dyn_budget_ms: int = TIME_BUDGET_BOSS_MSEC if is_boss_fight else (TIME_BUDGET_ELITE_MSEC if is_elite_fight else TIME_BUDGET_NORMAL_MSEC)
-	var dyn_max_exp: int = MAX_EXPANSIONS_BOSS if is_boss_fight else (MAX_EXPANSIONS_ELITE if is_elite_fight else MAX_EXPANSIONS_NORMAL)
-	var expanded_nodes: int = 0
 
 	# Phase 21.0 v6：回合初期若处于精英/Boss战且手持强力增益/抽牌/能量药水，先评估开局抢喝红利！
 	if not st.active_potions.is_empty():
@@ -84,12 +80,12 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 	for _depth in range(max_depth):
 		if beam.is_empty():
 			break
-		if _depth > 0 and (expanded_nodes >= dyn_max_exp or Time.get_ticks_msec() - start_ms >= dyn_budget_ms):
+		if Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
 			break
 
 		var next_candidates: Array[Dictionary] = []
 		for node in beam:
-			if _depth > 0 and (expanded_nodes >= dyn_max_exp or Time.get_ticks_msec() - start_ms >= dyn_budget_ms):
+			if Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
 				break
 			var cur_ctrl: CombatController = node["ctrl"]
 			if cur_ctrl.state.is_combat_over() or cur_ctrl.state.phase != CombatState.Phase.PLAYER_TURN:
@@ -97,10 +93,9 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 
 			var moves: Array[Dictionary] = _enumerate_pruned_moves(cur_ctrl)
 			for mv in moves:
-				# 根节点第 1 层（_depth == 0）必须完整枚举完所有去重手牌动作，深层以确定性节点配额穿透 8~10 层彻底打光全部能量！
-				if _depth > 0 and (expanded_nodes >= dyn_max_exp or Time.get_ticks_msec() - start_ms >= dyn_budget_ms):
+				# 根节点第 1 层（_depth == 0）必须完整枚举完所有去重手牌动作，彻底杜绝手机/Web端 WASM 慢时提前超时漏评防御牌！
+				if _depth > 0 and Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
 					break
-				expanded_nodes += 1
 				var sim: CombatController = cur_ctrl.clone_for_search()
 				var uid: int = int(mv["card_uid"])
 				var tgt_idx: int = int(mv["target_idx"])
@@ -176,15 +171,7 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		next_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return float(a["rank"]) > float(b["rank"])
 		)
-		# 锥形深穿透束宽（Tapered Beam）：浅层广搜保组合覆盖，深层精炼直穿透 8~10 层完整打空 4~5 能量 + 0 费连招！
-		var layer_w: int = 5
-		if is_boss_fight:
-			layer_w = 16 if _depth == 0 else (11 if _depth == 1 else (8 if _depth == 2 else (6 if _depth == 3 else 5)))
-		elif is_elite_fight:
-			layer_w = 12 if _depth == 0 else (9 if _depth == 1 else (6 if _depth == 2 else 5))
-		else:
-			layer_w = 9 if _depth == 0 else (6 if _depth == 1 else (5 if _depth == 2 else 4))
-		beam = next_candidates.slice(0, mini(layer_w, next_candidates.size()))
+		beam = next_candidates.slice(0, mini(dyn_beam_w, next_candidates.size()))
 
 	# Phase 21.3 智能动态算力倾斜：
 	# - 守关 Boss 战（生死决战）：算力全开，Top-4 候选全部向后真实推演 3 个完整回合（共 4 回合完整前瞻！）
@@ -205,10 +192,10 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 			rollout_turns = MULTI_TURN_ROLLOUT_BOSS_TURNS
 			verify_n = mini(REAL_END_TURN_VERIFY_TOP_K, cand_list.size())
 		elif is_elite_fight:
-			rollout_turns = MULTI_TURN_ROLLOUT_ELITE_TURNS
-			verify_n = mini(3, cand_list.size())
+			rollout_turns = MULTI_TURN_ROLLOUT_ELITE_TURNS if (is_ringing_turn or gap12 < 45.0 or st.turn_number <= 5) else 0
+			verify_n = mini(3 if rollout_turns > 0 else 2, cand_list.size())
 		else:
-			rollout_turns = 1 if (gap12 < 30.0 or total_alive_hp_init >= 65) else 0
+			rollout_turns = 1 if gap12 < 18.0 else 0
 			verify_n = mini(2, cand_list.size())
 		var crn_seed: int = 31337 + st.turn_number * 997 + st.cards_played_this_turn * 37 + (st.player.hp if st.player != null else 0) * 13
 		var verified_best_score: float = -999999.0
@@ -217,7 +204,13 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 			var item_v: Dictionary = cand_list[vi]
 			var v_ctrl: CombatController = (item_v["ctrl"] as CombatController).clone_for_search()
 			var v_act: Dictionary = item_v["first_action"]
-			var v_score: float = _verify_terminal_via_multi_turn_rollout(v_ctrl, init_hp, rollout_turns, crn_seed) + float(v_act.get("info_bonus", 0.0))
+			var v_score: float = _verify_terminal_via_multi_turn_rollout(v_ctrl, init_hp, rollout_turns, crn_seed)
+			if is_boss_fight and rollout_turns >= 2:
+				# 守关 Boss 战双独立 CRN 随机种子取均值，将多回合洗牌抽牌方差直接减半，杜绝单种子鬼抽冤杀最优解！
+				var v_ctrl2: CombatController = (item_v["ctrl"] as CombatController).clone_for_search()
+				var v_score2: float = _verify_terminal_via_multi_turn_rollout(v_ctrl2, init_hp, rollout_turns, crn_seed + 7919)
+				v_score = (v_score + v_score2) * 0.5
+			v_score += float(v_act.get("info_bonus", 0.0))
 			if v_score > verified_best_score:
 				verified_best_score = v_score
 				verified_best_act = v_act.duplicate()
@@ -241,7 +234,7 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 	return best_first_action
 
 
-static func choose_fast_rollout_action(controller: CombatController, max_actions: int = 12) -> Dictionary:
+static func choose_fast_rollout_action(controller: CombatController) -> Dictionary:
 	## 极速 1-ply 实战策略（单步 < 0.3ms，打完整场 8 回合 Boss 战仅 ~4~6ms）：
 	## 专为「反事实实战模拟选牌」与「多回合 CRN 终局 Rollout」服务，兼顾精准度与极高吞吐速度！
 	if controller == null or controller.state == null or controller.state.is_combat_over():
@@ -257,7 +250,7 @@ static func choose_fast_rollout_action(controller: CombatController, max_actions
 	var base_pot: float = _combo_potential_bonus(st)
 	var best_act: Dictionary = {"type": "end_turn", "score": best_score}
 	var moves: Array[Dictionary] = _enumerate_pruned_moves(controller)
-	var max_eval: int = mini(max_actions, moves.size())
+	var max_eval: int = mini(12, moves.size())
 
 	for i in range(max_eval):
 		var mv: Dictionary = moves[i]
@@ -345,19 +338,14 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_r: bool = false
-	var has_alive_torch_r: bool = false
 	for ets_r in st.enemies:
 		if (ets_r.is_alive() or ets_r.is_dormant) and (ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0):
 			is_test_subject_r = true
-		if ets_r.is_alive() and ets_r.id == "torch_head_amalgam":
-			has_alive_torch_r = true
-	# Phase 23.2 女王火炬头T1-T3防秒杀护盾 + 三形态实验体专属马拉松控血 + 中庸黄金攻守比：
-	# 火炬头存活期间（T1 30伤→T2 30伤+易伤脆弱→T3 48伤光束 = 108连轰）开启钢铁防秒杀控血，火炬头一死立刻切回 3.65/5.10 强攻女王！
+			break
+	# Phase 22.7 中庸黄金攻守比 + 三形态实验体专属马拉松控血（防止形态1/2卖血过多导致进形态3吃52伤猛扑暴毙！）：
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
-		if has_alive_torch_r:
-			hp_weight = 4.50 if hp_ratio >= 0.60 else (6.00 if hp_ratio >= 0.35 else (9.20 if hp_ratio >= 0.20 else 14.5))
-		elif is_test_subject_r:
+		if is_test_subject_r:
 			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
 		else:
 			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
@@ -408,13 +396,13 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		if e.id == "mecha_knight":
 			focus_m += 0.35
 		if e.get_status("withering_presence") > 0:
-			focus_m += 0.50
-		if st.enemies.size() >= 2 and e.hp <= 36:
-			focus_m += 0.45
+			focus_m += 0.35
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_m += 0.35
 		if e.get_status("ritual") > 0:
 			focus_m += 0.35
+		if st.enemies.size() >= 2 and e.hp <= 36:
+			focus_m += 0.40
 		if e.get_status("painful_stabs") > 0:
 			focus_m += 0.45
 		if e.get_status("nemesis") > 0 and e.get_status("intangible") <= 0:
@@ -464,9 +452,9 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	for ew_r in st.enemies:
 		if ew_r.is_alive() and not ew_r.is_dormant and ew_r.get_status("withering_presence") > 0:
 			has_withering_r = true
-			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 2.2
-	var burn_hand_pen_r: float = 17.5 if has_withering_r else 12.5
-	var burn_pile_pen_r: float = 18.0 if has_withering_r else 13.0
+			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 5.5
+	var burn_hand_pen_r: float = 22.0 if has_withering_r else 12.5
+	var burn_pile_pen_r: float = 24.0 if has_withering_r else 13.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
@@ -1216,21 +1204,17 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_e: bool = false
-	var has_alive_torch_e: bool = false
 	for ets_e in st.enemies:
 		if (ets_e.is_alive() or ets_e.is_dormant) and (ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0):
 			is_test_subject_e = true
-		if ets_e.is_alive() and ets_e.id == "torch_head_amalgam":
-			has_alive_torch_e = true
-	# Phase 23.2 女王火炬头T1-T3防秒杀护盾 + 三形态实验体专属马拉松控血 + 中庸黄金攻守比（与多回合 Rollout 100% 同步）：
-	# - 火炬头存活期：5.30 / 6.80 / 10.0 / 15.0，彻底根治 T1-T3 硬吃 108 伤暴毙，火炬头一死立刻切回 3.65/5.10 强攻女王！
-	# - 实验体三形态马拉松 Boss：4.85 / 6.40 / 9.80 / 15.0，稳健保血进形态3；
-	# - 其他守关 Boss：3.65 / 5.10 / 8.60 / 14.0，攻守平衡；小怪/精英：4.90 / 6.35 / 9.40 / 13.5！
+			break
+	# Phase 22.7 中庸黄金攻守比 + 三形态实验体专属马拉松控血（与多回合 Rollout 100% 同步）：
+	# - 小怪/精英：4.90 / 6.35 / 9.40 / 13.5，日常稳健保血且不拖死；
+	# - 实验体三形态马拉松 Boss（总血690+形态3 52伤猛扑）：稳健保血进形态3（4.85 / 6.40 / 9.80 / 15.0），杜绝形态1/2卖血过多在三头暴毙！
+	# - 其他守关 Boss：3.65 / 5.10 / 8.60 / 14.0，攻守平衡！
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
-		if has_alive_torch_e:
-			hp_weight = 4.50 if hp_ratio >= 0.60 else (6.00 if hp_ratio >= 0.35 else (9.20 if hp_ratio >= 0.20 else 14.5))
-		elif is_test_subject_e:
+		if is_test_subject_e:
 			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
 		else:
 			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
@@ -1304,13 +1288,13 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if e.id == "mecha_knight":
 			focus_mult += 0.35 # Act 3 345血机甲骑士每4回合+5力重斩46伤，必须果断抢杀！
 		if e.get_status("withering_presence") > 0:
-			focus_mult += 0.50 # 永世沙漏枯萎光环 + 每3回合+3力，必须果断抢杀！
-		if st.enemies.size() >= 2 and e.hp <= 36:
-			focus_mult += 0.45 # 双怪/群怪战优先速秒脆皮副怪（蟾蜍蝌蚪/扭动虫/小史莱姆）瞬间减半来袭伤害！
+			focus_mult += 0.35 # 永世沙漏枯萎光环 + 每3回合+3力，必须果断抢杀！
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_mult += 0.35 # 实验体形态1激怒阶段果断速穿，防喂成高力怪物！
 		if e.get_status("ritual") > 0:
 			focus_mult += 0.35 # 多尼斯异鸟/邪教徒每回合自动涨力量，必须果断抢杀！
+		if st.enemies.size() >= 2 and e.hp <= 36:
+			focus_mult += 0.40 # 双怪/群怪战优先速秒脆皮副怪（蟾蜍蝌蚪/扭动虫/小史莱姆）瞬间减半来袭伤害！
 		if e.get_status("painful_stabs") > 0:
 			focus_mult += 0.45 # 实验体形态2疼痛戳刺+无限递增多段爪击，必须全力速穿！
 		if e.get_status("nemesis") > 0 and e.get_status("intangible") <= 0:
@@ -1417,14 +1401,14 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			burned_core_pen += (12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)) * ex_mult_e
 		score -= burned_core_pen
 
-	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环】时适度防废牌乱刷，绝不锁死小刀/攻击牌输出！
+	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环 withering_presence】时，每塞 1 张灼伤长期毁灭力极高（24分/张）且每推 1 格计数器扣 5.5 分，杜绝乱刷 0 费小牌把自己烧死！
 	var has_withering_e: bool = false
 	for ew_e in st.enemies:
 		if ew_e.is_alive() and not ew_e.is_dormant and ew_e.get_status("withering_presence") > 0:
 			has_withering_e = true
-			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 2.2
-	var burn_hand_pen_e: float = 17.5 if has_withering_e else 12.5
-	var burn_pile_pen_e: float = 18.0 if has_withering_e else 13.0
+			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 5.5
+	var burn_hand_pen_e: float = 22.0 if has_withering_e else 12.5
+	var burn_pile_pen_e: float = 24.0 if has_withering_e else 13.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
