@@ -38,6 +38,25 @@ const UNIQUE_NO_DUP_POWERS: Array[String] = [
 	"wraith_form", "hellraiser", "feral", "tracking"
 ]
 
+# A10 终局必胜核心神卡表（五角色全融合核心成长/防线/运转引擎：第 1 张严禁被短视 1-ply 模拟一票否决！）
+const ENDGAME_GOD_CARDS: Array[String] = [
+	# 铁甲战士
+	"demon_form", "corruption", "dark_embrace", "feel_no_pain", "barricade", "impervious",
+	"offering", "shrug_it_off", "flame_barrier", "inflame", "limit_break", "battle_trance", "shockwave",
+	# 静默猎手
+	"wraith_form", "afterimage", "footwork", "well_laid_plans", "malaise", "adrenaline",
+	"leg_sweep", "piercing_wail", "noxious_fumes", "catalyst", "envenom", "corpse_explosion", "blur", "backflip", "acrobatics",
+	# 故障机器人
+	"echo_form", "biased_cognition", "defragment", "glacier", "coolheaded", "capacitor",
+	"loop", "buffer", "electrodynamics", "seek", "creative_ai", "charge_battery",
+	# 储君
+	"void_form", "the_sealed_throne", "convergence", "furnace", "genesis", "neutron_aegis",
+	"pillar_of_creation", "cloak_of_stars", "sovereign_aura", "monarchs_gaze",
+	# 亡灵契约师
+	"reaper_form", "forbidden_grimoire", "necro_mastery", "shroud", "devour_life",
+	"debilitate", "putrefy", "protector", "grave_warden", "calcify", "lethality"
+]
+
 # A10 顶级核心神卡表（全部 100% 核对 5 职业真实 JSON 卡池 ID，给予额外宏观稳定度加权）
 const S_TIER_ANCHOR_IDS: Array[String] = [
 	# 铁甲战士
@@ -158,12 +177,16 @@ static func evaluate_offer_cards(
 				syn_bonus += 0.9
 		if S_TIER_ANCHOR_IDS.has(def.id):
 			syn_bonus += 3.6
+		var pre_copies_g: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
+		if pre_copies_g == 0 and stage_index >= 7 and ENDGAME_GOD_CARDS.has(def.id):
+			# 五角色 350 卡混池中刷出 T0 终局成长/防线神卡极其珍贵，中后期首张给予显著锁定加权，彻底终结“20张小牌刮痧Act3 Boss”！
+			syn_bonus += 4.5 if def.type == "power" else 3.2
 
 		# 4. 铁腕卡组精简控制（混池 5 选 1 质量均值高，更需严防过度抓牌膨胀到 24~28 张稀释核心！）
 		var deck_size_i: int = int(profile["deck_size"])
 		var neg_pen_m: float = float(m.get("neg_penalty", 0.0))
-		# 只有真正无严重副作用的 0 费过牌/爆发引擎（不含超频塞灼伤/精神过载）才免除厚牌税！
-		var is_zero_draw_god: bool = (c_card <= 0.0 and (d_card >= 1.0 or bool(m["generates_energy"])) and neg_pen_m <= 3.5)
+		# 只有真正无严重副作用的 0 费过牌引擎（且不含纯产费不抽牌卡如超临界态，防止抓 2 张空手剩能量！）才免除厚牌税！
+		var is_zero_draw_god: bool = (c_card <= 0.0 and d_card >= 1.0 and neg_pen_m <= 3.5 and pre_copies_g == 0)
 		var penalty: float = 0.0
 		if deck_size_i >= 16 and not is_zero_draw_god:
 			penalty += float(deck_size_i - 15) * (0.80 if is_one_shot else 1.30)
@@ -177,9 +200,11 @@ static func evaluate_offer_cards(
 		# 3 费无攻击无格挡高费技能（如《末日降临》）在 3 费阶段极易卡死整回合挨打，且与《与我一战》同属限 1 张高风险卡！
 		if c_card >= 3.0 and base_e <= 3.0 and def.type == "skill" and float(m["blk"]) < 1.0 and not bool(m["generates_energy"]):
 			penalty += 6.5
-		var copies: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
+		var copies: int = pre_copies_g
 		if copies >= 1 and def.id in ["fight_me", "end_of_days"]:
 			penalty += 22.0
+		if copies >= 1 and def.id in ["supercritical", "big_bang"]:
+			penalty += 8.5
 		if def.type == "power":
 			if copies >= 1 and UNIQUE_NO_DUP_POWERS.has(def.id):
 				penalty += 20.0 # 唯一性关键能力牌绝不重复抓第 2 张！
@@ -277,6 +302,7 @@ static func evaluate_offer_cards(
 			"delta_formula": delta_formula,
 			"sim_delta": 0.0,
 			"neg_penalty": neg_pen_m,
+			"is_protected_god": (copies == 0 and neg_pen_m < 10.0 and (ENDGAME_GOD_CARDS.has(def.id) or def.type == "power") and penalty < 8.0),
 			"deck_p": deck_p,
 			"reason": reason_txt
 		})
@@ -450,11 +476,18 @@ static func _apply_counterfactual_combat_simulation(
 				var old_r: String = str(results[idx].get("reason", ""))
 				results[idx]["reason"] = ("实战打Boss增益 +%.1f；" % sim_delta) + old_r
 		else:
-			# 反事实实测反而拖累胜率/掉更多血（如卡手/稀释核心/缺费缺星）→ 强力扣分甚至直接否决淘汰！
-			var drag_pen: float = clampf(absf(sim_delta) * 1.05, 0.0, 24.0)
-			results[idx]["score"] = float(results[idx]["score"]) - drag_pen
-			if sim_delta <= -2.5:
-				results[idx]["score"] = minf(float(results[idx]["score"]), medium_th - 1.8)
+			# 反事实实测反而拖累胜率/掉更多血：
+			# - 对普通过渡牌/杂牌/重复牌：强力扣分甚至直接否决淘汰；
+			# - 对首张 T0 终局成长神卡/无负面能力牌（如回响形态/恶魔形态/余像/灵动步法/偏折认知）：
+			#   严禁被短视 1-ply 考官战一票否决（1-ply 贪心往往低估 2~3 费慢热大能力的后期统治力！），温和封顶扣分 -6.5！
+			if bool(results[idx].get("is_protected_god", false)):
+				var gentle_pen: float = clampf(absf(sim_delta) * 0.35, 0.0, 6.5)
+				results[idx]["score"] = float(results[idx]["score"]) - gentle_pen
+			else:
+				var drag_pen: float = clampf(absf(sim_delta) * 1.05, 0.0, 24.0)
+				results[idx]["score"] = float(results[idx]["score"]) - drag_pen
+				if sim_delta <= -2.5:
+					results[idx]["score"] = minf(float(results[idx]["score"]), medium_th - 1.8)
 
 
 static func choose_best_upgrade_by_sim(
@@ -484,6 +517,8 @@ static func choose_best_upgrade_by_sim(
 			gain += 2.5
 		elif def.rarity == "basic":
 			gain -= 5.0
+		if ENDGAME_GOD_CARDS.has(def.id):
+			gain += 4.0
 		cands.append({"idx": i, "gain": gain})
 	if cands.is_empty():
 		return -1
@@ -863,8 +898,8 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 			"summon_sovereign_blade":
 				dmg_total += 9.5 + float(mini(5, forge_density)) * 2.0
 			"gain_stars", "schedule_next_turn_stars":
-				# 储君/耗星牌组缺产星时高优先；零耗星牌组跨职业产星合理折减
-				var star_w: float = (4.5 if star_gen_cnt < 3 else 3.2) if star_spender_cnt >= 1 else 1.6
+				# 储君/耗星牌组缺产星时高优先；零耗星牌组跨职业纯产星废牌压低至 0.6（防止铁甲抓 4 张产星卡 0 耗星！）
+				var star_w: float = (4.5 if star_gen_cnt < 3 else 3.0) if star_spender_cnt >= 1 else 0.6
 				utility_val += maxf(1.0, amt) * star_w
 			"retain_hand_turn":
 				utility_val += 6.5

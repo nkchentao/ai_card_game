@@ -1307,48 +1307,52 @@ static func _evaluate_player_powers_and_rules(ctrl: CombatController, p: UnitSta
 	var st: CombatState = ctrl.state
 	var val: float = 0.0
 	var pwr_gate: float = 0.45 if total_enemy_hp < 55.0 else (0.78 if total_enemy_hp < 105.0 else 1.0)
-	var eff_h: float = fight_horizon * pwr_gate
+	# 长线硬仗（Boss / Act 3 超级精英，敌总血 >= 180）前 6 回合给予 1.42x 黄金铺场红利，
+	# 确保 AI 只要不暴毙就果断在前中期拍下《回响形态》《恶魔形态》《余像》《灵动步法》《毒雾》等终局核心！
+	var setup_boost: float = 1.42 if (total_enemy_hp >= 180.0 and st.turn_number <= 6) else 1.0
+	var eff_h: float = fight_horizon * pwr_gate * setup_boost
 
-	# A. 基础属性与核心通用能力（与 v15 黄金控血比例严格对齐）
-	val += float(p.get_status("strength")) * 14.0 * fight_horizon
-	val += float(p.get_status("dexterity")) * 13.0 * fight_horizon
-	val += float(p.get_status("focus")) * 21.0 * fight_horizon
+	# A. 基础属性与核心通用能力（长线战提高永久属性定权，小怪战严格防卖血）
+	var attr_boost: float = 1.18 if total_enemy_hp >= 180.0 else 1.0
+	val += float(p.get_status("strength")) * 14.2 * fight_horizon * attr_boost
+	val += float(p.get_status("dexterity")) * 13.5 * fight_horizon * attr_boost
+	val += float(p.get_status("focus")) * 21.5 * fight_horizon * attr_boost
 	val += float(p.get_status("temp_focus")) * 10.0
-	val += float(p.get_status("metallicize")) * 6.5 * eff_h
-	val += float(p.get_status("plating")) * 6.0 * eff_h
-	val += float(p.get_status("barricade")) * 20.0 * eff_h
-	val += float(p.get_status("corruption")) * 22.0 * eff_h
-	val += float(p.get_status("ritual")) * 16.0 * eff_h
+	val += float(p.get_status("metallicize")) * 7.2 * eff_h
+	val += float(p.get_status("plating")) * 6.5 * eff_h
+	val += float(p.get_status("barricade")) * 26.0 * eff_h
+	val += float(p.get_status("corruption")) * 28.0 * eff_h
+	val += float(p.get_status("ritual")) * 18.0 * eff_h
 	val += float(p.get_status("thorns")) * 4.5 * float(maxi(1, alive_enemies))
 	val += float(p.get_status("vigor")) * 1.65
 	val += float(p.get_status("blur")) * 9.5
 	val += float(p.get_status("next_turn_block")) * 2.5
-	val += float(p.get_status("intangible")) * 32.0
-	val += float(p.get_status("buffer")) * 18.0
-	val += float(p.get_status("well_laid_plans")) * 13.0 * eff_h
+	val += float(p.get_status("intangible")) * 38.0
+	val += float(p.get_status("buffer")) * 20.0
+	val += float(p.get_status("well_laid_plans")) * 16.0 * eff_h
 
-	# B. 静默猎手专属能力状态（克制定权，不盖过当回合保命格挡）
-	val += float(p.get_status("accuracy")) * 13.5 * eff_h
-	val += float(p.get_status("envenom")) * 16.5 * eff_h
-	val += float(p.get_status("accelerant")) * 17.5 * eff_h
-	val += float(p.get_status("fan_of_knives")) * 14.0 * eff_h
-	val += float(p.get_status("phantom_blades")) * 13.0 * eff_h
+	# B. 静默猎手专属能力状态
+	val += float(p.get_status("accuracy")) * 15.5 * eff_h
+	val += float(p.get_status("envenom")) * 20.0 * eff_h
+	val += float(p.get_status("accelerant")) * 21.0 * eff_h
+	val += float(p.get_status("fan_of_knives")) * 15.5 * eff_h
+	val += float(p.get_status("phantom_blades")) * 14.5 * eff_h
 	val += float(p.get_status("next_skill_free")) * 9.0
 
 	# C. 故障机器人专属能力状态
-	val += float(p.get_status("echo_form")) * 30.0 * eff_h
-	val += float(p.get_status("loop")) * 15.0 * eff_h
-	val += float(p.get_status("machine_learning")) * 14.0 * eff_h
-	val += float(p.get_status("creative_ai")) * 18.0 * eff_h
+	val += float(p.get_status("echo_form")) * 46.0 * eff_h
+	val += float(p.get_status("loop")) * 18.5 * eff_h
+	val += float(p.get_status("machine_learning")) * 17.5 * eff_h
+	val += float(p.get_status("creative_ai")) * 22.0 * eff_h
 	for def_mid in ["storm", "thunder", "hailstorm", "coolant", "consuming_shadow", "spinner", "smokestack", "lightning_rod", "iteration", "subroutine", "signal_boost", "feral", "trash_to_treasure"]:
-		val += float(p.get_status(def_mid)) * 11.5 * eff_h
+		val += float(p.get_status(def_mid)) * 13.0 * eff_h
 	val += float(p.get_status("next_power_free")) * 10.0
 
 	# D. 储君与亡灵契约师专属能力状态
 	for sp_st in ["void_form", "reaper_form", "furnace", "genesis", "the_sealed_throne", "necro_mastery", "demesne", "forbidden_grimoire"]:
-		val += float(p.get_status(sp_st)) * 20.0 * eff_h
+		val += float(p.get_status(sp_st)) * 28.0 * eff_h
 	for mid_st in ["child_of_stars", "pillar_of_creation", "tyranny", "sword_sage", "spectrum_shift", "seeking_edge", "arsenal", "black_hole", "pale_blue_dot", "orbit", "monarchs_gaze", "calcify", "shroud", "countdown", "haunt", "devour_life", "danse_macabre", "spirit_of_ash", "sleight_of_flesh", "lethality", "sentry_mode", "pagestorm", "call_of_the_void"]:
-		val += float(p.get_status(mid_st)) * 11.0 * eff_h
+		val += float(p.get_status(mid_st)) * 12.5 * eff_h
 	val += float(p.get_status("reflect")) * 8.0 + float(p.get_status("parry")) * 8.0 + float(p.get_status("next_ethereal_free")) * 9.0
 
 	# E. 核心 ECA RuleEngine 规则表（余像 / 毒雾 / 恶魔形态 / 无限刀刃 / 顺手牵羊 / 撕裂 / 势不可当 / 无惧疼痛 / 黑暗之拥 / 火焰屏障 / 爆发）
@@ -1359,19 +1363,19 @@ static func _evaluate_player_powers_and_rules(ctrl: CombatController, p: UnitSta
 			var dur: String = str(r.get("duration", "combat"))
 			match rid:
 				"afterimage":
-					val += stk * 19.0 * eff_h
+					val += stk * 26.0 * eff_h
 				"noxious_fumes":
-					val += stk * (15.5 + float(alive_enemies) * 3.0) * eff_h
+					val += stk * (19.0 + float(alive_enemies) * 3.5) * eff_h
 				"infinite_blades", "tools_of_the_trade", "corrosive_wave":
-					val += stk * 14.5 * eff_h
+					val += stk * 17.0 * eff_h
 				"serpent_form", "master_planner", "speedster":
-					val += stk * 16.0 * eff_h
+					val += stk * 19.0 * eff_h
 				"demon_form", "pyre", "crimson_mantle", "friendship":
-					val += stk * 24.0 * eff_h
+					val += stk * 33.0 * eff_h
 				"dark_embrace":
-					val += stk * 15.0 * eff_h
+					val += stk * 20.0 * eff_h
 				"feel_no_pain", "rupture", "juggernaut", "vicious", "inferno_aoe", "hellraiser", "aggression", "stampede":
-					val += stk * 12.5 * eff_h
+					val += stk * 15.5 * eff_h
 				"burst", "one_two_punch":
 					val += stk * (14.0 if st.energy >= 1 and st.hand.size() >= 1 else 1.5)
 				"flame_barrier":
