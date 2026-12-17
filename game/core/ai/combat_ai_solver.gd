@@ -8,10 +8,10 @@ extends RefCounted
 const MAX_SEARCH_DEPTH: int = 10
 const BEAM_WIDTH_NORMAL: int = 14
 const BEAM_WIDTH_ELITE: int = 20
-const BEAM_WIDTH_BOSS: int = 40
+const BEAM_WIDTH_BOSS: int = 36
 const TIME_BUDGET_NORMAL_MSEC: int = 55
-const TIME_BUDGET_ELITE_MSEC: int = 105
-const TIME_BUDGET_BOSS_MSEC: int = 225
+const TIME_BUDGET_ELITE_MSEC: int = 100
+const TIME_BUDGET_BOSS_MSEC: int = 205
 const REAL_END_TURN_VERIFY_TOP_K: int = 3
 const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 2
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1

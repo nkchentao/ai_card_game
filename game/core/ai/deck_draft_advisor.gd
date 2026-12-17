@@ -15,8 +15,8 @@ const TIER_STRONG: int = 2
 
 const REWARD_STRONG_THRESHOLD: float = 12.6
 const REWARD_MEDIUM_THRESHOLD: float = 8.4
-const SHOP_STRONG_THRESHOLD: float = 13.8
-const SHOP_MEDIUM_THRESHOLD: float = 9.2
+const SHOP_STRONG_THRESHOLD: float = 16.5
+const SHOP_MEDIUM_THRESHOLD: float = 10.5
 const SIM_TOP_K: int = 5
 const SIM_TIME_BUDGET_MSEC: int = 240
 
@@ -176,24 +176,44 @@ static func evaluate_offer_cards(
 			elif s_rank <= 40:
 				syn_bonus += 0.9
 		if S_TIER_ANCHOR_IDS.has(def.id):
-			syn_bonus += 3.6
+			var anchor_blocked: bool = false
+			var tc_anc: Dictionary = profile["tag_counts"]
+			var idc_anc: Dictionary = profile["id_counts"]
+			if def.id in ["catalyst", "accelerant"] and int(tc_anc.get("poison", 0)) < 2:
+				anchor_blocked = true
+			elif def.id in ["dark_embrace", "feel_no_pain"] and int(tc_anc.get("exhaust", 0)) < 2 and int(idc_anc.get("corruption", 0)) == 0:
+				anchor_blocked = true
+			elif def.id in ["body_slam", "barricade", "juggernaut"] and int(profile["non_basic_blk_cnt"]) < 3 and int(idc_anc.get("barricade", 0)) == 0:
+				anchor_blocked = true
+			elif def.id == "limit_break" and int(tc_anc.get("strength", 0)) < 2:
+				anchor_blocked = true
+			elif def.id == "accuracy" and int(tc_anc.get("shiv", 0)) < 2:
+				anchor_blocked = true
+			elif def.get_star_cost(is_upg) >= 2 and int(profile.get("star_gen_count", 0)) == 0:
+				anchor_blocked = true
+			elif def.is_osty_attack and int(profile.get("osty_gen_count", 0)) == 0:
+				anchor_blocked = true
+			if not anchor_blocked:
+				syn_bonus += 3.6
 		var pre_copies_g: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
 		if pre_copies_g == 0 and stage_index >= 11 and ENDGAME_GOD_CARDS.has(def.id):
 			# Act 2 起（stage >= 11）在五角色 350 卡混池中刷出首张 T0 终局成长/防线神卡给予显著锁定加权，Act 1 仍专注前期抢杀！
 			syn_bonus += 4.2 if def.type == "power" else 2.8
 
-		# 4. 铁腕卡组精简控制（混池 5 选 1 质量均值高，更需严防过度抓牌膨胀到 24~28 张稀释核心！）
+		# 4. 铁腕卡组精简控制（对静默 12 张基础牌起手豁免超出 8 张的 4 张基础废牌，避免刚抓 4 张卡就吃厚牌税发育不良！）
 		var deck_size_i: int = int(profile["deck_size"])
+		var basic_cnt_i: int = int(profile.get("basic_count", 8))
+		var adj_deck_sz: int = deck_size_i - maxi(0, basic_cnt_i - 8)
 		var neg_pen_m: float = float(m.get("neg_penalty", 0.0))
 		# 只有真正无严重副作用的 0 费过牌引擎（且不含纯产费不抽牌卡如超临界态，防止抓 2 张空手剩能量！）才免除厚牌税！
 		var is_zero_draw_god: bool = (c_card <= 0.0 and d_card >= 1.0 and neg_pen_m <= 3.5 and pre_copies_g == 0)
 		var penalty: float = 0.0
-		if deck_size_i >= 16 and not is_zero_draw_god:
-			penalty += float(deck_size_i - 15) * (0.80 if is_one_shot else 1.30)
-		if deck_size_i >= 20 and not is_zero_draw_god:
-			penalty += float(deck_size_i - 19) * (1.75 if is_one_shot else 3.05)
-		if deck_size_i >= 23 and not is_zero_draw_god:
-			penalty += float(deck_size_i - 22) * 3.60
+		if adj_deck_sz >= 16 and not is_zero_draw_god:
+			penalty += float(adj_deck_sz - 15) * (0.80 if is_one_shot else 1.30)
+		if adj_deck_sz >= 20 and not is_zero_draw_god:
+			penalty += float(adj_deck_sz - 19) * (1.75 if is_one_shot else 3.05)
+		if adj_deck_sz >= 23 and not is_zero_draw_god:
+			penalty += float(adj_deck_sz - 22) * 3.60
 		# 高费纯过牌（如 3 费上限抓 2 费纯抽 6/9《预言》）：打完只剩 1 费根本打不完手牌，极易空过暴毙！
 		if c_card >= 2.0 and base_e <= 3.0 and float(m["dmg"]) < 1.0 and float(m["blk"]) < 1.0 and not bool(m["generates_energy"]) and d_card >= 4.0:
 			penalty += 7.5
@@ -368,8 +388,8 @@ static func _apply_counterfactual_combat_simulation(
 	## 复制当前真实牌组+遗物，将 Top-K 候选分别加入牌组 vs 跳过(Skip)，共享相同战斗随机种子(CRN)真刀真枪对战 2 场标杆考官战！
 	var t0: int = Time.get_ticks_msec()
 	var req_budget_ms: int = maxi(80, int(context.get("sim_budget_ms", SIM_TIME_BUDGET_MSEC)))
-	# UI 实时界面维持 240ms 丝滑零卡顿；云端深度评测（>=350ms）自动扩充至 600ms，锁定 v44 创下 Act1 96.7%/Act2 83.3% 历史纪录的全员同步 3 场深度考场！
-	var budget_ms: int = maxi(600, req_budget_ms) if req_budget_ms >= 350 else req_budget_ms
+	# UI 实时界面维持 240ms 丝滑零卡顿；云端深度评测（>=350ms）回调至 520ms 黄金平衡点（确保 30 局稳定 18~20 分钟内完赛不超时）
+	var budget_ms: int = maxi(520, req_budget_ms) if req_budget_ms >= 350 else req_budget_ms
 	var stage_index: int = maxi(0, int(context.get("stage_index", 0)))
 	var diff_lv: int = clampi(int(context.get("difficulty_level", 5)), 1, 5)
 	var max_hp: int = maxi(30, int(context.get("max_hp", 80)))
@@ -633,8 +653,8 @@ static func _run_single_gauntlet_combat(
 	for e0 in ctrl.state.enemies:
 		# 多形态进化 Boss（如实验体 115→230→345）必须将后续形态总血量计入基线，严防打穿形态1反而被误判为0%伤害反向淘汰强牌！
 		init_e_hp += e0.max_hp + e0.get_status("adaptable") * 280
-	var max_g_turns: int = 9 if encounter_tier == "elite" else 11
-	var max_g_steps: int = 82 if encounter_tier == "elite" else 96
+	var max_g_turns: int = 8 if encounter_tier == "elite" else 10
+	var max_g_steps: int = 75 if encounter_tier == "elite" else 90
 	var step_guard: int = 0
 	while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= max_g_turns and step_guard < max_g_steps:
 		step_guard += 1
@@ -679,7 +699,7 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 			if eff is Dictionary:
 				var ed: Dictionary = eff as Dictionary
 				var eb: int = int(ed.get("turn_start_energy", 0)) + int(ed.get("pickup_max_energy", 0)) + int(ed.get("energy_per_turn", 0))
-				var db: int = int(ed.get("pickup_bonus_draw", 0)) + int(ed.get("draw_per_turn", 0))
+				var db: int = int(ed.get("pickup_bonus_draw", 0)) + int(ed.get("draw_per_turn", 0)) + int(ed.get("turn_start_draw", 0))
 				base_e += float(eb)
 				base_d += float(db)
 				if ed.get("turn_start_energy_every_n", null) is Dictionary:
@@ -712,6 +732,7 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 	var post_heal_val: int = RelicEffectEngine.get_run_relic_int(owned_relics, "post_combat_heal")
 	var total_draw_sum: float = 0.0
 	var valid_count: int = 0
+	var basic_count: int = 0
 
 	# 第一遍统计牌库标签、基础构成、产星/耗星数、奥斯提召唤数与充能球产球数（全五职业跨职业通用经济核算！）
 	var defs_cache: Array[Dictionary] = []
@@ -722,6 +743,8 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 		if def == null:
 			continue
 		valid_count += 1
+		if def.rarity == "basic":
+			basic_count += 1
 		id_counts[cid] = int(id_counts.get(cid, 0)) + 1
 		if def.get_star_cost(is_upg) > 0 or def.is_x_star_cost:
 			star_spender_cnt += 1
@@ -826,6 +849,7 @@ static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_r
 		"eta_min": clampf(eta_min, 0.0, 14.0),
 		"net_size": net_size,
 		"deck_size": maxi(1, valid_count),
+		"basic_count": basic_count,
 		"attack_count": attack_cnt,
 		"non_basic_atk_cnt": non_basic_atk_cnt,
 		"block_count": block_cnt,
@@ -1336,7 +1360,7 @@ static func score_relic(
 	var eff: Dictionary = rdict.get("effects", {}) if (rdict.get("effects", {}) is Dictionary) else {}
 	var sc: float = 16.0
 
-	# 1. 每回合永久额外能量（A10 最强压倒性成长！）
+	# 1. 每回合永久额外能量与能量经济（A10 最强压倒性成长！）
 	var e_gain: int = int(eff.get("turn_start_energy", 0)) + int(eff.get("pickup_max_energy", 0))
 	if e_gain > 0:
 		sc += 34.0 * float(e_gain)
@@ -1348,20 +1372,63 @@ static func score_relic(
 		sc += 22.0
 	if int(eff.get("turn_end_next_energy_if_unspent", 0)) > 0:
 		sc += 16.0
+	var e_t1: int = int(eff.get("first_turn_energy", 0))
+	if e_t1 > 0:
+		sc += 11.5 * float(e_t1)
+	if eff.get("on_play_high_cost_energy", null) is Dictionary:
+		sc += 24.0 * float(maxi(1, int((eff["on_play_high_cost_energy"] as Dictionary).get("energy", 1))))
+	if bool(eff.get("conserve_energy", false)):
+		sc += 28.0 # 冰淇淋：跨回合保留全部剩余能量
+	if bool(eff.get("on_play_power_random_free", false)):
+		sc += 22.0 # 干瘪之手：打能力牌令一张手牌变 0 费
+	if eff.get("on_enemy_death_energy_draw", null) is Dictionary:
+		sc += 18.0 # 地精之角：击杀敌人回能+抽牌
+	if int(eff.get("turn_end_next_energy_if_no_attack", 0)) > 0:
+		sc += 14.0 * float(int(eff.get("turn_end_next_energy_if_no_attack", 0)))
 
-	# 2. 过牌与起手抽牌
-	var d_perm: int = int(eff.get("pickup_bonus_draw", 0))
+	# 2. 过牌、起手牌与免费派生牌（补全 turn_start_draw / first_n_turns_extra_draw / 十字弓等高频真实键！）
+	var d_perm: int = int(eff.get("pickup_bonus_draw", 0)) + int(eff.get("turn_start_draw", 0))
 	var d_t1: int = int(eff.get("first_turn_extra_draw", 0))
-	sc += float(d_perm) * 20.0 + float(d_t1) * 7.5
+	sc += float(d_perm) * 23.0 + float(d_t1) * 7.5
+	if eff.get("first_n_turns_extra_draw", null) is Dictionary:
+		var fn_d: Dictionary = eff["first_n_turns_extra_draw"] as Dictionary
+		sc += minf(22.0, float(int(fn_d.get("turns", 2)) * int(fn_d.get("draw", 1))) * 6.5)
 	if int(eff.get("start_hand_random_free", 0)) > 0:
 		sc += 14.0 * float(int(eff.get("start_hand_random_free", 0)))
+	if int(eff.get("turn_start_add_free_attack", 0)) > 0:
+		sc += 22.0 * float(int(eff.get("turn_start_add_free_attack", 0)))
+	var sh_cards: Variant = eff.get("start_hand_cards", null)
+	if sh_cards is Array and not (sh_cards as Array).is_empty():
+		sc += 10.0 * float((sh_cards as Array).size())
+	if int(eff.get("start_draw_zero_cost_cards", 0)) > 0:
+		sc += 8.0 * float(int(eff.get("start_draw_zero_cost_cards", 0)))
+	if eff.get("turn_end_next_draw_if_cards_lte", null) is Dictionary:
+		sc += 18.0 # 怀表
+	if int(eff.get("first_hp_loss_draw", 0)) > 0:
+		sc += 11.0
+	if int(eff.get("empty_hand_draw", 0)) > 0:
+		sc += 12.0
+	if int(eff.get("turn_end_discount_retained", 0)) > 0:
+		sc += 7.5 * float(int(eff.get("turn_end_discount_retained", 0)))
 
-	# 3. 自动全升级 / 赠送高稀有牌 / 删基础牌 / 随机升级 / 额外送宝物
+	# 3. 自动全升级 / 赠送高稀有牌 / 删基础牌 / 随机升级 / 额外送宝物 / 选牌扩容
 	var auto_upg: String = str(eff.get("auto_upgrade_reward_type", ""))
 	if auto_upg == "all":
 		sc += 34.0 if act_num <= 2 else 14.0
 	elif not auto_upg.is_empty():
 		sc += 20.0 if act_num <= 2 else 8.0
+	if bool(eff.get("on_play_upgrade_card", false)):
+		sc += 26.0 # 剃刀牙：战斗中出牌永久升级
+	if bool(eff.get("on_card_added_duplicate", false)):
+		sc += 16.0 if act_num <= 2 else 6.0 # 宾邦：拿牌自动双份
+	if int(eff.get("start_upgrade_draw_pile", 0)) > 0:
+		sc += 2.6 * float(int(eff.get("start_upgrade_draw_pile", 0)))
+	if bool(eff.get("start_upgrade_first_hand", false)):
+		sc += 10.0
+	if int(eff.get("extra_reward_card_choice", 0)) > 0:
+		sc += float(int(eff.get("extra_reward_card_choice", 0))) * (10.5 if act_num <= 2 else 3.5)
+	if bool(eff.get("no_damage_upgrade_rewards", false)):
+		sc += 14.0 if act_num <= 2 else 5.0
 
 	var p_add: Variant = eff.get("pickup_add_random_cards", null)
 	if p_add is Dictionary:
@@ -1389,7 +1456,7 @@ static func score_relic(
 	if p_brel > 0:
 		sc += float(p_brel) * 16.0
 
-	# 4. 战斗永久属性、续航、格挡、全五职业跨职业动态资源估值与金币/血量（彻底解除 role_id 单职业绑死！）
+	# 4. 战斗永久属性、开局双方状态、保命防暴毙、续航、格挡与全五职业跨职业动态资源估值
 	var d_has_orb: bool = (role_id == "classic_defect")
 	var d_has_star: bool = (role_id == "classic_regent")
 	var d_has_osty: bool = (role_id == "classic_necrobinder")
@@ -1410,46 +1477,188 @@ static func score_relic(
 				d_poison_cnt += 1
 			if rdef.has_tag("discard"):
 				d_discard_cnt += 1
+
+	# 4.1 宇宙级免死减伤与开局玩家状态（start_player_status 覆盖全游 31 件核心遗物！）
+	if int(eff.get("max_hp_loss_per_turn", 0)) > 0:
+		sc += 46.0 # 律动残余：每回合最多掉 20 血，A10 终局防女王/实验体/沙漏秒杀第一神器！
+	var sp_st: Variant = eff.get("start_player_status", null)
+	if sp_st is Dictionary:
+		for st_k in (sp_st as Dictionary).keys():
+			var st_v: float = float(int((sp_st as Dictionary)[st_k]))
+			match str(st_k):
+				"intangible":
+					sc += st_v * 26.0 # 开局无实体：前两回合近乎无敌！
+				"metallicize", "plating":
+					sc += st_v * 4.8 # 钗(7层金属化)/钨合金棒/护喉：每回合自动叠甲神技！
+				"next_card_double":
+					sc += st_v * 20.0 # 佩尔的增生组织/飞斧：开局首牌双发！
+				"strength", "dexterity":
+					sc += st_v * 14.0
+				"focus":
+					sc += st_v * (15.0 if d_has_orb else 1.5)
+				"ritual":
+					sc += st_v * 18.0 # 烤面包手套/硫磺：每回合滚雪球加力量！
+				"buffer":
+					sc += st_v * 14.0 # 蜥蜴尾巴/钨合金棒：抵挡一次全额掉血！
+				"thorns":
+					sc += st_v * 4.0
+				"artifact":
+					sc += st_v * 9.0
+				"vigor":
+					sc += st_v * 2.0
+
+	# 4.2 开局全体敌人状态（含正面虚弱/易伤/灾厄/毒 与 负面送敌力量！）
+	var sae_st: Variant = eff.get("start_all_enemies_status", null)
+	if sae_st is Dictionary:
+		for es_k in (sae_st as Dictionary).keys():
+			var es_v: float = float(int((sae_st as Dictionary)[es_k]))
+			match str(es_k):
+				"weak":
+					sc += es_v * 9.0
+				"vulnerable":
+					sc += es_v * 9.5
+				"doom":
+					sc += es_v * 2.2
+				"poison":
+					sc += es_v * 2.8
+				"strength":
+					sc -= es_v * 14.0 # 贤者之石/硫磺给敌人开局加力量，必须精确扣减风险成本！
+
+	# 4.3 格挡/保留甲/翻倍甲/续航/进攻触发器
 	sc += float(int(eff.get("pickup_start_strength", 0)) + int(eff.get("start_strength", 0))) * 14.0
 	sc += float(int(eff.get("pickup_start_dexterity", 0)) + int(eff.get("start_dexterity", 0))) * 14.0
+	sc += float(int(eff.get("elite_start_strength", 0))) * 8.5
 	sc += float(int(eff.get("start_block", 0))) * 1.4
+	sc += float(int(eff.get("retain_block_cap", 0))) * 1.35
+	if bool(eff.get("first_block_double", false)):
+		sc += 18.0
+	if int(eff.get("periodic_block_double_cd", 0)) > 0:
+		sc += 20.0
+	sc += float(int(eff.get("turn_end_block_if_zero", 0))) * 2.4
+	if eff.get("turn_start_block_on_turn", null) is Dictionary:
+		sc += float(int((eff["turn_start_block_on_turn"] as Dictionary).get("block", 0))) * 1.15
+	sc += float(int(eff.get("on_play_attack_block", 0))) * 12.0
+	sc += float(int(eff.get("on_shuffle_block", 0))) * 2.0
+	sc += float(int(eff.get("first_power_block", 0))) * 1.6
+	sc += float(int(eff.get("turn_end_block_if_no_attack", 0))) * 2.0
 	sc += float(int(eff.get("post_combat_heal", 0))) * 4.2
+	sc += float(int(eff.get("start_heal", 0))) * 3.8
+	sc += float(int(eff.get("boss_start_heal", 0))) * 0.95
+	if eff.get("post_combat_low_hp_heal", null) is Dictionary:
+		sc += float(int((eff["post_combat_low_hp_heal"] as Dictionary).get("heal", 0))) * 2.1
+	sc += float(int(eff.get("rest_extra_heal", 0))) * (0.95 if role_id != "classic_ironclad" else 0.55)
+	if bool(eff.get("first_turn_hp_loss_heal", false)):
+		sc += 16.0
+	sc += float(int(eff.get("shop_enter_heal", 0))) * 1.2
+	sc += float(int(eff.get("on_card_added_heal_every_5", 0))) * 0.55
+	sc += float(int(eff.get("rest_enter_heal_per_5_cards", 0))) * 3.2
+	sc += float(int(eff.get("post_combat_max_hp", 0))) * (12.0 if act_num <= 2 else 5.0)
+	sc += float(int(eff.get("on_card_added_max_hp", 0)) + int(eff.get("on_gold_gained_max_hp", 0))) * 9.0
 	sc += float(int(eff.get("elite_enemy_hp_reduce_pct", 0))) * 0.9
+
+	var ena_st: Variant = eff.get("every_n_attacks_same_turn", null)
+	if ena_st is Dictionary:
+		var ena_d: Dictionary = ena_st as Dictionary
+		if int(ena_d.get("strength", 0)) > 0 or int(ena_d.get("dexterity", 0)) > 0:
+			sc += 22.0 # 手里剑/苦无/螺旋飞镖：A10 顶级攻防成长神器！
+		elif int(ena_d.get("block", 0)) > 0:
+			sc += 15.0 # 折扇
+		else:
+			sc += 12.0
+	sc += float(eff.get("weak_extra_pct", 0.0)) * 110.0
+	sc += float(eff.get("vulnerable_extra_pct", 0.0)) * 85.0
+	sc += float(int(eff.get("strike_bonus_damage", 0))) * 2.8
+	sc += float(int(eff.get("zero_cost_bonus_damage", 0))) * 3.5
+	sc += float(int(eff.get("start_all_enemies_damage", 0))) * 1.6
+	sc += float(int(eff.get("turn_start_aoe_damage", 0))) * 4.5
+	if int(eff.get("turn_start_aoe_damage_turn_scaled", 0)) > 0:
+		sc += 14.0
+	if eff.get("turn_end_aoe_damage_on_turn", null) is Dictionary:
+		sc += 14.0
+	sc += float(int(eff.get("start_forge", 0))) * 1.6
+	if bool(eff.get("first_strength_double", false)):
+		sc += 14.0
+	if bool(eff.get("first_debuff_card_double", false)):
+		sc += 15.0
+	if eff.get("turn_start_status_on_turn", null) is Dictionary:
+		sc += 16.0
+	if eff.get("low_hp_strength", null) is Dictionary:
+		sc += 14.0
+	if eff.get("every_n_skills_same_turn", null) is Dictionary:
+		sc += 14.0
+	if int(eff.get("every_n_attacks_combat_double", 0)) > 0:
+		sc += 15.0
+	sc += float(int(eff.get("on_play_power_aoe_damage", 0))) * 1.6
+	if eff.get("turn_end_random_dmg_if_block_gte", null) is Dictionary:
+		sc += 13.0
+	sc += float(int(eff.get("on_exhaust_aoe_damage", 0))) * 3.5
+	if int(eff.get("rest_allow_strength", 0)) > 0:
+		sc += 12.0 if act_num <= 2 else 5.0
+	if int(eff.get("combat_gold_bonus", 0)) > 0:
+		sc += float(int(eff.get("combat_gold_bonus", 0))) * (0.45 if act_num <= 2 else 0.10)
+	if int(eff.get("combat_gold_pct", 0)) > 0:
+		sc += float(int(eff.get("combat_gold_pct", 0))) * (0.35 if act_num <= 2 else 0.08)
+
+	# 4.4 职业生态资源估值（球/星/奥斯提/毒/弃牌）
 	sc += float(int(eff.get("orb_slots_bonus", 0))) * (12.0 if d_has_orb else 0.0)
 	if not str(eff.get("start_orb", "")).is_empty():
 		sc += 14.0 if d_has_orb else 7.0
+	if bool(eff.get("turn_start_evoke_if_damaged_last_turn", false)) and d_has_orb:
+		sc += 14.0
+	if eff.get("every_n_orbs_aoe_damage", null) is Dictionary and d_has_orb:
+		sc += 15.0
 	sc += float(int(eff.get("start_stars", 0))) * (4.5 if d_has_star else 0.5)
+	sc += float(int(eff.get("turn_end_gain_stars", 0))) * (10.0 if d_has_star else 1.0)
 	sc += float(int(eff.get("start_summon_osty", 0))) * (3.8 if d_has_osty else 1.5)
+	sc += float(int(eff.get("on_osty_attack_block", 0))) * (8.0 if d_has_osty else 0.0)
 	if rid in ["data_disk", "gold_plated_cables"] and not d_has_orb:
 		sc -= 14.0
 	if rid == "snecko_skull" and d_poison_cnt < 2:
 		sc -= 12.0
-	if rid in ["tough_bandages", "ting_sha"] and d_discard_cnt < 2:
+	if rid in ["tough_bandages", "ting_sha", "tingsha"] and d_discard_cnt < 2:
 		sc -= 12.0
+
+	# 4.5 金币、血量与负面副作用精确扣分
 	if int(eff.get("pickup_gold", 0)) > 0:
 		sc += float(int(eff.get("pickup_gold", 0))) * 0.085
 	elif int(eff.get("pickup_gold", 0)) <= -9000:
-		sc -= 5.0 # Act1 99金失去代价很小，绝不因为丢99金就放弃华美发束！
+		sc -= 5.0
 	var p_mhp: int = int(eff.get("pickup_max_hp", 0))
 	if p_mhp > 0:
 		sc += float(p_mhp) * 1.35
 	elif p_mhp < 0:
 		sc += float(p_mhp) * 1.8
 	var p_heal: int = int(eff.get("pickup_heal", 0))
-	if p_heal < 0:
+	if p_heal > 0:
+		sc += float(p_heal) * (0.45 if hp_ratio < 0.72 else 0.15)
+	elif p_heal < 0:
 		sc -= float(absi(p_heal)) * (1.2 if hp_ratio >= 0.72 else 2.6)
 	var p_curse: int = int(eff.get("pickup_curse_count", 0))
 	if p_curse > 0:
 		sc -= float(p_curse) * 11.0
+	var p_dazed: int = int(eff.get("start_dazed_in_draw", 0))
+	if p_dazed > 0:
+		sc -= float(p_dazed) * 3.8
+	var p_hploss: int = int(eff.get("start_hp_loss", 0))
+	if p_hploss > 0:
+		sc -= float(p_hploss) * 4.8
+	var p_eth: int = int(eff.get("start_hand_random_ethereal", 0))
+	if p_eth > 0:
+		sc -= float(p_eth) * 3.5
+	if bool(eff.get("flavor_only", false)):
+		sc -= 16.0 # 纯装饰/无实效道具（如商人的地毯？？？），绝不浪费先古名额或金币！
 
-	# 5. 知名 STS2 顶级先古/商店遗物额外精准评分与负面陷阱避坑
+	# 5. 特殊硬编码机制神装精准补分与负面陷阱避坑（避免与上方 effects 重复双计分）
 	match rid:
-		"runic_pyramid", "black_star", "war_hammer", "brilliant_scarf", "touch_of_orobas", "signet_ring", "silken_tress":
+		"runic_pyramid", "black_star", "war_hammer", "brilliant_scarf", "signet_ring":
 			sc += 20.0
+		"silken_tress":
+			# 静默 Act 1 清空金币塞 2 张随机高费稀有卡极易卡死开局；其余职业及中后期仍属顶级先古赐福！
+			sc += 4.0 if (role_id == "classic_silent" and act_num == 1) else 18.0
 		"snecko_eye":
 			sc += 6.0 if role_id == "classic_silent" else 18.0
-		"membership_card", "courier", "bag_of_preparation", "anchor", "horn_cleat", "captains_wheel", "preserved_insect", "meat_on_the_bone", "incense_burner", "tungsten_rod", "torii", "fossilized_helix", "paper_krane", "paper_phrog", "mummified_hand", "shuriken", "kunai", "ornamental_fan", "pen_nib", "akabeko", "orichalcum", "lantern", "happy_flower", "vajra", "oddly_smooth_stone", "bronze_scales", "bag_of_marbles", "white_beast_statue", "sacred_bark", "potion_belt", "data_disk", "gold_plated_cables", "snecko_skull", "tough_bandages", "ting_sha", "gambling_chip", "pocketwatch":
-			sc += 18.0
+		"courier", "bag_of_preparation", "anchor", "horn_cleat", "preserved_insect", "incense_burner", "torii", "fossilized_helix", "lantern", "happy_flower", "white_beast_statue", "sacred_bark", "potion_belt", "snecko_skull", "tough_bandages", "ting_sha", "tingsha", "gambling_chip":
+			sc += 16.0
 		"sozu":
 			# 添水 +1 能量但禁用后续药水掉落：有其他能量神装时优先选别的，无其他能量装时仍远胜普通装
 			sc -= 12.0
