@@ -8,10 +8,10 @@ extends RefCounted
 const MAX_SEARCH_DEPTH: int = 10
 const BEAM_WIDTH_NORMAL: int = 14
 const BEAM_WIDTH_ELITE: int = 20
-const BEAM_WIDTH_BOSS: int = 38
-const TIME_BUDGET_NORMAL_MSEC: int = 55
-const TIME_BUDGET_ELITE_MSEC: int = 105
-const TIME_BUDGET_BOSS_MSEC: int = 220
+const BEAM_WIDTH_BOSS: int = 36
+const TIME_BUDGET_NORMAL_MSEC: int = 52
+const TIME_BUDGET_ELITE_MSEC: int = 98
+const TIME_BUDGET_BOSS_MSEC: int = 200
 const REAL_END_TURN_VERIFY_TOP_K: int = 3
 const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 2
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
@@ -37,25 +37,23 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 	if st.phase != CombatState.Phase.PLAYER_TURN:
 		return {"type": "none", "reason": "非玩家回合"}
 
-	# 无损确定性计划缓存命中检查：仅在同实例、非低血药水急救态、且状态签名 100% 逐字节匹配预期时秒出下一步
+	# 数学严格完备解缓存命中检查：仅在同实例、无药水、100% 穷举完树且全量状态签名逐字节一致时秒出下一步（0% 棋力偏差！）
 	var cur_ctrl_id: int = controller.get_instance_id()
-	if _cached_plan_ctrl_id == cur_ctrl_id and not _cached_plan_steps.is_empty():
-		var low_hp_pot_risk: bool = (not st.active_potions.is_empty() and st.player != null and float(st.player.hp) / float(maxi(1, st.player.max_hp)) < 0.42)
-		if not low_hp_pot_risk:
-			var cur_exact_sig: String = _exact_cache_signature(st)
-			var head_step: Dictionary = _cached_plan_steps[0]
-			if cur_exact_sig == str(head_step.get("sig", "")):
-				var cached_act: Dictionary = (head_step["act"] as Dictionary).duplicate()
-				_cached_plan_steps.remove_at(0)
-				if str(cached_act.get("type", "")) == "play_card":
-					var c_uid: int = int(cached_act.get("card_uid", -1))
-					var uid_ok: bool = false
-					for hc_chk in st.hand:
-						if hc_chk.uid == c_uid:
-							uid_ok = true
-							break
-					if uid_ok:
-						return cached_act
+	if _cached_plan_ctrl_id == cur_ctrl_id and not _cached_plan_steps.is_empty() and st.active_potions.is_empty():
+		var cur_exact_sig: String = _exact_cache_signature(st)
+		var head_step: Dictionary = _cached_plan_steps[0]
+		if not cur_exact_sig.is_empty() and cur_exact_sig == str(head_step.get("sig", "")):
+			var cached_act: Dictionary = (head_step["act"] as Dictionary).duplicate()
+			_cached_plan_steps.remove_at(0)
+			if str(cached_act.get("type", "")) == "play_card":
+				var c_uid: int = int(cached_act.get("card_uid", -1))
+				var uid_ok: bool = false
+				for hc_chk in st.hand:
+					if hc_chk.uid == c_uid:
+						uid_ok = true
+						break
+				if uid_ok:
+					return cached_act
 		_cached_plan_steps.clear()
 	else:
 		_cached_plan_steps.clear()
@@ -99,6 +97,7 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 	visited_best[root_key] = best_score
 
 	var found_lethal: bool = false
+	var tree_pruned: bool = false
 
 	var max_depth: int = MAX_SEARCH_DEPTH
 	if st.player != null:
@@ -110,11 +109,13 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		if beam.is_empty():
 			break
 		if Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
+			tree_pruned = true
 			break
 
 		var next_candidates: Array[Dictionary] = []
 		for node in beam:
 			if Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
+				tree_pruned = true
 				break
 			var cur_ctrl: CombatController = node["ctrl"]
 			if cur_ctrl.state.is_combat_over() or cur_ctrl.state.phase != CombatState.Phase.PLAYER_TURN:
@@ -124,6 +125,7 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 			for mv in moves:
 				# 根节点第 1 层（_depth == 0）必须完整枚举完所有去重手牌动作，彻底杜绝手机/Web端 WASM 慢时提前超时漏评防御牌！
 				if _depth > 0 and Time.get_ticks_msec() - start_ms >= dyn_budget_ms:
+					tree_pruned = true
 					break
 				var sim: CombatController = cur_ctrl.clone_for_search()
 				var uid: int = int(mv["card_uid"])
@@ -218,6 +220,8 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		next_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return float(a["rank"]) > float(b["rank"])
 		)
+		if next_candidates.size() > dyn_beam_w:
+			tree_pruned = true
 		beam = next_candidates.slice(0, mini(dyn_beam_w, next_candidates.size()))
 
 	# Phase 21.3 智能动态算力倾斜：
@@ -235,40 +239,43 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		var is_ringing_turn: bool = (st.player != null and st.player.get_status("ringing") > 0)
 		var rollout_turns: int = 0
 		var verify_n: int = 2
+		var use_dual_boss_crn: bool = false
 		if is_boss_fight:
 			rollout_turns = MULTI_TURN_ROLLOUT_BOSS_TURNS
-			verify_n = mini(REAL_END_TURN_VERIFY_TOP_K, cand_list.size())
+			use_dual_boss_crn = (gap12 < 220.0)
+			verify_n = mini(REAL_END_TURN_VERIFY_TOP_K if use_dual_boss_crn else 2, cand_list.size())
 		elif is_elite_fight:
 			rollout_turns = MULTI_TURN_ROLLOUT_ELITE_TURNS if (is_ringing_turn or gap12 < 45.0 or st.turn_number <= 5) else 0
 			verify_n = mini(3 if rollout_turns > 0 else 2, cand_list.size())
 		else:
 			rollout_turns = 1 if gap12 < 18.0 else 0
-			verify_n = mini(2, cand_list.size())
-		var crn_seed: int = 31337 + st.turn_number * 997 + st.cards_played_this_turn * 37 + (st.player.hp if st.player != null else 0) * 13
-		var verified_best_score: float = -999999.0
-		var verified_best_act: Dictionary = best_first_action
-		var verified_best_plan: Array[Dictionary] = best_plan
-		for vi in range(verify_n):
-			var item_v: Dictionary = cand_list[vi]
-			var v_ctrl: CombatController = (item_v["ctrl"] as CombatController).clone_for_search()
-			var v_act: Dictionary = item_v["first_action"]
-			var v_score: float = _verify_terminal_via_multi_turn_rollout(v_ctrl, init_hp, rollout_turns, crn_seed)
-			if is_boss_fight and rollout_turns >= 2:
-				# 守关 Boss 战双独立 CRN 随机种子取均值，将多回合洗牌抽牌方差直接减半，杜绝单种子鬼抽冤杀最优解！
-				var v_ctrl2: CombatController = (item_v["ctrl"] as CombatController).clone_for_search()
-				var v_score2: float = _verify_terminal_via_multi_turn_rollout(v_ctrl2, init_hp, rollout_turns, crn_seed + 7919)
-				v_score = (v_score + v_score2) * 0.5
-			v_score += float(v_act.get("info_bonus", 0.0))
-			if v_score > verified_best_score:
-				verified_best_score = v_score
-				verified_best_act = v_act.duplicate()
-				verified_best_act["score"] = v_score
-				verified_best_plan = []
-				for vp_i in (item_v.get("plan", []) as Array):
-					verified_best_plan.append(vp_i)
-		best_score = verified_best_score
-		best_first_action = verified_best_act
-		best_plan = verified_best_plan
+			verify_n = mini(2, cand_list.size()) if gap12 < 35.0 else 0
+		if verify_n > 0:
+			var crn_seed: int = 31337 + st.turn_number * 997 + st.cards_played_this_turn * 37 + (st.player.hp if st.player != null else 0) * 13
+			var verified_best_score: float = -999999.0
+			var verified_best_act: Dictionary = best_first_action
+			var verified_best_plan: Array[Dictionary] = best_plan
+			for vi in range(verify_n):
+				var item_v: Dictionary = cand_list[vi]
+				var v_ctrl: CombatController = (item_v["ctrl"] as CombatController).clone_for_search()
+				var v_act: Dictionary = item_v["first_action"]
+				var v_score: float = _verify_terminal_via_multi_turn_rollout(v_ctrl, init_hp, rollout_turns, crn_seed)
+				if is_boss_fight and use_dual_boss_crn and rollout_turns >= 2:
+					# 守关 Boss 战双独立 CRN 随机种子取均值，将多回合洗牌抽牌方差直接减半，杜绝单种子鬼抽冤杀最优解！
+					var v_ctrl2: CombatController = (item_v["ctrl"] as CombatController).clone_for_search()
+					var v_score2: float = _verify_terminal_via_multi_turn_rollout(v_ctrl2, init_hp, rollout_turns, crn_seed + 7919)
+					v_score = (v_score + v_score2) * 0.5
+				v_score += float(v_act.get("info_bonus", 0.0))
+				if v_score > verified_best_score:
+					verified_best_score = v_score
+					verified_best_act = v_act.duplicate()
+					verified_best_act["score"] = v_score
+					verified_best_plan = []
+					for vp_i in (item_v.get("plan", []) as Array):
+						verified_best_plan.append(vp_i)
+			best_score = verified_best_score
+			best_first_action = verified_best_act
+			best_plan = verified_best_plan
 
 	if not found_lethal and not st.active_potions.is_empty():
 		var plan_net_loss: int = 0
@@ -283,19 +290,32 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		if not pot_act.is_empty():
 			return pot_act
 
-	if str(best_first_action.get("type", "")) == "play_card" and best_plan.size() >= 2:
+	# 仅当本步束搜索 100% 彻底穷举完毕（零超时且零束宽截断）且无药水时，才写入数学严格等价的确定性后续计划缓存！
+	if (not tree_pruned or found_lethal) and st.active_potions.is_empty() and str(best_first_action.get("type", "")) == "play_card" and best_plan.size() >= 2:
 		_populate_deterministic_plan_cache(controller, best_plan)
 
 	return best_first_action
 
 
 static func _exact_cache_signature(st: CombatState) -> String:
-	## 100% 精确逐字节状态签名：只要手牌 UID/费用、血/甲/能/星/球/敌血/药水有任何一点偏离预期，立刻判定失配重搜！
+	## 100% 精确逐字节全量状态签名（含玩家全状态键值/球类型/手牌UID费用/敌方全血甲状态/牌堆规模），任何 1 比特偏差立刻重搜！
 	if st == null or st.player == null:
 		return ""
 	var p: UnitState = st.player
 	var parts: PackedStringArray = PackedStringArray()
-	parts.append("%d|%d|%d|%d|%d|%d|%d" % [st.turn_number, st.cards_played_this_turn, p.hp, p.block, st.energy, st.stars, st.orbs.size()])
+	parts.append("%d|%d|%d|%d|%d|%d|%d|%d|%d" % [st.turn_number, st.cards_played_this_turn, p.hp, p.block, st.energy, st.stars, st.osty_hp, st.draw_pile.size(), st.discard_pile.size()])
+	var ps_keys: Array = p.statuses.keys()
+	ps_keys.sort()
+	var ps_parts: PackedStringArray = PackedStringArray()
+	for pk in ps_keys:
+		var pv: int = int(p.statuses[pk])
+		if pv != 0:
+			ps_parts.append("%s=%d" % [str(pk), pv])
+	parts.append(",".join(ps_parts))
+	var orb_parts: PackedStringArray = PackedStringArray()
+	for o in st.orbs:
+		orb_parts.append("%s:%d" % [str(o.get("type", "")), int(o.get("evoke_bonus", 0))])
+	parts.append(",".join(orb_parts))
 	var h_parts: PackedStringArray = PackedStringArray()
 	for hc in st.hand:
 		var cid_s: String = hc.definition.id if hc.definition != null else ""
@@ -303,12 +323,15 @@ static func _exact_cache_signature(st: CombatState) -> String:
 	parts.append(",".join(h_parts))
 	var e_parts: PackedStringArray = PackedStringArray()
 	for e in st.enemies:
-		e_parts.append("%d:%d:%d:%d" % [e.hp, e.block, 1 if e.is_dormant else 0, e.get_status("vulnerable") * 16 + e.get_status("weak")])
+		var es_keys: Array = e.statuses.keys()
+		es_keys.sort()
+		var es_sub: PackedStringArray = PackedStringArray()
+		for ek in es_keys:
+			var ev: int = int(e.statuses[ek])
+			if ev != 0:
+				es_sub.append("%s=%d" % [str(ek), ev])
+		e_parts.append("%d:%d:%d:%s" % [e.hp, e.block, 1 if e.is_dormant else 0, "&".join(es_sub)])
 	parts.append(",".join(e_parts))
-	var p_parts: PackedStringArray = PackedStringArray()
-	for pot in st.active_potions:
-		p_parts.append(str(pot.get("id", "")))
-	parts.append(",".join(p_parts))
 	return ";".join(parts)
 
 

@@ -393,8 +393,8 @@ static func _apply_counterfactual_combat_simulation(
 	## 复制当前真实牌组+遗物，将 Top-K 候选分别加入牌组 vs 跳过(Skip)，共享相同战斗随机种子(CRN)真刀真枪对战 2 场标杆考官战！
 	var t0: int = Time.get_ticks_msec()
 	var req_budget_ms: int = maxi(80, int(context.get("sim_budget_ms", SIM_TIME_BUDGET_MSEC)))
-	# UI 实时界面维持 240ms 丝滑零卡顿；云端深度评测（>=350ms）依托确定性计划缓存省出的海量算力，满血恢复 560ms 全员无剪枝 3 场考场！
-	var budget_ms: int = maxi(560, req_budget_ms) if req_budget_ms >= 350 else req_budget_ms
+	# UI 实时界面维持 240ms 丝滑零卡顿；云端深度评测（>=350ms）精确锁定 AI-v48 原版 520ms 全员无剪枝 3 场考场！
+	var budget_ms: int = maxi(520, req_budget_ms) if req_budget_ms >= 350 else req_budget_ms
 	var stage_index: int = maxi(0, int(context.get("stage_index", 0)))
 	var diff_lv: int = clampi(int(context.get("difficulty_level", 5)), 1, 5)
 	var max_hp: int = maxi(30, int(context.get("max_hp", 80)))
