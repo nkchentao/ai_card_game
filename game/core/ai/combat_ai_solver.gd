@@ -8,10 +8,10 @@ extends RefCounted
 const MAX_SEARCH_DEPTH: int = 10
 const BEAM_WIDTH_NORMAL: int = 14
 const BEAM_WIDTH_ELITE: int = 20
-const BEAM_WIDTH_BOSS: int = 36
+const BEAM_WIDTH_BOSS: int = 40
 const TIME_BUDGET_NORMAL_MSEC: int = 52
 const TIME_BUDGET_ELITE_MSEC: int = 98
-const TIME_BUDGET_BOSS_MSEC: int = 200
+const TIME_BUDGET_BOSS_MSEC: int = 230
 const REAL_END_TURN_VERIFY_TOP_K: int = 3
 const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 2
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
@@ -549,7 +549,7 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		if e.id == "knowledge_demon":
 			focus_m += 0.65
 		if e.id == "mecha_knight":
-			focus_m += 0.35
+			focus_m += 0.58
 		if e.get_status("withering_presence") > 0:
 			focus_m += 0.68
 		if dormant_reattach_r >= 1 and e.get_status("reattach") > 0:
@@ -1485,7 +1485,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if e.id == "knowledge_demon":
 			focus_mult += 0.65 # 知识恶魔每4回合回30血+2力且T9挂懒惰限打3牌，趁早全力压血抢杀！
 		if e.id == "mecha_knight":
-			focus_mult += 0.35 # Act 3 345血机甲骑士每4回合+5力重斩46伤，必须果断抢杀！
+			focus_mult += 0.58 # Act 3 345血机甲骑士每4回合+5力重斩46伤，必须全力速杀防T5+一刀劈死！
 		if e.get_status("withering_presence") > 0:
 			focus_mult += 0.68 # 永世沙漏每3回合+3力+33甲+2灼伤，必须全力压血抢杀！
 		if dormant_reattach_e >= 1 and e.get_status("reattach") > 0:

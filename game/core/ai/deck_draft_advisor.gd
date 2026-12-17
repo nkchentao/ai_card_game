@@ -35,7 +35,8 @@ const UNIQUE_NO_DUP_POWERS: Array[String] = [
 	"barricade", "corruption", "dark_embrace", "well_laid_plans", "demon_form",
 	"echo_form", "reaper_form", "forbidden_grimoire", "unmovable", "master_planner",
 	"creative_ai", "tools_of_the_trade", "infinite_blades", "void_form", "the_sealed_throne",
-	"wraith_form", "hellraiser", "feral", "tracking", "countdown", "noxious_fumes"
+	"wraith_form", "hellraiser", "feral", "tracking", "countdown", "noxious_fumes",
+	"fan_of_knives", "electrodynamics", "phantom_blades"
 ]
 
 # A10 终局必胜核心神卡表（五角色全融合核心成长/防线/运转引擎：第 1 张严禁被短视 1-ply 模拟一票否决！）
@@ -616,7 +617,7 @@ static func choose_best_upgrade_by_sim(
 	var max_hp: int = maxi(30, int(context.get("max_hp", 80)))
 	var bonuses_base: Dictionary = (context["run_bonuses"] as Dictionary).duplicate(true) if (context.get("run_bonuses", null) is Dictionary) else {"max_energy": 3, "start_strength": 0, "start_dexterity": 0, "bonus_draw": 0, "relics": owned_relics.duplicate(true)}
 	var t0: int = Time.get_ticks_msec()
-	var budget_ms: int = 260
+	var budget_ms: int = 220
 	var seed_u: int = 61900 + deck_ids.size() * 43
 	var best_idx: int = int(cands[0]["idx"])
 	var best_fit: float = -99999.0
@@ -1688,8 +1689,8 @@ static func score_relic(
 		"war_hammer":
 			sc += 20.0
 		"silken_tress":
-			# 华美发束本身已有 auto_upgrade(all)+2升级稀有卡(=72分)；非静默保持强推，静默 Act 1 精准降权避开3费砖头卡死！
-			sc += -16.0 if (role_id == "classic_silent" and act_num == 1) else 12.0
+			# 华美发束本身已有 auto_upgrade(all)+2升级稀有卡(=72分)；静默 Act 1 12基础牌极易被2张3费稀有砖头卡死前4战，直接压至36分彻底避坑；非静默继续猛吃！
+			sc += -36.0 if (role_id == "classic_silent" and act_num == 1) else 12.0
 		"snecko_eye":
 			# 异蛇之眼（基础16 + 2抽46 - 混乱18 = 44分）：全五角色混池高费强卡极多，非静默加分至 58 分与能量装齐平，静默保留 44 分不强抢！
 			sc += 0.0 if role_id == "classic_silent" else (16.0 if d_high_cost_cnt >= 3 else 10.0)
