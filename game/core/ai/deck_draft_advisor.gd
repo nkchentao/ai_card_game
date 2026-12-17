@@ -35,7 +35,7 @@ const UNIQUE_NO_DUP_POWERS: Array[String] = [
 	"barricade", "corruption", "dark_embrace", "well_laid_plans", "demon_form",
 	"echo_form", "reaper_form", "forbidden_grimoire", "unmovable", "master_planner",
 	"creative_ai", "tools_of_the_trade", "infinite_blades", "void_form", "the_sealed_throne",
-	"wraith_form", "hellraiser", "feral", "tracking", "countdown"
+	"wraith_form", "hellraiser", "feral", "tracking", "countdown", "noxious_fumes"
 ]
 
 # A10 终局必胜核心神卡表（五角色全融合核心成长/防线/运转引擎：第 1 张严禁被短视 1-ply 模拟一票否决！）
@@ -223,13 +223,18 @@ static func evaluate_offer_cards(
 		var copies: int = pre_copies_g
 		if copies >= 1 and def.id in ["fight_me", "end_of_days"]:
 			penalty += 22.0
-		if copies >= 1 and def.id in ["supercritical", "big_bang"]:
-			penalty += 8.5
+		if copies >= 1 and def.id in ["supercritical", "big_bang", "rainbow"]:
+			penalty += 18.0
+		if copies >= 1 and def.id == "offering":
+			penalty += 11.0
+		# 防“全过牌产费零输出”空转死卡组：已有 >=3 张产费牌且输出牌不足 5 张时，严控继续抓无伤无甲纯产费/过牌卡！
+		if int(profile["energy_gen_count"]) >= 3 and int(profile["non_basic_atk_cnt"]) < 5 and float(m["dmg"]) < 1.0 and float(m["blk"]) < 1.0 and (bool(m["generates_energy"]) or d_card >= 2.0):
+			penalty += 5.5
 		if def.type == "power":
 			if copies >= 1 and UNIQUE_NO_DUP_POWERS.has(def.id):
 				penalty += 20.0 # 唯一性关键能力牌绝不重复抓第 2 张！
 			elif copies >= 1:
-				penalty += float(copies) * 4.5
+				penalty += float(copies) * 8.0
 			# 3 费超高费慢热大能力在 Act 1 只有 3 费时极易卡死暴毙
 			if c_card >= 3.0 and base_e <= 3.0 and stage_index < 12:
 				penalty += 7.5

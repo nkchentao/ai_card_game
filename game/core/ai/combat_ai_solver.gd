@@ -408,7 +408,7 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		if e.id == "mecha_knight":
 			focus_m += 0.35
 		if e.get_status("withering_presence") > 0:
-			focus_m += 0.58
+			focus_m += 0.68
 		if dormant_reattach_r >= 1 and e.get_status("reattach") > 0:
 			focus_m += 0.55
 		if e.get_status("enrage") > 0 and e.hp <= 130:
@@ -466,9 +466,10 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	for ew_r in st.enemies:
 		if ew_r.is_alive() and not ew_r.is_dormant and ew_r.get_status("withering_presence") > 0:
 			has_withering_r = true
-			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 1.8
-	var burn_hand_pen_r: float = 16.5 if has_withering_r else 12.5
-	var burn_pile_pen_r: float = 17.0 if has_withering_r else 13.0
+			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 1.0
+	var ai_burn_red_r: float = 2.5 if p.get_status("afterimage") > 0 else 0.0
+	var burn_hand_pen_r: float = (11.5 - ai_burn_red_r) if has_withering_r else 11.5
+	var burn_pile_pen_r: float = (12.0 - ai_burn_red_r) if has_withering_r else 12.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
@@ -555,7 +556,11 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 	for pi in range(st.active_potions.size()):
 		var pid: String = str(st.active_potions[pi].get("id", ""))
 		# 多形态进化 Boss（实验体形态1/2，adaptable > 0）死后会清空全部敌方减益，形态1严禁浪费；形态2若血线跌破55%危机则解锁交出减益药活进形态3！
+		# 同时严禁把甲虫汁/恐惧/虚弱/毒/灾厄等顶级减益药直接砸在带人工制品(artifact > 0，如永世沙漏3层)的敌方身上白白吞掉！
 		var is_enemy_debuff_pot: bool = pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]
+		var tgt_debuff_e: UnitState = st.enemies[burst_tgt] if burst_tgt < st.enemies.size() else null
+		if is_enemy_debuff_pot and tgt_debuff_e != null and tgt_debuff_e.get_status("artifact") > 0:
+			continue
 		if target_will_reset and is_enemy_debuff_pot and (target_adapt_lv >= 2 or hp_ratio >= 0.55):
 			continue
 		# 守关 Boss 战与 Act 3 危急超级精英（灵魂枢纽/机甲骑士/三骑士团伙 >=240血且血线<85%或满药槽）：前3回合立刻倾泻核心增益/压制药水保命过关！
@@ -690,6 +695,8 @@ static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: fl
 					tgt_candidates.append(ei2)
 
 		for ti in tgt_candidates:
+			if not is_lethal_danger and pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"] and ti < st.enemies.size() and st.enemies[ti].get_status("artifact") > 0:
+				continue
 			var sim: CombatController = ctrl.clone_for_search()
 			sim.use_potion(pi, ti)
 			# 濒死危机时（is_lethal_danger）：若喝下回能/抽牌/发现/双发/敏捷/力量类药水，真实接着模拟打最多 4 张手牌验证能否靠出牌救命或反杀！
@@ -985,12 +992,16 @@ static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
 	if p == null or not p.is_alive():
 		return {"net_hp_loss": 999, "raw_incoming": 0, "eff_block": 0, "lethal": true}
 
-	# 1. 回合末自动结算的护甲（金属化、覆甲、地壳、冰球被动、藏锋剑匣护体、星界姿态）
+	# 1. 回合末自动结算的护甲（金属化、覆甲、地壳、冰球被动、藏锋剑匣护体、星界姿态、奥利哈钢、波纹水盆）
 	var auto_block: int = 0
 	auto_block += p.get_status("metallicize")
 	auto_block += p.get_status("plating")
 	auto_block += p.get_status("crust")
 	auto_block += p.get_status("astral_stance")
+	if p.block == 0:
+		auto_block += st.get_relic_effect_int("turn_end_block_if_zero")
+	if st.attacks_played_this_turn == 0:
+		auto_block += st.get_relic_effect_int("turn_end_block_if_no_attack")
 	if st.swordbox_ui_unlocked:
 		var eff_sheathed: int = st.sheathed_swords + (st.unsheathed_swords if p.get_status("boundless_sword_domain") > 0 else 0)
 		if eff_sheathed > 0:
@@ -1123,6 +1134,9 @@ static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
 					rem_buffer -= 1
 				else:
 					total_hp_loss += dl_d
+
+	# 律动残余（max_hp_loss_per_turn）：精确截断单回合最大失血上限（如 20 点），避免 AI 为超出上限的伤害白费防御或误判濒死乱交药水！
+	total_hp_loss = RelicEffectEngine.clamp_player_hp_loss(st, total_hp_loss)
 
 	return {
 		"net_hp_loss": total_hp_loss,
@@ -1311,7 +1325,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if e.id == "mecha_knight":
 			focus_mult += 0.35 # Act 3 345血机甲骑士每4回合+5力重斩46伤，必须果断抢杀！
 		if e.get_status("withering_presence") > 0:
-			focus_mult += 0.58 # 永世沙漏每3回合+3力+33甲+2灼伤，必须全力压血抢杀！
+			focus_mult += 0.68 # 永世沙漏每3回合+3力+33甲+2灼伤，必须全力压血抢杀！
 		if dormant_reattach_e >= 1 and e.get_status("reattach") > 0:
 			focus_mult += 0.55 # 残杀千足虫已有节假死休眠：趁2回合复活窗口全力收割剩余节直接秒杀全场！
 		if e.get_status("enrage") > 0 and e.hp <= 130:
@@ -1385,10 +1399,13 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	score -= total_enemy_block * 0.75
 	score += enemy_debuff_score
 
-	# 3. 保留护甲与防溢出护甲（非壁垒溢出护甲给 0 分，严禁在敌人不攻击时白打防御浪费费用！）
-	var keeps_block: bool = (p.get_status("barricade") > 0 or p.get_status("blur") > 0 or st.has_relic_effect_flag("calipers_keep_block"))
+	# 3. 保留护甲与防溢出护甲（精准对齐壁垒/残影与坚固钳子/钻石头冠 retain_block_cap；非保留溢出护甲 0 分！）
+	var keeps_block: bool = (p.get_status("barricade") > 0 or p.get_status("blur") > 0)
+	var retain_cap: int = st.get_relic_effect_int("retain_block_cap")
 	if keeps_block:
 		score += float(int(inc["rem_block"])) * 1.95
+	elif retain_cap > 0:
+		score += float(mini(int(inc["rem_block"]), retain_cap)) * 1.75
 	else:
 		score += 0.0
 
@@ -1426,14 +1443,15 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			burned_core_pen += (12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)) * ex_mult_e
 		score -= burned_core_pen
 
-	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环】适度防废牌乱刷，绝不锁死满血小刀/运转流输出！
+	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环】按真实期望扣分，绝不锁死满血小刀/运转流输出！
 	var has_withering_e: bool = false
 	for ew_e in st.enemies:
 		if ew_e.is_alive() and not ew_e.is_dormant and ew_e.get_status("withering_presence") > 0:
 			has_withering_e = true
-			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 1.8
-	var burn_hand_pen_e: float = 16.5 if has_withering_e else 12.5
-	var burn_pile_pen_e: float = 17.0 if has_withering_e else 13.0
+			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 1.0
+	var ai_burn_red_e: float = 2.5 if p.get_status("afterimage") > 0 else 0.0
+	var burn_hand_pen_e: float = (11.5 - ai_burn_red_e) if has_withering_e else 11.5
+	var burn_pile_pen_e: float = (12.0 - ai_burn_red_e) if has_withering_e else 12.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
