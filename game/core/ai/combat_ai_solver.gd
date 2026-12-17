@@ -353,7 +353,7 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		if is_test_subject_r:
 			hp_weight = 4.90 if hp_ratio >= 0.60 else (6.45 if hp_ratio >= 0.35 else (9.90 if hp_ratio >= 0.20 else 15.0))
 		elif is_aeonglass_r:
-			hp_weight = 3.55 if hp_ratio >= 0.58 else (4.75 if hp_ratio >= 0.32 else (7.80 if hp_ratio >= 0.18 else 13.5))
+			hp_weight = 3.85 if hp_ratio >= 0.58 else (5.15 if hp_ratio >= 0.32 else (8.20 if hp_ratio >= 0.18 else 13.8))
 		else:
 			hp_weight = 3.75 if hp_ratio >= 0.60 else (5.25 if hp_ratio >= 0.35 else (8.80 if hp_ratio >= 0.20 else 14.2))
 	elif sum_max_hp_r >= 210:
@@ -379,7 +379,8 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			# 残杀千足虫假死节（reattach > 0）：打倒一节立即暂停其 2 回合输出且逼近全倒秒杀，给予接近真击杀的巨额奖励！
 			var dorm_adapt: int = e.get_status("adaptable")
 			if dorm_adapt > 0:
-				score += 36.0
+				# 击穿实验体形态1(清激怒)或形态2(终结60伤递增爪击)：立即免除本回合攻击并推进阶段，等价于高额阶段击杀赏金(+145)，彻底杜绝留怪10血不杀！
+				score += 145.0
 				total_enemy_hp += float(dorm_adapt) * 220.0
 			elif e.get_status("reattach") > 0:
 				score += 145.0
@@ -1234,7 +1235,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if is_test_subject_e:
 			hp_weight = 4.90 if hp_ratio >= 0.60 else (6.45 if hp_ratio >= 0.35 else (9.90 if hp_ratio >= 0.20 else 15.0))
 		elif is_aeonglass_e:
-			hp_weight = 3.55 if hp_ratio >= 0.58 else (4.75 if hp_ratio >= 0.32 else (7.80 if hp_ratio >= 0.18 else 13.5))
+			hp_weight = 3.85 if hp_ratio >= 0.58 else (5.15 if hp_ratio >= 0.32 else (8.20 if hp_ratio >= 0.18 else 13.8))
 		else:
 			hp_weight = 3.75 if hp_ratio >= 0.60 else (5.25 if hp_ratio >= 0.35 else (8.80 if hp_ratio >= 0.20 else 14.2))
 	elif sum_max_hp_e >= 210:
@@ -1269,7 +1270,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			# 残杀千足虫假死节（reattach > 0）：打倒一节暂停 2 回合攻击且逼近全倒秒杀，给予接近击杀的高额奖励，严防全打残不收割！
 			var dorm_adapt2: int = e.get_status("adaptable")
 			if dorm_adapt2 > 0:
-				score += 36.0
+				# 击穿实验体形态1/2进入待复活休眠：给予高额阶段斩杀赏金(+145)，绝不比留怪10血残血分(+63)低！
+				score += 145.0
 				total_enemy_hp += float(dorm_adapt2) * 220.0
 			elif e.get_status("reattach") > 0:
 				score += 145.0

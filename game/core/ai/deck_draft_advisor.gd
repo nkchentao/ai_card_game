@@ -695,6 +695,8 @@ static func _run_single_gauntlet_combat(
 			break
 	if ctrl.state.phase == CombatState.Phase.VICTORY:
 		var hp_pct: float = float(ctrl.state.player.hp) / float(maxi(1, max_hp))
+		if encounter_tier == "boss":
+			return 125.0 + hp_pct * 85.0 - float(ctrl.state.turn_number) * 2.4
 		return 110.0 + hp_pct * 95.0 - float(ctrl.state.turn_number) * 1.8
 	var rem_e_hp: int = 0
 	for e1 in ctrl.state.enemies:
@@ -705,7 +707,10 @@ static func _run_single_gauntlet_combat(
 			rem_e_hp += e1.get_status("adaptable") * 280
 	var dealt_pct: float = clampf(1.0 - float(rem_e_hp) / float(maxi(1, init_e_hp)), 0.0, 1.0)
 	var cur_hp_pct: float = float(maxi(0, ctrl.state.player.hp)) / float(maxi(1, max_hp))
-	return dealt_pct * 82.0 + cur_hp_pct * 32.0
+	if encounter_tier == "boss":
+		# Boss 考场严禁被“12回合满血苟活的纯冰球/纯防御龟壳”骗取高分：大幅拉高伤害进度权(105)压低苟活权(16)，逼出终局高 DPS 成长引擎！
+		return dealt_pct * 105.0 + cur_hp_pct * 16.0
+	return dealt_pct * 85.0 + cur_hp_pct * 28.0
 
 
 static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_relics: Array = []) -> Dictionary:
@@ -1307,15 +1312,18 @@ static func _evaluate_stage_and_archetype_need(
 		bonus += 4.2 if aoe_cnt == 0 else 2.0
 		reasons.append("填补群体清场缺口")
 
-	var target_blk_cnt: int = 5 if stage_index < 14 else (7 if stage_index < 26 else 9)
-	if (non_basic_blk < target_blk_cnt or hp_ratio < 0.68) and bool(m["has_block"]):
+	var target_blk_cnt: int = 5 if stage_index < 14 else (7 if stage_index < 26 else 8)
+	if (non_basic_blk < target_blk_cnt or hp_ratio < 0.65) and bool(m["has_block"]):
 		var blk_need: float = 5.0 if (hp_ratio < 0.58 or (stage_index >= 16 and non_basic_blk < 4)) else 3.4
 		bonus += blk_need
 		reasons.append("补强A10生存防御")
+	elif non_basic_blk >= 7 and def.type != "power" and float(m["dmg"]) < 5.0 and bool(m["has_block"]) and not bool(m["is_scaling"]):
+		# 已有 7 张+ 非基础防御/冰球时严控继续堆叠 0 伤纯防牌，杜绝构筑退化成“龟壳刮痧队”打不死 600 血 Act 3 Boss！
+		bonus -= 3.5
 
-	# 3. Act 1 末 ~ Act 3（第 10 层起）：急需终局指数成长 Scaling 战胜精英与守关 Boss
+	# 3. Act 1 末 ~ Act 3（第 10 层起）：急需终局指数成长 Scaling 战胜 589~690 血 Act 3 守关 Boss
 	if stage_index >= 10 and scaling_cnt < 4 and bool(m["is_scaling"]):
-		bonus += 4.6 if scaling_cnt < 2 else 2.5
+		bonus += (6.2 if stage_index >= 12 and scaling_cnt < 3 else (4.6 if scaling_cnt < 2 else 2.6))
 		reasons.append("补齐中后期成长核心")
 
 	# 4. 运转过牌需求：能量 >= 4 或卡组已厚但过牌稀缺时，优质抽牌价值暴涨
