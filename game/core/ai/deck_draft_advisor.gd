@@ -178,9 +178,9 @@ static func evaluate_offer_cards(
 		if S_TIER_ANCHOR_IDS.has(def.id):
 			syn_bonus += 3.6
 		var pre_copies_g: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
-		if pre_copies_g == 0 and stage_index >= 7 and ENDGAME_GOD_CARDS.has(def.id):
-			# 五角色 350 卡混池中刷出 T0 终局成长/防线神卡极其珍贵，中后期首张给予显著锁定加权，彻底终结“20张小牌刮痧Act3 Boss”！
-			syn_bonus += 4.5 if def.type == "power" else 3.2
+		if pre_copies_g == 0 and stage_index >= 11 and ENDGAME_GOD_CARDS.has(def.id):
+			# Act 2 起（stage >= 11）在五角色 350 卡混池中刷出首张 T0 终局成长/防线神卡给予显著锁定加权，Act 1 仍专注前期抢杀！
+			syn_bonus += 4.2 if def.type == "power" else 2.8
 
 		# 4. 铁腕卡组精简控制（混池 5 选 1 质量均值高，更需严防过度抓牌膨胀到 24~28 张稀释核心！）
 		var deck_size_i: int = int(profile["deck_size"])
@@ -302,7 +302,7 @@ static func evaluate_offer_cards(
 			"delta_formula": delta_formula,
 			"sim_delta": 0.0,
 			"neg_penalty": neg_pen_m,
-			"is_protected_god": (copies == 0 and neg_pen_m < 10.0 and (ENDGAME_GOD_CARDS.has(def.id) or def.type == "power") and penalty < 8.0),
+			"is_protected_god": (stage_index >= 11 and copies == 0 and neg_pen_m < 10.0 and ENDGAME_GOD_CARDS.has(def.id) and penalty < 8.0),
 			"deck_p": deck_p,
 			"reason": reason_txt
 		})
@@ -470,24 +470,23 @@ static func _apply_counterfactual_combat_simulation(
 		var sim_delta: float = cand_fit - base_fit
 		results[idx]["sim_delta"] = sim_delta
 		if sim_delta >= 0.0:
-			var boost: float = clampf(sim_delta * 0.85, 0.0, 22.0)
+			var boost: float = clampf(sim_delta * 0.75, 0.0, 20.0)
 			results[idx]["score"] = float(results[idx]["score"]) + boost
 			if sim_delta >= 4.0:
 				var old_r: String = str(results[idx].get("reason", ""))
 				results[idx]["reason"] = ("实战打Boss增益 +%.1f；" % sim_delta) + old_r
 		else:
-			# 反事实实测反而拖累胜率/掉更多血：
-			# - 对普通过渡牌/杂牌/重复牌：强力扣分甚至直接否决淘汰；
-			# - 对首张 T0 终局成长神卡/无负面能力牌（如回响形态/恶魔形态/余像/灵动步法/偏折认知）：
-			#   严禁被短视 1-ply 考官战一票否决（1-ply 贪心往往低估 2~3 费慢热大能力的后期统治力！），温和封顶扣分 -6.5！
+			# 反事实实测拖累胜率/掉更多血：
+			# - 对 Act 2+ 首张 T0 终局核心神卡（回响/恶魔/余像/灵动步法/偏折认知等）：严禁被 1-ply 贪心一票否决，温和扣分封顶 -6.5；
+			# - 对普通过渡牌/杂牌/重复牌：回调至 AI-v20 黄金否决线 sim_delta <= -4.2（防微小模拟噪声误杀优质单卡！）
 			if bool(results[idx].get("is_protected_god", false)):
 				var gentle_pen: float = clampf(absf(sim_delta) * 0.35, 0.0, 6.5)
 				results[idx]["score"] = float(results[idx]["score"]) - gentle_pen
 			else:
-				var drag_pen: float = clampf(absf(sim_delta) * 1.05, 0.0, 24.0)
+				var drag_pen: float = clampf(absf(sim_delta) * 0.88, 0.0, 22.0)
 				results[idx]["score"] = float(results[idx]["score"]) - drag_pen
-				if sim_delta <= -2.5:
-					results[idx]["score"] = minf(float(results[idx]["score"]), medium_th - 1.8)
+				if sim_delta <= -4.2:
+					results[idx]["score"] = minf(float(results[idx]["score"]), medium_th - 1.6)
 
 
 static func choose_best_upgrade_by_sim(

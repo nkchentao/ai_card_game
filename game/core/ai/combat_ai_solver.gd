@@ -323,17 +323,19 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var score: float = bonus_extra_turn
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
-	# 与单回合估值 100% 同步：Boss 决战血线健康时果断抢杀/秒副怪/铺成长；小怪/精英保持均衡钢铁控血（不偏保守拖死输出）！
-	var hp_weight: float = 5.70
+	# 回归 AI-v20 创 60% 奇迹的黄金攻守比（与单回合估值 100% 同步）：
+	# - 小怪/精英：4.25 / 5.60 / 8.80 / 13.0，5 点有效格挡(+21.25) > 6 伤白板打击(+14.9) 防无脑换血，同时彻底解放高效输出秒怪不龟缩！
+	# - 守关 Boss：3.25 / 4.65 / 8.20 / 13.8，血厚果断抢杀/秒副怪/铺成长，残血铁壁保命！
+	var hp_weight: float = 4.25
 	if st.encounter_tier == "boss":
-		hp_weight = 3.35 if hp_ratio >= 0.60 else (4.80 if hp_ratio >= 0.35 else (8.40 if hp_ratio >= 0.20 else 14.5))
+		hp_weight = 3.25 if hp_ratio >= 0.60 else (4.65 if hp_ratio >= 0.35 else (8.20 if hp_ratio >= 0.20 else 13.8))
 	else:
-		hp_weight = 5.70 if hp_ratio >= 0.65 else (7.20 if hp_ratio >= 0.35 else (10.40 if hp_ratio >= 0.18 else 14.2))
+		hp_weight = 4.25 if hp_ratio >= 0.65 else (5.60 if hp_ratio >= 0.35 else (8.80 if hp_ratio >= 0.18 else 13.0))
 	var hp_delta: int = p.hp - init_hp
-	if hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.52:
+	if hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.48:
 		var raw_d: int = -hp_delta
 		var cov: int = mini(raw_d, post_heal)
-		score -= float(cov) * (hp_weight * 0.38) + float(raw_d - cov) * hp_weight
+		score -= float(cov) * (hp_weight * 0.32) + float(raw_d - cov) * hp_weight
 	else:
 		score += float(hp_delta) * hp_weight
 
@@ -367,6 +369,8 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			focus_m += 0.25
 		if e.id in ["torch_head_amalgam", "rocket", "kin_follower"]:
 			focus_m += 0.65
+		if e.id in ["magi_knight", "spectral_knight"]:
+			focus_m += 0.35
 		if e.id == "knowledge_demon":
 			focus_m += 0.45
 		if e.id == "mecha_knight":
@@ -481,8 +485,8 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 				max_hp_e = st.enemies[ei].hp
 				main_tgt = ei
 	if not is_boss:
-		# 精英战默认省药留 Boss，但面对 Act 3 超级精英（>=260血，如345血机甲骑士）血线 <72% 时允许开局喝战术药保命过关！
-		var elite_pot_hp_th: float = 0.72 if (is_elite and alive_hp >= 260) else 0.45
+		# 精英战默认省药留 Boss，但面对 Act 3 超级精英（>=240血，如机甲骑士/灵魂枢纽/骑士团伙）血线 <72% 时允许开局喝战术药保命过关！
+		var elite_pot_hp_th: float = 0.72 if (is_elite and alive_hp >= 240) else 0.45
 		if not is_elite or (hp_ratio >= elite_pot_hp_th and not slots_full):
 			return {}
 	if alive_hp < 45:
@@ -1090,22 +1094,22 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
-	# Phase 22.4 Boss 决战黄金攻守比（与多回合 Rollout 100% 同步）：
-	# - 普通小怪 / 精英战：保持黄金钢铁控血（5.65 / 7.10 / 10.2 / 14.0），攻守兼备不龟缩；
-	# - 守关 Boss 战：血线健康时大胆抢输出、秒火炬头、铺成长（3.35 / 4.80），残血切换铁壁保命（8.40 / 14.5）！
-	var hp_weight: float = 5.65
+	# Phase 22.5 回归 AI-v20 创 60% 胜率黄金攻守比（与多回合 Rollout 100% 同步）：
+	# - 小怪/精英：4.25 / 5.60 / 8.80 / 13.0，有效 5 甲(+21.25) 仍稳大于 6 伤白板(+14.9) 防无脑换血，同时彻底解放高效进攻秒怪！
+	# - 守关 Boss：3.25 / 4.65 / 8.20 / 13.8，血线健康大胆抢杀/秒副怪/铺成长，残血铁壁保命！
+	var hp_weight: float = 4.25
 	if st.encounter_tier == "boss":
-		hp_weight = 3.35 if hp_ratio >= 0.60 else (4.80 if hp_ratio >= 0.35 else (8.40 if hp_ratio >= 0.20 else 14.5))
+		hp_weight = 3.25 if hp_ratio >= 0.60 else (4.65 if hp_ratio >= 0.35 else (8.20 if hp_ratio >= 0.20 else 13.8))
 	else:
-		hp_weight = 5.65 if hp_ratio >= 0.65 else (7.10 if hp_ratio >= 0.35 else (10.20 if hp_ratio >= 0.18 else 14.0))
+		hp_weight = 4.25 if hp_ratio >= 0.65 else (5.60 if hp_ratio >= 0.35 else (8.80 if hp_ratio >= 0.18 else 13.0))
 
-	# 战后免费回血缓冲（如燃烧之血 +6 HP）：仅在血线 >= 52% 时温和折减前 6 点损血惩罚
+	# 战后免费回血缓冲（如燃烧之血 +6 HP）：血线 >= 48% 时折减前 6 点损血惩罚
 	var total_hp_delta: int = final_hp - init_hp
-	if total_hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.52:
+	if total_hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.48:
 		var raw_drop: int = -total_hp_delta
 		var covered: int = mini(raw_drop, post_heal)
 		var uncovered: int = raw_drop - covered
-		score -= float(covered) * (hp_weight * 0.38) + float(uncovered) * hp_weight
+		score -= float(covered) * (hp_weight * 0.32) + float(uncovered) * hp_weight
 	else:
 		score += float(total_hp_delta) * hp_weight
 
@@ -1159,6 +1163,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			focus_mult += 0.28 # 对荆棘怪必须加速击杀，彻底消灭“怕反伤不敢打”的死锁！
 		if e.id in ["torch_head_amalgam", "rocket", "kin_follower"]:
 			focus_mult += 0.65 # 女王火炬头 / 帝皇蟹火箭 / 同族信徒必须优先集火光速秒杀，瞬间减半全场伤害！
+		if e.id in ["magi_knight", "spectral_knight"]:
+			focus_mult += 0.35 # Act 3 骑士团伙优先集火秒杀法系/幽灵骑士减员！
 		if e.id == "knowledge_demon":
 			focus_mult += 0.45 # 知识恶魔每4回合回30血+2力且T9挂懒惰限打3牌，必须果断抢杀！
 		if e.id == "mecha_knight":
@@ -1307,13 +1313,12 @@ static func _evaluate_player_powers_and_rules(ctrl: CombatController, p: UnitSta
 	var st: CombatState = ctrl.state
 	var val: float = 0.0
 	var pwr_gate: float = 0.45 if total_enemy_hp < 55.0 else (0.78 if total_enemy_hp < 105.0 else 1.0)
-	# 长线硬仗（Boss / Act 3 超级精英，敌总血 >= 180）前 6 回合给予 1.42x 黄金铺场红利，
-	# 确保 AI 只要不暴毙就果断在前中期拍下《回响形态》《恶魔形态》《余像》《灵动步法》《毒雾》等终局核心！
-	var setup_boost: float = 1.42 if (total_enemy_hp >= 180.0 and st.turn_number <= 6) else 1.0
+	# 长线硬仗（Act 2/3 Boss 与超级精英，敌总血 >= 220）前 5 回合给予温和 1.22x 铺场红利，兼顾成长与控血不卖血！
+	var setup_boost: float = 1.22 if (total_enemy_hp >= 220.0 and st.turn_number <= 5) else 1.0
 	var eff_h: float = fight_horizon * pwr_gate * setup_boost
 
-	# A. 基础属性与核心通用能力（长线战提高永久属性定权，小怪战严格防卖血）
-	var attr_boost: float = 1.18 if total_enemy_hp >= 180.0 else 1.0
+	# A. 基础属性与核心通用能力（与 AI-v20 黄金攻守比例协调）
+	var attr_boost: float = 1.12 if total_enemy_hp >= 220.0 else 1.0
 	val += float(p.get_status("strength")) * 14.2 * fight_horizon * attr_boost
 	val += float(p.get_status("dexterity")) * 13.5 * fight_horizon * attr_boost
 	val += float(p.get_status("focus")) * 21.5 * fight_horizon * attr_boost
