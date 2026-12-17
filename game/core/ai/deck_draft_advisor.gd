@@ -393,8 +393,8 @@ static func _apply_counterfactual_combat_simulation(
 	## 复制当前真实牌组+遗物，将 Top-K 候选分别加入牌组 vs 跳过(Skip)，共享相同战斗随机种子(CRN)真刀真枪对战 2 场标杆考官战！
 	var t0: int = Time.get_ticks_msec()
 	var req_budget_ms: int = maxi(80, int(context.get("sim_budget_ms", SIM_TIME_BUDGET_MSEC)))
-	# UI 实时界面维持 240ms 丝滑零卡顿；云端深度评测（>=350ms）回调至 520ms 黄金平衡点（确保 30 局稳定 18~20 分钟内完赛不超时）
-	var budget_ms: int = maxi(520, req_budget_ms) if req_budget_ms >= 350 else req_budget_ms
+	# UI 实时界面维持 240ms 丝滑零卡顿；云端深度评测（>=350ms）采用 450ms + 陪跑剪枝，保证 30 局满通关也在 18~20 分钟内稳妥完赛！
+	var budget_ms: int = maxi(450, req_budget_ms) if req_budget_ms >= 350 else req_budget_ms
 	var stage_index: int = maxi(0, int(context.get("stage_index", 0)))
 	var diff_lv: int = clampi(int(context.get("difficulty_level", 5)), 1, 5)
 	var max_hp: int = maxi(30, int(context.get("max_hp", 80)))
@@ -437,6 +437,13 @@ static func _apply_counterfactual_combat_simulation(
 	)
 	if cand_idxs.size() > SIM_TOP_K:
 		cand_idxs = cand_idxs.slice(0, SIM_TOP_K)
+	if cand_idxs.size() > 2:
+		var top_static_sc: float = float(results[cand_idxs[0]]["score"])
+		var pruned_cands: Array[int] = [cand_idxs[0], cand_idxs[1]]
+		for ci_p in range(2, cand_idxs.size()):
+			if top_static_sc - float(results[cand_idxs[ci_p]]["score"]) <= 9.0:
+				pruned_cands.append(cand_idxs[ci_p])
+		cand_idxs = pruned_cands
 
 	# 2. 按本幕地图公开可见的真实守关 Boss + 群怪/精英标杆定制 3 场低方差反事实实战考场（1 精英/群怪 + 2 独立种子守关 Boss，洗牌方差减半！）
 	var gauntlet: Array[Array] = []
@@ -616,7 +623,7 @@ static func choose_best_upgrade_by_sim(
 	var max_hp: int = maxi(30, int(context.get("max_hp", 80)))
 	var bonuses_base: Dictionary = (context["run_bonuses"] as Dictionary).duplicate(true) if (context.get("run_bonuses", null) is Dictionary) else {"max_energy": 3, "start_strength": 0, "start_dexterity": 0, "bonus_draw": 0, "relics": owned_relics.duplicate(true)}
 	var t0: int = Time.get_ticks_msec()
-	var budget_ms: int = 240
+	var budget_ms: int = 180
 	var seed_u: int = 61900 + deck_ids.size() * 43
 	var best_idx: int = int(cands[0]["idx"])
 	var best_fit: float = -99999.0

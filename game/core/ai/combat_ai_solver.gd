@@ -6,12 +6,12 @@ extends RefCounted
 ## + 动态威胁感知局面估值（精准斩杀优先 / 精确来袭伤害与防溢甲 / 集火点杀 / 长线成长 Scaling / 状态去重剪枝）。
 
 const MAX_SEARCH_DEPTH: int = 10
-const BEAM_WIDTH_NORMAL: int = 14
-const BEAM_WIDTH_ELITE: int = 20
-const BEAM_WIDTH_BOSS: int = 36
-const TIME_BUDGET_NORMAL_MSEC: int = 55
-const TIME_BUDGET_ELITE_MSEC: int = 100
-const TIME_BUDGET_BOSS_MSEC: int = 205
+const BEAM_WIDTH_NORMAL: int = 12
+const BEAM_WIDTH_ELITE: int = 18
+const BEAM_WIDTH_BOSS: int = 34
+const TIME_BUDGET_NORMAL_MSEC: int = 42
+const TIME_BUDGET_ELITE_MSEC: int = 88
+const TIME_BUDGET_BOSS_MSEC: int = 180
 const REAL_END_TURN_VERIFY_TOP_K: int = 3
 const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 2
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
@@ -188,14 +188,16 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		var is_ringing_turn: bool = (st.player != null and st.player.get_status("ringing") > 0)
 		var rollout_turns: int = 0
 		var verify_n: int = 2
+		var use_dual_boss_crn: bool = false
 		if is_boss_fight:
 			rollout_turns = MULTI_TURN_ROLLOUT_BOSS_TURNS
-			verify_n = mini(REAL_END_TURN_VERIFY_TOP_K, cand_list.size())
+			use_dual_boss_crn = (gap12 < 180.0)
+			verify_n = mini(REAL_END_TURN_VERIFY_TOP_K if use_dual_boss_crn else 2, cand_list.size())
 		elif is_elite_fight:
-			rollout_turns = MULTI_TURN_ROLLOUT_ELITE_TURNS if (is_ringing_turn or gap12 < 45.0 or st.turn_number <= 5) else 0
+			rollout_turns = MULTI_TURN_ROLLOUT_ELITE_TURNS if (is_ringing_turn or gap12 < 35.0 or (st.turn_number <= 3 and gap12 < 65.0)) else 0
 			verify_n = mini(3 if rollout_turns > 0 else 2, cand_list.size())
 		else:
-			rollout_turns = 1 if gap12 < 18.0 else 0
+			rollout_turns = 1 if gap12 < 10.0 else 0
 			verify_n = mini(2, cand_list.size())
 		var crn_seed: int = 31337 + st.turn_number * 997 + st.cards_played_this_turn * 37 + (st.player.hp if st.player != null else 0) * 13
 		var verified_best_score: float = -999999.0
@@ -205,7 +207,7 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 			var v_ctrl: CombatController = (item_v["ctrl"] as CombatController).clone_for_search()
 			var v_act: Dictionary = item_v["first_action"]
 			var v_score: float = _verify_terminal_via_multi_turn_rollout(v_ctrl, init_hp, rollout_turns, crn_seed)
-			if is_boss_fight and rollout_turns >= 2:
+			if is_boss_fight and use_dual_boss_crn and rollout_turns >= 2:
 				# 守关 Boss 战双独立 CRN 随机种子取均值，将多回合洗牌抽牌方差直接减半，杜绝单种子鬼抽冤杀最优解！
 				var v_ctrl2: CombatController = (item_v["ctrl"] as CombatController).clone_for_search()
 				var v_score2: float = _verify_terminal_via_multi_turn_rollout(v_ctrl2, init_hp, rollout_turns, crn_seed + 7919)
