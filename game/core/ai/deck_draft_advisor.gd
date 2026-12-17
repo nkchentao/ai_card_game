@@ -174,6 +174,11 @@ static func evaluate_offer_cards(
 		# 高费纯过牌（如 3 费上限抓 2 费纯抽 6/9《预言》）：打完只剩 1 费根本打不完手牌，极易空过暴毙！
 		if c_card >= 2.0 and base_e <= 3.0 and float(m["dmg"]) < 1.0 and float(m["blk"]) < 1.0 and not bool(m["generates_energy"]) and d_card >= 4.0:
 			penalty += 7.5
+		# 3 费无攻击无格挡高费技能（如《末日降临》）在 3 费阶段极易卡死整回合挨打，且与《与我一战》同属限 1 张高风险卡！
+		if c_card >= 3.0 and base_e <= 3.0 and def.type == "skill" and float(m["blk"]) < 1.0 and not bool(m["generates_energy"]):
+			penalty += 6.5
+		if copies >= 1 and def.id in ["fight_me", "end_of_days"]:
+			penalty += 22.0
 		var copies: int = int((profile["id_counts"] as Dictionary).get(def.id, 0))
 		if def.type == "power":
 			if copies >= 1 and UNIQUE_NO_DUP_POWERS.has(def.id):
@@ -930,12 +935,23 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 						dmg_total += 11.0 + float(mini(4, poison_density)) * 1.8
 					"serpent_form", "master_planner", "speedster":
 						utility_val += 15.0
-					"demon_form", "pyre", "crimson_mantle", "friendship":
+					"demon_form", "pyre", "friendship":
 						utility_val += 18.0
+					"crimson_mantle":
+						# 《绯红披风》每回合开始扣 1 真血：有战后回血时极强，无战后回血脆皮职业每战白掉 6~10 真血！
+						utility_val += 14.0
+						if post_heal_p < 5:
+							neg_penalty += 11.5
 					"feel_no_pain", "dark_embrace":
 						utility_val += 9.5 + float(mini(4, exhaust_density)) * 2.5
-					"rupture", "juggernaut", "vicious", "inferno_aoe":
+					"rupture", "juggernaut", "vicious":
 						utility_val += 12.5
+					"inferno_aoe":
+						utility_val += 11.5
+					"inferno_tick":
+						# 《狱火》每回合开始扣 1 真血：无战后回血脆皮职业严防抓入慢性自杀！
+						if post_heal_p < 5:
+							neg_penalty += 12.0
 					"burst", "one_two_punch":
 						utility_val += 11.5
 					"flame_barrier", "rage":
@@ -970,7 +986,7 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 								blk_total += absf(amt) * 4.5 * t_mult
 								utility_val += absf(amt) * 3.5 * t_mult
 							else:
-								neg_penalty += amt * 11.5 * t_mult
+								neg_penalty += amt * 20.0 * t_mult
 						else:
 							is_scaling = true
 							utility_val += amt * 7.8
@@ -1046,8 +1062,9 @@ static func estimate_card_metrics(def: CardDefinition, is_upg: bool, profile: Di
 				if exhaust_density >= 1:
 					utility_val += 3.8
 			"lose_hp", "self_damage":
-				# 区分一次性消耗核弹（如《祭品》整场只扣一次血却抢回巨大节奏）与可重复打出的自残牌
-				var self_hp_rate: float = 0.42 if def.exhaust_self else (0.80 if post_heal_p >= 5 else 1.20)
+				# 区分一次性消耗核弹（如《祭品》整场只扣一次血却抢回巨大节奏）与可重复打出的自残牌：
+				# 无战后回血遗物的脆皮职业（静默/故障/储君/亡灵）重复打放血/血墙/御血术极易把血线耗干暴毙！
+				var self_hp_rate: float = 0.42 if def.exhaust_self else (0.75 if post_heal_p >= 5 else 2.85)
 				neg_penalty += amt * self_hp_rate
 				if int(tag_counts.get("self_damage", 0)) >= 2:
 					utility_val += 2.2

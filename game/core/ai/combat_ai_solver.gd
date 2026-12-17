@@ -322,13 +322,15 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 
 	var score: float = bonus_extra_turn
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
-	# 与单回合估值 100% 同步：Boss 决战血线健康时果断抢杀/秒副怪/铺成长，残血铁壁保命；小怪/精英保持钢铁控血！
+	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
+	# 与单回合估值 100% 同步：Boss 决战血线健康时果断抢杀/秒副怪/铺成长；无战后回血职业日常战铁血控血保血线进Boss！
 	var hp_weight: float = 5.70
 	if st.encounter_tier == "boss":
 		hp_weight = 3.35 if hp_ratio >= 0.60 else (4.80 if hp_ratio >= 0.35 else (8.40 if hp_ratio >= 0.20 else 14.5))
 	else:
 		hp_weight = 5.70 if hp_ratio >= 0.65 else (7.20 if hp_ratio >= 0.35 else (10.40 if hp_ratio >= 0.18 else 14.2))
-	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
+		if post_heal <= 0:
+			hp_weight += 1.10
 	var hp_delta: int = p.hp - init_hp
 	if hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.52:
 		var raw_d: int = -hp_delta
@@ -345,13 +347,16 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			score += 125.0 + clampf(float(e.max_hp) * 0.85, 20.0, 90.0)
 			continue
 		if e.is_dormant:
-			score += 36.0
-			# 休眠待重生 Boss（如实验体多形态进化 / 千足虫接续）后续还有巨量血条，必须计入 fight_horizon 鼓励免费回合狂铺能力！
+			# 残杀千足虫假死节（reattach > 0）：打倒一节立即暂停其 2 回合输出且逼近全倒秒杀，给予接近真击杀的巨额奖励！
 			var dorm_adapt: int = e.get_status("adaptable")
 			if dorm_adapt > 0:
+				score += 36.0
 				total_enemy_hp += float(dorm_adapt) * 220.0
 			elif e.get_status("reattach") > 0:
-				total_enemy_hp += float(e.get_status("reattach"))
+				score += 145.0
+				total_enemy_hp += float(e.get_status("reattach")) * 0.35
+			else:
+				score += 36.0
 			continue
 		alive_enemies += 1
 		var th: float = _estimate_enemy_turn_threat(e, p, sim_ctrl)
@@ -364,6 +369,8 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			focus_m += 0.25
 		if e.id in ["torch_head_amalgam", "rocket", "kin_follower"]:
 			focus_m += 0.65
+		if e.id == "knowledge_demon":
+			focus_m += 0.45
 		if e.get_status("withering_presence") > 0:
 			focus_m += 0.35
 		if e.get_status("enrage") > 0 and e.hp <= 130:
@@ -767,6 +774,7 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 	var targetable_indices: Array[int] = []
 	var has_slow_enemy: bool = false
 	var has_slippery_enemy: bool = false
+	var has_sloth_curse: bool = (st.player != null and st.player.get_status("sloth") > 0)
 	for ei in range(st.enemies.size()):
 		if st.enemies[ei].is_targetable():
 			targetable_indices.append(ei)
@@ -793,7 +801,7 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 			continue
 		seen_card_sig[sig] = true
 
-		var prio: int = _move_order_priority(def, is_upg, eff_cost, has_slow_enemy, has_slippery_enemy)
+		var prio: int = _move_order_priority(def, is_upg, eff_cost, has_slow_enemy, has_slippery_enemy, has_sloth_curse)
 		var is_info_play: bool = _is_info_gain_card(def, is_upg)
 		if def.target == "enemy":
 			for ti in targetable_indices:
@@ -826,9 +834,15 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 	return moves
 
 
-static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: int, has_slow_enemy: bool = false, has_slippery_enemy: bool = false) -> int:
+static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: int, has_slow_enemy: bool = false, has_slippery_enemy: bool = false, has_sloth_curse: bool = false) -> int:
 	var p: int = 40
-	if eff_cost == 0:
+	if has_sloth_curse:
+		# 中了知识恶魔【懒惰(sloth)】每回合限打 3 牌：优先高费高价值核心牌，严防把 3 张限额浪费在 0 费小牌上！
+		if eff_cost >= 2:
+			p += 28
+		elif eff_cost == 0 and def.rarity != "rare":
+			p -= 18
+	elif eff_cost == 0:
 		p += 35
 	if def.type == "power":
 		p += 28
@@ -904,7 +918,13 @@ static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
 	var total_hp_loss: int = 0
 	var raw_incoming: int = 0
 
-	# 2. 手牌中未打出的烧伤/腐朽造成的回合末自伤
+	# 2. 手牌中未打出的烧伤/腐朽造成的回合末自伤 + 知识恶魔【衰败(disintegration)】/【时滞账本(deferred_dmg)】直接扣真血
+	var disint_v: int = p.get_status("disintegration")
+	if disint_v > 0:
+		total_hp_loss += disint_v
+	var def_dmg_v: int = p.get_status("deferred_dmg")
+	if def_dmg_v > 0:
+		total_hp_loss += def_dmg_v
 	for hc in st.hand:
 		if hc.definition != null:
 			if hc.definition.id == "burn":
@@ -1065,17 +1085,19 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		return -85000.0 + desperation_tiebreak
 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
-	# Phase 22.2 Boss 决战黄金攻守比（与多回合 Rollout 100% 同步）：
-	# - 普通小怪 / 精英战：保持钢铁控血（5.65 / 7.10 / 10.2 / 14.0），稳保高血线进 Boss；
-	# - 守关 Boss 战（女王/实验体/永世沙漏/瀑布巨兽均随回合滚雪球）：血线健康时大胆抢输出、秒火炬头、铺成长（3.35 / 4.80），残血切换铁壁保命（8.40 / 14.5）！
+	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
+	# Phase 22.3 Boss 决战黄金攻守比 + 无回血脆皮职业日常铁血控血（与多回合 Rollout 100% 同步）：
+	# - 普通小怪 / 精英战：保持钢铁控血，无战后回血（静默/故障/储君/亡灵）额外 +1.10 控血权重，确保满血进 Boss！
+	# - 守关 Boss 战：血线健康时大胆抢输出、秒火炬头、铺成长（3.35 / 4.80），残血切换铁壁保命（8.40 / 14.5）！
 	var hp_weight: float = 5.65
 	if st.encounter_tier == "boss":
 		hp_weight = 3.35 if hp_ratio >= 0.60 else (4.80 if hp_ratio >= 0.35 else (8.40 if hp_ratio >= 0.20 else 14.5))
 	else:
 		hp_weight = 5.65 if hp_ratio >= 0.65 else (7.10 if hp_ratio >= 0.35 else (10.20 if hp_ratio >= 0.18 else 14.0))
+		if post_heal <= 0:
+			hp_weight += 1.10
 
 	# 战后免费回血缓冲（如燃烧之血 +6 HP）：仅在血线 >= 52% 时温和折减前 6 点损血惩罚
-	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var total_hp_delta: int = final_hp - init_hp
 	if total_hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.52:
 		var raw_drop: int = -total_hp_delta
@@ -1099,12 +1121,16 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			score += dead_val
 			continue
 		if e.is_dormant:
-			score += 36.0
+			# 残杀千足虫假死节（reattach > 0）：打倒一节暂停 2 回合攻击且逼近全倒秒杀，给予接近击杀的高额奖励，严防全打残不收割！
 			var dorm_adapt2: int = e.get_status("adaptable")
 			if dorm_adapt2 > 0:
+				score += 36.0
 				total_enemy_hp += float(dorm_adapt2) * 220.0
 			elif e.get_status("reattach") > 0:
-				total_enemy_hp += float(e.get_status("reattach"))
+				score += 145.0
+				total_enemy_hp += float(e.get_status("reattach")) * 0.35
+			else:
+				score += 36.0
 			continue
 		alive_enemies += 1
 		var threat_e: float = _estimate_enemy_turn_threat(e, p, ctrl)
@@ -1131,6 +1157,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			focus_mult += 0.28 # 对荆棘怪必须加速击杀，彻底消灭“怕反伤不敢打”的死锁！
 		if e.id in ["torch_head_amalgam", "rocket", "kin_follower"]:
 			focus_mult += 0.65 # 女王火炬头 / 帝皇蟹火箭 / 同族信徒必须优先集火光速秒杀，瞬间减半全场伤害！
+		if e.id == "knowledge_demon":
+			focus_mult += 0.45 # 知识恶魔每4回合回30血+2力且T9挂懒惰限打3牌，必须果断抢杀！
 		if e.get_status("withering_presence") > 0:
 			focus_mult += 0.35 # 永世沙漏枯萎光环 + 每3回合+3力，必须果断抢杀！
 		if e.get_status("enrage") > 0 and e.hp <= 130:
