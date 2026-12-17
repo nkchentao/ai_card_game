@@ -1365,10 +1365,10 @@ static func score_relic(
 	var eff: Dictionary = rdict.get("effects", {}) if (rdict.get("effects", {}) is Dictionary) else {}
 	var sc: float = 16.0
 
-	# 1. 每回合永久额外能量与能量经济（A10 最强压倒性成长！）
+	# 1. 每回合永久额外能量与能量经济（A10 绝对第一梯队压倒性成长！3费->4费每回合行动量暴涨+33%！）
 	var e_gain: int = int(eff.get("turn_start_energy", 0)) + int(eff.get("pickup_max_energy", 0))
 	if e_gain > 0:
-		sc += 34.0 * float(e_gain)
+		sc += 40.0 * float(e_gain)
 	if eff.get("turn_start_energy_every_n", null) is Dictionary:
 		sc += 18.0
 	if eff.get("turn_start_energy_on_turn", null) is Dictionary:
@@ -1467,11 +1467,14 @@ static func score_relic(
 	var d_has_osty: bool = (role_id == "classic_necrobinder")
 	var d_poison_cnt: int = 0
 	var d_discard_cnt: int = 0
+	var d_high_cost_cnt: int = 0
 	if card_db != null:
 		for raw_rcid in deck_ids:
 			var rdef: CardDefinition = card_db.get_card(CardSynergyService.strip_upgrade_suffix(raw_rcid))
 			if rdef == null:
 				continue
+			if rdef.get_cost(raw_rcid.ends_with("+")) >= 2 and not rdef.is_x_cost:
+				d_high_cost_cnt += 1
 			if rdef.uses_orbs():
 				d_has_orb = true
 			if rdef.uses_stars():
@@ -1511,6 +1514,8 @@ static func score_relic(
 					sc += st_v * 9.0
 				"vigor":
 					sc += st_v * 2.0
+				"confused":
+					sc -= st_v * 34.0 # 混乱副作用极大：防止异蛇之眼(80分)与假异蛇之眼无脑压死所有+1能量装并毁掉0-1费低费卡组！
 
 	# 4.2 开局全体敌人状态（含正面虚弱/易伤/灾厄/毒 与 负面送敌力量！）
 	var sae_st: Variant = eff.get("start_all_enemies_status", null)
@@ -1623,10 +1628,13 @@ static func score_relic(
 	if rid in ["tough_bandages", "ting_sha", "tingsha"] and d_discard_cnt < 2:
 		sc -= 12.0
 
-	# 4.5 金币、血量与负面副作用精确扣分
-	if int(eff.get("pickup_gold", 0)) > 0:
-		sc += float(int(eff.get("pickup_gold", 0))) * 0.085
-	elif int(eff.get("pickup_gold", 0)) <= -9000:
+	# 4.5 金币、血量与负面副作用精确扣分（金币按幕数合理封顶，防止 Act 3 拿 888 金花不完压死 +1 能量神器！）
+	var p_gold_v: int = int(eff.get("pickup_gold", 0))
+	if p_gold_v > 0:
+		var gold_cap: float = 40.0 if act_num <= 2 else 18.0
+		var gold_rate: float = 0.075 if act_num <= 2 else 0.04
+		sc += minf(gold_cap, float(p_gold_v) * gold_rate)
+	elif p_gold_v <= -9000:
 		sc -= 5.0
 	var p_mhp: int = int(eff.get("pickup_max_hp", 0))
 	if p_mhp > 0:
@@ -1653,15 +1661,16 @@ static func score_relic(
 	if bool(eff.get("flavor_only", false)):
 		sc -= 16.0 # 纯装饰/无实效道具（如商人的地毯？？？），绝不浪费先古名额或金币！
 
-	# 5. 特殊硬编码机制神装精准补分与负面陷阱避坑（避免与上方 effects 重复双计分）
+	# 5. 特殊硬编码机制神装精准补分与负面陷阱避坑（严格杜绝与上方 effects 重复双计分！）
 	match rid:
-		"runic_pyramid", "black_star", "war_hammer", "brilliant_scarf", "signet_ring":
+		"war_hammer":
 			sc += 20.0
 		"silken_tress":
-			# 静默 Act 1 已有 12 张基础牌，华美发束清空金币+塞 2 张随机高费稀有卡（原自带 +27 虚高分）极易卡死前 5 战，必须强力避坑！
-			sc += -22.0 if (role_id == "classic_silent" and act_num == 1) else 18.0
+			# 华美发束本身已有 auto_upgrade(all)+2升级稀有卡(=72分)；静默 Act 1 12基础牌易被随机高费稀有卡卡死，精准降权至 50 分！
+			sc += -22.0 if (role_id == "classic_silent" and act_num == 1) else 0.0
 		"snecko_eye":
-			sc += 6.0 if role_id == "classic_silent" else 18.0
+			# 异蛇之眼（基础16 + 2抽46 - 混乱34 = 28分）：仅在真高费卡组(>=4张2+费大牌)给予高额协同加分，0-1费低费卡组严禁自毁！
+			sc += 16.0 if (d_high_cost_cnt >= 4 and role_id != "classic_silent") else -6.0
 		"courier", "bag_of_preparation", "anchor", "horn_cleat", "preserved_insect", "incense_burner", "torii", "fossilized_helix", "lantern", "happy_flower", "white_beast_statue", "sacred_bark", "potion_belt", "snecko_skull", "tough_bandages", "ting_sha", "tingsha", "gambling_chip":
 			sc += 16.0
 		"sozu":

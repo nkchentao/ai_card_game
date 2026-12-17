@@ -1290,11 +1290,14 @@ static func _predict_incoming_hp_loss(st: CombatState) -> Dictionary:
 				else:
 					total_hp_loss += dl_d
 
-	# 律动残余（max_hp_loss_per_turn）：精确截断单回合最大失血上限（如 20 点），避免 AI 为超出上限的伤害白费防御或误判濒死乱交药水！
+	# 律动残余（max_hp_loss_per_turn）：精确截断单回合最大失血上限（如 20 点）用于准确判定 lethal；
+	# 同时保留 unclamped_hp_loss 供束搜索平滑梯度引导，避免“打第 1 张防御牌收益为 0 被淘汰、永远组不出 2 张防牌压进 20 血以下”的断崖陷阱！
+	var raw_unclamped_loss: int = total_hp_loss
 	total_hp_loss = RelicEffectEngine.clamp_player_hp_loss(st, total_hp_loss)
 
 	return {
 		"net_hp_loss": total_hp_loss,
+		"unclamped_hp_loss": raw_unclamped_loss,
 		"raw_incoming": raw_incoming,
 		"eff_block": p.block + auto_block,
 		"rem_block": rem_block,
@@ -1422,6 +1425,10 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		score -= float(covered) * (hp_weight * 0.32) + float(uncovered) * hp_weight
 	else:
 		score += float(total_hp_delta) * hp_weight
+	# 律动残余截断区平滑梯度（0.28 * hp_weight）：单张废甲仍不如打伤，但允许束搜索顺着梯度拼出多张防牌把掉血压进 20 血以内！
+	var unclamped_loss_e: int = int(inc.get("unclamped_hp_loss", net_loss))
+	if unclamped_loss_e > net_loss:
+		score -= float(unclamped_loss_e - net_loss) * (hp_weight * 0.28)
 
 	# 2. 敌人剩余血量、未来期望承伤压缩、高威胁集火点杀与毒/灾厄斩杀
 	var alive_enemies: int = 0
