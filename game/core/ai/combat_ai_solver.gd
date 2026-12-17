@@ -12,7 +12,7 @@ const BEAM_WIDTH_BOSS: int = 34
 const TIME_BUDGET_NORMAL_MSEC: int = 55
 const TIME_BUDGET_ELITE_MSEC: int = 95
 const TIME_BUDGET_BOSS_MSEC: int = 200
-const REAL_END_TURN_VERIFY_TOP_K: int = 4
+const REAL_END_TURN_VERIFY_TOP_K: int = 5
 const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 2
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
 
@@ -195,7 +195,7 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 			rollout_turns = MULTI_TURN_ROLLOUT_ELITE_TURNS
 			verify_n = mini(3, cand_list.size())
 		else:
-			rollout_turns = 1 if (gap12 < 32.0 or total_alive_hp_init >= 65) else 0
+			rollout_turns = 1 if (gap12 < 24.0 or total_alive_hp_init >= 110) else 0
 			verify_n = mini(2, cand_list.size())
 		var crn_seed: int = 31337 + st.turn_number * 997 + st.cards_played_this_turn * 37 + (st.player.hp if st.player != null else 0) * 13
 		var verified_best_score: float = -999999.0
@@ -332,14 +332,19 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_r: bool = false
+	var has_alive_torch_r: bool = false
 	for ets_r in st.enemies:
 		if (ets_r.is_alive() or ets_r.is_dormant) and (ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0):
 			is_test_subject_r = true
-			break
-	# Phase 22.7 中庸黄金攻守比 + 三形态实验体专属马拉松控血（防止形态1/2卖血过多导致进形态3吃52伤猛扑暴毙！）：
+		if ets_r.is_alive() and ets_r.id == "torch_head_amalgam":
+			has_alive_torch_r = true
+	# Phase 23.2 女王火炬头T1-T3防秒杀护盾 + 三形态实验体专属马拉松控血 + 中庸黄金攻守比：
+	# 火炬头存活期间（T1 30伤→T2 30伤+易伤脆弱→T3 48伤光束 = 108连轰）开启钢铁防秒杀控血，火炬头一死立刻切回 3.65/5.10 强攻女王！
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
-		if is_test_subject_r:
+		if has_alive_torch_r:
+			hp_weight = 5.30 if hp_ratio >= 0.60 else (6.80 if hp_ratio >= 0.35 else (10.0 if hp_ratio >= 0.20 else 15.0))
+		elif is_test_subject_r:
 			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
 		else:
 			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
@@ -544,7 +549,7 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 		if (is_boss and (st.turn_number <= 3 or (is_enemy_debuff_pot and allow_debuff_now)) or is_act3_elite_crisis) and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
 				continue
-			var tgt_use: int = burst_tgt if pid in ["doom_elixir", "poison_potion"] else main_tgt
+			var tgt_use: int = burst_tgt if pid in ["doom_elixir", "poison_potion", "beetle_juice"] else main_tgt
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": tgt_use, "reason": "Boss或Act3危急精英战倾泻核心增益/压制药水"}
 		if (is_boss or is_act3_elite_crisis) and allow_debuff_now and pid == "fear_potion" and st.enemies[burst_tgt].get_status("vulnerable") <= 0:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "先手恐惧药水挂3层易伤"}
@@ -1198,17 +1203,21 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_e: bool = false
+	var has_alive_torch_e: bool = false
 	for ets_e in st.enemies:
 		if (ets_e.is_alive() or ets_e.is_dormant) and (ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0):
 			is_test_subject_e = true
-			break
-	# Phase 22.7 中庸黄金攻守比 + 三形态实验体专属马拉松控血（与多回合 Rollout 100% 同步）：
-	# - 小怪/精英：4.90 / 6.35 / 9.40 / 13.5，日常稳健保血且不拖死；
-	# - 实验体三形态马拉松 Boss（总血690+形态3 52伤猛扑）：稳健保血进形态3（4.85 / 6.40 / 9.80 / 15.0），杜绝形态1/2卖血过多在三头暴毙！
-	# - 其他守关 Boss：3.65 / 5.10 / 8.60 / 14.0，攻守平衡！
+		if ets_e.is_alive() and ets_e.id == "torch_head_amalgam":
+			has_alive_torch_e = true
+	# Phase 23.2 女王火炬头T1-T3防秒杀护盾 + 三形态实验体专属马拉松控血 + 中庸黄金攻守比（与多回合 Rollout 100% 同步）：
+	# - 火炬头存活期：5.30 / 6.80 / 10.0 / 15.0，彻底根治 T1-T3 硬吃 108 伤暴毙，火炬头一死立刻切回 3.65/5.10 强攻女王！
+	# - 实验体三形态马拉松 Boss：4.85 / 6.40 / 9.80 / 15.0，稳健保血进形态3；
+	# - 其他守关 Boss：3.65 / 5.10 / 8.60 / 14.0，攻守平衡；小怪/精英：4.90 / 6.35 / 9.40 / 13.5！
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
-		if is_test_subject_e:
+		if has_alive_torch_e:
+			hp_weight = 5.30 if hp_ratio >= 0.60 else (6.80 if hp_ratio >= 0.35 else (10.0 if hp_ratio >= 0.20 else 15.0))
+		elif is_test_subject_e:
 			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
 		else:
 			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
