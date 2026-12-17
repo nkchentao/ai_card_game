@@ -600,8 +600,10 @@ static func _run_gauntlet_fitness(
 		for e0 in ctrl.state.enemies:
 			# 多形态进化 Boss（如实验体 115→230→345）必须将后续形态总血量计入基线，严防打穿形态1反而被误判为0%伤害反向淘汰强牌！
 			init_e_hp += e0.max_hp + e0.get_status("adaptable") * 280
+		var max_g_turns: int = 10 if (gi == 0 and gauntlet.size() >= 2) else 12
+		var max_g_steps: int = 90 if (gi == 0 and gauntlet.size() >= 2) else 110
 		var step_guard: int = 0
-		while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= 12 and step_guard < 115:
+		while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= max_g_turns and step_guard < max_g_steps:
 			step_guard += 1
 			var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl)
 			var mt: String = str(mv.get("type", "end_turn"))
@@ -1238,7 +1240,7 @@ static func _evaluate_stage_and_archetype_need(
 
 	var target_blk_cnt: int = 5 if stage_index < 14 else (7 if stage_index < 26 else 9)
 	if (non_basic_blk < target_blk_cnt or hp_ratio < 0.68) and bool(m["has_block"]):
-		var blk_need: float = 6.5 if (stage_index >= 14 and non_basic_blk < 3) else (5.0 if (hp_ratio < 0.58 or (stage_index >= 16 and non_basic_blk < 4)) else 3.4)
+		var blk_need: float = 5.0 if (hp_ratio < 0.58 or (stage_index >= 16 and non_basic_blk < 4)) else 3.4
 		bonus += blk_need
 		reasons.append("补强A10生存防御")
 

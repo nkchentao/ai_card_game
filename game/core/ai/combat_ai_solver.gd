@@ -244,8 +244,8 @@ static func choose_fast_rollout_action(controller: CombatController) -> Dictiona
 	var base_pot: float = _combo_potential_bonus(st)
 	var best_act: Dictionary = {"type": "end_turn", "score": best_score}
 	var moves: Array[Dictionary] = _enumerate_pruned_moves(controller)
-	# 双怪/群怪战（女王+火炬头/帝皇蟹/3只盛碗虫）合法动作可达 18~24 个，放宽至 24 彻底杜绝防御/格挡牌被截断漏评！
-	var max_eval: int = mini(24, moves.size())
+	# 严控 13 个高优先级动作（优质非基础防御已通过 _move_order_priority 提权稳入前 13），确保 3 场选牌考场 100% 零超时！
+	var max_eval: int = mini(13, moves.size())
 
 	for i in range(max_eval):
 		var mv: Dictionary = moves[i]
@@ -360,7 +360,7 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var total_enemy_hp: float = 0.0
 	for e in st.enemies:
 		if not e.is_alive():
-			score += 125.0 + clampf(float(e.max_hp) * 0.85, 20.0, 90.0)
+			score += 125.0 + clampf(float(e.max_hp) * 0.85, 20.0, 90.0) + (100.0 if e.id == "torch_head_amalgam" else 0.0)
 			continue
 		if e.is_dormant:
 			# 残杀千足虫假死节（reattach > 0）：打倒一节立即暂停其 2 回合输出且逼近全倒秒杀，给予接近真击杀的巨额奖励！
@@ -441,12 +441,13 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	# 下回合实际起手能量与手牌数收益（精确体现下回合回能/下回合抽牌/保留冰激凌！）
 	score += float(st.energy) * 7.5 + float(mini(st.hand.size(), 9)) * 4.2
 	var has_withering_r: bool = false
+	var withering_scale_r: float = clampf(total_enemy_hp / 300.0, 0.25, 1.0)
 	for ew_r in st.enemies:
 		if ew_r.is_alive() and not ew_r.is_dormant and ew_r.get_status("withering_presence") > 0:
 			has_withering_r = true
-			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 5.5
-	var burn_hand_pen_r: float = 22.0 if has_withering_r else 12.5
-	var burn_pile_pen_r: float = 24.0 if has_withering_r else 13.0
+			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * (5.2 * withering_scale_r)
+	var burn_hand_pen_r: float = (12.5 + 9.5 * withering_scale_r) if has_withering_r else 12.5
+	var burn_pile_pen_r: float = (13.0 + 11.0 * withering_scale_r) if has_withering_r else 13.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
@@ -942,7 +943,7 @@ static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: in
 		elif et == "channel_orb" or et == "evoke_orb":
 			p += 14
 		elif et == "block":
-			p += 10
+			p += (20 if def.rarity != "basic" else 10)
 	if def.rarity == "basic" and def.type == "skill":
 		p -= 4
 	return p
@@ -1231,8 +1232,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 
 	for e in st.enemies:
 		if not e.is_alive():
-			# 每击杀 1 只敌人彻底消灭其未来全部回合输出，巨额奖励逼迫 AI 果断集火秒怪！
-			var dead_val: float = 115.0 + clampf(float(e.max_hp) * 0.85, 18.0, 85.0)
+			# 每击杀 1 只敌人彻底消灭其未来全部回合输出，巨额奖励逼迫 AI 果断集火秒怪（秒女王火炬头额外 +100）！
+			var dead_val: float = 115.0 + clampf(float(e.max_hp) * 0.85, 18.0, 85.0) + (100.0 if e.id == "torch_head_amalgam" else 0.0)
 			score += dead_val
 			continue
 		if e.is_dormant:
@@ -1388,14 +1389,15 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			burned_core_pen += (12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)) * ex_mult_e
 		score -= burned_core_pen
 
-	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环 withering_presence】时，每塞 1 张灼伤长期毁灭力极高（24分/张）且每推 1 格计数器扣 5.5 分，杜绝乱刷 0 费小牌把自己烧死！
+	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环】时，按敌方残血动态缩放灼伤与推格代价（前期控灼伤，残血 <200 全力斩杀！）
 	var has_withering_e: bool = false
+	var withering_scale_e: float = clampf(total_enemy_hp / 300.0, 0.25, 1.0)
 	for ew_e in st.enemies:
 		if ew_e.is_alive() and not ew_e.is_dormant and ew_e.get_status("withering_presence") > 0:
 			has_withering_e = true
-			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 5.5
-	var burn_hand_pen_e: float = 22.0 if has_withering_e else 12.5
-	var burn_pile_pen_e: float = 24.0 if has_withering_e else 13.0
+			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * (5.2 * withering_scale_e)
+	var burn_hand_pen_e: float = (12.5 + 9.5 * withering_scale_e) if has_withering_e else 12.5
+	var burn_pile_pen_e: float = (13.0 + 11.0 * withering_scale_e) if has_withering_e else 13.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
