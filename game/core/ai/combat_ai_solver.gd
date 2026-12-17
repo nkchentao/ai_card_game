@@ -333,18 +333,31 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_r: bool = false
+	var is_aeonglass_r: bool = false
+	var sum_max_hp_r: int = 0
 	for ets_r in st.enemies:
-		if (ets_r.is_alive() or ets_r.is_dormant) and (ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0):
-			is_test_subject_r = true
-			break
-	# Phase 23.0 黄金防龟缩攻守曲线（与单回合估值 100% 同步）：
-	# 彻底消灭 32%~65% 血线“5甲防御压死一切攻击牌”的暗港野生动物/仪式兽/永世沙漏龟缩死锁！
+		sum_max_hp_r += ets_r.max_hp
+		if ets_r.is_alive() or ets_r.is_dormant:
+			if ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0:
+				is_test_subject_r = true
+			if ets_r.id == "aeonglass" or ets_r.get_status("withering_presence") > 0:
+				is_aeonglass_r = true
+	# Phase 23.1 分幕分 Boss 精准黄金曲线（融合 v37 Act1 90%/Act2 86.7%/沙漏1败 + v36 Act3 精英1败/实验体1败/女王1败）：
+	# - Act 1/2 低中血小怪/精英（总最大血 < 210）：防龟缩速杀 4.65 / 5.45 / 7.60 / 12.5；
+	# - Act 3 高血小怪/超级精英（>= 210，机甲骑士/灵魂枢纽/三骑士）：钢铁控血 4.95 / 6.45 / 9.60 / 14.0；
+	# - 实验体三形态马拉松 Boss：4.90 / 6.45 / 9.90 / 15.0；
+	# - 永世沙漏（每3回合+3力+2灼伤竞速）：3.55 / 4.75 / 7.80 / 13.5；
+	# - 女王及其他守关 Boss：3.75 / 5.25 / 8.80 / 14.2！
 	var hp_weight: float = 4.65
 	if st.encounter_tier == "boss":
 		if is_test_subject_r:
-			hp_weight = 4.70 if hp_ratio >= 0.58 else (6.00 if hp_ratio >= 0.32 else (9.00 if hp_ratio >= 0.18 else 14.5))
+			hp_weight = 4.90 if hp_ratio >= 0.60 else (6.45 if hp_ratio >= 0.35 else (9.90 if hp_ratio >= 0.20 else 15.0))
+		elif is_aeonglass_r:
+			hp_weight = 3.55 if hp_ratio >= 0.58 else (4.75 if hp_ratio >= 0.32 else (7.80 if hp_ratio >= 0.18 else 13.5))
 		else:
-			hp_weight = 3.55 if hp_ratio >= 0.58 else (4.75 if hp_ratio >= 0.32 else (7.60 if hp_ratio >= 0.18 else 13.0))
+			hp_weight = 3.75 if hp_ratio >= 0.60 else (5.25 if hp_ratio >= 0.35 else (8.80 if hp_ratio >= 0.20 else 14.2))
+	elif sum_max_hp_r >= 210:
+		hp_weight = 4.95 if hp_ratio >= 0.65 else (6.45 if hp_ratio >= 0.35 else (9.60 if hp_ratio >= 0.18 else 14.0))
 	else:
 		hp_weight = 4.65 if hp_ratio >= 0.60 else (5.45 if hp_ratio >= 0.32 else (7.60 if hp_ratio >= 0.16 else 12.5))
 	var hp_delta: int = p.hp - init_hp
@@ -1201,20 +1214,31 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_e: bool = false
+	var is_aeonglass_e: bool = false
+	var sum_max_hp_e: int = 0
 	for ets_e in st.enemies:
-		if (ets_e.is_alive() or ets_e.is_dormant) and (ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0):
-			is_test_subject_e = true
-			break
-	# Phase 23.0 黄金防龟缩攻守曲线（与多回合 Rollout 100% 同步）：
-	# - 小怪/精英：4.65 / 5.45 / 7.60 / 12.5，彻底打破 32%~65% 血线纯打防御的龟缩死锁；
-	# - Act 3 三形态实验体：4.70 / 6.00 / 9.00 / 14.5，稳进形态3并敢斩杀；
-	# - 其他守关 Boss（永世沙漏/女王/仪式兽/知识恶魔）：3.55 / 4.75 / 7.60 / 13.0，中后期果断抢杀！
+		sum_max_hp_e += ets_e.max_hp
+		if ets_e.is_alive() or ets_e.is_dormant:
+			if ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0:
+				is_test_subject_e = true
+			if ets_e.id == "aeonglass" or ets_e.get_status("withering_presence") > 0:
+				is_aeonglass_e = true
+	# Phase 23.1 分幕分 Boss 精准黄金曲线（与多回合 Rollout 100% 同步）：
+	# - Act 1/2 低中血小怪/精英（总最大血 < 210）：4.65 / 5.45 / 7.60 / 12.5，彻底打破龟缩死锁；
+	# - Act 3 高血小怪/超级精英（>= 210，机甲骑士/灵魂枢纽/三骑士）：4.95 / 6.45 / 9.60 / 14.0，保血稳进 Boss；
+	# - Act 3 三形态实验体：4.90 / 6.45 / 9.90 / 15.0，马拉松钢铁控血；
+	# - Act 3 永世沙漏：3.55 / 4.75 / 7.80 / 13.5，竞速抢杀防 T10+ 力量灼伤崩盘；
+	# - 女王及其他守关 Boss：3.75 / 5.25 / 8.80 / 14.2，稳健攻守防女王 T4/T5 暴毙！
 	var hp_weight: float = 4.65
 	if st.encounter_tier == "boss":
 		if is_test_subject_e:
-			hp_weight = 4.70 if hp_ratio >= 0.58 else (6.00 if hp_ratio >= 0.32 else (9.00 if hp_ratio >= 0.18 else 14.5))
+			hp_weight = 4.90 if hp_ratio >= 0.60 else (6.45 if hp_ratio >= 0.35 else (9.90 if hp_ratio >= 0.20 else 15.0))
+		elif is_aeonglass_e:
+			hp_weight = 3.55 if hp_ratio >= 0.58 else (4.75 if hp_ratio >= 0.32 else (7.80 if hp_ratio >= 0.18 else 13.5))
 		else:
-			hp_weight = 3.55 if hp_ratio >= 0.58 else (4.75 if hp_ratio >= 0.32 else (7.60 if hp_ratio >= 0.18 else 13.0))
+			hp_weight = 3.75 if hp_ratio >= 0.60 else (5.25 if hp_ratio >= 0.35 else (8.80 if hp_ratio >= 0.20 else 14.2))
+	elif sum_max_hp_e >= 210:
+		hp_weight = 4.95 if hp_ratio >= 0.65 else (6.45 if hp_ratio >= 0.35 else (9.60 if hp_ratio >= 0.18 else 14.0))
 	else:
 		hp_weight = 4.65 if hp_ratio >= 0.60 else (5.45 if hp_ratio >= 0.32 else (7.60 if hp_ratio >= 0.16 else 12.5))
 
