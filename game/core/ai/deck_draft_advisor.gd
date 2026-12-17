@@ -35,7 +35,7 @@ const UNIQUE_NO_DUP_POWERS: Array[String] = [
 	"barricade", "corruption", "dark_embrace", "well_laid_plans", "demon_form",
 	"echo_form", "reaper_form", "forbidden_grimoire", "unmovable", "master_planner",
 	"creative_ai", "tools_of_the_trade", "infinite_blades", "void_form", "the_sealed_throne",
-	"wraith_form", "hellraiser", "feral", "tracking"
+	"wraith_form", "hellraiser", "feral", "tracking", "countdown"
 ]
 
 # A10 终局必胜核心神卡表（五角色全融合核心成长/防线/运转引擎：第 1 张严禁被短视 1-ply 模拟一票否决！）
@@ -421,7 +421,20 @@ static func _apply_counterfactual_combat_simulation(
 	if act_boss_raw is Array and not (act_boss_raw as Array).is_empty():
 		act_boss_eids = (act_boss_raw as Array).duplicate()
 	var target_boss_eids: Array = act_boss_eids
-	if stage_index < 10:
+	if stage_index < 5:
+		# Act 1 前半段（精英冲刺期）：首考多尼斯异鸟（95血+仪式）与遗世雕像，强迫选牌优先拿高效前置直伤与攻防过 Act 1 精英，杜绝空手撞骇鳗/异鸟或抓慢热能力！
+		if target_boss_eids.is_empty():
+			target_boss_eids = ["ceremonial_beast"]
+		gauntlet.append(["byrdonis"])
+		gauntlet_weights.append(0.46)
+		gauntlet_tiers.append("elite")
+		gauntlet.append(["bygone_effigy"])
+		gauntlet_weights.append(0.24)
+		gauntlet_tiers.append("elite")
+		gauntlet.append(target_boss_eids)
+		gauntlet_weights.append(0.30)
+		gauntlet_tiers.append("boss")
+	elif stage_index < 10:
 		if target_boss_eids.is_empty():
 			target_boss_eids = ["ceremonial_beast"]
 		gauntlet.append(target_boss_eids)

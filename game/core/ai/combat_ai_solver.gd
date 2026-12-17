@@ -395,6 +395,8 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			focus_m += 0.35
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_m += 0.35
+		if e.get_status("ritual") > 0:
+			focus_m += 0.35
 		if e.get_status("painful_stabs") > 0:
 			focus_m += 0.45
 		if e.get_status("nemesis") > 0 and e.get_status("intangible") <= 0:
@@ -533,21 +535,22 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 	var is_phase1_boss: bool = (target_adapt_lv >= 2)
 	for pi in range(st.active_potions.size()):
 		var pid: String = str(st.active_potions[pi].get("id", ""))
-		# 多形态进化 Boss（实验体形态1/2，adaptable > 0）死后会清空全部敌方减益，严禁在变身前浪费敌方减益药水！
+		# 多形态进化 Boss（实验体形态1/2，adaptable > 0）死后会清空全部敌方减益，形态1严禁浪费；形态2若血线跌破55%危机则解锁交出减益药活进形态3！
 		var is_enemy_debuff_pot: bool = pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]
-		if target_will_reset and is_enemy_debuff_pot:
+		if target_will_reset and is_enemy_debuff_pot and (target_adapt_lv >= 2 or hp_ratio >= 0.55):
 			continue
-		# 守关 Boss 战：永久自身增益前 3 回合立刻倾泻（覆盖全部形态！）；面对三头完全体(adaptable==0)立刻砸下留存的甲虫汁/易伤/虚弱！
+		# 守关 Boss 战：永久自身增益前 3 回合立刻倾泻（覆盖全部形态！）；面对三头完全体(adaptable==0)或形态2低血危机立刻砸下甲虫汁/易伤/虚弱！
 		# Act 3 超级精英（灵魂枢纽/机甲骑士/三骑士团伙 >=240血）且血线 <78% 时提前交核心增益/压制药水稳健过关！
 		var is_act3_elite_crisis: bool = (is_elite and alive_hp >= 240 and hp_ratio < 0.78 and st.turn_number <= 2)
-		if (is_boss and (st.turn_number <= 3 or (is_enemy_debuff_pot and not target_will_reset)) or is_act3_elite_crisis) and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
+		var allow_debuff_now: bool = (not target_will_reset or (target_adapt_lv == 1 and hp_ratio < 0.55))
+		if (is_boss and (st.turn_number <= 3 or (is_enemy_debuff_pot and allow_debuff_now)) or is_act3_elite_crisis) and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
 				continue
 			var tgt_use: int = burst_tgt if pid in ["doom_elixir", "poison_potion"] else main_tgt
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": tgt_use, "reason": "Boss或Act3危急精英战倾泻核心增益/压制药水"}
-		if (is_boss or is_act3_elite_crisis) and not target_will_reset and pid == "fear_potion" and st.enemies[burst_tgt].get_status("vulnerable") <= 0:
+		if (is_boss or is_act3_elite_crisis) and allow_debuff_now and pid == "fear_potion" and st.enemies[burst_tgt].get_status("vulnerable") <= 0:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "先手恐惧药水挂3层易伤"}
-		if (is_boss or is_act3_elite_crisis) and not target_will_reset and pid == "weak_potion" and st.enemies[burst_tgt].get_status("weak") <= 0 and st.turn_number <= 8:
+		if (is_boss or is_act3_elite_crisis) and allow_debuff_now and pid == "weak_potion" and st.enemies[burst_tgt].get_status("weak") <= 0 and st.turn_number <= 8:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "虚弱药水压制伤害"}
 		# 实验体形态1（仅115血）严禁提前浪费一次性爆发/展开药水，全部留给形态2(48/60伤)与形态3(345血天罚)！
 		if is_phase1_boss and hp_ratio >= 0.45:
@@ -1283,6 +1286,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			focus_mult += 0.35 # 永世沙漏枯萎光环 + 每3回合+3力，必须果断抢杀！
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_mult += 0.35 # 实验体形态1激怒阶段果断速穿，防喂成高力怪物！
+		if e.get_status("ritual") > 0:
+			focus_mult += 0.35 # 多尼斯异鸟/邪教徒每回合自动涨力量，必须果断抢杀！
 		if e.get_status("painful_stabs") > 0:
 			focus_mult += 0.45 # 实验体形态2疼痛戳刺+无限递增多段爪击，必须全力速穿！
 		if e.get_status("nemesis") > 0 and e.get_status("intangible") <= 0:
@@ -1445,7 +1450,16 @@ static func _evaluate_player_powers_and_rules(ctrl: CombatController, p: UnitSta
 	val += float(p.get_status("metallicize")) * 7.2 * eff_h
 	val += float(p.get_status("plating")) * 6.5 * eff_h
 	val += float(p.get_status("barricade")) * 26.0 * eff_h
-	val += float(p.get_status("corruption")) * 28.0 * eff_h
+	var corr_v: int = p.get_status("corruption")
+	if corr_v > 0:
+		# 超级马拉松 Boss（总血 >= 280，如实验体/女王/永世沙漏）前半程严禁无脑拍《腐化》烧光全牌组防御牌，留待残血下半程一波带走（有壁垒/枯木树枝除外）！
+		var has_branch: bool = false
+		for rr_c in st.active_relics:
+			if rr_c is Dictionary and str((rr_c as Dictionary).get("id", "")) == "dead_branch":
+				has_branch = true
+				break
+		var safe_corr: bool = (total_enemy_hp < 280.0 or p.get_status("barricade") > 0 or has_branch)
+		val += float(corr_v) * (28.0 * eff_h if safe_corr else -24.0)
 	val += float(p.get_status("ritual")) * 18.0 * eff_h
 	val += float(p.get_status("thorns")) * 4.5 * float(maxi(1, alive_enemies))
 	val += float(p.get_status("vigor")) * 1.65
