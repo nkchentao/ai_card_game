@@ -7,11 +7,11 @@ extends RefCounted
 
 const MAX_SEARCH_DEPTH: int = 10
 const BEAM_WIDTH_NORMAL: int = 14
-const BEAM_WIDTH_ELITE: int = 22
-const BEAM_WIDTH_BOSS: int = 42
+const BEAM_WIDTH_ELITE: int = 20
+const BEAM_WIDTH_BOSS: int = 36
 const TIME_BUDGET_NORMAL_MSEC: int = 55
-const TIME_BUDGET_ELITE_MSEC: int = 115
-const TIME_BUDGET_BOSS_MSEC: int = 240
+const TIME_BUDGET_ELITE_MSEC: int = 100
+const TIME_BUDGET_BOSS_MSEC: int = 200
 const REAL_END_TURN_VERIFY_TOP_K: int = 3
 const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 2
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
@@ -338,15 +338,19 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_r: bool = false
+	var has_alive_torch_r: bool = false
 	for ets_r in st.enemies:
 		if (ets_r.is_alive() or ets_r.is_dormant) and (ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0):
 			is_test_subject_r = true
-			break
-	# Phase 22.7 中庸黄金攻守比 + 三形态实验体专属马拉松控血（防止形态1/2卖血过多导致进形态3吃52伤猛扑暴毙！）：
+		if ets_r.is_alive() and ets_r.id == "torch_head_amalgam":
+			has_alive_torch_r = true
+	# Phase 23.3 中庸黄金攻守比 + 三形态实验体专属控血 + 女王火炬头存活期温和护血防T3/T4暴毙：
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
 		if is_test_subject_r:
 			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
+		elif has_alive_torch_r:
+			hp_weight = 4.40 if hp_ratio >= 0.60 else (5.85 if hp_ratio >= 0.35 else (9.20 if hp_ratio >= 0.20 else 14.5))
 		else:
 			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
 	else:
@@ -392,11 +396,11 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		if e.id in ["magi_knight", "spectral_knight"]:
 			focus_m += 0.35
 		if e.id == "knowledge_demon":
-			focus_m += 0.45
+			focus_m += 0.60
 		if e.id == "mecha_knight":
 			focus_m += 0.35
 		if e.get_status("withering_presence") > 0:
-			focus_m += 0.35
+			focus_m += 0.58
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_m += 0.35
 		if e.get_status("ritual") > 0:
@@ -452,9 +456,9 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	for ew_r in st.enemies:
 		if ew_r.is_alive() and not ew_r.is_dormant and ew_r.get_status("withering_presence") > 0:
 			has_withering_r = true
-			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 5.5
-	var burn_hand_pen_r: float = 22.0 if has_withering_r else 12.5
-	var burn_pile_pen_r: float = 24.0 if has_withering_r else 13.0
+			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 1.8
+	var burn_hand_pen_r: float = 16.5 if has_withering_r else 12.5
+	var burn_pile_pen_r: float = 17.0 if has_withering_r else 13.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
@@ -1204,18 +1208,19 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_e: bool = false
+	var has_alive_torch_e: bool = false
 	for ets_e in st.enemies:
 		if (ets_e.is_alive() or ets_e.is_dormant) and (ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0):
 			is_test_subject_e = true
-			break
-	# Phase 22.7 中庸黄金攻守比 + 三形态实验体专属马拉松控血（与多回合 Rollout 100% 同步）：
-	# - 小怪/精英：4.90 / 6.35 / 9.40 / 13.5，日常稳健保血且不拖死；
-	# - 实验体三形态马拉松 Boss（总血690+形态3 52伤猛扑）：稳健保血进形态3（4.85 / 6.40 / 9.80 / 15.0），杜绝形态1/2卖血过多在三头暴毙！
-	# - 其他守关 Boss：3.65 / 5.10 / 8.60 / 14.0，攻守平衡！
+		if ets_e.is_alive() and ets_e.id == "torch_head_amalgam":
+			has_alive_torch_e = true
+	# Phase 23.3 中庸黄金攻守比 + 三形态实验体专属马拉松控血 + 女王火炬头存活期温和护血（与多回合 Rollout 100% 同步）：
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
 		if is_test_subject_e:
 			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
+		elif has_alive_torch_e:
+			hp_weight = 4.40 if hp_ratio >= 0.60 else (5.85 if hp_ratio >= 0.35 else (9.20 if hp_ratio >= 0.20 else 14.5))
 		else:
 			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
 	else:
@@ -1284,11 +1289,11 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if e.id in ["magi_knight", "spectral_knight"]:
 			focus_mult += 0.35 # Act 3 骑士团伙优先集火秒杀法系/幽灵骑士减员！
 		if e.id == "knowledge_demon":
-			focus_mult += 0.45 # 知识恶魔每4回合回30血+2力且T9挂懒惰限打3牌，必须果断抢杀！
+			focus_mult += 0.60 # 知识恶魔每4回合回30血+2力且T9挂懒惰限打3牌，必须果断抢杀！
 		if e.id == "mecha_knight":
 			focus_mult += 0.35 # Act 3 345血机甲骑士每4回合+5力重斩46伤，必须果断抢杀！
 		if e.get_status("withering_presence") > 0:
-			focus_mult += 0.35 # 永世沙漏枯萎光环 + 每3回合+3力，必须果断抢杀！
+			focus_mult += 0.58 # 永世沙漏每3回合+3力+33甲+2灼伤，必须全力压血抢杀！
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_mult += 0.35 # 实验体形态1激怒阶段果断速穿，防喂成高力怪物！
 		if e.get_status("ritual") > 0:
@@ -1401,14 +1406,14 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			burned_core_pen += (12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)) * ex_mult_e
 		score -= burned_core_pen
 
-	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环 withering_presence】时，每塞 1 张灼伤长期毁灭力极高（24分/张）且每推 1 格计数器扣 5.5 分，杜绝乱刷 0 费小牌把自己烧死！
+	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环】适度防废牌乱刷，绝不锁死满血小刀/运转流输出！
 	var has_withering_e: bool = false
 	for ew_e in st.enemies:
 		if ew_e.is_alive() and not ew_e.is_dormant and ew_e.get_status("withering_presence") > 0:
 			has_withering_e = true
-			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 5.5
-	var burn_hand_pen_e: float = 22.0 if has_withering_e else 12.5
-	var burn_pile_pen_e: float = 24.0 if has_withering_e else 13.0
+			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 1.8
+	var burn_hand_pen_e: float = 16.5 if has_withering_e else 12.5
+	var burn_pile_pen_e: float = 17.0 if has_withering_e else 13.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
