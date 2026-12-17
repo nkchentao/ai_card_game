@@ -331,10 +331,18 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var score: float = bonus_extra_turn
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
-	# Phase 22.6 中庸黄金攻守比（与单回合估值 100% 同步）：兼顾小怪日常控血与 Boss 抢杀，绝不卖光血线也不龟缩拖死！
+	var is_test_subject_r: bool = false
+	for ets_r in st.enemies:
+		if (ets_r.is_alive() or ets_r.is_dormant) and (ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0):
+			is_test_subject_r = true
+			break
+	# Phase 22.7 中庸黄金攻守比 + 三形态实验体专属马拉松控血（防止形态1/2卖血过多导致进形态3吃52伤猛扑暴毙！）：
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
-		hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
+		if is_test_subject_r:
+			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
+		else:
+			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
 	else:
 		hp_weight = 4.90 if hp_ratio >= 0.65 else (6.35 if hp_ratio >= 0.35 else (9.40 if hp_ratio >= 0.18 else 13.5))
 	var hp_delta: int = p.hp - init_hp
@@ -456,13 +464,14 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		score -= float(p_neuro_r) * 65.0 * fight_horizon
 
 	if total_enemy_hp > 55.0 and not st.exhaust_pile.is_empty():
+		var ex_mult_r: float = 2.3 if (is_test_subject_r and total_enemy_hp >= 220.0) else 1.0
 		for ex_c in st.exhaust_pile:
 			if ex_c.definition == null:
 				continue
 			var ex_def: CardDefinition = ex_c.definition
 			if ex_def.type in ["status", "curse"] or ex_def.exhaust_self or ex_def.rarity == "basic":
 				continue
-			score -= 12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)
+			score -= (12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)) * ex_mult_r
 
 	return score
 
@@ -541,14 +550,15 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 		# 双怪 Boss（女王+火炬头 / 同族小队 / 帝皇蟹）：开局果断用火焰/爆炸药水压血秒杀副怪！
 		if is_boss and priority_add_tgt >= 0 and pid in ["fire_potion", "explosive_potion"]:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": priority_add_tgt, "reason": "双怪Boss战先手药水压血秒杀副怪"}
-		# 先药水后出牌联合爆发：肌肉药水(+5力)/极速药水(+5敏)/爆炸药水(群伤)/火焰药水在 Boss 或高危群怪战先手释放！
-		if is_danger_fight and pid == "flex_potion" and hand_attacks >= 2 and st.energy >= 2:
+		# 先药水后出牌联合爆发：肌肉药水(+5力)/极速药水(+5敏)/爆炸药水(群伤)/火焰药水在 Boss 或高危群怪战先手释放（目标无实体时绝不浪费输出爆发药！）
+		var burst_is_intangible: bool = (burst_tgt < st.enemies.size() and st.enemies[burst_tgt].get_status("intangible") > 0)
+		if is_danger_fight and not burst_is_intangible and pid == "flex_potion" and hand_attacks >= 2 and st.energy >= 2:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "先手饮用肌肉药水(+5力)最大化本回合多段爆发"}
 		if is_danger_fight and pid == "speed_potion" and raw_inc_early >= 15 and hand_blocks >= 2 and st.energy >= 2:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "先手饮用极速药水(+5敏)拉满本回合防御"}
-		if is_danger_fight and pid == "explosive_potion" and alive_cnt >= 3:
+		if is_danger_fight and not burst_is_intangible and pid == "explosive_potion" and alive_cnt >= 3:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "群怪战先手爆炸药水集体压血清场"}
-		if (is_boss or slots_full or (is_danger_fight and alive_hp >= 175)) and pid in ["attack_potion", "skill_potion", "cunning_potion", "swift_potion", "energy_potion", "duplication_potion", "liquid_memories"] and st.turn_number <= 4:
+		if (is_boss or slots_full or (is_danger_fight and alive_hp >= 175)) and pid in ["attack_potion", "skill_potion", "cunning_potion", "swift_potion", "energy_potion", "duplication_potion", "liquid_memories"] and (st.turn_number <= 4 or (is_boss and not target_will_reset and not burst_is_intangible)):
 			if pid in ["energy_potion", "duplication_potion"] and st.hand.size() < 3:
 				continue
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": main_tgt, "reason": "饮用强力战术展开药水"}
@@ -642,6 +652,9 @@ static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: fl
 		if not is_lethal_danger and tgt_adapt_o > 0 and pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]:
 			continue
 		if not is_lethal_danger and tgt_adapt_o >= 2 and plan_net_loss < 18 and pid in ["fire_potion", "explosive_potion", "attack_potion", "skill_potion", "cunning_potion", "swift_potion", "energy_potion", "duplication_potion", "liquid_memories", "flex_potion"]:
+			continue
+		# 目标处于无实体(intangible)回合时严禁砸火焰/爆炸/肌肉爆发药水只打 1 血！
+		if not is_lethal_danger and primary_tgt < st.enemies.size() and st.enemies[primary_tgt].get_status("intangible") > 0 and pid in ["fire_potion", "explosive_potion", "flex_potion"]:
 			continue
 
 		var tgt_candidates: Array[int] = [primary_tgt]
@@ -1119,12 +1132,21 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
-	# Phase 22.6 中庸黄金攻守比（与多回合 Rollout 100% 同步）：
-	# - 小怪/精英：4.90 / 6.35 / 9.40 / 13.5，有效 5 甲(+24.5) 稳压 6 伤白板(+15)，日常稳健保血且不拖死；
-	# - 守关 Boss：3.65 / 5.10 / 8.60 / 14.0，攻守平衡防永世沙漏/实验体前4回合把血卖空！
+	var is_test_subject_e: bool = false
+	for ets_e in st.enemies:
+		if (ets_e.is_alive() or ets_e.is_dormant) and (ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0):
+			is_test_subject_e = true
+			break
+	# Phase 22.7 中庸黄金攻守比 + 三形态实验体专属马拉松控血（与多回合 Rollout 100% 同步）：
+	# - 小怪/精英：4.90 / 6.35 / 9.40 / 13.5，日常稳健保血且不拖死；
+	# - 实验体三形态马拉松 Boss（总血690+形态3 52伤猛扑）：稳健保血进形态3（4.85 / 6.40 / 9.80 / 15.0），杜绝形态1/2卖血过多在三头暴毙！
+	# - 其他守关 Boss：3.65 / 5.10 / 8.60 / 14.0，攻守平衡！
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
-		hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
+		if is_test_subject_e:
+			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
+		else:
+			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
 	else:
 		hp_weight = 4.90 if hp_ratio >= 0.65 else (6.35 if hp_ratio >= 0.35 else (9.40 if hp_ratio >= 0.18 else 13.5))
 
@@ -1291,8 +1313,9 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	score += float(st.next_turn_relic_energy) * 13.0
 	score += float(st.next_turn_relic_draw) * 7.5
 
-	# 长线战（如 Boss/高血精英，敌总血 > 55）严防《恶魔之焰》等第 1 回合无脑把整套核心牌烧进消耗堆导致后续无牌可打！
+	# 长线战（如 Boss/高血精英，敌总血 > 55）严防《恶魔之焰》等在前半程无脑把整套核心牌烧进消耗堆导致后续无牌可打！
 	if total_enemy_hp > 55.0 and not st.exhaust_pile.is_empty():
+		var ex_mult_e: float = 2.3 if (is_test_subject_e and total_enemy_hp >= 220.0) else 1.0
 		var burned_core_pen: float = 0.0
 		for ex_c in st.exhaust_pile:
 			if ex_c.definition == null:
@@ -1300,7 +1323,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			var ex_def: CardDefinition = ex_c.definition
 			if ex_def.type in ["status", "curse"] or ex_def.exhaust_self or ex_def.rarity == "basic":
 				continue
-			burned_core_pen += 12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)
+			burned_core_pen += (12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)) * ex_mult_e
 		score -= burned_core_pen
 
 	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环 withering_presence】时，每塞 1 张灼伤长期毁灭力极高（24分/张）且每推 1 格计数器扣 5.5 分，杜绝乱刷 0 费小牌把自己烧死！
