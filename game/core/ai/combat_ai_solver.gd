@@ -337,16 +337,16 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		if (ets_r.is_alive() or ets_r.is_dormant) and (ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0):
 			is_test_subject_r = true
 			break
-	# Phase 22.9 锁定 v30(56.7%)+v31(Act1 93.3%/Act2 90.0%) 巅峰攻守比：
-	# 实验体三形态马拉松保持 4.85/6.40 防形态3暴毙；女王/沙漏/Act1-2 Boss 保持 3.65/5.10 进攻节奏！
-	var hp_weight: float = 4.90
+	# Phase 23.0 黄金防龟缩攻守曲线（与单回合估值 100% 同步）：
+	# 彻底消灭 32%~65% 血线“5甲防御压死一切攻击牌”的暗港野生动物/仪式兽/永世沙漏龟缩死锁！
+	var hp_weight: float = 4.65
 	if st.encounter_tier == "boss":
 		if is_test_subject_r:
-			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
+			hp_weight = 4.70 if hp_ratio >= 0.58 else (6.00 if hp_ratio >= 0.32 else (9.00 if hp_ratio >= 0.18 else 14.5))
 		else:
-			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
+			hp_weight = 3.55 if hp_ratio >= 0.58 else (4.75 if hp_ratio >= 0.32 else (7.60 if hp_ratio >= 0.18 else 13.0))
 	else:
-		hp_weight = 4.90 if hp_ratio >= 0.65 else (6.35 if hp_ratio >= 0.35 else (9.40 if hp_ratio >= 0.18 else 13.5))
+		hp_weight = 4.65 if hp_ratio >= 0.60 else (5.45 if hp_ratio >= 0.32 else (7.60 if hp_ratio >= 0.16 else 12.5))
 	var hp_delta: int = p.hp - init_hp
 	if hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.48:
 		var raw_d: int = -hp_delta
@@ -392,7 +392,9 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		if e.id == "mecha_knight":
 			focus_m += 0.35
 		if e.get_status("withering_presence") > 0:
-			focus_m += 0.35
+			focus_m += 0.55
+		if st.enemies.size() >= 2 and e.hp <= 36:
+			focus_m += 0.45
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_m += 0.35
 		if e.get_status("ritual") > 0:
@@ -443,13 +445,13 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	# 下回合实际起手能量与手牌数收益（精确体现下回合回能/下回合抽牌/保留冰激凌！）
 	score += float(st.energy) * 7.5 + float(mini(st.hand.size(), 9)) * 4.2
 	var has_withering_r: bool = false
-	var withering_scale_r: float = clampf(total_enemy_hp / 300.0, 0.25, 1.0)
+	var withering_scale_r: float = clampf(total_enemy_hp / 360.0, 0.25, 1.0)
 	for ew_r in st.enemies:
 		if ew_r.is_alive() and not ew_r.is_dormant and ew_r.get_status("withering_presence") > 0:
 			has_withering_r = true
-			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * (5.2 * withering_scale_r)
-	var burn_hand_pen_r: float = (12.5 + 9.5 * withering_scale_r) if has_withering_r else 12.5
-	var burn_pile_pen_r: float = (13.0 + 11.0 * withering_scale_r) if has_withering_r else 13.0
+			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * (2.0 * withering_scale_r)
+	var burn_hand_pen_r: float = (12.5 + 4.5 * withering_scale_r) if has_withering_r else 12.5
+	var burn_pile_pen_r: float = (13.0 + 4.5 * withering_scale_r) if has_withering_r else 13.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
@@ -1203,18 +1205,18 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if (ets_e.is_alive() or ets_e.is_dormant) and (ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0):
 			is_test_subject_e = true
 			break
-	# Phase 22.9 锁定 v30(56.7%)+v31(Act1 93.3%/Act2 90.0%) 巅峰攻守比（与多回合 Rollout 100% 同步）：
-	# - 小怪/精英：4.90 / 6.35 / 9.40 / 13.5，稳健保血；
-	# - Act 3 三形态实验体：4.85 / 6.40 / 9.80 / 15.0，保血进形态 3；
-	# - 其他守关 Boss（含女王/沙漏/Act1-2 Boss）：3.65 / 5.10 / 8.60 / 14.0，高胜率攻守平衡！
-	var hp_weight: float = 4.90
+	# Phase 23.0 黄金防龟缩攻守曲线（与多回合 Rollout 100% 同步）：
+	# - 小怪/精英：4.65 / 5.45 / 7.60 / 12.5，彻底打破 32%~65% 血线纯打防御的龟缩死锁；
+	# - Act 3 三形态实验体：4.70 / 6.00 / 9.00 / 14.5，稳进形态3并敢斩杀；
+	# - 其他守关 Boss（永世沙漏/女王/仪式兽/知识恶魔）：3.55 / 4.75 / 7.60 / 13.0，中后期果断抢杀！
+	var hp_weight: float = 4.65
 	if st.encounter_tier == "boss":
 		if is_test_subject_e:
-			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
+			hp_weight = 4.70 if hp_ratio >= 0.58 else (6.00 if hp_ratio >= 0.32 else (9.00 if hp_ratio >= 0.18 else 14.5))
 		else:
-			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
+			hp_weight = 3.55 if hp_ratio >= 0.58 else (4.75 if hp_ratio >= 0.32 else (7.60 if hp_ratio >= 0.18 else 13.0))
 	else:
-		hp_weight = 4.90 if hp_ratio >= 0.65 else (6.35 if hp_ratio >= 0.35 else (9.40 if hp_ratio >= 0.18 else 13.5))
+		hp_weight = 4.65 if hp_ratio >= 0.60 else (5.45 if hp_ratio >= 0.32 else (7.60 if hp_ratio >= 0.16 else 12.5))
 
 	# 战后免费回血缓冲（如燃烧之血 +6 HP）：血线 >= 48% 时折减前 6 点损血惩罚
 	var total_hp_delta: int = final_hp - init_hp
@@ -1283,7 +1285,9 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if e.id == "mecha_knight":
 			focus_mult += 0.35 # Act 3 345血机甲骑士每4回合+5力重斩46伤，必须果断抢杀！
 		if e.get_status("withering_presence") > 0:
-			focus_mult += 0.35 # 永世沙漏枯萎光环 + 每3回合+3力，必须果断抢杀！
+			focus_mult += 0.55 # 永世沙漏每3回合+3力+33甲+2灼伤，必须全力压血抢杀，绝不能拖进 T10+！
+		if st.enemies.size() >= 2 and e.hp <= 36:
+			focus_mult += 0.45 # 双怪/群怪战优先速秒脆皮副怪（蟾蜍蝌蚪/扭动虫/小史莱姆）瞬间减半来袭伤害！
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_mult += 0.35 # 实验体形态1激怒阶段果断速穿，防喂成高力怪物！
 		if e.get_status("ritual") > 0:
@@ -1394,15 +1398,15 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			burned_core_pen += (12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)) * ex_mult_e
 		score -= burned_core_pen
 
-	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环】时，按敌方残血动态缩放灼伤与推格代价（前期控灼伤，残血 <200 全力斩杀！）
+	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环】时，适度防废牌乱刷但绝不锁死小刀/攻击牌输出（防止憋死在 T10）！
 	var has_withering_e: bool = false
-	var withering_scale_e: float = clampf(total_enemy_hp / 300.0, 0.25, 1.0)
+	var withering_scale_e: float = clampf(total_enemy_hp / 360.0, 0.25, 1.0)
 	for ew_e in st.enemies:
 		if ew_e.is_alive() and not ew_e.is_dormant and ew_e.get_status("withering_presence") > 0:
 			has_withering_e = true
-			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * (5.2 * withering_scale_e)
-	var burn_hand_pen_e: float = (12.5 + 9.5 * withering_scale_e) if has_withering_e else 12.5
-	var burn_pile_pen_e: float = (13.0 + 11.0 * withering_scale_e) if has_withering_e else 13.0
+			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * (2.0 * withering_scale_e)
+	var burn_hand_pen_e: float = (12.5 + 4.5 * withering_scale_e) if has_withering_e else 12.5
+	var burn_pile_pen_e: float = (13.0 + 4.5 * withering_scale_e) if has_withering_e else 13.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
