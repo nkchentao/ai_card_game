@@ -192,10 +192,10 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 			rollout_turns = MULTI_TURN_ROLLOUT_BOSS_TURNS
 			verify_n = mini(REAL_END_TURN_VERIFY_TOP_K, cand_list.size())
 		elif is_elite_fight:
-			rollout_turns = MULTI_TURN_ROLLOUT_ELITE_TURNS if (is_ringing_turn or gap12 < 45.0 or st.turn_number <= 5) else 0
-			verify_n = mini(3 if rollout_turns > 0 else 2, cand_list.size())
+			rollout_turns = MULTI_TURN_ROLLOUT_ELITE_TURNS
+			verify_n = mini(3, cand_list.size())
 		else:
-			rollout_turns = 1 if gap12 < 18.0 else 0
+			rollout_turns = 1 if (gap12 < 32.0 or total_alive_hp_init >= 65) else 0
 			verify_n = mini(2, cand_list.size())
 		var crn_seed: int = 31337 + st.turn_number * 997 + st.cards_played_this_turn * 37 + (st.player.hp if st.player != null else 0) * 13
 		var verified_best_score: float = -999999.0
@@ -391,6 +391,8 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			focus_m += 0.35
 		if e.get_status("withering_presence") > 0:
 			focus_m += 0.50
+		if st.enemies.size() >= 2 and e.hp <= 36:
+			focus_m += 0.45
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_m += 0.35
 		if e.get_status("ritual") > 0:
@@ -670,6 +672,22 @@ static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: fl
 		for ti in tgt_candidates:
 			var sim: CombatController = ctrl.clone_for_search()
 			sim.use_potion(pi, ti)
+			# 濒死危机时（is_lethal_danger）：若喝下回能/抽牌/发现/双发/敏捷/力量类药水，真实接着模拟打最多 4 张手牌验证能否靠出牌救命或反杀！
+			if is_lethal_danger and not sim.state.is_combat_over() and pid in ["energy_potion", "swift_potion", "attack_potion", "skill_potion", "power_potion", "cunning_potion", "duplication_potion", "liquid_memories", "gamblers_brew", "blessing_of_the_forge", "distilled_chaos", "speed_potion", "flex_potion"]:
+				var p_step: int = 0
+				while not sim.state.is_combat_over() and sim.state.phase == CombatState.Phase.PLAYER_TURN and p_step < 4:
+					p_step += 1
+					var pmv: Dictionary = choose_fast_rollout_action(sim)
+					var pmt: String = str(pmv.get("type", "end_turn"))
+					if pmt == "hand_selection":
+						var puids: Array[int] = []
+						for pu in pmv.get("uids", []):
+							puids.append(int(pu))
+						sim.submit_hand_selections(puids)
+					elif pmt == "play_card":
+						sim.play_card(int(pmv.get("card_uid", -1)), int(pmv.get("target_idx", 0)))
+					else:
+						break
 			var after_sc: float = evaluate_end_of_turn_state(sim, init_hp)
 			var gain: float = after_sc - base_eval_now
 			# 对抽牌/回能/生牌类药水补充战略展开分（因只看单步静态局面看不出抽到的新牌）
@@ -1265,6 +1283,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			focus_mult += 0.35 # Act 3 345血机甲骑士每4回合+5力重斩46伤，必须果断抢杀！
 		if e.get_status("withering_presence") > 0:
 			focus_mult += 0.50 # 永世沙漏枯萎光环 + 每3回合+3力，必须果断抢杀！
+		if st.enemies.size() >= 2 and e.hp <= 36:
+			focus_mult += 0.45 # 双怪/群怪战优先速秒脆皮副怪（蟾蜍蝌蚪/扭动虫/小史莱姆）瞬间减半来袭伤害！
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_mult += 0.35 # 实验体形态1激怒阶段果断速穿，防喂成高力怪物！
 		if e.get_status("ritual") > 0:
