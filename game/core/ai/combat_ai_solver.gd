@@ -7,12 +7,12 @@ extends RefCounted
 
 const MAX_SEARCH_DEPTH: int = 10
 const BEAM_WIDTH_NORMAL: int = 14
-const BEAM_WIDTH_ELITE: int = 18
-const BEAM_WIDTH_BOSS: int = 32
+const BEAM_WIDTH_ELITE: int = 22
+const BEAM_WIDTH_BOSS: int = 38
 const TIME_BUDGET_NORMAL_MSEC: int = 60
-const TIME_BUDGET_ELITE_MSEC: int = 85
-const TIME_BUDGET_BOSS_MSEC: int = 190
-const REAL_END_TURN_VERIFY_TOP_K: int = 5
+const TIME_BUDGET_ELITE_MSEC: int = 110
+const TIME_BUDGET_BOSS_MSEC: int = 240
+const REAL_END_TURN_VERIFY_TOP_K: int = 6
 const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 3
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
 
@@ -323,14 +323,12 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var score: float = bonus_extra_turn
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
-	# 与单回合估值 100% 同步：Boss 决战血线健康时果断抢杀/秒副怪/铺成长；无战后回血职业日常战铁血控血保血线进Boss！
+	# 与单回合估值 100% 同步：Boss 决战血线健康时果断抢杀/秒副怪/铺成长；小怪/精英保持均衡钢铁控血（不偏保守拖死输出）！
 	var hp_weight: float = 5.70
 	if st.encounter_tier == "boss":
 		hp_weight = 3.35 if hp_ratio >= 0.60 else (4.80 if hp_ratio >= 0.35 else (8.40 if hp_ratio >= 0.20 else 14.5))
 	else:
 		hp_weight = 5.70 if hp_ratio >= 0.65 else (7.20 if hp_ratio >= 0.35 else (10.40 if hp_ratio >= 0.18 else 14.2))
-		if post_heal <= 0:
-			hp_weight += 1.10
 	var hp_delta: int = p.hp - init_hp
 	if hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.52:
 		var raw_d: int = -hp_delta
@@ -371,10 +369,16 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			focus_m += 0.65
 		if e.id == "knowledge_demon":
 			focus_m += 0.45
+		if e.id == "mecha_knight":
+			focus_m += 0.35
 		if e.get_status("withering_presence") > 0:
 			focus_m += 0.35
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_m += 0.35
+		if e.get_status("painful_stabs") > 0:
+			focus_m += 0.45
+		if e.get_status("nemesis") > 0 and e.get_status("intangible") <= 0:
+			focus_m += 0.40
 		score -= e_hp * (2.50 * focus_m)
 		var e_hp_pct: float = clampf(float(e.hp) / float(maxi(1, e.max_hp)), 0.0, 1.0)
 		score += (1.0 - e_hp_pct) * (28.0 + th * 0.80)
@@ -431,8 +435,8 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	if p_doom_r > 0:
 		score -= float(p_doom_r) * (3.8 if p_doom_r * 2 >= p.hp else 1.8)
 	var p_neuro_r: int = p.get_status("neurosurge")
-	if p_neuro_r > 0 and total_enemy_hp >= 120.0:
-		score -= float(p_neuro_r) * 18.0 * fight_horizon
+	if p_neuro_r > 0 and total_enemy_hp >= 100.0:
+		score -= float(p_neuro_r) * 65.0 * fight_horizon
 
 	if total_enemy_hp > 55.0 and not st.exhaust_pile.is_empty():
 		for ex_c in st.exhaust_pile:
@@ -462,11 +466,6 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 	var is_elite: bool = (st.encounter_tier == "elite")
 	var hp_ratio: float = float(st.player.hp) / float(maxi(1, st.player.max_hp))
 	var slots_full: bool = (st.active_potions.size() >= st.max_potion_slots)
-	if not is_boss:
-		# 精英战默认死攥 Boss 顶级药水，仅当血线低于 45% 或满兜溢出时允许喝 1 瓶非顶级药
-		if not is_elite or (hp_ratio >= 0.45 and not slots_full):
-			return {}
-
 	var alive_hp: int = 0
 	var alive_cnt: int = 0
 	var main_tgt: int = 0
@@ -481,6 +480,11 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 			if st.enemies[ei].hp > max_hp_e:
 				max_hp_e = st.enemies[ei].hp
 				main_tgt = ei
+	if not is_boss:
+		# 精英战默认省药留 Boss，但面对 Act 3 超级精英（>=260血，如345血机甲骑士）血线 <72% 时允许开局喝战术药保命过关！
+		var elite_pot_hp_th: float = 0.72 if (is_elite and alive_hp >= 260) else 0.45
+		if not is_elite or (hp_ratio >= elite_pot_hp_th and not slots_full):
+			return {}
 	if alive_hp < 45:
 		return {}
 	var burst_tgt: int = priority_add_tgt if priority_add_tgt >= 0 else main_tgt
@@ -809,7 +813,7 @@ static func _enumerate_pruned_moves(ctrl: CombatController) -> Array[Dictionary]
 				var e_tgt: UnitState = st.enemies[ti]
 				var tgt_prio: int = prio + (6 if e_tgt.hp <= 22 else 0) + (4 if e_tgt.get_status("vulnerable") > 0 else 0)
 				if e_tgt.get_status("intangible") > 0 and def.type == "attack" and eff_cost >= 2:
-					tgt_prio -= 35
+					tgt_prio -= 45
 				if e_tgt.get_status("slippery") > 0 and def.type == "attack":
 					tgt_prio += (24 if eff_cost <= 1 else -24)
 				moves.append({
@@ -1086,16 +1090,14 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
-	# Phase 22.3 Boss 决战黄金攻守比 + 无回血脆皮职业日常铁血控血（与多回合 Rollout 100% 同步）：
-	# - 普通小怪 / 精英战：保持钢铁控血，无战后回血（静默/故障/储君/亡灵）额外 +1.10 控血权重，确保满血进 Boss！
+	# Phase 22.4 Boss 决战黄金攻守比（与多回合 Rollout 100% 同步）：
+	# - 普通小怪 / 精英战：保持黄金钢铁控血（5.65 / 7.10 / 10.2 / 14.0），攻守兼备不龟缩；
 	# - 守关 Boss 战：血线健康时大胆抢输出、秒火炬头、铺成长（3.35 / 4.80），残血切换铁壁保命（8.40 / 14.5）！
 	var hp_weight: float = 5.65
 	if st.encounter_tier == "boss":
 		hp_weight = 3.35 if hp_ratio >= 0.60 else (4.80 if hp_ratio >= 0.35 else (8.40 if hp_ratio >= 0.20 else 14.5))
 	else:
 		hp_weight = 5.65 if hp_ratio >= 0.65 else (7.10 if hp_ratio >= 0.35 else (10.20 if hp_ratio >= 0.18 else 14.0))
-		if post_heal <= 0:
-			hp_weight += 1.10
 
 	# 战后免费回血缓冲（如燃烧之血 +6 HP）：仅在血线 >= 52% 时温和折减前 6 点损血惩罚
 	var total_hp_delta: int = final_hp - init_hp
@@ -1159,10 +1161,16 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			focus_mult += 0.65 # 女王火炬头 / 帝皇蟹火箭 / 同族信徒必须优先集火光速秒杀，瞬间减半全场伤害！
 		if e.id == "knowledge_demon":
 			focus_mult += 0.45 # 知识恶魔每4回合回30血+2力且T9挂懒惰限打3牌，必须果断抢杀！
+		if e.id == "mecha_knight":
+			focus_mult += 0.35 # Act 3 345血机甲骑士每4回合+5力重斩46伤，必须果断抢杀！
 		if e.get_status("withering_presence") > 0:
 			focus_mult += 0.35 # 永世沙漏枯萎光环 + 每3回合+3力，必须果断抢杀！
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_mult += 0.35 # 实验体形态1激怒阶段果断速穿，防喂成高力怪物！
+		if e.get_status("painful_stabs") > 0:
+			focus_mult += 0.45 # 实验体形态2疼痛戳刺+无限递增多段爪击，必须全力速穿！
+		if e.get_status("nemesis") > 0 and e.get_status("intangible") <= 0:
+			focus_mult += 0.40 # 实验体形态3天罚隔回合无实体：趁非无实体脆弱窗口全力倾泻爆发！
 		var sandpit_left: int = p.get_status("sandpit")
 		if sandpit_left > 0 and sandpit_left <= 6:
 			focus_mult += 0.65
@@ -1281,8 +1289,8 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	if p_doom > 0:
 		score -= float(p_doom) * (3.8 if p_doom * 2 >= p.hp else 1.8)
 	var p_neuro: int = p.get_status("neurosurge")
-	if p_neuro > 0 and total_enemy_hp >= 120.0:
-		score -= float(p_neuro) * 18.0 * fight_horizon
+	if p_neuro > 0 and total_enemy_hp >= 100.0:
+		score -= float(p_neuro) * 65.0 * fight_horizon
 
 	if st.has_relic_effect_flag("conserve_energy"):
 		score += float(st.energy) * 7.0

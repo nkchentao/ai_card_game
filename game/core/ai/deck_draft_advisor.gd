@@ -550,7 +550,8 @@ static func _run_gauntlet_fitness(
 			continue
 		var init_e_hp: int = 0
 		for e0 in ctrl.state.enemies:
-			init_e_hp += e0.max_hp
+			# 多形态进化 Boss（如实验体 115→230→345）必须将后续形态总血量计入基线，严防打穿形态1反而被误判为0%伤害反向淘汰强牌！
+			init_e_hp += e0.max_hp + e0.get_status("adaptable") * 280
 		var step_guard: int = 0
 		while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= 12 and step_guard < 115:
 			step_guard += 1
@@ -575,7 +576,10 @@ static func _run_gauntlet_fitness(
 			var rem_e_hp: int = 0
 			for e1 in ctrl.state.enemies:
 				if e1.is_alive():
-					rem_e_hp += maxi(0, e1.hp - e1.get_status("poison") * 2 - e1.get_status("doom"))
+					var eff_rem: int = maxi(0, e1.hp - e1.get_status("poison") * 2 - e1.get_status("doom"))
+					rem_e_hp += eff_rem + e1.get_status("adaptable") * 280
+				elif e1.is_dormant and e1.get_status("adaptable") > 0:
+					rem_e_hp += e1.get_status("adaptable") * 280
 			var dealt_pct: float = clampf(1.0 - float(rem_e_hp) / float(maxi(1, init_e_hp)), 0.0, 1.0)
 			var cur_hp_pct: float = float(maxi(0, ctrl.state.player.hp)) / float(maxi(1, max_hp))
 			fit = dealt_pct * 82.0 + cur_hp_pct * 32.0
