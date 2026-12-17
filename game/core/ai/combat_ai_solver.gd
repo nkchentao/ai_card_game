@@ -244,7 +244,6 @@ static func choose_fast_rollout_action(controller: CombatController) -> Dictiona
 	var base_pot: float = _combo_potential_bonus(st)
 	var best_act: Dictionary = {"type": "end_turn", "score": best_score}
 	var moves: Array[Dictionary] = _enumerate_pruned_moves(controller)
-	# 严控 12 个高优先级动作（v30/v31 巅峰吞吐甜点，优质非基础防御稳入前 12），确保同步反事实考场全量零超时！
 	var max_eval: int = mini(12, moves.size())
 
 	for i in range(max_eval):
@@ -333,33 +332,19 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_r: bool = false
-	var is_aeonglass_r: bool = false
-	var sum_max_hp_r: int = 0
 	for ets_r in st.enemies:
-		sum_max_hp_r += ets_r.max_hp
-		if ets_r.is_alive() or ets_r.is_dormant:
-			if ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0:
-				is_test_subject_r = true
-			if ets_r.id == "aeonglass" or ets_r.get_status("withering_presence") > 0:
-				is_aeonglass_r = true
-	# Phase 23.1 分幕分 Boss 精准黄金曲线（融合 v37 Act1 90%/Act2 86.7%/沙漏1败 + v36 Act3 精英1败/实验体1败/女王1败）：
-	# - Act 1/2 低中血小怪/精英（总最大血 < 210）：防龟缩速杀 4.65 / 5.45 / 7.60 / 12.5；
-	# - Act 3 高血小怪/超级精英（>= 210，机甲骑士/灵魂枢纽/三骑士）：钢铁控血 4.95 / 6.45 / 9.60 / 14.0；
-	# - 实验体三形态马拉松 Boss：4.90 / 6.45 / 9.90 / 15.0；
-	# - 永世沙漏（每3回合+3力+2灼伤竞速）：3.55 / 4.75 / 7.80 / 13.5；
-	# - 女王及其他守关 Boss：3.75 / 5.25 / 8.80 / 14.2！
-	var hp_weight: float = 4.65
+		if (ets_r.is_alive() or ets_r.is_dormant) and (ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0):
+			is_test_subject_r = true
+			break
+	# Phase 22.7 中庸黄金攻守比 + 三形态实验体专属马拉松控血（防止形态1/2卖血过多导致进形态3吃52伤猛扑暴毙！）：
+	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
 		if is_test_subject_r:
-			hp_weight = 4.90 if hp_ratio >= 0.60 else (6.45 if hp_ratio >= 0.35 else (9.90 if hp_ratio >= 0.20 else 15.0))
-		elif is_aeonglass_r:
-			hp_weight = 3.85 if hp_ratio >= 0.58 else (5.15 if hp_ratio >= 0.32 else (8.20 if hp_ratio >= 0.18 else 13.8))
+			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
 		else:
-			hp_weight = 3.75 if hp_ratio >= 0.60 else (5.25 if hp_ratio >= 0.35 else (8.80 if hp_ratio >= 0.20 else 14.2))
-	elif sum_max_hp_r >= 210:
-		hp_weight = 4.95 if hp_ratio >= 0.65 else (6.45 if hp_ratio >= 0.35 else (9.60 if hp_ratio >= 0.18 else 14.0))
+			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
 	else:
-		hp_weight = 4.65 if hp_ratio >= 0.60 else (5.45 if hp_ratio >= 0.32 else (7.60 if hp_ratio >= 0.16 else 12.5))
+		hp_weight = 4.90 if hp_ratio >= 0.65 else (6.35 if hp_ratio >= 0.35 else (9.40 if hp_ratio >= 0.18 else 13.5))
 	var hp_delta: int = p.hp - init_hp
 	if hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.48:
 		var raw_d: int = -hp_delta
@@ -376,10 +361,9 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 			score += 125.0 + clampf(float(e.max_hp) * 0.85, 20.0, 90.0) + (100.0 if e.id == "torch_head_amalgam" else 0.0)
 			continue
 		if e.is_dormant:
-			# 残杀千足虫假死节（reattach > 0）：打倒一节立即暂停其 2 回合输出且逼近全倒秒杀，给予接近真击杀的巨额奖励！
+			# 击穿实验体形态1/2进入待复活休眠(+145) / 残杀千足虫假死节(+145)，绝不比留怪10血的残血分(+63)低！
 			var dorm_adapt: int = e.get_status("adaptable")
 			if dorm_adapt > 0:
-				# 击穿实验体形态1(清激怒)或形态2(终结60伤递增爪击)：立即免除本回合攻击并推进阶段，等价于高额阶段击杀赏金(+145)，彻底杜绝留怪10血不杀！
 				score += 145.0
 				total_enemy_hp += float(dorm_adapt) * 220.0
 			elif e.get_status("reattach") > 0:
@@ -406,9 +390,7 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 		if e.id == "mecha_knight":
 			focus_m += 0.35
 		if e.get_status("withering_presence") > 0:
-			focus_m += 0.55
-		if st.enemies.size() >= 2 and e.hp <= 36:
-			focus_m += 0.45
+			focus_m += 0.50
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_m += 0.35
 		if e.get_status("ritual") > 0:
@@ -459,13 +441,12 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	# 下回合实际起手能量与手牌数收益（精确体现下回合回能/下回合抽牌/保留冰激凌！）
 	score += float(st.energy) * 7.5 + float(mini(st.hand.size(), 9)) * 4.2
 	var has_withering_r: bool = false
-	var withering_scale_r: float = clampf(total_enemy_hp / 360.0, 0.25, 1.0)
 	for ew_r in st.enemies:
 		if ew_r.is_alive() and not ew_r.is_dormant and ew_r.get_status("withering_presence") > 0:
 			has_withering_r = true
-			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * (2.0 * withering_scale_r)
-	var burn_hand_pen_r: float = (12.5 + 4.5 * withering_scale_r) if has_withering_r else 12.5
-	var burn_pile_pen_r: float = (13.0 + 4.5 * withering_scale_r) if has_withering_r else 13.0
+			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 2.2
+	var burn_hand_pen_r: float = 17.5 if has_withering_r else 12.5
+	var burn_pile_pen_r: float = 18.0 if has_withering_r else 13.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
@@ -555,9 +536,8 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 		var is_enemy_debuff_pot: bool = pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]
 		if target_will_reset and is_enemy_debuff_pot and (target_adapt_lv >= 2 or hp_ratio >= 0.55):
 			continue
-		# 守关 Boss 战：永久自身增益前 3 回合立刻倾泻（覆盖全部形态！）；面对三头完全体(adaptable==0)或形态2低血危机立刻砸下甲虫汁/易伤/虚弱！
-		# Act 3 超级精英（灵魂枢纽/机甲骑士/三骑士团伙 >=240血）且血线 <78% 时提前交核心增益/压制药水稳健过关！
-		var is_act3_elite_crisis: bool = (is_elite and alive_hp >= 240 and hp_ratio < 0.78 and st.turn_number <= 2)
+		# 守关 Boss 战与 Act 3 危急超级精英（灵魂枢纽/机甲骑士 >=240血且血线<72%）：前2~3回合立刻倾泻核心增益/压制药水保命过关！
+		var is_act3_elite_crisis: bool = (is_elite and alive_hp >= 240 and hp_ratio < 0.72 and st.turn_number <= 2)
 		var allow_debuff_now: bool = (not target_will_reset or (target_adapt_lv == 1 and hp_ratio < 0.55))
 		if (is_boss and (st.turn_number <= 3 or (is_enemy_debuff_pot and allow_debuff_now)) or is_act3_elite_crisis) and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
@@ -820,35 +800,20 @@ static func _estimate_card_combat_utility(ci: CardInstance, st: CombatState) -> 
 	var def: CardDefinition = ci.definition
 	if def == null or def.unplayable or def.type in ["status", "curse"]:
 		return 0.0
-	# 严禁把自杀/塞满碎屑雷卡当高价值金卡检索回手或保留（弃牌/消耗时反而应最先扔掉！）
 	if def.id in ["neurosurge", "crash_landing", "borrowed_time"]:
 		return -45.0
-	var is_upg: bool = ci.is_effectively_upgraded(st)
 	var u: float = 10.0
 	if def.rarity == "rare":
 		u += 10.0
 	elif def.rarity == "uncommon":
 		u += 5.0
 	elif def.rarity == "basic":
-		u -= 6.0
+		u -= 4.0
 	if def.type == "power":
-		u += 8.0
+		u += 7.0
 	var cost_now: int = ci.get_effective_cost(st)
 	if cost_now == 0:
 		u += 6.0
-	for ef in def.get_effects(is_upg):
-		var et: String = str(ef.get("type", ""))
-		if et == "block":
-			var b_amt: Variant = ef.get("amount", 0)
-			if b_amt is int or b_amt is float:
-				if float(b_amt) >= 12.0:
-					u += 9.0
-				elif float(b_amt) >= 7.0:
-					u += 4.0
-		elif et in ["draw", "gain_energy", "channel_orb"]:
-			u += 4.5
-		elif et == "apply_status" and str(ef.get("status", "")) in ["intangible", "buffer", "strength", "dexterity", "focus", "vulnerable", "weak"]:
-			u += 6.0
 	return u
 
 
@@ -962,7 +927,7 @@ static func _move_order_priority(def: CardDefinition, is_upg: bool, eff_cost: in
 		elif et == "channel_orb" or et == "evoke_orb":
 			p += 14
 		elif et == "block":
-			p += (14 if def.rarity != "basic" else 10)
+			p += 10
 	if def.rarity == "basic" and def.type == "skill":
 		p -= 4
 	return p
@@ -1215,33 +1180,22 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_e: bool = false
-	var is_aeonglass_e: bool = false
-	var sum_max_hp_e: int = 0
 	for ets_e in st.enemies:
-		sum_max_hp_e += ets_e.max_hp
-		if ets_e.is_alive() or ets_e.is_dormant:
-			if ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0:
-				is_test_subject_e = true
-			if ets_e.id == "aeonglass" or ets_e.get_status("withering_presence") > 0:
-				is_aeonglass_e = true
-	# Phase 23.1 分幕分 Boss 精准黄金曲线（与多回合 Rollout 100% 同步）：
-	# - Act 1/2 低中血小怪/精英（总最大血 < 210）：4.65 / 5.45 / 7.60 / 12.5，彻底打破龟缩死锁；
-	# - Act 3 高血小怪/超级精英（>= 210，机甲骑士/灵魂枢纽/三骑士）：4.95 / 6.45 / 9.60 / 14.0，保血稳进 Boss；
-	# - Act 3 三形态实验体：4.90 / 6.45 / 9.90 / 15.0，马拉松钢铁控血；
-	# - Act 3 永世沙漏：3.55 / 4.75 / 7.80 / 13.5，竞速抢杀防 T10+ 力量灼伤崩盘；
-	# - 女王及其他守关 Boss：3.75 / 5.25 / 8.80 / 14.2，稳健攻守防女王 T4/T5 暴毙！
-	var hp_weight: float = 4.65
+		if (ets_e.is_alive() or ets_e.is_dormant) and (ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0):
+			is_test_subject_e = true
+			break
+	# Phase 22.7 中庸黄金攻守比 + 三形态实验体专属马拉松控血（与多回合 Rollout 100% 同步）：
+	# - 小怪/精英：4.90 / 6.35 / 9.40 / 13.5，日常稳健保血且不拖死；
+	# - 实验体三形态马拉松 Boss（总血690+形态3 52伤猛扑）：稳健保血进形态3（4.85 / 6.40 / 9.80 / 15.0），杜绝形态1/2卖血过多在三头暴毙！
+	# - 其他守关 Boss：3.65 / 5.10 / 8.60 / 14.0，攻守平衡！
+	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
 		if is_test_subject_e:
-			hp_weight = 4.90 if hp_ratio >= 0.60 else (6.45 if hp_ratio >= 0.35 else (9.90 if hp_ratio >= 0.20 else 15.0))
-		elif is_aeonglass_e:
-			hp_weight = 3.85 if hp_ratio >= 0.58 else (5.15 if hp_ratio >= 0.32 else (8.20 if hp_ratio >= 0.18 else 13.8))
+			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
 		else:
-			hp_weight = 3.75 if hp_ratio >= 0.60 else (5.25 if hp_ratio >= 0.35 else (8.80 if hp_ratio >= 0.20 else 14.2))
-	elif sum_max_hp_e >= 210:
-		hp_weight = 4.95 if hp_ratio >= 0.65 else (6.45 if hp_ratio >= 0.35 else (9.60 if hp_ratio >= 0.18 else 14.0))
+			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
 	else:
-		hp_weight = 4.65 if hp_ratio >= 0.60 else (5.45 if hp_ratio >= 0.32 else (7.60 if hp_ratio >= 0.16 else 12.5))
+		hp_weight = 4.90 if hp_ratio >= 0.65 else (6.35 if hp_ratio >= 0.35 else (9.40 if hp_ratio >= 0.18 else 13.5))
 
 	# 战后免费回血缓冲（如燃烧之血 +6 HP）：血线 >= 48% 时折减前 6 点损血惩罚
 	var total_hp_delta: int = final_hp - init_hp
@@ -1267,10 +1221,9 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			score += dead_val
 			continue
 		if e.is_dormant:
-			# 残杀千足虫假死节（reattach > 0）：打倒一节暂停 2 回合攻击且逼近全倒秒杀，给予接近击杀的高额奖励，严防全打残不收割！
+			# 击穿实验体形态1/2(+145) / 残杀千足虫假死节(+145)，绝不比留怪10血的残血分(+63)低！
 			var dorm_adapt2: int = e.get_status("adaptable")
 			if dorm_adapt2 > 0:
-				# 击穿实验体形态1/2进入待复活休眠：给予高额阶段斩杀赏金(+145)，绝不比留怪10血残血分(+63)低！
 				score += 145.0
 				total_enemy_hp += float(dorm_adapt2) * 220.0
 			elif e.get_status("reattach") > 0:
@@ -1311,9 +1264,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 		if e.id == "mecha_knight":
 			focus_mult += 0.35 # Act 3 345血机甲骑士每4回合+5力重斩46伤，必须果断抢杀！
 		if e.get_status("withering_presence") > 0:
-			focus_mult += 0.55 # 永世沙漏每3回合+3力+33甲+2灼伤，必须全力压血抢杀，绝不能拖进 T10+！
-		if st.enemies.size() >= 2 and e.hp <= 36:
-			focus_mult += 0.45 # 双怪/群怪战优先速秒脆皮副怪（蟾蜍蝌蚪/扭动虫/小史莱姆）瞬间减半来袭伤害！
+			focus_mult += 0.50 # 永世沙漏枯萎光环 + 每3回合+3力，必须果断抢杀！
 		if e.get_status("enrage") > 0 and e.hp <= 130:
 			focus_mult += 0.35 # 实验体形态1激怒阶段果断速穿，防喂成高力怪物！
 		if e.get_status("ritual") > 0:
@@ -1424,15 +1375,14 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			burned_core_pen += (12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)) * ex_mult_e
 		score -= burned_core_pen
 
-	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环】时，适度防废牌乱刷但绝不锁死小刀/攻击牌输出（防止憋死在 T10）！
+	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环】时适度防废牌乱刷，绝不锁死小刀/攻击牌输出！
 	var has_withering_e: bool = false
-	var withering_scale_e: float = clampf(total_enemy_hp / 360.0, 0.25, 1.0)
 	for ew_e in st.enemies:
 		if ew_e.is_alive() and not ew_e.is_dormant and ew_e.get_status("withering_presence") > 0:
 			has_withering_e = true
-			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * (2.0 * withering_scale_e)
-	var burn_hand_pen_e: float = (12.5 + 4.5 * withering_scale_e) if has_withering_e else 12.5
-	var burn_pile_pen_e: float = (13.0 + 4.5 * withering_scale_e) if has_withering_e else 13.0
+			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 2.2
+	var burn_hand_pen_e: float = 17.5 if has_withering_e else 12.5
+	var burn_pile_pen_e: float = 18.0 if has_withering_e else 13.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
@@ -1608,12 +1558,10 @@ static func _state_fingerprint(ctrl: CombatController) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	parts.append("e%d_s%d_sb%d_o%d%s_os%d_r%d" % [st.energy, st.stars, st.sovereign_blade_bonus, st.orbs.size(), first_orb, st.osty_hp, rule_cnt])
 	if st.player != null:
-		var p_aux: int = st.player.get_status("intangible") + st.player.get_status("buffer") * 7 + st.player.get_status("blur") * 17 + st.player.get_status("next_turn_block") * 31 + st.player.get_status("next_turn_energy") * 53 + st.player.get_status("echo_form") * 97 + st.player.get_status("barricade") * 131 + st.player.get_status("corruption") * 163
-		parts.append("p%d_%d_%d_%d_%d_%d_%d" % [
+		parts.append("p%d_%d_%d_%d_%d_%d" % [
 			st.player.hp, st.player.block,
 			st.player.get_status("strength"), st.player.get_status("dexterity"),
-			st.player.get_status("focus"), st.player.get_status("vigor"),
-			p_aux
+			st.player.get_status("focus"), st.player.get_status("vigor")
 		])
 	var e_str: String = ""
 	for e in st.enemies:

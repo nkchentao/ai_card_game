@@ -17,7 +17,7 @@ const REWARD_STRONG_THRESHOLD: float = 12.6
 const REWARD_MEDIUM_THRESHOLD: float = 8.4
 const SHOP_STRONG_THRESHOLD: float = 13.8
 const SHOP_MEDIUM_THRESHOLD: float = 9.2
-const SIM_TOP_K: int = 4
+const SIM_TOP_K: int = 5
 const SIM_TIME_BUDGET_MSEC: int = 240
 
 # 商店 AI 必买顶级救命/Boss 药水白名单（UI 与云端压测 100% 共用）
@@ -411,69 +411,44 @@ static func _apply_counterfactual_combat_simulation(
 	if cand_idxs.size() > SIM_TOP_K:
 		cand_idxs = cand_idxs.slice(0, SIM_TOP_K)
 
-	# 2. 按本幕地图公开可见的真实守关 Boss + 群怪/精英标杆定制 3 场低方差同步考场：
-	#    Round 0 = 本幕真实守关 Boss（种子 A）→ Round 1 = 本幕精英/群怪标杆 → Round 2 = 本幕真实守关 Boss（种子 B）
+	# 2. 按本幕地图公开可见的真实守关 Boss + 群怪/精英标杆定制 3 场低方差反事实实战考场（1 精英/群怪 + 2 独立种子守关 Boss，洗牌方差减半！）
 	var gauntlet: Array[Array] = []
 	var gauntlet_weights: Array[float] = []
-	var gauntlet_tiers: Array[String] = []
 	var act_boss_raw: Variant = context.get("act_boss_enemy_ids", [])
 	var act_boss_eids: Array = []
 	if act_boss_raw is Array and not (act_boss_raw as Array).is_empty():
 		act_boss_eids = (act_boss_raw as Array).duplicate()
 	var target_boss_eids: Array = act_boss_eids
-	if stage_index < 5:
-		# Act 1 前半段（精英冲刺期）：首考多尼斯异鸟（95血+仪式）与遗世雕像，强迫选牌优先拿高效前置直伤与攻防过 Act 1 精英，杜绝空手撞骇鳗/异鸟或抓慢热能力！
+	if stage_index < 10:
 		if target_boss_eids.is_empty():
 			target_boss_eids = ["ceremonial_beast"]
-		gauntlet.append(["byrdonis"])
-		gauntlet_weights.append(0.46)
-		gauntlet_tiers.append("elite")
 		gauntlet.append(["bygone_effigy"])
-		gauntlet_weights.append(0.24)
-		gauntlet_tiers.append("elite")
-		gauntlet.append(target_boss_eids)
 		gauntlet_weights.append(0.30)
-		gauntlet_tiers.append("boss")
-	elif stage_index < 10:
-		if target_boss_eids.is_empty():
-			target_boss_eids = ["ceremonial_beast"]
 		gauntlet.append(target_boss_eids)
-		gauntlet_weights.append(0.40)
-		gauntlet_tiers.append("boss")
-		gauntlet.append(["bygone_effigy"])
-		gauntlet_weights.append(0.28)
-		gauntlet_tiers.append("elite")
+		gauntlet_weights.append(0.35)
 		gauntlet.append(target_boss_eids)
-		gauntlet_weights.append(0.32)
-		gauntlet_tiers.append("boss")
+		gauntlet_weights.append(0.35)
 	elif stage_index < 21:
 		if target_boss_eids.is_empty():
 			target_boss_eids = ["knowledge_demon"]
-		gauntlet.append(target_boss_eids)
-		gauntlet_weights.append(0.40)
-		gauntlet_tiers.append("boss")
 		gauntlet.append(["bowlbug_egg", "bowlbug_rock", "bowlbug_silk"])
 		gauntlet_weights.append(0.28)
-		gauntlet_tiers.append("elite")
 		gauntlet.append(target_boss_eids)
-		gauntlet_weights.append(0.32)
-		gauntlet_tiers.append("boss")
+		gauntlet_weights.append(0.36)
+		gauntlet.append(target_boss_eids)
+		gauntlet_weights.append(0.36)
 	else:
 		if target_boss_eids.is_empty():
 			target_boss_eids = ["aeonglass"]
-		gauntlet.append(target_boss_eids)
-		gauntlet_weights.append(0.42)
-		gauntlet_tiers.append("boss")
 		gauntlet.append(["crusher", "rocket"])
 		gauntlet_weights.append(0.24)
-		gauntlet_tiers.append("elite")
 		gauntlet.append(target_boss_eids)
-		gauntlet_weights.append(0.34)
-		gauntlet_tiers.append("boss")
+		gauntlet_weights.append(0.38)
+		gauntlet.append(target_boss_eids)
+		gauntlet_weights.append(0.38)
 	# 校验标杆敌人均已加载，防缺图/单测裁剪环境
 	var valid_gauntlet: Array[Array] = []
 	var valid_weights: Array[float] = []
-	var valid_tiers: Array[String] = []
 	for gi_v in range(gauntlet.size()):
 		var g_eids: Array = gauntlet[gi_v]
 		var all_ok: bool = true
@@ -484,88 +459,28 @@ static func _apply_counterfactual_combat_simulation(
 		if all_ok:
 			valid_gauntlet.append(g_eids)
 			valid_weights.append(gauntlet_weights[gi_v])
-			valid_tiers.append(gauntlet_tiers[gi_v])
 	if valid_gauntlet.is_empty():
 		return
 
 	var base_seed: int = 51500 + stage_index * 131 + deck_ids.size() * 19
-	var cand_decks: Array = []
-	var cand_fit_sums: Array[float] = []
-	var cand_weight_sums: Array[float] = []
-	var cand_round0_fits: Array[float] = []
-	for idx_c in cand_idxs:
-		var item_c: Dictionary = offers[idx_c]
-		var def_c: CardDefinition = item_c["def"]
-		var is_upg_c: bool = bool(item_c.get("upgraded", false))
-		var td_c: Array[String] = deck_ids.duplicate()
-		td_c.append(def_c.id + ("+" if is_upg_c else ""))
-		cand_decks.append(td_c)
-		cand_fit_sums.append(0.0)
-		cand_weight_sums.append(0.0)
-		cand_round0_fits.append(-9999.0)
+	# 3. 先测基线（跳过 Skip：原牌组不动）在共享种子考官战中的真实实战表现
+	var base_fit: float = _run_gauntlet_fitness(deck_ids, valid_gauntlet, valid_weights, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0, budget_ms)
+	if base_fit < -9000.0:
+		return
 
-	# 3. 场次优先（Stage-First）原子同步 CRN 评测：
-	#    彻底根治旧版“候选牌中途超时只算了第0场精英高分、减去基线3场均值产生+67假分污染”的致命偏差！
-	#    每一轮必须 base + 全部候选跑完才同步提交权重；若 gi >= 1 超时则整轮原子丢弃，100% 苹果比苹果！
-	var base_fit_sum: float = 0.0
-	var base_weight_sum: float = 0.0
-	var base_round0_fit: float = -9999.0
-
-	for gi in range(valid_gauntlet.size()):
-		if gi > 0 and Time.get_ticks_msec() - t0 >= budget_ms:
+	# 4. 逐一反事实实测：将每个候选牌加入当前真实牌组，用完全相同的种子再打一遍，直接量出真实 ΔSim！
+	for idx in cand_idxs:
+		if Time.get_ticks_msec() - t0 >= budget_ms:
 			break
-		var g_eids_s: Array[String] = []
-		for eid_s in valid_gauntlet[gi]:
-			g_eids_s.append(str(eid_s))
-		var g_tier: String = valid_tiers[gi]
-		var g_w: float = valid_weights[gi]
-		var g_seed: int = base_seed + gi * 709
-
-		var b_fit: float = _run_single_gauntlet_combat(deck_ids, g_eids_s, g_tier, card_db, enemy_db, diff_lv, max_hp, bonuses_base, g_seed)
-		if b_fit < -9000.0:
-			continue
-		if gi == 0:
-			base_round0_fit = b_fit
-
-		var round_c_fits: Array[float] = []
-		var round_complete: bool = true
-		for ci in range(cand_idxs.size()):
-			if Time.get_ticks_msec() - t0 >= budget_ms:
-				round_complete = false
-				break
-			var cd_typed: Array[String] = []
-			for c_id_s in cand_decks[ci]:
-				cd_typed.append(str(c_id_s))
-			var cf: float = _run_single_gauntlet_combat(cd_typed, g_eids_s, g_tier, card_db, enemy_db, diff_lv, max_hp, bonuses_base, g_seed)
-			if cf < -9000.0:
-				round_complete = false
-				break
-			round_c_fits.append(cf)
-			if gi == 0:
-				cand_round0_fits[ci] = cf
-
-		if round_complete and round_c_fits.size() == cand_idxs.size():
-			base_fit_sum += b_fit * g_w
-			base_weight_sum += g_w
-			for ci2 in range(cand_idxs.size()):
-				cand_fit_sums[ci2] = cand_fit_sums[ci2] + round_c_fits[ci2] * g_w
-				cand_weight_sums[ci2] = cand_weight_sums[ci2] + g_w
-		else:
+		var item: Dictionary = offers[idx]
+		var def: CardDefinition = item["def"]
+		var is_upg: bool = bool(item.get("upgraded", false))
+		var test_deck: Array[String] = deck_ids.duplicate()
+		test_deck.append(def.id + ("+" if is_upg else ""))
+		var cand_fit: float = _run_gauntlet_fitness(test_deck, valid_gauntlet, valid_weights, card_db, enemy_db, diff_lv, max_hp, bonuses_base, base_seed, t0, budget_ms)
+		if cand_fit < -9000.0:
 			break
-
-	# 4. 严格在完全相同的考场集合与权重上计算真实 ΔSim
-	for ci3 in range(cand_idxs.size()):
-		var idx: int = cand_idxs[ci3]
-		var sim_delta: float = 0.0
-		var has_valid_sim: bool = false
-		if base_weight_sum > 0.0 and cand_weight_sums[ci3] > 0.0:
-			sim_delta = (cand_fit_sums[ci3] / cand_weight_sums[ci3]) - (base_fit_sum / base_weight_sum)
-			has_valid_sim = true
-		elif base_round0_fit > -9000.0 and cand_round0_fits[ci3] > -9000.0:
-			sim_delta = cand_round0_fits[ci3] - base_round0_fit
-			has_valid_sim = true
-		if not has_valid_sim:
-			continue
+		var sim_delta: float = cand_fit - base_fit
 		results[idx]["sim_delta"] = sim_delta
 		if sim_delta >= 0.0:
 			var boost: float = clampf(sim_delta * 0.62, 0.0, 17.0)
@@ -576,7 +491,7 @@ static func _apply_counterfactual_combat_simulation(
 		else:
 			# 反事实实测拖累胜率/掉更多血：
 			# - 对 Act 2+ 首张 T0 终局核心神卡（回响/恶魔/余像/灵动步法/偏折认知等）：严禁被 1-ply 贪心一票否决，温和扣分封顶 -6.5；
-			# - 对普通过渡牌/杂牌/重复牌：严格同步 CRN 考场下以 -5.0 稳健否决拖后腿牌！
+			# - 对普通过渡牌/杂牌/重复牌：低方差 3 场考场下以 -5.0 稳健否决拖后腿牌！
 			if bool(results[idx].get("is_protected_god", false)):
 				var gentle_pen: float = clampf(absf(sim_delta) * 0.35, 0.0, 6.5)
 				results[idx]["score"] = float(results[idx]["score"]) - gentle_pen
@@ -637,80 +552,88 @@ static func choose_best_upgrade_by_sim(
 	var seed_u: int = 61900 + deck_ids.size() * 43
 	var best_idx: int = int(cands[0]["idx"])
 	var best_fit: float = -99999.0
-	var boss_eids_s: Array[String] = []
-	for be_s in boss_eids:
-		boss_eids_s.append(str(be_s))
 	for ci in range(mini(3, cands.size())):
-		if ci > 0 and Time.get_ticks_msec() - t0 >= budget_ms:
+		if Time.get_ticks_msec() - t0 >= budget_ms:
 			break
 		var d_idx: int = int(cands[ci]["idx"])
 		var td: Array[String] = deck_ids.duplicate()
 		td[d_idx] = td[d_idx] + "+"
-		var fit_u: float = _run_single_gauntlet_combat(td, boss_eids_s, "boss", card_db, enemy_db, diff_lv, max_hp, bonuses_base, seed_u)
-		if fit_u > -9000.0 and fit_u > best_fit:
+		var fit_u: float = _run_gauntlet_fitness(td, [boss_eids], [1.0], card_db, enemy_db, diff_lv, max_hp, bonuses_base, seed_u, t0, budget_ms)
+		if fit_u > best_fit:
 			best_fit = fit_u
 			best_idx = d_idx
 	return best_idx
 
 
-static func _run_single_gauntlet_combat(
+static func _run_gauntlet_fitness(
 		test_deck: Array[String],
-		eids: Array[String],
-		encounter_tier: String,
+		gauntlet: Array[Array],
+		weights: Array[float],
 		card_db: CardDatabase,
 		enemy_db: EnemyDatabase,
 		diff_lv: int,
 		max_hp: int,
 		bonuses_base: Dictionary,
-		combat_seed: int
+		base_seed: int,
+		start_ms: int,
+		budget_ms: int = SIM_TIME_BUDGET_MSEC
 	) -> float:
-	var b_copy: Dictionary = bonuses_base.duplicate(true)
-	b_copy["encounter_tier"] = encounter_tier
-	b_copy["potions"] = []
-	var ctrl := CombatController.new(card_db, enemy_db)
-	ctrl.start_combat(test_deck, eids, combat_seed, "模拟评估", diff_lv, max_hp, max_hp, b_copy)
-	if ctrl.state == null or ctrl.state.enemies.is_empty():
-		return -9999.0
-	var init_e_hp: int = 0
-	for e0 in ctrl.state.enemies:
-		# 多形态进化 Boss（如实验体 115→230→345）必须将后续形态总血量计入基线，严防打穿形态1反而被误判为0%伤害反向淘汰强牌！
-		init_e_hp += e0.max_hp + e0.get_status("adaptable") * 280
-	var max_g_turns: int = 9 if encounter_tier == "elite" else 12
-	var max_g_steps: int = 80 if encounter_tier == "elite" else 105
-	var step_guard: int = 0
-	while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= max_g_turns and step_guard < max_g_steps:
-		step_guard += 1
-		var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl)
-		var mt: String = str(mv.get("type", "end_turn"))
-		if mt == "hand_selection":
-			var uids: Array[int] = []
-			for u in mv.get("uids", []):
-				uids.append(int(u))
-			ctrl.submit_hand_selections(uids)
-		elif mt == "play_card":
-			ctrl.play_card(int(mv.get("card_uid", -1)), int(mv.get("target_idx", 0)))
-		elif mt == "end_turn":
-			ctrl.end_player_turn()
+	var total_fit: float = 0.0
+	var weight_sum: float = 0.0
+	for gi in range(gauntlet.size()):
+		if Time.get_ticks_msec() - start_ms >= budget_ms:
+			# 严防部分场次超时截断导致“只打完第0场精英的高分减去基线3场均值产生+67假分污染”：未打完全部考场一律返回 -9999.0！
+			return -9999.0
+		var eids: Array[String] = []
+		for eid in gauntlet[gi]:
+			eids.append(str(eid))
+		var b_copy: Dictionary = bonuses_base.duplicate(true)
+		# 第 0 场为精英/群怪考官，其余场次均为守关 Boss（双独立种子均摊洗牌方差）！
+		b_copy["encounter_tier"] = "elite" if (gi == 0 and gauntlet.size() >= 2) else "boss"
+		b_copy["potions"] = []
+		var ctrl := CombatController.new(card_db, enemy_db)
+		ctrl.start_combat(test_deck, eids, base_seed + gi * 709, "模拟评估", diff_lv, max_hp, max_hp, b_copy)
+		if ctrl.state == null or ctrl.state.enemies.is_empty():
+			continue
+		var init_e_hp: int = 0
+		for e0 in ctrl.state.enemies:
+			# 多形态进化 Boss（如实验体 115→230→345）必须将后续形态总血量计入基线，严防打穿形态1反而被误判为0%伤害反向淘汰强牌！
+			init_e_hp += e0.max_hp + e0.get_status("adaptable") * 280
+		var step_guard: int = 0
+		while not ctrl.state.is_combat_over() and ctrl.state.turn_number <= 12 and step_guard < 115:
+			step_guard += 1
+			var mv: Dictionary = CombatAISolver.choose_fast_rollout_action(ctrl)
+			var mt: String = str(mv.get("type", "end_turn"))
+			if mt == "hand_selection":
+				var uids: Array[int] = []
+				for u in mv.get("uids", []):
+					uids.append(int(u))
+				ctrl.submit_hand_selections(uids)
+			elif mt == "play_card":
+				ctrl.play_card(int(mv.get("card_uid", -1)), int(mv.get("target_idx", 0)))
+			elif mt == "end_turn":
+				ctrl.end_player_turn()
+			else:
+				break
+		var fit: float = 0.0
+		if ctrl.state.phase == CombatState.Phase.VICTORY:
+			var hp_pct: float = float(ctrl.state.player.hp) / float(maxi(1, max_hp))
+			fit = 110.0 + hp_pct * 95.0 - float(ctrl.state.turn_number) * 1.8
 		else:
-			break
-	if ctrl.state.phase == CombatState.Phase.VICTORY:
-		var hp_pct: float = float(ctrl.state.player.hp) / float(maxi(1, max_hp))
-		if encounter_tier == "boss":
-			return 125.0 + hp_pct * 85.0 - float(ctrl.state.turn_number) * 2.4
-		return 110.0 + hp_pct * 95.0 - float(ctrl.state.turn_number) * 1.8
-	var rem_e_hp: int = 0
-	for e1 in ctrl.state.enemies:
-		if e1.is_alive():
-			var eff_rem: int = maxi(0, e1.hp - e1.get_status("poison") * 2 - e1.get_status("doom"))
-			rem_e_hp += eff_rem + e1.get_status("adaptable") * 280
-		elif e1.is_dormant and e1.get_status("adaptable") > 0:
-			rem_e_hp += e1.get_status("adaptable") * 280
-	var dealt_pct: float = clampf(1.0 - float(rem_e_hp) / float(maxi(1, init_e_hp)), 0.0, 1.0)
-	var cur_hp_pct: float = float(maxi(0, ctrl.state.player.hp)) / float(maxi(1, max_hp))
-	if encounter_tier == "boss":
-		# Boss 考场严禁被“12回合满血苟活的纯冰球/纯防御龟壳”骗取高分：大幅拉高伤害进度权(105)压低苟活权(16)，逼出终局高 DPS 成长引擎！
-		return dealt_pct * 105.0 + cur_hp_pct * 16.0
-	return dealt_pct * 85.0 + cur_hp_pct * 28.0
+			var rem_e_hp: int = 0
+			for e1 in ctrl.state.enemies:
+				if e1.is_alive():
+					var eff_rem: int = maxi(0, e1.hp - e1.get_status("poison") * 2 - e1.get_status("doom"))
+					rem_e_hp += eff_rem + e1.get_status("adaptable") * 280
+				elif e1.is_dormant and e1.get_status("adaptable") > 0:
+					rem_e_hp += e1.get_status("adaptable") * 280
+			var dealt_pct: float = clampf(1.0 - float(rem_e_hp) / float(maxi(1, init_e_hp)), 0.0, 1.0)
+			var cur_hp_pct: float = float(maxi(0, ctrl.state.player.hp)) / float(maxi(1, max_hp))
+			fit = dealt_pct * 82.0 + cur_hp_pct * 32.0
+		var w_g: float = weights[gi] if gi < weights.size() else 1.0
+		total_fit += fit * w_g
+		weight_sum += w_g
+	return total_fit / maxf(0.01, weight_sum)
 
 
 static func analyze_deck(deck_ids: Array[String], card_db: CardDatabase, owned_relics: Array = []) -> Dictionary:
@@ -1312,18 +1235,15 @@ static func _evaluate_stage_and_archetype_need(
 		bonus += 4.2 if aoe_cnt == 0 else 2.0
 		reasons.append("填补群体清场缺口")
 
-	var target_blk_cnt: int = 5 if stage_index < 14 else (7 if stage_index < 26 else 8)
-	if (non_basic_blk < target_blk_cnt or hp_ratio < 0.65) and bool(m["has_block"]):
+	var target_blk_cnt: int = 5 if stage_index < 14 else (7 if stage_index < 26 else 9)
+	if (non_basic_blk < target_blk_cnt or hp_ratio < 0.68) and bool(m["has_block"]):
 		var blk_need: float = 5.0 if (hp_ratio < 0.58 or (stage_index >= 16 and non_basic_blk < 4)) else 3.4
 		bonus += blk_need
 		reasons.append("补强A10生存防御")
-	elif non_basic_blk >= 7 and def.type != "power" and float(m["dmg"]) < 5.0 and bool(m["has_block"]) and not bool(m["is_scaling"]):
-		# 已有 7 张+ 非基础防御/冰球时严控继续堆叠 0 伤纯防牌，杜绝构筑退化成“龟壳刮痧队”打不死 600 血 Act 3 Boss！
-		bonus -= 3.5
 
-	# 3. Act 1 末 ~ Act 3（第 10 层起）：急需终局指数成长 Scaling 战胜 589~690 血 Act 3 守关 Boss
+	# 3. Act 1 末 ~ Act 3（第 10 层起）：急需终局指数成长 Scaling 战胜精英与守关 Boss
 	if stage_index >= 10 and scaling_cnt < 4 and bool(m["is_scaling"]):
-		bonus += (6.2 if stage_index >= 12 and scaling_cnt < 3 else (4.6 if scaling_cnt < 2 else 2.6))
+		bonus += 4.6 if scaling_cnt < 2 else 2.5
 		reasons.append("补齐中后期成长核心")
 
 	# 4. 运转过牌需求：能量 >= 4 或卡组已厚但过牌稀缺时，优质抽牌价值暴涨
