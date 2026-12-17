@@ -7,13 +7,13 @@ extends RefCounted
 
 const MAX_SEARCH_DEPTH: int = 10
 const BEAM_WIDTH_NORMAL: int = 14
-const BEAM_WIDTH_ELITE: int = 22
-const BEAM_WIDTH_BOSS: int = 38
-const TIME_BUDGET_NORMAL_MSEC: int = 60
-const TIME_BUDGET_ELITE_MSEC: int = 110
-const TIME_BUDGET_BOSS_MSEC: int = 240
-const REAL_END_TURN_VERIFY_TOP_K: int = 6
-const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 3
+const BEAM_WIDTH_ELITE: int = 20
+const BEAM_WIDTH_BOSS: int = 34
+const TIME_BUDGET_NORMAL_MSEC: int = 55
+const TIME_BUDGET_ELITE_MSEC: int = 95
+const TIME_BUDGET_BOSS_MSEC: int = 200
+const REAL_END_TURN_VERIFY_TOP_K: int = 4
+const MULTI_TURN_ROLLOUT_BOSS_TURNS: int = 2
 const MULTI_TURN_ROLLOUT_ELITE_TURNS: int = 1
 
 
@@ -213,7 +213,15 @@ static func choose_next_action(controller: CombatController) -> Dictionary:
 		best_first_action = verified_best_act
 
 	if not found_lethal and not st.active_potions.is_empty():
-		var pot_act: Dictionary = _evaluate_potion_override(controller, best_score, best_first_action, init_hp)
+		var plan_net_loss: int = 0
+		var best_fa_key: String = "end_turn" if str(best_first_action.get("type", "")) == "end_turn" else ("%d:%d" % [int(best_first_action.get("card_uid", -1)), int(best_first_action.get("target_idx", 0))])
+		if best_terminal_by_first.has(best_fa_key):
+			var term_ctrl: CombatController = (best_terminal_by_first[best_fa_key] as Dictionary)["ctrl"]
+			if term_ctrl != null and term_ctrl.state != null:
+				plan_net_loss = int(_predict_incoming_hp_loss(term_ctrl.state).get("net_hp_loss", 0))
+		else:
+			plan_net_loss = int(_predict_incoming_hp_loss(st).get("net_hp_loss", 0))
+		var pot_act: Dictionary = _evaluate_potion_override(controller, best_score, best_first_action, init_hp, plan_net_loss)
 		if not pot_act.is_empty():
 			return pot_act
 
@@ -323,14 +331,12 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var score: float = bonus_extra_turn
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
-	# 回归 AI-v20 创 60% 奇迹的黄金攻守比（与单回合估值 100% 同步）：
-	# - 小怪/精英：4.25 / 5.60 / 8.80 / 13.0，5 点有效格挡(+21.25) > 6 伤白板打击(+14.9) 防无脑换血，同时彻底解放高效输出秒怪不龟缩！
-	# - 守关 Boss：3.25 / 4.65 / 8.20 / 13.8，血厚果断抢杀/秒副怪/铺成长，残血铁壁保命！
-	var hp_weight: float = 4.25
+	# Phase 22.6 中庸黄金攻守比（与单回合估值 100% 同步）：兼顾小怪日常控血与 Boss 抢杀，绝不卖光血线也不龟缩拖死！
+	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
-		hp_weight = 3.25 if hp_ratio >= 0.60 else (4.65 if hp_ratio >= 0.35 else (8.20 if hp_ratio >= 0.20 else 13.8))
+		hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
 	else:
-		hp_weight = 4.25 if hp_ratio >= 0.65 else (5.60 if hp_ratio >= 0.35 else (8.80 if hp_ratio >= 0.18 else 13.0))
+		hp_weight = 4.90 if hp_ratio >= 0.65 else (6.35 if hp_ratio >= 0.35 else (9.40 if hp_ratio >= 0.18 else 13.5))
 	var hp_delta: int = p.hp - init_hp
 	if hp_delta < 0 and post_heal > 0 and hp_ratio >= 0.48:
 		var raw_d: int = -hp_delta
@@ -424,16 +430,23 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 
 	# 下回合实际起手能量与手牌数收益（精确体现下回合回能/下回合抽牌/保留冰激凌！）
 	score += float(st.energy) * 7.5 + float(mini(st.hand.size(), 9)) * 4.2
+	var has_withering_r: bool = false
+	for ew_r in st.enemies:
+		if ew_r.is_alive() and not ew_r.is_dormant and ew_r.get_status("withering_presence") > 0:
+			has_withering_r = true
+			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 5.5
+	var burn_hand_pen_r: float = 22.0 if has_withering_r else 12.5
+	var burn_pile_pen_r: float = 24.0 if has_withering_r else 13.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
-			junk_pen += 14.0 if jc.definition.id in ["slimed", "debris"] else (12.5 if jc.definition.id in ["burn", "decay"] else 4.5)
+			junk_pen += burn_hand_pen_r if jc.definition.id == "burn" else (14.0 if jc.definition.id in ["slimed", "debris"] else (12.5 if jc.definition.id == "decay" else 4.5))
 	for jc2 in st.discard_pile:
 		if jc2.definition != null and jc2.definition.type in ["status", "curse"]:
-			junk_pen += 13.0 if jc2.definition.id in ["slimed", "debris", "burn"] else 4.0
+			junk_pen += burn_pile_pen_r if jc2.definition.id == "burn" else (13.0 if jc2.definition.id in ["slimed", "debris"] else 4.0)
 	for jc3 in st.draw_pile:
 		if jc3.definition != null and jc3.definition.type in ["status", "curse"]:
-			junk_pen += 13.0 if jc3.definition.id in ["slimed", "debris", "burn"] else 4.0
+			junk_pen += burn_pile_pen_r if jc3.definition.id == "burn" else (13.0 if jc3.definition.id in ["slimed", "debris"] else 4.0)
 	score -= junk_pen
 	var p_doom_r: int = p.get_status("doom")
 	if p_doom_r > 0:
@@ -503,14 +516,16 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 				hand_blocks += 1
 	var inc_early: Dictionary = _predict_incoming_hp_loss(st)
 	var raw_inc_early: int = int(inc_early["raw_incoming"])
-	var target_will_reset: bool = (main_tgt < st.enemies.size() and st.enemies[main_tgt].get_status("adaptable") > 0)
+	var target_adapt_lv: int = st.enemies[main_tgt].get_status("adaptable") if main_tgt < st.enemies.size() else 0
+	var target_will_reset: bool = (target_adapt_lv > 0)
+	var is_phase1_boss: bool = (target_adapt_lv >= 2)
 	for pi in range(st.active_potions.size()):
 		var pid: String = str(st.active_potions[pi].get("id", ""))
 		# 多形态进化 Boss（实验体形态1/2，adaptable > 0）死后会清空全部敌方减益，严禁在变身前浪费敌方减益药水！
 		var is_enemy_debuff_pot: bool = pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]
 		if target_will_reset and is_enemy_debuff_pot:
 			continue
-		# 守关 Boss 战：永久自身增益前 3 回合立刻倾泻；面对三头完全体(adaptable==0)立刻砸下留存的甲虫汁/易伤/虚弱！
+		# 守关 Boss 战：永久自身增益前 3 回合立刻倾泻（覆盖全部形态！）；面对三头完全体(adaptable==0)立刻砸下留存的甲虫汁/易伤/虚弱！
 		if is_boss and (st.turn_number <= 3 or (is_enemy_debuff_pot and not target_will_reset)) and pid in ["strength_potion", "dexterity_potion", "focus_potion", "heart_of_iron", "beetle_juice", "bone_brew", "essence_of_darkness", "cosmic_concoction", "power_potion", "liquid_bronze", "blessing_of_the_forge", "star_potion", "poison_potion", "doom_elixir", "ancient_potion", "regen_potion", "distilled_chaos"]:
 			if pid == "blessing_of_the_forge" and st.hand.size() < 4:
 				continue
@@ -520,6 +535,9 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "守关Boss战先手恐惧药水挂3层易伤"}
 		if is_boss and not target_will_reset and pid == "weak_potion" and st.enemies[burst_tgt].get_status("weak") <= 0 and st.turn_number <= 8:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": burst_tgt, "reason": "守关Boss战虚弱药水压制伤害"}
+		# 实验体形态1（仅115血）严禁提前浪费一次性爆发/展开药水，全部留给形态2(48/60伤)与形态3(345血天罚)！
+		if is_phase1_boss and hp_ratio >= 0.45:
+			continue
 		# 双怪 Boss（女王+火炬头 / 同族小队 / 帝皇蟹）：开局果断用火焰/爆炸药水压血秒杀副怪！
 		if is_boss and priority_add_tgt >= 0 and pid in ["fire_potion", "explosive_potion"]:
 			return {"type": "use_potion", "slot_idx": pi, "target_idx": priority_add_tgt, "reason": "双怪Boss战先手药水压血秒杀副怪"}
@@ -539,9 +557,8 @@ static func _evaluate_early_strategic_potion(ctrl: CombatController, init_hp: in
 	return {}
 
 
-static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: float, cur_best_act: Dictionary, init_hp: int) -> Dictionary:
-	## Phase 21.0：A10 级药水智能决策器
-	## 原则：普通小怪安全时攥紧省药；面临暴毙/大掉血或精英/Boss 核心增益与斩杀时果断精准饮用！
+static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: float, cur_best_act: Dictionary, init_hp: int, plan_net_loss: int = 999) -> Dictionary:
+	## Phase 22.6：A10 级精打细算药水决策器（严格参考常规最优手牌后的真实预计掉血 plan_net_loss，杜绝手牌能防住却白喝瓶中幽灵/格挡药！）
 	var st: CombatState = ctrl.state
 	if st == null or st.active_potions.is_empty() or st.player == null:
 		return {}
@@ -607,16 +624,24 @@ static func _evaluate_potion_override(ctrl: CombatController, cur_best_score: fl
 		var ptgt: String = str(pd.get("target", "self"))
 		if ptgt == "passive" or pid == "fairy_in_a_bottle":
 			continue
-		# 回血药在满血/高血时严禁浪费
-		if pid in ["blood_potion", "regen_potion"] and hp_ratio > 0.72 and not is_lethal_danger:
+		# 回血药在满血/高血时严禁浪费（Boss战鲜血药水留到 <= 58% 血再喝，杜绝溢疗！）
+		if pid == "blood_potion" and hp_ratio > 0.58 and not is_lethal_danger:
+			continue
+		if pid == "regen_potion" and hp_ratio > 0.72 and not is_lethal_danger:
 			continue
 		# 能量/抽牌/复制/手牌升级药在手牌快打空时不要浪费
 		if pid in ["energy_potion", "duplication_potion", "blessing_of_the_forge"] and st.hand.size() < 2:
 			continue
-		if pid == "ghost_in_a_jar" and raw_inc < 18 and not is_lethal_danger:
+		# 核心修复：防御/无实体急救药必须检查「靠常规手牌打完后是否仍会吃高额真血 plan_net_loss」！手牌自己能防住时严禁白喝瓶中幽灵/格挡药！
+		if pid == "ghost_in_a_jar" and plan_net_loss < 20 and not is_lethal_danger:
 			continue
-		# 对多形态进化 Boss（实验体形态1/2）未濒死前严禁浪费敌方减益药水，全部留给三头最终形态！
-		if not is_lethal_danger and primary_tgt < st.enemies.size() and st.enemies[primary_tgt].get_status("adaptable") > 0 and pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]:
+		if pid in ["block_potion", "fortify_potion"] and plan_net_loss < 10 and not is_lethal_danger:
+			continue
+		# 对多形态进化 Boss（实验体形态1/2）未濒死前严禁浪费敌方减益药水；形态1更严禁浪费一次性爆发药水！
+		var tgt_adapt_o: int = st.enemies[primary_tgt].get_status("adaptable") if primary_tgt < st.enemies.size() else 0
+		if not is_lethal_danger and tgt_adapt_o > 0 and pid in ["beetle_juice", "fear_potion", "weak_potion", "poison_potion", "doom_elixir"]:
+			continue
+		if not is_lethal_danger and tgt_adapt_o >= 2 and plan_net_loss < 18 and pid in ["fire_potion", "explosive_potion", "attack_potion", "skill_potion", "cunning_potion", "swift_potion", "energy_potion", "duplication_potion", "liquid_memories", "flex_potion"]:
 			continue
 
 		var tgt_candidates: Array[int] = [primary_tgt]
@@ -1094,14 +1119,14 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
-	# Phase 22.5 回归 AI-v20 创 60% 胜率黄金攻守比（与多回合 Rollout 100% 同步）：
-	# - 小怪/精英：4.25 / 5.60 / 8.80 / 13.0，有效 5 甲(+21.25) 仍稳大于 6 伤白板(+14.9) 防无脑换血，同时彻底解放高效进攻秒怪！
-	# - 守关 Boss：3.25 / 4.65 / 8.20 / 13.8，血线健康大胆抢杀/秒副怪/铺成长，残血铁壁保命！
-	var hp_weight: float = 4.25
+	# Phase 22.6 中庸黄金攻守比（与多回合 Rollout 100% 同步）：
+	# - 小怪/精英：4.90 / 6.35 / 9.40 / 13.5，有效 5 甲(+24.5) 稳压 6 伤白板(+15)，日常稳健保血且不拖死；
+	# - 守关 Boss：3.65 / 5.10 / 8.60 / 14.0，攻守平衡防永世沙漏/实验体前4回合把血卖空！
+	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
-		hp_weight = 3.25 if hp_ratio >= 0.60 else (4.65 if hp_ratio >= 0.35 else (8.20 if hp_ratio >= 0.20 else 13.8))
+		hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
 	else:
-		hp_weight = 4.25 if hp_ratio >= 0.65 else (5.60 if hp_ratio >= 0.35 else (8.80 if hp_ratio >= 0.18 else 13.0))
+		hp_weight = 4.90 if hp_ratio >= 0.65 else (6.35 if hp_ratio >= 0.35 else (9.40 if hp_ratio >= 0.18 else 13.5))
 
 	# 战后免费回血缓冲（如燃烧之血 +6 HP）：血线 >= 48% 时折减前 6 点损血惩罚
 	var total_hp_delta: int = final_hp - init_hp
@@ -1278,17 +1303,24 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 			burned_core_pen += 12.0 if ex_def.rarity == "rare" else (7.5 if ex_def.rarity == "uncommon" else 4.5)
 		score -= burned_core_pen
 
-	# 清理黏液/碎屑/灼伤等牌库污染：只要花 1 费烧掉黏液/碎屑，未来每轮循环少卡 1 个抽牌位，防止 T6~T8 满手垃圾卡死！
+	# 清理黏液/碎屑/灼伤等牌库污染：面对永世沙漏【枯萎光环 withering_presence】时，每塞 1 张灼伤长期毁灭力极高（24分/张）且每推 1 格计数器扣 5.5 分，杜绝乱刷 0 费小牌把自己烧死！
+	var has_withering_e: bool = false
+	for ew_e in st.enemies:
+		if ew_e.is_alive() and not ew_e.is_dormant and ew_e.get_status("withering_presence") > 0:
+			has_withering_e = true
+			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 5.5
+	var burn_hand_pen_e: float = 22.0 if has_withering_e else 12.5
+	var burn_pile_pen_e: float = 24.0 if has_withering_e else 13.0
 	var junk_pen: float = 0.0
 	for jc in st.hand:
 		if jc.definition != null and jc.definition.type in ["status", "curse"]:
-			junk_pen += 14.0 if jc.definition.id in ["slimed", "debris"] else (12.5 if jc.definition.id in ["burn", "decay"] else 4.0)
+			junk_pen += burn_hand_pen_e if jc.definition.id == "burn" else (14.0 if jc.definition.id in ["slimed", "debris"] else (12.5 if jc.definition.id == "decay" else 4.0))
 	for jc2 in st.discard_pile:
 		if jc2.definition != null and jc2.definition.type in ["status", "curse"]:
-			junk_pen += 13.0 if jc2.definition.id in ["slimed", "debris", "burn"] else 4.0
+			junk_pen += burn_pile_pen_e if jc2.definition.id == "burn" else (13.0 if jc2.definition.id in ["slimed", "debris"] else 4.0)
 	for jc3 in st.draw_pile:
 		if jc3.definition != null and jc3.definition.type in ["status", "curse"]:
-			junk_pen += 13.0 if jc3.definition.id in ["slimed", "debris", "burn"] else 4.0
+			junk_pen += burn_pile_pen_e if jc3.definition.id == "burn" else (13.0 if jc3.definition.id in ["slimed", "debris"] else 4.0)
 	score -= junk_pen
 	# 己方灾厄与《精神过载》自杀风控：长战中每层 neurosurge 持续叠加自杀灾厄，给予严厉扣分！
 	var p_doom: int = p.get_status("doom")
@@ -1330,8 +1362,8 @@ static func _evaluate_player_powers_and_rules(ctrl: CombatController, p: UnitSta
 	val += float(p.get_status("ritual")) * 18.0 * eff_h
 	val += float(p.get_status("thorns")) * 4.5 * float(maxi(1, alive_enemies))
 	val += float(p.get_status("vigor")) * 1.65
-	val += float(p.get_status("blur")) * 9.5
-	val += float(p.get_status("next_turn_block")) * 2.5
+	val += float(p.get_status("blur")) * 11.0
+	val += float(p.get_status("next_turn_block")) * 3.4
 	val += float(p.get_status("intangible")) * 38.0
 	val += float(p.get_status("buffer")) * 20.0
 	val += float(p.get_status("well_laid_plans")) * 16.0 * eff_h

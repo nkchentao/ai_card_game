@@ -411,28 +411,41 @@ static func _apply_counterfactual_combat_simulation(
 	if cand_idxs.size() > SIM_TOP_K:
 		cand_idxs = cand_idxs.slice(0, SIM_TOP_K)
 
-	# 2. 按本幕地图公开可见的真实守关 Boss + 群怪/精英标杆定制反事实实战考场（v22 验证 Act1 86.7% / Act2 73.3% 黄金结构！）
+	# 2. 按本幕地图公开可见的真实守关 Boss + 群怪/精英标杆定制 3 场低方差反事实实战考场（1 精英/群怪 + 2 独立种子守关 Boss，洗牌方差减半！）
 	var gauntlet: Array[Array] = []
 	var gauntlet_weights: Array[float] = []
 	var act_boss_raw: Variant = context.get("act_boss_enemy_ids", [])
 	var act_boss_eids: Array = []
 	if act_boss_raw is Array and not (act_boss_raw as Array).is_empty():
 		act_boss_eids = (act_boss_raw as Array).duplicate()
+	var target_boss_eids: Array = act_boss_eids
 	if stage_index < 10:
+		if target_boss_eids.is_empty():
+			target_boss_eids = ["ceremonial_beast"]
 		gauntlet.append(["bygone_effigy"])
-		gauntlet_weights.append(0.38)
-		gauntlet.append(act_boss_eids if not act_boss_eids.is_empty() else ["ceremonial_beast"])
-		gauntlet_weights.append(0.62)
-	elif stage_index < 21:
-		gauntlet.append(["bowlbug_egg", "bowlbug_rock", "bowlbug_silk"])
+		gauntlet_weights.append(0.30)
+		gauntlet.append(target_boss_eids)
 		gauntlet_weights.append(0.35)
-		gauntlet.append(act_boss_eids if not act_boss_eids.is_empty() else ["knowledge_demon"])
-		gauntlet_weights.append(0.65)
+		gauntlet.append(target_boss_eids)
+		gauntlet_weights.append(0.35)
+	elif stage_index < 21:
+		if target_boss_eids.is_empty():
+			target_boss_eids = ["knowledge_demon"]
+		gauntlet.append(["bowlbug_egg", "bowlbug_rock", "bowlbug_silk"])
+		gauntlet_weights.append(0.28)
+		gauntlet.append(target_boss_eids)
+		gauntlet_weights.append(0.36)
+		gauntlet.append(target_boss_eids)
+		gauntlet_weights.append(0.36)
 	else:
+		if target_boss_eids.is_empty():
+			target_boss_eids = ["aeonglass"]
 		gauntlet.append(["crusher", "rocket"])
-		gauntlet_weights.append(0.32)
-		gauntlet.append(act_boss_eids if not act_boss_eids.is_empty() else ["aeonglass"])
-		gauntlet_weights.append(0.68)
+		gauntlet_weights.append(0.24)
+		gauntlet.append(target_boss_eids)
+		gauntlet_weights.append(0.38)
+		gauntlet.append(target_boss_eids)
+		gauntlet_weights.append(0.38)
 	# 校验标杆敌人均已加载，防缺图/单测裁剪环境
 	var valid_gauntlet: Array[Array] = []
 	var valid_weights: Array[float] = []
@@ -470,7 +483,7 @@ static func _apply_counterfactual_combat_simulation(
 		var sim_delta: float = cand_fit - base_fit
 		results[idx]["sim_delta"] = sim_delta
 		if sim_delta >= 0.0:
-			var boost: float = clampf(sim_delta * 0.75, 0.0, 20.0)
+			var boost: float = clampf(sim_delta * 0.62, 0.0, 17.0)
 			results[idx]["score"] = float(results[idx]["score"]) + boost
 			if sim_delta >= 4.0:
 				var old_r: String = str(results[idx].get("reason", ""))
@@ -478,14 +491,14 @@ static func _apply_counterfactual_combat_simulation(
 		else:
 			# 反事实实测拖累胜率/掉更多血：
 			# - 对 Act 2+ 首张 T0 终局核心神卡（回响/恶魔/余像/灵动步法/偏折认知等）：严禁被 1-ply 贪心一票否决，温和扣分封顶 -6.5；
-			# - 对普通过渡牌/杂牌/重复牌：回调至 AI-v20 黄金否决线 sim_delta <= -4.2（防微小模拟噪声误杀优质单卡！）
+			# - 对普通过渡牌/杂牌/重复牌：低方差 3 场考场下以 -5.0 稳健否决拖后腿牌！
 			if bool(results[idx].get("is_protected_god", false)):
 				var gentle_pen: float = clampf(absf(sim_delta) * 0.35, 0.0, 6.5)
 				results[idx]["score"] = float(results[idx]["score"]) - gentle_pen
 			else:
-				var drag_pen: float = clampf(absf(sim_delta) * 0.88, 0.0, 22.0)
+				var drag_pen: float = clampf(absf(sim_delta) * 0.72, 0.0, 18.0)
 				results[idx]["score"] = float(results[idx]["score"]) - drag_pen
-				if sim_delta <= -4.2:
+				if sim_delta <= -5.0:
 					results[idx]["score"] = minf(float(results[idx]["score"]), medium_th - 1.6)
 
 
@@ -576,7 +589,8 @@ static func _run_gauntlet_fitness(
 		for eid in gauntlet[gi]:
 			eids.append(str(eid))
 		var b_copy: Dictionary = bonuses_base.duplicate(true)
-		b_copy["encounter_tier"] = "boss" if gi == gauntlet.size() - 1 else "elite"
+		# 第 0 场为精英/群怪考官，其余场次均为守关 Boss（双独立种子均摊洗牌方差）！
+		b_copy["encounter_tier"] = "elite" if (gi == 0 and gauntlet.size() >= 2) else "boss"
 		b_copy["potions"] = []
 		var ctrl := CombatController.new(card_db, enemy_db)
 		ctrl.start_combat(test_deck, eids, base_seed + gi * 709, "模拟评估", diff_lv, max_hp, max_hp, b_copy)
@@ -1247,7 +1261,8 @@ static func _evaluate_stage_and_archetype_need(
 		if cnt > best_tag_match:
 			best_tag_match = cnt
 	if best_tag_match >= 2:
-		bonus += minf(3.6, float(best_tag_match - 1) * 1.15)
+		# 五角色 350 卡混池强化主轴乘数收敛：鼓励自然成型 1~2 条能打穿 Act 3 600 血 Boss 的核心协同轴！
+		bonus += minf(7.0, float(best_tag_match - 1) * 1.80)
 		reasons.append("契合当前核心流派")
 
 	var str_cnt_x: int = int(tag_counts.get("strength", 0))
