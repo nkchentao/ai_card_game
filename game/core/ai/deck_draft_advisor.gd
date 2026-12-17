@@ -1238,7 +1238,7 @@ static func _evaluate_stage_and_archetype_need(
 
 	var target_blk_cnt: int = 5 if stage_index < 14 else (7 if stage_index < 26 else 9)
 	if (non_basic_blk < target_blk_cnt or hp_ratio < 0.68) and bool(m["has_block"]):
-		var blk_need: float = 5.0 if (hp_ratio < 0.58 or (stage_index >= 16 and non_basic_blk < 4)) else 3.4
+		var blk_need: float = 6.5 if (stage_index >= 14 and non_basic_blk < 3) else (5.0 if (hp_ratio < 0.58 or (stage_index >= 16 and non_basic_blk < 4)) else 3.4)
 		bonus += blk_need
 		reasons.append("补强A10生存防御")
 

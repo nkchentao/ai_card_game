@@ -244,7 +244,8 @@ static func choose_fast_rollout_action(controller: CombatController) -> Dictiona
 	var base_pot: float = _combo_potential_bonus(st)
 	var best_act: Dictionary = {"type": "end_turn", "score": best_score}
 	var moves: Array[Dictionary] = _enumerate_pruned_moves(controller)
-	var max_eval: int = mini(12, moves.size())
+	# 双怪/群怪战（女王+火炬头/帝皇蟹/3只盛碗虫）合法动作可达 18~24 个，放宽至 24 彻底杜绝防御/格挡牌被截断漏评！
+	var max_eval: int = mini(24, moves.size())
 
 	for i in range(max_eval):
 		var mv: Dictionary = moves[i]
@@ -332,21 +333,16 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	var hp_ratio: float = clampf(float(p.hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_r: bool = false
-	var is_act3_heavy_boss_r: bool = false
 	for ets_r in st.enemies:
-		if ets_r.is_alive() or ets_r.is_dormant:
-			if ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0:
-				is_test_subject_r = true
-			elif ets_r.id in ["queen", "torch_head_amalgam", "aeonglass"]:
-				is_act3_heavy_boss_r = true
-	# Phase 22.8 分幕精准 Boss 控血：Act1/2 Boss 保持 3.65/5.10（已实现 Act1 93.3% / Act2 90.0%！）；
-	# Act3 女王/沙漏校准至 4.25/5.75 防前中期卖血暴毙；三形态实验体保持 4.85/6.40 马拉松保血进形态3！
+		if (ets_r.is_alive() or ets_r.is_dormant) and (ets_r.id == "test_subject" or ets_r.get_status("adaptable") > 0 or ets_r.get_status("nemesis") > 0):
+			is_test_subject_r = true
+			break
+	# Phase 22.9 锁定 v30(56.7%)+v31(Act1 93.3%/Act2 90.0%) 巅峰攻守比：
+	# 实验体三形态马拉松保持 4.85/6.40 防形态3暴毙；女王/沙漏/Act1-2 Boss 保持 3.65/5.10 进攻节奏！
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
 		if is_test_subject_r:
 			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
-		elif is_act3_heavy_boss_r:
-			hp_weight = 4.25 if hp_ratio >= 0.60 else (5.75 if hp_ratio >= 0.35 else (9.20 if hp_ratio >= 0.20 else 14.5))
 		else:
 			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
 	else:
@@ -448,7 +444,7 @@ static func _verify_terminal_via_multi_turn_rollout(sim_ctrl: CombatController, 
 	for ew_r in st.enemies:
 		if ew_r.is_alive() and not ew_r.is_dormant and ew_r.get_status("withering_presence") > 0:
 			has_withering_r = true
-			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 4.5
+			score -= float(maxi(0, 4 - ew_r.get_status("withering_presence"))) * 5.5
 	var burn_hand_pen_r: float = 22.0 if has_withering_r else 12.5
 	var burn_pile_pen_r: float = 24.0 if has_withering_r else 13.0
 	var junk_pen: float = 0.0
@@ -804,18 +800,35 @@ static func _estimate_card_combat_utility(ci: CardInstance, st: CombatState) -> 
 	var def: CardDefinition = ci.definition
 	if def == null or def.unplayable or def.type in ["status", "curse"]:
 		return 0.0
+	# 严禁把自杀/塞满碎屑雷卡当高价值金卡检索回手或保留（弃牌/消耗时反而应最先扔掉！）
+	if def.id in ["neurosurge", "crash_landing", "borrowed_time"]:
+		return -45.0
+	var is_upg: bool = ci.is_effectively_upgraded(st)
 	var u: float = 10.0
 	if def.rarity == "rare":
 		u += 10.0
 	elif def.rarity == "uncommon":
 		u += 5.0
 	elif def.rarity == "basic":
-		u -= 4.0
+		u -= 6.0
 	if def.type == "power":
-		u += 7.0
+		u += 8.0
 	var cost_now: int = ci.get_effective_cost(st)
 	if cost_now == 0:
 		u += 6.0
+	for ef in def.get_effects(is_upg):
+		var et: String = str(ef.get("type", ""))
+		if et == "block":
+			var b_amt: Variant = ef.get("amount", 0)
+			if b_amt is int or b_amt is float:
+				if float(b_amt) >= 12.0:
+					u += 9.0
+				elif float(b_amt) >= 7.0:
+					u += 4.0
+		elif et in ["draw", "gain_energy", "channel_orb"]:
+			u += 4.5
+		elif et == "apply_status" and str(ef.get("status", "")) in ["intangible", "buffer", "strength", "dexterity", "focus", "vulnerable", "weak"]:
+			u += 6.0
 	return u
 
 
@@ -1182,24 +1195,18 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	var hp_ratio: float = clampf(float(final_hp) / float(maxi(1, p.max_hp)), 0.0, 1.0)
 	var post_heal: int = RelicEffectEngine.get_run_relic_int(st.active_relics, "post_combat_heal")
 	var is_test_subject_e: bool = false
-	var is_act3_heavy_boss_e: bool = false
 	for ets_e in st.enemies:
-		if ets_e.is_alive() or ets_e.is_dormant:
-			if ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0:
-				is_test_subject_e = true
-			elif ets_e.id in ["queen", "torch_head_amalgam", "aeonglass"]:
-				is_act3_heavy_boss_e = true
-	# Phase 22.8 分幕精准 Boss 控血（与多回合 Rollout 100% 同步）：
+		if (ets_e.is_alive() or ets_e.is_dormant) and (ets_e.id == "test_subject" or ets_e.get_status("adaptable") > 0 or ets_e.get_status("nemesis") > 0):
+			is_test_subject_e = true
+			break
+	# Phase 22.9 锁定 v30(56.7%)+v31(Act1 93.3%/Act2 90.0%) 巅峰攻守比（与多回合 Rollout 100% 同步）：
 	# - 小怪/精英：4.90 / 6.35 / 9.40 / 13.5，稳健保血；
 	# - Act 3 三形态实验体：4.85 / 6.40 / 9.80 / 15.0，保血进形态 3；
-	# - Act 3 女王 / 永世沙漏：4.25 / 5.75 / 9.20 / 14.5，防前中期卖血暴毙同时保有足够输出节奏；
-	# - Act 1/2 守关 Boss：3.65 / 5.10 / 8.60 / 14.0（已达成 Act1 93.3% / Act2 90.0%！）。
+	# - 其他守关 Boss（含女王/沙漏/Act1-2 Boss）：3.65 / 5.10 / 8.60 / 14.0，高胜率攻守平衡！
 	var hp_weight: float = 4.90
 	if st.encounter_tier == "boss":
 		if is_test_subject_e:
 			hp_weight = 4.85 if hp_ratio >= 0.60 else (6.40 if hp_ratio >= 0.35 else (9.80 if hp_ratio >= 0.20 else 15.0))
-		elif is_act3_heavy_boss_e:
-			hp_weight = 4.25 if hp_ratio >= 0.60 else (5.75 if hp_ratio >= 0.35 else (9.20 if hp_ratio >= 0.20 else 14.5))
 		else:
 			hp_weight = 3.65 if hp_ratio >= 0.60 else (5.10 if hp_ratio >= 0.35 else (8.60 if hp_ratio >= 0.20 else 14.0))
 	else:
@@ -1386,7 +1393,7 @@ static func evaluate_end_of_turn_state(ctrl: CombatController, init_hp: int) -> 
 	for ew_e in st.enemies:
 		if ew_e.is_alive() and not ew_e.is_dormant and ew_e.get_status("withering_presence") > 0:
 			has_withering_e = true
-			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 4.5
+			score -= float(maxi(0, 4 - ew_e.get_status("withering_presence"))) * 5.5
 	var burn_hand_pen_e: float = 22.0 if has_withering_e else 12.5
 	var burn_pile_pen_e: float = 24.0 if has_withering_e else 13.0
 	var junk_pen: float = 0.0
@@ -1555,10 +1562,12 @@ static func _state_fingerprint(ctrl: CombatController) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	parts.append("e%d_s%d_sb%d_o%d%s_os%d_r%d" % [st.energy, st.stars, st.sovereign_blade_bonus, st.orbs.size(), first_orb, st.osty_hp, rule_cnt])
 	if st.player != null:
-		parts.append("p%d_%d_%d_%d_%d_%d" % [
+		var p_aux: int = st.player.get_status("intangible") + st.player.get_status("buffer") * 7 + st.player.get_status("blur") * 17 + st.player.get_status("next_turn_block") * 31 + st.player.get_status("next_turn_energy") * 53 + st.player.get_status("echo_form") * 97 + st.player.get_status("barricade") * 131 + st.player.get_status("corruption") * 163
+		parts.append("p%d_%d_%d_%d_%d_%d_%d" % [
 			st.player.hp, st.player.block,
 			st.player.get_status("strength"), st.player.get_status("dexterity"),
-			st.player.get_status("focus"), st.player.get_status("vigor")
+			st.player.get_status("focus"), st.player.get_status("vigor"),
+			p_aux
 		])
 	var e_str: String = ""
 	for e in st.enemies:
