@@ -1661,6 +1661,14 @@ static func _evaluate_player_powers_and_rules(ctrl: CombatController, p: UnitSta
 	val += float(p.get_status("metallicize")) * 7.2 * eff_h
 	val += float(p.get_status("plating")) * 6.5 * eff_h
 	val += float(p.get_status("barricade")) * 26.0 * eff_h
+	val += float(p.get_status("unmovable")) * 24.0 * eff_h
+	val += float(p.get_status("cruelty")) * 18.0 * eff_h
+	val += float(p.get_status("tracking")) * 20.0 * eff_h
+	val += float(p.get_status("royalties")) * 12.0
+	var bc_v: int = p.get_status("biased_cognition")
+	if bc_v > 0 and total_enemy_hp >= 220.0:
+		# 超级马拉松 Boss(>=220血)前半程无人工制品抵消时，防止《偏差认知》每回合-1集中把球组彻底耗成负集中自杀！
+		val -= float(bc_v) * 24.0 * fight_horizon
 	var corr_v: int = p.get_status("corruption")
 	if corr_v > 0:
 		# 超级马拉松 Boss（总血 >= 280，如实验体/女王/永世沙漏）前半程严禁无脑拍《腐化》烧光全牌组防御牌，留待残血下半程一波带走（有壁垒/枯木树枝除外）！

@@ -446,7 +446,7 @@ static func _apply_counterfactual_combat_simulation(
 	if act_boss_raw is Array and not (act_boss_raw as Array).is_empty():
 		act_boss_eids = (act_boss_raw as Array).duplicate()
 	var target_boss_eids: Array = act_boss_eids
-	if stage_index < 10:
+	if stage_index < 14:
 		if target_boss_eids.is_empty():
 			target_boss_eids = ["ceremonial_beast"]
 		gauntlet.append(["bygone_effigy"])
@@ -455,7 +455,7 @@ static func _apply_counterfactual_combat_simulation(
 		gauntlet_weights.append(0.35)
 		gauntlet.append(target_boss_eids)
 		gauntlet_weights.append(0.35)
-	elif stage_index < 21:
+	elif stage_index < 28:
 		if target_boss_eids.is_empty():
 			target_boss_eids = ["knowledge_demon"]
 		gauntlet.append(["bowlbug_egg", "bowlbug_rock", "bowlbug_silk"])
@@ -616,23 +616,45 @@ static func choose_best_upgrade_by_sim(
 	var max_hp: int = maxi(30, int(context.get("max_hp", 80)))
 	var bonuses_base: Dictionary = (context["run_bonuses"] as Dictionary).duplicate(true) if (context.get("run_bonuses", null) is Dictionary) else {"max_energy": 3, "start_strength": 0, "start_dexterity": 0, "bonus_draw": 0, "relics": owned_relics.duplicate(true)}
 	var t0: int = Time.get_ticks_msec()
-	var budget_ms: int = 240
+	var budget_ms: int = 260
 	var seed_u: int = 61900 + deck_ids.size() * 43
 	var best_idx: int = int(cands[0]["idx"])
 	var best_fit: float = -99999.0
 	var boss_eids_s: Array[String] = []
 	for be_s in boss_eids:
 		boss_eids_s.append(str(be_s))
-	for ci in range(mini(3, cands.size())):
-		if ci > 0 and Time.get_ticks_msec() - t0 >= budget_ms:
+	# 双独立 CRN 种子评估营火锻造 Top-3，洗牌方差减半，确保每次营火精准升级最能打穿本幕 Boss 的核心王牌！
+	var top_n_u: int = mini(3, cands.size())
+	var upg_sums: Array[float] = []
+	for _ui0 in range(top_n_u):
+		upg_sums.append(0.0)
+	var upg_rounds: int = 0
+	for r_u in range(2):
+		if r_u > 0 and Time.get_ticks_msec() - t0 >= budget_ms:
 			break
-		var d_idx: int = int(cands[ci]["idx"])
-		var td: Array[String] = deck_ids.duplicate()
-		td[d_idx] = td[d_idx] + "+"
-		var fit_u: float = _run_single_gauntlet_combat(td, boss_eids_s, "boss", card_db, enemy_db, diff_lv, max_hp, bonuses_base, seed_u)
-		if fit_u > -9000.0 and fit_u > best_fit:
-			best_fit = fit_u
-			best_idx = d_idx
+		var r_fits: Array[float] = []
+		var r_ok: bool = true
+		for ci in range(top_n_u):
+			if r_u > 0 and Time.get_ticks_msec() - t0 >= budget_ms:
+				r_ok = false
+				break
+			var d_idx: int = int(cands[ci]["idx"])
+			var td: Array[String] = deck_ids.duplicate()
+			td[d_idx] = td[d_idx] + "+"
+			var fit_u: float = _run_single_gauntlet_combat(td, boss_eids_s, "boss", card_db, enemy_db, diff_lv, max_hp, bonuses_base, seed_u + r_u * 709)
+			if fit_u < -9000.0:
+				r_ok = false
+				break
+			r_fits.append(fit_u)
+		if r_ok and r_fits.size() == top_n_u:
+			upg_rounds += 1
+			for ci2 in range(top_n_u):
+				upg_sums[ci2] = upg_sums[ci2] + r_fits[ci2]
+	if upg_rounds > 0:
+		for ci3 in range(top_n_u):
+			if upg_sums[ci3] > best_fit:
+				best_fit = upg_sums[ci3]
+				best_idx = int(cands[ci3]["idx"])
 	return best_idx
 
 
@@ -1368,7 +1390,7 @@ static func score_relic(
 	# 1. 每回合永久额外能量与能量经济（A10 绝对第一梯队压倒性成长！3费->4费每回合行动量暴涨+33%！）
 	var e_gain: int = int(eff.get("turn_start_energy", 0)) + int(eff.get("pickup_max_energy", 0))
 	if e_gain > 0:
-		sc += 40.0 * float(e_gain)
+		sc += 38.0 * float(e_gain)
 	if eff.get("turn_start_energy_every_n", null) is Dictionary:
 		sc += 18.0
 	if eff.get("turn_start_energy_on_turn", null) is Dictionary:
@@ -1515,7 +1537,7 @@ static func score_relic(
 				"vigor":
 					sc += st_v * 2.0
 				"confused":
-					sc -= st_v * 34.0 # 混乱副作用极大：防止异蛇之眼(80分)与假异蛇之眼无脑压死所有+1能量装并毁掉0-1费低费卡组！
+					sc -= st_v * (34.0 if rid == "fake_snecko_eye" else 18.0) # 假异蛇之眼纯坑直接拉黑；真异蛇之眼(+2抽)适度折算混乱成本，与+1能量神器平起平坐！
 
 	# 4.2 开局全体敌人状态（含正面虚弱/易伤/灾厄/毒 与 负面送敌力量！）
 	var sae_st: Variant = eff.get("start_all_enemies_status", null)
@@ -1666,11 +1688,11 @@ static func score_relic(
 		"war_hammer":
 			sc += 20.0
 		"silken_tress":
-			# 华美发束本身已有 auto_upgrade(all)+2升级稀有卡(=72分)；静默 Act 1 12基础牌易被随机高费稀有卡卡死，精准降权至 50 分！
-			sc += -22.0 if (role_id == "classic_silent" and act_num == 1) else 0.0
+			# 华美发束本身已有 auto_upgrade(all)+2升级稀有卡(=72分)；非静默保持强推，静默 Act 1 精准降权避开3费砖头卡死！
+			sc += -16.0 if (role_id == "classic_silent" and act_num == 1) else 12.0
 		"snecko_eye":
-			# 异蛇之眼（基础16 + 2抽46 - 混乱34 = 28分）：仅在真高费卡组(>=4张2+费大牌)给予高额协同加分，0-1费低费卡组严禁自毁！
-			sc += 16.0 if (d_high_cost_cnt >= 4 and role_id != "classic_silent") else -6.0
+			# 异蛇之眼（基础16 + 2抽46 - 混乱18 = 44分）：全五角色混池高费强卡极多，非静默加分至 58 分与能量装齐平，静默保留 44 分不强抢！
+			sc += 0.0 if role_id == "classic_silent" else (16.0 if d_high_cost_cnt >= 3 else 10.0)
 		"courier", "bag_of_preparation", "anchor", "horn_cleat", "preserved_insect", "incense_burner", "torii", "fossilized_helix", "lantern", "happy_flower", "white_beast_statue", "sacred_bark", "potion_belt", "snecko_skull", "tough_bandages", "ting_sha", "tingsha", "gambling_chip":
 			sc += 16.0
 		"sozu":
